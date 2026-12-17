@@ -4,6 +4,8 @@ import {
   WORLD_CATEGORIES,
   WORLD_KINDS,
   worldKind,
+  MINIGAMES,
+  type MinigameId,
   type WorldCategory,
   type WorldPlacement,
 } from '@nd/shared';
@@ -26,17 +28,13 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
+import { money } from '../format';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
+import { MinigamePage, type MinigameInfo } from './Minigame';
 import './World.css';
-
-const MINIGAME: Record<string, string> = {
-  despacho: 'Despacho de Processos',
-  quiz: 'Quiz da Constituição',
-  memoria: 'Memória dos Emblemas',
-};
 
 /** Terreno (CNP) visto no mapa; o nome do dono só vem com a permissão dele. */
 interface MapPlot {
@@ -71,7 +69,12 @@ type Pop =
 
 /** Tela completa (abre a partir do popup). */
 type Page =
-  { type: 'detail'; id: string; tab: 'info' | 'edit' } | { type: 'build'; cell: Cell | null } | null;
+  | { type: 'detail'; id: string; tab: 'info' | 'edit' }
+  | { type: 'build'; cell: Cell | null }
+  | { type: 'game'; id: MinigameId }
+  | null;
+
+const gameTitle = (id: string) => MINIGAMES[id as MinigameId]?.title ?? id;
 
 const isSingle = (kind: string) => {
   const k = worldKind(kind);
@@ -98,6 +101,8 @@ export default function World() {
   });
   /** Escolhendo o lote do terreno: os lotes livres ficam verdes. */
   const [choosing, setChoosing] = useState(false);
+  /** Mini jogos dos prédios (Escola, Ministério, Museu), como o servidor descreve. */
+  const [games, setGames] = useState<Partial<Record<MinigameId, MinigameInfo>>>({});
   const [, setFrame] = useState(0);
   const objectsRef = useRef<WorldObj[]>([]);
   objectsRef.current = objects ?? [];
@@ -146,6 +151,9 @@ export default function World() {
     const ro = new ResizeObserver(() => view.resize());
     ro.observe(canvas);
     void reload().catch(() => setObjects([]));
+    void api<{ items: MinigameInfo[] }>('/minigames')
+      .then((r) => setGames(Object.fromEntries(r.items.map((g) => [g.id, g]))))
+      .catch(() => setGames({}));
     return () => {
       ro.disconnect();
       view.dispose();
@@ -560,7 +568,17 @@ export default function World() {
           onMove={() => startMove(selected)}
           onPatch={(body) => patch(selected, body)}
           onRemove={() => remove(selected)}
+          onPlay={(id) => play(id)}
+          game={
+            worldKind(selected.kind)?.minigame
+              ? (games[worldKind(selected.kind)!.minigame as MinigameId] ?? null)
+              : null
+          }
         />
+      ) : null}
+
+      {page?.type === 'game' && games[page.id] ? (
+        <MinigamePage game={games[page.id]!} onClose={() => setPage(null)} />
       ) : null}
 
       {page?.type === 'build' ? (
@@ -576,6 +594,11 @@ export default function World() {
       ) : null}
     </>
   );
+
+  function play(id: MinigameId) {
+    setPop(null);
+    setPage({ type: 'game', id });
+  }
 
   /** Ações básicas de um elemento: as completas ficam na tela de detalhes. */
   function objectPop(obj: WorldObj) {
@@ -593,7 +616,7 @@ export default function World() {
       : canClaim
         ? `Lote ${obj.x},${obj.y} · pode ser o seu terreno`
         : k.minigame
-          ? `Mini jogo: ${MINIGAME[k.minigame]}`
+          ? `Mini jogo: ${gameTitle(k.minigame)}`
           : k.description;
     return (
       <>
@@ -614,9 +637,9 @@ export default function World() {
             <PopAction
               icon={<Gamepad2 size={18} />}
               label="Jogar"
-              disabled
-              onClick={() => {}}
-              hint="Em breve"
+              primary
+              disabled={!games[k.minigame as MinigameId]}
+              onClick={() => play(k.minigame as MinigameId)}
             />
           ) : null}
           {isAdmin ? (
@@ -752,6 +775,8 @@ function DetailPage({
   onMove,
   onPatch,
   onRemove,
+  onPlay,
+  game,
 }: {
   obj: WorldObj;
   plot: MapPlot | null;
@@ -763,6 +788,8 @@ function DetailPage({
   onMove: () => void;
   onPatch: (body: { rot?: number; label?: string }) => Promise<WorldObj | null>;
   onRemove: () => void;
+  onPlay: (id: MinigameId) => void;
+  game: MinigameInfo | null;
 }) {
   const k = worldKind(obj.kind)!;
   const [label, setLabel] = useState(obj.label ?? '');
@@ -807,11 +834,23 @@ function DetailPage({
                 </div>
                 <div className="grow">
                   <div className="h" style={{ fontSize: 15 }}>
-                    {MINIGAME[k.minigame]}
+                    {gameTitle(k.minigame)}
                   </div>
-                  <div className="sm">Em breve: o mini jogo deste prédio está sendo desenhado.</div>
+                  <div className="sm">
+                    {game
+                      ? `${game.rounds} rodadas · até ${money(game.baseRewardCents)} · nota mínima ${game.passScore}%`
+                      : 'Carregando…'}
+                  </div>
                 </div>
               </div>
+              <Button
+                block
+                style={{ marginTop: 12 }}
+                disabled={!game}
+                onClick={() => onPlay(k.minigame as MinigameId)}
+              >
+                Jogar
+              </Button>
             </Card>
           ) : null}
           {plot ? (

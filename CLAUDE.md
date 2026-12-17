@@ -24,6 +24,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Fase 2 (motor de recompensas)                          | `docs/06_FASE2_MOTOR_RECOMPENSAS.md`                            |
 | Mundo 3D e editor                                      | `docs/07_MUNDO_PILOTO.md`                                       |
 | Sistema militar (Fase 7)                               | `docs/08_DEFESA_SISTEMA_MILITAR.md`                             |
+| Mini jogos (Quiz, Despacho, Memória) e conteúdo        | `docs/10_MINI_JOGOS.md`                                         |
 | Histórico de ações e decisões                          | `docs/09_REGISTRO_DE_ACOES.md`                                  |
 | App antigo e keystore (sem segredos)                   | `docs/00_ILC_APP_ANTIGO.md`                                     |
 | PDFs de origem                                         | `docs/referencias/` (compilação, reformulação, sistema militar) |
@@ -34,15 +35,15 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 ## 3. Código
 
 ```
-apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities, world, admin, config, health)
+apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, admin, config, health)
 apps/worker      pg-boss: renda diária, expiração de sessões de atividade, backup
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
-  src/screens    Telas (Home, Wallet, World, Profile, Economy, Login, Onboarding)
+  src/screens    Telas (Home, Wallet, World, Minigame, Games, MinigameAdmin, Profile, Economy, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
   src/ui         Componentes base (Sheet, Tabs, Field, toast…)
-packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo
+packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos
 packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
-packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo
+packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo, mini jogos e banco inicial
 ```
 
 ### Comandos
@@ -129,12 +130,11 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Fases 0, 1 e 2 (só o motor);
   - Mundo piloto **aprovado**, com editor, popup e tela completa;
   - terrenos dos cidadãos (CNP) no mapa;
+  - mini jogos nos prédios (Quiz, Despacho, Memória), com banco inicial + admin;
   - guia militar documentado.
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório);
-  - tabela de recompensas e de aceleradores por mini jogo;
-  - regras de cada mini jogo.
+  - aceleradores por mini jogo (Fase 5).
 - **Próximos passos:**
-  1. Fazer os mini jogos nos prédios, usando o motor da Fase 2.
-  2. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
-  3. Na Fase 5: tarefas com duração real, aceleradores, população virtual e construção no terreno.
+  1. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
+  2. Na Fase 5: tarefas com duração real, aceleradores, população virtual e construção no terreno.

@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { navigate, usePath } from './router';
 import { Economy } from './screens/Economy';
+import { Games } from './screens/Games';
+import { MinigameAdmin } from './screens/MinigameAdmin';
 import { Home } from './screens/Home';
 import { Login } from './screens/Login';
 import { Onboarding } from './screens/Onboarding';
@@ -57,13 +59,10 @@ export function App() {
       );
       break;
     case '/jogos':
-      screen = (
-        <Soon
-          title="Jogos"
-          phase="Em desenho"
-          text="Os mini jogos vão fazer parte do Mundo. As recompensas e a renda complementar diária já estão prontas e entram assim que os primeiros mini jogos forem liberados."
-        />
-      );
+      screen = <Games />;
+      break;
+    case '/admin/jogos':
+      screen = me.user.roles.includes('admin') ? <MinigameAdmin /> : <Home />;
       break;
     case '/governo':
       screen = (

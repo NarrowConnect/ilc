@@ -221,11 +221,28 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** `docs/07_MUNDO_PILOTO.md` (seção "Terrenos dos cidadãos"), capturas `docs/assets/mundo/terreno-*.png`.
 - **Pendente:** construir no terreno (níveis I–IV) e mudar a finalidade ficam para a Fase 5, com duração real e aceleradores.
 
+## 2026-12-17 — Mini jogos nos prédios do Mundo
+
+- **Decidido (dono):**
+  - conteúdo: **banco inicial + admin** (IA fica para a Fase 8);
+  - recompensas: **tabela atual** (Quiz Đ30, Despacho e Memória Đ20), proporcional à nota, só com nota ≥ 60%;
+  - formato: **curtas, cerca de 1 min** (Quiz 5 × 20 s, Despacho 5 × 45 s, Memória 8 pares em 90 s).
+- **Feito:**
+  - migration `0009`: tabela `minigame_items`;
+  - banco inicial com 42 perguntas e 22 processos, escrito a partir de `docs/01`; carga automática na primeira subida;
+  - o motor aceita `start` assíncrono, com acesso ao banco;
+  - Quiz, Despacho e Memória registrados no motor, com gabarito só no servidor; a Memória é refeita jogada a jogada no servidor;
+  - admin: listar, criar, editar, desativar e completar o banco inicial, tudo na auditoria;
+  - telas: "Jogar" no popup e na tela do prédio, jogo em tela completa (início, partida com relógio, resultado com correção), aba Jogos e `/admin/jogos`;
+  - testes: 6 de integração no core, 1 na API e 3 de regras puras (78 no total).
+- **Onde:** [`docs/10_MINI_JOGOS.md`](10_MINI_JOGOS.md), capturas em `docs/assets/minijogos/`.
+- **Limitação registrada:** na Memória o tabuleiro vai ao aparelho; o tempo mínimo e o teto diário limitam o abuso.
+- **Pendente:** teto diário definitivo; aceleradores por mini jogo (Fase 5).
+
 ---
 
 ## Próximos passos (em ordem)
 
-1. Fazer os mini jogos nos prédios (Despacho, Quiz, Memória) usando o motor da Fase 2.
-2. Colocar o login nativo com Google no APK.
-3. Fase 5: tarefas com duração real, aceleradores, população virtual, construção no terreno, empresas, mercado e tributos.
-4. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.
+1. Colocar o login nativo com Google no APK.
+2. Fase 5: tarefas com duração real, aceleradores, população virtual, construção no terreno, empresas, mercado e tributos.
+3. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

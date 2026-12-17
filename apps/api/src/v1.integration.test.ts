@@ -1,4 +1,4 @@
-import { ActivityRegistry, bootstrapState, DomainError } from '@nd/core';
+import { ActivityRegistry, bootstrapState, DomainError, registerMinigames } from '@nd/core';
 import { createDb, otpCodes, prepareTestDatabase, seedDefaults } from '@nd/db';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -62,12 +62,15 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
         messenger: mail.m,
         google,
         googleClientId: 'client-id',
-        adminEmails: ['chefe@nd.dev'],
+        adminEmails: ['chefe@nd.dev', 'conteudo@nd.dev'],
         tz: 'America/Sao_Paulo',
         secureCookies: false,
         r2: null,
         authRateLimitPerMinute: 1000,
-        activities: new ActivityRegistry().register<{ question: string }, { answer: string }>({
+        activities: registerMinigames(new ActivityRegistry()).register<
+          { question: string },
+          { answer: string }
+        >({
           code: 'teste.capital',
           title: 'Capital',
           source: 'quiz',
@@ -349,7 +352,9 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     ).toBe(200);
 
     const list = (await get('/api/v1/activities', u.token)).json();
-    expect(list.items).toEqual([expect.objectContaining({ code: 'teste.capital', baseRewardCents: 30_00 })]);
+    expect(list.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: 'teste.capital', baseRewardCents: 30_00 })]),
+    );
 
     const s = await post('/api/v1/activities/teste.capital/sessions', {}, u.token);
     expect(s.statusCode).toBe(200);
@@ -382,6 +387,56 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     const eco = (await get('/api/v1/admin/economy?days=7', admin.token)).json();
     expect(eco.days[0].rewardsBySource.quiz).toMatchObject({ granted: 30_00, count: 1 });
     expect(eco.issuedCents).toBeGreaterThanOrEqual(10_000_000_00);
+  });
+
+  it('mini jogos: catálogo, banco pelo admin e partida do despacho pela API', async () => {
+    const u = await loginEmail('despachante@x.dev');
+    await post('/api/v1/me/onboarding', { ...citizen, nickname: 'despachante' }, u.token);
+    const admin = await loginEmail('conteudo@nd.dev');
+    const req = (method: 'PATCH', url: string, payload: unknown, token: string) =>
+      app.inject({ method, url, payload: payload as object, headers: { authorization: `Bearer ${token}` } });
+
+    const before = (await get('/api/v1/minigames', u.token)).json().items as { id: string; ready: boolean }[];
+    expect(before.map((m) => [m.id, m.ready])).toEqual([
+      ['quiz', false],
+      ['despacho', false],
+      ['memoria', true],
+    ]);
+    expect((await post('/api/v1/admin/minigames/bank', {}, u.token)).statusCode).toBe(403);
+    expect((await post('/api/v1/admin/minigames/bank', {}, admin.token)).json().added).toBeGreaterThan(50);
+    const games = (await get('/api/v1/minigames', u.token)).json().items as {
+      id: string;
+      ready: boolean;
+      building: string;
+      baseRewardCents: number;
+    }[];
+    expect(games.find((g) => g.id === 'despacho')).toMatchObject({
+      ready: true,
+      building: 'ministerio',
+      baseRewardCents: 20_00,
+    });
+
+    const s = await post('/api/v1/activities/minigame.despacho/sessions', {}, u.token);
+    expect(s.statusCode).toBe(200);
+    expect(s.body).not.toMatch(/explanation|"decision"/);
+    expect(s.json().public.cases).toHaveLength(5);
+
+    const bad = await post(
+      '/api/v1/admin/minigames/items',
+      { game: 'despacho', payload: { title: 'x' } },
+      admin.token,
+    );
+    expect(bad.json().code).toBe('INVALID_ITEM');
+    const items = (await get('/api/v1/admin/minigames/items?game=quiz', admin.token)).json().items as {
+      id: string;
+    }[];
+    const off = await req(
+      'PATCH',
+      `/api/v1/admin/minigames/items/${items[0]!.id}`,
+      { active: false },
+      admin.token,
+    );
+    expect(off.json().active).toBe(false);
   });
 
   it('mundo: cidadão vê, só admin modela; regras e auditoria valem', async () => {

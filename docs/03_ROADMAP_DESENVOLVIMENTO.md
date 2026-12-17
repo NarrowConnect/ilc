@@ -93,7 +93,7 @@
 - [x] Painel admin de economia: Đ que saem do Tesouro por dia, por motivo e por fonte, e quanto o teto segurou.
 - [x] Início mostrando renda complementar, recompensas do dia contra o teto e a meta da semana.
 - [ ] **Central de Jogos** (tela 04) e telas de partida e resultado (telas 05 e 06) → dependem do desenho do Mundo.
-- [ ] Mini jogos inspirados no **Quiz da Constituição**, **Memória dos Emblemas** e **Despacho de Processos**, e novos quizzes → dentro do Mundo, formato em discussão.
+- [x] Mini jogos inspirados no **Quiz da Constituição**, **Memória dos Emblemas** e **Despacho de Processos** → dentro do Mundo (17/12/2026, ver [`10_MINI_JOGOS.md`](10_MINI_JOGOS.md)).
 - [ ] Contratos de autônomo simples (pagos por NPC/Tesouro) → o motor já aceita a fonte `contract`; o conteúdo entra com o Mundo.
 
 **Testes obrigatórios:**
@@ -191,7 +191,7 @@
 - [ ] **Tributos:** IR progressivo mensal, IPI 0,5% ao mês, isenções.
 - [ ] **Orçamento (SNOP):** contas por ministério, despesas ordinárias e grandes (Homologação), licitações simples, Portal da Transparência.
 - [ ] **Estabilidade (SNEE):** cesta de preços, inflação, painel do BCD, alertas por faixa e medidas pré-autorizadas.
-- [ ] **Mini jogos dentro do Mundo**, usando o motor da Fase 2, abertos pelos prédios: Despacho de Processos no Ministério, Quiz da Constituição na Escola Nacional, Memória dos Emblemas no Museu Nacional. Vêm depois do desenho do Mundo.
+- [x] **Mini jogos dentro do Mundo**, usando o motor da Fase 2, abertos pelos prédios: Despacho de Processos no Ministério, Quiz da Constituição na Escola Nacional, Memória dos Emblemas no Museu Nacional. Entregue em 17/12/2026: banco inicial + admin, tabela atual de recompensas, partidas de cerca de 1 min ([`10_MINI_JOGOS.md`](10_MINI_JOGOS.md)).
 - [ ] **Login com Google no APK** (plugin nativo; exige Client ID Android com o SHA-1 da keystore). Combinado para depois do Mundo.
 - [ ] **Tarefas com duração real e aceleradores** (decisão de 17/12/2026, vinda do guia militar):
   - construir e melhorar no terreno (CNP) e na empresa (CNE) leva tempo real;
@@ -318,8 +318,7 @@
 
 | Decisão | Bloqueia a fase |
 |---|---|
-| Teto diário de recompensas (Đ120 provisório) e tabela por mini jogo | 2 / 5 |
-| Regras dos mini jogos (o visual do Mundo foi aprovado em 17/12/2026) | 5 (adiantado) |
+| Teto diário de recompensas (Đ120 provisório); a tabela por mini jogo foi decidida em 17/12/2026 (tabela atual) | 2 / 5 |
 | Política de moderação do feed | 3 |
 | Estrutura das carreiras, salários e comissões | 4 |
 | Alíquotas, preços, custos, emissão inicial e orçamento | 5 |

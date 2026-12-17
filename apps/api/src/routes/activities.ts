@@ -1,4 +1,13 @@
-import { finishSession, gameDate, getNumber, REWARD_SETTING, rewardsToday, startSession } from '@nd/core';
+import {
+  finishSession,
+  gameDate,
+  getNumber,
+  minigameContentStats,
+  REWARD_SETTING,
+  rewardsToday,
+  startSession,
+} from '@nd/core';
+import { MINIGAME_PASS_SCORE, MINIGAMES, minigameSeconds, type MinigameId } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -22,6 +31,28 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
         minSeconds: d.minSeconds,
         maxSeconds: d.maxSeconds,
       })),
+    );
+    return { items };
+  });
+
+  /** Mini jogos dos prédios: o que o popup e a tela do jogo precisam mostrar antes de começar. */
+  app.get('/minigames', citizen, async () => {
+    const stats = await minigameContentStats(ctx.db);
+    const items = await Promise.all(
+      (Object.keys(MINIGAMES) as MinigameId[]).map(async (id) => {
+        const m = MINIGAMES[id];
+        return {
+          id,
+          code: m.code,
+          title: m.title,
+          building: m.building,
+          rounds: m.rounds,
+          seconds: minigameSeconds(id),
+          passScore: MINIGAME_PASS_SCORE,
+          baseRewardCents: await getNumber(ctx.db, REWARD_SETTING[m.source]),
+          ready: id === 'memoria' || stats[id] >= m.rounds,
+        };
+      }),
     );
     return { items };
   });

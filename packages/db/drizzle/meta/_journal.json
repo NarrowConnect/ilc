@@ -64,6 +64,13 @@
       "when": 1797549065384,
       "tag": "0008_terrenos_no_mapa",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797549935795,
+      "tag": "0009_mini_jogos",
+      "breakpoints": true
     }
   ]
 }

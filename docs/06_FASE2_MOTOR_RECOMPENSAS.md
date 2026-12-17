@@ -68,8 +68,8 @@ registry.register<{ perguntas: Pergunta[] }, { gabarito: number[] }>({
   passScore: 60,           // opcional
   minSeconds: 20,          // menos que isso é tratado como automação
   maxSeconds: 300,
-  start: (rng) => {        // sorteio determinístico pela semente
-    const escolhidas = sortear(banco, 5, rng);
+  start: async (rng, { db }) => {  // sorteio pela semente; pode ler o banco (desde 17/12/2026)
+    const escolhidas = sortear(await bancoAtivo(db), 5, rng);
     return {
       public: { perguntas: escolhidas.map(semResposta) },
       secret: { gabarito: escolhidas.map((p) => p.correta) },
@@ -78,6 +78,8 @@ registry.register<{ perguntas: Pergunta[] }, { gabarito: number[] }>({
   grade: (secret, submission) => ({ score: acertos(secret.gabarito, submission) * 20 }),
 });
 ```
+
+Os mini jogos reais (Quiz, Despacho e Memória) estão em `packages/core/src/minigames.ts`; veja [`10_MINI_JOGOS.md`](10_MINI_JOGOS.md).
 
 O mini jogo só monta a partida e corrige a resposta. O motor cuida do resto: relógio, gabarito, anti-replay, teto, ledger, renda complementar e painel.
 

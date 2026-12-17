@@ -418,3 +418,29 @@ export const worldObjects = pgTable(
     check('world_objects_rot', sql`${t.rot} between 0 and 3`),
   ],
 );
+
+/** Mini jogos: banco de conteúdo do Quiz e do Despacho, editável pelo admin. */
+export const minigameItems = pgTable(
+  'minigame_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** 'quiz' | 'despacho' */
+    game: text('game').notNull(),
+    /** Código do banco inicial (ex.: quiz.001). Itens criados pelo admin ficam sem código. */
+    code: text('code'),
+    payload: jsonb('payload').notNull(),
+    active: boolean('active').notNull().default(true),
+    createdBy: uuid('created_by').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('minigame_items_code_uq').on(t.code),
+    index('minigame_items_game_active_idx').on(t.game, t.active),
+    check('minigame_items_game', sql`${t.game} in ('quiz', 'despacho')`),
+  ],
+);

@@ -1,4 +1,13 @@
-import { checkLedger, economyReport, issue } from '@nd/core';
+import {
+  checkLedger,
+  createMinigameItem,
+  economyReport,
+  issue,
+  listMinigameItems,
+  loadMinigameBank,
+  updateMinigameItem,
+} from '@nd/core';
+import { CONTENT_GAMES } from '@nd/shared';
 import { announcements, auditLog, settings, users } from '@nd/db';
 import { asc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -140,4 +149,29 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
     });
     return { key, value: body.value };
   });
+
+  // ── Mini jogos: banco de conteúdo (Quiz e Despacho) ──
+  const game = z.enum(CONTENT_GAMES);
+
+  app.get('/minigames/items', async (req) => {
+    const q = z.object({ game: game.optional() }).parse(req.query);
+    return { items: await listMinigameItems(ctx.db, q.game) };
+  });
+
+  app.post('/minigames/items', async (req) => {
+    const body = z.object({ game, payload: z.unknown() }).parse(req.body);
+    return createMinigameItem(ctx.db, req.user!.id, body.game, body.payload);
+  });
+
+  app.patch('/minigames/items/:id', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({ payload: z.unknown().optional(), active: z.boolean().optional() })
+      .refine((b) => b.payload !== undefined || b.active !== undefined, 'Nada para alterar')
+      .parse(req.body);
+    return updateMinigameItem(ctx.db, req.user!.id, id, body);
+  });
+
+  /** Adiciona os itens do banco inicial que faltam (não mexe nos que já existem). */
+  app.post('/minigames/bank', async (req) => ({ added: await loadMinigameBank(ctx.db, req.user!.id) }));
 }

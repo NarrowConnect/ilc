@@ -39,7 +39,10 @@ export interface ActivityDefinition<Pub = unknown, Secret = unknown> {
   /** Prazo máximo da partida. */
   maxSeconds: number;
   /** Monta a partida: o que o cliente vê e o gabarito que fica só no servidor. */
-  start(rng: Rng): { public: Pub; secret: Secret };
+  start(
+    rng: Rng,
+    ctx: { db: Db },
+  ): { public: Pub; secret: Secret } | Promise<{ public: Pub; secret: Secret }>;
   /** Corrige a resposta e devolve a nota de 0 a 100. Lança DomainError para resposta malformada. */
   grade(secret: Secret, submission: unknown): { score: number; feedback?: unknown };
 }
@@ -86,7 +89,7 @@ export async function startSession(
   const def = registry.get(code);
   const now = opts.now ?? new Date();
   const seed = randomBytes(16).toString('hex');
-  const built = def.start(rngFromSeed(seed));
+  const built = await def.start(rngFromSeed(seed), { db });
 
   return db.transaction(async (tx) => {
     await tx

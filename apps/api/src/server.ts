@@ -1,4 +1,4 @@
-import { ActivityRegistry, bootstrapState } from '@nd/core';
+import { ActivityRegistry, bootstrapState, registerMinigames, seedMinigameBankIfEmpty } from '@nd/core';
 import { createDb, getStatus, runMigrations, seedDefaults } from '@nd/db';
 import { apiEnv, EnvError, loadEnv, optionalEnv, r2Env, resendEnv, wahaEnv } from '@nd/shared';
 import { sql } from 'drizzle-orm';
@@ -56,11 +56,13 @@ try {
       tz: env.TZ_GAME,
       secureCookies: prod,
       r2: r2Cfg ? createR2(r2Cfg) : null,
-      // Os mini jogos do Mundo entram aqui quando forem desenhados.
-      activities: new ActivityRegistry(),
+      // Mini jogos dos prédios do Mundo: Quiz (Escola), Despacho (Ministério), Memória (Museu).
+      activities: registerMinigames(new ActivityRegistry()),
     },
   });
   if (boot.genesisCreated) app.log.info('Emissão inicial do BCD registrada');
+  const bank = await seedMinigameBankIfEmpty(db);
+  if (bank) app.log.info(`Banco inicial dos mini jogos carregado (${bank} itens)`);
 
   const close = async () => {
     await app.close();

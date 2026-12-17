@@ -9,3 +9,4 @@ export * from './bootstrap.js';
 export * from './rewards.js';
 export * from './activities.js';
 export * from './world.js';
+export * from './minigames.js';

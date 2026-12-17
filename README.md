@@ -20,6 +20,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/06_FASE2_MOTOR_RECOMPENSAS.md`](docs/06_FASE2_MOTOR_RECOMPENSAS.md)     | Fase 2: sessões validadas no servidor, teto diário e renda complementar                             |
 | [`docs/07_MUNDO_PILOTO.md`](docs/07_MUNDO_PILOTO.md)                           | Mundo 3D isométrico, editor de admin e padrão popup → tela completa                                 |
 | [`docs/08_DEFESA_SISTEMA_MILITAR.md`](docs/08_DEFESA_SISTEMA_MILITAR.md)       | Guia do sistema militar e combate (Fase 7) e decisões                                               |
+| [`docs/10_MINI_JOGOS.md`](docs/10_MINI_JOGOS.md)                               | Mini jogos dos prédios: Quiz, Despacho e Memória; conteúdo e admin                                  |
 | [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md)                 | Registro em ordem de ações, decisões, incidentes e pendências                                       |
 | [`docs/referencias/`](docs/referencias/)                                       | PDFs de origem: compilação completa, reformulação e sistema militar                                 |
 | [`docs/prototipo/`](docs/prototipo/)                                           | Protótipo de telas (19 telas, 6 jornadas)                                                           |
@@ -46,4 +47,5 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 1 — Identidade e Carteira:** código pronto e testado ([detalhes](docs/05_FASE1_IDENTIDADE_CARTEIRA.md)); falta o deploy e o teste em aparelho.
 - **Fase 2 — Motor de recompensas:** pronto ([detalhes](docs/06_FASE2_MOTOR_RECOMPENSAS.md)). Os jogos viram mini jogos do Mundo.
 - **Mundo piloto 3D:** aprovado, com editor, popup, telas completas e terrenos dos cidadãos no mapa ([detalhes](docs/07_MUNDO_PILOTO.md)).
-- Próximo: mini jogos nos prédios e login com Google no APK. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).
+- **Mini jogos:** Quiz (Escola), Despacho (Ministério) e Memória (Museu) jogáveis no Mundo, com banco de conteúdo editável pelo admin ([detalhes](docs/10_MINI_JOGOS.md)).
+- Próximo: login com Google no APK e a Fase 5. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).
