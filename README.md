@@ -6,16 +6,24 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 
 ## Documentos
 
-| Arquivo                                                                      | Conteúdo                                                                                      |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [`docs/00_ILC_APP_ANTIGO.md`](docs/00_ILC_APP_ANTIGO.md)                     | Registro do app antigo: dados, regras, integrações, CI, backups e **keystore** (sem migração) |
-| [`docs/01_PROJETO_NACAO_DIGITAL.md`](docs/01_PROJETO_NACAO_DIGITAL.md)       | Tudo o que foi decidido no planejamento (regras de negócio)                                   |
-| [`docs/02_CONTEXTO_DESENVOLVIMENTO.md`](docs/02_CONTEXTO_DESENVOLVIMENTO.md) | Stack, arquitetura, invariantes, modelo de dados e segurança                                  |
-| [`docs/03_ROADMAP_DESENVOLVIMENTO.md`](docs/03_ROADMAP_DESENVOLVIMENTO.md)   | Fases de construção, entregas e critérios de saída                                            |
-| [`docs/04_FASE0_SETUP.md`](docs/04_FASE0_SETUP.md)                           | Setup local, Easypanel, variáveis, OAuth, backup e CI                                         |
-| [`docs/referencias/`](docs/referencias/)                                     | PDFs de origem: compilação completa e plano de reformulação                                   |
-| [`docs/prototipo/`](docs/prototipo/)                                         | Protótipo de telas (19 telas, 6 jornadas)                                                     |
-| [`docs/assets/`](docs/assets/)                                               | Logo do ILC e imagens dos ministérios                                                         |
+> **Para quem vai desenvolver:** comece por [`CLAUDE.md`](CLAUDE.md), o guia de trabalho, e por [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md), o histórico de tudo o que foi feito e decidido.
+
+| Arquivo                                                                        | Conteúdo                                                                                            |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| [`CLAUDE.md`](CLAUDE.md)                                                       | Guia de trabalho: regras, mapa do código, invariantes, padrões de interface, Git, CI e documentação |
+| [`docs/00_ILC_APP_ANTIGO.md`](docs/00_ILC_APP_ANTIGO.md)                       | Registro do app antigo: dados, regras, integrações, CI, backups e **keystore** (sem migração)       |
+| [`docs/01_PROJETO_NACAO_DIGITAL.md`](docs/01_PROJETO_NACAO_DIGITAL.md)         | Tudo o que foi decidido no planejamento (regras de negócio)                                         |
+| [`docs/02_CONTEXTO_DESENVOLVIMENTO.md`](docs/02_CONTEXTO_DESENVOLVIMENTO.md)   | Stack, arquitetura, invariantes, modelo de dados e segurança                                        |
+| [`docs/03_ROADMAP_DESENVOLVIMENTO.md`](docs/03_ROADMAP_DESENVOLVIMENTO.md)     | Fases de construção, entregas e critérios de saída                                                  |
+| [`docs/04_FASE0_SETUP.md`](docs/04_FASE0_SETUP.md)                             | Setup local, Easypanel, variáveis, OAuth, backup e CI                                               |
+| [`docs/05_FASE1_IDENTIDADE_CARTEIRA.md`](docs/05_FASE1_IDENTIDADE_CARTEIRA.md) | Fase 1: login, cidadania, Carteira, renda diária e APK                                              |
+| [`docs/06_FASE2_MOTOR_RECOMPENSAS.md`](docs/06_FASE2_MOTOR_RECOMPENSAS.md)     | Fase 2: sessões validadas no servidor, teto diário e renda complementar                             |
+| [`docs/07_MUNDO_PILOTO.md`](docs/07_MUNDO_PILOTO.md)                           | Mundo 3D isométrico, editor de admin e padrão popup → tela completa                                 |
+| [`docs/08_DEFESA_SISTEMA_MILITAR.md`](docs/08_DEFESA_SISTEMA_MILITAR.md)       | Guia do sistema militar e combate (Fase 7) e decisões                                               |
+| [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md)                 | Registro em ordem de ações, decisões, incidentes e pendências                                       |
+| [`docs/referencias/`](docs/referencias/)                                       | PDFs de origem: compilação completa, reformulação e sistema militar                                 |
+| [`docs/prototipo/`](docs/prototipo/)                                           | Protótipo de telas (19 telas, 6 jornadas)                                                           |
+| [`docs/assets/`](docs/assets/)                                                 | Logo, imagens dos ministérios e capturas de cada fase                                               |
 
 ## Código
 
@@ -35,5 +43,7 @@ pnpm install && pnpm -r build && pnpm test
 ## Andamento
 
 - **Fase 0 — Fundação:** código pronto e testado; falta o deploy no Easypanel ([guia](docs/04_FASE0_SETUP.md)).
-- **Fase 1 — Identidade e Carteira:** código pronto e testado ([detalhes](docs/05_FASE1_IDENTIDADE_CARTEIRA.md)); falta deploy e teste em aparelho.
-- Próxima: **Fase 2 — Jogos e recompensas.**
+- **Fase 1 — Identidade e Carteira:** código pronto e testado ([detalhes](docs/05_FASE1_IDENTIDADE_CARTEIRA.md)); falta o deploy e o teste em aparelho.
+- **Fase 2 — Motor de recompensas:** pronto ([detalhes](docs/06_FASE2_MOTOR_RECOMPENSAS.md)). Os jogos viram mini jogos do Mundo.
+- **Mundo piloto 3D:** pronto, com editor, popup e telas completas ([detalhes](docs/07_MUNDO_PILOTO.md)); aguarda a aprovação visual.
+- Próximo: lotes ligados aos terrenos, mini jogos nos prédios e login com Google no APK. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).
