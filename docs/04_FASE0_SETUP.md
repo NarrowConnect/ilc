@@ -120,4 +120,5 @@ pg_restore --clean --no-owner -d "$DATABASE_URL" nd.dump
 - A API recusa subir com `JWT_SECRET` curto. O worker recusa backup sem `BACKUP_PASSPHRASE`.
 - Backup ida e volta: dump → criptografia → descriptografia → `pg_restore` com os 26 parâmetros intactos.
 - O nginx do `web` sobe mesmo antes da API e repassa `/api`, com os cabeçalhos de segurança.
-- **Não verificado daqui:** R2, WAHA e Resend reais (rede bloqueada no ambiente de desenvolvimento), e o `apk add` da imagem `worker`. Valide com o teste de fumaça (seção 5) após o primeiro deploy.
+- As três imagens (`api`, `worker`, `web`) foram construídas no GitHub Actions.
+- **Não verificado daqui:** R2, WAHA e Resend reais (rede bloqueada no ambiente de desenvolvimento). Valide com o teste de fumaça (seção 5) após o primeiro deploy.
