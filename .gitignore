@@ -30,3 +30,8 @@ npm-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# Assinatura Android (NUNCA commitar)
+*.jks
+*.keystore
+keystore.properties
