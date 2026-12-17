@@ -172,6 +172,11 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
   - o mapa de guerra é **separado** do Mundo 3D: um mapa de províncias aberto a partir do Ministério da Defesa;
   - **aceleradores e construções com duração real entram na Fase 5**, junto com os mini jogos (eles pagam aceleradores além de Đ);
   - o protótipo de combate segue a **ordem do roadmap**, depois das Fases 5 e 6.
+- **Decidido depois (dono):** o mapa de guerra é **em 3D**, no estilo dos jogos de grande estratégia:
+  - um mapa-múndi com províncias e fronteiras;
+  - as peças do conflito em 3D (divisões, estruturas, setas de ordens, batalhas).
+
+  A arte é original. A direção visual está no doc 08.
 - **Também colocado na Fase 5:** a população virtual (100 mil habitantes; 4 dias reais = 1 ano simulado).
 - **Onde:** commits `c78beec` e `f9a9176`.
 

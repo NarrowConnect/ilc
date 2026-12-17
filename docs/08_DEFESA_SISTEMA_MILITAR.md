@@ -9,6 +9,7 @@ Os números do guia são parâmetros provisórios para teste e ficam todos em `s
 | Pergunta | Decisão |
 |---|---|
 | Onde fica o mapa de guerra? | Num **mapa estratégico de províncias, separado do Mundo 3D**, aberto a partir do Ministério da Defesa. O Mundo 3D continua sendo a cidade e a capital. |
+| Como é esse mapa? | **Em 3D**, no estilo dos jogos de grande estratégia: um mapa-múndi com relevo, províncias, fronteiras e cores por nação. As peças do conflito também são **3D** (divisões, fortificações, bases, portos, setas de ordens e marcadores de batalha). A arte e o mapa são originais, sem copiar a aparência ou os elementos de nenhum jogo existente. |
 | Quando entram aceleradores e construções com duração? | Na **Fase 5**, junto com os mini jogos. Os mini jogos pagam aceleradores além de Đ. |
 | Quando sai o protótipo de combate? | Na **ordem do roadmap**, depois da economia (Fase 5) e da pesquisa (Fase 6). |
 
@@ -195,6 +196,25 @@ O caminho é **recrutamento → treinamento → equipagem → mobilização**. O
   - tratados de paz.
 - **Guerras entre bots.** Afetam preços, comércio, migração e diplomacia. Terminam em cessar-fogo, paz, rendição, cessão de território ou reparações. A exaustão de guerra pesa.
 - **Continuidade.** Derrotar uma nação não encerra o jogo. Podem surgir novos países.
+
+## Mapa de guerra em 3D (direção visual)
+
+- **Base:** a mesma do Mundo (three.js, estilo cartoon flat, modelos feitos em código), numa escala continental.
+- **Terreno:** um mapa-múndi com relevo leve. Montanha, floresta, deserto, planície, costa e cidades aparecem como modificadores visuais.
+- **Províncias:** fronteiras desenhadas no chão, pintadas com a cor da nação que controla cada uma. A cor muda quando o controle muda.
+- **Peças 3D, uma miniatura por tipo de divisão:**
+  - infantaria, motorizada, mecanizada e blindada;
+  - um selo com a veterania e uma barra de integridade.
+- **Estruturas 3D:** fortificações, bases, depósitos, centros de treinamento, bases aéreas e portos.
+- **Ordens:**
+  - setas 3D para deslocamento e ataque;
+  - um marcador de batalha com o progresso e o próximo ciclo.
+- **Camadas do mapa:** político, terreno, abastecimento e diplomacia.
+- **Interação:** o mesmo padrão do Mundo. Tocar abre um popup com as ações básicas (ordens) e as opções abrem uma tela completa (detalhe da divisão, da batalha ou da província).
+- **Desempenho no celular:**
+  - as províncias são agrupadas em blocos;
+  - as peças são repetidas por instância (uma geometria para muitas peças);
+  - o detalhe diminui conforme o zoom.
 
 ## Pontos ainda abertos no guia
 
