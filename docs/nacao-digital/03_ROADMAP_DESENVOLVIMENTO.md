@@ -1,0 +1,276 @@
+# Nação Digital — Roadmap de desenvolvimento
+
+> Plano de execução da reformulação do app ILC. Combina o roadmap do plano técnico (fases 0–6) com o roadmap integrado da compilação (fases 0–7).
+> Regras de negócio: `01_PROJETO_NACAO_DIGITAL.md`. Stack e invariantes: `02_CONTEXTO_DESENVOLVIMENTO.md`.
+>
+> O roadmap é **indicativo**: não fixa datas nem compromissos de lançamento, e a versão completa **não deve ser anunciada como já implementada**.
+
+---
+
+## Visão geral
+
+| Fase | Nome | Entrega principal | Critério de saída |
+|---|---|---|---|
+| 0 | Fundação | Monorepo, infraestrutura, segurança, design system | Deploy automático; OTP chegando no WhatsApp; servidor recusa subir sem segredos |
+| 1 | Identidade e Carteira | Login, onboarding, Carteira Nacional, ledger, renda básica | Cadastro completo em Android e iPhone; Đ500 + terreno; renda diária caindo; extrato correto |
+| 2 | Jogos e recompensas | Central de Jogos, quizzes, minigames, teto econômico | Quiz → recompensa → renda complementar → extrato, sem fraude possível pelo cliente |
+| 3 | Feed e comunidade | Feed com stories, publicações oficiais, moderação | Postar, comentar, denunciar; curtidas não afetam indicadores |
+| 4 | Governo, ILC 2.0 e carreiras | SARC, SIFT, SRMC, SRR, Homologação, Academia, carreiras, SNPP | Admissão e promoção de ponta a ponta; advertência → recurso → decisão; votação em duas etapas |
+| 5 | Mundo e economia produtiva | Mapa isométrico, terrenos, empregos, empresas, mercado, tributos, orçamento | Economia fecha sem inflação descontrolada em simulação de 30 dias |
+| 6 | Pesquisa e desenvolvimento | Árvore nacional, PP, projetos, efeitos | Primeira tecnologia desbloqueada pela fila nacional e aplicando efeito |
+| 7 | Defesa e diplomacia | Unidades, filas, logística, eventos de fronteira, nações e tratados | Primeiro evento de fronteira com contribuição civil e recompensas |
+| 8 | Vida própria e economia avançada | Bots/NPCs, eventos recorrentes, bolsa, financiamentos, comércio exterior, crises | Plataforma ativa sem intervenção diária |
+
+**Notas sobre a ordem:**
+- **Jogos antes do Feed** (a compilação recomenda), para testar a economia cedo. O Feed vem logo depois porque reaproveita o Diário Oficial atual.
+- **Fases 2 e 3** podem correr em paralelo se houver duas frentes.
+- **Protótipo inicial:** bastam as fases 0–2 (identidade, carteira e alguns jogos).
+
+---
+
+## Fase 0 — Fundação
+
+**Objetivo.** Base técnica, legal e de segurança testada, antes de qualquer funcionalidade.
+
+**Entregas**
+- [ ] Monorepo TypeScript (`apps/web`, `apps/api`, `apps/worker`, `packages/db`, `packages/shared`) com lint, format e Vitest.
+- [ ] Fastify + zod + helmet + CORS por lista + rate limit; `/health`.
+- [ ] Postgres + Drizzle: migrations, seed de `settings` com os parâmetros da compilação (todos editáveis).
+- [ ] pg-boss no worker, com um job de exemplo e painel de status.
+- [ ] Integrações: R2 (upload assinado + sharp → WebP), WAHA (envio de teste), Resend.
+- [ ] Easypanel: serviços `web`, `api`, `worker`, `postgres`, `waha`; deploy automático por push.
+- [ ] CI: build, testes, APK (aproveitar `android-apk.yml`), backup `pg_dump` → R2.
+- [ ] Guarda de segredos: o servidor **falha ao iniciar** sem `JWT_SECRET`, `DATABASE_URL` etc.
+- [ ] Design system: tokens do app atual, fontes, ícones Lucide, componentes base (Card, Button, Pill, ProgressBar, Tabs, Sheet, Toast), baseados em `prototipo/`.
+- [ ] Ação imediata no app antigo: trocar segredos e senhas padrão se ainda estiver no ar; guardar a keystore fora do repositório.
+
+**Critério de saída:** deploy automático funcionando; OTP de teste chegando no WhatsApp; upload virando WebP no R2; backup diário gerado.
+
+**Decisões necessárias antes de avançar:** nenhuma bloqueante. Registrar as pendências como flags.
+
+---
+
+## Fase 1 — Identidade, cidadania e Carteira
+
+**Objetivo.** O cidadão entra, recebe identidade e conta, e vê o dinheiro se movimentar corretamente.
+
+**Entregas**
+- [ ] Login Google (ID token validado) e por e-mail com código; refresh token + `token_version`.
+- [ ] OTP de WhatsApp atrás de `REQUIRE_PHONE_OTP` (6 dígitos, 5 min, hash, 5 tentativas, 3 envios por hora, fallback por e-mail).
+- [ ] `ADMIN_EMAILS` → papel admin a cada login; papéis checados no banco por requisição.
+- [ ] Onboarding: nome, apelido, bio, interesses, **escolha de trajetória** (tela 01), avatar WebP.
+- [ ] Emissão da **Carteira Nacional** (`DG-000001`…), nacionalidade Democraciana, privacidade padrão (tela 02).
+- [ ] **Ledger:** contas (cidadã, Tesouro, BCD), `ledger_entries` só inserção, saldos em centavos, idempotência, `FOR UPDATE`.
+- [ ] Ato de emissão inicial do BCD → Tesouro; capital inicial **Đ500** por cidadão; **1 terreno** reservado (sem mapa ainda).
+- [ ] **PRBC — renda garantida:** job diário de Đ10.
+- [ ] Tela **Início** (saldo, renda do dia, meta semanal, comunicados — tela 03) e **Carteira** (extrato, certificados, patrimônio — tela 07).
+- [ ] **Perfil** com indicadores (ILC 100, ICF provisório, PMC 0, XP —) e controles de privacidade (tela 08).
+- [ ] PWA instalável, APK com `com.ilc.cidadao` e mesma keystore, aviso de instalação.
+- [ ] Script de **migração** do `ilc.db`: usuários, certificados, auditoria, eventos; `legacy_score` sem conversão.
+
+**Testes obrigatórios:** soma dos saldos = emissões; renda diária idempotente; OTP nunca na resposta; usuário bloqueado perde a sessão.
+
+**Critério de saída:** cadastro completo em Android e iPhone; extrato mostrando abertura e rendas; migração de teste sem erros.
+
+**Decisões a tomar nesta fase:**
+- telefone obrigatório ou não;
+- quais usuários antigos migram;
+- idade mínima.
+
+---
+
+## Fase 2 — Jogos e recompensas
+
+**Objetivo.** Dar o que fazer todo dia e calibrar a entrada de Đ na economia.
+
+**Entregas**
+- [ ] **Central de Jogos** (tela 04) com catálogo, filtros e teto do dia visível.
+- [ ] Motor de sessões de jogo no servidor: seed, respostas conferidas, tempo mínimo, anti-replay.
+- [ ] Portar os jogos atuais: **Quiz da Constituição**, **Memória dos Emblemas**, **Despacho de Processos**, missões; novos quizzes (história, geografia, ciências).
+- [ ] Telas de quiz e de resultado (telas 05 e 06): recompensa em Đ + **renda complementar Đ10** (uma vez por dia).
+- [ ] **Teto global diário** de recompensas econômicas (parâmetro) e **metas semanais flexíveis**, sem sequência punitiva.
+- [ ] Contratos de autônomo simples (pagos por NPC/Tesouro) como alternativa aos jogos.
+- [ ] Painel admin de economia básica: Đ emitidos pelo Tesouro por dia, por fonte.
+
+**Testes obrigatórios:**
+- o cliente não consegue escolher o valor da recompensa;
+- o teto é respeitado entre modalidades;
+- a renda complementar paga uma vez por dia.
+
+**Critério de saída:** 2 semanas de uso de teste com a média de Đ/dia por jogador dentro da meta de balanceamento.
+
+**Decisão a tomar:** valor do teto diário e tabela de recompensas por jogo.
+
+---
+
+## Fase 3 — Feed e comunidade
+
+**Objetivo.** Dar vida social à nação e substituir o Diário Oficial atual.
+
+**Entregas**
+- [ ] Feed com paginação por cursor, posts com imagem (WebP/R2), curtidas, comentários.
+- [ ] Stories de 24 h.
+- [ ] Publicações oficiais por ministério (herdeiras do Diário Oficial) e comunicados.
+- [ ] Denúncia, fila de moderação (Homologação) e filtro de conteúdo.
+- [ ] Notificações em tempo real (WebSocket/SSE) e push (Android; iOS com PWA ≥ 16.4).
+- [ ] **Regra:** curtidas e popularidade **não** alteram ILC nem PMC. Postar pode contar como atividade só se a regra for aprovada.
+
+**Critério de saída:** postar, comentar, denunciar e moderar de ponta a ponta; feed fluido em celular fraco.
+
+**Decisões a tomar:** política de moderação; se postar conta como atividade da renda complementar.
+
+---
+
+## Fase 4 — Governo, ILC 2.0 e carreiras
+
+**Objetivo.** Instituições funcionando com garantias: justiça cívica, mérito, carreiras e participação popular.
+
+### 4a. Administração
+
+- [ ] Menu inferior: **Pontuação** (todos), **Homologação** e **Configuração** (admins).
+- [ ] Homologação como fila única: eventos de pontuação, admissões, promoções, certificados, conteúdo, grandes despesas.
+- [ ] Configuração: catálogo de tipos de infração e de eventos, parâmetros econômicos, regras de carreira, flags.
+- [ ] `audit_log` em toda ação administrativa.
+
+### 4b. ILC 2.0
+
+- [ ] **SARC:** tipos I–V, casos, três advertências por infração equivalente, validade, notificação (tela 17).
+- [ ] **SIFT:** casos fiscais, ICF, classes A–E, regularização.
+- [ ] **SRR:** recurso com prazos (15/30/30 dias, novas provas), efeito suspensivo, julgador diferente do autor, resultados (tela 18); **PNR** (job de reabilitação).
+- [ ] **SRMC:** indicação → homologação → PMC → certificado; graus I–VI; Ordem Nacional (tela 19).
+- [ ] Garantias implementadas: sem sanção sem defesa; sem decisão punitiva só automática; recorrer não penaliza.
+
+### 4c. Carreiras e Academia
+
+- [ ] Carreiras, patentes e níveis, **vagas** (Modelo C), licença e retorno à vida civil.
+- [ ] **Academia Nacional:** provas de admissão (10 questões, 60%), novas tentativas, cursos preparatórios (tela 09).
+- [ ] Missões profissionais com XP; **promoção** por XP + missões + nota + tempo + vaga (tela 10).
+- [ ] Folha semanal: base 60% + variável 40% pelas metas (parametrizável), paga pelo Tesouro; IR na fonte.
+
+### 4d. SNPP
+
+- [ ] Ciclos de votação com projetos civis analisados.
+- [ ] **Etapa 1:** aprovar/rejeitar. **Etapa 2:** prioridade (tela 14).
+- [ ] Voto secreto (participação separada da cédula); sem recompensa ou peso por riqueza ou PMC.
+- [ ] Resultados publicados; a fila de execução segue a prioridade.
+
+**Critério de saída:**
+- admissão e promoção rodando de ponta a ponta;
+- advertência → recurso → decisão → reabilitação testados;
+- um ciclo de votação completo.
+
+**Decisões a tomar:**
+- estrutura detalhada das carreiras e salários;
+- composição das comissões;
+- regra de conversão da escala antiga, se houver.
+
+---
+
+## Fase 5 — Mundo e economia produtiva
+
+**Objetivo.** O tycoon: terra, trabalho, empresas e mercado, com economia estável.
+
+**Entregas**
+- [ ] **Mapa isométrico** em PixiJS (arte original): regiões, lotes, visitas com permissão (tela 11).
+- [ ] **CNP:** titularidade única, construção por níveis (casa simples Đ500…), melhorias que consomem recursos.
+- [ ] **CNE:** abrir empresa (níveis I–V), setores iniciais, **produção híbrida** (automática + turno ativo + funcionários), demonstrativo diário, ILE 10% (tela 13).
+- [ ] **Empregos:** Central Nacional de Empregos, salários do caixa da empresa; contratos de autônomos.
+- [ ] **Mercado (SMG):** produtos com categoria (estratégico, essencial, comum), ordens de compra e venda, IC 5%, preço de referência pelas transações (tela 12).
+- [ ] Empresas NPC de abastecimento, com redução automática conforme cresce a produção dos jogadores.
+- [ ] **Tributos:** IR progressivo mensal, IPI 0,5% ao mês, isenções.
+- [ ] **Orçamento (SNOP):** contas por ministério, despesas ordinárias e grandes (Homologação), licitações simples, Portal da Transparência.
+- [ ] **Estabilidade (SNEE):** cesta de preços, inflação, painel do BCD, alertas por faixa e medidas pré-autorizadas.
+- [ ] Simulador de economia offline (script) para rodar 30 a 90 dias com bots e medir a inflação.
+
+**Critério de saída:**
+- simulação de 30 dias com inflação na faixa *estável/atenção*;
+- nenhum caminho cria Đ fora do BCD;
+- falência e recuperação funcionando.
+
+**Decisões a tomar:** alíquotas finais, preços e custos, emissão inicial e orçamento sustentável.
+
+---
+
+## Fase 6 — Pesquisa e desenvolvimento
+
+**Objetivo.** Progresso coletivo que melhora a vida de todos.
+
+**Entregas**
+- [ ] Árvore nacional (9 áreas) com pré-requisitos e efeitos (`technology_effects` na economia e infraestrutura).
+- [ ] Fila nacional com vagas por capacidade (universidades e laboratórios).
+- [ ] PP passivos (job) e ativos (atividades de cientistas); PP **no projeto**, Đ e XP para o cientista (tela 15).
+- [ ] Projetos civis podem vir do SNPP; pesquisas militares e estratégicas ficam reservadas.
+- [ ] Indicação automática ao SRMC para contribuição extraordinária, com homologação humana.
+
+**Critério de saída:** primeira tecnologia (ex.: Medicina avançada) desbloqueada e aplicando o efeito.
+
+**Decisões a tomar:** parâmetros da árvore (metas de PP, custos, prazos).
+
+---
+
+## Fase 7 — Defesa e diplomacia (módulo opcional)
+
+**Objetivo.** Estratégia cooperativa e relações internacionais, sem obrigar ninguém.
+
+**Entregas**
+- [ ] Mapa geopolítico com DG e vizinhos NPC (Federação Setentrional, Império de Valória, República Oriental, União Austral, Estados Livres — nomes provisórios) e estados de relação (tela 16).
+- [ ] Bases, unidades abstratas e filas de treino e upgrade por tempo (carreira militar).
+- [ ] Logística: suprimentos produzidos por empresas, estoques, transporte, consumo e reposição.
+- [ ] **Eventos cooperativos de fronteira:** janela, alocação de unidades e suprimentos (civis também contribuem), resolução no servidor ao fechar, recompensas pelo ledger e XP.
+- [ ] Contratos da Defesa com empresas, dentro do orçamento.
+- [ ] Diplomacia: missões e tratados com efeitos (tarifas, acesso a mercados, insumos, cooperação científica).
+- [ ] Decisões estratégicas restritas ao Alto Comando (papel institucional).
+
+**Critério de saída:** primeiro evento de fronteira com contribuição civil, resultado calculado e recompensas pagas.
+
+**Decisões a tomar:** regras de batalha, unidades, custos e duração; mapa e países definitivos.
+
+---
+
+## Fase 8 — Vida própria e economia avançada
+
+**Objetivo.** Nação ativa mesmo com poucos jogadores; camadas avançadas de economia.
+
+**Entregas**
+- [ ] **Bots/NPCs** (OpenRouter): jornalistas, empresários, governantes estrangeiros, professores, população simulada, adversários. Selo de assistente, fila com limite, modelos reserva, fallback roteirizado e as mesmas regras de conteúdo e economia.
+- [ ] Eventos recorrentes e sazonais: econômicos (superprodução, crise energética…), desportivos (Superliga, Copa), cerimônia do **Dia Nacional do Mérito Cívico**.
+- [ ] Serviços financeiros: poupança, títulos do Tesouro, empréstimos e financiamento (com fonte identificável).
+- [ ] **Bolsa de Valores Democrata (BVD)**, ações de empresas, dividendos, índice INE.
+- [ ] Comércio exterior e tarifas por tratados.
+- [ ] Rankings independentes e opcionais (patrimônio, mérito, empresas, militar, pesquisa, desporto).
+- [ ] Futuro: adaptação digital da **Conquista Global**.
+
+**Critério de saída:** plataforma ativa sem intervenção diária por 30 dias, com economia estável.
+
+---
+
+## Trilhas contínuas (todas as fases)
+
+| Trilha | O que fazer sempre |
+|---|---|
+| Segurança | Revisão de cada endpoint novo (papel, idempotência, rate limit); dependências atualizadas |
+| Privacidade | Campos novos privados por padrão; voto secreto; dados mínimos |
+| Economia | Painel de emissão × arrecadação; testes de soma do ledger; parâmetros só em `settings` |
+| Qualidade | Testes de regras puras + integração + e2e dos fluxos principais; build de APK a cada versão |
+| Operação | Backup diário e teste de restauração mensal; monitoramento de jobs e da cota do OpenRouter |
+| Produto | Testes com jogadores ao fim de cada fase; ajustar valores ilustrativos antes de fixar |
+| Documentação | Atualizar `01`, `02` e `03` a cada decisão; registrar regras substituídas |
+
+---
+
+## Decisões pendentes, por fase em que bloqueiam
+
+| Decisão | Bloqueia a fase |
+|---|---|
+| Telefone obrigatório no cadastro | 1 |
+| Quais usuários antigos migrar | 1 |
+| Idade mínima | 1 |
+| Teto diário de recompensas e tabela por jogo | 2 |
+| Política de moderação do feed | 3 |
+| Estrutura das carreiras, salários e comissões | 4 |
+| Conversão da escala 0–10.000 → 0–100 (ou não converter) | 4 |
+| Alíquotas, preços, custos, emissão inicial e orçamento | 5 |
+| Parâmetros da árvore tecnológica | 6 |
+| Regras de batalha, mapa e países | 7 |
+| Validação constitucional integral (104 artigos) | Antes do lançamento público |
+| Nome e identidade visual finais | Antes do lançamento público |
