@@ -18,10 +18,10 @@ Quando duas fontes divergirem, vale esta ordem:
 
 | Tema | Plano técnico dizia | Regra vigente (compilação) | Como implementar |
 |---|---|---|---|
-| Escala da pontuação do governo | 0–10.000, início em 5.000, 6 faixas | ILC e ICF de **0–100**, classes A–E, início em 100 | Usar 0–100. Guardar a escala antiga só em `legacy_score` para a migração; a regra de conversão está **pendente** |
+| Escala da pontuação do governo | 0–10.000, início em 5.000, 6 faixas | ILC e ICF de **0–100**, classes A–E, início em 100 | Usar 0–100. **Sem migração** do app antigo (decidido em 17/12/2026): todos começam do zero |
 | Ações no feed geram pontuação | Postar, comentar e ser curtido alimentam a pontuação | **Curtidas e popularidade não geram classificação cívica**; o ILC não depende de presença | O feed não mexe em ILC nem PMC. Pode pagar Đ por atividade, dentro do teto econômico |
 | Pontos x moeda | Uma "pontuação" e Democratas | **Seis indicadores independentes** (Đ, PMC, XP, ILC, ICF, PP), sem conversão | Seis domínios separados; nenhuma função converte um no outro |
-| Telefone obrigatório (OTP) | WhatsApp por OTP obrigatório | Telefone obrigatório **ainda não aprovado** | Implementar o OTP atrás de uma flag `REQUIRE_PHONE_OTP`; a confirmação de e-mail é alternativa |
+| Telefone obrigatório (OTP) | WhatsApp por OTP obrigatório | Telefone **opcional** (decidido em 17/12/2026) | Com telefone, o código vai pelo WhatsApp; sem telefone, pelo e-mail. Flag `REQUIRE_PHONE_OTP=false` reservada caso um dia passe a ser obrigatório |
 | Abas | Feed, Carteira, Mundo, Conflito, Menu | Início, Carteira, Mundo, Defesa, Governo, Central de Jogos, Menu | Barra: **Início · Carteira · Mundo · Jogos · Governo**; Defesa é atalho; Menu é modal inferior (como no protótipo) |
 | Conflito | Exclusivo da carreira militar, estilo Clash of Clans / Helldivers | Defesa **opcional**; civis contribuem com produção e logística | Eventos aceitam contribuição civil de suprimentos; tropas exigem carreira militar |
 | Bots no Conflito e nas empresas | NPC administra empresa e age no conflito | Bots **não** emitem moeda, não alteram saldos fora das regras, não penalizam nem julgam | Bots agem só por intenções validadas pelas mesmas regras dos usuários |
@@ -131,7 +131,7 @@ O código antigo foi removido para começar do zero. O registro completo (dados,
 | Funcionalidades | Login, perfil, pontuação 0–10.000 com 6 faixas, eventos de pontuação com aprovação, certificados, eventos da Democracia, Diário Oficial com posts dos cidadãos, assistentes de IA, aba Jogos (missões diárias, quiz da Constituição, despacho de processos, memória dos emblemas) |
 | Protótipo novo | `docs/prototipo/Prototipo_Nacao_Digital_Telas.pdf`: 19 telas da jornada do cidadão |
 
-### Rotas atuais (para mapear a migração)
+### Rotas do app antigo (referência histórica)
 
 - **Auth:** `/api/auth/{google, google/callback, register, google-signup, login, forgot-password, reset-password}`
 - **Cidadão:** `/api/citizen/{me, update-profile, update-nickname, audit-logs}`
@@ -160,9 +160,9 @@ O código antigo foi removido para começar do zero. O registro completo (dados,
 ## 4. Autenticação e onboarding
 
 1. **Login:** "Entrar com Google" (ID token validado) ou e-mail com código de confirmação.
-2. **Telefone:** no primeiro acesso, se `REQUIRE_PHONE_OTP` estiver ativo, o usuário informa o WhatsApp.
-3. **Código:** a API gera OTP de **6 dígitos**, válido por **5 min**, salvo **só como hash**. Envia pelo WAHA, ou pelo Resend se o WhatsApp falhar.
-4. **Limites:** **5 tentativas por código** e **3 envios por hora por número**. O telefone é único por conta, o que dificulta o farm de Đ.
+2. **Telefone (opcional):** no cadastro o usuário pode informar o WhatsApp ou pular.
+3. **Código:** a API gera OTP de **6 dígitos**, válido por **5 min**, salvo **só como hash**. **Com telefone, envia pelo WhatsApp (WAHA); sem telefone, envia pelo e-mail (Resend).** Se o WhatsApp falhar, cai para o e-mail.
+4. **Limites:** **5 tentativas por código** e **3 envios por hora por destino** (número ou e-mail). E-mail e telefone (quando informado) são únicos por conta, o que dificulta o farm de Đ.
 5. **Configuração inicial:** nome, apelido, bio, interesses e **escolha de trajetória** (Cidadão comum, Empresário, Servidor), sem obrigação.
 6. **Avatar:** foto do Google ou upload → sharp → WebP reduzido → R2.
 7. **Emissão:** Carteira Nacional (`DG-000001`…), conta cidadã com **Đ500** (lançamento de abertura) e **1 terreno**.
@@ -367,7 +367,7 @@ Cada domínio é um módulo da API com serviço próprio. As regras abaixo são 
 | Defesa | `armies`, `units`, `unit_queues`, `bases`, `supplies`, `battle_events`, `battle_contributions`, `nations`, `relations`, `treaties` |
 | Social | `posts`, `stories`, `comments`, `reactions`, `reports`, `notifications` |
 | Jogos | `games`, `game_sessions`, `game_results`, `tournaments`, `tournament_entries` |
-| Sistema | `bots`, `bot_runs`, `settings`, `feature_flags`, `audit_log`, `legacy_*` (dados importados) |
+| Sistema | `bots`, `bot_runs`, `settings`, `feature_flags`, `audit_log` |
 
 ---
 
@@ -464,26 +464,20 @@ Cada domínio é um módulo da API com serviço próprio. As regras abaixo são 
 
 ---
 
-## 10. Migração do ILC antigo (script único e repetível)
+## 10. Migração do ILC antigo
 
-1. Ler o `ilc.db` (SQLite) e importar `users`, `score_accounts`, `score_events`, `user_certificates`, `audit_logs` e `democracy_events`, **mantendo os UUIDs**.
-2. O login por senha **não migra**: o usuário entra por Google ou OTP; o `username` antigo vira apelido.
-3. Quem não tem celular informa no primeiro acesso (se `REQUIRE_PHONE_OTP` estiver ativo).
-4. A patente cívica e o título hierárquico antigos viram **cargo inicial honorífico** na Carteira. **Não** viram patente militar nem PMC automaticamente.
-5. A pontuação 0–10.000 fica em `legacy_score`. A regra de conversão para ILC 0–100 é **decisão pendente** e não deve agravar ninguém retroativamente (Decreto, art. 11).
-6. O script é idempotente (upsert por UUID) e gera um relatório de inconsistências.
+**Não haverá migração** (decidido em 17/12/2026). O app antigo foi desligado e a Nação Digital começa com base nova: nenhum usuário, pontuação, certificado ou evento é importado. O registro do app antigo fica apenas como histórico em `docs/00_ILC_APP_ANTIGO.md`.
 
 ---
 
 ## 11. Decisões em aberto que afetam o código
 
+**Decidido em 17/12/2026:** telefone opcional (OTP pelo WhatsApp se houver telefone, senão por e-mail); sem migração do app antigo; deploy manual no Easypanel.
+
 | Decisão | Onde impacta | Default até decidir |
 |---|---|---|
-| Telefone obrigatório? | Onboarding | Flag `REQUIRE_PHONE_OTP=false` |
 | Teto diário de recompensas | Jogos, missões | `daily_reward_cap = 12000` centavos (Đ120) |
 | Salários, alíquotas e custos | Payroll, impostos, empresas | Valores da compilação, em `settings` |
-| Conversão da escala antiga | Migração | Não converter; só `legacy_score` |
 | Idade mínima e moderação | Cadastro, feed | Flags e fila de denúncia prontas |
 | Mapa, países, regras de batalha | Defesa | Fase 6; só estrutura |
 | Siglas SNC/SNPP | Textos | SNPP = Participação Popular; SNC = Cidadania; Carreiras = "Academia/Carreiras" |
-| Usuários migrados (todos ou só com contato) | Migração | Importar todos; ativação no primeiro login |

@@ -11,7 +11,7 @@
 
 | Fase | Nome | Entrega principal | Critério de saída |
 |---|---|---|---|
-| 0 | Fundação | Monorepo, infraestrutura, segurança, design system | Deploy automático; OTP chegando no WhatsApp; servidor recusa subir sem segredos |
+| 0 | Fundação | Monorepo, infraestrutura, segurança, design system | Deploy no Easypanel; OTP chegando no WhatsApp; servidor recusa subir sem segredos |
 | 1 | Identidade e Carteira | Login, onboarding, Carteira Nacional, ledger, renda básica | Cadastro completo em Android e iPhone; Đ500 + terreno; renda diária caindo; extrato correto |
 | 2 | Jogos e recompensas | Central de Jogos, quizzes, minigames, teto econômico | Quiz → recompensa → renda complementar → extrato, sem fraude possível pelo cliente |
 | 3 | Feed e comunidade | Feed com stories, publicações oficiais, moderação | Postar, comentar, denunciar; curtidas não afetam indicadores |
@@ -38,7 +38,7 @@
 - [x] Postgres + Drizzle: migrations, seed de `settings` com os parâmetros da compilação (todos editáveis).
 - [x] pg-boss no worker, com um job de exemplo e painel de status (batimento em `/api/health`).
 - [x] Integrações: R2 (upload assinado + sharp → WebP), WAHA (envio de teste), Resend.
-- [ ] Easypanel: serviços `web`, `api`, `worker`, `postgres`, `waha`; deploy automático por push.
+- [ ] Easypanel: serviços `web`, `api`, `worker`, `postgres`, `waha`; **deploy manual** (botão Deploy), sem Auto Deploy.
 - [x] CI: build, testes, imagens Docker; backup `pg_dump` → R2 criptografado. *(APK volta na Fase 1 com o Capacitor.)*
 - [x] Guarda de segredos: o servidor **falha ao iniciar** sem `JWT_SECRET`, `DATABASE_URL` etc.
 - [x] Design system: tokens do app antigo (ver 02, seção 8), fontes, ícones Lucide, componentes base (Card, Button, Pill, ProgressBar, Tabs, Sheet, Toast), baseados em `docs/prototipo/` e nos assets de `docs/assets/`.
@@ -46,7 +46,7 @@
 
 **Status (17/12/2026):** código da fase pronto e testado; falta o deploy no Easypanel e o teste de fumaça real. Guia: [`04_FASE0_SETUP.md`](04_FASE0_SETUP.md).
 
-**Critério de saída:** deploy automático funcionando; OTP de teste chegando no WhatsApp; upload virando WebP no R2; backup diário gerado.
+**Critério de saída:** deploy manual funcionando; OTP de teste chegando no WhatsApp; upload virando WebP no R2; backup diário gerado.
 
 **Decisões necessárias antes de avançar:** nenhuma bloqueante. Registrar as pendências como flags.
 
@@ -58,7 +58,7 @@
 
 **Entregas**
 - [ ] Login Google (ID token validado) e por e-mail com código; refresh token + `token_version`.
-- [ ] OTP de WhatsApp atrás de `REQUIRE_PHONE_OTP` (6 dígitos, 5 min, hash, 5 tentativas, 3 envios por hora, fallback por e-mail).
+- [ ] OTP: telefone **opcional**; com telefone o código vai pelo WhatsApp, sem telefone vai pelo e-mail (6 dígitos, 5 min, hash, 5 tentativas, 3 envios por hora; WhatsApp falhou → e-mail).
 - [ ] `ADMIN_EMAILS` → papel admin a cada login; papéis checados no banco por requisição.
 - [ ] Onboarding: nome, apelido, bio, interesses, **escolha de trajetória** (tela 01), avatar WebP.
 - [ ] Emissão da **Carteira Nacional** (`DG-000001`…), nacionalidade Democraciana, privacidade padrão (tela 02).
@@ -68,16 +68,15 @@
 - [ ] Tela **Início** (saldo, renda do dia, meta semanal, comunicados — tela 03) e **Carteira** (extrato, certificados, patrimônio — tela 07).
 - [ ] **Perfil** com indicadores (ILC 100, ICF provisório, PMC 0, XP —) e controles de privacidade (tela 08).
 - [ ] PWA instalável, APK com `com.ilc.cidadao` e mesma keystore, aviso de instalação.
-- [ ] Script de **migração** do `ilc.db`: usuários, certificados, auditoria, eventos; `legacy_score` sem conversão.
 
 **Testes obrigatórios:** soma dos saldos = emissões; renda diária idempotente; OTP nunca na resposta; usuário bloqueado perde a sessão.
 
-**Critério de saída:** cadastro completo em Android e iPhone; extrato mostrando abertura e rendas; migração de teste sem erros.
+**Critério de saída:** cadastro completo em Android e iPhone; extrato mostrando abertura e rendas; código chegando por WhatsApp (com telefone) e por e-mail (sem telefone).
 
 **Decisões a tomar nesta fase:**
-- telefone obrigatório ou não;
-- quais usuários antigos migram;
 - idade mínima.
+
+**Já decidido (17/12/2026):** telefone opcional; sem migração do app antigo.
 
 ---
 
@@ -264,13 +263,10 @@
 
 | Decisão | Bloqueia a fase |
 |---|---|
-| Telefone obrigatório no cadastro | 1 |
-| Quais usuários antigos migrar | 1 |
 | Idade mínima | 1 |
 | Teto diário de recompensas e tabela por jogo | 2 |
 | Política de moderação do feed | 3 |
 | Estrutura das carreiras, salários e comissões | 4 |
-| Conversão da escala 0–10.000 → 0–100 (ou não converter) | 4 |
 | Alíquotas, preços, custos, emissão inicial e orçamento | 5 |
 | Parâmetros da árvore tecnológica | 6 |
 | Regras de batalha, mapa e países | 7 |

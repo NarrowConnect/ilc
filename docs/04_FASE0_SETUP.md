@@ -47,7 +47,7 @@ Um projeto (ex.: `nacao`) com estes serviços. Todos os apps usam **o mesmo repo
 
 - O `web` (nginx) serve o PWA e repassa `/api/*` para o `api`. Assim não há CORS no navegador e só um domínio é exposto.
 - **Build args:** em `api`, defina `APP_VERSION` (ex.: `2.0.0`) para aparecer no `/api/health`.
-- **Deploy automático:** ative *Auto Deploy* em cada app, apontando para a branch `main`.
+- **Deploy manual:** cada app aponta para a branch `main` **com Auto Deploy desligado**. Para publicar: faça o merge na `main` e clique em **Deploy** em cada serviço. Ordem recomendada: `api` → `worker` → `web` (a `api` aplica as migrations).
 - **Migrations:** a `api` aplica as migrations e o seed (sem sobrescrever valores alterados) ao iniciar. Para desligar: `MIGRATE_ON_START=false`.
 - **Healthcheck:** a imagem da `api` já traz `HEALTHCHECK` em `/api/health` (503 se o banco cair).
 - Nomes internos no Easypanel seguem `<projeto>_<serviço>`. Exemplo: o host do Postgres é `nacao_postgres`, e o da API é `nacao_api`.
@@ -64,11 +64,11 @@ Um projeto (ex.: `nacao`) com estes serviços. Todos os apps usam **o mesmo repo
 | `CORS_ORIGINS` | sim* | `https://ilc.narrowconnect.com.br,https://localhost,capacitor://localhost` (as duas últimas para o APK) |
 | `ADMIN_EMAILS` | Fase 1 | e-mails separados por vírgula |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Fase 1 | ver seção 4 |
-| `REQUIRE_PHONE_OTP` | não | `false` por padrão |
+| `REQUIRE_PHONE_OTP` | não | manter `false`: telefone é opcional (decisão de 17/12/2026) |
 | `RATE_LIMIT_PER_MINUTE` | não | 120 por IP |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY`, `R2_SECRET`, `R2_BUCKET`, `R2_PUBLIC_URL` | sim | bucket `ilc`; `R2_PUBLIC_URL` se houver domínio público do bucket |
 | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_SESSION` | sim | sessão `default` |
-| `RESEND_API_KEY`, `MAIL_FROM` | sim | remetente com domínio verificado no Resend |
+| `RESEND_API_KEY`, `MAIL_FROM` | sim | **chave nova** (a do app antigo será descartada); remetente com domínio verificado no Resend |
 
 **worker**: `DATABASE_URL`, `TZ_GAME`, `BACKUP_ENABLED=true`, `BACKUP_CRON` (padrão `0 3 * * *`, horário de Brasília), `BACKUP_PASSPHRASE` (≥ 16 caracteres) e as variáveis `R2_*`.
 
@@ -78,12 +78,12 @@ Um projeto (ex.: `nacao`) com estes serviços. Todos os apps usam **o mesmo repo
 
 ## 4. Google OAuth (para a Fase 1)
 
-No cliente OAuth *Web* já existente, em Google Cloud Console → Credenciais:
+Crie um **cliente OAuth novo** (as credenciais do app antigo serão descartadas) em Google Cloud Console → Credenciais:
 
 - **Origens JavaScript autorizadas:** `https://ilc.narrowconnect.com.br` e `http://localhost:5173`
 - **URIs de redirecionamento:** `https://ilc.narrowconnect.com.br/api/auth/google/callback` (reserva; o fluxo principal valida o *ID token* no servidor)
 - Para login nativo no APK: um cliente **Android** com pacote `com.ilc.cidadao` e o SHA-1 da keystore (`keytool -list -v -keystore ilc.jks`).
-- Remova as origens do domínio antigo quando ele sair do ar.
+- Depois de configurar o novo, exclua o cliente antigo.
 
 ## 5. Teste de fumaça das integrações
 
@@ -111,7 +111,7 @@ pg_restore --clean --no-owner -d "$DATABASE_URL" nd.dump
 
 ## 7. CI
 
-`.github/workflows/ci.yml` roda em cada push: instalação, build, lint, prettier, typecheck e testes (com Postgres 17). Depois faz o build das três imagens Docker, sem publicar. O deploy fica com o Auto Deploy do Easypanel. O workflow do APK volta na Fase 1, junto com o Capacitor.
+`.github/workflows/ci.yml` roda em cada push: instalação, build, lint, prettier, typecheck e testes (com Postgres 17). Depois faz o build das três imagens Docker, sem publicar. O deploy é manual no Easypanel (seção 3). O workflow do APK volta na Fase 1, junto com o Capacitor.
 
 ## 8. Verificado nesta fase
 

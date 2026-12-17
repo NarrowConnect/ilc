@@ -103,7 +103,7 @@
 | `ios-ipa.yml` | Manual: gerava `.ipa` **sem assinatura** (macOS) para sideload via AltStore/Sideloadly |
 | `backup-offsite.yml` | Diário às 03:00 (Brasília): baixava o banco por `/api/backup/offsite` com `BACKUP_TOKEN`, conferia, cifrava com `BACKUP_PASSPHRASE` e guardava como artifact por 90 dias. Restauração: `node scripts/backup-crypto.js decrypt arquivo.db.enc ilc.db` |
 
-> **Os backups cifrados que ainda estão nos artifacts do GitHub** são a fonte para a migração de dados. Baixe e guarde o mais recente **antes que expire** (90 dias), com a `BACKUP_PASSPHRASE`.
+> Não haverá migração (decisão de 17/12/2026). Se quiser guardar um histórico, baixe o backup cifrado mais recente dos artifacts do GitHub **antes que expire** (90 dias), junto com a `BACKUP_PASSPHRASE`.
 
 ---
 
@@ -177,7 +177,7 @@ As "privileges" e restrições dessas faixas (proibição de trânsito, restriç
 
 Recruta → Soldado → Cabo → 3º Sargento → 2º Sargento → 1º Sargento → Subtenente → 2º Tenente → 1º Tenente → Capitão → Major → Tenente-Coronel → Coronel → General de Brigada → General de Divisão → **Marechal da Democracia**.
 
-Na migração, a patente e o `hierarchy_title` viram **cargo inicial honorífico** na Carteira. Eles **não** viram patente militar da carreira nova nem PMC.
+Sem migração, patentes e títulos antigos não passam para a Nação Digital.
 
 ### Ministérios cadastrados
 
@@ -194,7 +194,7 @@ As imagens dos ministérios (`verdade`, `prosperidade`, `defesa`, `educacao`, `s
 
 ---
 
-## 7. API antiga (para mapear a migração)
+## 7. API antiga (referência histórica)
 
 - **Auth:** `GET /api/auth/google`, `/google/callback`, `/google/app-return`; `POST /api/auth/register`, `/google-signup`, `/login`, `/forgot-password`, `/reset-password`
 - **Cidadão:** `GET /api/citizen/me`, `/audit-logs`; `PUT /api/citizen/update-profile`, `/update-nickname`
@@ -230,9 +230,4 @@ As imagens dos ministérios (`verdade`, `prosperidade`, `defesa`, `educacao`, `s
 
 ## 9. Migração de dados para a Nação Digital
 
-1. **Fonte:** o `ilc.db` mais recente (volume do Easypanel ou backup cifrado dos artifacts).
-2. **Importar** `users`, `score_accounts`, `score_events`, `user_certificates`, `audit_logs` e `democracy_events`, **mantendo os UUIDs**. Posts do Diário Oficial são opcionais.
-3. **Login:** o login por senha não migra. Entrada por Google ou OTP; `username` vira apelido.
-4. **Pontuação:** `current_score` (0–10.000) fica em `legacy_score`. A conversão para ILC 0–100 é **decisão pendente** e não pode agravar ninguém.
-5. **Patente e título:** viram cargo inicial honorífico.
-6. **Script:** idempotente (upsert por UUID), com relatório de inconsistências.
+**Decidido em 17/12/2026: não haverá migração.** A Nação Digital começa com base nova. O app antigo foi desligado; este documento fica só como registro histórico e da keystore.
