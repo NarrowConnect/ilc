@@ -10,6 +10,7 @@ import { authRoutes } from './routes/auth.js';
 import { configRoutes } from './routes/config.js';
 import { healthRoutes, type HealthDeps } from './routes/health.js';
 import { meRoutes } from './routes/me.js';
+import { activityRoutes } from './routes/activities.js';
 import { walletRoutes } from './routes/wallet.js';
 
 export interface AppDeps extends HealthDeps {
@@ -34,6 +35,7 @@ export async function buildApp(deps: AppDeps) {
         await v1.register(authRoutes, { ...ctx, prefix: '/auth' });
         await v1.register(meRoutes, ctx);
         await v1.register(walletRoutes, ctx);
+        await v1.register(activityRoutes, ctx);
         await v1.register(adminRoutes, { ...ctx, prefix: '/admin' });
       },
       { prefix: '/api/v1' },

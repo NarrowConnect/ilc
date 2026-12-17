@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 10_000_000_00,
     description:
       'Ato de emissão inicial BCD → Tesouro (Đ10.000.000); cobre aberturas e rendas até o orçamento da Fase 5',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '9.1',
   },
 
@@ -65,8 +65,16 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'economy.daily_reward_cap',
     value: 120_00,
-    description: 'Teto global diário de recompensas econômicas (jogos/missões)',
+    description:
+      'Teto global diário de recompensas econômicas, somando todas as fontes (provisório; renda complementar fica fora)',
     status: 'pendente',
+    ref: '10.3',
+  },
+  {
+    key: 'economy.weekly_goal_days',
+    value: 5,
+    description: 'Meta semanal flexível: dias com atividade na semana. Perder um dia não zera nada',
+    status: 'ilustrativo',
     ref: '10.3',
   },
 
@@ -83,6 +91,13 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'rewards.mission_professional',
     value: 100_00,
     description: 'Missão profissional',
+    status: 'ilustrativo',
+    ref: '10.2',
+  },
+  {
+    key: 'rewards.contract',
+    value: 40_00,
+    description: 'Contrato avulso pago por NPC/Tesouro',
     status: 'ilustrativo',
     ref: '10.2',
   },

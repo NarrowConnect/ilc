@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { navigate, usePath } from './router';
+import { Economy } from './screens/Economy';
 import { Home } from './screens/Home';
 import { Login } from './screens/Login';
 import { Onboarding } from './screens/Onboarding';
@@ -36,6 +37,9 @@ export function App() {
     case '/perfil':
       screen = <Profile />;
       break;
+    case '/admin/economia':
+      screen = me.user.roles.includes('admin') ? <Economy /> : <Home />;
+      break;
     case '/mundo':
       screen = (
         <Soon
@@ -48,9 +52,9 @@ export function App() {
     case '/jogos':
       screen = (
         <Soon
-          title="Central de Jogos"
-          phase="Fase 2"
-          text="Quizzes e minigames que liberam a renda complementar diária chegam na Fase 2."
+          title="Jogos"
+          phase="Em desenho"
+          text="Os mini jogos vão fazer parte do Mundo. As recompensas e a renda complementar diária já estão prontas e entram assim que os primeiros mini jogos forem liberados."
         />
       );
       break;

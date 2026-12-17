@@ -53,7 +53,9 @@ export async function statement(
 export interface WalletSummary {
   accountId: string;
   balanceCents: number;
+  /** Renda cidadã e recompensas recebidas hoje. */
   todayIncomeCents: number;
+  guaranteedTodayPaid: boolean;
   /** Dias da semana (seg–dom) em que a renda garantida caiu. Meta flexível: perder um dia não zera nada. */
   weekIncomeDays: number;
   weekIncomeCents: number;
@@ -72,14 +74,15 @@ export async function walletSummary(
   if (!accountId) return null;
   const today = gameDate(now, tz);
   const monday = weekStart(today);
-  const r = await db.execute<{ today: string; week: string; days: string }>(sql`
+  const r = await db.execute<{ today: string; week: string; days: string; gpaid: boolean | null }>(sql`
     select
       coalesce(sum(amount_cents) filter (where (created_at at time zone ${tz})::date = ${today}::date), 0) as today,
       coalesce(sum(amount_cents) filter (where (created_at at time zone ${tz})::date >= ${monday}::date), 0) as week,
-      count(distinct ref_id) filter (where reason = 'prbc_guaranteed' and ref_id >= ${monday}) as days
+      count(distinct ref_id) filter (where reason = 'prbc_guaranteed' and ref_id >= ${monday}) as days,
+      bool_or(reason = 'prbc_guaranteed' and ref_id = ${today}) as gpaid
     from ledger_entries
     where credit_account_id = ${accountId}
-      and reason in ('prbc_guaranteed', 'prbc_complementary')
+      and reason in ('prbc_guaranteed', 'prbc_complementary', 'reward')
       and created_at >= (${monday}::date - interval '1 day')`);
   const month = `${today.slice(0, 7)}-01`;
   const m = await db.execute<{ inc: string; out: string }>(sql`
@@ -97,6 +100,7 @@ export async function walletSummary(
     accountId,
     balanceCents: await balanceOf(db, accountId),
     todayIncomeCents: Number(r.rows[0]?.today ?? 0),
+    guaranteedTodayPaid: r.rows[0]?.gpaid === true,
     weekIncomeCents: Number(r.rows[0]?.week ?? 0),
     weekIncomeDays: Number(r.rows[0]?.days ?? 0),
     monthInCents: Number(m.rows[0]?.inc ?? 0),

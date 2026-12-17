@@ -143,6 +143,7 @@ export interface Wallet {
   accountId: string;
   balanceCents: number;
   todayIncomeCents: number;
+  guaranteedTodayPaid: boolean;
   weekIncomeDays: number;
   weekIncomeCents: number;
   monthInCents: number;
@@ -170,4 +171,24 @@ export interface Session {
   accessToken: string;
   expiresIn: number;
   onboarded: boolean;
+}
+export interface RewardsToday {
+  day: string;
+  capCents: number;
+  earnedCents: number;
+  remainingCents: number;
+  complementaryCents: number;
+  complementaryPaid: boolean;
+  weekActiveDays: number;
+  weekGoalDays: number;
+}
+export interface EconomyReport {
+  today: string;
+  treasuryBalanceCents: number;
+  issuedCents: number;
+  days: {
+    day: string;
+    treasuryOutByReason: Record<string, number>;
+    rewardsBySource: Record<string, { requested: number; granted: number; count: number }>;
+  }[];
 }

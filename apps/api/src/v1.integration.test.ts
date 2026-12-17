@@ -1,4 +1,4 @@
-import { bootstrapState } from '@nd/core';
+import { ActivityRegistry, bootstrapState, DomainError } from '@nd/core';
 import { createDb, otpCodes, prepareTestDatabase, seedDefaults } from '@nd/db';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -67,6 +67,21 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
         secureCookies: false,
         r2: null,
         authRateLimitPerMinute: 1000,
+        activities: new ActivityRegistry().register<{ question: string }, { answer: string }>({
+          code: 'teste.capital',
+          title: 'Capital',
+          source: 'quiz',
+          minSeconds: 0,
+          maxSeconds: 60,
+          start: () => ({
+            public: { question: 'Capital do Brasil?' },
+            secret: { answer: 'GABARITO-brasilia' },
+          }),
+          grade: (secret, sub) => {
+            if (typeof sub !== 'string') throw new DomainError('INVALID_SUBMISSION', 'Resposta inválida');
+            return { score: `GABARITO-${sub}` === secret.answer ? 100 : 0 };
+          },
+        }),
       },
     });
     // Para o teste do limite por destino.
@@ -324,6 +339,49 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect(st.statusCode).toBe(200);
     const cfg = (await get('/api/v1/config')).json();
     expect(cfg.guaranteedDailyCents).toBe(15_00);
+  });
+
+  it('atividades: gabarito fica no servidor, o valor vem da Configuração, partida só fecha uma vez', async () => {
+    const u = await loginEmail('jogadora@x.dev');
+    expect((await post('/api/v1/activities/teste.capital/sessions', {}, u.token)).statusCode).toBe(403);
+    expect(
+      (await post('/api/v1/me/onboarding', { ...citizen, nickname: 'jogadora' }, u.token)).statusCode,
+    ).toBe(200);
+
+    const list = (await get('/api/v1/activities', u.token)).json();
+    expect(list.items).toEqual([expect.objectContaining({ code: 'teste.capital', baseRewardCents: 30_00 })]);
+
+    const s = await post('/api/v1/activities/teste.capital/sessions', {}, u.token);
+    expect(s.statusCode).toBe(200);
+    expect(s.body).not.toContain('GABARITO');
+    const id = s.json().sessionId as string;
+
+    const bad = await post(`/api/v1/sessions/${id}/finish`, { submission: 42 }, u.token);
+    expect(bad.json().code).toBe('INVALID_SUBMISSION');
+    const f = await post(
+      `/api/v1/sessions/${id}/finish`,
+      { submission: 'brasilia', rewardCents: 999_999_00, score: 100, amountCents: 1 },
+      u.token,
+    );
+    expect(f.statusCode).toBe(200);
+    expect(f.json().reward).toMatchObject({ grantedCents: 30_00, complementaryCents: 10_00 });
+    const again = await post(`/api/v1/sessions/${id}/finish`, { submission: 'brasilia' }, u.token);
+    expect(again.statusCode).toBe(409);
+    expect(again.json().code).toBe('SESSION_CLOSED');
+
+    expect((await get('/api/v1/rewards/today', u.token)).json()).toMatchObject({
+      earnedCents: 30_00,
+      capCents: 120_00,
+      complementaryPaid: true,
+      weekActiveDays: 1,
+    });
+    expect((await post('/api/v1/activities/nao.existe/sessions', {}, u.token)).statusCode).toBe(404);
+    expect((await get('/api/v1/admin/economy', u.token)).statusCode).toBe(403);
+
+    const admin = await loginEmail('chefe@nd.dev');
+    const eco = (await get('/api/v1/admin/economy?days=7', admin.token)).json();
+    expect(eco.days[0].rewardsBySource.quiz).toMatchObject({ granted: 30_00, count: 1 });
+    expect(eco.issuedCents).toBeGreaterThanOrEqual(10_000_000_00);
   });
 
   it('sem token: 401 no formato padrão', async () => {

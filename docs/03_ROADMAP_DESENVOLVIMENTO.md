@@ -13,7 +13,7 @@
 |---|---|---|---|
 | 0 | Fundação | Monorepo, infraestrutura, segurança, design system | Deploy no Easypanel; OTP chegando no WhatsApp; servidor recusa subir sem segredos |
 | 1 | Identidade e Carteira | Login, onboarding, Carteira Nacional, ledger, renda básica | Cadastro completo em Android e iPhone; Đ500 + terreno; renda diária caindo; extrato correto |
-| 2 | Jogos e recompensas | Central de Jogos, quizzes, minigames, teto econômico | Quiz → recompensa → renda complementar → extrato, sem fraude possível pelo cliente |
+| 2 | Motor de recompensas | Partidas validadas no servidor, teto econômico, renda complementar, painel de economia (os jogos viram mini jogos do Mundo) | Partida → recompensa → renda complementar → extrato, sem fraude possível pelo cliente |
 | 3 | Feed e comunidade | Feed com stories, publicações oficiais, moderação | Postar, comentar, denunciar; curtidas não afetam indicadores |
 | 4 | Governo, ILC 2.0 e carreiras | SARC, SIFT, SRMC, SRR, Homologação, Academia, carreiras, SNPP | Admissão e promoção de ponta a ponta; advertência → recurso → decisão; votação em duas etapas |
 | 5 | Mundo e economia produtiva | Mapa isométrico, terrenos, empregos, empresas, mercado, tributos, orçamento | Economia fecha sem inflação descontrolada em simulação de 30 dias |
@@ -22,9 +22,10 @@
 | 8 | Vida própria e economia avançada | Bots/NPCs, eventos recorrentes, bolsa, financiamentos, comércio exterior, crises | Plataforma ativa sem intervenção diária |
 
 **Notas sobre a ordem:**
+- **O Mundo é o jogo principal** (decisão de 17/12/2026). Os jogos do app antigo (Quiz da Constituição, Memória dos Emblemas, Despacho de Processos) não serão portados como estão: viram mini jogos dentro do Mundo, num formato ainda em discussão. Por isso a Fase 2 entregou só o motor de recompensas, que os mini jogos vão usar.
 - **Jogos antes do Feed** (a compilação recomenda), para testar a economia cedo. O Feed vem logo depois porque reaproveita o Diário Oficial atual.
 - **Fases 2 e 3** podem correr em paralelo se houver duas frentes.
-- **Protótipo inicial:** bastam as fases 0–2 (identidade, carteira e alguns jogos).
+- **Protótipo inicial:** fases 0–2 mais os primeiros mini jogos do Mundo.
 
 ---
 
@@ -79,18 +80,21 @@
 
 ---
 
-## Fase 2 — Jogos e recompensas
+## Fase 2 — Motor de recompensas
 
-**Objetivo.** Dar o que fazer todo dia e calibrar a entrada de Đ na economia.
+**Objetivo.** Calibrar a entrada de Đ na economia com um motor que serve para qualquer mini jogo do Mundo.
+
+**Mudança de escopo (17/12/2026).** O Mundo é o jogo principal e os jogos viram mini jogos dentro dele, num formato ainda em discussão. Esta fase entregou só o motor; a Central de Jogos, os mini jogos e as telas de partida e resultado esperam o desenho do Mundo.
 
 **Entregas**
-- [ ] **Central de Jogos** (tela 04) com catálogo, filtros e teto do dia visível.
-- [ ] Motor de sessões de jogo no servidor: seed, respostas conferidas, tempo mínimo, anti-replay.
-- [ ] Portar os jogos atuais: **Quiz da Constituição**, **Memória dos Emblemas**, **Despacho de Processos**, missões; novos quizzes (história, geografia, ciências).
-- [ ] Telas de quiz e de resultado (telas 05 e 06): recompensa em Đ + **renda complementar Đ10** (uma vez por dia).
-- [ ] **Teto global diário** de recompensas econômicas (parâmetro) e **metas semanais flexíveis**, sem sequência punitiva.
-- [ ] Contratos de autônomo simples (pagos por NPC/Tesouro) como alternativa aos jogos.
-- [ ] Painel admin de economia básica: Đ emitidos pelo Tesouro por dia, por fonte.
+- [x] Motor de partidas no servidor: semente, gabarito guardado no servidor, tempo mínimo e prazo, anti-replay (a partida fecha uma única vez).
+- [x] **Renda complementar Đ10** pela 1ª atividade concluída no dia (uma vez por dia, fora do teto).
+- [x] **Teto global diário** de recompensas somando todas as fontes (parâmetro) e **meta semanal flexível** (dias com atividade), sem sequência punitiva.
+- [x] Painel admin de economia: Đ que saem do Tesouro por dia, por motivo e por fonte, e quanto o teto segurou.
+- [x] Início mostrando renda complementar, recompensas do dia contra o teto e a meta da semana.
+- [ ] **Central de Jogos** (tela 04) e telas de partida e resultado (telas 05 e 06) → dependem do desenho do Mundo.
+- [ ] Mini jogos inspirados no **Quiz da Constituição**, **Memória dos Emblemas** e **Despacho de Processos**, e novos quizzes → dentro do Mundo, formato em discussão.
+- [ ] Contratos de autônomo simples (pagos por NPC/Tesouro) → o motor já aceita a fonte `contract`; o conteúdo entra com o Mundo.
 
 **Testes obrigatórios:**
 - o cliente não consegue escolher o valor da recompensa;
@@ -99,7 +103,12 @@
 
 **Critério de saída:** 2 semanas de uso de teste com a média de Đ/dia por jogador dentro da meta de balanceamento.
 
-**Decisão a tomar:** valor do teto diário e tabela de recompensas por jogo.
+**Status (17/12/2026):** motor pronto e testado (59 testes no total, incluindo os três obrigatórios). Detalhes e como plugar um mini jogo: [`06_FASE2_MOTOR_RECOMPENSAS.md`](06_FASE2_MOTOR_RECOMPENSAS.md).
+
+**Decisões a tomar:**
+- valor do teto diário: Đ120 provisório, ajustável no admin;
+- tabela de recompensas por mini jogo;
+- desenho do Mundo e dos mini jogos.
 
 ---
 
@@ -180,6 +189,7 @@
 - [ ] **Tributos:** IR progressivo mensal, IPI 0,5% ao mês, isenções.
 - [ ] **Orçamento (SNOP):** contas por ministério, despesas ordinárias e grandes (Homologação), licitações simples, Portal da Transparência.
 - [ ] **Estabilidade (SNEE):** cesta de preços, inflação, painel do BCD, alertas por faixa e medidas pré-autorizadas.
+- [ ] **Mini jogos dentro do Mundo**, usando o motor da Fase 2. Herdam ideias do Quiz da Constituição, da Memória dos Emblemas e do Despacho de Processos. Formato em discussão.
 - [ ] Simulador de economia offline (script) para rodar 30 a 90 dias com bots e medir a inflação.
 
 **Critério de saída:**
@@ -262,7 +272,8 @@
 
 | Decisão | Bloqueia a fase |
 |---|---|
-| Teto diário de recompensas e tabela por jogo | 2 |
+| Teto diário de recompensas (Đ120 provisório) e tabela por mini jogo | 2 / 5 |
+| Desenho do Mundo e dos mini jogos | 5 (pode ser adiantado) |
 | Política de moderação do feed | 3 |
 | Estrutura das carreiras, salários e comissões | 4 |
 | Alíquotas, preços, custos, emissão inicial e orçamento | 5 |

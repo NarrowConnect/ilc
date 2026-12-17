@@ -1,4 +1,4 @@
-import { bootstrapState, gameDate, payGuaranteedIncome } from '@nd/core';
+import { bootstrapState, expireStaleSessions, gameDate, payGuaranteedIncome } from '@nd/core';
 import { createDb, runMigrations, seedDefaults, setStatus } from '@nd/db';
 import { EnvError, loadEnv, optionalEnv, r2Env, workerEnv } from '@nd/shared';
 import { PgBoss } from 'pg-boss';
@@ -8,6 +8,7 @@ export const QUEUES = {
   heartbeat: 'system.heartbeat',
   backup: 'system.backup',
   prbc: 'prbc.daily_income',
+  expireSessions: 'activities.expire_sessions',
 } as const;
 
 try {
@@ -41,6 +42,14 @@ try {
       `[prbc] ${date}: pagos ${report.paid}, já pagos ${report.alreadyPaid}, falhas ${report.failed}`,
     );
     if (report.stoppedReason) throw new Error(report.stoppedReason);
+  });
+
+  // Partidas abandonadas: fecha as que passaram do prazo (sem pagamento).
+  await boss.createQueue(QUEUES.expireSessions);
+  await boss.schedule(QUEUES.expireSessions, '*/10 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.expireSessions, async () => {
+    const n = await expireStaleSessions(db);
+    if (n > 0) console.log(`[atividades] ${n} partidas abandonadas encerradas`);
   });
 
   if (env.BACKUP_ENABLED && r2 && env.BACKUP_PASSPHRASE) {

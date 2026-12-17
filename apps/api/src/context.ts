@@ -1,3 +1,4 @@
+import type { ActivityRegistry } from '@nd/core';
 import type { Db } from '@nd/db';
 import type { GoogleVerifier } from './auth/google.js';
 import type { Messenger } from './auth/messenger.js';
@@ -17,6 +18,8 @@ export interface DomainContext {
   tz: string;
   secureCookies: boolean;
   r2: R2 | null;
+  /** Catálogo de atividades (mini jogos do Mundo). Vazio até os mini jogos existirem. */
+  activities: ActivityRegistry;
   /** Limite por minuto, por IP, nas rotas de login e código (padrão 10). */
   authRateLimitPerMinute?: number;
 }

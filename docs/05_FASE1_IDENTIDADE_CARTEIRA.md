@@ -69,7 +69,7 @@ Tudo que a administração faz fica em `audit_log` com autor, motivo e IP. O pai
 
 | Parâmetro (`settings`) | Valor | Status |
 |---|---|---|
-| `bcd.initial_issuance` | Đ10.000.000 (ato de emissão automático na 1ª subida) | **ilustrativo** — confirmar |
+| `bcd.initial_issuance` | Đ10.000.000 (ato de emissão automático na 1ª subida) | **aprovado** (17/12/2026) |
 | `citizen.initial_balance` | Đ500 | ilustrativo |
 | `citizen.initial_plots` | 1 | ilustrativo |
 | `prbc.guaranteed_daily` | Đ10, todo dia 00:00 (America/Sao_Paulo) | aprovado |

@@ -6,3 +6,5 @@ export * from './prbc.js';
 export * from './wallet.js';
 export * from './time.js';
 export * from './bootstrap.js';
+export * from './rewards.js';
+export * from './activities.js';

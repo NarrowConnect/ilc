@@ -1,4 +1,4 @@
-import { bootstrapState } from '@nd/core';
+import { ActivityRegistry, bootstrapState } from '@nd/core';
 import { createDb, getStatus, runMigrations, seedDefaults } from '@nd/db';
 import { apiEnv, EnvError, loadEnv, optionalEnv, r2Env, resendEnv, wahaEnv } from '@nd/shared';
 import { sql } from 'drizzle-orm';
@@ -56,6 +56,8 @@ try {
       tz: env.TZ_GAME,
       secureCookies: prod,
       r2: r2Cfg ? createR2(r2Cfg) : null,
+      // Os mini jogos do Mundo entram aqui quando forem desenhados.
+      activities: new ActivityRegistry(),
     },
   });
   if (boot.genesisCreated) app.log.info('Emissão inicial do BCD registrada');

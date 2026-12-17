@@ -1,6 +1,6 @@
 import { Bell, ChevronRight, FileText, Target, TrendingUp, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, type Announcement, type Wallet } from '../api';
+import { api, type Announcement, type RewardsToday, type Wallet } from '../api';
 import { money, when } from '../format';
 import { navigate } from '../router';
 import { InstallBanner } from '../InstallBanner';
@@ -12,18 +12,23 @@ export function Home() {
   const { me, config } = useSession();
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [news, setNews] = useState<Announcement[] | null>(null);
+  const [today, setToday] = useState<RewardsToday | null>(null);
 
   useEffect(() => {
     api<Wallet>('/wallet')
       .then(setWallet)
+      .catch(() => {});
+    api<RewardsToday>('/rewards/today')
+      .then(setToday)
       .catch(() => {});
     api<{ items: Announcement[] }>('/announcements')
       .then((r) => setNews(r.items))
       .catch(() => setNews([]));
   }, []);
 
-  const complementary = 0; // Renda complementar: liberada pelas atividades da Central de Jogos (Fase 2).
-  const complementaryMax = config?.guaranteedDailyCents ?? 1000;
+  // Renda complementar: paga pela 1ª atividade concluída no dia.
+  const complementaryMax = today?.complementaryCents ?? 1000;
+  const complementary = today?.complementaryPaid ? complementaryMax : 0;
 
   return (
     <>
@@ -58,7 +63,7 @@ export function Home() {
                 {money(wallet.balanceCents)}
               </div>
               <div className="sm" style={{ marginTop: 4 }}>
-                {wallet.todayIncomeCents > 0
+                {wallet.guaranteedTodayPaid
                   ? 'Renda garantida de hoje creditada às 00:00'
                   : `Renda garantida de ${money(config?.guaranteedDailyCents ?? 1000)} cai todo dia às 00:00, mesmo sem entrar no app`}
               </div>
@@ -70,6 +75,16 @@ export function Home() {
                   max={complementaryMax}
                 />
               </div>
+              {today ? (
+                <div style={{ marginTop: 10 }}>
+                  <ProgressBar
+                    label="Recompensas de hoje"
+                    right={`${money(today.earnedCents)} de ${money(today.capCents)}`}
+                    value={today.earnedCents}
+                    max={today.capCents}
+                  />
+                </div>
+              ) : null}
               <div className="row" style={{ marginTop: 12 }}>
                 <Button style={{ flex: 1 }} onClick={() => navigate('/jogos')}>
                   Fazer atividade
@@ -86,7 +101,9 @@ export function Home() {
 
         <div className="between">
           <div className="sec">Meta da semana</div>
-          <span className="sm">{wallet?.weekIncomeDays ?? 0} de 7 dias</span>
+          <span className="sm">
+            {today?.weekActiveDays ?? 0} de {today?.weekGoalDays ?? 5} dias
+          </span>
         </div>
         <Card>
           <div className="row">
@@ -95,10 +112,13 @@ export function Home() {
             </div>
             <div className="grow">
               <div className="h" style={{ fontSize: 15 }}>
-                Renda cidadã recebida na semana
+                Dias com atividade na semana
               </div>
               <div style={{ marginTop: 6 }}>
-                <ProgressBar value={wallet?.weekIncomeDays ?? 0} max={7} />
+                <ProgressBar
+                  value={Math.min(today?.weekActiveDays ?? 0, today?.weekGoalDays ?? 5)}
+                  max={today?.weekGoalDays ?? 5}
+                />
               </div>
             </div>
           </div>

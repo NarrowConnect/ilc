@@ -306,3 +306,76 @@ export const announcements = pgTable('announcements', {
     .default(sql`now()`),
   createdBy: uuid('created_by').references(() => users.id),
 });
+
+// ───────────────────────────── Fase 2: motor de atividades e recompensas ─────────────────────────────
+
+/** Origem de uma recompensa. Cada uma tem o valor-base em `rewards.<fonte>` na Configuração. */
+export const REWARD_SOURCES = ['minigame', 'quiz', 'mission', 'contract'] as const;
+export type RewardSource = (typeof REWARD_SOURCES)[number];
+
+/**
+ * Partidas de qualquer atividade (mini jogo, quiz, missão, contrato).
+ * O servidor sorteia a partida, guarda o gabarito em `secret_state` (nunca enviado ao cliente),
+ * marca o relógio e encerra a partida uma única vez.
+ */
+export const activitySessions = pgTable(
+  'activity_sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    activity: text('activity').notNull(),
+    source: text('source', { enum: REWARD_SOURCES }).notNull(),
+    seed: text('seed').notNull(),
+    publicState: jsonb('public_state').notNull(),
+    secretState: jsonb('secret_state').notNull(),
+    status: text('status', { enum: ['open', 'completed', 'expired', 'rejected'] })
+      .notNull()
+      .default('open'),
+    day: date('day').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    minFinishAt: timestamp('min_finish_at', { withTimezone: true }).notNull(),
+    deadlineAt: timestamp('deadline_at', { withTimezone: true }).notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    score: integer('score'),
+    rewardCents: bigint('reward_cents', { mode: 'number' }).notNull().default(0),
+  },
+  (t) => [
+    index('activity_sessions_user_status_idx').on(t.userId, t.status),
+    index('activity_sessions_user_day_idx').on(t.userId, t.day),
+    check('activity_sessions_score_range', sql`${t.score} is null or (${t.score} between 0 and 100)`),
+  ],
+);
+
+/**
+ * Registro de cada recompensa decidida pelo motor (somente inserção).
+ * `requested` é o que a atividade valeria; `granted` é o que coube no teto diário.
+ * A diferença mostra no painel de economia quanto o teto segurou.
+ */
+export const rewardGrants = pgTable(
+  'reward_grants',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    day: date('day').notNull(),
+    source: text('source', { enum: REWARD_SOURCES }).notNull(),
+    sessionId: uuid('session_id').references(() => activitySessions.id),
+    requestedCents: bigint('requested_cents', { mode: 'number' }).notNull(),
+    grantedCents: bigint('granted_cents', { mode: 'number' }).notNull(),
+    ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('reward_grants_session_uq').on(t.sessionId),
+    index('reward_grants_user_day_idx').on(t.userId, t.day),
+    index('reward_grants_day_source_idx').on(t.day, t.source),
+    check('reward_grants_amounts', sql`${t.grantedCents} >= 0 and ${t.requestedCents} >= ${t.grantedCents}`),
+  ],
+);

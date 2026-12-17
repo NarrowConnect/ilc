@@ -1,7 +1,8 @@
-import { Camera, Info, LogOut, MessageCircle, User } from 'lucide-react';
+import { BarChart3, Camera, ChevronRight, Info, LogOut, MessageCircle, User } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, ApiError, type Privacy } from '../api';
 import { date, OCCUPATION } from '../format';
+import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Avatar, Button, Card, ClassBadge, Field, Pill, ProgressBar, Sheet, Toggle, useToast } from '../ui';
@@ -242,6 +243,23 @@ export function Profile() {
             </div>
           ))}
         </Card>
+
+        {me.user.roles.includes('admin') ? (
+          <>
+            <div className="sec">Administração</div>
+            <Card className="list">
+              <button className="it" style={{ width: '100%' }} onClick={() => navigate('/admin/economia')}>
+                <div className="ico g">
+                  <BarChart3 size={20} />
+                </div>
+                <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
+                  Painel de economia
+                </div>
+                <ChevronRight size={18} color="var(--muted)" />
+              </button>
+            </Card>
+          </>
+        ) : null}
 
         <div className="sec">Acesso</div>
         <Card className="list">
