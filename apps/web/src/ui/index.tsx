@@ -169,3 +169,76 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     </ToastCtx.Provider>
   );
 }
+
+export function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <label className="field">
+      <span className="field-label">{label}</span>
+      {children}
+      {error ? (
+        <span className="err" role="alert">
+          {error}
+        </span>
+      ) : null}
+    </label>
+  );
+}
+
+export function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="toggle"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+    />
+  );
+}
+
+export function Steps({ total, current }: { total: number; current: number }) {
+  return (
+    <div className="steps" aria-label={`Etapa ${current} de ${total}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <i key={i} className={i < current ? 'on' : ''} />
+      ))}
+    </div>
+  );
+}
+
+export function Avatar({
+  src,
+  size = 64,
+  children,
+}: {
+  src?: string | null;
+  size?: number;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="avatar" style={{ width: size, height: size * 1.12 }}>
+      {src ? <img src={src} alt="" referrerPolicy="no-referrer" /> : children}
+    </div>
+  );
+}
+
+export function Spinner() {
+  return <div className="spinner" role="status" aria-label="Carregando" />;
+}

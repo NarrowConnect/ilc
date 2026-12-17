@@ -1,0 +1,34 @@
+import { formatDemocratas } from '@nd/shared';
+
+export const money = (cents: number, sign = false) => formatDemocratas(cents, { sign });
+
+/** Valor sem o símbolo, para listas (ex.: "+10,00"). */
+export function amount(cents: number, dir: 'in' | 'out') {
+  const v = (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return dir === 'in' ? `+${v}` : `−${v}`;
+}
+
+const TZ = 'America/Sao_Paulo';
+export const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: TZ });
+
+export function when(iso: string) {
+  const d = new Date(iso);
+  const day = (x: Date) => x.toLocaleDateString('pt-BR', { timeZone: TZ });
+  const hm = d.toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+  const now = new Date();
+  const yesterday = new Date(now.getTime() - 86_400_000);
+  if (day(d) === day(now)) return `Hoje ${hm}`;
+  if (day(d) === day(yesterday)) return `Ontem ${hm}`;
+  return `${day(d)} ${hm}`;
+}
+
+export const TRAJECTORY_LABEL: Record<string, string> = {
+  cidadao: 'Cidadão comum',
+  empresario: 'Empresário independente',
+  servidor: 'Servidor nacional',
+};
+export const OCCUPATION: Record<string, string> = {
+  cidadao: 'Cidadão',
+  empresario: 'Empresário',
+  servidor: 'Servidor',
+};

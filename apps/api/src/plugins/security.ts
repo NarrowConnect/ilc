@@ -2,6 +2,7 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance } from 'fastify';
+import { DomainError } from '@nd/core';
 import { ZodError } from 'zod';
 import { ApiError } from '../errors.js';
 
@@ -35,6 +36,9 @@ export async function registerSecurity(app: FastifyInstance, opts: SecurityOptio
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof ApiError) {
+      return reply.status(err.status).send({ code: err.code, message: err.message, details: err.details });
+    }
+    if (err instanceof DomainError) {
       return reply.status(err.status).send({ code: err.code, message: err.message, details: err.details });
     }
     if (err instanceof ZodError) {

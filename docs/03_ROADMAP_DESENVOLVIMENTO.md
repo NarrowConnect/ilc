@@ -57,26 +57,25 @@
 **Objetivo.** O cidadão entra, recebe identidade e conta, e vê o dinheiro se movimentar corretamente.
 
 **Entregas**
-- [ ] Login Google (ID token validado) e por e-mail com código; refresh token + `token_version`.
-- [ ] OTP: telefone **opcional**; com telefone o código vai pelo WhatsApp, sem telefone vai pelo e-mail (6 dígitos, 5 min, hash, 5 tentativas, 3 envios por hora; WhatsApp falhou → e-mail).
-- [ ] `ADMIN_EMAILS` → papel admin a cada login; papéis checados no banco por requisição.
-- [ ] Onboarding: nome, apelido, bio, interesses, **escolha de trajetória** (tela 01), avatar WebP.
-- [ ] Emissão da **Carteira Nacional** (`DG-000001`…), nacionalidade Democraciana, privacidade padrão (tela 02).
-- [ ] **Ledger:** contas (cidadã, Tesouro, BCD), `ledger_entries` só inserção, saldos em centavos, idempotência, `FOR UPDATE`.
-- [ ] Ato de emissão inicial do BCD → Tesouro; capital inicial **Đ500** por cidadão; **1 terreno** reservado (sem mapa ainda).
-- [ ] **PRBC — renda garantida:** job diário de Đ10.
-- [ ] Tela **Início** (saldo, renda do dia, meta semanal, comunicados — tela 03) e **Carteira** (extrato, certificados, patrimônio — tela 07).
-- [ ] **Perfil** com indicadores (ILC 100, ICF provisório, PMC 0, XP —) e controles de privacidade (tela 08).
-- [ ] PWA instalável, APK com `com.ilc.cidadao` e mesma keystore, aviso de instalação.
+- [x] Login Google (ID token validado) e por e-mail com código; refresh token + `token_version`.
+- [x] OTP: telefone **opcional**; com telefone o código vai pelo WhatsApp, sem telefone vai pelo e-mail (6 dígitos, 5 min, hash, 5 tentativas, 3 envios por hora; WhatsApp falhou → e-mail).
+- [x] `ADMIN_EMAILS` → papel admin a cada login; papéis checados no banco por requisição.
+- [x] Onboarding: nome, apelido, bio, interesses, **escolha de trajetória** (tela 01), avatar WebP.
+- [x] Emissão da **Carteira Nacional** (`DG-000001`…), nacionalidade Democraciana, privacidade padrão (tela 02).
+- [x] **Ledger:** contas (cidadã, Tesouro, BCD), `ledger_entries` só inserção, saldos em centavos, idempotência, `FOR UPDATE`.
+- [x] Ato de emissão inicial do BCD → Tesouro; capital inicial **Đ500** por cidadão; **1 terreno** reservado (sem mapa ainda).
+- [x] **PRBC — renda garantida:** job diário de Đ10.
+- [x] Tela **Início** (saldo, renda do dia, meta semanal, comunicados — tela 03) e **Carteira** (extrato, certificados, patrimônio — tela 07).
+- [x] **Perfil** com indicadores (ILC 100, ICF provisório, PMC 0, XP —) e controles de privacidade (tela 08).
+- [x] PWA instalável, APK com `com.ilc.cidadao` e mesma keystore, aviso de instalação.
 
 **Testes obrigatórios:** soma dos saldos = emissões; renda diária idempotente; OTP nunca na resposta; usuário bloqueado perde a sessão.
 
 **Critério de saída:** cadastro completo em Android e iPhone; extrato mostrando abertura e rendas; código chegando por WhatsApp (com telefone) e por e-mail (sem telefone).
 
-**Decisões a tomar nesta fase:**
-- idade mínima.
+**Status (17/12/2026):** código pronto e testado (48 testes, incluindo os obrigatórios). Falta o deploy e a validação em aparelho real (Android e iPhone). Detalhes: [`05_FASE1_IDENTIDADE_CARTEIRA.md`](05_FASE1_IDENTIDADE_CARTEIRA.md).
 
-**Já decidido (17/12/2026):** telefone opcional; sem migração do app antigo.
+**Já decidido (17/12/2026):** telefone opcional; sem migração do app antigo; idade mínima 18 anos.
 
 ---
 
@@ -263,7 +262,6 @@
 
 | Decisão | Bloqueia a fase |
 |---|---|
-| Idade mínima | 1 |
 | Teto diário de recompensas e tabela por jogo | 2 |
 | Política de moderação do feed | 3 |
 | Estrutura das carreiras, salários e comissões | 4 |

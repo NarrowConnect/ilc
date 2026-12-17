@@ -22,6 +22,20 @@
       "when": 1797531623309,
       "tag": "0002_system_status",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797539409899,
+      "tag": "0003_identidade_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797539415945,
+      "tag": "0004_ledger_append_only",
+      "breakpoints": true
     }
   ]
 }

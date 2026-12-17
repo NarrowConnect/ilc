@@ -22,7 +22,8 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 ```
 apps/api        Fastify 5 (REST /api)
 apps/worker     pg-boss (jobs, backup)
-apps/web        React + Vite PWA
+apps/web        React + Vite PWA (+ Android em apps/web/android)
+packages/core   domínio: ledger, cidadania, renda (PRBC), carteira
 packages/db     Drizzle + migrations
 packages/shared regras, dinheiro, env, settings
 ```
@@ -34,4 +35,5 @@ pnpm install && pnpm -r build && pnpm test
 ## Andamento
 
 - **Fase 0 — Fundação:** código pronto e testado; falta o deploy no Easypanel ([guia](docs/04_FASE0_SETUP.md)).
-- Próxima: **Fase 1 — Identidade e Carteira.**
+- **Fase 1 — Identidade e Carteira:** código pronto e testado ([detalhes](docs/05_FASE1_IDENTIDADE_CARTEIRA.md)); falta deploy e teste em aparelho.
+- Próxima: **Fase 2 — Jogos e recompensas.**

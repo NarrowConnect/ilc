@@ -7,12 +7,15 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './tokens.css';
+import { SessionProvider } from './session';
 import { ToastProvider } from './ui';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ToastProvider>
-      <App />
+      <SessionProvider>
+        <App />
+      </SessionProvider>
     </ToastProvider>
   </StrictMode>,
 );

@@ -2,8 +2,8 @@
 **/dist
 .git
 docs
-android
-ios
+**/android
+**/ios
 *.jks
 *.keystore
 keystore.properties

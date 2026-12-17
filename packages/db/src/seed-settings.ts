@@ -7,7 +7,7 @@ export const DEFAULT_FLAGS = [
   {
     key: 'require_phone_otp',
     enabled: false,
-    description: 'Exigir WhatsApp por OTP no cadastro (decisão pendente)',
+    description: 'Exigir telefone no cadastro (hoje opcional: decisão de 17/12/2026)',
   },
   { key: 'bots_enabled', enabled: false, description: 'Liga os assistentes/NPCs do worker (Fase 8)' },
 ] as const;

@@ -1,0 +1,106 @@
+# 05 — Fase 1: identidade, cidadania e Carteira
+
+> O que foi construído na Fase 1, as regras garantidas por teste e como operar.
+> Decisões de 17/12/2026: **telefone opcional**, **18 anos**, **sem migração** do app antigo, **deploy manual**.
+
+## 1. Fluxo do cidadão
+
+| # | Tela | O que acontece |
+|---|---|---|
+| 1 | Entrar | Informa e-mail **ou** celular e recebe um código de 6 dígitos (ou usa "Continuar com Google" no navegador) |
+| 2 | Código | Com celular confirmado na conta, o código vai pelo **WhatsApp**; sem celular, por **e-mail**. Se o WhatsApp falhar, cai para o e-mail |
+| 3 | Sua identidade | Nome de personagem, apelido único, data de nascimento (**18+**), bio e interesses |
+| 4 | Trajetória | Cidadão comum, Empresário ou Servidor (tela 01) + aceite das regras |
+| 5 | Carteira Nacional | Emite `DG-000001…`, conta cidadã com **Đ500** e **1 terreno** `CNP-…` reservado (tela 02) |
+| 6 | Início | Saldo, renda do dia, meta semanal flexível, comunicados oficiais (tela 03) |
+| 7 | Carteira | Extrato paginado, certificados (vazio até o SRMC) e patrimônio (tela 07) |
+| 8 | Perfil | ILC 100 (A), ICF provisório, PMC 0, XP —; privacidade; foto; celular opcional (tela 08) |
+
+Capturas reais (API + Postgres + navegador): [`docs/assets/fase1/`](assets/fase1/).
+
+## 2. Regras garantidas (com teste automatizado)
+
+| Regra | Onde |
+|---|---|
+| Soma dos saldos = total emitido; cache de saldo = soma dos lançamentos | `packages/core` `checkLedger` · teste "invariantes" |
+| `ledger_entries` e `audit_log` só aceitam inserção (trigger no banco) | migrations `0001`, `0004` |
+| Saldo nunca negativo (constraint + checagem com `FOR UPDATE`); 20 débitos simultâneos → 10 aceitos | teste "concorrência" |
+| Idempotência: mesma chave não lança duas vezes; mesma chave com outros dados é recusada | teste "idempotência" |
+| Renda garantida diária idempotente (`prbc:g:{user}:{data}`) e não paga conta bloqueada | teste "renda garantida" |
+| Tesouro sem saldo: o job para e avisa (não deixa saldo negativo) | teste "Tesouro" |
+| Menor de 18 anos não recebe cidadania; quem faz 18 hoje recebe | testes "UNDERAGE" |
+| OTP nunca aparece na resposta; 5 tentativas; 3 envios/hora por destino; uso único | testes de OTP |
+| Bloqueio derruba a sessão **na hora** (token_version + revogação dos refresh tokens) | teste "admin/bloqueio" |
+| Refresh rotativo; reuso de token antigo revoga a família inteira | teste "refresh" |
+| Celular sem conta: resposta igual, sem envio (não revela quem está cadastrado) | teste "número sem conta" |
+
+## 3. API v1
+
+Todas as respostas de erro: `{ code, message, details }`.
+
+**Público**
+- `GET /api/v1/config` — client ID do Google, idade mínima, valores de referência.
+
+**Autenticação** (limite de 10 req/min por IP)
+- `POST /api/v1/auth/otp/request` `{ identifier }` → `{ sent, channel, to }` (destino mascarado)
+- `POST /api/v1/auth/otp/verify` `{ identifier, code }` → `{ accessToken, expiresIn, onboarded }` + cookie `nd_rt`
+- `POST /api/v1/auth/google` `{ idToken }` → idem
+- `POST /api/v1/auth/refresh` (cookie + cabeçalho `X-ND-Client`) → novo access token, cookie rotacionado
+- `POST /api/v1/auth/logout`
+
+Access token: JWT de 15 min, só em memória no app. Refresh: 30 dias, opaco, cookie `httpOnly; SameSite=Strict; path=/api/v1/auth`.
+
+**Cidadão** (Bearer)
+- `GET /api/v1/me` · `POST /api/v1/me/onboarding` · `PATCH /api/v1/me/profile` · `PUT /api/v1/me/privacy`
+- `POST /api/v1/me/phone` `{ phone }` → código pelo WhatsApp · `POST /api/v1/me/phone/verify` `{ phone, code }` · `DELETE /api/v1/me/phone`
+- `POST /api/v1/me/avatar` (multipart, até 8 MB; convertido em WebP; SVG recusado)
+- `GET /api/v1/wallet` · `GET /api/v1/wallet/statement?cursor=&limit=` · `GET /api/v1/announcements`
+
+**Administração** (papel `admin`, vindo de `ADMIN_EMAILS` a cada login)
+- `POST /api/v1/admin/users/:id/block` `{ reason }` · `POST …/unblock`
+- `POST /api/v1/admin/issuance` `{ amountCents, justification }` + cabeçalho `Idempotency-Key` (ato de emissão BCD → Tesouro)
+- `GET /api/v1/admin/ledger/check` (invariantes do ledger)
+- `POST /api/v1/admin/announcements` `{ title, body, ministry? }`
+- `GET /api/v1/admin/settings` · `PATCH /api/v1/admin/settings/:key` `{ value, reason }` (valor antigo vai para a auditoria)
+
+Tudo que a administração faz fica em `audit_log` com autor, motivo e IP. O painel visual de administração entra numa fase seguinte; até lá, use a API (exemplo na seção 6).
+
+## 4. Economia da Fase 1
+
+| Parâmetro (`settings`) | Valor | Status |
+|---|---|---|
+| `bcd.initial_issuance` | Đ10.000.000 (ato de emissão automático na 1ª subida) | **ilustrativo** — confirmar |
+| `citizen.initial_balance` | Đ500 | ilustrativo |
+| `citizen.initial_plots` | 1 | ilustrativo |
+| `prbc.guaranteed_daily` | Đ10, todo dia 00:00 (America/Sao_Paulo) | aprovado |
+| `auth.min_age` | 18 | aprovado (17/12/2026) |
+
+Com Đ10.000.000 no Tesouro, cabem por exemplo 1.000 cidadãos por ~950 dias de renda garantida, ou 10.000 cidadãos por ~50 dias, antes de um novo ato de emissão. O job avisa em `system_status` (`prbc.last_run`) e falha se o Tesouro acabar.
+
+## 5. App Android (APK)
+
+- Projeto Capacitor em `apps/web/android`, `appId com.ilc.cidadao`, **mesma keystore** do app antigo (secrets `ANDROID_KEYSTORE_*` já existentes no GitHub).
+- O APK abre `https://ilc.narrowconnect.com.br`: mudanças na web chegam sem novo APK.
+- Versão = `version` do `package.json` da raiz (2.0.0 → versionCode 20000, maior que o 10400 do app antigo; instala por cima).
+- **Publicar:** Actions → *Android APK* → *Run workflow* na `main`. O workflow assina, confere a assinatura e grava `apps/web/public/downloads/nacao-digital.apk` + `version.json` na `main`. Depois, **Deploy** do serviço `web`.
+- No navegador Android aparece o aviso "Instale a Nação Digital"; dentro do APK, o aviso "Nova versão" quando `version.json` for maior que o instalado. No iPhone, a instrução de "Adicionar à Tela de Início" (PWA).
+- **Login com Google no APK:** desativado. O Google bloqueia login dentro de WebView. No APK o acesso é por código (e-mail/WhatsApp). Login Google nativo exige um cliente OAuth **Android** com o SHA-1 da keystore e um plugin; fica como melhoria.
+
+## 6. Operação
+
+Publicar um comunicado (troque `TOKEN` pelo access token de um admin):
+
+```bash
+curl -X POST https://ilc.narrowconnect.com.br/api/v1/admin/announcements \
+  -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
+  -d '{"title":"Bem-vindos","body":"A renda garantida cai todo dia às 00:00.","ministry":"Ministério da Economia"}'
+```
+
+Conferir o ledger: `GET /api/v1/admin/ledger/check` deve devolver `"ok": true`.
+
+## 7. Fora desta fase
+
+- Renda complementar (Đ10 pela 1ª atividade do dia) — liga na Fase 2 com a Central de Jogos.
+- Certificados — Fase 4 (SRMC).
+- Mapa e localização do terreno — Fase 5.
+- Perfil público de outros cidadãos (respeitando a privacidade) — junto do Feed (Fase 3).

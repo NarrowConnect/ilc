@@ -1,5 +1,19 @@
 import { sql } from 'drizzle-orm';
-import { bigserial, boolean, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  bigserial,
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 /**
  * Fase 0: tabelas de sistema. As tabelas de domínio (users, ledger, etc.) entram a partir da Fase 1.
@@ -60,4 +74,235 @@ export const systemStatus = pgTable('system_status', {
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .default(sql`now()`),
+});
+
+// ───────────────────────────── Fase 1: identidade ─────────────────────────────
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: text('email').notNull(),
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    googleSub: text('google_sub'),
+    phone: text('phone'),
+    phoneVerifiedAt: timestamp('phone_verified_at', { withTimezone: true }),
+    roles: text('roles')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    status: text('status', { enum: ['active', 'blocked'] })
+      .notNull()
+      .default('active'),
+    blockedReason: text('blocked_reason'),
+    tokenVersion: integer('token_version').notNull().default(0),
+    birthDate: date('birth_date', { mode: 'string' }),
+    googlePicture: text('google_picture'),
+    onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('users_email_uq').on(sql`lower(${t.email})`),
+    uniqueIndex('users_google_sub_uq').on(t.googleSub),
+    uniqueIndex('users_phone_uq').on(t.phone),
+  ],
+);
+
+export const TRAJECTORIES = ['cidadao', 'empresario', 'servidor'] as const;
+
+export const profiles = pgTable('profiles', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  citizenNo: text('citizen_no').notNull().unique(),
+  name: text('name').notNull(),
+  nickname: text('nickname').notNull(),
+  bio: text('bio').notNull().default(''),
+  interests: text('interests')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  trajectory: text('trajectory', { enum: TRAJECTORIES }).notNull(),
+  nationality: text('nationality').notNull().default('Democraciana'),
+  avatarKey: text('avatar_key'),
+  privacy: jsonb('privacy').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+export const otpCodes = pgTable(
+  'otp_codes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    purpose: text('purpose', { enum: ['login', 'phone_verify'] }).notNull(),
+    channel: text('channel', { enum: ['email', 'whatsapp'] }).notNull(),
+    /** Destino normalizado (e-mail minúsculo ou telefone só com dígitos). */
+    destination: text('destination').notNull(),
+    userId: uuid('user_id').references(() => users.id),
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('otp_dest_idx').on(t.destination, t.createdAt)],
+);
+
+export const refreshTokens = pgTable(
+  'refresh_tokens',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    familyId: uuid('family_id').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    replacedAt: timestamp('replaced_at', { withTimezone: true }),
+    userAgent: text('user_agent'),
+    ip: text('ip'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('refresh_user_idx').on(t.userId), index('refresh_family_idx').on(t.familyId)],
+);
+
+// ───────────────────────────── Fase 1: ledger ─────────────────────────────
+
+export const ACCOUNT_KINDS = [
+  'citizen',
+  'business',
+  'institution',
+  'treasury',
+  'bcd_reserve',
+  'bcd_issuance',
+] as const;
+export type AccountKind = (typeof ACCOUNT_KINDS)[number];
+
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind', { enum: ACCOUNT_KINDS }).notNull(),
+    /** Código único para contas de sistema (treasury, bcd_issuance…). */
+    code: text('code').unique(),
+    ownerUserId: uuid('owner_user_id').references(() => users.id),
+    name: text('name').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('accounts_citizen_uq')
+      .on(t.ownerUserId)
+      .where(sql`${t.kind} = 'citizen'`),
+  ],
+);
+
+/** Cache do saldo, atualizado na mesma transação do lançamento. Só a conta de emissão fica negativa. */
+export const accountBalances = pgTable(
+  'account_balances',
+  {
+    accountId: uuid('account_id')
+      .primaryKey()
+      .references(() => accounts.id),
+    balanceCents: bigint('balance_cents', { mode: 'number' }).notNull().default(0),
+    allowNegative: boolean('allow_negative').notNull().default(false),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [check('balance_non_negative', sql`${t.allowNegative} OR ${t.balanceCents} >= 0`)],
+);
+
+export const LEDGER_REASONS = [
+  'issuance',
+  'citizen_opening',
+  'prbc_guaranteed',
+  'prbc_complementary',
+  'reward',
+  'transfer',
+  'tax',
+  'salary',
+  'adjustment',
+] as const;
+export type LedgerReason = (typeof LEDGER_REASONS)[number];
+
+/** Lançamentos: o dinheiro sai de `debit_account_id` e entra em `credit_account_id`. Só inserção. */
+export const ledgerEntries = pgTable(
+  'ledger_entries',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    debitAccountId: uuid('debit_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    creditAccountId: uuid('credit_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
+    reason: text('reason', { enum: LEDGER_REASONS }).notNull(),
+    description: text('description').notNull(),
+    refType: text('ref_type'),
+    refId: text('ref_id'),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    meta: jsonb('meta'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    check('amount_positive', sql`${t.amountCents} > 0`),
+    check('distinct_accounts', sql`${t.debitAccountId} <> ${t.creditAccountId}`),
+    index('ledger_debit_idx').on(t.debitAccountId, t.id),
+    index('ledger_credit_idx').on(t.creditAccountId, t.id),
+  ],
+);
+
+export const issuanceActs = pgTable('issuance_acts', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
+  justification: text('justification').notNull(),
+  authorizedBy: uuid('authorized_by').references(() => users.id),
+  ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+// ───────────────────────────── Fase 1: propriedade e comunicados ─────────────────────────────
+
+/** Terrenos (CNP). Na Fase 1 só são reservados ao cidadão; o mapa entra na Fase 5. */
+export const plots = pgTable('plots', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  cnp: text('cnp').notNull().unique(),
+  ownerUserId: uuid('owner_user_id').references(() => users.id),
+  status: text('status', { enum: ['reservado', 'livre', 'construido'] })
+    .notNull()
+    .default('reservado'),
+  regionId: text('region_id'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+export const announcements = pgTable('announcements', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  ministry: text('ministry'),
+  publishedAt: timestamp('published_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+  createdBy: uuid('created_by').references(() => users.id),
 });

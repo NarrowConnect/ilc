@@ -1,23 +1,32 @@
 import { DEFAULT_SETTINGS } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, createDb, getStatus, runMigrations, seedDefaults, setStatus, settings } from './index.js';
+import {
+  auditLog,
+  createDb,
+  getStatus,
+  prepareTestDatabase,
+  runMigrations,
+  seedDefaults,
+  setStatus,
+  settings,
+} from './index.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const baseUrl = process.env.TEST_DATABASE_URL;
 
-describe.skipIf(!url)('banco (integração)', () => {
-  const { db, pool } = createDb(url ?? 'postgres://x@localhost/x');
+describe.skipIf(!baseUrl)('banco (integração)', () => {
+  let url: string;
+  let db: ReturnType<typeof createDb>['db'];
+  let pool: ReturnType<typeof createDb>['pool'];
 
   beforeAll(async () => {
-    await pool.query(
-      'DROP SCHEMA IF EXISTS public CASCADE; DROP SCHEMA IF EXISTS drizzle CASCADE; CREATE SCHEMA public;',
-    );
-    await runMigrations(url!);
+    url = await prepareTestDatabase(baseUrl!, 'db');
+    ({ db, pool } = createDb(url));
   });
   afterAll(() => pool.end());
 
   it('migrations idempotentes', async () => {
-    await runMigrations(url!);
+    await runMigrations(url);
   });
 
   it('seed insere o catálogo e não sobrescreve valores alterados', async () => {

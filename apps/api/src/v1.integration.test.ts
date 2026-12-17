@@ -1,0 +1,334 @@
+import { bootstrapState } from '@nd/core';
+import { createDb, otpCodes, prepareTestDatabase, seedDefaults } from '@nd/db';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from './app.js';
+import type { GoogleVerifier } from './auth/google.js';
+import type { Messenger } from './auth/messenger.js';
+import { createOtpService } from './auth/otp.js';
+import { createTokenService } from './auth/tokens.js';
+import { ApiError } from './errors.js';
+
+const baseUrl = process.env.TEST_DATABASE_URL;
+const SECRET = 'x'.repeat(48);
+
+/** Mensageiro falso: guarda o último código enviado por destino. */
+function fakeMessenger() {
+  const inbox = new Map<string, string>();
+  const sent: { channel: string; to: string }[] = [];
+  const state = { whatsappDown: false };
+  const grab = (s: string) => s.match(/(\d{6})/)![1]!;
+  const m: Messenger = {
+    hasWhatsApp: true,
+    hasEmail: true,
+    async whatsapp(phone, text) {
+      if (state.whatsappDown) throw new Error('WAHA fora');
+      inbox.set(phone, grab(text));
+      sent.push({ channel: 'whatsapp', to: phone });
+    },
+    async email(to, _s, _h, text) {
+      inbox.set(to, grab(text));
+      sent.push({ channel: 'email', to });
+    },
+  };
+  return { m, inbox, sent, state };
+}
+
+const google: GoogleVerifier = async (t) => {
+  if (t === 'token-google-valido-123456')
+    return { sub: 'g-1', email: 'gente@gmail.com', picture: 'https://foto' };
+  throw new ApiError(401, 'GOOGLE_TOKEN_INVALID', 'inválido');
+};
+
+describe.skipIf(!baseUrl)('API v1 (integração)', () => {
+  let app: FastifyInstance;
+  let pool: { end(): Promise<void> };
+  const mail = fakeMessenger();
+
+  beforeAll(async () => {
+    const url = await prepareTestDatabase(baseUrl!, 'api');
+    const c = createDb(url);
+    pool = c.pool;
+    await seedDefaults(c.db);
+    await bootstrapState(c.db);
+    app = await buildApp({
+      version: 't',
+      checkDb: async () => true,
+      security: { corsOrigins: [], rateLimitPerMinute: 1000 },
+      domain: {
+        db: c.db,
+        tokens: createTokenService(SECRET),
+        otp: createOtpService(c.db, mail.m, SECRET, () => {}),
+        messenger: mail.m,
+        google,
+        googleClientId: 'client-id',
+        adminEmails: ['chefe@nd.dev'],
+        tz: 'America/Sao_Paulo',
+        secureCookies: false,
+        r2: null,
+        authRateLimitPerMinute: 1000,
+      },
+    });
+    // Para o teste do limite por destino.
+    void otpCodes;
+  });
+  afterAll(async () => {
+    await app.close();
+    await pool.end();
+  });
+
+  const post = (url: string, payload: unknown, token?: string, headers: Record<string, string> = {}) =>
+    app.inject({
+      method: 'POST',
+      url,
+      payload: payload as object,
+      headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
+    });
+  const get = (url: string, token?: string) =>
+    app.inject({ method: 'GET', url, headers: token ? { authorization: `Bearer ${token}` } : {} });
+
+  async function loginEmail(email: string) {
+    const r = await post('/api/v1/auth/otp/request', { identifier: email });
+    expect(r.statusCode).toBe(200);
+    const v = await post('/api/v1/auth/otp/verify', {
+      identifier: email,
+      code: mail.inbox.get(email.toLowerCase()),
+    });
+    expect(v.statusCode).toBe(200);
+    const cookie = v.cookies.find((c) => c.name === 'nd_rt')!;
+    return { token: v.json().accessToken as string, refresh: cookie.value, body: v.json() };
+  }
+  const citizen = {
+    name: 'Maria Cidadã',
+    nickname: 'maria',
+    bio: 'Olá',
+    interests: ['economia'],
+    trajectory: 'empresario',
+    birthDate: '1990-05-10',
+    acceptTerms: true,
+  };
+
+  it('config pública', async () => {
+    const r = await get('/api/v1/config');
+    expect(r.json()).toMatchObject({ minAge: 18, googleClientId: 'client-id', phoneOptional: true });
+  });
+
+  it('OTP por e-mail: o código nunca aparece na resposta e o cookie é httpOnly', async () => {
+    const r = await post('/api/v1/auth/otp/request', { identifier: 'Maria@Exemplo.com' });
+    expect(r.json()).toMatchObject({ sent: true, channel: 'email' });
+    const code = mail.inbox.get('maria@exemplo.com')!;
+    expect(r.body).not.toContain(code);
+    const v = await post('/api/v1/auth/otp/verify', { identifier: 'maria@exemplo.com', code });
+    expect(v.statusCode).toBe(200);
+    expect(v.body).not.toContain(code);
+    expect(v.json().onboarded).toBe(false);
+    const ck = v.cookies.find((c) => c.name === 'nd_rt')!;
+    expect(ck.httpOnly).toBe(true);
+    expect(ck.sameSite).toBe('Strict');
+    // código de uso único
+    const again = await post('/api/v1/auth/otp/verify', { identifier: 'maria@exemplo.com', code });
+    expect(again.json().code).toBe('OTP_INVALID');
+  });
+
+  it('5 tentativas erradas bloqueiam o código', async () => {
+    await post('/api/v1/auth/otp/request', { identifier: 'tentativas@x.dev' });
+    const good = mail.inbox.get('tentativas@x.dev')!;
+    const bad = good === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 5; i++) {
+      const r = await post('/api/v1/auth/otp/verify', { identifier: 'tentativas@x.dev', code: bad });
+      expect(r.json().code).toBe('OTP_INVALID');
+    }
+    const locked = await post('/api/v1/auth/otp/verify', { identifier: 'tentativas@x.dev', code: good });
+    expect(locked.json().code).toBe('OTP_LOCKED');
+  });
+
+  it('no máximo 3 envios por hora por destino', async () => {
+    for (let i = 0; i < 3; i++)
+      expect((await post('/api/v1/auth/otp/request', { identifier: 'limite@x.dev' })).statusCode).toBe(200);
+    const r = await post('/api/v1/auth/otp/request', { identifier: 'limite@x.dev' });
+    expect(r.statusCode).toBe(429);
+    expect(r.json().code).toBe('OTP_RATE_LIMITED');
+  });
+
+  it('cidadania: recusa menor de 18; emite DG, Đ500 e terreno; carteira e extrato', async () => {
+    const { token } = await loginEmail('cidada@x.dev');
+    expect((await get('/api/v1/wallet', token)).json().code).toBe('ONBOARDING_REQUIRED');
+    const minor = await post('/api/v1/me/onboarding', { ...citizen, birthDate: '2010-01-01' }, token);
+    expect(minor.statusCode).toBe(403);
+    expect(minor.json().code).toBe('UNDERAGE');
+    const ok = await post('/api/v1/me/onboarding', citizen, token);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().citizenNo).toMatch(/^DG-\d{6}$/);
+    const me = (await get('/api/v1/me', token)).json();
+    expect(me.profile).toMatchObject({
+      trajectory: 'empresario',
+      nationality: 'Democraciana',
+      privacy: { showBalance: false },
+    });
+    expect(me.indicators.ilc).toMatchObject({ score: 100, cls: 'A' });
+    const w = (await get('/api/v1/wallet', token)).json();
+    expect(w.balanceCents).toBe(500_00);
+    expect(w.plots).toHaveLength(1);
+    const st = (await get('/api/v1/wallet/statement', token)).json();
+    expect(st.items[0]).toMatchObject({ reason: 'citizen_opening', direction: 'in', amountCents: 500_00 });
+  });
+
+  it('apelido duplicado é recusado', async () => {
+    const { token } = await loginEmail('outra@x.dev');
+    const r = await post('/api/v1/me/onboarding', { ...citizen, nickname: 'MARIA' }, token);
+    expect(r.json().code).toBe('NICKNAME_TAKEN');
+  });
+
+  it('telefone opcional: verificado pelo WhatsApp e, depois, códigos de login vão por lá (com volta ao e-mail)', async () => {
+    const { token } = await loginEmail('fone@x.dev');
+    const r = await post('/api/v1/me/phone', { phone: '(11) 98888-7777' }, token);
+    expect(r.json()).toMatchObject({ channel: 'whatsapp' });
+    const v = await post(
+      '/api/v1/me/phone/verify',
+      { phone: '11988887777', code: mail.inbox.get('5511988887777') },
+      token,
+    );
+    expect(v.json()).toEqual({ phone: '5511988887777' });
+
+    const viaWa = await post('/api/v1/auth/otp/request', { identifier: 'fone@x.dev' });
+    expect(viaWa.json().channel).toBe('whatsapp');
+    const byPhone = await post('/api/v1/auth/otp/verify', {
+      identifier: 'fone@x.dev',
+      code: mail.inbox.get('5511988887777'),
+    });
+    expect(byPhone.statusCode).toBe(200);
+
+    mail.state.whatsappDown = true;
+    const fallback = await post('/api/v1/auth/otp/request', { identifier: 'fone@x.dev' });
+    expect(fallback.json().channel).toBe('email');
+    mail.state.whatsappDown = false;
+
+    const phoneLogin = await post('/api/v1/auth/otp/request', { identifier: '+55 11 98888-7777' });
+    expect(phoneLogin.json().channel).toBe('whatsapp');
+    const pl = await post('/api/v1/auth/otp/verify', {
+      identifier: '11988887777',
+      code: mail.inbox.get('5511988887777'),
+    });
+    expect(pl.statusCode).toBe(200);
+  });
+
+  it('número sem conta: responde igual e não envia', async () => {
+    const before = mail.sent.length;
+    const r = await post('/api/v1/auth/otp/request', { identifier: '11 97777-0000' });
+    expect(r.json()).toMatchObject({ sent: true, channel: 'whatsapp' });
+    expect(mail.sent.length).toBe(before);
+  });
+
+  it('refresh: rotação e reuso derrubam a família', async () => {
+    const s = await loginEmail('rot@x.dev');
+    const h = { 'x-nd-client': 'web' };
+    const noHeader = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { nd_rt: s.refresh },
+    });
+    expect(noHeader.json().code).toBe('CLIENT_HEADER_REQUIRED');
+    const r1 = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { nd_rt: s.refresh },
+      headers: h,
+    });
+    expect(r1.statusCode).toBe(200);
+    const next = r1.cookies.find((c) => c.name === 'nd_rt')!.value;
+    const reuse = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { nd_rt: s.refresh },
+      headers: h,
+    });
+    expect(reuse.json().code).toBe('REFRESH_REUSED');
+    const dead = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { nd_rt: next },
+      headers: h,
+    });
+    expect(dead.statusCode).toBe(401);
+  });
+
+  it('Google: cria/vincula conta e recusa token inválido', async () => {
+    const ok = await post('/api/v1/auth/google', { idToken: 'token-google-valido-123456' });
+    expect(ok.statusCode).toBe(200);
+    const bad = await post('/api/v1/auth/google', { idToken: 'token-google-invalido-xxxx' });
+    expect(bad.json().code).toBe('GOOGLE_TOKEN_INVALID');
+    const again = await loginEmail('gente@gmail.com');
+    const me = (await get('/api/v1/me', again.token)).json();
+    expect(me.avatarHint).toBe('https://foto');
+  });
+
+  it('admin via ADMIN_EMAILS; bloqueio derruba a sessão na hora; emissão exige chave', async () => {
+    const admin = await loginEmail('chefe@nd.dev');
+    const meAdmin = (await get('/api/v1/me', admin.token)).json();
+    expect(meAdmin.user.roles).toContain('admin');
+
+    const victim = await loginEmail('alvo@x.dev');
+    const vid = (await get('/api/v1/me', victim.token)).json().user.id;
+    expect((await get('/api/v1/admin/ledger/check', victim.token)).statusCode).toBe(403);
+
+    const b = await post(`/api/v1/admin/users/${vid}/block`, { reason: 'teste de bloqueio' }, admin.token);
+    expect(b.statusCode).toBe(200);
+    const after = await get('/api/v1/me', victim.token);
+    expect(after.statusCode).toBe(403);
+    expect(after.json().code).toBe('ACCOUNT_BLOCKED');
+    const rf = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { nd_rt: victim.refresh },
+      headers: { 'x-nd-client': 'web' },
+    });
+    expect(rf.statusCode).toBe(401);
+    const relog = await post('/api/v1/auth/otp/request', { identifier: 'alvo@x.dev' });
+    const relogV = await post('/api/v1/auth/otp/verify', {
+      identifier: 'alvo@x.dev',
+      code: mail.inbox.get('alvo@x.dev'),
+    });
+    expect(relog.statusCode).toBe(200);
+    expect(relogV.json().code).toBe('ACCOUNT_BLOCKED');
+
+    const noKey = await post(
+      '/api/v1/admin/issuance',
+      { amountCents: 100, justification: 'Reforço de caixa do Tesouro' },
+      admin.token,
+    );
+    expect(noKey.json().code).toBe('IDEMPOTENCY_KEY_REQUIRED');
+    const iss = await post(
+      '/api/v1/admin/issuance',
+      { amountCents: 100, justification: 'Reforço de caixa do Tesouro' },
+      admin.token,
+      { 'idempotency-key': 'ato-0002' },
+    );
+    expect(iss.json().created).toBe(true);
+    const dup = await post(
+      '/api/v1/admin/issuance',
+      { amountCents: 100, justification: 'Reforço de caixa do Tesouro' },
+      admin.token,
+      { 'idempotency-key': 'ato-0002' },
+    );
+    expect(dup.json().created).toBe(false);
+    const chk = (await get('/api/v1/admin/ledger/check', admin.token)).json();
+    expect(chk.ok).toBe(true);
+    expect(chk.circulatingCents).toBe(chk.issuedCents);
+
+    const st = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/admin/settings/prbc.guaranteed_daily',
+      payload: { value: 15_00, reason: 'ajuste de teste' },
+      headers: { authorization: `Bearer ${admin.token}` },
+    });
+    expect(st.statusCode).toBe(200);
+    const cfg = (await get('/api/v1/config')).json();
+    expect(cfg.guaranteedDailyCents).toBe(15_00);
+  });
+
+  it('sem token: 401 no formato padrão', async () => {
+    const r = await get('/api/v1/me');
+    expect(r.statusCode).toBe(401);
+    expect(r.json()).toMatchObject({ code: 'UNAUTHENTICATED' });
+  });
+});

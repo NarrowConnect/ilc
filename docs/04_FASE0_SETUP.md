@@ -68,9 +68,9 @@ Um projeto (ex.: `nacao`) com estes serviços. Todos os apps usam **o mesmo repo
 | `RATE_LIMIT_PER_MINUTE` | não | 120 por IP |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY`, `R2_SECRET`, `R2_BUCKET`, `R2_PUBLIC_URL` | sim | bucket `ilc`; `R2_PUBLIC_URL` se houver domínio público do bucket |
 | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_SESSION` | sim | sessão `default` |
-| `RESEND_API_KEY`, `MAIL_FROM` | sim | **chave nova** (a do app antigo será descartada); remetente com domínio verificado no Resend |
+| `RESEND_API_KEY`, `MAIL_FROM` | sim (a API não sobe em produção sem elas) | **chave nova** (a do app antigo será descartada); remetente com domínio verificado no Resend |
 
-**worker**: `DATABASE_URL`, `TZ_GAME`, `BACKUP_ENABLED=true`, `BACKUP_CRON` (padrão `0 3 * * *`, horário de Brasília), `BACKUP_PASSPHRASE` (≥ 16 caracteres) e as variáveis `R2_*`.
+**worker**: `DATABASE_URL`, `TZ_GAME` (o job de renda garantida roda à 00:00 neste fuso), `BACKUP_ENABLED=true`, `BACKUP_CRON` (padrão `0 3 * * *`, horário de Brasília), `BACKUP_PASSPHRASE` (≥ 16 caracteres) e as variáveis `R2_*`.
 
 **web**: `API_UPSTREAM=http://nacao_api:3000`.
 
@@ -81,8 +81,9 @@ Um projeto (ex.: `nacao`) com estes serviços. Todos os apps usam **o mesmo repo
 Crie um **cliente OAuth novo** (as credenciais do app antigo serão descartadas) em Google Cloud Console → Credenciais:
 
 - **Origens JavaScript autorizadas:** `https://ilc.narrowconnect.com.br` e `http://localhost:5173`
-- **URIs de redirecionamento:** `https://ilc.narrowconnect.com.br/api/auth/google/callback` (reserva; o fluxo principal valida o *ID token* no servidor)
-- Para login nativo no APK: um cliente **Android** com pacote `com.ilc.cidadao` e o SHA-1 da keystore (`keytool -list -v -keystore ilc.jks`).
+- **URIs de redirecionamento:** nenhuma é necessária (o botão do Google entrega um *ID token* que a API valida).
+- Cadastre o client ID em `GOOGLE_CLIENT_ID` da `api`; o app lê em `/api/v1/config` (sem rebuild).
+- No APK o login Google fica desligado (o Google bloqueia login em WebView). Para ligar no futuro: cliente **Android** com pacote `com.ilc.cidadao` e o SHA-1 da keystore.
 - Depois de configurar o novo, exclua o cliente antigo.
 
 ## 5. Teste de fumaça das integrações

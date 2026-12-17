@@ -1,0 +1,137 @@
+import { checkLedger, issue } from '@nd/core';
+import { announcements, auditLog, settings, users } from '@nd/db';
+import { asc, eq, sql } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { revokeAllForUser } from '../auth/tokens.js';
+import type { DomainContext } from '../context.js';
+import { ApiError } from '../errors.js';
+import type { AuthGuards } from '../plugins/auth.js';
+
+export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { guards: AuthGuards }) {
+  app.addHook('preHandler', ctx.guards.admin);
+  const reason = z.string().trim().min(5, 'Informe o motivo').max(500);
+
+  /** Bloqueio derruba todas as sessões: incrementa token_version e revoga os refresh tokens. */
+  app.post('/users/:id/block', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z.object({ reason }).parse(req.body);
+    if (id === req.user!.id)
+      throw new ApiError(400, 'SELF_ACTION', 'Não é possível bloquear a própria conta');
+    const [u] = await ctx.db
+      .update(users)
+      .set({ status: 'blocked', blockedReason: body.reason, tokenVersion: sql`${users.tokenVersion} + 1` })
+      .where(eq(users.id, id))
+      .returning({ id: users.id });
+    if (!u) throw new ApiError(404, 'USER_NOT_FOUND', 'Usuário não encontrado');
+    await revokeAllForUser(ctx.db, id);
+    await ctx.db.insert(auditLog).values({
+      actorId: req.user!.id,
+      actorKind: 'user',
+      action: 'user.blocked',
+      entity: 'user',
+      entityId: id,
+      reason: body.reason,
+      ip: req.ip,
+    });
+    return { ok: true };
+  });
+
+  app.post('/users/:id/unblock', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z.object({ reason }).parse(req.body);
+    await ctx.db.update(users).set({ status: 'active', blockedReason: null }).where(eq(users.id, id));
+    await ctx.db.insert(auditLog).values({
+      actorId: req.user!.id,
+      actorKind: 'user',
+      action: 'user.unblocked',
+      entity: 'user',
+      entityId: id,
+      reason: body.reason,
+      ip: req.ip,
+    });
+    return { ok: true };
+  });
+
+  app.post('/issuance', async (req) => {
+    const key = req.headers['idempotency-key'];
+    if (typeof key !== 'string' || key.length < 8)
+      throw new ApiError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Cabeçalho Idempotency-Key obrigatório');
+    const body = z
+      .object({
+        amountCents: z.number().int().positive(),
+        justification: z.string().trim().min(10).max(1000),
+      })
+      .parse(req.body);
+    const r = await issue(ctx.db, { ...body, authorizedBy: req.user!.id, idempotencyKey: `issuance:${key}` });
+    if (r.created) {
+      await ctx.db.insert(auditLog).values({
+        actorId: req.user!.id,
+        actorKind: 'user',
+        action: 'bcd.issuance',
+        entity: 'ledger_entry',
+        entityId: String(r.entryId),
+        newData: body,
+        reason: body.justification,
+        ip: req.ip,
+      });
+    }
+    return r;
+  });
+
+  app.get('/ledger/check', async () => checkLedger(ctx.db));
+
+  app.post('/announcements', async (req) => {
+    const body = z
+      .object({
+        title: z.string().trim().min(3).max(120),
+        body: z.string().trim().min(3).max(2000),
+        ministry: z.string().trim().max(60).optional(),
+      })
+      .parse(req.body);
+    const [a] = await ctx.db
+      .insert(announcements)
+      .values({ ...body, createdBy: req.user!.id })
+      .returning();
+    await ctx.db.insert(auditLog).values({
+      actorId: req.user!.id,
+      actorKind: 'user',
+      action: 'announcement.published',
+      entity: 'announcement',
+      entityId: a!.id,
+      newData: body,
+    });
+    return a;
+  });
+
+  app.get('/settings', async () => ({
+    items: await ctx.db.select().from(settings).orderBy(asc(settings.key)),
+  }));
+
+  /** Parâmetros são editáveis, sempre com motivo e registro do valor anterior. */
+  app.patch('/settings/:key', async (req) => {
+    const { key } = z.object({ key: z.string().min(1) }).parse(req.params);
+    const body = z.object({ value: z.unknown(), reason }).parse(req.body);
+    if (body.value === undefined) throw new ApiError(400, 'VALUE_REQUIRED', 'Informe o valor');
+    const [old] = await ctx.db.select().from(settings).where(eq(settings.key, key));
+    if (!old) throw new ApiError(404, 'SETTING_NOT_FOUND', 'Parâmetro inexistente');
+    if (typeof old.value !== typeof body.value)
+      throw new ApiError(400, 'SETTING_TYPE', 'Tipo diferente do valor atual');
+    await ctx.db
+      .update(settings)
+      .set({ value: body.value, updatedBy: req.user!.id, updatedAt: sql`now()` })
+      .where(eq(settings.key, key));
+    await ctx.db.insert(auditLog).values({
+      actorId: req.user!.id,
+      actorKind: 'user',
+      action: 'setting.updated',
+      entity: 'setting',
+      entityId: key,
+      oldData: { value: old.value },
+      newData: { value: body.value },
+      reason: body.reason,
+      ip: req.ip,
+    });
+    return { key, value: body.value };
+  });
+}

@@ -1,16 +1,23 @@
-import { createDb, setStatus } from '@nd/db';
+import { bootstrapState, gameDate, payGuaranteedIncome } from '@nd/core';
+import { createDb, runMigrations, seedDefaults, setStatus } from '@nd/db';
 import { EnvError, loadEnv, optionalEnv, r2Env, workerEnv } from '@nd/shared';
 import { PgBoss } from 'pg-boss';
 import { runBackup } from './backup.js';
 
-export const QUEUES = { heartbeat: 'system.heartbeat', backup: 'system.backup' } as const;
+export const QUEUES = {
+  heartbeat: 'system.heartbeat',
+  backup: 'system.backup',
+  prbc: 'prbc.daily_income',
+} as const;
 
 try {
   const env = loadEnv(workerEnv);
   const r2 = optionalEnv(r2Env);
   if (env.BACKUP_ENABLED && !r2) throw new EnvError('BACKUP_ENABLED=true exige as variáveis R2_*');
 
+  if (process.env.MIGRATE_ON_START !== 'false') await runMigrations(env.DATABASE_URL);
   const { db, pool } = createDb(env.DATABASE_URL, { max: 2 });
+  await seedDefaults(db);
   const boss = new PgBoss({ connectionString: env.DATABASE_URL, schema: 'pgboss' });
   boss.on('error', (e) => console.error('[pg-boss]', e));
   await boss.start();
@@ -21,6 +28,20 @@ try {
     await setStatus(db, 'worker.heartbeat', { at: new Date().toISOString(), backup: env.BACKUP_ENABLED });
   });
   await setStatus(db, 'worker.heartbeat', { at: new Date().toISOString(), backup: env.BACKUP_ENABLED });
+
+  // PRBC: renda garantida à 00:00 no fuso do jogo. Idempotente por cidadão e data.
+  await bootstrapState(db);
+  await boss.createQueue(QUEUES.prbc, { retryLimit: 5, retryDelay: 300 });
+  await boss.schedule(QUEUES.prbc, '0 0 * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.prbc, async () => {
+    const date = gameDate(new Date(), env.TZ_GAME);
+    const report = await payGuaranteedIncome(db, date);
+    await setStatus(db, 'prbc.last_run', { ...report, at: new Date().toISOString() });
+    console.log(
+      `[prbc] ${date}: pagos ${report.paid}, já pagos ${report.alreadyPaid}, falhas ${report.failed}`,
+    );
+    if (report.stoppedReason) throw new Error(report.stoppedReason);
+  });
 
   if (env.BACKUP_ENABLED && r2 && env.BACKUP_PASSPHRASE) {
     const passphrase = env.BACKUP_PASSPHRASE;

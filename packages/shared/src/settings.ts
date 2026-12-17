@@ -38,6 +38,15 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: '7.1',
   },
 
+  {
+    key: 'bcd.initial_issuance',
+    value: 10_000_000_00,
+    description:
+      'Ato de emissão inicial BCD → Tesouro (Đ10.000.000); cobre aberturas e rendas até o orçamento da Fase 5',
+    status: 'ilustrativo',
+    ref: '9.1',
+  },
+
   // Renda cidadã (PRBC — Modelo C)
   {
     key: 'prbc.guaranteed_daily',
@@ -203,6 +212,13 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
 
   // Plataforma
   {
+    key: 'auth.min_age',
+    value: 18,
+    description: 'Idade mínima para cadastro',
+    status: 'aprovado',
+    ref: 'Decisão 17/12/2026',
+  },
+  {
     key: 'auth.otp_ttl_seconds',
     value: 300,
     description: 'Validade do OTP (5 min)',
@@ -219,7 +235,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'auth.otp_max_sends_per_hour',
     value: 3,
-    description: 'Envios por hora por número',
+    description: 'Envios por hora por destino (telefone ou e-mail)',
     status: 'aprovado',
     ref: 'Plano técnico',
   },
