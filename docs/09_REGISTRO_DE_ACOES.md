@@ -1,0 +1,248 @@
+# 09 — Registro de ações e decisões
+
+Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no Projeto Nação Digital. Cada entrada diz **o que** foi feito, **por quê**, **onde** ficou e **o que ficou pendente**.
+
+- **Regra:** toda entrega, decisão do dono, mudança de rumo ou incidente ganha uma entrada aqui. As regras de trabalho estão em [`../CLAUDE.md`](../CLAUDE.md).
+- **Formato:** `### AAAA-MM-DD — título`. Depois vêm os blocos **Feito**, **Decidido** (com quem decidiu), **Onde** (arquivos e commits) e **Pendente**.
+
+---
+
+## Painel rápido
+
+| Item | Estado |
+|---|---|
+| Fase 0 — Fundação | Código pronto e testado. Falta o deploy manual no Easypanel. |
+| Fase 1 — Identidade e Carteira | Código pronto e testado. Falta o deploy e o teste em aparelho. |
+| Fase 2 — Motor de recompensas | Só o motor está pronto. Os jogos viram mini jogos do Mundo. |
+| Mundo piloto 3D | **Aprovado.** Tem editor de admin, popup e tela completa, e os terrenos dos cidadãos no mapa. |
+| Guia militar (Fase 7) | Documentado. Três decisões já tomadas. |
+| PR | #3 aberto na branch `claude/eager-lamport-7gj48x`. O CI fica verde a cada entrega. |
+
+### Decisões pendentes do dono
+
+| Decisão | Afeta |
+|---|---|
+| Teto diário de recompensas (Đ120 provisório) | Fase 2 / mini jogos |
+| Tabela de Đ e de aceleradores por mini jogo | Mini jogos (Fase 5) |
+| Regras de cada mini jogo | Mini jogos |
+| Pontos abertos do guia militar (fórmulas, valores, bots, offline) | Fase 7 |
+| Alíquotas, preços, custos e orçamento | Fase 5 |
+
+---
+
+## 2026-12-17 — Protótipo de telas
+
+- **Feito:** protótipo de 19 telas em 6 jornadas, com prints e PDF, a partir de `Projeto_Nacao_Digital_Compilacao_Completa.pdf`.
+- **Onde:** `docs/prototipo/` (commit `7954697`).
+
+## 2026-12-17 — Documentação base: compilação, contexto e roadmap
+
+- **Feito:** três guias:
+  - `01` com as regras de negócio do planejamento;
+  - `02` com stack, arquitetura, invariantes, modelo de dados e segurança;
+  - `03` com o roadmap de 9 fases, critérios de saída e estimativa de esforço.
+- **Onde:** `docs/01`–`03` (commit `c2537a2`).
+
+## 2026-12-17 — Limpeza do repositório
+
+- **Feito:**
+  - código do app antigo (ILC Cidadão v1.4.0) removido;
+  - registro do app antigo e da keystore mantido, sem segredos;
+  - PDFs de origem salvos.
+- **Decidido (dono):**
+  - o app antigo pode ser desligado;
+  - não haverá migração de dados.
+- **Onde:** `docs/00_ILC_APP_ANTIGO.md`, `docs/referencias/` (commit `92a6088`).
+
+## 2026-12-17 — Fase 0: fundação
+
+- **Feito:**
+  - monorepo pnpm (Node 22, TS 5.9) com `shared`, `db`, `core`, `api`, `worker` e `web`;
+  - integrações R2, Resend e WAHA;
+  - backup criptografado;
+  - Dockerfile;
+  - CI com testes, imagens Docker e APK;
+  - o servidor recusa subir sem os segredos.
+- **Decidido (dono):**
+  - o domínio novo substitui `ilc.narrowconnect.com.br`;
+  - os serviços são R2 (bucket `ilc`), Resend, WAHA e Google OAuth;
+  - o deploy no Easypanel é manual, sem deploy automático, e pode ser feito via PR;
+  - as chaves do Resend e do Google serão recriadas pelo dono.
+- **Onde:** `docs/04_FASE0_SETUP.md` (commits `ff2588e`, `75e4601`, `97814be`).
+- **Pendente:** deploy no Easypanel.
+
+## 2026-12-17 — Fase 1: identidade, cidadania e Carteira
+
+- **Feito:**
+  - login com Google e OTP;
+  - JWT com refresh rotativo e detecção de reuso;
+  - onboarding;
+  - Carteira Nacional com ledger de partidas dobradas;
+  - Đ500 iniciais e um terreno para cada cidadão;
+  - renda diária garantida (PRBC);
+  - telas Início, Carteira e Perfil;
+  - APK assinado com a keystore antiga.
+- **Decidido (dono):**
+  - idade mínima de 18 anos;
+  - telefone opcional: com telefone, o OTP vai por WhatsApp; sem telefone, por e-mail;
+  - emissão inicial do BCD de Đ10.000.000, aprovada.
+- **Onde:** `docs/05_FASE1_IDENTIDADE_CARTEIRA.md` (commit `b3ae9f8`).
+- **Pendente:** deploy e teste em aparelho Android e iPhone.
+
+## 2026-12-17 — Mudança de rumo: o Mundo é o jogo principal
+
+- **Decidido (dono):** o Mundo é o jogo principal. Os jogos antigos não serão portados como estão: viram **mini jogos dentro do Mundo**, abertos pelos prédios. Os mini jogos são feitos depois do desenho do Mundo.
+
+  | Mini jogo | Prédio |
+  |---|---|
+  | Despacho | Ministério |
+  | Quiz da Constituição | Escola |
+  | Memória dos Emblemas | Museu |
+- **Consequência:** a Fase 2 entregou só o motor de recompensas.
+
+## 2026-12-17 — Fase 2: motor de recompensas
+
+- **Feito:**
+  - sessões de atividade validadas no servidor, com seed, estado secreto, tempo mínimo e prazo, finalizadas uma vez só;
+  - `reward_grants` append-only;
+  - teto diário com trava por usuário;
+  - renda complementar;
+  - meta semanal;
+  - painel de economia para admin (`/admin/economia`);
+  - job que expira sessões abertas.
+- **Decidido (dono):**
+  - escopo "só o motor";
+  - teto diário "decidir depois" (Đ120 fica provisório).
+- **Onde:** `docs/06_FASE2_MOTOR_RECOMPENSAS.md`, migrations `0005` e `0006` (commit `e13dc94`).
+- **Incidente:** o job `apk` do CI falhou com 429 do Maven Central. Uma nova execução passou.
+
+## 2026-12-17 — Mundo piloto 3D com editor
+
+- **Decidido (dono):**
+  - mundo em 3D, mostrado como mapa isométrico 2.5D;
+  - com prédios, lotes e áreas;
+  - estilo cartoon flat, "simples mas bem feitinho";
+  - prédios característicos de cada instituição;
+  - o admin pode modelar o mundo inicial do piloto.
+- **Feito:**
+  - three.js com câmera ortográfica isométrica;
+  - modelos feitos em código, com arte original;
+  - mapa de 40×40 lotes, renderizado em blocos de 8×8;
+  - ruas que se conectam sozinhas;
+  - giro de 90° e zoom;
+  - editor de admin: colocar, mover, girar, renomear e remover, além de um pincel para peças de 1 lote;
+  - bairro inicial com 457 elementos;
+  - trava no banco e auditoria em toda edição;
+  - o pacote 3D carrega só ao abrir o Mundo.
+- **Onde:** `docs/07_MUNDO_PILOTO.md`, `packages/shared/src/world*.ts`, `packages/core/src/world.ts`, `apps/web/src/world/`, migration `0007` (commit `bea6a9d`).
+- **Perguntas do dono respondidas:**
+  - Android e iOS pelo PWA: sim.
+  - Login com Google:
+    - funciona na web e no PWA;
+    - no APK ficou oculto, porque o Google bloqueia login dentro de WebView;
+    - **o dono pediu o login nativo no APK depois do Mundo.**
+
+## 2026-12-17 — Mundo em tela cheia, popup e tela completa
+
+- **Decidido (dono):**
+  - o mapa ocupa a tela toda, com só o header e o menu de baixo;
+  - as ações de cada parte do mundo são feitas por modais;
+  - o zoom **+/−** fica;
+  - **padrão:** primeiro um popup com as ações básicas; as opções do popup abrem uma tela completa (info, editar e outras que vierem).
+- **Feito:**
+  - header translúcido sobre o mapa;
+  - popup preso ao ponto tocado, que acompanha arraste, giro e zoom:
+    - prédio: Info e Jogar (em breve); o admin vê também Mover, Girar e Editar;
+    - área livre (admin): Construir;
+    - prévia: Girar, Colocar e Cancelar, com prévia verde ou vermelha e o motivo quando não cabe;
+  - telas completas:
+    - Informações;
+    - Editar (renomear, mover, girar, remover com confirmação);
+    - Construir (catálogo por categoria; aberto a partir de um lote, já mostra a prévia nele).
+- **Onde:** `apps/web/src/screens/World.tsx` e `World.css`, `scene.ts` (`screenPoint` e `onFrame`), capturas em `docs/assets/mundo/` (commit `e1fefd4`).
+
+## 2026-12-17 — Guia do sistema militar (Fase 7)
+
+- **Feito:**
+  - PDF salvo em `docs/referencias/`;
+  - resumo técnico em `docs/08_DEFESA_SISTEMA_MILITAR.md`;
+  - Fase 7 do roadmap reescrita a partir do guia: combate híbrido em ciclos, divisões, recrutamento, províncias, logística e nações bot com as mesmas regras.
+- **Decidido (dono):**
+  - o mapa de guerra é **separado** do Mundo 3D: um mapa de províncias aberto a partir do Ministério da Defesa;
+  - **aceleradores e construções com duração real entram na Fase 5**, junto com os mini jogos (eles pagam aceleradores além de Đ);
+  - o protótipo de combate segue a **ordem do roadmap**, depois das Fases 5 e 6.
+- **Decidido depois (dono):** o mapa de guerra é **em 3D**, no estilo dos jogos de grande estratégia:
+  - um mapa-múndi com províncias e fronteiras;
+  - as peças do conflito em 3D (divisões, estruturas, setas de ordens, batalhas).
+
+  A arte é original e a **geografia é fictícia**: continentes inventados, não a Terra real. O mapa sai na Fase 7, junto com o combate, sem protótipo antecipado. A direção visual está no doc 08.
+- **Também colocado na Fase 5:** a população virtual (100 mil habitantes; 4 dias reais = 1 ano simulado).
+- **Onde:** commits `c78beec` e `f9a9176`.
+
+## 2026-12-17 — CI: cache do Gradle
+
+- **Incidente:** o job `apk` falhou pela segunda vez com 429 do Maven Central, porque cada build baixava tudo de novo.
+- **Feito:** `gradle/actions/setup-gradle@v4` adicionado ao workflow do APK, que agora guarda as dependências entre execuções.
+- **Onde:** `.github/workflows/android-apk.yml` (commit `d642b93`).
+
+## 2026-12-17 — Guia de trabalho e registro de ações
+
+- **Pedido do dono:** "Toda ação criada, pensada e estruturada documente e gere um md para você se guiar quando precisar."
+- **Feito:**
+  - `CLAUDE.md` na raiz, com regras de trabalho, mapa do código, invariantes, padrões de interface, Git e CI, e como documentar;
+  - este registro.
+- **Regra nova:** cada entrega ou decisão atualiza este registro, o doc da área, o roadmap e, quando for o caso, o `CLAUDE.md` e o README.
+
+## 2026-12-17 — Mundo aprovado; terrenos dos cidadãos no mapa
+
+- **Decidido (dono):**
+  - **o visual e a interação do Mundo estão aprovados**;
+  - **o cidadão escolhe o lote** do terreno no mapa, com a opção "Escolher por mim";
+  - quando os lotes acabam, **o admin abre novos lotes**, e o terreno fica "aguardando lote";
+  - quem visita vê **só dados públicos**; o nome do dono aparece só se ele ligar a opção no Perfil.
+- **Feito:**
+  - migration `0008`: `plots.world_object_id` (único, `ON DELETE RESTRICT`) e `placed_at`;
+  - no domínio (`packages/core/src/world.ts`):
+    - `claimLot`, com trava e "escolher por mim" pelo lote mais perto do centro;
+    - `mapPlots`, que aplica a privacidade;
+    - `myPlots` e `lotStats`;
+    - proteções `LOT_OWNED` e `WORLD_HAS_OWNERS`;
+  - na API: o `GET /world` traz os terrenos, e entrou `POST /world/plots/claim`;
+  - na interface:
+    - aviso "Onde fica o seu terreno?";
+    - modo de escolha com os lotes livres em verde;
+    - pino dourado no meu terreno e bandeira azul nos dos outros;
+    - botão de casa no header;
+    - popup e tela do terreno;
+    - contador de lotes livres e de cidadãos esperando na tela Construir;
+    - nova opção de privacidade "Meu nome no terreno do Mundo";
+    - a Carteira mostra o lote de cada terreno;
+  - testes: 5 novos de integração (`land.integration.test.ts`, inclusive concorrência) e a rota no teste da API.
+- **Onde:** `docs/07_MUNDO_PILOTO.md` (seção "Terrenos dos cidadãos"), capturas `docs/assets/mundo/terreno-*.png`.
+- **Pendente:** construir no terreno (níveis I–IV) e mudar a finalidade ficam para a Fase 5, com duração real e aceleradores.
+
+## 2026-12-17 — Mini jogos nos prédios do Mundo
+
+- **Decidido (dono):**
+  - conteúdo: **banco inicial + admin** (IA fica para a Fase 8);
+  - recompensas: **tabela atual** (Quiz Đ30, Despacho e Memória Đ20), proporcional à nota, só com nota ≥ 60%;
+  - formato: **curtas, cerca de 1 min** (Quiz 5 × 20 s, Despacho 5 × 45 s, Memória 8 pares em 90 s).
+- **Feito:**
+  - migration `0009`: tabela `minigame_items`;
+  - banco inicial com 42 perguntas e 22 processos, escrito a partir de `docs/01`; carga automática na primeira subida;
+  - o motor aceita `start` assíncrono, com acesso ao banco;
+  - Quiz, Despacho e Memória registrados no motor, com gabarito só no servidor; a Memória é refeita jogada a jogada no servidor;
+  - admin: listar, criar, editar, desativar e completar o banco inicial, tudo na auditoria;
+  - telas: "Jogar" no popup e na tela do prédio, jogo em tela completa (início, partida com relógio, resultado com correção), aba Jogos e `/admin/jogos`;
+  - testes: 6 de integração no core, 1 na API e 3 de regras puras (78 no total).
+- **Onde:** [`docs/10_MINI_JOGOS.md`](10_MINI_JOGOS.md), capturas em `docs/assets/minijogos/`.
+- **Limitação registrada:** na Memória o tabuleiro vai ao aparelho; o tempo mínimo e o teto diário limitam o abuso.
+- **Pendente:** teto diário definitivo; aceleradores por mini jogo (Fase 5).
+
+---
+
+## Próximos passos (em ordem)
+
+1. Colocar o login nativo com Google no APK.
+2. Fase 5: tarefas com duração real, aceleradores, população virtual, construção no terreno, empresas, mercado e tributos.
+3. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

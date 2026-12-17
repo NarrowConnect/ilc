@@ -1,68 +1,49 @@
-# Multi-stage Dockerfile otimizado para deploy em VPS (produção)
+# Uma imagem por serviço, todas a partir deste arquivo:
+#   docker build --target api    -t nd-api .
+#   docker build --target worker -t nd-worker .
+#   docker build --target web    -t nd-web .
+FROM node:22-alpine AS base
+RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
+WORKDIR /repo
 
-# ------------------------
-# Stage: builder (build do frontend)
-# ------------------------
-FROM node:24-alpine AS builder
+FROM base AS build
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/db/package.json packages/db/
+COPY packages/core/package.json packages/core/
+COPY apps/api/package.json apps/api/
+COPY apps/worker/package.json apps/worker/
+COPY apps/web/package.json apps/web/
+RUN pnpm install --frozen-lockfile
+COPY packages packages
+COPY apps apps
+ARG APP_VERSION=2.0.0
+ENV APP_VERSION=$APP_VERSION
+RUN pnpm -r build
+RUN pnpm deploy --legacy --filter @nd/api --prod /out/api \
+ && pnpm deploy --legacy --filter @nd/worker --prod /out/worker
 
-WORKDIR /usr/src/app
-
-# Instalar dependências necessárias para build (inclui devDependencies)
-# Aceitar peer deps legacy quando necessário
-ENV NPM_CONFIG_LEGACY_PEER_DEPS=1
-COPY package.json package-lock.json* ./
-# Use npm ci when package-lock.json exists for reproducible build, fallback to npm install
-RUN if [ -f package-lock.json ]; then npm ci --legacy-peer-deps; else npm install --legacy-peer-deps; fi
-
-# Copiar todo o código e gerar build do frontend (Vite)
-COPY . .
-RUN npm run build
-
-
-# ------------------------
-# Stage: runner (imagem final leve)
-# ------------------------
-FROM node:24-alpine AS runner
-
-WORKDIR /usr/src/app
-
-# Definir ambiente de produção
-ENV NODE_ENV=production
-
-# Instalar apenas dependências de produção
-# Copiar package.json e package-lock.json se existir, para instalar de forma reprodutível
-COPY package.json package-lock.json* ./
-# Instalação reproducível em produção quando possível
-RUN if [ -f package-lock.json ]; then npm ci --omit=dev --legacy-peer-deps; else npm install --omit=dev --legacy-peer-deps; fi
-
-# Copiar artefatos do build e arquivos do servidor
-COPY --from=builder /usr/src/app/dist ./dist
-COPY --from=builder /usr/src/app/server.js ./server.js
-COPY --from=builder /usr/src/app/db.js ./db.js
-COPY --from=builder /usr/src/app/ministerios.js ./ministerios.js
-COPY --from=builder /usr/src/app/jogos.js ./jogos.js
-COPY --from=builder /usr/src/app/SQL ./SQL
-COPY --from=builder /usr/src/app/scripts ./scripts
-# APK publicado para a atualização dentro do app (rota /downloads/ILC-Cidadao.apk)
-COPY --from=builder /usr/src/app/releases ./releases
-
-# Banco SQLite embutido: monte um VOLUME do EasyPanel em /usr/src/app/data
-# para que o arquivo ilc.db (e os backups diários) sobrevivam a novos deploys.
-ENV DATA_DIR=/usr/src/app/data
-
-# Criar usuário não-root e ajustar permissões
-RUN addgroup -S app && adduser -S app -G app && mkdir -p /usr/src/app/data && chown -R app:app /usr/src/app
-USER app
-# Sem instrução VOLUME aqui de propósito: um volume anônimo esconderia a falta do volume
-# do EasyPanel (e seria perdido no deploy). O servidor avisa no log se a pasta não estiver montada.
-
-# Expor porta e definir variável padrão (pode ser sobrescrita em runtime)
-ENV PORT=3000
-ENV NODE_OPTIONS=--dns-result-order=ipv4first
+FROM node:22-alpine AS api
+ARG APP_VERSION=2.0.0
+ENV NODE_ENV=production APP_VERSION=$APP_VERSION
+WORKDIR /app
+COPY --from=build /out/api ./
+USER node
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
+CMD ["node", "dist/server.js"]
 
-# Healthcheck simples usando Node (verifica /api/health)
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD node -e "require('http').get('http://localhost:'+ (process.env.PORT||3000) +'/api/health', res=>{if(res.statusCode===200) process.exit(0); else process.exit(1)}).on('error',()=>process.exit(1))"
+FROM node:22-alpine AS worker
+ENV NODE_ENV=production
+RUN apk add --no-cache postgresql17-client
+WORKDIR /app
+COPY --from=build /out/worker ./
+USER node
+CMD ["node", "dist/main.js"]
 
-# Iniciar o servidor Express
-CMD ["node", "server.js"]
+FROM nginx:1.27-alpine AS web
+# API_UPSTREAM: endereço interno do serviço da API no Easypanel (ex.: http://nacao_api:3000)
+ENV API_UPSTREAM=http://api:3000
+COPY apps/web/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
+EXPOSE 80

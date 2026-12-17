@@ -1,0 +1,275 @@
+/**
+ * Mundo piloto: catálogo de elementos do mapa e regras de posicionamento.
+ * Usado pelo servidor (validação) e pelo app (desenho e editor), para os dois concordarem sempre.
+ */
+
+/** Lado do mapa em lotes (grade quadrada). */
+export const WORLD_SIZE = 40;
+
+export type WorldCategory = 'instituicao' | 'moradia' | 'economia' | 'lazer' | 'infra' | 'natureza';
+
+export const WORLD_CATEGORIES: { id: WorldCategory; label: string }[] = [
+  { id: 'instituicao', label: 'Instituições' },
+  { id: 'moradia', label: 'Moradia' },
+  { id: 'economia', label: 'Economia' },
+  { id: 'lazer', label: 'Praças e lazer' },
+  { id: 'infra', label: 'Ruas e lotes' },
+  { id: 'natureza', label: 'Natureza' },
+];
+
+export interface WorldKind {
+  kind: string;
+  name: string;
+  category: WorldCategory;
+  /** Largura (x) e profundidade (y) em lotes, sem rotação. */
+  w: number;
+  h: number;
+  description: string;
+  /** Mini jogo que o prédio vai abrir (os mini jogos entram depois do Mundo). */
+  minigame?: string;
+  /** Só pode existir um no mapa (ex.: Palácio do Governo). */
+  unique?: boolean;
+}
+
+export const WORLD_KINDS = [
+  // Instituições: cada uma lembra o que faz.
+  {
+    kind: 'palacio',
+    name: 'Palácio do Governo',
+    category: 'instituicao',
+    w: 3,
+    h: 3,
+    unique: true,
+    description: 'Sede do Executivo, com colunata branca, cúpula e mastro da bandeira.',
+  },
+  {
+    kind: 'congresso',
+    name: 'Congresso Nacional',
+    category: 'instituicao',
+    w: 4,
+    h: 3,
+    unique: true,
+    description: 'Plenário em cúpula e torres gêmeas: onde a participação popular vira votação.',
+  },
+  {
+    kind: 'ministerio',
+    name: 'Ministério',
+    category: 'instituicao',
+    w: 2,
+    h: 2,
+    description: 'Prédio de escritórios com frontão. Abre o Despacho de Processos.',
+    minigame: 'despacho',
+  },
+  {
+    kind: 'escola',
+    name: 'Escola Nacional',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    description: 'Escola de telhado vermelho, relógio e pátio. Abre o Quiz da Constituição.',
+    minigame: 'quiz',
+  },
+  {
+    kind: 'museu',
+    name: 'Museu Nacional',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    description: 'Museu clássico com escadaria e colunas. Abre a Memória dos Emblemas.',
+    minigame: 'memoria',
+  },
+  {
+    kind: 'banco_central',
+    name: 'Banco Central (BCD)',
+    category: 'instituicao',
+    w: 2,
+    h: 2,
+    unique: true,
+    description: 'Cofre nacional dourado: emissão e estabilidade do Democrata.',
+  },
+  {
+    kind: 'tribunal',
+    name: 'Tribunal (SRR)',
+    category: 'instituicao',
+    w: 2,
+    h: 2,
+    description: 'Prédio de recursos e decisões, com balança no topo.',
+  },
+  {
+    kind: 'academia',
+    name: 'Academia Nacional',
+    category: 'instituicao',
+    w: 2,
+    h: 2,
+    description: 'Formação e carreiras, com torre de biblioteca.',
+  },
+  {
+    kind: 'diario',
+    name: 'Diário Oficial',
+    category: 'instituicao',
+    w: 2,
+    h: 1,
+    description: 'Gráfica e comunicados oficiais da nação.',
+  },
+
+  // Moradia
+  { kind: 'casa', name: 'Casa', category: 'moradia', w: 1, h: 1, description: 'Casa simples de cidadão.' },
+  { kind: 'sobrado', name: 'Sobrado', category: 'moradia', w: 1, h: 1, description: 'Casa de dois andares.' },
+  {
+    kind: 'residencial',
+    name: 'Edifício residencial',
+    category: 'moradia',
+    w: 2,
+    h: 2,
+    description: 'Prédio de apartamentos com varandas.',
+  },
+
+  // Economia
+  {
+    kind: 'loja',
+    name: 'Loja',
+    category: 'economia',
+    w: 1,
+    h: 1,
+    description: 'Comércio de bairro com toldo.',
+  },
+  {
+    kind: 'mercado',
+    name: 'Mercado Nacional',
+    category: 'economia',
+    w: 2,
+    h: 2,
+    description: 'Galpão do mercado (SMG): compra e venda de produtos.',
+  },
+  {
+    kind: 'fabrica',
+    name: 'Fábrica',
+    category: 'economia',
+    w: 2,
+    h: 2,
+    description: 'Indústria com chaminé e telhado em serra.',
+  },
+  {
+    kind: 'escritorio',
+    name: 'Escritório',
+    category: 'economia',
+    w: 1,
+    h: 1,
+    description: 'Prédio comercial de vidro para empresas.',
+  },
+
+  // Praças e lazer
+  {
+    kind: 'praca',
+    name: 'Praça Cívica',
+    category: 'lazer',
+    w: 3,
+    h: 3,
+    description: 'Praça com fonte, canteiros e o mastro da bandeira.',
+  },
+  {
+    kind: 'parque',
+    name: 'Parque',
+    category: 'lazer',
+    w: 2,
+    h: 2,
+    description: 'Gramado com árvores e bancos.',
+  },
+  { kind: 'quadra', name: 'Quadra', category: 'lazer', w: 2, h: 1, description: 'Quadra poliesportiva.' },
+  { kind: 'fonte', name: 'Fonte', category: 'lazer', w: 1, h: 1, description: 'Chafariz.' },
+
+  // Ruas e lotes
+  {
+    kind: 'rua',
+    name: 'Rua',
+    category: 'infra',
+    w: 1,
+    h: 1,
+    description: 'Rua que se liga sozinha às vizinhas.',
+  },
+  {
+    kind: 'lote',
+    name: 'Lote',
+    category: 'infra',
+    w: 1,
+    h: 1,
+    description: 'Terreno de cidadão (CNP), pronto para construir.',
+  },
+  { kind: 'poste', name: 'Poste', category: 'infra', w: 1, h: 1, description: 'Iluminação pública.' },
+
+  // Natureza
+  {
+    kind: 'arvore',
+    name: 'Árvore',
+    category: 'natureza',
+    w: 1,
+    h: 1,
+    description: 'Árvore de copa redonda.',
+  },
+  { kind: 'pinheiro', name: 'Pinheiro', category: 'natureza', w: 1, h: 1, description: 'Árvore em cone.' },
+  { kind: 'lago', name: 'Lago', category: 'natureza', w: 2, h: 2, description: 'Lago com margem de areia.' },
+  { kind: 'flores', name: 'Canteiro', category: 'natureza', w: 1, h: 1, description: 'Canteiro de flores.' },
+] as const satisfies readonly WorldKind[];
+
+export type WorldKindId = (typeof WORLD_KINDS)[number]['kind'];
+export const WORLD_KIND_IDS = WORLD_KINDS.map((k) => k.kind) as [WorldKindId, ...WorldKindId[]];
+
+const byKind = new Map<string, WorldKind>(WORLD_KINDS.map((k) => [k.kind, k]));
+export function worldKind(kind: string): WorldKind | undefined {
+  return byKind.get(kind);
+}
+
+/** Rotação em quartos de volta (0–3). */
+export type Rotation = 0 | 1 | 2 | 3;
+
+export interface WorldPlacement {
+  kind: string;
+  x: number;
+  y: number;
+  rot: number;
+}
+
+/** Tamanho ocupado já considerando a rotação (giros ímpares trocam largura e profundidade). */
+export function footprint(p: WorldPlacement): { w: number; h: number } {
+  const k = worldKind(p.kind);
+  if (!k) throw new Error(`Elemento desconhecido: ${p.kind}`);
+  return p.rot % 2 === 0 ? { w: k.w, h: k.h } : { w: k.h, h: k.w };
+}
+
+export function cellsOf(p: WorldPlacement): [number, number][] {
+  const { w, h } = footprint(p);
+  const out: [number, number][] = [];
+  for (let dx = 0; dx < w; dx++) for (let dy = 0; dy < h; dy++) out.push([p.x + dx, p.y + dy]);
+  return out;
+}
+
+export type PlacementProblem = 'UNKNOWN_KIND' | 'OUT_OF_BOUNDS' | 'OVERLAP' | 'UNIQUE_TAKEN' | 'BAD_ROTATION';
+
+/**
+ * Confere se um elemento cabe no mapa. `others` são os já colocados (sem o próprio, ao mover).
+ * Retorna null quando está tudo certo.
+ */
+export function placementProblem(
+  p: WorldPlacement,
+  others: readonly WorldPlacement[],
+): PlacementProblem | null {
+  const k = worldKind(p.kind);
+  if (!k) return 'UNKNOWN_KIND';
+  if (![0, 1, 2, 3].includes(p.rot)) return 'BAD_ROTATION';
+  const { w, h } = footprint(p);
+  if (!Number.isInteger(p.x) || !Number.isInteger(p.y) || p.x < 0 || p.y < 0) return 'OUT_OF_BOUNDS';
+  if (p.x + w > WORLD_SIZE || p.y + h > WORLD_SIZE) return 'OUT_OF_BOUNDS';
+  if (k.unique && others.some((o) => o.kind === p.kind)) return 'UNIQUE_TAKEN';
+  const taken = new Set<string>();
+  for (const o of others) for (const [cx, cy] of cellsOf(o)) taken.add(`${cx},${cy}`);
+  for (const [cx, cy] of cellsOf(p)) if (taken.has(`${cx},${cy}`)) return 'OVERLAP';
+  return null;
+}
+
+export const PLACEMENT_MESSAGES: Record<PlacementProblem, string> = {
+  UNKNOWN_KIND: 'Elemento desconhecido',
+  OUT_OF_BOUNDS: 'Fora dos limites do mapa',
+  OVERLAP: 'Já existe algo nesse lugar',
+  UNIQUE_TAKEN: 'Só pode existir um desse no mapa',
+  BAD_ROTATION: 'Rotação inválida',
+};

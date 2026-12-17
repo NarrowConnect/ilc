@@ -1,0 +1,170 @@
+import { rewardGrants, type Db, type RewardSource } from '@nd/db';
+import { and, eq, sql } from 'drizzle-orm';
+import { citizenAccountId, systemAccountId, transfer, type Tx } from './ledger.js';
+import { getNumber } from './settings.js';
+import { weekStart } from './time.js';
+
+type Conn = Db | Tx;
+
+/** Valor-base de cada fonte na Configuração. O cliente nunca informa valores. */
+export const REWARD_SETTING: Record<RewardSource, string> = {
+  minigame: 'rewards.minigame',
+  quiz: 'rewards.quiz',
+  mission: 'rewards.mission_professional',
+  contract: 'rewards.contract',
+};
+
+const SOURCE_LABEL: Record<RewardSource, string> = {
+  minigame: 'Mini jogo',
+  quiz: 'Quiz',
+  mission: 'Missão',
+  contract: 'Contrato',
+};
+
+export interface GrantInput {
+  userId: string;
+  day: string;
+  source: RewardSource;
+  /** Quanto a atividade vale, já calculado pelo servidor (valor-base × desempenho). */
+  requestedCents: number;
+  sessionId?: string;
+  description: string;
+}
+
+export interface GrantResult {
+  requestedCents: number;
+  grantedCents: number;
+  /** true quando o teto diário cortou parte ou todo o valor. */
+  capped: boolean;
+  capCents: number;
+  earnedTodayCents: number;
+  /** Renda complementar paga nesta chamada (0 se já tinha sido paga hoje). */
+  complementaryCents: number;
+}
+
+/** Trava as recompensas do cidadão até o fim da transação (evita estourar o teto com pedidos simultâneos). */
+async function lockUserRewards(tx: Tx, userId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'rewards:' + userId}))`);
+}
+
+export async function earnedOn(db: Conn, userId: string, day: string): Promise<number> {
+  const [r] = await db
+    .select({ total: sql<string>`coalesce(sum(${rewardGrants.grantedCents}), 0)` })
+    .from(rewardGrants)
+    .where(and(eq(rewardGrants.userId, userId), eq(rewardGrants.day, day)));
+  return Number(r?.total ?? 0);
+}
+
+/**
+ * Renda complementar (PRBC): Đ10 pela 1ª atividade concluída no dia.
+ * A chave `prbc:c:{user}:{dia}` garante um pagamento por dia. Não entra no teto de recompensas.
+ */
+export async function payComplementaryIncome(tx: Tx, userId: string, day: string): Promise<number> {
+  const amount = await getNumber(tx, 'prbc.complementary_daily');
+  if (amount <= 0) return 0;
+  const account = await citizenAccountId(tx, userId);
+  if (!account) return 0;
+  const r = await transfer(tx, {
+    from: await systemAccountId(tx, 'treasury'),
+    to: account,
+    amountCents: amount,
+    reason: 'prbc_complementary',
+    description: 'Renda complementar (PRBC)',
+    idempotencyKey: `prbc:c:${userId}:${day}`,
+    refType: 'prbc',
+    refId: day,
+  });
+  return r.created ? amount : 0;
+}
+
+/**
+ * Único caminho para pagar recompensas. Deve rodar dentro de uma transação.
+ * Aplica o teto global diário somando todas as fontes, registra a decisão em `reward_grants`
+ * e paga a renda complementar do dia.
+ */
+export async function grantReward(tx: Tx, input: GrantInput): Promise<GrantResult> {
+  if (!Number.isInteger(input.requestedCents) || input.requestedCents < 0)
+    throw new Error('requestedCents inválido');
+  await lockUserRewards(tx, input.userId);
+
+  const capCents = await getNumber(tx, 'economy.daily_reward_cap');
+  const before = await earnedOn(tx, input.userId, input.day);
+  const grantedCents = Math.max(0, Math.min(input.requestedCents, capCents - before));
+
+  let ledgerEntryId: number | undefined;
+  if (grantedCents > 0) {
+    const account = await citizenAccountId(tx, input.userId);
+    if (!account) throw new Error('Conta cidadã ausente');
+    const r = await transfer(tx, {
+      from: await systemAccountId(tx, 'treasury'),
+      to: account,
+      amountCents: grantedCents,
+      reason: 'reward',
+      description: `${SOURCE_LABEL[input.source]}: ${input.description}`,
+      idempotencyKey: input.sessionId
+        ? `reward:session:${input.sessionId}`
+        : `reward:${input.userId}:${input.day}:${input.source}:${input.description}`,
+      refType: input.sessionId ? 'activity_session' : 'reward',
+      refId: input.sessionId,
+      meta: { source: input.source, requestedCents: input.requestedCents },
+    });
+    ledgerEntryId = r.entryId;
+  }
+
+  await tx.insert(rewardGrants).values({
+    userId: input.userId,
+    day: input.day,
+    source: input.source,
+    sessionId: input.sessionId,
+    requestedCents: input.requestedCents,
+    grantedCents,
+    ledgerEntryId,
+  });
+
+  const complementaryCents = await payComplementaryIncome(tx, input.userId, input.day);
+  return {
+    requestedCents: input.requestedCents,
+    grantedCents,
+    capped: grantedCents < input.requestedCents,
+    capCents,
+    earnedTodayCents: before + grantedCents,
+    complementaryCents,
+  };
+}
+
+export interface RewardsToday {
+  day: string;
+  capCents: number;
+  earnedCents: number;
+  remainingCents: number;
+  complementaryCents: number;
+  complementaryPaid: boolean;
+  /** Dias da semana (seg–dom) com alguma atividade concluída. Meta flexível, sem punição. */
+  weekActiveDays: number;
+  weekGoalDays: number;
+}
+
+export async function rewardsToday(db: Db, userId: string, day: string): Promise<RewardsToday> {
+  const [capCents, complementary, goal, earned] = await Promise.all([
+    getNumber(db, 'economy.daily_reward_cap'),
+    getNumber(db, 'prbc.complementary_daily'),
+    getNumber(db, 'economy.weekly_goal_days'),
+    earnedOn(db, userId, day),
+  ]);
+  const r = await db.execute<{ paid: boolean; days: string }>(sql`
+    select
+      exists(select 1 from ledger_entries where idempotency_key = ${`prbc:c:${userId}:${day}`}) as paid,
+      (select count(distinct day) from reward_grants
+        where user_id = ${userId} and day between ${weekStart(day)}::date and ${day}::date) as days`);
+  const row = r.rows[0]!;
+  return {
+    day,
+    capCents,
+    earnedCents: earned,
+    remainingCents: Math.max(0, capCents - earned),
+    complementaryCents: complementary,
+    complementaryPaid: row.paid,
+    weekActiveDays: Number(row.days),
+    weekGoalDays: goal,
+  };
+}

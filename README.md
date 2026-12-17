@@ -1,0 +1,51 @@
+# Nação Digital (ILC)
+
+Repositório da reconstrução do app ILC como **Projeto Nação Digital**: plataforma de simulação nacional da Democracia Gerenciada (universo fictício; Democratas são moeda exclusivamente virtual).
+
+O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue os guias abaixo.
+
+## Documentos
+
+> **Para quem vai desenvolver:** comece por [`CLAUDE.md`](CLAUDE.md), o guia de trabalho, e por [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md), o histórico de tudo o que foi feito e decidido.
+
+| Arquivo                                                                        | Conteúdo                                                                                            |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| [`CLAUDE.md`](CLAUDE.md)                                                       | Guia de trabalho: regras, mapa do código, invariantes, padrões de interface, Git, CI e documentação |
+| [`docs/00_ILC_APP_ANTIGO.md`](docs/00_ILC_APP_ANTIGO.md)                       | Registro do app antigo: dados, regras, integrações, CI, backups e **keystore** (sem migração)       |
+| [`docs/01_PROJETO_NACAO_DIGITAL.md`](docs/01_PROJETO_NACAO_DIGITAL.md)         | Tudo o que foi decidido no planejamento (regras de negócio)                                         |
+| [`docs/02_CONTEXTO_DESENVOLVIMENTO.md`](docs/02_CONTEXTO_DESENVOLVIMENTO.md)   | Stack, arquitetura, invariantes, modelo de dados e segurança                                        |
+| [`docs/03_ROADMAP_DESENVOLVIMENTO.md`](docs/03_ROADMAP_DESENVOLVIMENTO.md)     | Fases de construção, entregas e critérios de saída                                                  |
+| [`docs/04_FASE0_SETUP.md`](docs/04_FASE0_SETUP.md)                             | Setup local, Easypanel, variáveis, OAuth, backup e CI                                               |
+| [`docs/05_FASE1_IDENTIDADE_CARTEIRA.md`](docs/05_FASE1_IDENTIDADE_CARTEIRA.md) | Fase 1: login, cidadania, Carteira, renda diária e APK                                              |
+| [`docs/06_FASE2_MOTOR_RECOMPENSAS.md`](docs/06_FASE2_MOTOR_RECOMPENSAS.md)     | Fase 2: sessões validadas no servidor, teto diário e renda complementar                             |
+| [`docs/07_MUNDO_PILOTO.md`](docs/07_MUNDO_PILOTO.md)                           | Mundo 3D isométrico, editor de admin e padrão popup → tela completa                                 |
+| [`docs/08_DEFESA_SISTEMA_MILITAR.md`](docs/08_DEFESA_SISTEMA_MILITAR.md)       | Guia do sistema militar e combate (Fase 7) e decisões                                               |
+| [`docs/10_MINI_JOGOS.md`](docs/10_MINI_JOGOS.md)                               | Mini jogos dos prédios: Quiz, Despacho e Memória; conteúdo e admin                                  |
+| [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md)                 | Registro em ordem de ações, decisões, incidentes e pendências                                       |
+| [`docs/referencias/`](docs/referencias/)                                       | PDFs de origem: compilação completa, reformulação e sistema militar                                 |
+| [`docs/prototipo/`](docs/prototipo/)                                           | Protótipo de telas (19 telas, 6 jornadas)                                                           |
+| [`docs/assets/`](docs/assets/)                                                 | Logo, imagens dos ministérios e capturas de cada fase                                               |
+
+## Código
+
+```
+apps/api        Fastify 5 (REST /api)
+apps/worker     pg-boss (jobs, backup)
+apps/web        React + Vite PWA (+ Android em apps/web/android)
+packages/core   domínio: ledger, cidadania, renda (PRBC), carteira
+packages/db     Drizzle + migrations
+packages/shared regras, dinheiro, env, settings
+```
+
+```bash
+pnpm install && pnpm -r build && pnpm test
+```
+
+## Andamento
+
+- **Fase 0 — Fundação:** código pronto e testado; falta o deploy no Easypanel ([guia](docs/04_FASE0_SETUP.md)).
+- **Fase 1 — Identidade e Carteira:** código pronto e testado ([detalhes](docs/05_FASE1_IDENTIDADE_CARTEIRA.md)); falta o deploy e o teste em aparelho.
+- **Fase 2 — Motor de recompensas:** pronto ([detalhes](docs/06_FASE2_MOTOR_RECOMPENSAS.md)). Os jogos viram mini jogos do Mundo.
+- **Mundo piloto 3D:** aprovado, com editor, popup, telas completas e terrenos dos cidadãos no mapa ([detalhes](docs/07_MUNDO_PILOTO.md)).
+- **Mini jogos:** Quiz (Escola), Despacho (Ministério) e Memória (Museu) jogáveis no Mundo, com banco de conteúdo editável pelo admin ([detalhes](docs/10_MINI_JOGOS.md)).
+- Próximo: login com Google no APK e a Fase 5. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).

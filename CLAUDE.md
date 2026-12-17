@@ -1,0 +1,140 @@
+# Guia de trabalho — Nação Digital (ILC)
+
+Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste repositório. Ele diz **como trabalhar**. O **que** foi feito e decidido, em ordem, está em [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md). Mantenha os dois atualizados a cada entrega ou decisão.
+
+## 1. O projeto em poucas linhas
+
+- Reconstrução do app ILC como **Projeto Nação Digital**, uma simulação nacional da Democracia Gerenciada (DG).
+- O universo é fictício. Os Democratas (Đ) são moeda só virtual.
+- **O Mundo 3D é o jogo principal.** Os jogos antigos viram mini jogos dentro dos prédios:
+  - Despacho no Ministério;
+  - Quiz na Escola;
+  - Memória no Museu.
+- O dono do produto decide. **Pergunte toda dúvida importante antes de seguir.** Isso é instrução permanente do dono. Use perguntas objetivas, com uma opção recomendada.
+
+## 2. Onde está cada coisa
+
+| Precisa de…                                            | Leia                                                            |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| Regras de negócio (o que foi decidido no planejamento) | `docs/01_PROJETO_NACAO_DIGITAL.md`                              |
+| Stack, arquitetura, invariantes, segurança             | `docs/02_CONTEXTO_DESENVOLVIMENTO.md`                           |
+| Fases, entregas, decisões pendentes                    | `docs/03_ROADMAP_DESENVOLVIMENTO.md`                            |
+| Setup local, Easypanel, variáveis, CI                  | `docs/04_FASE0_SETUP.md`                                        |
+| Fase 1 (login, cidadania, carteira, renda)             | `docs/05_FASE1_IDENTIDADE_CARTEIRA.md`                          |
+| Fase 2 (motor de recompensas)                          | `docs/06_FASE2_MOTOR_RECOMPENSAS.md`                            |
+| Mundo 3D e editor                                      | `docs/07_MUNDO_PILOTO.md`                                       |
+| Sistema militar (Fase 7)                               | `docs/08_DEFESA_SISTEMA_MILITAR.md`                             |
+| Mini jogos (Quiz, Despacho, Memória) e conteúdo        | `docs/10_MINI_JOGOS.md`                                         |
+| Histórico de ações e decisões                          | `docs/09_REGISTRO_DE_ACOES.md`                                  |
+| App antigo e keystore (sem segredos)                   | `docs/00_ILC_APP_ANTIGO.md`                                     |
+| PDFs de origem                                         | `docs/referencias/` (compilação, reformulação, sistema militar) |
+| Protótipo de telas (19 telas)                          | `docs/prototipo/`                                               |
+
+**Precedência das fontes** quando houver conflito: a decisão mais recente do dono vale mais que o registro (`09`), que vale mais que o roadmap (`03`), que vale mais que os PDFs. Veja também a seção 0 do `02`.
+
+## 3. Código
+
+```
+apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, admin, config, health)
+apps/worker      pg-boss: renda diária, expiração de sessões de atividade, backup
+apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
+  src/screens    Telas (Home, Wallet, World, Minigame, Games, MinigameAdmin, Profile, Economy, Login, Onboarding)
+  src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
+  src/ui         Componentes base (Sheet, Tabs, Field, toast…)
+packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos
+packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
+packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo, mini jogos e banco inicial
+```
+
+### Comandos
+
+```bash
+pnpm install && pnpm -r build
+pg_ctlcluster 16 main start          # Postgres local (às vezes para sozinho)
+TEST_DATABASE_URL=postgres://nd:nd@localhost:5432/nd_test pnpm test
+pnpm typecheck && pnpm lint && pnpm exec prettier --check .
+pnpm --filter @nd/web build          # confere o bundle (o Mundo é lazy)
+pnpm dev                             # api :3000, web :5173, worker
+```
+
+**Antes de todo commit:** testes, typecheck, lint e prettier precisam estar limpos. Mudança de tela precisa ser vista no navegador (Playwright headless; para WebGL use `--use-gl=angle --use-angle=swiftshader`).
+
+## 4. Regras que o código nunca pode quebrar
+
+1. **O ledger é de partidas dobradas e append-only.**
+   - `transfer()` é idempotente por chave.
+   - Nunca existe saldo negativo.
+   - Nenhum Đ nasce fora do BCD.
+   - `ledger_entries`, `audit_log` e `reward_grants` são protegidos por trigger contra update e delete.
+2. **O servidor manda.**
+   - O cliente nunca envia valor de recompensa.
+   - As atividades usam sessão com seed e estado secreto no servidor, tempo mínimo e prazo, e são finalizadas uma vez só (`FOR UPDATE`).
+3. **Os parâmetros econômicos ficam em `settings`**, cada um com o status `aprovado`, `provisorio` ou `ilustrativo`. Nunca deixe número de economia fixo no código.
+4. **Teto diário de recompensas** é garantido com advisory lock por usuário.
+5. **Toda edição de admin vai para a auditoria**, com o antes e o depois.
+6. **O Mundo** usa a trava 727002 nas edições e na escolha de lote. Um lote tem no máximo um terreno (índice único). Lote com dono não pode ser removido. As regras de posicionamento ficam em `packages/shared/src/world.ts` e são as mesmas no cliente e no servidor.
+7. **Erros de domínio** usam `DomainError(code, message, status)`. As mensagens para o usuário são em português.
+8. **Cidadania:** idade mínima de 18 anos. O telefone é opcional: com telefone, o OTP vai por WhatsApp (WAHA); sem telefone, vai por e-mail (Resend).
+9. **Privacidade:** campos novos nascem privados. Nunca registre OTP nem token em log ou resposta.
+
+## 5. Interface (padrões já aprovados)
+
+- Tema escuro com dourado, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
+- **Mundo:**
+  - mapa em tela cheia, com o header translúcido por cima e o menu de baixo;
+  - zoom pelos botões **+/−**, pela pinça e pela roda do mouse;
+  - estilo cartoon flat, simples mas bem-acabado;
+  - modelos feitos em código (arte original, sem copiar jogos existentes).
+- **Padrão de ação: popup → tela completa.**
+  - Tocar numa parte do mundo abre um **popup** com as ações básicas, preso ao ponto tocado.
+  - As opções do popup abrem uma **tela completa** com abas (Informações, Editar e as futuras).
+  - Toda função nova do Mundo segue esse padrão.
+
+## 6. Git, CI e PR
+
+- Branch de trabalho: **`claude/eager-lamport-7gj48x`**. Só faça push nela.
+- **PR aberto: #3.** Não abra outro PR sem pedido.
+  - Atualize a descrição do #3 a cada entrega.
+  - Nunca aprove nem faça merge.
+- Commits em português, descrevendo o que muda para o produto.
+- **Nunca faça commit de:**
+  - `*.jks`;
+  - `keystore.properties`;
+  - `.env`;
+  - segredos de qualquer tipo, nem mesmo na documentação. Na documentação, cite só o nome da variável.
+- **CI:** jobs `check` (testes e imagens Docker) e `apk` (Gradle).
+  - O `apk` já falhou com 429 do Maven Central. Agora há cache do Gradle.
+  - Uma falha de infraestrutura merece no máximo uma nova execução.
+- **Deploy** é manual no Easypanel, sem deploy automático. O domínio novo substitui `ilc.narrowconnect.com.br`. Os serviços são:
+  - Postgres;
+  - R2 (bucket `ilc`);
+  - Resend;
+  - WAHA;
+  - Google OAuth.
+
+## 7. Como documentar (obrigatório)
+
+Toda ação criada, pensada ou estruturada fica registrada:
+
+1. **`docs/09_REGISTRO_DE_ACOES.md`:** uma entrada datada para cada entrega, decisão do dono, mudança de rumo ou incidente. Diga o que foi feito, por quê, onde e o que ficou pendente.
+2. **Doc da área** (`05`–`08` ou um novo `NN_…md`): o detalhe técnico e as capturas em `docs/assets/<área>/`.
+3. **Roadmap (`03`):** marque `[x]` no que foi entregue, anote as decisões com data e atualize a tabela de decisões pendentes.
+4. **Este arquivo:** atualize quando mudar uma regra de trabalho, um padrão de interface ou a estrutura do código.
+5. **README:** atualize a tabela de documentos e a seção Andamento.
+
+## 8. Estado atual e próximos passos
+
+Para o detalhe, veja a última entrada de `docs/09`.
+
+- **Prontos:**
+  - Fases 0, 1 e 2 (só o motor);
+  - Mundo piloto **aprovado**, com editor, popup e tela completa;
+  - terrenos dos cidadãos (CNP) no mapa;
+  - mini jogos nos prédios (Quiz, Despacho, Memória), com banco inicial + admin;
+  - guia militar documentado.
+- **Aguardando o dono:**
+  - teto diário de recompensas (Đ120 é provisório);
+  - aceleradores por mini jogo (Fase 5).
+- **Próximos passos:**
+  1. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
+  2. Na Fase 5: tarefas com duração real, aceleradores, população virtual e construção no terreno.

@@ -1,8 +1,0 @@
-{
-  "appId": "com.ilc.cidadao",
-  "appName": "ILC Cidadão",
-  "webDir": "dist",
-  "server": {
-    "androidScheme": "https"
-  }
-}

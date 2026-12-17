@@ -1,0 +1,33 @@
+server {
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+
+  # Cabeçalhos repetidos em cada location: o nginx não herda add_header quando a location define o seu.
+  set $sec_nosniff "nosniff";
+
+  # DNS interno do Docker; resolve a API a cada requisição (o web sobe mesmo se a API ainda não subiu).
+  resolver 127.0.0.11 valid=30s ipv6=off;
+  set $api_upstream ${API_UPSTREAM};
+
+  location /api/ {
+    proxy_pass $api_upstream;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 10m;
+  }
+
+  location /assets/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    add_header X-Content-Type-Options $sec_nosniff always;
+  }
+
+  location / {
+    try_files $uri /index.html;
+    add_header Cache-Control "no-cache";
+    add_header X-Content-Type-Options $sec_nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+  }
+}

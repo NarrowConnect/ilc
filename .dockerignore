@@ -1,28 +1,11 @@
-# Ignore local environment and secrets
+**/node_modules
+**/dist
+.git
+docs
+**/android
+**/ios
+*.jks
+*.keystore
+keystore.properties
 .env
 .env.*
-
-# Node
-node_modules/
-
-# Build output
-dist/
-
-# Banco SQLite local (nunca vai para a imagem)
-data/
-*.db
-*.db-wal
-*.db-shm
-
-# Git
-.git
-
-# OS / Editors
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-
-# Logs
-*.log
-npm-debug.log*

@@ -1,0 +1,229 @@
+/* Mini jogos dos prédios do Mundo: tela cheia por cima do mapa e do menu (abre também pela aba Jogos). */
+.mg.world-page {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: var(--bg);
+  overflow-y: auto;
+}
+.mg .page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.mg-rules {
+  margin: var(--s3) 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.mg-error {
+  border: 1px solid rgba(229, 72, 77, 0.4);
+  background: rgba(229, 72, 77, 0.1);
+  color: #ffb4b6;
+  border-radius: var(--r-sm);
+  padding: var(--s3);
+  font-size: 14px;
+}
+.mg-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  text-align: center;
+}
+
+.mg-timer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mg-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.mg-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-2));
+  transition: width 0.2s linear;
+}
+.mg-bar > div.low {
+  background: var(--danger);
+}
+
+.mg-q {
+  font-size: 19px;
+  line-height: 1.3;
+}
+.mg-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.mg-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  text-align: left;
+  width: 100%;
+  padding: 14px var(--s3);
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.mg-opt:active {
+  border-color: var(--gold);
+  background: var(--surface-2);
+}
+.mg-letter {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.mg-case p {
+  margin: var(--s2) 0;
+  line-height: 1.45;
+}
+.mg-case ul {
+  margin: 4px 0 var(--s3);
+  padding-left: 18px;
+  line-height: 1.45;
+}
+.mg-label {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+.mg-rule {
+  border-left: 3px solid var(--gold);
+  background: rgba(212, 175, 55, 0.08);
+  padding: var(--s2) var(--s3);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  line-height: 1.45;
+}
+.mg-decide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+}
+.mg-decide .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.mg-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s2);
+}
+.mg-card {
+  aspect-ratio: 1;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--surface-2), var(--surface));
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 30px;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.mg-card.up {
+  background: #f4efe1;
+  transform: rotateY(0) scale(1.02);
+}
+.mg-card.ok {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 2px rgba(46, 204, 113, 0.35);
+}
+.mg-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mg-score {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--warn);
+  font-family: var(--font-display);
+  font-size: 48px;
+}
+.mg-score.ok {
+  color: var(--gold);
+}
+.mg-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.mg-rev {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: var(--s3);
+  border-left: 3px solid var(--ok);
+}
+.mg-rev.bad {
+  border-left-color: var(--danger);
+}
+.mg-rev-h {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-weight: 600;
+}
+.mg-rev.ok .mg-rev-h svg {
+  color: var(--ok);
+  flex: none;
+  margin-top: 2px;
+}
+.mg-rev.bad .mg-rev-h svg {
+  color: var(--danger);
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Admin do conteúdo */
+.mga-off {
+  opacity: 0.55;
+}
+.mga-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  max-height: 80vh;
+  overflow-y: auto;
+  padding-bottom: var(--s3);
+}
+.mga-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.mga-opt input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold);
+  flex: none;
+}

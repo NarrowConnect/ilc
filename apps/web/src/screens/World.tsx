@@ -1,0 +1,1058 @@
+import {
+  PLACEMENT_MESSAGES,
+  placementProblem,
+  WORLD_CATEGORIES,
+  WORLD_KINDS,
+  worldKind,
+  MINIGAMES,
+  type MinigameId,
+  type WorldCategory,
+  type WorldPlacement,
+} from '@nd/shared';
+import {
+  ArrowLeft,
+  Check,
+  Gamepad2,
+  Hammer,
+  Home as HomeIcon,
+  Info,
+  MapPin,
+  Minus,
+  Move,
+  Pencil,
+  Plus,
+  RotateCw,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { api, ApiError } from '../api';
+import { money } from '../format';
+import { useSession } from '../session';
+import { TopBar } from '../shell';
+import { Button, Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
+import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
+import { MinigamePage, type MinigameInfo } from './Minigame';
+import './World.css';
+
+/** Terreno (CNP) visto no mapa; o nome do dono só vem com a permissão dele. */
+interface MapPlot {
+  objectId: string;
+  cnp: string;
+  status: string;
+  mine: boolean;
+  ownerName: string | null;
+}
+interface MyPlot {
+  cnp: string;
+  status: string;
+  objectId: string | null;
+  x: number | null;
+  y: number | null;
+}
+interface WorldData {
+  objects: WorldObj[];
+  plots: MapPlot[];
+  myPlots: MyPlot[];
+  freeLots: number;
+  waitingPlots: number | null;
+}
+
+/** Ferramenta ativa: colocar um elemento novo ou mover um existente. */
+type Tool =
+  { mode: 'place'; kind: string; rot: number } | { mode: 'move'; obj: WorldObj; rot: number } | null;
+
+/** Popup de ações básicas, ancorado no ponto do mapa. */
+type Pop =
+  { type: 'object'; obj: WorldObj } | { type: 'empty'; cell: Cell } | { type: 'confirm'; cell: Cell } | null;
+
+/** Tela completa (abre a partir do popup). */
+type Page =
+  | { type: 'detail'; id: string; tab: 'info' | 'edit' }
+  | { type: 'build'; cell: Cell | null }
+  | { type: 'game'; id: MinigameId }
+  | null;
+
+const gameTitle = (id: string) => MINIGAMES[id as MinigameId]?.title ?? id;
+
+const isSingle = (kind: string) => {
+  const k = worldKind(kind);
+  return !!k && k.w === 1 && k.h === 1;
+};
+
+export default function World() {
+  const { me } = useSession();
+  const isAdmin = me?.user.roles.includes('admin') ?? false;
+  const toast = useToast();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const viewRef = useRef<WorldView | null>(null);
+  const [objects, setObjects] = useState<WorldObj[] | null>(null);
+  const [pop, setPop] = useState<Pop>(null);
+  const [page, setPage] = useState<Page>(null);
+  const [tool, setTool] = useState<Tool>(null);
+  const [cursor, setCursor] = useState<Cell | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [land, setLand] = useState<Omit<WorldData, 'objects'>>({
+    plots: [],
+    myPlots: [],
+    freeLots: 0,
+    waitingPlots: null,
+  });
+  /** Escolhendo o lote do terreno: os lotes livres ficam verdes. */
+  const [choosing, setChoosing] = useState(false);
+  /** Mini jogos dos prédios (Escola, Ministério, Museu), como o servidor descreve. */
+  const [games, setGames] = useState<Partial<Record<MinigameId, MinigameInfo>>>({});
+  const [, setFrame] = useState(0);
+  const objectsRef = useRef<WorldObj[]>([]);
+  objectsRef.current = objects ?? [];
+
+  const fail = useCallback(
+    (e: unknown) => toast(e instanceof ApiError ? e.message : 'Não foi possível salvar', 'danger'),
+    [toast],
+  );
+
+  const upsert = (o: WorldObj) =>
+    setObjects((cur) => {
+      const list = cur ?? [];
+      return list.some((x) => x.id === o.id) ? list.map((x) => (x.id === o.id ? o : x)) : [...list, o];
+    });
+
+  // Toque no mapa: com ferramenta ativa posiciona; sem ferramenta abre o popup da parte tocada.
+  const onTapRef = useRef<(c: Cell | null) => void>(() => {});
+  onTapRef.current = (cell) => {
+    if (!cell) {
+      setPop(null);
+      return;
+    }
+    if (tool) {
+      if (tool.mode === 'place' && isSingle(tool.kind)) void place(tool.kind, cell, tool.rot);
+      else {
+        setCursor(cell);
+        setPop({ type: 'confirm', cell });
+      }
+      return;
+    }
+    const obj = viewRef.current?.objectAt(cell) ?? null;
+    if (obj) setPop({ type: 'object', obj });
+    else if (isAdmin) setPop({ type: 'empty', cell });
+    else setPop(null);
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const view = new WorldView(canvas, {
+      onTap: (c) => onTapRef.current(c),
+      // Cada quadro desenhado reposiciona o popup (acompanha arraste, zoom e giro).
+      onFrame: () => setFrame((n) => n + 1),
+    });
+    viewRef.current = view;
+    const ro = new ResizeObserver(() => view.resize());
+    ro.observe(canvas);
+    void reload().catch(() => setObjects([]));
+    void api<{ items: MinigameInfo[] }>('/minigames')
+      .then((r) => setGames(Object.fromEntries(r.items.map((g) => [g.id, g]))))
+      .catch(() => setGames({}));
+    return () => {
+      ro.disconnect();
+      view.dispose();
+      viewRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (objects) viewRef.current?.setObjects(objects);
+  }, [objects]);
+
+  async function reload() {
+    const { objects: list, ...rest } = await api<WorldData>('/world');
+    setObjects(list);
+    setLand(rest);
+    return rest;
+  }
+
+  const plotByObject = useMemo(() => new Map(land.plots.map((p) => [p.objectId, p])), [land.plots]);
+  const pending = land.myPlots.find((p) => !p.objectId) ?? null;
+  const myPlaced = land.myPlots.filter((p) => p.objectId);
+
+  // Marcas no mapa: meu terreno (pino), terrenos de outros (bandeira) e, ao escolher, lotes livres.
+  useEffect(() => {
+    const marks: LotMark[] = [];
+    for (const o of objects ?? []) {
+      if (o.kind !== 'lote') continue;
+      const plot = plotByObject.get(o.id);
+      if (plot) marks.push({ x: o.x, y: o.y, tone: plot.mine ? 'mine' : 'owned' });
+      else if (choosing) marks.push({ x: o.x, y: o.y, tone: 'free' });
+    }
+    viewRef.current?.setMarks(marks);
+  }, [objects, plotByObject, choosing]);
+
+  async function claim(objectId: string | null) {
+    setBusy(true);
+    try {
+      const r = await api<MyPlot>('/world/plots/claim', { body: { objectId } });
+      await reload();
+      setChoosing(false);
+      setPop(null);
+      if (r.x !== null && r.y !== null) viewRef.current?.focus({ x: r.x, y: r.y }, 1.6);
+      toast(`Seu terreno ${r.cnp} agora fica no lote ${r.x},${r.y}`, 'ok');
+    } catch (e) {
+      fail(e);
+      if (e instanceof ApiError && (e.code === 'LOT_TAKEN' || e.code === 'NO_FREE_LOTS')) void reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Modo de escolha: afasta a câmera e centraliza nos lotes livres. */
+  function startChoosing() {
+    setChoosing(true);
+    const free = (objects ?? []).filter((o) => o.kind === 'lote' && !plotByObject.has(o.id));
+    if (!free.length) return;
+    const cx = free.reduce((a, o) => a + o.x, 0) / free.length;
+    const cy = free.reduce((a, o) => a + o.y, 0) / free.length;
+    viewRef.current?.focus({ x: Math.round(cx), y: Math.round(cy) }, 0.75);
+  }
+
+  function goToMyPlot() {
+    const p = myPlaced[0];
+    if (p?.x != null && p.y != null) viewRef.current?.focus({ x: p.x, y: p.y }, 1.6);
+  }
+
+  useEffect(() => {
+    viewRef.current?.setGrid(!!tool);
+  }, [tool]);
+
+  const selectedId = pop?.type === 'object' ? pop.obj.id : page?.type === 'detail' ? page.id : null;
+  const selected = useMemo(
+    () => (objects ?? []).find((o) => o.id === selectedId) ?? null,
+    [objects, selectedId],
+  );
+  useEffect(() => {
+    viewRef.current?.setSelection(selected);
+  }, [selected]);
+
+  const preview = useMemo(() => {
+    if (!tool || !cursor) return null;
+    const kind = tool.mode === 'place' ? tool.kind : tool.obj.kind;
+    const p = { kind, x: cursor.x, y: cursor.y, rot: tool.rot };
+    const others = (objects ?? []).filter((o) => tool.mode !== 'move' || o.id !== tool.obj.id);
+    return { p, problem: placementProblem(p, others) };
+  }, [tool, cursor, objects]);
+
+  useEffect(() => {
+    viewRef.current?.setGhost(preview?.p ?? null, !preview?.problem);
+  }, [preview]);
+
+  function endTool() {
+    setTool(null);
+    setCursor(null);
+    setPop(null);
+  }
+
+  async function place(kind: string, cell: Cell, rot: number): Promise<boolean> {
+    const problem = placementProblem({ kind, x: cell.x, y: cell.y, rot }, objectsRef.current);
+    if (problem) {
+      toast(PLACEMENT_MESSAGES[problem], 'danger');
+      return false;
+    }
+    try {
+      upsert(await api<WorldObj>('/admin/world/objects', { body: { kind, x: cell.x, y: cell.y, rot } }));
+      return true;
+    } catch (e) {
+      fail(e);
+      return false;
+    }
+  }
+
+  async function confirmTool() {
+    if (!tool || !preview || preview.problem) return;
+    setBusy(true);
+    try {
+      if (tool.mode === 'place') {
+        if (await place(tool.kind, preview.p, tool.rot)) {
+          setCursor(null);
+          setPop(null);
+          if (worldKind(tool.kind)?.unique) setTool(null);
+          else toast('Construído. Toque para colocar outro ou feche no X.', 'ok');
+        }
+      } else {
+        upsert(
+          await api<WorldObj>(`/admin/world/objects/${tool.obj.id}`, {
+            method: 'PATCH',
+            body: { x: preview.p.x, y: preview.p.y, rot: tool.rot },
+          }),
+        );
+        endTool();
+        toast('Elemento movido', 'ok');
+      }
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function patch(obj: WorldObj, body: { rot?: number; label?: string }) {
+    setBusy(true);
+    try {
+      const o = await api<WorldObj>(`/admin/world/objects/${obj.id}`, { method: 'PATCH', body });
+      upsert(o);
+      return o;
+    } catch (e) {
+      fail(e);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(obj: WorldObj) {
+    setBusy(true);
+    try {
+      await api(`/admin/world/objects/${obj.id}`, { method: 'DELETE' });
+      setObjects((cur) => (cur ?? []).filter((x) => x.id !== obj.id));
+      void reload();
+      setPage(null);
+      setPop(null);
+      toast('Elemento removido', 'ok');
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadTemplate() {
+    const replace = (objects?.length ?? 0) > 0;
+    if (replace && !window.confirm('Substituir todo o mapa atual pelo bairro inicial?')) return;
+    setBusy(true);
+    try {
+      await api('/admin/world/template', { body: { replace } });
+      await reload();
+      setPage(null);
+      toast('Bairro inicial carregado', 'ok');
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startMove(obj: WorldObj) {
+    setPage(null);
+    setTool({ mode: 'move', obj, rot: obj.rot });
+    setCursor(null);
+    setPop(null);
+  }
+
+  /** Escolher um elemento na tela Construir: volta ao mapa no modo de colocar. */
+  function pick(kind: string, cell: Cell | null) {
+    setPage(null);
+    setTool({ mode: 'place', kind, rot: 0 });
+    if (cell && !isSingle(kind)) {
+      setCursor(cell);
+      setPop({ type: 'confirm', cell });
+    } else {
+      setCursor(null);
+      setPop(null);
+      if (cell) void place(kind, cell, 0);
+    }
+  }
+
+  const toolKind = tool ? worldKind(tool.mode === 'place' ? tool.kind : tool.obj.kind) : null;
+
+  // Âncora do popup na tela.
+  const anchor: WorldPlacement | null =
+    pop?.type === 'object'
+      ? (selected ?? pop.obj)
+      : pop?.type === 'empty'
+        ? { kind: 'lote', x: pop.cell.x, y: pop.cell.y, rot: 0 }
+        : pop?.type === 'confirm' && preview
+          ? preview.p
+          : null;
+  const at = anchor && viewRef.current ? viewRef.current.screenPoint(anchor) : null;
+
+  return (
+    <>
+      <TopBar
+        className="overlay"
+        title={tool ? (toolKind?.name ?? 'Mundo') : 'Mundo'}
+        subtitle={
+          tool
+            ? tool.mode === 'move'
+              ? 'Movendo · toque no novo lugar'
+              : isSingle(tool.kind)
+                ? 'Construindo · toque nos lotes'
+                : 'Construindo · toque no mapa'
+            : choosing
+              ? 'Toque num lote verde para o seu terreno'
+              : 'Bairro piloto'
+        }
+        right={
+          <>
+            {!tool && myPlaced.length ? (
+              <button className="iconbtn" aria-label="Ir para meu terreno" onClick={goToMyPlot}>
+                <HomeIcon size={18} />
+              </button>
+            ) : null}
+            <button
+              className="iconbtn"
+              aria-label={tool ? 'Girar peça' : 'Girar a vista'}
+              onClick={() =>
+                tool ? setTool({ ...tool, rot: (tool.rot + 1) % 4 }) : viewRef.current?.rotate(1)
+              }
+            >
+              <RotateCw size={18} />
+            </button>
+            {tool ? (
+              <button className="iconbtn on" aria-label="Concluir" onClick={endTool}>
+                <X size={18} />
+              </button>
+            ) : isAdmin ? (
+              <button
+                className="iconbtn"
+                aria-label="Abrir construção"
+                onClick={() => setPage({ type: 'build', cell: null })}
+              >
+                <Hammer size={18} />
+              </button>
+            ) : null}
+          </>
+        }
+      />
+
+      <div className="world">
+        <canvas ref={canvasRef} className="world-canvas" aria-label="Mapa do mundo" />
+        <div className="world-zoom">
+          <button className="iconbtn" aria-label="Aproximar" onClick={() => viewRef.current?.zoomBy(1.25)}>
+            <Plus size={18} />
+          </button>
+          <button className="iconbtn" aria-label="Afastar" onClick={() => viewRef.current?.zoomBy(0.8)}>
+            <Minus size={18} />
+          </button>
+        </div>
+
+        {objects === null ? (
+          <div className="world-center">
+            <Spinner />
+          </div>
+        ) : objects.length === 0 ? (
+          <div className="world-center">
+            <Card>
+              <div className="h" style={{ fontSize: 17 }}>
+                {isAdmin ? 'O mapa está vazio' : 'O Mundo está sendo construído'}
+              </div>
+              <div className="sm" style={{ marginTop: 6 }}>
+                {isAdmin
+                  ? 'Comece pelo bairro inicial e ajuste tocando em cada parte do mapa.'
+                  : 'A equipe está modelando o bairro piloto. Volte em breve.'}
+              </div>
+              {isAdmin ? (
+                <Button style={{ marginTop: 12 }} block disabled={busy} onClick={loadTemplate}>
+                  Carregar bairro inicial
+                </Button>
+              ) : null}
+            </Card>
+          </div>
+        ) : null}
+
+        {objects?.length && pending && !tool && !pop ? (
+          <div className="world-banner" role="status">
+            <div className="row">
+              <div className="ico g">
+                <MapPin size={20} />
+              </div>
+              <div className="grow">
+                <div className="h" style={{ fontSize: 15 }}>
+                  {land.freeLots === 0
+                    ? 'Aguardando lote'
+                    : choosing
+                      ? 'Escolha um lote verde'
+                      : 'Onde fica o seu terreno?'}
+                </div>
+                <div className="sm">
+                  {land.freeLots === 0
+                    ? `Os lotes livres acabaram. O terreno ${pending.cnp} continua reservado no CNP até a abertura de novos lotes.`
+                    : `Terreno ${pending.cnp} · ${land.freeLots} lote${land.freeLots === 1 ? '' : 's'} livre${land.freeLots === 1 ? '' : 's'} no bairro`}
+                </div>
+              </div>
+            </div>
+            {land.freeLots > 0 ? (
+              <div className="row" style={{ marginTop: 10 }}>
+                {choosing ? (
+                  <Button variant="ghost" style={{ flex: 1 }} onClick={() => setChoosing(false)}>
+                    Depois
+                  </Button>
+                ) : (
+                  <Button variant="ghost" style={{ flex: 1 }} onClick={startChoosing}>
+                    Escolher no mapa
+                  </Button>
+                )}
+                <Button
+                  style={{ flex: 1, whiteSpace: 'nowrap' }}
+                  disabled={busy}
+                  onClick={() => void claim(null)}
+                >
+                  <Sparkles size={16} /> Escolher por mim
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {pop && at ? (
+          <Popover x={at.x} y={at.y} onClose={() => (pop.type === 'confirm' ? endTool() : setPop(null))}>
+            {pop.type === 'object' ? objectPop(selected ?? pop.obj) : null}
+            {pop.type === 'empty' ? (
+              <>
+                <div className="pop-title">Área livre</div>
+                <div className="pop-sub">
+                  Lote {pop.cell.x},{pop.cell.y}
+                </div>
+                <div className="pop-actions">
+                  <PopAction
+                    icon={<Hammer size={18} />}
+                    label="Construir"
+                    onClick={() => setPage({ type: 'build', cell: pop.cell })}
+                  />
+                </div>
+              </>
+            ) : null}
+            {pop.type === 'confirm' && tool ? (
+              <>
+                <div className="pop-title">{toolKind?.name}</div>
+                <div className={`pop-sub ${preview?.problem ? 'bad' : ''}`}>
+                  {preview?.problem
+                    ? PLACEMENT_MESSAGES[preview.problem]
+                    : `Lote ${pop.cell.x},${pop.cell.y}`}
+                </div>
+                <div className="pop-actions">
+                  <PopAction
+                    icon={<RotateCw size={18} />}
+                    label="Girar"
+                    onClick={() => setTool({ ...tool, rot: (tool.rot + 1) % 4 })}
+                  />
+                  <PopAction
+                    icon={<Check size={18} />}
+                    label={tool.mode === 'move' ? 'Mover' : 'Colocar'}
+                    primary
+                    disabled={busy || !!preview?.problem}
+                    onClick={confirmTool}
+                  />
+                  <PopAction
+                    icon={<X size={18} />}
+                    label="Cancelar"
+                    onClick={() => {
+                      setCursor(null);
+                      setPop(null);
+                    }}
+                  />
+                </div>
+              </>
+            ) : null}
+          </Popover>
+        ) : null}
+      </div>
+
+      {page?.type === 'detail' && selected ? (
+        <DetailPage
+          obj={selected}
+          plot={plotByObject.get(selected.id) ?? null}
+          tab={page.tab}
+          isAdmin={isAdmin}
+          busy={busy}
+          onTab={(tab) => setPage({ ...page, tab })}
+          onClose={() => setPage(null)}
+          onMove={() => startMove(selected)}
+          onPatch={(body) => patch(selected, body)}
+          onRemove={() => remove(selected)}
+          onPlay={(id) => play(id)}
+          game={
+            worldKind(selected.kind)?.minigame
+              ? (games[worldKind(selected.kind)!.minigame as MinigameId] ?? null)
+              : null
+          }
+        />
+      ) : null}
+
+      {page?.type === 'game' && games[page.id] ? (
+        <MinigamePage game={games[page.id]!} onClose={() => setPage(null)} />
+      ) : null}
+
+      {page?.type === 'build' ? (
+        <BuildPage
+          cell={page.cell}
+          busy={busy}
+          onClose={() => setPage(null)}
+          onPick={(k) => pick(k, page.cell)}
+          onTemplate={loadTemplate}
+          freeLots={land.freeLots}
+          waitingPlots={land.waitingPlots}
+        />
+      ) : null}
+    </>
+  );
+
+  function play(id: MinigameId) {
+    setPop(null);
+    setPage({ type: 'game', id });
+  }
+
+  /** Ações básicas de um elemento: as completas ficam na tela de detalhes. */
+  function objectPop(obj: WorldObj) {
+    const k = worldKind(obj.kind);
+    if (!k) return null;
+    const open = (tab: 'info' | 'edit') => {
+      setPage({ type: 'detail', id: obj.id, tab });
+      setPop(null);
+    };
+    const plot = obj.kind === 'lote' ? plotByObject.get(obj.id) : undefined;
+    const canClaim = obj.kind === 'lote' && !plot && !!pending;
+    const title = plot ? plotTitle(plot) : canClaim ? 'Lote livre' : obj.label || k.name;
+    const sub = plot
+      ? `${plot.cnp} · Lote ${obj.x},${obj.y}`
+      : canClaim
+        ? `Lote ${obj.x},${obj.y} · pode ser o seu terreno`
+        : k.minigame
+          ? `Mini jogo: ${gameTitle(k.minigame)}`
+          : k.description;
+    return (
+      <>
+        <div className="pop-title">{title}</div>
+        <div className="pop-sub">{sub}</div>
+        <div className="pop-actions">
+          {canClaim ? (
+            <PopAction
+              icon={<MapPin size={18} />}
+              label="Escolher"
+              primary
+              disabled={busy}
+              onClick={() => void claim(obj.id)}
+            />
+          ) : null}
+          <PopAction icon={<Info size={18} />} label="Info" onClick={() => open('info')} />
+          {k.minigame ? (
+            <PopAction
+              icon={<Gamepad2 size={18} />}
+              label="Jogar"
+              primary
+              disabled={!games[k.minigame as MinigameId]}
+              onClick={() => play(k.minigame as MinigameId)}
+            />
+          ) : null}
+          {isAdmin ? (
+            <>
+              <PopAction icon={<Move size={18} />} label="Mover" onClick={() => startMove(obj)} />
+              <PopAction
+                icon={<RotateCw size={18} />}
+                label="Girar"
+                disabled={busy}
+                onClick={() => void patch(obj, { rot: (obj.rot + 1) % 4 })}
+              />
+              <PopAction icon={<Pencil size={18} />} label="Editar" onClick={() => open('edit')} />
+            </>
+          ) : null}
+        </div>
+      </>
+    );
+  }
+}
+
+// ───────────────────────────── Popup ─────────────────────────────
+
+/** Popup ancorado num ponto do mapa: fica acima do elemento, ou abaixo se não couber. */
+function Popover({
+  x,
+  y,
+  onClose,
+  children,
+}: {
+  x: number;
+  y: number;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const W = 264;
+  const vw = window.innerWidth;
+  const below = y < 230;
+  const left = Math.min(Math.max(x - W / 2, 8), vw - W - 8);
+  const arrow = Math.min(Math.max(x - left, 18), W - 18);
+  return (
+    <div
+      className={`pop ${below ? 'below' : ''}`}
+      style={{ left, top: below ? y + 14 : y - 14, width: W }}
+      role="dialog"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <span className="pop-arrow" style={{ left: arrow }} />
+      <button className="pop-close" aria-label="Fechar" onClick={onClose}>
+        <X size={14} />
+      </button>
+      {children}
+    </div>
+  );
+}
+
+function PopAction({
+  icon,
+  label,
+  onClick,
+  disabled,
+  primary,
+  hint,
+}: {
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  primary?: boolean;
+  hint?: string;
+}) {
+  return (
+    <button
+      className={`pop-action ${primary ? 'primary' : ''}`}
+      disabled={disabled}
+      onClick={onClick}
+      title={hint}
+    >
+      {icon}
+      <span>{label}</span>
+      {hint ? <small>{hint}</small> : null}
+    </button>
+  );
+}
+
+// ───────────────────────────── Telas completas ─────────────────────────────
+
+function PageShell({
+  title,
+  subtitle,
+  onClose,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="world-page" role="dialog" aria-label={title}>
+      <header className="topbar">
+        <button className="iconbtn" aria-label="Voltar ao mapa" onClick={onClose}>
+          <ArrowLeft size={18} />
+        </button>
+        <div>
+          <div className="t">{title}</div>
+          {subtitle ? <div className="s">{subtitle}</div> : null}
+        </div>
+      </header>
+      <main className="page">{children}</main>
+    </div>
+  );
+}
+
+const ORIENTATION = [
+  'Frente para o sul',
+  'Frente para o leste',
+  'Frente para o norte',
+  'Frente para o oeste',
+];
+
+function plotTitle(p: MapPlot) {
+  return p.mine ? 'Meu terreno' : p.ownerName ? `Terreno de ${p.ownerName}` : 'Terreno de cidadão';
+}
+
+function DetailPage({
+  obj,
+  plot,
+  tab,
+  isAdmin,
+  busy,
+  onTab,
+  onClose,
+  onMove,
+  onPatch,
+  onRemove,
+  onPlay,
+  game,
+}: {
+  obj: WorldObj;
+  plot: MapPlot | null;
+  tab: 'info' | 'edit';
+  isAdmin: boolean;
+  busy: boolean;
+  onTab: (t: 'info' | 'edit') => void;
+  onClose: () => void;
+  onMove: () => void;
+  onPatch: (body: { rot?: number; label?: string }) => Promise<WorldObj | null>;
+  onRemove: () => void;
+  onPlay: (id: MinigameId) => void;
+  game: MinigameInfo | null;
+}) {
+  const k = worldKind(obj.kind)!;
+  const [label, setLabel] = useState(obj.label ?? '');
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const category = WORLD_CATEGORIES.find((c) => c.id === k.category)?.label;
+
+  return (
+    <PageShell
+      title={plot ? plotTitle(plot) : obj.label || k.name}
+      subtitle={plot ? plot.cnp : category}
+      onClose={onClose}
+    >
+      {isAdmin ? (
+        <Tabs
+          tabs={[
+            { id: 'info', label: 'Informações' },
+            { id: 'edit', label: 'Editar' },
+          ]}
+          value={tab}
+          onChange={onTab}
+        />
+      ) : null}
+
+      {tab === 'info' || !isAdmin ? (
+        <>
+          <Card>
+            <div className="between">
+              <div className="h" style={{ fontSize: 18 }}>
+                {k.name}
+              </div>
+              {k.minigame ? <Pill tone="gold">Mini jogo</Pill> : null}
+            </div>
+            <p className="sm" style={{ marginTop: 6 }}>
+              {k.description}
+            </p>
+          </Card>
+          {k.minigame ? (
+            <Card>
+              <div className="row">
+                <div className="ico g">
+                  <Gamepad2 size={20} />
+                </div>
+                <div className="grow">
+                  <div className="h" style={{ fontSize: 15 }}>
+                    {gameTitle(k.minigame)}
+                  </div>
+                  <div className="sm">
+                    {game
+                      ? `${game.rounds} rodadas · até ${money(game.baseRewardCents)} · nota mínima ${game.passScore}%`
+                      : 'Carregando…'}
+                  </div>
+                </div>
+              </div>
+              <Button
+                block
+                style={{ marginTop: 12 }}
+                disabled={!game}
+                onClick={() => onPlay(k.minigame as MinigameId)}
+              >
+                Jogar
+              </Button>
+            </Card>
+          ) : null}
+          {plot ? (
+            <Card className="list">
+              <div className="it">
+                <div className="grow sm">Registro</div>
+                <span className="num">{plot.cnp}</span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Titular</div>
+                <span>{plot.mine ? 'Você' : (plot.ownerName ?? 'Cidadão (nome privado)')}</span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Finalidade</div>
+                <span>A definir</span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Nível</div>
+                <span>Sem construção</span>
+              </div>
+            </Card>
+          ) : null}
+          {plot?.mine ? (
+            <Card>
+              <div className="row">
+                <MapPin size={18} color="var(--gold)" />
+                <span className="sm">
+                  Construir e melhorar o terreno chega com a economia produtiva. Para mostrar seu nome a quem
+                  visitar, ative em Perfil → privacidade.
+                </span>
+              </div>
+            </Card>
+          ) : obj.kind === 'lote' && !plot ? (
+            <Card>
+              <div className="row">
+                <MapPin size={18} color="var(--gold)" />
+                <span className="sm">Lote livre: pode receber o terreno (CNP) de um cidadão.</span>
+              </div>
+            </Card>
+          ) : null}
+          <Card className="list">
+            <div className="it">
+              <div className="grow sm">Posição</div>
+              <span className="num">
+                Lote {obj.x},{obj.y}
+              </span>
+            </div>
+            <div className="it">
+              <div className="grow sm">Tamanho</div>
+              <span className="num">
+                {k.w}×{k.h} lotes
+              </span>
+            </div>
+            <div className="it">
+              <div className="grow sm">Orientação</div>
+              <span>{ORIENTATION[obj.rot]}</span>
+            </div>
+            {k.unique ? (
+              <div className="it">
+                <div className="grow sm">Exclusividade</div>
+                <span>Único no mapa</span>
+              </div>
+            ) : null}
+          </Card>
+        </>
+      ) : (
+        <>
+          <Card>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const o = await onPatch({ label });
+                if (o) onTab('info');
+              }}
+            >
+              <Field label="Nome exibido (vazio usa o nome padrão)">
+                <input
+                  className="input"
+                  value={label}
+                  maxLength={60}
+                  placeholder={k.name}
+                  onChange={(e) => setLabel(e.target.value)}
+                />
+              </Field>
+              <Button type="submit" block disabled={busy} style={{ marginTop: 12 }}>
+                Salvar nome
+              </Button>
+            </form>
+          </Card>
+          <Card className="list">
+            <button className="it world-row" onClick={onMove}>
+              <Move size={18} />
+              <div className="grow">
+                <div className="h" style={{ fontSize: 15 }}>
+                  Mover
+                </div>
+                <div className="sm">Volta ao mapa para escolher o novo lugar</div>
+              </div>
+            </button>
+            <button
+              className="it world-row"
+              disabled={busy}
+              onClick={() => void onPatch({ rot: (obj.rot + 1) % 4 })}
+            >
+              <RotateCw size={18} />
+              <div className="grow">
+                <div className="h" style={{ fontSize: 15 }}>
+                  Girar
+                </div>
+                <div className="sm">{ORIENTATION[obj.rot]}</div>
+              </div>
+            </button>
+          </Card>
+          <Card>
+            {plot ? (
+              <div className="sm">
+                Este lote é o terreno de um cidadão: pode ser movido, mas não removido.
+              </div>
+            ) : confirmRemove ? (
+              <>
+                <div className="h" style={{ fontSize: 15 }}>
+                  Remover {obj.label || k.name}?
+                </div>
+                <div className="sm">A remoção fica registrada na auditoria.</div>
+                <div className="row" style={{ marginTop: 12 }}>
+                  <Button variant="ghost" style={{ flex: 1 }} onClick={() => setConfirmRemove(false)}>
+                    Cancelar
+                  </Button>
+                  <Button variant="danger" style={{ flex: 1 }} disabled={busy} onClick={onRemove}>
+                    Remover
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <Button variant="danger" block onClick={() => setConfirmRemove(true)}>
+                <Trash2 size={16} /> Remover do mapa
+              </Button>
+            )}
+          </Card>
+        </>
+      )}
+    </PageShell>
+  );
+}
+
+function BuildPage({
+  cell,
+  busy,
+  onClose,
+  onPick,
+  onTemplate,
+  freeLots,
+  waitingPlots,
+}: {
+  cell: Cell | null;
+  busy: boolean;
+  onClose: () => void;
+  onPick: (kind: string) => void;
+  onTemplate: () => void;
+  freeLots: number;
+  waitingPlots: number | null;
+}) {
+  const [category, setCategory] = useState<WorldCategory>('instituicao');
+  return (
+    <PageShell
+      title="Construir"
+      subtitle={cell ? `Lote ${cell.x},${cell.y}` : 'Escolha e toque no mapa'}
+      onClose={onClose}
+    >
+      <Card className={waitingPlots && waitingPlots > freeLots ? 'warn' : ''}>
+        <div className="row">
+          <MapPin size={18} color="var(--gold)" />
+          <span className="sm">
+            {freeLots} lote{freeLots === 1 ? '' : 's'} livre{freeLots === 1 ? '' : 's'} · {waitingPlots ?? 0}{' '}
+            cidad{waitingPlots === 1 ? 'ão' : 'ãos'} sem lote ainda
+            {waitingPlots && waitingPlots > freeLots ? '. Abra mais lotes em Ruas e lotes.' : ''}
+          </span>
+        </div>
+      </Card>
+      <div className="world-cats" role="tablist">
+        {WORLD_CATEGORIES.map((c) => (
+          <button key={c.id} role="tab" aria-selected={c.id === category} onClick={() => setCategory(c.id)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <div className="world-grid">
+        {WORLD_KINDS.filter((k) => k.category === category).map((k) => (
+          <button key={k.kind} onClick={() => onPick(k.kind)}>
+            <span className="nm">{k.name}</span>
+            <span className="ds">{k.description}</span>
+            <span className="sz">
+              {k.w}×{k.h}
+              {'minigame' in k ? ' · mini jogo' : ''}
+              {'unique' in k ? ' · único' : ''}
+            </span>
+          </button>
+        ))}
+      </div>
+      <Button variant="ghost" block disabled={busy} onClick={onTemplate}>
+        Carregar bairro inicial
+      </Button>
+    </PageShell>
+  );
+}

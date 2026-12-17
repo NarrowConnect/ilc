@@ -1,0 +1,675 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+/**
+ * Modelos do Mundo feitos em código: formas simples com cores chapadas (estilo cartoon flat).
+ * Cada modelo ocupa a área [0, w] × [0, h] no plano X/Z (1 = um lote) e cresce para cima em Y.
+ * Tudo vira uma única geometria com cor por vértice, para o mapa inteiro caber em poucas chamadas de desenho.
+ */
+
+export const C = {
+  grass: '#9fd46b',
+  grassDark: '#86c25a',
+  dirt: '#b98a5e',
+  dirtDark: '#8f6644',
+  sand: '#ecd9a6',
+  stone: '#e8e2d4',
+  stoneDark: '#cfc6b3',
+  asphalt: '#5d6878',
+  sidewalk: '#d9d4c7',
+  line: '#f7f3e6',
+  cream: '#f6ecd6',
+  white: '#fbfaf6',
+  wallBlue: '#cfe3f2',
+  wallPink: '#f4cfc5',
+  wallYellow: '#f7e3a1',
+  wallGreen: '#d5ecc6',
+  roofRed: '#e2654c',
+  roofBlue: '#4f7fc4',
+  roofTeal: '#3aa39a',
+  roofDark: '#4a4f63',
+  navy: '#1f3a68',
+  gold: '#f1bf3b',
+  goldDark: '#c9952a',
+  glass: '#7fc7e6',
+  glassDark: '#4f93b8',
+  window: '#43658f',
+  door: '#7a5235',
+  wood: '#8a5f3d',
+  leaf: '#5dbb57',
+  leafDark: '#3f9a48',
+  leafLight: '#7fd16a',
+  pine: '#2f8a5a',
+  water: '#58c4ea',
+  waterDeep: '#3aa6d6',
+  red: '#e0524a',
+  orange: '#f08a3c',
+  purple: '#9a7ad6',
+  pink: '#f27fa6',
+  metal: '#9aa5b5',
+  dark: '#2c3442',
+  court: '#5fae6e',
+};
+
+const tmp = new THREE.Color();
+
+function paint(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
+  const geo = g.index ? g.toNonIndexed() : g;
+  if (geo.getAttribute('uv')) geo.deleteAttribute('uv');
+  if (geo.getAttribute('uv1')) geo.deleteAttribute('uv1');
+  if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+  tmp.set(hex);
+  const n = geo.getAttribute('position').count;
+  const c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    c[i * 3] = tmp.r;
+    c[i * 3 + 1] = tmp.g;
+    c[i * 3 + 2] = tmp.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return geo;
+}
+
+/** Montador de modelos: x/z são o centro da peça; y é a base. */
+export class Mb {
+  private parts: THREE.BufferGeometry[] = [];
+
+  add(g: THREE.BufferGeometry, color: string, x: number, y: number, z: number, rotY = 0): this {
+    if (rotY) g.rotateY(rotY);
+    g.translate(x, y, z);
+    this.parts.push(paint(g, color));
+    return this;
+  }
+
+  box(w: number, h: number, d: number, color: string, x: number, y: number, z: number, rotY = 0) {
+    const g = new THREE.BoxGeometry(w, h, d);
+    g.translate(0, h / 2, 0);
+    return this.add(g, color, x, y, z, rotY);
+  }
+
+  cyl(rTop: number, rBottom: number, h: number, color: string, x: number, y: number, z: number, seg = 12) {
+    const g = new THREE.CylinderGeometry(rTop, rBottom, h, seg);
+    g.translate(0, h / 2, 0);
+    return this.add(g, color, x, y, z);
+  }
+
+  cone(r: number, h: number, color: string, x: number, y: number, z: number, seg = 8) {
+    return this.cyl(0, r, h, color, x, y, z, seg);
+  }
+
+  /** Esfera facetada (copas de árvore, detalhes). */
+  ball(r: number, color: string, x: number, y: number, z: number, detail = 0) {
+    return this.add(new THREE.IcosahedronGeometry(r, detail), color, x, y, z);
+  }
+
+  dome(r: number, color: string, x: number, y: number, z: number, seg = 14) {
+    return this.add(
+      new THREE.SphereGeometry(r, seg, Math.max(4, seg / 2), 0, Math.PI * 2, 0, Math.PI / 2),
+      color,
+      x,
+      y,
+      z,
+    );
+  }
+
+  /** Telhado de duas águas: cumeeira ao longo de X (ou Z com alongZ). */
+  gable(w: number, h: number, d: number, color: string, x: number, y: number, z: number, alongZ = false) {
+    const len = alongZ ? d : w;
+    const span = alongZ ? w : d;
+    const shape = new THREE.Shape();
+    shape.moveTo(-span / 2, 0);
+    shape.lineTo(span / 2, 0);
+    shape.lineTo(0, h);
+    shape.closePath();
+    const g = new THREE.ExtrudeGeometry(shape, { depth: len, bevelEnabled: false });
+    g.translate(0, 0, -len / 2);
+    if (!alongZ) g.rotateY(Math.PI / 2);
+    return this.add(g, color, x, y, z);
+  }
+
+  /** Janelas nas quatro faces de um bloco centrado em (cx, cz). */
+  windows(
+    cx: number,
+    cz: number,
+    w: number,
+    d: number,
+    y0: number,
+    floors: number,
+    floorH: number,
+    color = C.window,
+    spacing = 0.26,
+  ) {
+    const t = 0.03;
+    for (let f = 0; f < floors; f++) {
+      const y = y0 + f * floorH + floorH * 0.3;
+      const wh = floorH * 0.45;
+      const nx = Math.max(1, Math.floor(w / spacing));
+      const nz = Math.max(1, Math.floor(d / spacing));
+      for (let i = 0; i < nx; i++) {
+        const x = cx - w / 2 + (w / nx) * (i + 0.5);
+        this.box(spacing * 0.5, wh, t, color, x, y, cz + d / 2);
+        this.box(spacing * 0.5, wh, t, color, x, y, cz - d / 2);
+      }
+      for (let i = 0; i < nz; i++) {
+        const z = cz - d / 2 + (d / nz) * (i + 0.5);
+        this.box(t, wh, spacing * 0.5, color, cx + w / 2, y, z);
+        this.box(t, wh, spacing * 0.5, color, cx - w / 2, y, z);
+      }
+    }
+    return this;
+  }
+
+  /** Fileira de colunas ao longo de X, na frente (z) de um prédio. */
+  columns(x0: number, x1: number, z: number, y: number, h: number, n: number, color = C.white, r = 0.045) {
+    for (let i = 0; i < n; i++) this.cyl(r, r, h, color, x0 + ((x1 - x0) / (n - 1)) * i, y, z, 8);
+    return this;
+  }
+
+  flag(x: number, z: number, y: number, h: number, color = C.navy, accent = C.gold) {
+    this.cyl(0.018, 0.022, h, C.metal, x, y, z, 6);
+    this.box(0.28, 0.17, 0.015, color, x + 0.15, y + h - 0.19, z);
+    this.box(0.08, 0.08, 0.02, accent, x + 0.15, y + h - 0.145, z);
+    return this;
+  }
+
+  tree(x: number, z: number, s = 1, y = 0) {
+    this.cyl(0.04 * s, 0.06 * s, 0.22 * s, C.wood, x, y, z, 6);
+    this.ball(0.24 * s, C.leaf, x, y + 0.36 * s, z);
+    this.ball(0.16 * s, C.leafLight, x + 0.08 * s, y + 0.5 * s, z + 0.05 * s);
+    return this;
+  }
+
+  pine(x: number, z: number, s = 1, y = 0) {
+    this.cyl(0.04 * s, 0.05 * s, 0.14 * s, C.wood, x, y, z, 6);
+    this.cone(0.26 * s, 0.34 * s, C.pine, x, y + 0.1 * s, z, 7);
+    this.cone(0.19 * s, 0.3 * s, C.leafDark, x, y + 0.3 * s, z, 7);
+    return this;
+  }
+
+  bench(x: number, z: number, rotY = 0) {
+    const b = new Mb();
+    b.box(0.26, 0.03, 0.08, C.wood, 0, 0.08, 0).box(0.26, 0.08, 0.02, C.wood, 0, 0.11, -0.04);
+    b.box(0.02, 0.08, 0.08, C.dark, -0.11, 0, 0).box(0.02, 0.08, 0.08, C.dark, 0.11, 0, 0);
+    const g = b.build();
+    g.rotateY(rotY);
+    g.translate(x, 0, z);
+    this.parts.push(g);
+    return this;
+  }
+
+  build(): THREE.BufferGeometry {
+    const g = mergeGeometries(this.parts, false);
+    if (!g) throw new Error('modelo vazio');
+    return g;
+  }
+}
+
+// ───────────────────────────── Moradia ─────────────────────────────
+
+function casa() {
+  return new Mb()
+    .box(0.9, 0.04, 0.9, C.grassDark, 0.5, 0, 0.5)
+    .box(0.62, 0.42, 0.5, C.wallPink, 0.5, 0.04, 0.45)
+    .gable(0.7, 0.28, 0.58, C.roofRed, 0.5, 0.46, 0.45)
+    .box(0.12, 0.22, 0.03, C.door, 0.5, 0.04, 0.71)
+    .box(0.13, 0.12, 0.02, C.window, 0.32, 0.2, 0.71)
+    .box(0.13, 0.12, 0.02, C.window, 0.68, 0.2, 0.71)
+    .box(0.02, 0.12, 0.13, C.window, 0.76, 0.2, 0.45)
+    .box(0.08, 0.16, 0.08, C.wallPink, 0.68, 0.6, 0.35)
+    .box(0.12, 0.02, 0.12, C.sidewalk, 0.5, 0.04, 0.85);
+}
+
+function sobrado() {
+  return new Mb()
+    .box(0.9, 0.04, 0.9, C.grassDark, 0.5, 0, 0.5)
+    .box(0.6, 0.78, 0.56, C.wallBlue, 0.5, 0.04, 0.46)
+    .windows(0.5, 0.46, 0.6, 0.56, 0.04, 2, 0.38, C.window, 0.22)
+    .box(0.66, 0.04, 0.62, C.white, 0.5, 0.42, 0.46)
+    .gable(0.66, 0.26, 0.62, C.roofBlue, 0.5, 0.82, 0.46, true)
+    .box(0.13, 0.24, 0.03, C.door, 0.5, 0.04, 0.75)
+    .tree(0.15, 0.82, 0.6);
+}
+
+function residencial() {
+  const m = new Mb().box(1.9, 0.04, 1.9, C.sidewalk, 1, 0, 1);
+  const floors = 6;
+  const fh = 0.34;
+  m.box(1.3, floors * fh, 1.3, C.cream, 1, 0.04, 1).windows(
+    1,
+    1,
+    1.3,
+    1.3,
+    0.04,
+    floors,
+    fh,
+    C.glassDark,
+    0.3,
+  );
+  for (let f = 1; f < floors; f++) m.box(1.4, 0.04, 1.4, C.white, 1, 0.04 + f * fh, 1);
+  m.box(1.36, 0.08, 1.36, C.white, 1, 0.04 + floors * fh, 1)
+    .box(0.4, 0.22, 0.4, C.stoneDark, 0.8, 0.12 + floors * fh, 0.8)
+    .cyl(0.12, 0.12, 0.2, C.metal, 1.3, 0.12 + floors * fh, 1.25, 10)
+    .box(0.26, 0.3, 0.04, C.glass, 1, 0.04, 1.66);
+  return m.tree(0.2, 1.8, 0.6).tree(1.8, 0.2, 0.6);
+}
+
+// ───────────────────────────── Economia ─────────────────────────────
+
+function loja() {
+  const m = new Mb()
+    .box(0.94, 0.04, 0.94, C.sidewalk, 0.5, 0, 0.5)
+    .box(0.74, 0.5, 0.6, C.wallYellow, 0.5, 0.04, 0.45)
+    .box(0.6, 0.24, 0.03, C.glass, 0.5, 0.06, 0.76)
+    .box(0.78, 0.04, 0.64, C.white, 0.5, 0.54, 0.45);
+  // Toldo listrado
+  for (let i = 0; i < 6; i++) m.box(0.13, 0.03, 0.2, i % 2 ? C.white : C.red, 0.18 + i * 0.13, 0.36, 0.84);
+  return m.box(0.4, 0.14, 0.04, C.navy, 0.5, 0.58, 0.72).box(0.12, 0.06, 0.05, C.gold, 0.5, 0.62, 0.73);
+}
+
+function escritorio() {
+  const m = new Mb().box(0.94, 0.04, 0.94, C.sidewalk, 0.5, 0, 0.5);
+  m.box(0.64, 1.7, 0.64, C.glass, 0.5, 0.04, 0.5);
+  for (let i = 1; i < 8; i++) m.box(0.66, 0.035, 0.66, C.glassDark, 0.5, 0.04 + i * 0.21, 0.5);
+  return m.box(0.68, 0.06, 0.68, C.white, 0.5, 1.74, 0.5).cyl(0.01, 0.01, 0.3, C.metal, 0.6, 1.8, 0.4, 4);
+}
+
+function mercado() {
+  const m = new Mb()
+    .box(1.94, 0.04, 1.94, C.stone, 1, 0, 1)
+    .box(1.6, 0.6, 1.3, C.white, 1, 0.04, 0.9)
+    .gable(1.7, 0.4, 1.4, C.roofTeal, 1, 0.64, 0.9)
+    .box(0.6, 0.36, 0.03, C.glass, 1, 0.04, 1.56)
+    .box(0.7, 0.16, 0.05, C.roofTeal, 1, 0.46, 1.57)
+    .box(0.22, 0.1, 0.06, C.gold, 1, 0.49, 1.59);
+  for (const [x, c] of [
+    [0.25, C.orange],
+    [0.42, C.red],
+    [1.62, C.leaf],
+    [1.78, C.gold],
+  ] as const)
+    m.box(0.14, 0.12, 0.14, C.wood, x, 0.04, 1.78).ball(0.05, c, x, 0.2, 1.78);
+  return m;
+}
+
+function fabrica() {
+  const m = new Mb()
+    .box(1.94, 0.04, 1.94, C.stoneDark, 1, 0, 1)
+    .box(1.5, 0.55, 1.2, C.wallBlue, 0.85, 0.04, 1.05);
+  // Telhado em serra
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.Shape();
+    g.moveTo(-0.15, 0);
+    g.lineTo(0.15, 0);
+    g.lineTo(0.15, 0.25);
+    g.closePath();
+    const geo = new THREE.ExtrudeGeometry(g, { depth: 1.2, bevelEnabled: false });
+    geo.translate(0, 0, -0.6);
+    m.add(geo, i % 2 ? C.roofDark : C.metal, 0.25 + i * 0.4, 0.59, 1.05);
+  }
+  m.windows(0.85, 1.05, 1.5, 1.2, 0.04, 1, 0.5, C.glassDark, 0.3);
+  // Chaminé listrada
+  for (let i = 0; i < 5; i++)
+    m.cyl(0.11, 0.12, 0.26, i % 2 ? C.white : C.red, 1.72, 0.04 + i * 0.26, 0.35, 10);
+  m.ball(0.12, C.white, 1.72, 1.45, 0.35).ball(0.09, C.stone, 1.62, 1.57, 0.3);
+  return m.box(0.5, 0.3, 0.03, C.roofDark, 0.6, 0.04, 1.66);
+}
+
+// ───────────────────────────── Instituições ─────────────────────────────
+
+function steps(m: Mb, cx: number, z: number, w: number, n = 3) {
+  for (let i = 0; i < n; i++) m.box(w - i * 0.06, 0.04, 0.1, C.stone, cx, i * 0.04, z - i * 0.06);
+}
+
+function palacio() {
+  const m = new Mb()
+    .box(2.9, 0.04, 2.9, C.grassDark, 1.5, 0, 1.5)
+    .box(1.2, 0.03, 0.75, C.stone, 1.5, 0.04, 2.55)
+    .box(2.5, 0.16, 1.9, C.stoneDark, 1.5, 0.04, 1.3)
+    .box(2.3, 0.62, 1.6, C.white, 1.5, 0.2, 1.25);
+  steps(m, 1.5, 2.36, 1.1);
+  m.windows(1.5, 1.25, 2.3, 1.6, 0.2, 2, 0.31, C.window, 0.28)
+    .box(1.3, 0.05, 0.36, C.white, 1.5, 0.78, 2.14)
+    .columns(0.92, 2.08, 2.18, 0.2, 0.58, 6, C.white, 0.05)
+    .gable(1.3, 0.24, 0.4, C.white, 1.5, 0.83, 2.14)
+    .box(2.4, 0.06, 1.7, C.stone, 1.5, 0.82, 1.25)
+    .box(1.1, 0.34, 0.9, C.white, 1.5, 0.88, 1.15)
+    .cyl(0.42, 0.42, 0.14, C.gold, 1.5, 1.22, 1.15, 18)
+    .dome(0.4, C.roofBlue, 1.5, 1.36, 1.15, 18)
+    .ball(0.05, C.gold, 1.5, 1.78, 1.15)
+    .flag(0.35, 2.6, 0.04, 1.2);
+  return m.tree(0.25, 0.3, 0.8).tree(2.75, 0.3, 0.8).tree(2.7, 2.65, 0.7);
+}
+
+function congresso() {
+  const m = new Mb()
+    .box(3.9, 0.04, 2.9, C.grassDark, 2, 0, 1.5)
+    .box(3.3, 0.3, 2.1, C.white, 2, 0.04, 1.5)
+    .box(3.4, 0.05, 2.2, C.stoneDark, 2, 0.34, 1.5);
+  steps(m, 2, 2.66, 1.4, 4);
+  m.windows(2, 1.5, 3.3, 2.1, 0.04, 1, 0.3, C.glassDark, 0.24);
+  // Torres gêmeas ao fundo
+  for (const x of [1.7, 2.3]) {
+    m.box(0.36, 1.9, 0.5, C.white, x, 0.39, 0.85).windows(x, 0.85, 0.36, 0.5, 0.39, 8, 0.23, C.glass, 0.12);
+  }
+  m.box(0.6, 0.12, 0.3, C.white, 2, 1.6, 0.85);
+  // Plenário: cúpula e rotunda
+  m.cyl(0.62, 0.62, 0.12, C.stone, 1, 0.39, 1.7, 20)
+    .dome(0.56, C.white, 1, 0.51, 1.7, 20)
+    .ball(0.06, C.gold, 1, 1.07, 1.7)
+    .cyl(0.62, 0.62, 0.12, C.stone, 3, 0.39, 1.7, 20)
+    .cyl(0.58, 0.36, 0.36, C.white, 3, 0.51, 1.7, 20)
+    .cyl(0.5, 0.5, 0.02, C.goldDark, 3, 0.87, 1.7, 20);
+  return m.flag(0.3, 2.65, 0.04, 1.1).flag(3.7, 2.65, 0.04, 1.1, C.leafDark, C.gold);
+}
+
+function ministerio() {
+  const m = new Mb()
+    .box(1.94, 0.04, 1.94, C.stone, 1, 0, 1)
+    .box(1.5, 1.1, 1.2, C.wallBlue, 1, 0.04, 0.85)
+    .windows(1, 0.85, 1.5, 1.2, 0.04, 3, 0.36, C.window, 0.24)
+    .box(1.6, 0.08, 1.3, C.white, 1, 1.14, 0.85)
+    // Entrada com frontão
+    .box(0.8, 0.04, 0.34, C.white, 1, 0.72, 1.6)
+    .columns(0.66, 1.34, 1.66, 0.04, 0.68, 4, C.white, 0.04)
+    .gable(0.86, 0.2, 0.38, C.white, 1, 0.76, 1.6)
+    .box(0.22, 0.34, 0.03, C.door, 1, 0.04, 1.46)
+    // Pasta de processos no telhado: símbolo do Despacho
+    .box(0.36, 0.06, 0.26, C.gold, 1, 1.22, 0.75)
+    .box(0.36, 0.02, 0.26, C.white, 1, 1.28, 0.75);
+  return m.flag(0.2, 1.75, 0.04, 0.9).tree(1.8, 1.8, 0.6);
+}
+
+function escola() {
+  const m = new Mb()
+    .box(2.94, 0.04, 1.94, C.grassDark, 1.5, 0, 1)
+    .box(2.4, 0.55, 0.9, C.wallYellow, 1.5, 0.04, 0.65)
+    .windows(1.5, 0.65, 2.4, 0.9, 0.04, 1, 0.5, C.window, 0.3)
+    .gable(2.5, 0.3, 1, C.roofRed, 1.5, 0.59, 0.65)
+    // Torre do relógio
+    .box(0.42, 1.0, 0.42, C.white, 1.5, 0.04, 0.95)
+    .cyl(0.13, 0.13, 0.02, C.white, 1.5, 0.78, 1.17, 16)
+    .box(0.02, 0.09, 0.01, C.dark, 1.5, 0.82, 1.19)
+    .box(0.07, 0.02, 0.01, C.dark, 1.53, 0.86, 1.19)
+    .cone(0.34, 0.34, C.roofRed, 1.5, 1.04, 0.95, 4)
+    .box(0.24, 0.3, 0.03, C.door, 1.5, 0.04, 1.17)
+    // Pátio com quadra e bandeira
+    .box(1.2, 0.02, 0.6, C.sand, 0.75, 0.04, 1.55)
+    .box(0.7, 0.02, 0.5, C.court, 2.35, 0.04, 1.55)
+    .box(0.02, 0.025, 0.5, C.white, 2.35, 0.045, 1.55);
+  return m.flag(2.8, 1.85, 0.04, 0.85).tree(0.2, 1.8, 0.6);
+}
+
+function museu() {
+  const m = new Mb()
+    .box(2.94, 0.04, 1.94, C.stone, 1.5, 0, 1)
+    .box(2.5, 0.16, 1.4, C.stoneDark, 1.5, 0.04, 0.85)
+    .box(2.3, 0.6, 1.1, C.cream, 1.5, 0.2, 0.75);
+  steps(m, 1.5, 1.66, 1.5, 4);
+  m.columns(0.65, 2.35, 1.4, 0.2, 0.56, 7, C.white, 0.055)
+    .box(1.85, 0.06, 0.3, C.white, 1.5, 0.76, 1.42)
+    .gable(1.85, 0.32, 0.36, C.white, 1.5, 0.82, 1.42)
+    .box(2.4, 0.08, 1.2, C.white, 1.5, 0.8, 0.75)
+    .box(0.24, 0.36, 0.03, C.door, 1.5, 0.2, 1.31)
+    // Emblema dourado no frontão: símbolo da Memória dos Emblemas
+    .cyl(0.08, 0.08, 0.02, C.gold, 1.5, 0.9, 1.61, 12)
+    // Banners
+    .box(0.12, 0.36, 0.02, C.purple, 0.85, 0.3, 1.32)
+    .box(0.12, 0.36, 0.02, C.purple, 2.15, 0.3, 1.32);
+  return m;
+}
+
+function bancoCentral() {
+  const m = new Mb()
+    .box(1.94, 0.04, 1.94, C.stone, 1, 0, 1)
+    .box(1.5, 0.9, 1.3, C.stoneDark, 1, 0.04, 0.9)
+    .box(1.56, 0.08, 1.36, C.gold, 1, 0.5, 0.9)
+    .windows(1, 0.9, 1.5, 1.3, 0.04, 2, 0.43, C.navy, 0.3)
+    .box(1.6, 0.1, 1.4, C.goldDark, 1, 0.94, 0.9)
+    .box(0.36, 0.44, 0.04, C.gold, 1, 0.04, 1.56)
+    .cyl(0.12, 0.12, 0.03, C.goldDark, 1, 0.2, 1.59, 14);
+  // Moeda gigante do Democrata no topo
+  const coin = new THREE.CylinderGeometry(0.34, 0.34, 0.08, 24);
+  coin.rotateX(Math.PI / 2);
+  coin.translate(0, 0.34, 0);
+  m.add(coin, C.gold, 1, 1.04, 0.9);
+  const inner = new THREE.CylinderGeometry(0.25, 0.25, 0.09, 24);
+  inner.rotateX(Math.PI / 2);
+  inner.translate(0, 0.34, 0);
+  m.add(inner, C.goldDark, 1, 1.04, 0.9);
+  return m.box(0.06, 0.24, 0.1, C.gold, 1, 1.26, 0.9).box(0.12, 0.04, 0.1, C.gold, 1, 1.36, 0.9);
+}
+
+function tribunal() {
+  const m = new Mb()
+    .box(1.94, 0.04, 1.94, C.stone, 1, 0, 1)
+    .box(1.6, 0.14, 1.4, C.stoneDark, 1, 0.04, 0.9)
+    .box(1.4, 0.7, 1.1, C.white, 1, 0.18, 0.8);
+  steps(m, 1, 1.72, 1.1);
+  m.columns(0.5, 1.5, 1.45, 0.18, 0.66, 5, C.white, 0.05)
+    .gable(1.4, 0.26, 0.4, C.white, 1, 0.84, 1.42)
+    .box(1.5, 0.06, 1.2, C.stone, 1, 0.84, 0.8)
+    .cyl(0.32, 0.32, 0.12, C.white, 1, 0.9, 0.75, 16)
+    .dome(0.3, C.roofTeal, 1, 1.02, 0.75, 16)
+    // Balança da justiça
+    .cyl(0.015, 0.015, 0.3, C.gold, 1, 1.3, 0.75, 6)
+    .box(0.44, 0.02, 0.02, C.gold, 1, 1.58, 0.75)
+    .cyl(0.08, 0.05, 0.03, C.gold, 0.8, 1.46, 0.75, 10)
+    .cyl(0.08, 0.05, 0.03, C.gold, 1.2, 1.46, 0.75, 10);
+  return m;
+}
+
+function academia() {
+  const m = new Mb()
+    .box(1.94, 0.04, 1.94, C.grassDark, 1, 0, 1)
+    .box(1.5, 0.6, 0.9, C.wallGreen, 0.85, 0.04, 0.7)
+    .windows(0.85, 0.7, 1.5, 0.9, 0.04, 2, 0.28, C.window, 0.25)
+    .gable(1.6, 0.26, 1, C.roofDark, 0.85, 0.64, 0.7)
+    // Torre da biblioteca
+    .box(0.5, 1.3, 0.5, C.cream, 1.55, 0.04, 1.4)
+    .windows(1.55, 1.4, 0.5, 0.5, 0.04, 4, 0.3, C.glassDark, 0.24)
+    .cone(0.42, 0.5, C.roofDark, 1.55, 1.34, 1.4, 4)
+    .ball(0.05, C.gold, 1.55, 1.86, 1.4)
+    // Livros empilhados na entrada
+    .box(0.24, 0.05, 0.16, C.red, 0.5, 0.04, 1.45)
+    .box(0.22, 0.05, 0.15, C.roofBlue, 0.5, 0.09, 1.45)
+    .box(0.2, 0.05, 0.14, C.gold, 0.5, 0.14, 1.45);
+  return m.tree(0.25, 1.75, 0.6);
+}
+
+function diario() {
+  const m = new Mb()
+    .box(1.94, 0.04, 0.94, C.stone, 1, 0, 0.5)
+    .box(1.6, 0.5, 0.7, C.white, 1, 0.04, 0.45)
+    .windows(1, 0.45, 1.6, 0.7, 0.04, 1, 0.45, C.window, 0.28)
+    .box(1.66, 0.05, 0.76, C.navy, 1, 0.54, 0.45)
+    .box(0.24, 0.3, 0.03, C.door, 1, 0.04, 0.81);
+  // Bobina de papel no telhado
+  const roll = new THREE.CylinderGeometry(0.16, 0.16, 0.7, 16);
+  roll.rotateZ(Math.PI / 2);
+  roll.translate(0, 0.16, 0);
+  m.add(roll, C.white, 1, 0.59, 0.45);
+  return m.box(0.9, 0.02, 0.3, C.cream, 1.2, 0.6, 0.45).box(0.3, 0.12, 0.04, C.navy, 0.4, 0.4, 0.82);
+}
+
+// ───────────────────────────── Lazer e natureza ─────────────────────────────
+
+function fonte(m: Mb, x: number, z: number, s = 1) {
+  m.cyl(0.36 * s, 0.38 * s, 0.1 * s, C.stone, x, 0.02, z, 16)
+    .cyl(0.31 * s, 0.31 * s, 0.02, C.water, x, 0.11 * s, z, 16)
+    .cyl(0.06 * s, 0.08 * s, 0.24 * s, C.stone, x, 0.1 * s, z, 8)
+    .cyl(0.14 * s, 0.1 * s, 0.04 * s, C.stone, x, 0.32 * s, z, 12)
+    .ball(0.07 * s, C.water, x, 0.4 * s, z);
+  return m;
+}
+
+function praca() {
+  const m = new Mb().box(2.96, 0.04, 2.96, C.stone, 1.5, 0, 1.5);
+  // Desenho do piso
+  m.box(2.96, 0.005, 0.3, C.stoneDark, 1.5, 0.04, 1.5).box(0.3, 0.005, 2.96, C.stoneDark, 1.5, 0.04, 1.5);
+  fonte(m, 1.5, 1.5, 1.3);
+  for (const [x, z] of [
+    [0.55, 0.55],
+    [2.45, 0.55],
+    [0.55, 2.45],
+    [2.45, 2.45],
+  ] as const) {
+    m.box(0.62, 0.08, 0.62, C.grass, x, 0.04, z).tree(x, z, 0.85, 0.1);
+    m.ball(0.05, C.pink, x + 0.22, 0.14, z + 0.22).ball(0.05, C.gold, x - 0.22, 0.14, z + 0.22);
+  }
+  m.bench(1.5, 0.45, 0)
+    .bench(1.5, 2.55, Math.PI)
+    .bench(0.45, 1.5, Math.PI / 2)
+    .bench(2.55, 1.5, -Math.PI / 2);
+  return m.flag(1.05, 1.0, 0.04, 1.3);
+}
+
+function parque() {
+  const m = new Mb()
+    .box(1.96, 0.05, 1.96, C.grass, 1, 0, 1)
+    .box(1.96, 0.01, 0.22, C.sand, 1, 0.05, 1)
+    .box(0.22, 0.01, 0.9, C.sand, 1, 0.05, 1.5);
+  m.tree(0.4, 0.45, 1).tree(1.55, 0.4, 0.9).pine(0.45, 1.55, 1).tree(1.6, 1.6, 0.8);
+  return m
+    .bench(0.7, 1.25, 0)
+    .bench(1.3, 0.75, Math.PI)
+    .ball(0.05, C.pink, 1.4, 0.08, 1.35)
+    .ball(0.05, C.purple, 0.6, 0.08, 0.7);
+}
+
+function quadra() {
+  const m = new Mb()
+    .box(1.96, 0.04, 0.96, C.stoneDark, 1, 0, 0.5)
+    .box(1.7, 0.02, 0.76, C.court, 1, 0.04, 0.5)
+    .box(0.02, 0.005, 0.76, C.white, 1, 0.06, 0.5)
+    .cyl(0.14, 0.14, 0.005, C.white, 1, 0.06, 0.5, 16)
+    .cyl(0.12, 0.12, 0.006, C.court, 1, 0.061, 0.5, 16);
+  for (const x of [0.2, 1.8]) m.box(0.03, 0.2, 0.3, C.white, x, 0.06, 0.5);
+  return m;
+}
+
+function lago() {
+  const m = new Mb()
+    .add(new THREE.CylinderGeometry(0.96, 0.98, 0.05, 20), C.sand, 1, 0, 1)
+    .add(new THREE.CylinderGeometry(0.82, 0.82, 0.02, 20), C.waterDeep, 1, 0.05, 1)
+    .add(new THREE.CylinderGeometry(0.6, 0.6, 0.006, 20), C.water, 1, 0.07, 1);
+  m.cyl(0.08, 0.08, 0.008, C.leaf, 0.75, 0.072, 0.8, 8).cyl(0.06, 0.06, 0.008, C.leaf, 1.3, 0.072, 1.2, 8);
+  return m.add(new THREE.CylinderGeometry(0.1, 0.12, 0.04, 6), C.stoneDark, 1.75, 0.03, 0.45);
+}
+
+function flores() {
+  const m = new Mb().box(0.8, 0.08, 0.8, C.dirt, 0.5, 0, 0.5);
+  const colors = [C.pink, C.gold, C.purple, C.red, C.white];
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++) {
+      const x = 0.25 + i * 0.25;
+      const z = 0.25 + j * 0.25;
+      m.cyl(0.01, 0.01, 0.08, C.leafDark, x, 0.08, z, 4).ball(
+        0.06,
+        colors[(i * 3 + j) % colors.length]!,
+        x,
+        0.18,
+        z,
+      );
+    }
+  return m;
+}
+
+function lote() {
+  const m = new Mb().box(0.92, 0.03, 0.92, C.sand, 0.5, 0, 0.5).box(0.8, 0.005, 0.8, C.dirt, 0.5, 0.03, 0.5);
+  // Estacas de cerca nos cantos e placa do CNP
+  for (const [x, z] of [
+    [0.1, 0.1],
+    [0.9, 0.1],
+    [0.1, 0.9],
+    [0.9, 0.9],
+  ] as const)
+    m.box(0.04, 0.14, 0.04, C.white, x, 0.03, z);
+  m.box(0.8, 0.02, 0.015, C.white, 0.5, 0.1, 0.1).box(0.015, 0.02, 0.8, C.white, 0.1, 0.1, 0.5);
+  return m.cyl(0.012, 0.012, 0.22, C.wood, 0.72, 0.03, 0.78, 5).box(0.2, 0.12, 0.02, C.gold, 0.72, 0.2, 0.79);
+}
+
+function poste() {
+  return new Mb()
+    .cyl(0.06, 0.07, 0.04, C.dark, 0.5, 0, 0.5, 8)
+    .cyl(0.02, 0.025, 0.72, C.dark, 0.5, 0.04, 0.5, 6)
+    .box(0.2, 0.025, 0.03, C.dark, 0.58, 0.74, 0.5)
+    .cyl(0.06, 0.04, 0.05, C.gold, 0.66, 0.69, 0.5, 8);
+}
+
+/** Rua: liga-se às vizinhas. mask: 1 = norte (−z), 2 = leste (+x), 4 = sul (+z), 8 = oeste (−x). */
+export function roadGeometry(mask: number): THREE.BufferGeometry {
+  const m = new Mb().box(1, 0.03, 1, C.asphalt, 0.5, 0, 0.5);
+  const n = [1, 2, 4, 8].filter((b) => mask & b).length;
+  const sw = 0.14;
+  if (!(mask & 1)) m.box(1, 0.06, sw, C.sidewalk, 0.5, 0, sw / 2);
+  if (!(mask & 4)) m.box(1, 0.06, sw, C.sidewalk, 0.5, 0, 1 - sw / 2);
+  if (!(mask & 8)) m.box(sw, 0.06, 1, C.sidewalk, sw / 2, 0, 0.5);
+  if (!(mask & 2)) m.box(sw, 0.06, 1, C.sidewalk, 1 - sw / 2, 0, 0.5);
+  for (const [x, z] of [
+    [sw / 2, sw / 2],
+    [1 - sw / 2, sw / 2],
+    [sw / 2, 1 - sw / 2],
+    [1 - sw / 2, 1 - sw / 2],
+  ] as const)
+    m.box(sw, 0.06, sw, C.sidewalk, x, 0, z);
+  if (n >= 3) {
+    // Cruzamento: faixas de pedestre
+    for (let i = 0; i < 4; i++) {
+      if (mask & 1) m.box(0.06, 0.005, 0.12, C.line, 0.3 + i * 0.13, 0.03, 0.2);
+      if (mask & 4) m.box(0.06, 0.005, 0.12, C.line, 0.3 + i * 0.13, 0.03, 0.8);
+      if (mask & 8) m.box(0.12, 0.005, 0.06, C.line, 0.2, 0.03, 0.3 + i * 0.13);
+      if (mask & 2) m.box(0.12, 0.005, 0.06, C.line, 0.8, 0.03, 0.3 + i * 0.13);
+    }
+  } else {
+    const dash = (x: number, z: number, alongX: boolean) =>
+      m.box(alongX ? 0.16 : 0.04, 0.005, alongX ? 0.04 : 0.16, C.line, x, 0.03, z);
+    if (mask & 1) dash(0.5, 0.15, false);
+    if (mask & 4) dash(0.5, 0.85, false);
+    if (mask & 8) dash(0.15, 0.5, true);
+    if (mask & 2) dash(0.85, 0.5, true);
+    if (n === 2 && (mask === 5 || mask === 10)) dash(0.5, 0.5, mask === 10);
+  }
+  return m.build();
+}
+
+const BUILDERS: Record<string, () => Mb> = {
+  casa,
+  sobrado,
+  residencial,
+  loja,
+  escritorio,
+  mercado,
+  fabrica,
+  palacio,
+  congresso,
+  ministerio,
+  escola,
+  museu,
+  banco_central: bancoCentral,
+  tribunal,
+  academia,
+  diario,
+  praca,
+  parque,
+  quadra,
+  fonte: () => fonte(new Mb().box(0.94, 0.03, 0.94, C.stone, 0.5, 0, 0.5), 0.5, 0.5, 1),
+  lago,
+  flores,
+  lote,
+  poste,
+  arvore: () => new Mb().box(0.5, 0.02, 0.5, C.grassDark, 0.5, 0, 0.5).tree(0.5, 0.5, 1.4),
+  pinheiro: () => new Mb().pine(0.5, 0.5, 1.5),
+};
+
+const cache = new Map<string, THREE.BufferGeometry>();
+
+/** Geometria do modelo (em cache). Ruas usam `road:<mask>`. */
+export function modelGeometry(kind: string, roadMask = 0): THREE.BufferGeometry {
+  const key = kind === 'rua' ? `road:${roadMask}` : kind;
+  let g = cache.get(key);
+  if (!g) {
+    g = kind === 'rua' ? roadGeometry(roadMask) : (BUILDERS[kind] ?? casa)().build();
+    cache.set(key, g);
+  }
+  return g;
+}

@@ -4,7 +4,8 @@ node_modules/
 # Variáveis de ambiente (NUNCA commitar)
 .env
 .env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Build do Vite
 dist/
@@ -30,3 +31,13 @@ npm-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# Assinatura Android (NUNCA commitar)
+*.jks
+*.keystore
+keystore.properties
+
+# Monorepo
+.turbo/
+coverage/
+*.tsbuildinfo

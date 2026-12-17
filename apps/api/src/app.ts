@@ -1,0 +1,47 @@
+import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
+import Fastify from 'fastify';
+import type { DomainContext } from './context.js';
+import { MAX_UPLOAD_BYTES } from './integrations/r2.js';
+import { authGuards } from './plugins/auth.js';
+import { registerSecurity, type SecurityOptions } from './plugins/security.js';
+import { adminRoutes } from './routes/admin.js';
+import { authRoutes } from './routes/auth.js';
+import { configRoutes } from './routes/config.js';
+import { healthRoutes, type HealthDeps } from './routes/health.js';
+import { meRoutes } from './routes/me.js';
+import { activityRoutes } from './routes/activities.js';
+import { walletRoutes } from './routes/wallet.js';
+import { worldRoutes } from './routes/world.js';
+
+export interface AppDeps extends HealthDeps {
+  security: SecurityOptions;
+  logger?: boolean;
+  /** Sem `domain`, sobe só o /health (usado em testes de infraestrutura). */
+  domain?: DomainContext;
+}
+
+export async function buildApp(deps: AppDeps) {
+  const app = Fastify({ logger: deps.logger ?? false, trustProxy: true, bodyLimit: 1_048_576 });
+  await registerSecurity(app, deps.security);
+  await app.register(healthRoutes, { prefix: '/api', ...deps });
+
+  if (deps.domain) {
+    const ctx = { ...deps.domain, guards: authGuards(deps.domain) };
+    await app.register(cookie);
+    await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
+    await app.register(
+      async (v1) => {
+        await v1.register(configRoutes, ctx);
+        await v1.register(authRoutes, { ...ctx, prefix: '/auth' });
+        await v1.register(meRoutes, ctx);
+        await v1.register(walletRoutes, ctx);
+        await v1.register(activityRoutes, ctx);
+        await v1.register(worldRoutes, ctx);
+        await v1.register(adminRoutes, { ...ctx, prefix: '/admin' });
+      },
+      { prefix: '/api/v1' },
+    );
+  }
+  return app;
+}
