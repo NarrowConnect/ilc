@@ -384,6 +384,65 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect(eco.issuedCents).toBeGreaterThanOrEqual(10_000_000_00);
   });
 
+  it('mundo: cidadão vê, só admin modela; regras e auditoria valem', async () => {
+    const admin = await loginEmail('chefe@nd.dev');
+    if (!(await get('/api/v1/me', admin.token)).json().onboarded)
+      await post('/api/v1/me/onboarding', { ...citizen, nickname: 'chefe' }, admin.token);
+    const u = await loginEmail('jogadora@x.dev');
+    const patch = (url: string, payload: unknown, token: string) =>
+      app.inject({
+        method: 'PATCH',
+        url,
+        payload: payload as object,
+        headers: { authorization: `Bearer ${token}` },
+      });
+    const del = (url: string, token: string) =>
+      app.inject({ method: 'DELETE', url, headers: { authorization: `Bearer ${token}` } });
+
+    expect((await get('/api/v1/world', u.token)).json()).toMatchObject({ size: 40, objects: [] });
+    expect(
+      (await post('/api/v1/admin/world/objects', { kind: 'casa', x: 1, y: 1 }, u.token)).statusCode,
+    ).toBe(403);
+
+    const placed = await post(
+      '/api/v1/admin/world/objects',
+      { kind: 'escola', x: 0, y: 0, label: 'Escola Central' },
+      admin.token,
+    );
+    expect(placed.statusCode).toBe(200);
+    const id = placed.json().id as string;
+    expect(
+      (await post('/api/v1/admin/world/objects', { kind: 'casa', x: 2, y: 1 }, admin.token)).json().code,
+    ).toBe('OVERLAP');
+    expect(
+      (await post('/api/v1/admin/world/objects', { kind: 'casa', x: 40, y: 1 }, admin.token)).statusCode,
+    ).toBe(400);
+    expect(
+      (await post('/api/v1/admin/world/objects', { kind: 'ovni', x: 5, y: 5 }, admin.token)).statusCode,
+    ).toBe(400);
+
+    // Girar a escola: passa a ocupar 2×3.
+    expect((await patch(`/api/v1/admin/world/objects/${id}`, { rot: 1 }, admin.token)).json()).toMatchObject({
+      rot: 1,
+    });
+    expect(
+      (await post('/api/v1/admin/world/objects', { kind: 'casa', x: 2, y: 0 }, admin.token)).statusCode,
+    ).toBe(200);
+    expect((await patch(`/api/v1/admin/world/objects/${id}`, { rot: 0 }, admin.token)).json().code).toBe(
+      'OVERLAP',
+    );
+    expect((await del(`/api/v1/admin/world/objects/${id}`, u.token)).statusCode).toBe(403);
+    expect((await del(`/api/v1/admin/world/objects/${id}`, admin.token)).statusCode).toBe(200);
+
+    // Modelo inicial: recusa com o mapa ocupado, a não ser que confirme.
+    expect((await post('/api/v1/admin/world/template', {}, admin.token)).json().code).toBe('WORLD_NOT_EMPTY');
+    const t = await post('/api/v1/admin/world/template', { replace: true }, admin.token);
+    expect(t.json().added).toBeGreaterThan(200);
+    const world = (await get('/api/v1/world', u.token)).json();
+    expect(world.objects).toHaveLength(t.json().added);
+    expect(world.objects.filter((o: { kind: string }) => o.kind === 'palacio')).toHaveLength(1);
+  });
+
   it('sem token: 401 no formato padrão', async () => {
     const r = await get('/api/v1/me');
     expect(r.statusCode).toBe(401);

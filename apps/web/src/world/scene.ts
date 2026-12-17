@@ -1,0 +1,413 @@
+import { footprint, WORLD_SIZE, worldKind, type WorldPlacement } from '@nd/shared';
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { C, modelGeometry } from './models';
+
+export interface WorldObj extends WorldPlacement {
+  id: string;
+  label: string | null;
+}
+
+export interface Cell {
+  x: number;
+  y: number;
+}
+
+/** Elevação da câmera isométrica clássica (≈35,26°). */
+const ISO_ELEVATION = Math.atan(1 / Math.SQRT2);
+const CHUNK = 8;
+const VIEW_SIZE = 20;
+
+/**
+ * Cena do Mundo: 3D de verdade, filmado por câmera ortográfica no ângulo isométrico (visual 2.5D).
+ * O mapa é desenhado em blocos de 8×8 lotes, cada um numa única malha, para rodar bem em celulares.
+ * Só redesenha quando algo muda (economiza bateria).
+ */
+export class WorldView {
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera: THREE.OrthographicCamera;
+  private sun: THREE.DirectionalLight;
+  private material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  private chunks = new Map<string, THREE.Mesh>();
+  private objects = new Map<string, WorldObj>();
+  private occupancy = new Map<string, string>();
+  private roads = new Set<string>();
+  private ground: THREE.Mesh;
+  private grid: THREE.GridHelper;
+  private ghost: THREE.Group | null = null;
+  private selection: THREE.Group | null = null;
+  private target = new THREE.Vector3(WORLD_SIZE / 2, 0, WORLD_SIZE / 2);
+  private angle = Math.PI / 4;
+  private angleTo = Math.PI / 4;
+  private zoom = 1;
+  private needsRender = true;
+  private raf = 0;
+  private raycaster = new THREE.Raycaster();
+  private pointers = new Map<number, { x: number; y: number }>();
+  private drag: { anchor: THREE.Vector3; moved: boolean; startX: number; startY: number } | null = null;
+  private pinch: { dist: number; zoom: number } | null = null;
+  private disposed = false;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private opts: { onTap: (cell: Cell | null) => void },
+  ) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.scene.background = new THREE.Color('#0b1626');
+
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
+
+    this.scene.add(new THREE.HemisphereLight('#ffffff', '#6f8a52', 1.25));
+    this.sun = new THREE.DirectionalLight('#fff4dc', 1.7);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const s = this.sun.shadow.camera;
+    s.left = -WORLD_SIZE * 0.75;
+    s.right = WORLD_SIZE * 0.75;
+    s.top = WORLD_SIZE * 0.75;
+    s.bottom = -WORLD_SIZE * 0.75;
+    s.near = 1;
+    s.far = 200;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.02;
+    this.scene.add(this.sun, this.sun.target);
+
+    // Ilha: gramado em cima, terra nas laterais (visual de maquete).
+    const island = new THREE.Group();
+    const top = new THREE.Mesh(
+      new THREE.BoxGeometry(WORLD_SIZE + 0.6, 0.3, WORLD_SIZE + 0.6),
+      new THREE.MeshLambertMaterial({ color: C.grass }),
+    );
+    top.position.set(WORLD_SIZE / 2, -0.15, WORLD_SIZE / 2);
+    top.receiveShadow = true;
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(WORLD_SIZE + 0.4, 1.6, WORLD_SIZE + 0.4),
+      new THREE.MeshLambertMaterial({ color: C.dirt }),
+    );
+    base.position.set(WORLD_SIZE / 2, -1.1, WORLD_SIZE / 2);
+    const rock = new THREE.Mesh(
+      new THREE.BoxGeometry(WORLD_SIZE, 1.2, WORLD_SIZE),
+      new THREE.MeshLambertMaterial({ color: C.dirtDark }),
+    );
+    rock.position.set(WORLD_SIZE / 2, -2.4, WORLD_SIZE / 2);
+    island.add(top, base, rock);
+    this.ground = top;
+    this.scene.add(island);
+
+    this.grid = new THREE.GridHelper(WORLD_SIZE, WORLD_SIZE, '#2d5a1f', '#2d5a1f');
+    this.grid.position.set(WORLD_SIZE / 2, 0.01, WORLD_SIZE / 2);
+    (this.grid.material as THREE.Material).transparent = true;
+    (this.grid.material as THREE.Material).opacity = 0.35;
+    this.grid.visible = false;
+    this.scene.add(this.grid);
+
+    canvas.addEventListener('pointerdown', this.onDown);
+    canvas.addEventListener('pointermove', this.onMove);
+    canvas.addEventListener('pointerup', this.onUp);
+    canvas.addEventListener('pointercancel', this.onUp);
+    canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    this.resize();
+    this.loop();
+  }
+
+  // ───────────── Dados ─────────────
+
+  /** Troca o conjunto de elementos, redesenhando só os blocos que mudaram. */
+  setObjects(list: WorldObj[]) {
+    const next = new Map(list.map((o) => [o.id, o]));
+    const dirty = new Set<string>();
+    const touch = (o: WorldPlacement) => {
+      const { w, h } = footprint(o);
+      for (let x = o.x - 1; x <= o.x + w; x++)
+        for (let y = o.y - 1; y <= o.y + h; y++) dirty.add(this.chunkKey(x, y));
+    };
+    for (const [id, o] of this.objects) {
+      const n = next.get(id);
+      if (!n || n.x !== o.x || n.y !== o.y || n.rot !== o.rot) touch(o);
+    }
+    for (const [id, o] of next) {
+      const p = this.objects.get(id);
+      if (!p || p.x !== o.x || p.y !== o.y || p.rot !== o.rot) touch(o);
+    }
+    this.objects = next;
+    this.occupancy.clear();
+    this.roads.clear();
+    for (const o of list) {
+      const { w, h } = footprint(o);
+      for (let dx = 0; dx < w; dx++)
+        for (let dy = 0; dy < h; dy++) this.occupancy.set(`${o.x + dx},${o.y + dy}`, o.id);
+      if (o.kind === 'rua') this.roads.add(`${o.x},${o.y}`);
+    }
+    for (const k of dirty) this.rebuildChunk(k);
+    this.invalidate();
+  }
+
+  objectAt(cell: Cell): WorldObj | null {
+    const id = this.occupancy.get(`${cell.x},${cell.y}`);
+    return id ? (this.objects.get(id) ?? null) : null;
+  }
+
+  private chunkKey(x: number, y: number) {
+    return `${Math.floor(x / CHUNK)}:${Math.floor(y / CHUNK)}`;
+  }
+
+  private placedGeometry(o: WorldPlacement): THREE.BufferGeometry {
+    const k = worldKind(o.kind);
+    const mask =
+      o.kind === 'rua'
+        ? (this.roads.has(`${o.x},${o.y - 1}`) ? 1 : 0) |
+          (this.roads.has(`${o.x + 1},${o.y}`) ? 2 : 0) |
+          (this.roads.has(`${o.x},${o.y + 1}`) ? 4 : 0) |
+          (this.roads.has(`${o.x - 1},${o.y}`) ? 8 : 0)
+        : 0;
+    const g = modelGeometry(o.kind, mask).clone();
+    if (o.kind !== 'rua' && k && o.rot) {
+      // Gira em torno do centro do modelo e reposiciona no canto do espaço ocupado.
+      g.translate(-k.w / 2, 0, -k.h / 2);
+      g.rotateY(-o.rot * (Math.PI / 2));
+      const { w, h } = footprint(o);
+      g.translate(w / 2, 0, h / 2);
+    }
+    g.translate(o.x, 0, o.y);
+    return g;
+  }
+
+  private rebuildChunk(key: string) {
+    const old = this.chunks.get(key);
+    if (old) {
+      this.scene.remove(old);
+      old.geometry.dispose();
+      this.chunks.delete(key);
+    }
+    const parts: THREE.BufferGeometry[] = [];
+    for (const o of this.objects.values())
+      if (this.chunkKey(o.x, o.y) === key) parts.push(this.placedGeometry(o));
+    if (parts.length === 0) return;
+    const geo = mergeGeometries(parts, false);
+    for (const p of parts) p.dispose();
+    if (!geo) return;
+    const mesh = new THREE.Mesh(geo, this.material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.chunks.set(key, mesh);
+    this.scene.add(mesh);
+  }
+
+  // ───────────── Editor ─────────────
+
+  setGrid(visible: boolean) {
+    this.grid.visible = visible;
+    this.invalidate();
+  }
+
+  /** Prévia do elemento a colocar: verde se cabe, vermelho se não. */
+  setGhost(p: WorldPlacement | null, valid = true) {
+    if (this.ghost) {
+      this.scene.remove(this.ghost);
+      this.ghost.traverse((c) => c instanceof THREE.Mesh && c.geometry.dispose());
+      this.ghost = null;
+    }
+    if (p && worldKind(p.kind)) {
+      const g = new THREE.Group();
+      const color = valid ? '#43d17a' : '#ef4b4b';
+      g.add(
+        new THREE.Mesh(
+          this.placedGeometry(p),
+          new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false }),
+        ),
+      );
+      g.add(this.footprintMesh(p, color, 0.35));
+      this.ghost = g;
+      this.scene.add(g);
+    }
+    this.invalidate();
+  }
+
+  setSelection(o: WorldPlacement | null) {
+    if (this.selection) {
+      this.scene.remove(this.selection);
+      this.selection = null;
+    }
+    if (o) {
+      this.selection = new THREE.Group().add(this.footprintMesh(o, '#ffd54a', 0.45));
+      this.scene.add(this.selection);
+    }
+    this.invalidate();
+  }
+
+  private footprintMesh(p: WorldPlacement, color: string, opacity: number) {
+    const { w, h } = footprint(p);
+    const geo = new THREE.BoxGeometry(w, 0.04, h);
+    const m = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }),
+    );
+    m.position.set(p.x + w / 2, 0.03, p.y + h / 2);
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geo),
+      new THREE.LineBasicMaterial({ color }),
+    );
+    edges.position.copy(m.position);
+    return new THREE.Group().add(m, edges);
+  }
+
+  // ───────────── Câmera ─────────────
+
+  /** Gira a vista em 90° (a animação é suave). */
+  rotate(dir: 1 | -1) {
+    this.angleTo += (dir * Math.PI) / 2;
+    this.invalidate();
+  }
+
+  zoomBy(f: number) {
+    this.zoom = THREE.MathUtils.clamp(this.zoom * f, 0.45, 4);
+    this.invalidate();
+  }
+
+  focus(cell: Cell, zoom?: number) {
+    this.target.set(cell.x + 0.5, 0, cell.y + 0.5);
+    if (zoom) this.zoom = zoom;
+    this.invalidate();
+  }
+
+  resize() {
+    const w = this.canvas.clientWidth || 1;
+    const h = this.canvas.clientHeight || 1;
+    this.renderer.setSize(w, h, false);
+    this.aspect = w / h;
+    this.invalidate();
+  }
+  private aspect = 1;
+
+  private updateCamera() {
+    const half = VIEW_SIZE / 2 / this.zoom;
+    this.camera.left = -half * this.aspect;
+    this.camera.right = half * this.aspect;
+    this.camera.top = half;
+    this.camera.bottom = -half;
+    const dir = new THREE.Vector3(
+      Math.sin(this.angle) * Math.cos(ISO_ELEVATION),
+      Math.sin(ISO_ELEVATION),
+      Math.cos(this.angle) * Math.cos(ISO_ELEVATION),
+    );
+    this.camera.position.copy(this.target).addScaledVector(dir, 120);
+    this.camera.lookAt(this.target);
+    this.camera.updateProjectionMatrix();
+    // O sol gira junto com a vista: a luz fica sempre vindo da esquerda e de frente.
+    const sunDir = new THREE.Vector3(Math.sin(this.angle - 0.9), 1.6, Math.cos(this.angle - 0.9)).normalize();
+    this.sun.position.copy(this.target).addScaledVector(sunDir, 60);
+    this.sun.target.position.copy(this.target);
+  }
+
+  invalidate() {
+    this.needsRender = true;
+  }
+
+  private loop = () => {
+    if (this.disposed) return;
+    this.raf = requestAnimationFrame(this.loop);
+    if (Math.abs(this.angleTo - this.angle) > 0.001) {
+      this.angle += (this.angleTo - this.angle) * 0.2;
+      this.needsRender = true;
+    } else this.angle = this.angleTo;
+    if (!this.needsRender) return;
+    this.needsRender = false;
+    this.updateCamera();
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  // ───────────── Toque, arraste e zoom ─────────────
+
+  private ndc(x: number, y: number) {
+    const r = this.canvas.getBoundingClientRect();
+    return new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  }
+
+  private groundPoint(x: number, y: number): THREE.Vector3 | null {
+    this.updateCamera();
+    this.raycaster.setFromCamera(this.ndc(x, y), this.camera);
+    const p = new THREE.Vector3();
+    return this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p) ? p : null;
+  }
+
+  /** Lote tocado: acerta o prédio (até no telhado) e cai no chão quando não há nada. */
+  pick(x: number, y: number): Cell | null {
+    this.updateCamera();
+    this.raycaster.setFromCamera(this.ndc(x, y), this.camera);
+    const hits = this.raycaster.intersectObjects([...this.chunks.values(), this.ground], false);
+    const hit = hits[0];
+    if (!hit) return null;
+    const p = hit.point.clone();
+    if (hit.face && hit.object !== this.ground) p.addScaledVector(hit.face.normal, -0.02);
+    const cell = { x: Math.floor(p.x), y: Math.floor(p.z) };
+    if (cell.x < 0 || cell.y < 0 || cell.x >= WORLD_SIZE || cell.y >= WORLD_SIZE) return null;
+    return cell;
+  }
+
+  private onDown = (e: PointerEvent) => {
+    this.canvas.setPointerCapture(e.pointerId);
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+      this.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.zoom };
+      this.drag = null;
+      return;
+    }
+    const anchor = this.groundPoint(e.clientX, e.clientY);
+    if (anchor) this.drag = { anchor, moved: false, startX: e.clientX, startY: e.clientY };
+  };
+
+  private onMove = (e: PointerEvent) => {
+    if (!this.pointers.has(e.pointerId)) return;
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pinch && this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+      this.zoom = THREE.MathUtils.clamp(
+        (this.pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / this.pinch.dist,
+        0.45,
+        4,
+      );
+      this.invalidate();
+      return;
+    }
+    if (!this.drag) return;
+    if (!this.drag.moved && Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY) < 6)
+      return;
+    this.drag.moved = true;
+    const p = this.groundPoint(e.clientX, e.clientY);
+    if (!p) return;
+    this.target.add(this.drag.anchor.clone().sub(p));
+    this.target.x = THREE.MathUtils.clamp(this.target.x, 0, WORLD_SIZE);
+    this.target.z = THREE.MathUtils.clamp(this.target.z, 0, WORLD_SIZE);
+    this.invalidate();
+  };
+
+  private onUp = (e: PointerEvent) => {
+    const wasTap = this.drag && !this.drag.moved && this.pointers.size === 1;
+    this.pointers.delete(e.pointerId);
+    if (this.pointers.size < 2) this.pinch = null;
+    if (wasTap) this.opts.onTap(this.pick(e.clientX, e.clientY));
+    if (this.pointers.size === 0) this.drag = null;
+  };
+
+  private onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    this.zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12);
+  };
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.raf);
+    this.canvas.removeEventListener('pointerdown', this.onDown);
+    this.canvas.removeEventListener('pointermove', this.onMove);
+    this.canvas.removeEventListener('pointerup', this.onUp);
+    this.canvas.removeEventListener('pointercancel', this.onUp);
+    this.canvas.removeEventListener('wheel', this.onWheel);
+    for (const m of this.chunks.values()) m.geometry.dispose();
+    this.renderer.dispose();
+  }
+}

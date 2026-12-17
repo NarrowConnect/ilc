@@ -1,0 +1,100 @@
+# Mundo piloto (3D isométrico)
+
+Status em 17/12/2026: piloto pronto para o admin modelar.
+
+O **Mundo é o jogo principal** da Nação Digital. Os mini jogos vão ficar dentro dos prédios e serão criados depois que o desenho do Mundo for aprovado.
+
+## Como o 3D funciona
+
+| Parte | Como é feita |
+|---|---|
+| Motor | **three.js** (WebGL): roda no navegador, no PWA (Android e iPhone) e no APK, sem instalar nada. Substitui o PixiJS previsto no roadmap, que é 2D e exigiria desenhar cada prédio à mão. |
+| Visual 2.5D | A cena é 3D de verdade, filmada por uma câmera ortográfica no ângulo isométrico clássico (≈35°). Sem perspectiva, como um mapa isométrico, mas com giro de 90° e zoom sem perder qualidade. |
+| Modelos | Feitos em código com formas simples (caixas, cilindros, cones, cúpulas, telhados), cores chapadas e sombreamento facetado: estilo cartoon flat, arte 100% original. Arquivo `apps/web/src/world/models.ts`. |
+| Luz | Luz ambiente suave e um "sol" com sombra macia. O sol gira junto com a vista, então a iluminação fica sempre bonita. |
+| Desempenho | O mapa é dividido em blocos de 8×8 lotes, e cada bloco vira uma única malha: o bairro inteiro sai em cerca de 25 chamadas de desenho. Só redesenha quando algo muda (economiza bateria). O 3D é um pacote separado (155 KB comprimido), baixado só quando o cidadão abre o Mundo. |
+| Futuro | Se quiserem modelos feitos por artista (Blender → glTF), eles entram no lugar das formas em código sem mudar o resto. |
+
+## Prédios característicos
+
+O mapa é uma grade de **40×40 lotes**. Cada elemento tem um tamanho em lotes e pode girar.
+
+| Categoria | Elementos |
+|---|---|
+| Instituições | **Palácio do Governo** 3×3 (colunata, cúpula azul, bandeira; único) · **Congresso Nacional** 4×3 (cúpula do plenário, cuba e torres gêmeas; único) · **Ministério** 2×2 (frontão e pasta de processos no telhado → *Despacho de Processos*) · **Escola Nacional** 3×2 (telhado vermelho, torre do relógio e pátio → *Quiz da Constituição*) · **Museu Nacional** 3×2 (escadaria, colunas e emblema dourado → *Memória dos Emblemas*) · **Banco Central** 2×2 (frisos dourados e moeda do Democrata; único) · **Tribunal (SRR)** 2×2 (cúpula e balança) · **Academia Nacional** 2×2 (torre da biblioteca e livros) · **Diário Oficial** 2×1 (bobina de papel) |
+| Moradia | Casa 1×1 · Sobrado 1×1 · Edifício residencial 2×2 |
+| Economia | Loja 1×1 (toldo listrado) · Escritório 1×1 (torre de vidro) · Mercado Nacional 2×2 · Fábrica 2×2 (telhado em serra e chaminé) |
+| Praças e lazer | Praça Cívica 3×3 (fonte, canteiros, bancos e mastro) · Parque 2×2 · Quadra 2×1 · Fonte 1×1 |
+| Ruas e lotes | Rua 1×1 (liga-se sozinha às vizinhas: retas, curvas, cruzamentos com faixa de pedestre) · Lote 1×1 (terreno do cidadão, com estacas e placa) · Poste 1×1 |
+| Natureza | Árvore · Pinheiro · Lago 2×2 · Canteiro de flores |
+
+O catálogo fica em `packages/shared/src/world.ts`, compartilhado entre servidor e app. Os dois aplicam as mesmas regras:
+
+- tudo dentro do mapa;
+- nada sobreposto;
+- prédios únicos só uma vez;
+- rotação de 0 a 3 quartos de volta.
+
+## Editor (só admins)
+
+No Mundo, o martelo no topo liga o **modo de construção**. Com ele ativo:
+
+- **Paleta por categoria:** escolha o elemento e toque no mapa. A prévia fica **verde** se cabe e **vermelha** se não cabe; confirme com **Colocar**.
+- **Pincel:** elementos de 1 lote (ruas, árvores, lotes, casas) entram direto a cada toque, para desenhar ruas rapidamente. O botão **×** encerra.
+- **Selecionar:** tocar num elemento abre **Mover**, **Girar**, **Renomear** (ex.: "Ministério da Economia") e **Remover**.
+- **Bairro inicial:** carrega um bairro pronto, com 457 elementos:
+  - centro cívico;
+  - esplanada com 3 ministérios, academia, Diário Oficial, escola e museu;
+  - área residencial;
+  - área econômica;
+  - parque com lago;
+  - lotes livres;
+  - ruas a cada 10 lotes;
+  - bosque na borda.
+
+  Com o mapa já ocupado, o app pede confirmação antes de substituir.
+
+Cada colocação, mudança e remoção fica na **auditoria**, com quem fez e o antes e depois.
+
+Fora do modo de construção, qualquer cidadão vê o mapa. Ele pode arrastar, dar zoom (inclusive com pinça) e girar. Ao tocar num prédio, abre uma ficha com a descrição e o mini jogo que ele vai abrir.
+
+## API
+
+| Método e rota | Quem | O que faz |
+|---|---|---|
+| `GET /api/v1/world` | cidadão | Tamanho do mapa e todos os elementos. |
+| `POST /api/v1/admin/world/objects` | admin | Coloca `{ kind, x, y, rot, label? }`. Erros: `OVERLAP` (409), `OUT_OF_BOUNDS`, `UNIQUE_TAKEN`. |
+| `PATCH /api/v1/admin/world/objects/:id` | admin | Move, gira ou renomeia. |
+| `DELETE /api/v1/admin/world/objects/:id` | admin | Remove. |
+| `POST /api/v1/admin/world/template` | admin | Carrega o bairro inicial (`{ "replace": true }` para substituir um mapa ocupado). |
+
+As edições passam por uma trava no banco, então dois admins não conseguem ocupar o mesmo lote ao mesmo tempo.
+
+## Telas
+
+| Ilha inteira | Esplanada (close) | Ficha do prédio |
+|---|---|---|
+| ![Ilha](assets/mundo/ilha.png) | ![Esplanada](assets/mundo/esplanada.png) | ![Ficha](assets/mundo/info.png) |
+
+| Modo de construção | Elemento selecionado | Visão padrão |
+|---|---|---|
+| ![Editor](assets/mundo/editor.png) | ![Seleção](assets/mundo/selecao.png) | ![Visão](assets/mundo/overview.png) |
+
+Na captura da seleção, os avisos "Já existe algo nesse lugar" vieram de dois toques do pincel sobre a rua, que foram recusados.
+
+## Testes
+
+- Regras de posicionamento e validade do bairro inicial: `packages/shared/src/world.test.ts`.
+- API: `apps/api/src/v1.integration.test.ts`. Cobre:
+  - cidadão vê o mapa e não edita;
+  - admin coloca, gira e remove;
+  - sobreposição, limites e tipo inválido;
+  - rotação que causaria sobreposição;
+  - modelo inicial com e sem confirmação.
+
+## Próximos passos
+
+1. **Aprovação visual** do piloto e ajustes no bairro pelo admin.
+2. **Lotes ↔ terrenos (CNP):** cada cidadão encontra o próprio lote no mapa.
+3. **Mini jogos** nos prédios, usando o motor de recompensas da Fase 2.
+4. **Login com Google no APK** (combinado para depois do Mundo).

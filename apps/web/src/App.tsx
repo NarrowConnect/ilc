@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { navigate, usePath } from './router';
 import { Economy } from './screens/Economy';
 import { Home } from './screens/Home';
@@ -7,6 +7,9 @@ import { Onboarding } from './screens/Onboarding';
 import { Profile } from './screens/Profile';
 import { Soon } from './screens/Soon';
 import { Wallet } from './screens/Wallet';
+
+// O 3D (three.js) só é baixado quando o cidadão abre o Mundo.
+const World = lazy(() => import('./screens/World'));
 import { useSession } from './session';
 import { BottomNav } from './shell';
 import { Spinner } from './ui';
@@ -42,11 +45,15 @@ export function App() {
       break;
     case '/mundo':
       screen = (
-        <Soon
-          title="Mundo"
-          phase="Fase 5"
-          text="O mapa da nação, seus terrenos e a economia produtiva chegam na Fase 5."
-        />
+        <Suspense
+          fallback={
+            <main className="center-page">
+              <Spinner />
+            </main>
+          }
+        >
+          <World />
+        </Suspense>
       );
       break;
     case '/jogos':

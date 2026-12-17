@@ -30,5 +30,7 @@ export default defineConfig({
       },
     }),
   ],
+  // O Mundo (three.js) fica num pacote próprio, baixado só ao abrir o mapa.
+  build: { chunkSizeWarningLimit: 700 },
   server: { proxy: { '/api': 'http://localhost:3000' } },
 });

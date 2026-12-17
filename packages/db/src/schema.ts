@@ -379,3 +379,33 @@ export const rewardGrants = pgTable(
     check('reward_grants_amounts', sql`${t.grantedCents} >= 0 and ${t.requestedCents} >= ${t.grantedCents}`),
   ],
 );
+
+// ───────────────────────────── Mundo piloto ─────────────────────────────
+
+/**
+ * Elementos do mapa (prédios, ruas, lotes, natureza) numa grade de lotes.
+ * Só admins editam no piloto; cada mudança vai para a auditoria.
+ */
+export const worldObjects = pgTable(
+  'world_objects',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind').notNull(),
+    x: integer('x').notNull(),
+    y: integer('y').notNull(),
+    rot: integer('rot').notNull().default(0),
+    /** Nome exibido (ex.: "Ministério da Economia"); vazio usa o nome do catálogo. */
+    label: text('label'),
+    createdBy: uuid('created_by').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('world_objects_xy_idx').on(t.x, t.y),
+    check('world_objects_rot', sql`${t.rot} between 0 and 3`),
+  ],
+);

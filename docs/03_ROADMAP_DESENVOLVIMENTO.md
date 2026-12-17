@@ -16,7 +16,7 @@
 | 2 | Motor de recompensas | Partidas validadas no servidor, teto econômico, renda complementar, painel de economia (os jogos viram mini jogos do Mundo) | Partida → recompensa → renda complementar → extrato, sem fraude possível pelo cliente |
 | 3 | Feed e comunidade | Feed com stories, publicações oficiais, moderação | Postar, comentar, denunciar; curtidas não afetam indicadores |
 | 4 | Governo, ILC 2.0 e carreiras | SARC, SIFT, SRMC, SRR, Homologação, Academia, carreiras, SNPP | Admissão e promoção de ponta a ponta; advertência → recurso → decisão; votação em duas etapas |
-| 5 | Mundo e economia produtiva | Mapa isométrico, terrenos, empregos, empresas, mercado, tributos, orçamento | Economia fecha sem inflação descontrolada em simulação de 30 dias |
+| 5 | Mundo e economia produtiva | Mapa 3D isométrico (piloto pronto), terrenos, mini jogos, empregos, empresas, mercado, tributos, orçamento | Economia fecha sem inflação descontrolada em simulação de 30 dias |
 | 6 | Pesquisa e desenvolvimento | Árvore nacional, PP, projetos, efeitos | Primeira tecnologia desbloqueada pela fila nacional e aplicando efeito |
 | 7 | Defesa e diplomacia | Unidades, filas, logística, eventos de fronteira, nações e tratados | Primeiro evento de fronteira com contribuição civil e recompensas |
 | 8 | Vida própria e economia avançada | Bots/NPCs, eventos recorrentes, bolsa, financiamentos, comércio exterior, crises | Plataforma ativa sem intervenção diária |
@@ -180,7 +180,9 @@
 **Objetivo.** O tycoon: terra, trabalho, empresas e mercado, com economia estável.
 
 **Entregas**
-- [ ] **Mapa isométrico** em PixiJS (arte original): regiões, lotes, visitas com permissão (tela 11).
+- [x] **Mundo piloto em 3D isométrico (2.5D)** com three.js, estilo cartoon flat, modelos feitos em código (arte original): bairro de 40×40 lotes, prédios característicos por instituição, ruas que se conectam sozinhas, giro de 90° e zoom.
+- [x] **Editor do mundo para admins:** colocar, mover, girar, renomear e remover elementos; pincel para ruas, árvores e lotes; bairro inicial carregável; tudo na auditoria. Detalhes: [`07_MUNDO_PILOTO.md`](07_MUNDO_PILOTO.md).
+- [ ] Lotes do mapa ligados aos terrenos (CNP) dos cidadãos; visitas com permissão (tela 11).
 - [ ] **CNP:** titularidade única, construção por níveis (casa simples Đ500…), melhorias que consomem recursos.
 - [ ] **CNE:** abrir empresa (níveis I–V), setores iniciais, **produção híbrida** (automática + turno ativo + funcionários), demonstrativo diário, ILE 10% (tela 13).
 - [ ] **Empregos:** Central Nacional de Empregos, salários do caixa da empresa; contratos de autônomos.
@@ -189,7 +191,8 @@
 - [ ] **Tributos:** IR progressivo mensal, IPI 0,5% ao mês, isenções.
 - [ ] **Orçamento (SNOP):** contas por ministério, despesas ordinárias e grandes (Homologação), licitações simples, Portal da Transparência.
 - [ ] **Estabilidade (SNEE):** cesta de preços, inflação, painel do BCD, alertas por faixa e medidas pré-autorizadas.
-- [ ] **Mini jogos dentro do Mundo**, usando o motor da Fase 2. Herdam ideias do Quiz da Constituição, da Memória dos Emblemas e do Despacho de Processos. Formato em discussão.
+- [ ] **Mini jogos dentro do Mundo**, usando o motor da Fase 2, abertos pelos prédios: Despacho de Processos no Ministério, Quiz da Constituição na Escola Nacional, Memória dos Emblemas no Museu Nacional. Vêm depois do desenho do Mundo.
+- [ ] **Login com Google no APK** (plugin nativo; exige Client ID Android com o SHA-1 da keystore). Combinado para depois do Mundo.
 - [ ] Simulador de economia offline (script) para rodar 30 a 90 dias com bots e medir a inflação.
 
 **Critério de saída:**
@@ -273,7 +276,7 @@
 | Decisão | Bloqueia a fase |
 |---|---|
 | Teto diário de recompensas (Đ120 provisório) e tabela por mini jogo | 2 / 5 |
-| Desenho do Mundo e dos mini jogos | 5 (pode ser adiantado) |
+| Aprovação visual do Mundo piloto e regras dos mini jogos | 5 (adiantado) |
 | Política de moderação do feed | 3 |
 | Estrutura das carreiras, salários e comissões | 4 |
 | Alíquotas, preços, custos, emissão inicial e orçamento | 5 |
