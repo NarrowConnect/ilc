@@ -18,7 +18,7 @@
 | 4 | Governo, ILC 2.0 e carreiras | SARC, SIFT, SRMC, SRR, Homologação, Academia, carreiras, SNPP | Admissão e promoção de ponta a ponta; advertência → recurso → decisão; votação em duas etapas |
 | 5 | Mundo e economia produtiva | Mapa 3D isométrico (piloto pronto), terrenos, mini jogos, empregos, empresas, mercado, tributos, orçamento | Economia fecha sem inflação descontrolada em simulação de 30 dias |
 | 6 | Pesquisa e desenvolvimento | Árvore nacional, PP, projetos, efeitos | Primeira tecnologia desbloqueada pela fila nacional e aplicando efeito |
-| 7 | Defesa e diplomacia | Unidades, filas, logística, eventos de fronteira, nações e tratados | Primeiro evento de fronteira com contribuição civil e recompensas |
+| 7 | Defesa e diplomacia | Combate híbrido em ciclos, divisões, recrutamento, províncias, logística, nações bot e diplomacia | Batalha resolvida em ciclos com o jogador offline, relatório e suprimentos corretos |
 | 8 | Vida própria e economia avançada | Bots/NPCs, eventos recorrentes, bolsa, financiamentos, comércio exterior, crises | Plataforma ativa sem intervenção diária |
 
 **Notas sobre a ordem:**
@@ -223,20 +223,55 @@
 
 ## Fase 7 — Defesa e diplomacia (módulo opcional)
 
-**Objetivo.** Estratégia cooperativa e relações internacionais, sem obrigar ninguém.
+**Objetivo.** Estratégia cooperativa num mundo persistente, sem obrigar ninguém a combater. Guia de design: [`08_DEFESA_SISTEMA_MILITAR.md`](08_DEFESA_SISTEMA_MILITAR.md).
 
 **Entregas**
-- [ ] Mapa geopolítico com DG e vizinhos NPC (Federação Setentrional, Império de Valória, República Oriental, União Austral, Estados Livres — nomes provisórios) e estados de relação (tela 16).
-- [ ] Bases, unidades abstratas e filas de treino e upgrade por tempo (carreira militar).
-- [ ] Logística: suprimentos produzidos por empresas, estoques, transporte, consumo e reposição.
-- [ ] **Eventos cooperativos de fronteira:** janela, alocação de unidades e suprimentos (civis também contribuem), resolução no servidor ao fechar, recompensas pelo ledger e XP.
+- [ ] **Tarefas persistentes** com duração real. Um job conclui as vencidas. A mesma base serve para construção, produção, pesquisa, formação e movimento.
+- [ ] **Protótipo de combate híbrido (Modelo C):**
+  - ordens persistentes;
+  - resolução automática em ciclos programados (job);
+  - relatório por batalha com integridade, abastecimento e próximo ciclo;
+  - testes de justiça com jogadores offline.
+
+  É a primeira etapa recomendada pelo guia.
+- [ ] **Divisões** terrestres (infantaria, motorizada, mecanizada, blindada):
+  - dois espaços de apoio;
+  - atributos e veterania (recruta → elite);
+  - modernização pelo SNPD.
+- [ ] **Recrutamento → treinamento → equipagem → mobilização.** Os centros de treinamento limitam as formações simultâneas. Não há teto fixo de divisões.
+- [ ] **Mapa estratégico de províncias** com a DG e as nações vizinhas (nomes provisórios na tela 16):
+  - terreno e clima como modificadores;
+  - controle de território que muda com as batalhas.
+- [ ] **Logística.** Combustível, munição, suprimentos e manutenção vêm da produção das empresas (Fase 5). Faltar recurso gera penalidades progressivas.
+- [ ] **Estruturas militares como prédios do Mundo:**
+  - fortificações;
+  - bases;
+  - depósitos;
+  - centros de treinamento;
+  - bases aéreas e portos (mais tarde).
+- [ ] **Comando por patente e função**, com promoção por provas, experiência e desempenho (carreiras da Fase 4).
+- [ ] **Nações bot com as mesmas regras dos jogadores:**
+  - perfis (expansionista, comercial, pacifista, militarista, tecnocrática, isolacionista);
+  - diplomacia (comércio, alianças, não agressão, sanções, cooperação, paz);
+  - guerras entre bots com efeito na economia.
 - [ ] Contratos da Defesa com empresas, dentro do orçamento.
-- [ ] Diplomacia: missões e tratados com efeitos (tarifas, acesso a mercados, insumos, cooperação científica).
-- [ ] Decisões estratégicas restritas ao Alto Comando (papel institucional).
 
-**Critério de saída:** primeiro evento de fronteira com contribuição civil, resultado calculado e recompensas pagas.
+**Depende de outras fases:**
+- A **população virtual** (100 mil habitantes; 4 dias reais = 1 ano simulado) e a mão de obra dividida entre economia e reserva nascem com a economia (Fase 5).
+- Os **aceleradores** de construção, produção, pesquisa e universal são ganhos em mini jogos e missões e não aceleram combate. Eles dependem do motor da Fase 2 e de um inventário de itens separado do ledger.
 
-**Decisões a tomar:** regras de batalha, unidades, custos e duração; mapa e países definitivos.
+**Critério de saída:**
+- uma batalha entre duas províncias resolvida em ciclos, com o jogador offline;
+- relatório correto;
+- consumo de suprimentos e reposição de efetivo funcionando.
+
+**Decisões a tomar:**
+- fórmula dos ciclos;
+- valores de atributos, custos e tempos;
+- ocupação, paz e exaustão;
+- força aérea e naval;
+- névoa do mapa e comportamento dos bots;
+- proteção de jogadores offline e de nações novas.
 
 ---
 
@@ -281,6 +316,6 @@
 | Estrutura das carreiras, salários e comissões | 4 |
 | Alíquotas, preços, custos, emissão inicial e orçamento | 5 |
 | Parâmetros da árvore tecnológica | 6 |
-| Regras de batalha, mapa e países | 7 |
+| Regras de batalha, mapa e países (pontos abertos do guia militar, doc 08) | 7 |
 | Validação constitucional integral (104 artigos) | Antes do lançamento público |
 | Nome e identidade visual finais | Antes do lançamento público |
