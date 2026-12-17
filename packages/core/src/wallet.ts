@@ -1,4 +1,4 @@
-import { accounts, ledgerEntries, plots, type Db } from '@nd/db';
+import { accounts, ledgerEntries, plots, worldObjects, type Db } from '@nd/db';
 import { and, desc, eq, lt, or, sql } from 'drizzle-orm';
 import { balanceOf, citizenAccountId } from './ledger.js';
 import { gameDate, weekStart } from './time.js';
@@ -61,7 +61,8 @@ export interface WalletSummary {
   weekIncomeCents: number;
   monthInCents: number;
   monthOutCents: number;
-  plots: { cnp: string; status: string }[];
+  /** Terrenos do CNP; x/y nulos enquanto o cidadão não escolheu o lote no Mundo. */
+  plots: { cnp: string; status: string; x: number | null; y: number | null }[];
 }
 
 export async function walletSummary(
@@ -93,8 +94,9 @@ export async function walletSummary(
     where (credit_account_id = ${accountId} or debit_account_id = ${accountId})
       and (created_at at time zone ${tz})::date >= ${month}::date`);
   const owned = await db
-    .select({ cnp: plots.cnp, status: plots.status })
+    .select({ cnp: plots.cnp, status: plots.status, x: worldObjects.x, y: worldObjects.y })
     .from(plots)
+    .leftJoin(worldObjects, eq(worldObjects.id, plots.worldObjectId))
     .where(eq(plots.ownerUserId, userId));
   return {
     accountId,

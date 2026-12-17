@@ -182,7 +182,7 @@
 **Entregas**
 - [x] **Mundo piloto em 3D isométrico (2.5D)** com three.js, estilo cartoon flat, modelos feitos em código (arte original): bairro de 40×40 lotes, prédios característicos por instituição, ruas que se conectam sozinhas, giro de 90° e zoom.
 - [x] **Editor do mundo para admins:** colocar, mover, girar, renomear e remover elementos; pincel para ruas, árvores e lotes; bairro inicial carregável; tudo na auditoria. Detalhes: [`07_MUNDO_PILOTO.md`](07_MUNDO_PILOTO.md).
-- [ ] Lotes do mapa ligados aos terrenos (CNP) dos cidadãos; visitas com permissão (tela 11).
+- [x] **Lotes do mapa ligados aos terrenos (CNP).** O cidadão escolhe o lote ou deixa o sistema escolher. Lote com dono fica protegido contra remoção. Ao visitar, os outros veem só dados públicos, e o nome do dono aparece só se ele permitir. Detalhes no doc 07.
 - [ ] **CNP:** titularidade única, construção por níveis (casa simples Đ500…), melhorias que consomem recursos.
 - [ ] **CNE:** abrir empresa (níveis I–V), setores iniciais, **produção híbrida** (automática + turno ativo + funcionários), demonstrativo diário, ILE 10% (tela 13).
 - [ ] **Empregos:** Central Nacional de Empregos, salários do caixa da empresa; contratos de autônomos.
@@ -319,7 +319,7 @@
 | Decisão | Bloqueia a fase |
 |---|---|
 | Teto diário de recompensas (Đ120 provisório) e tabela por mini jogo | 2 / 5 |
-| Aprovação visual do Mundo piloto e regras dos mini jogos | 5 (adiantado) |
+| Regras dos mini jogos (o visual do Mundo foi aprovado em 17/12/2026) | 5 (adiantado) |
 | Política de moderação do feed | 3 |
 | Estrutura das carreiras, salários e comissões | 4 |
 | Alíquotas, preços, custos, emissão inicial e orçamento | 5 |

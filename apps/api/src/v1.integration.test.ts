@@ -441,6 +441,23 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     const world = (await get('/api/v1/world', u.token)).json();
     expect(world.objects).toHaveLength(t.json().added);
     expect(world.objects.filter((o: { kind: string }) => o.kind === 'palacio')).toHaveLength(1);
+
+    // Terreno do cidadão: nasce sem lugar, ele escolhe um lote livre; o admin não substitui mais o bairro.
+    expect(world.myPlots).toEqual([expect.objectContaining({ objectId: null })]);
+    expect(world.waitingPlots).toBeNull();
+    expect((await get('/api/v1/world', admin.token)).json().waitingPlots).toBeGreaterThanOrEqual(1);
+    const claim = await post('/api/v1/world/plots/claim', {}, u.token);
+    expect(claim.statusCode).toBe(200);
+    const after = (await get('/api/v1/world', u.token)).json();
+    expect(after.myPlots[0].objectId).toBe(claim.json().objectId);
+    expect(after.plots).toEqual([expect.objectContaining({ objectId: claim.json().objectId, mine: true })]);
+    expect((await post('/api/v1/world/plots/claim', {}, u.token)).json().code).toBe('PLOT_ALREADY_PLACED');
+    expect((await del(`/api/v1/admin/world/objects/${claim.json().objectId}`, admin.token)).json().code).toBe(
+      'LOT_OWNED',
+    );
+    expect((await post('/api/v1/admin/world/template', { replace: true }, admin.token)).json().code).toBe(
+      'WORLD_HAS_OWNERS',
+    );
   });
 
   it('sem token: 401 no formato padrão', async () => {

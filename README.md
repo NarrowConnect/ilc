@@ -45,5 +45,5 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 0 — Fundação:** código pronto e testado; falta o deploy no Easypanel ([guia](docs/04_FASE0_SETUP.md)).
 - **Fase 1 — Identidade e Carteira:** código pronto e testado ([detalhes](docs/05_FASE1_IDENTIDADE_CARTEIRA.md)); falta o deploy e o teste em aparelho.
 - **Fase 2 — Motor de recompensas:** pronto ([detalhes](docs/06_FASE2_MOTOR_RECOMPENSAS.md)). Os jogos viram mini jogos do Mundo.
-- **Mundo piloto 3D:** pronto, com editor, popup e telas completas ([detalhes](docs/07_MUNDO_PILOTO.md)); aguarda a aprovação visual.
-- Próximo: lotes ligados aos terrenos, mini jogos nos prédios e login com Google no APK. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).
+- **Mundo piloto 3D:** aprovado, com editor, popup, telas completas e terrenos dos cidadãos no mapa ([detalhes](docs/07_MUNDO_PILOTO.md)).
+- Próximo: mini jogos nos prédios e login com Google no APK. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).

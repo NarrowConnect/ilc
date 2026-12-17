@@ -71,7 +71,7 @@ pnpm dev                             # api :3000, web :5173, worker
 3. **Os parâmetros econômicos ficam em `settings`**, cada um com o status `aprovado`, `provisorio` ou `ilustrativo`. Nunca deixe número de economia fixo no código.
 4. **Teto diário de recompensas** é garantido com advisory lock por usuário.
 5. **Toda edição de admin vai para a auditoria**, com o antes e o depois.
-6. **O Mundo** usa a trava 727002 nas edições. As regras de posicionamento ficam em `packages/shared/src/world.ts` e são as mesmas no cliente e no servidor.
+6. **O Mundo** usa a trava 727002 nas edições e na escolha de lote. Um lote tem no máximo um terreno (índice único). Lote com dono não pode ser removido. As regras de posicionamento ficam em `packages/shared/src/world.ts` e são as mesmas no cliente e no servidor.
 7. **Erros de domínio** usam `DomainError(code, message, status)`. As mensagens para o usuário são em português.
 8. **Cidadania:** idade mínima de 18 anos. O telefone é opcional: com telefone, o OTP vai por WhatsApp (WAHA); sem telefone, vai por e-mail (Resend).
 9. **Privacidade:** campos novos nascem privados. Nunca registre OTP nem token em log ou resposta.
@@ -127,15 +127,14 @@ Para o detalhe, veja a última entrada de `docs/09`.
 
 - **Prontos:**
   - Fases 0, 1 e 2 (só o motor);
-  - Mundo piloto com editor;
-  - interface de popup e tela completa;
+  - Mundo piloto **aprovado**, com editor, popup e tela completa;
+  - terrenos dos cidadãos (CNP) no mapa;
   - guia militar documentado.
 - **Aguardando o dono:**
-  - aprovação visual do Mundo;
   - teto diário de recompensas (Đ120 é provisório);
-  - tabela de recompensas e de aceleradores por mini jogo.
-- **Próximos passos, depois da aprovação:**
-  1. Ligar os lotes do mapa aos terrenos (CNP) dos cidadãos.
-  2. Fazer os mini jogos nos prédios, usando o motor da Fase 2.
-  3. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
-  4. Na Fase 5: tarefas com duração real, aceleradores e população virtual.
+  - tabela de recompensas e de aceleradores por mini jogo;
+  - regras de cada mini jogo.
+- **Próximos passos:**
+  1. Fazer os mini jogos nos prédios, usando o motor da Fase 2.
+  2. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
+  3. Na Fase 5: tarefas com duração real, aceleradores, população virtual e construção no terreno.

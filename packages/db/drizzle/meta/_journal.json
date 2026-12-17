@@ -57,6 +57,13 @@
       "when": 1797546413881,
       "tag": "0007_mundo_piloto",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797549065384,
+      "tag": "0008_terrenos_no_mapa",
+      "breakpoints": true
     }
   ]
 }

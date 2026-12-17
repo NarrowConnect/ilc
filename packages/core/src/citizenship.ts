@@ -13,6 +13,8 @@ export interface Privacy {
   showIlc: boolean;
   showIcf: boolean;
   showMerits: boolean;
+  /** Mostra o nome do dono a quem toca no terreno dele no Mundo. */
+  showNameOnPlot: boolean;
 }
 
 /** Perfil, saldo, ILC e ICF são privados por padrão; exibir mérito é opt-in. */
@@ -22,6 +24,7 @@ export const DEFAULT_PRIVACY: Privacy = {
   showIlc: false,
   showIcf: false,
   showMerits: false,
+  showNameOnPlot: false,
 };
 
 export interface OnboardingInput {

@@ -12,6 +12,7 @@ import {
   Check,
   Gamepad2,
   Hammer,
+  Home as HomeIcon,
   Info,
   MapPin,
   Minus,
@@ -19,6 +20,7 @@ import {
   Pencil,
   Plus,
   RotateCw,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -27,7 +29,7 @@ import { api, ApiError } from '../api';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
-import { WorldView, type Cell, type WorldObj } from '../world/scene';
+import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
 import './World.css';
 
 const MINIGAME: Record<string, string> = {
@@ -35,6 +37,29 @@ const MINIGAME: Record<string, string> = {
   quiz: 'Quiz da Constituição',
   memoria: 'Memória dos Emblemas',
 };
+
+/** Terreno (CNP) visto no mapa; o nome do dono só vem com a permissão dele. */
+interface MapPlot {
+  objectId: string;
+  cnp: string;
+  status: string;
+  mine: boolean;
+  ownerName: string | null;
+}
+interface MyPlot {
+  cnp: string;
+  status: string;
+  objectId: string | null;
+  x: number | null;
+  y: number | null;
+}
+interface WorldData {
+  objects: WorldObj[];
+  plots: MapPlot[];
+  myPlots: MyPlot[];
+  freeLots: number;
+  waitingPlots: number | null;
+}
 
 /** Ferramenta ativa: colocar um elemento novo ou mover um existente. */
 type Tool =
@@ -65,6 +90,14 @@ export default function World() {
   const [tool, setTool] = useState<Tool>(null);
   const [cursor, setCursor] = useState<Cell | null>(null);
   const [busy, setBusy] = useState(false);
+  const [land, setLand] = useState<Omit<WorldData, 'objects'>>({
+    plots: [],
+    myPlots: [],
+    freeLots: 0,
+    waitingPlots: null,
+  });
+  /** Escolhendo o lote do terreno: os lotes livres ficam verdes. */
+  const [choosing, setChoosing] = useState(false);
   const [, setFrame] = useState(0);
   const objectsRef = useRef<WorldObj[]>([]);
   objectsRef.current = objects ?? [];
@@ -112,9 +145,7 @@ export default function World() {
     viewRef.current = view;
     const ro = new ResizeObserver(() => view.resize());
     ro.observe(canvas);
-    api<{ objects: WorldObj[] }>('/world')
-      .then((r) => setObjects(r.objects))
-      .catch(() => setObjects([]));
+    void reload().catch(() => setObjects([]));
     return () => {
       ro.disconnect();
       view.dispose();
@@ -125,6 +156,61 @@ export default function World() {
   useEffect(() => {
     if (objects) viewRef.current?.setObjects(objects);
   }, [objects]);
+
+  async function reload() {
+    const { objects: list, ...rest } = await api<WorldData>('/world');
+    setObjects(list);
+    setLand(rest);
+    return rest;
+  }
+
+  const plotByObject = useMemo(() => new Map(land.plots.map((p) => [p.objectId, p])), [land.plots]);
+  const pending = land.myPlots.find((p) => !p.objectId) ?? null;
+  const myPlaced = land.myPlots.filter((p) => p.objectId);
+
+  // Marcas no mapa: meu terreno (pino), terrenos de outros (bandeira) e, ao escolher, lotes livres.
+  useEffect(() => {
+    const marks: LotMark[] = [];
+    for (const o of objects ?? []) {
+      if (o.kind !== 'lote') continue;
+      const plot = plotByObject.get(o.id);
+      if (plot) marks.push({ x: o.x, y: o.y, tone: plot.mine ? 'mine' : 'owned' });
+      else if (choosing) marks.push({ x: o.x, y: o.y, tone: 'free' });
+    }
+    viewRef.current?.setMarks(marks);
+  }, [objects, plotByObject, choosing]);
+
+  async function claim(objectId: string | null) {
+    setBusy(true);
+    try {
+      const r = await api<MyPlot>('/world/plots/claim', { body: { objectId } });
+      await reload();
+      setChoosing(false);
+      setPop(null);
+      if (r.x !== null && r.y !== null) viewRef.current?.focus({ x: r.x, y: r.y }, 1.6);
+      toast(`Seu terreno ${r.cnp} agora fica no lote ${r.x},${r.y}`, 'ok');
+    } catch (e) {
+      fail(e);
+      if (e instanceof ApiError && (e.code === 'LOT_TAKEN' || e.code === 'NO_FREE_LOTS')) void reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Modo de escolha: afasta a câmera e centraliza nos lotes livres. */
+  function startChoosing() {
+    setChoosing(true);
+    const free = (objects ?? []).filter((o) => o.kind === 'lote' && !plotByObject.has(o.id));
+    if (!free.length) return;
+    const cx = free.reduce((a, o) => a + o.x, 0) / free.length;
+    const cy = free.reduce((a, o) => a + o.y, 0) / free.length;
+    viewRef.current?.focus({ x: Math.round(cx), y: Math.round(cy) }, 0.75);
+  }
+
+  function goToMyPlot() {
+    const p = myPlaced[0];
+    if (p?.x != null && p.y != null) viewRef.current?.focus({ x: p.x, y: p.y }, 1.6);
+  }
 
   useEffect(() => {
     viewRef.current?.setGrid(!!tool);
@@ -219,6 +305,7 @@ export default function World() {
     try {
       await api(`/admin/world/objects/${obj.id}`, { method: 'DELETE' });
       setObjects((cur) => (cur ?? []).filter((x) => x.id !== obj.id));
+      void reload();
       setPage(null);
       setPop(null);
       toast('Elemento removido', 'ok');
@@ -235,7 +322,7 @@ export default function World() {
     setBusy(true);
     try {
       await api('/admin/world/template', { body: { replace } });
-      setObjects((await api<{ objects: WorldObj[] }>('/world')).objects);
+      await reload();
       setPage(null);
       toast('Bairro inicial carregado', 'ok');
     } catch (e) {
@@ -291,10 +378,17 @@ export default function World() {
               : isSingle(tool.kind)
                 ? 'Construindo · toque nos lotes'
                 : 'Construindo · toque no mapa'
-            : 'Bairro piloto'
+            : choosing
+              ? 'Toque num lote verde para o seu terreno'
+              : 'Bairro piloto'
         }
         right={
           <>
+            {!tool && myPlaced.length ? (
+              <button className="iconbtn" aria-label="Ir para meu terreno" onClick={goToMyPlot}>
+                <HomeIcon size={18} />
+              </button>
+            ) : null}
             <button
               className="iconbtn"
               aria-label={tool ? 'Girar peça' : 'Girar a vista'}
@@ -356,6 +450,50 @@ export default function World() {
           </div>
         ) : null}
 
+        {objects?.length && pending && !tool && !pop ? (
+          <div className="world-banner" role="status">
+            <div className="row">
+              <div className="ico g">
+                <MapPin size={20} />
+              </div>
+              <div className="grow">
+                <div className="h" style={{ fontSize: 15 }}>
+                  {land.freeLots === 0
+                    ? 'Aguardando lote'
+                    : choosing
+                      ? 'Escolha um lote verde'
+                      : 'Onde fica o seu terreno?'}
+                </div>
+                <div className="sm">
+                  {land.freeLots === 0
+                    ? `Os lotes livres acabaram. O terreno ${pending.cnp} continua reservado no CNP até a abertura de novos lotes.`
+                    : `Terreno ${pending.cnp} · ${land.freeLots} lote${land.freeLots === 1 ? '' : 's'} livre${land.freeLots === 1 ? '' : 's'} no bairro`}
+                </div>
+              </div>
+            </div>
+            {land.freeLots > 0 ? (
+              <div className="row" style={{ marginTop: 10 }}>
+                {choosing ? (
+                  <Button variant="ghost" style={{ flex: 1 }} onClick={() => setChoosing(false)}>
+                    Depois
+                  </Button>
+                ) : (
+                  <Button variant="ghost" style={{ flex: 1 }} onClick={startChoosing}>
+                    Escolher no mapa
+                  </Button>
+                )}
+                <Button
+                  style={{ flex: 1, whiteSpace: 'nowrap' }}
+                  disabled={busy}
+                  onClick={() => void claim(null)}
+                >
+                  <Sparkles size={16} /> Escolher por mim
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         {pop && at ? (
           <Popover x={at.x} y={at.y} onClose={() => (pop.type === 'confirm' ? endTool() : setPop(null))}>
             {pop.type === 'object' ? objectPop(selected ?? pop.obj) : null}
@@ -413,6 +551,7 @@ export default function World() {
       {page?.type === 'detail' && selected ? (
         <DetailPage
           obj={selected}
+          plot={plotByObject.get(selected.id) ?? null}
           tab={page.tab}
           isAdmin={isAdmin}
           busy={busy}
@@ -431,6 +570,8 @@ export default function World() {
           onClose={() => setPage(null)}
           onPick={(k) => pick(k, page.cell)}
           onTemplate={loadTemplate}
+          freeLots={land.freeLots}
+          waitingPlots={land.waitingPlots}
         />
       ) : null}
     </>
@@ -444,11 +585,30 @@ export default function World() {
       setPage({ type: 'detail', id: obj.id, tab });
       setPop(null);
     };
+    const plot = obj.kind === 'lote' ? plotByObject.get(obj.id) : undefined;
+    const canClaim = obj.kind === 'lote' && !plot && !!pending;
+    const title = plot ? plotTitle(plot) : canClaim ? 'Lote livre' : obj.label || k.name;
+    const sub = plot
+      ? `${plot.cnp} · Lote ${obj.x},${obj.y}`
+      : canClaim
+        ? `Lote ${obj.x},${obj.y} · pode ser o seu terreno`
+        : k.minigame
+          ? `Mini jogo: ${MINIGAME[k.minigame]}`
+          : k.description;
     return (
       <>
-        <div className="pop-title">{obj.label || k.name}</div>
-        <div className="pop-sub">{k.minigame ? `Mini jogo: ${MINIGAME[k.minigame]}` : k.description}</div>
+        <div className="pop-title">{title}</div>
+        <div className="pop-sub">{sub}</div>
         <div className="pop-actions">
+          {canClaim ? (
+            <PopAction
+              icon={<MapPin size={18} />}
+              label="Escolher"
+              primary
+              disabled={busy}
+              onClick={() => void claim(obj.id)}
+            />
+          ) : null}
           <PopAction icon={<Info size={18} />} label="Info" onClick={() => open('info')} />
           {k.minigame ? (
             <PopAction
@@ -577,8 +737,13 @@ const ORIENTATION = [
   'Frente para o oeste',
 ];
 
+function plotTitle(p: MapPlot) {
+  return p.mine ? 'Meu terreno' : p.ownerName ? `Terreno de ${p.ownerName}` : 'Terreno de cidadão';
+}
+
 function DetailPage({
   obj,
+  plot,
   tab,
   isAdmin,
   busy,
@@ -589,6 +754,7 @@ function DetailPage({
   onRemove,
 }: {
   obj: WorldObj;
+  plot: MapPlot | null;
   tab: 'info' | 'edit';
   isAdmin: boolean;
   busy: boolean;
@@ -604,7 +770,11 @@ function DetailPage({
   const category = WORLD_CATEGORIES.find((c) => c.id === k.category)?.label;
 
   return (
-    <PageShell title={obj.label || k.name} subtitle={category} onClose={onClose}>
+    <PageShell
+      title={plot ? plotTitle(plot) : obj.label || k.name}
+      subtitle={plot ? plot.cnp : category}
+      onClose={onClose}
+    >
       {isAdmin ? (
         <Tabs
           tabs={[
@@ -644,13 +814,41 @@ function DetailPage({
               </div>
             </Card>
           ) : null}
-          {obj.kind === 'lote' ? (
+          {plot ? (
+            <Card className="list">
+              <div className="it">
+                <div className="grow sm">Registro</div>
+                <span className="num">{plot.cnp}</span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Titular</div>
+                <span>{plot.mine ? 'Você' : (plot.ownerName ?? 'Cidadão (nome privado)')}</span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Finalidade</div>
+                <span>A definir</span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Nível</div>
+                <span>Sem construção</span>
+              </div>
+            </Card>
+          ) : null}
+          {plot?.mine ? (
             <Card>
               <div className="row">
                 <MapPin size={18} color="var(--gold)" />
                 <span className="sm">
-                  Terreno livre. Em breve cada cidadão vai encontrar o próprio lote (CNP) aqui.
+                  Construir e melhorar o terreno chega com a economia produtiva. Para mostrar seu nome a quem
+                  visitar, ative em Perfil → privacidade.
                 </span>
+              </div>
+            </Card>
+          ) : obj.kind === 'lote' && !plot ? (
+            <Card>
+              <div className="row">
+                <MapPin size={18} color="var(--gold)" />
+                <span className="sm">Lote livre: pode receber o terreno (CNP) de um cidadão.</span>
               </div>
             </Card>
           ) : null}
@@ -728,7 +926,11 @@ function DetailPage({
             </button>
           </Card>
           <Card>
-            {confirmRemove ? (
+            {plot ? (
+              <div className="sm">
+                Este lote é o terreno de um cidadão: pode ser movido, mas não removido.
+              </div>
+            ) : confirmRemove ? (
               <>
                 <div className="h" style={{ fontSize: 15 }}>
                   Remover {obj.label || k.name}?
@@ -761,12 +963,16 @@ function BuildPage({
   onClose,
   onPick,
   onTemplate,
+  freeLots,
+  waitingPlots,
 }: {
   cell: Cell | null;
   busy: boolean;
   onClose: () => void;
   onPick: (kind: string) => void;
   onTemplate: () => void;
+  freeLots: number;
+  waitingPlots: number | null;
 }) {
   const [category, setCategory] = useState<WorldCategory>('instituicao');
   return (
@@ -775,6 +981,16 @@ function BuildPage({
       subtitle={cell ? `Lote ${cell.x},${cell.y}` : 'Escolha e toque no mapa'}
       onClose={onClose}
     >
+      <Card className={waitingPlots && waitingPlots > freeLots ? 'warn' : ''}>
+        <div className="row">
+          <MapPin size={18} color="var(--gold)" />
+          <span className="sm">
+            {freeLots} lote{freeLots === 1 ? '' : 's'} livre{freeLots === 1 ? '' : 's'} · {waitingPlots ?? 0}{' '}
+            cidad{waitingPlots === 1 ? 'ão' : 'ãos'} sem lote ainda
+            {waitingPlots && waitingPlots > freeLots ? '. Abra mais lotes em Ruas e lotes.' : ''}
+          </span>
+        </div>
+      </Card>
       <div className="world-cats" role="tablist">
         {WORLD_CATEGORIES.map((c) => (
           <button key={c.id} role="tab" aria-selected={c.id === category} onClick={() => setCategory(c.id)}>

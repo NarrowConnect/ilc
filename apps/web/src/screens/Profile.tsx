@@ -233,6 +233,7 @@ export function Profile() {
               ['showBalance', 'Saldo e patrimônio'],
               ['showIlc', 'ILC'],
               ['showIcf', 'ICF'],
+              ['showNameOnPlot', 'Meu nome no terreno do Mundo'],
             ] as [keyof Privacy, string][]
           ).map(([k, label]) => (
             <div className="it" key={k}>

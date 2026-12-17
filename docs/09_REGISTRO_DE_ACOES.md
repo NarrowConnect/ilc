@@ -14,7 +14,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 | Fase 0 — Fundação | Código pronto e testado. Falta o deploy manual no Easypanel. |
 | Fase 1 — Identidade e Carteira | Código pronto e testado. Falta o deploy e o teste em aparelho. |
 | Fase 2 — Motor de recompensas | Só o motor está pronto. Os jogos viram mini jogos do Mundo. |
-| Mundo piloto 3D | Pronto, com editor de admin e a interface de popup e tela completa. Aguarda a aprovação visual. |
+| Mundo piloto 3D | **Aprovado.** Tem editor de admin, popup e tela completa, e os terrenos dos cidadãos no mapa. |
 | Guia militar (Fase 7) | Documentado. Três decisões já tomadas. |
 | PR | #3 aberto na branch `claude/eager-lamport-7gj48x`. O CI fica verde a cada entrega. |
 
@@ -24,7 +24,6 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 |---|---|
 | Teto diário de recompensas (Đ120 provisório) | Fase 2 / mini jogos |
 | Tabela de Đ e de aceleradores por mini jogo | Mini jogos (Fase 5) |
-| Aprovação visual e de interação do Mundo piloto | Próximos passos do Mundo |
 | Regras de cada mini jogo | Mini jogos |
 | Pontos abertos do guia militar (fórmulas, valores, bots, offline) | Fase 7 |
 | Alíquotas, preços, custos e orçamento | Fase 5 |
@@ -194,13 +193,39 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
   - este registro.
 - **Regra nova:** cada entrega ou decisão atualiza este registro, o doc da área, o roadmap e, quando for o caso, o `CLAUDE.md` e o README.
 
+## 2026-12-17 — Mundo aprovado; terrenos dos cidadãos no mapa
+
+- **Decidido (dono):**
+  - **o visual e a interação do Mundo estão aprovados**;
+  - **o cidadão escolhe o lote** do terreno no mapa, com a opção "Escolher por mim";
+  - quando os lotes acabam, **o admin abre novos lotes**, e o terreno fica "aguardando lote";
+  - quem visita vê **só dados públicos**; o nome do dono aparece só se ele ligar a opção no Perfil.
+- **Feito:**
+  - migration `0008`: `plots.world_object_id` (único, `ON DELETE RESTRICT`) e `placed_at`;
+  - no domínio (`packages/core/src/world.ts`):
+    - `claimLot`, com trava e "escolher por mim" pelo lote mais perto do centro;
+    - `mapPlots`, que aplica a privacidade;
+    - `myPlots` e `lotStats`;
+    - proteções `LOT_OWNED` e `WORLD_HAS_OWNERS`;
+  - na API: o `GET /world` traz os terrenos, e entrou `POST /world/plots/claim`;
+  - na interface:
+    - aviso "Onde fica o seu terreno?";
+    - modo de escolha com os lotes livres em verde;
+    - pino dourado no meu terreno e bandeira azul nos dos outros;
+    - botão de casa no header;
+    - popup e tela do terreno;
+    - contador de lotes livres e de cidadãos esperando na tela Construir;
+    - nova opção de privacidade "Meu nome no terreno do Mundo";
+    - a Carteira mostra o lote de cada terreno;
+  - testes: 5 novos de integração (`land.integration.test.ts`, inclusive concorrência) e a rota no teste da API.
+- **Onde:** `docs/07_MUNDO_PILOTO.md` (seção "Terrenos dos cidadãos"), capturas `docs/assets/mundo/terreno-*.png`.
+- **Pendente:** construir no terreno (níveis I–IV) e mudar a finalidade ficam para a Fase 5, com duração real e aceleradores.
+
 ---
 
 ## Próximos passos (em ordem)
 
-1. Aprovação visual e de interação do Mundo pelo dono.
-2. Ligar os lotes do mapa aos terrenos (CNP) dos cidadãos e permitir visitas.
-3. Fazer os mini jogos nos prédios (Despacho, Quiz, Memória) usando o motor da Fase 2.
-4. Colocar o login nativo com Google no APK.
-5. Fase 5: tarefas com duração real, aceleradores, população virtual, empresas, mercado e tributos.
-6. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.
+1. Fazer os mini jogos nos prédios (Despacho, Quiz, Memória) usando o motor da Fase 2.
+2. Colocar o login nativo com Google no APK.
+3. Fase 5: tarefas com duração real, aceleradores, população virtual, construção no terreno, empresas, mercado e tributos.
+4. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

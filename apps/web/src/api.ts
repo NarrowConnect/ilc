@@ -115,6 +115,7 @@ export interface Privacy {
   showIlc: boolean;
   showIcf: boolean;
   showMerits: boolean;
+  showNameOnPlot: boolean;
 }
 export interface Me {
   user: { id: string; email: string; phone: string | null; roles: string[]; createdAt: string };
@@ -148,7 +149,7 @@ export interface Wallet {
   weekIncomeCents: number;
   monthInCents: number;
   monthOutCents: number;
-  plots: { cnp: string; status: string }[];
+  plots: { cnp: string; status: string; x: number | null; y: number | null }[];
   certificates: unknown[];
 }
 export interface StatementItem {

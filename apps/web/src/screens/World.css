@@ -240,3 +240,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Aviso do terreno sem lote, acima do menu de baixo */
+.world-banner {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 4;
+  background: rgba(10, 20, 36, 0.95);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: var(--s3);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}

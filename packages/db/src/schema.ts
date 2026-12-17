@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   bigserial,
   boolean,
@@ -282,7 +283,10 @@ export const issuanceActs = pgTable('issuance_acts', {
 
 // ───────────────────────────── Fase 1: propriedade e comunicados ─────────────────────────────
 
-/** Terrenos (CNP). Na Fase 1 só são reservados ao cidadão; o mapa entra na Fase 5. */
+/**
+ * Terrenos (CNP). Nascem reservados ao cidadão sem lugar no mapa; o cidadão escolhe um lote
+ * livre do Mundo (`worldObjectId`). Um lote só pode ter um terreno (índice único).
+ */
 export const plots = pgTable('plots', {
   id: uuid('id').primaryKey().defaultRandom(),
   cnp: text('cnp').notNull().unique(),
@@ -291,6 +295,11 @@ export const plots = pgTable('plots', {
     .notNull()
     .default('reservado'),
   regionId: text('region_id'),
+  /** Lote do Mundo onde o terreno fica. Remover o lote é bloqueado enquanto houver terreno nele. */
+  worldObjectId: uuid('world_object_id')
+    .unique()
+    .references((): AnyPgColumn => worldObjects.id, { onDelete: 'restrict' }),
+  placedAt: timestamp('placed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .default(sql`now()`),

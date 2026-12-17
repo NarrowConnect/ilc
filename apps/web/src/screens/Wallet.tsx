@@ -158,7 +158,9 @@ export function Wallet() {
                       Terreno {p.cnp}
                     </div>
                     <div className="sm">
-                      Cadastro Nacional de Propriedade · localização definida quando o mapa abrir
+                      {p.x === null
+                        ? 'Cadastro Nacional de Propriedade · escolha o lote no Mundo'
+                        : `Cadastro Nacional de Propriedade · Lote ${p.x},${p.y} no Mundo`}
                     </div>
                   </div>
                   <Pill tone="info">{p.status}</Pill>

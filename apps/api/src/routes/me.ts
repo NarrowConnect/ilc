@@ -24,6 +24,7 @@ const privacySchema = z.object({
   showIlc: z.boolean(),
   showIcf: z.boolean(),
   showMerits: z.boolean(),
+  showNameOnPlot: z.boolean(),
 });
 
 type ClassBand = { cls: string; min: number; label: string };
@@ -63,7 +64,7 @@ export async function meRoutes(app: FastifyInstance, ctx: DomainContext & { guar
             interests: p.interests,
             trajectory: p.trajectory,
             nationality: p.nationality,
-            privacy: p.privacy as Privacy,
+            privacy: { ...DEFAULT_PRIVACY, ...(p.privacy as Partial<Privacy>) },
             avatarUrl: await avatarUrl(u!.id, p.avatarKey, u!.googlePicture),
             issuedAt: p.createdAt.toISOString(),
           }

@@ -23,6 +23,13 @@ const VIEW_SIZE = 20;
  * O mapa é desenhado em blocos de 8×8 lotes, cada um numa única malha, para rodar bem em celulares.
  * Só redesenha quando algo muda (economiza bateria).
  */
+/** Marca de terreno no mapa. */
+export interface LotMark {
+  x: number;
+  y: number;
+  tone: 'free' | 'mine' | 'owned';
+}
+
 export class WorldView {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -37,6 +44,7 @@ export class WorldView {
   private grid: THREE.GridHelper;
   private ghost: THREE.Group | null = null;
   private selection: THREE.Group | null = null;
+  private marks: THREE.Group | null = null;
   private target = new THREE.Vector3(WORLD_SIZE / 2, 0, WORLD_SIZE / 2);
   private angle = Math.PI / 4;
   private angleTo = Math.PI / 4;
@@ -235,6 +243,62 @@ export class WorldView {
     if (o) {
       this.selection = new THREE.Group().add(this.footprintMesh(o, '#ffd54a', 0.45));
       this.scene.add(this.selection);
+    }
+    this.invalidate();
+  }
+
+  /**
+   * Marcas dos terrenos: lotes livres (na hora de escolher), o terreno do cidadão (pino dourado)
+   * e terrenos de outros cidadãos (bandeirinha azul).
+   */
+  setMarks(marks: LotMark[]) {
+    if (this.marks) {
+      this.scene.remove(this.marks);
+      this.marks.traverse((c) => c instanceof THREE.Mesh && c.geometry.dispose());
+      this.marks = null;
+    }
+    if (marks.length) {
+      const g = new THREE.Group();
+      for (const m of marks) {
+        const cell = { kind: 'lote', x: m.x, y: m.y, rot: 0 };
+        const cx = m.x + 0.5;
+        const cz = m.y + 0.5;
+        if (m.tone === 'free') {
+          g.add(this.footprintMesh(cell, '#43d17a', 0.6));
+          const tip = new THREE.Mesh(
+            new THREE.ConeGeometry(0.14, 0.34, 6),
+            new THREE.MeshLambertMaterial({ color: '#43d17a', flatShading: true }),
+          );
+          tip.rotation.x = Math.PI;
+          tip.position.set(cx, 0.75, cz);
+          g.add(tip);
+        }
+        if (m.tone === 'mine') {
+          g.add(this.footprintMesh(cell, '#ffd54a', 0.5));
+          const gold = new THREE.MeshLambertMaterial({ color: '#f2c335', flatShading: true });
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 6), gold);
+          tip.rotation.x = Math.PI;
+          tip.position.set(cx, 0.78, cz);
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), gold);
+          ball.position.set(cx, 1.07, cz);
+          g.add(tip, ball);
+        }
+        if (m.tone === 'owned') {
+          const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.035, 0.95, 5),
+            new THREE.MeshLambertMaterial({ color: '#e8e2d0' }),
+          );
+          pole.position.set(cx - 0.28, 0.5, cz - 0.28);
+          const flag = new THREE.Mesh(
+            new THREE.BoxGeometry(0.4, 0.24, 0.03),
+            new THREE.MeshLambertMaterial({ color: '#3f7fd8', flatShading: true }),
+          );
+          flag.position.set(cx - 0.06, 0.84, cz - 0.28);
+          g.add(pole, flag);
+        }
+      }
+      this.marks = g;
+      this.scene.add(g);
     }
     this.invalidate();
   }

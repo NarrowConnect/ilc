@@ -70,14 +70,48 @@ Cada colocação, mudança e remoção fica na **auditoria**, com quem fez e o a
 
 O cidadão comum vê o mesmo mapa e os mesmos popups, só sem as ações de admin.
 
+## Terrenos dos cidadãos (CNP) no mapa
+
+Cada cidadão recebe um terreno no CNP ao se cadastrar. O terreno nasce **reservado e sem lugar**, e o próprio cidadão escolhe onde ele fica no Mundo. Decisões do dono em 17/12/2026:
+
+| Pergunta | Decisão |
+|---|---|
+| Como o terreno ganha lugar? | **O cidadão escolhe no mapa.** Há também o botão "Escolher por mim", que pega o lote livre mais perto do centro. Depois de escolhido, o lugar não muda sozinho. |
+| E quando os lotes livres acabam? | O terreno continua reservado e o cidadão vê "Aguardando lote". **O admin abre novos lotes** pelo editor (Construir → Ruas e lotes); a tela Construir mostra quantos estão esperando. A expansão automática fica para a Fase 5. |
+| O que os outros veem? | Só dados públicos: CNP, finalidade e nível. O nome do dono só aparece se ele ligar **"Meu nome no terreno do Mundo"** no Perfil. Essa opção nasce desligada. |
+
+**Como fica na tela**
+
+- **Aviso.** Quem ainda não tem lote vê um aviso acima do menu, com dois botões:
+  - **Escolher no mapa:** a câmera vai para os lotes livres, que ganham um piso e um marcador verdes. Tocar num lote verde abre o popup com **Escolher**.
+  - **Escolher por mim.**
+- **Marcas no mapa:**
+  - **meu terreno:** piso e pino dourados;
+  - **terreno de outro cidadão:** bandeirinha azul.
+- **Botão de casa no header:** leva a câmera até o seu terreno.
+- **Popup do terreno.** Mostra "Meu terreno", "Terreno de {nome}" ou "Terreno de cidadão", junto com o CNP e a posição. A tela Informações traz o registro, o titular, a finalidade ("A definir") e o nível ("Sem construção"). Construir no terreno chega com a economia produtiva (Fase 5).
+- **Carteira → Patrimônio:** mostra o lote de cada terreno, ou "escolha o lote no Mundo".
+
+**Regras garantidas (com teste):**
+
+- **Um lote, um dono:** trava do mundo, linha do terreno com `FOR UPDATE` e índice único em `plots.world_object_id`. No teste, 6 pedidos simultâneos para 2 lotes livres resultam em 2 aceitos e 4 com `NO_FREE_LOTS`.
+- **Só um lote (`kind = lote`) recebe terreno.** Escolher outra coisa dá `NOT_A_LOT`. Lote já ocupado dá `LOT_TAKEN`. Quem já tem terreno no mapa recebe `PLOT_ALREADY_PLACED`.
+- **O admin não apaga terreno de ninguém.**
+  - Remover um lote com dono dá `LOT_OWNED`; o banco também impede, com `ON DELETE RESTRICT`.
+  - Substituir o bairro com terrenos no mapa dá `WORLD_HAS_OWNERS`.
+  - **Mover** o lote é permitido, e o terreno vai junto.
+- **Privacidade:** o nome do dono só aparece com a permissão dele, ou para ele mesmo.
+- **Auditoria:** cada escolha fica na auditoria (`plot.placed`), com o CNP e a posição.
+
 ## API
 
 | Método e rota | Quem | O que faz |
 |---|---|---|
-| `GET /api/v1/world` | cidadão | Tamanho do mapa e todos os elementos. |
+| `GET /api/v1/world` | cidadão | Tamanho do mapa, todos os elementos, terrenos no mapa (`plots`, com o nome do dono só com permissão), os terrenos do cidadão (`myPlots`), `freeLots` e, só para admin, `waitingPlots`. |
+| `POST /api/v1/world/plots/claim` | cidadão | Põe o terreno reservado num lote livre (`{ objectId }`, ou vazio para o sistema escolher). |
 | `POST /api/v1/admin/world/objects` | admin | Coloca `{ kind, x, y, rot, label? }`. Erros: `OVERLAP` (409), `OUT_OF_BOUNDS`, `UNIQUE_TAKEN`. |
 | `PATCH /api/v1/admin/world/objects/:id` | admin | Move, gira ou renomeia. |
-| `DELETE /api/v1/admin/world/objects/:id` | admin | Remove. |
+| `DELETE /api/v1/admin/world/objects/:id` | admin | Remove. Um lote com terreno de cidadão não pode ser removido (`LOT_OWNED`). |
 | `POST /api/v1/admin/world/template` | admin | Carrega o bairro inicial (`{ "replace": true }` para substituir um mapa ocupado). |
 
 As edições passam por uma trava no banco, então dois admins não conseguem ocupar o mesmo lote ao mesmo tempo.
@@ -92,6 +126,14 @@ As edições passam por uma trava no banco, então dois admins não conseguem oc
 |---|---|---|
 | ![Info](assets/mundo/tela-info.png) | ![Editar](assets/mundo/tela-editar.png) | ![Construir](assets/mundo/tela-construir.png) |
 
+| Aviso do terreno | Escolher no mapa | Popup do lote livre |
+|---|---|---|
+| ![Aviso](assets/mundo/terreno-aviso.png) | ![Escolher](assets/mundo/terreno-escolher.png) | ![Lote livre](assets/mundo/terreno-lote-livre.png) |
+
+| Meu terreno (popup) | Meu terreno (tela) | Terreno de outro cidadão |
+|---|---|---|
+| ![Meu terreno](assets/mundo/terreno-meu.png) | ![Info](assets/mundo/terreno-info.png) | ![Outro](assets/mundo/terreno-outro.png) |
+
 | Ilha inteira | Esplanada (close) | Visão padrão (versão anterior) |
 |---|---|---|
 | ![Ilha](assets/mundo/ilha.png) | ![Esplanada](assets/mundo/esplanada.png) | ![Visão](assets/mundo/overview.png) |
@@ -104,11 +146,20 @@ As edições passam por uma trava no banco, então dois admins não conseguem oc
   - admin coloca, gira e remove;
   - sobreposição, limites e tipo inválido;
   - rotação que causaria sobreposição;
-  - modelo inicial com e sem confirmação.
+  - modelo inicial com e sem confirmação;
+  - escolha do terreno pela rota, lote com dono protegido.
+- Terrenos no mapa: `packages/core/src/land.integration.test.ts`. Cobre:
+  - escolha;
+  - lote ocupado e lote que não é lote;
+  - "escolher por mim";
+  - concorrência;
+  - privacidade do nome;
+  - proteções do admin;
+  - mover levando o terreno junto.
 
 ## Próximos passos
 
-1. **Aprovação visual** do piloto e ajustes no bairro pelo admin.
-2. **Lotes ↔ terrenos (CNP):** cada cidadão encontra o próprio lote no mapa.
+1. ~~Aprovação visual do piloto~~ (aprovado em 17/12/2026).
+2. ~~Lotes ↔ terrenos (CNP)~~ (pronto).
 3. **Mini jogos** nos prédios, usando o motor de recompensas da Fase 2.
 4. **Login com Google no APK** (combinado para depois do Mundo).
