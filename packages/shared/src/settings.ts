@@ -1,0 +1,226 @@
+/**
+ * Catálogo de parâmetros da Nação Digital, semeado na tabela `settings`.
+ * Valores monetários em CENTAVOS. `status` indica se o valor foi aprovado no planejamento
+ * ou se é ilustrativo (precisa de balanceamento antes de valer de verdade).
+ * Referências de seção: docs/01_PROJETO_NACAO_DIGITAL.md.
+ */
+export type SettingStatus = 'aprovado' | 'ilustrativo' | 'pendente';
+
+export interface SettingDef {
+  key: string;
+  value: unknown;
+  description: string;
+  status: SettingStatus;
+  ref: string;
+}
+
+export const DEFAULT_SETTINGS: readonly SettingDef[] = [
+  // Cidadania e moeda
+  {
+    key: 'citizen.initial_balance',
+    value: 500_00,
+    description: 'Capital inicial por cidadão (Đ500)',
+    status: 'ilustrativo',
+    ref: '9.2',
+  },
+  {
+    key: 'citizen.initial_plots',
+    value: 1,
+    description: 'Terrenos iniciais por cidadão',
+    status: 'ilustrativo',
+    ref: '9.2 / 13.2',
+  },
+  {
+    key: 'citizen.id_prefix',
+    value: 'DG-',
+    description: 'Prefixo do registro nacional (DG-000001)',
+    status: 'aprovado',
+    ref: '7.1',
+  },
+
+  // Renda cidadã (PRBC — Modelo C)
+  {
+    key: 'prbc.guaranteed_daily',
+    value: 10_00,
+    description: 'Renda garantida diária, mesmo desconectado',
+    status: 'aprovado',
+    ref: '10.1',
+  },
+  {
+    key: 'prbc.complementary_daily',
+    value: 10_00,
+    description: 'Renda complementar pela 1ª atividade do dia',
+    status: 'aprovado',
+    ref: '10.1',
+  },
+  {
+    key: 'economy.daily_reward_cap',
+    value: 120_00,
+    description: 'Teto global diário de recompensas econômicas (jogos/missões)',
+    status: 'pendente',
+    ref: '10.3',
+  },
+
+  // Recompensas por atividade (Đ)
+  {
+    key: 'rewards.minigame',
+    value: 20_00,
+    description: 'Minigame comum',
+    status: 'ilustrativo',
+    ref: '10.2',
+  },
+  { key: 'rewards.quiz', value: 30_00, description: 'Quiz geral', status: 'ilustrativo', ref: '10.2' },
+  {
+    key: 'rewards.mission_professional',
+    value: 100_00,
+    description: 'Missão profissional',
+    status: 'ilustrativo',
+    ref: '10.2',
+  },
+
+  // Indicadores cívicos
+  {
+    key: 'civic.initial_score',
+    value: 100,
+    description: 'ILC inicial (escala 0–100)',
+    status: 'aprovado',
+    ref: '2.3',
+  },
+  {
+    key: 'civic.classes',
+    value: [
+      { cls: 'A', min: 90, label: 'Excelência' },
+      { cls: 'B', min: 75, label: 'Regularidade' },
+      { cls: 'C', min: 50, label: 'Atenção' },
+      { cls: 'D', min: 25, label: 'Irregularidade' },
+      { cls: 'E', min: 0, label: 'Situação crítica' },
+    ],
+    description: 'Classes de conformidade ILC/ICF',
+    status: 'aprovado',
+    ref: '2.3',
+  },
+  {
+    key: 'sarc.categories',
+    value: [
+      { cat: 'I', points: 2, validityDays: 30 },
+      { cat: 'II', points: 5, validityDays: 60 },
+      { cat: 'III', points: 10, validityDays: 90 },
+      { cat: 'IV', points: 20, validityDays: 180 },
+      { cat: 'V', points: 40, validityDays: null },
+    ],
+    description: 'Categorias SARC: perda proposta e validade da advertência',
+    status: 'ilustrativo',
+    ref: '4.1',
+  },
+  {
+    key: 'srr.appeal_deadlines_days',
+    value: { warning: 15, points_loss: 30, fiscal_class: 30 },
+    description: 'Prazos de recurso ao SRR',
+    status: 'ilustrativo',
+    ref: '6.1',
+  },
+  {
+    key: 'srr.rehabilitation_days',
+    value: { I: 30, II: 60, III: 90, IV: 180, V: 365 },
+    description: 'Período mínimo do Programa Nacional de Reabilitação',
+    status: 'ilustrativo',
+    ref: '6.2',
+  },
+  {
+    key: 'merit.pmc_by_category',
+    value: { I: 5, II: 10, III: 25, IV: 50, V: 100 },
+    description: 'PMC por categoria de mérito',
+    status: 'ilustrativo',
+    ref: '5.2',
+  },
+
+  // Carreiras
+  {
+    key: 'academy.admission_questions',
+    value: 10,
+    description: 'Questões da prova de admissão',
+    status: 'ilustrativo',
+    ref: '8.1',
+  },
+  {
+    key: 'academy.admission_pass_pct',
+    value: 60,
+    description: 'Aproveitamento mínimo na admissão (%)',
+    status: 'ilustrativo',
+    ref: '8.1',
+  },
+  {
+    key: 'payroll.base_pct',
+    value: 60,
+    description: 'Parte fixa do salário (%); o resto é variável por metas',
+    status: 'pendente',
+    ref: '11.2',
+  },
+
+  // Tributos
+  {
+    key: 'tax.ir_brackets',
+    value: [
+      { upTo: 1_000_00, rateBps: 0 },
+      { upTo: 3_000_00, rateBps: 500 },
+      { upTo: 10_000_00, rateBps: 1000 },
+      { upTo: null, rateBps: 1500 },
+    ],
+    description: 'IR progressivo mensal (faixas em centavos, alíquota em pontos-base)',
+    status: 'ilustrativo',
+    ref: '14.2',
+  },
+  {
+    key: 'tax.ile_bps',
+    value: 1000,
+    description: 'Imposto sobre Lucro Empresarial (10%)',
+    status: 'ilustrativo',
+    ref: '14.1',
+  },
+  {
+    key: 'tax.ic_bps',
+    value: 500,
+    description: 'Imposto sobre Comercialização (5%)',
+    status: 'ilustrativo',
+    ref: '14.1',
+  },
+  {
+    key: 'tax.ipi_monthly_bps',
+    value: 50,
+    description: 'Imposto sobre Patrimônio Imobiliário (0,5% ao mês)',
+    status: 'ilustrativo',
+    ref: '14.1',
+  },
+
+  // Estabilidade
+  {
+    key: 'econ.inflation_bands_bps',
+    value: { stable: 200, attention: 500, instability: 1000 },
+    description: 'Limites mensais de inflação: estável ≤2%, atenção ≤5%, instabilidade ≤10%, acima é crise',
+    status: 'ilustrativo',
+    ref: '17.1',
+  },
+
+  // Plataforma
+  {
+    key: 'auth.otp_ttl_seconds',
+    value: 300,
+    description: 'Validade do OTP (5 min)',
+    status: 'aprovado',
+    ref: 'Plano técnico',
+  },
+  {
+    key: 'auth.otp_max_attempts',
+    value: 5,
+    description: 'Tentativas por código',
+    status: 'aprovado',
+    ref: 'Plano técnico',
+  },
+  {
+    key: 'auth.otp_max_sends_per_hour',
+    value: 3,
+    description: 'Envios por hora por número',
+    status: 'aprovado',
+    ref: 'Plano técnico',
+  },
+];

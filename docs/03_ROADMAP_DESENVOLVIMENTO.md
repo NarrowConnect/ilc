@@ -33,16 +33,18 @@
 **Objetivo.** Base técnica, legal e de segurança testada, antes de qualquer funcionalidade.
 
 **Entregas**
-- [ ] Monorepo TypeScript (`apps/web`, `apps/api`, `apps/worker`, `packages/db`, `packages/shared`) com lint, format e Vitest.
-- [ ] Fastify + zod + helmet + CORS por lista + rate limit; `/health`.
-- [ ] Postgres + Drizzle: migrations, seed de `settings` com os parâmetros da compilação (todos editáveis).
-- [ ] pg-boss no worker, com um job de exemplo e painel de status.
-- [ ] Integrações: R2 (upload assinado + sharp → WebP), WAHA (envio de teste), Resend.
+- [x] Monorepo TypeScript (`apps/web`, `apps/api`, `apps/worker`, `packages/db`, `packages/shared`) com lint, format e Vitest.
+- [x] Fastify + zod + helmet + CORS por lista + rate limit; `/health`.
+- [x] Postgres + Drizzle: migrations, seed de `settings` com os parâmetros da compilação (todos editáveis).
+- [x] pg-boss no worker, com um job de exemplo e painel de status (batimento em `/api/health`).
+- [x] Integrações: R2 (upload assinado + sharp → WebP), WAHA (envio de teste), Resend.
 - [ ] Easypanel: serviços `web`, `api`, `worker`, `postgres`, `waha`; deploy automático por push.
-- [ ] CI: build, testes, APK (aproveitar `android-apk.yml`), backup `pg_dump` → R2.
-- [ ] Guarda de segredos: o servidor **falha ao iniciar** sem `JWT_SECRET`, `DATABASE_URL` etc.
-- [ ] Design system: tokens do app antigo (ver 02, seção 8), fontes, ícones Lucide, componentes base (Card, Button, Pill, ProgressBar, Tabs, Sheet, Toast), baseados em `docs/prototipo/` e nos assets de `docs/assets/`.
+- [x] CI: build, testes, imagens Docker; backup `pg_dump` → R2 criptografado. *(APK volta na Fase 1 com o Capacitor.)*
+- [x] Guarda de segredos: o servidor **falha ao iniciar** sem `JWT_SECRET`, `DATABASE_URL` etc.
+- [x] Design system: tokens do app antigo (ver 02, seção 8), fontes, ícones Lucide, componentes base (Card, Button, Pill, ProgressBar, Tabs, Sheet, Toast), baseados em `docs/prototipo/` e nos assets de `docs/assets/`.
 - [ ] Ação imediata no app antigo: trocar segredos e senhas padrão se ainda estiver no ar; guardar a keystore fora do repositório.
+
+**Status (17/12/2026):** código da fase pronto e testado; falta o deploy no Easypanel e o teste de fumaça real. Guia: [`04_FASE0_SETUP.md`](04_FASE0_SETUP.md).
 
 **Critério de saída:** deploy automático funcionando; OTP de teste chegando no WhatsApp; upload virando WebP no R2; backup diário gerado.
 

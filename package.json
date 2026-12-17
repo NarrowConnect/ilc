@@ -1,0 +1,31 @@
+{
+  "name": "nacao-digital",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Nação Digital — reconstrução do app ILC (Democracia Gerenciada, universo fictício)",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./apps/* dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "db:generate": "pnpm --filter @nd/db generate",
+    "db:migrate": "pnpm --filter @nd/db migrate",
+    "db:seed": "pnpm --filter @nd/db seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  },
+  "type": "module"
+}

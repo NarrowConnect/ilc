@@ -4,7 +4,8 @@ node_modules/
 # Variáveis de ambiente (NUNCA commitar)
 .env
 .env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Build do Vite
 dist/
@@ -35,3 +36,8 @@ Thumbs.db
 *.jks
 *.keystore
 keystore.properties
+
+# Monorepo
+.turbo/
+coverage/
+*.tsbuildinfo
