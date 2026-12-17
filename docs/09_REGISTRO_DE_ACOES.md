@@ -176,7 +176,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
   - um mapa-múndi com províncias e fronteiras;
   - as peças do conflito em 3D (divisões, estruturas, setas de ordens, batalhas).
 
-  A arte é original. A direção visual está no doc 08.
+  A arte é original e a **geografia é fictícia**: continentes inventados, não a Terra real. O mapa sai na Fase 7, junto com o combate, sem protótipo antecipado. A direção visual está no doc 08.
 - **Também colocado na Fase 5:** a população virtual (100 mil habitantes; 4 dias reais = 1 ano simulado).
 - **Onde:** commits `c78beec` e `f9a9176`.
 

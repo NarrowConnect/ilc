@@ -200,6 +200,7 @@ O caminho é **recrutamento → treinamento → equipagem → mobilização**. O
 ## Mapa de guerra em 3D (direção visual)
 
 - **Base:** a mesma do Mundo (three.js, estilo cartoon flat, modelos feitos em código), numa escala continental.
+- **Geografia fictícia** (decisão do dono): continentes e províncias inventados, coerentes com as nações do guia. Não usa a Terra real. O visual sai junto com o combate, na Fase 7.
 - **Terreno:** um mapa-múndi com relevo leve. Montanha, floresta, deserto, planície, costa e cidades aparecem como modificadores visuais.
 - **Províncias:** fronteiras desenhadas no chão, pintadas com a cor da nação que controla cada uma. A cor muda quando o controle muda.
 - **Peças 3D, uma miniatura por tipo de divisão:**
