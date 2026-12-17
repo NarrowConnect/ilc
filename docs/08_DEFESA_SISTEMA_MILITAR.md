@@ -4,6 +4,14 @@ Resumo do guia [`referencias/Nacao_Digital_Sistema_Militar_e_Combate.pdf`](refer
 
 Os números do guia são parâmetros provisórios para teste e ficam todos em `settings`. Tudo o que ele descreve é virtual; nenhum cidadão real é obrigado a nada, e a carreira militar é opcional.
 
+## Decisões de implementação (17/12/2026)
+
+| Pergunta | Decisão |
+|---|---|
+| Onde fica o mapa de guerra? | Num **mapa estratégico de províncias, separado do Mundo 3D**, aberto a partir do Ministério da Defesa. O Mundo 3D continua sendo a cidade e a capital. |
+| Quando entram aceleradores e construções com duração? | Na **Fase 5**, junto com os mini jogos. Os mini jogos pagam aceleradores além de Đ. |
+| Quando sai o protótipo de combate? | Na **ordem do roadmap**, depois da economia (Fase 5) e da pesquisa (Fase 6). |
+
 ## Direções aprovadas
 
 | Direção | Como vira sistema |

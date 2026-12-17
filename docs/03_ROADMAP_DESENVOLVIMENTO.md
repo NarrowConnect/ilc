@@ -193,6 +193,14 @@
 - [ ] **Estabilidade (SNEE):** cesta de preços, inflação, painel do BCD, alertas por faixa e medidas pré-autorizadas.
 - [ ] **Mini jogos dentro do Mundo**, usando o motor da Fase 2, abertos pelos prédios: Despacho de Processos no Ministério, Quiz da Constituição na Escola Nacional, Memória dos Emblemas no Museu Nacional. Vêm depois do desenho do Mundo.
 - [ ] **Login com Google no APK** (plugin nativo; exige Client ID Android com o SHA-1 da keystore). Combinado para depois do Mundo.
+- [ ] **Tarefas com duração real e aceleradores** (decisão de 17/12/2026, vinda do guia militar):
+  - construir e melhorar no terreno (CNP) e na empresa (CNE) leva tempo real;
+  - mini jogos e missões pagam **aceleradores** (construção, produção, pesquisa e universal) além de Đ;
+  - os aceleradores ficam num inventário de itens separado do ledger, append-only e auditado;
+  - não são vendidos por dinheiro real e não aceleram combate.
+
+  É recompensa sem emitir Đ, o que ajuda a controlar o teto diário e a inflação.
+- [ ] **População virtual** da DG (100 mil habitantes; 4 dias reais = 1 ano simulado), com mão de obra para as empresas e, mais tarde, para a reserva militar.
 - [ ] Simulador de economia offline (script) para rodar 30 a 90 dias com bots e medir a inflação.
 
 **Critério de saída:**
@@ -239,7 +247,7 @@
   - atributos e veterania (recruta → elite);
   - modernização pelo SNPD.
 - [ ] **Recrutamento → treinamento → equipagem → mobilização.** Os centros de treinamento limitam as formações simultâneas. Não há teto fixo de divisões.
-- [ ] **Mapa estratégico de províncias** com a DG e as nações vizinhas (nomes provisórios na tela 16):
+- [ ] **Mapa estratégico de províncias, separado do Mundo 3D** (decisão de 17/12/2026), aberto a partir do Ministério da Defesa. Mostra a DG e as nações vizinhas (nomes provisórios na tela 16):
   - terreno e clima como modificadores;
   - controle de território que muda com as batalhas.
 - [ ] **Logística.** Combustível, munição, suprimentos e manutenção vêm da produção das empresas (Fase 5). Faltar recurso gera penalidades progressivas.
@@ -257,8 +265,8 @@
 - [ ] Contratos da Defesa com empresas, dentro do orçamento.
 
 **Depende de outras fases:**
-- A **população virtual** (100 mil habitantes; 4 dias reais = 1 ano simulado) e a mão de obra dividida entre economia e reserva nascem com a economia (Fase 5).
-- Os **aceleradores** de construção, produção, pesquisa e universal são ganhos em mini jogos e missões e não aceleram combate. Eles dependem do motor da Fase 2 e de um inventário de itens separado do ledger.
+- A **população virtual** e os **aceleradores** chegam antes, na Fase 5.
+- O protótipo de combate segue a ordem do roadmap (decisão de 17/12/2026): vem depois da economia e da pesquisa, porque o exército depende de produção, população e tecnologia.
 
 **Critério de saída:**
 - uma batalha entre duas províncias resolvida em ciclos, com o jogador offline;
