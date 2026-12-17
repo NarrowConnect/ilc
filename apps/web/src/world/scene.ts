@@ -51,7 +51,7 @@ export class WorldView {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    private opts: { onTap: (cell: Cell | null) => void },
+    private opts: { onTap: (cell: Cell | null) => void; onFrame?: () => void },
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -318,7 +318,24 @@ export class WorldView {
     this.needsRender = false;
     this.updateCamera();
     this.renderer.render(this.scene, this.camera);
+    // Avisa a interface (popups ancorados no mapa acompanham arraste, zoom e giro).
+    this.opts.onFrame?.();
   };
+
+  /** Posição na tela (px do canvas) do topo do centro de um elemento: âncora dos popups. */
+  screenPoint(p: WorldPlacement): { x: number; y: number } {
+    this.updateCamera();
+    const known = worldKind(p.kind);
+    const { w, h } = known ? footprint(p) : { w: 1, h: 1 };
+    const g = known ? modelGeometry(p.kind) : null;
+    if (g && !g.boundingBox) g.computeBoundingBox();
+    const top = g?.boundingBox ? Math.min(g.boundingBox.max.y, 2.4) : 0.1;
+    const v = new THREE.Vector3(p.x + w / 2, top, p.y + h / 2).project(this.camera);
+    return {
+      x: ((v.x + 1) / 2) * this.canvas.clientWidth,
+      y: ((1 - v.y) / 2) * this.canvas.clientHeight,
+    };
+  }
 
   // ───────────── Toque, arraste e zoom ─────────────
 

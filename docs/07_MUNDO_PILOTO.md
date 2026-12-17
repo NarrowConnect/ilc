@@ -35,14 +35,26 @@ O catálogo fica em `packages/shared/src/world.ts`, compartilhado entre servidor
 - prédios únicos só uma vez;
 - rotação de 0 a 3 quartos de volta.
 
+## Interação: popup rápido e tela completa
+
+O mapa ocupa a tela toda; só o header (translúcido, por cima do mapa) e o menu de baixo ficam visíveis. Os botões **+** e **−** dão zoom; também funcionam pinça e roda do mouse.
+
+Toda ação acontece em dois níveis:
+
+1. **Popup de ações básicas.** Tocar numa parte do mundo abre um popup preso a ela, que acompanha o mapa quando ele é arrastado ou girado.
+   - **Prédio ou elemento:** Info e Jogar (mini jogo, "em breve"). Admin vê também Mover, Girar e Editar.
+   - **Área livre (admin):** Construir.
+   - **Prévia de construção:** Girar, Colocar ou Mover, e Cancelar. A prévia fica **verde** se cabe e **vermelha** se não cabe; nesse caso o popup diz o motivo e o Colocar fica desligado.
+2. **Tela completa.** As opções do popup abrem uma tela cheia com abas, onde entram as funções maiores e as que vierem depois:
+   - **Informações:** descrição, mini jogo do prédio, posição, tamanho, orientação.
+   - **Editar (admin):** renomear (ex.: "Ministério da Economia"), mover, girar e remover (com confirmação).
+   - **Construir (admin):** catálogo por categoria. Aberto a partir de um lote livre, o prédio escolhido já aparece em prévia naquele lote.
+
 ## Editor (só admins)
 
-No Mundo, o martelo no topo liga o **modo de construção**. Com ele ativo:
-
-- **Paleta por categoria:** escolha o elemento e toque no mapa. A prévia fica **verde** se cabe e **vermelha** se não cabe; confirme com **Colocar**.
-- **Pincel:** elementos de 1 lote (ruas, árvores, lotes, casas) entram direto a cada toque, para desenhar ruas rapidamente. O botão **×** encerra.
-- **Selecionar:** tocar num elemento abre **Mover**, **Girar**, **Renomear** (ex.: "Ministério da Economia") e **Remover**.
-- **Bairro inicial:** carrega um bairro pronto, com 457 elementos:
+- **Martelo no header:** abre o catálogo Construir sem lote definido; depois é só tocar no mapa.
+- **Pincel:** elementos de 1 lote (ruas, árvores, lotes, casas) entram direto a cada toque, para desenhar ruas rapidamente. O modo continua ativo para colocar vários seguidos; o **×** no header encerra.
+- **Bairro inicial** (no fim do catálogo): carrega um bairro pronto, com 457 elementos:
   - centro cívico;
   - esplanada com 3 ministérios, academia, Diário Oficial, escola e museu;
   - área residencial;
@@ -56,7 +68,7 @@ No Mundo, o martelo no topo liga o **modo de construção**. Com ele ativo:
 
 Cada colocação, mudança e remoção fica na **auditoria**, com quem fez e o antes e depois.
 
-Fora do modo de construção, qualquer cidadão vê o mapa. Ele pode arrastar, dar zoom (inclusive com pinça) e girar. Ao tocar num prédio, abre uma ficha com a descrição e o mini jogo que ele vai abrir.
+O cidadão comum vê o mesmo mapa e os mesmos popups, só sem as ações de admin.
 
 ## API
 
@@ -72,15 +84,17 @@ As edições passam por uma trava no banco, então dois admins não conseguem oc
 
 ## Telas
 
-| Ilha inteira | Esplanada (close) | Ficha do prédio |
+| Popup de um prédio | Popup de área livre | Prévia para colocar |
 |---|---|---|
-| ![Ilha](assets/mundo/ilha.png) | ![Esplanada](assets/mundo/esplanada.png) | ![Ficha](assets/mundo/info.png) |
+| ![Popup do prédio](assets/mundo/popup-predio.png) | ![Popup do lote](assets/mundo/popup-lote.png) | ![Confirmar](assets/mundo/popup-confirmar.png) |
 
-| Modo de construção | Elemento selecionado | Visão padrão |
+| Tela Informações | Tela Editar | Tela Construir |
 |---|---|---|
-| ![Editor](assets/mundo/editor.png) | ![Seleção](assets/mundo/selecao.png) | ![Visão](assets/mundo/overview.png) |
+| ![Info](assets/mundo/tela-info.png) | ![Editar](assets/mundo/tela-editar.png) | ![Construir](assets/mundo/tela-construir.png) |
 
-Na captura da seleção, os avisos "Já existe algo nesse lugar" vieram de dois toques do pincel sobre a rua, que foram recusados.
+| Ilha inteira | Esplanada (close) | Visão padrão (versão anterior) |
+|---|---|---|
+| ![Ilha](assets/mundo/ilha.png) | ![Esplanada](assets/mundo/esplanada.png) | ![Visão](assets/mundo/overview.png) |
 
 ## Testes
 

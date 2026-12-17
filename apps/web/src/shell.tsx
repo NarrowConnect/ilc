@@ -15,14 +15,16 @@ export function TopBar({
   subtitle,
   right,
   back,
+  className = '',
 }: {
+  className?: string;
   title: string;
   subtitle?: string;
   right?: ReactNode;
   back?: boolean;
 }) {
   return (
-    <header className="topbar">
+    <header className={`topbar ${className}`}>
       {back ? (
         <button className="iconbtn" aria-label="Voltar" onClick={() => history.back()}>
           ‹
