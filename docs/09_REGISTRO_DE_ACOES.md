@@ -256,6 +256,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Descoberto nas telas do Easypanel:** não há campo de alvo (`target`) do Dockerfile, só o **Arquivo**. Por isso entraram `Dockerfile.api` e `Dockerfile.worker` (cópias dos estágios `base`, `build` e do serviço) e um teste que impede que se afastem do `Dockerfile`; o `ilc` (web) segue com o `Dockerfile` normal. Guia e doc 04 corrigidos para os nomes reais (`gbptsaln_ilc-api` etc.).
 - **Pendente:** confirmar o domínio; levar os arquivos por serviço para a `main` (hoje só estão na branch de trabalho); executar o deploy.
 
+## 2026-12-18 — Deploy no ar e pergunta "Quer baixar o aplicativo?"
+
+- **Deploy:** o dono publicou `ilc`, `ilc-api`, `ilc-worker` e `ilc-postgres` no Easypanel (projeto `gbptsaln`) e confirmou que funcionou. No caminho: a imagem só existe depois de **Implantar**; o domínio criado sozinho na API foi removido; um 405 no login vinha do nginx do `ilc`, que não repassava `/api/` à API, e o dono resolveu no Easypanel.
+- **Pedido do dono:** perguntar na tela de login e na inicial se a pessoa quer baixar o app, sem perguntar a quem já instalou, seja APK ou PWA.
+- **Feito:** folha "Quer baixar o aplicativo?" com APK, PWA ou instrução do iPhone conforme o aparelho; detecção de instalado (APK, PWA, `getInstalledRelatedApps`, marca local); "Agora não" por 7 dias; `related_applications` no manifest e `asset_statements` no APK; teste da regra (4 casos); conferido no navegador (Android, iPhone, PWA aberto, APK instalado, computador). Detalhe no doc 05, seção 5.
+- **Pendente:** publicar o APK pelo workflow *Android APK* (a `main` ainda não tem `/downloads/version.json`, então no Android hoje só aparece a opção do PWA, quando o Chrome a oferece).
+
 ---
 
 ## Próximos passos (em ordem)

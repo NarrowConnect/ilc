@@ -83,7 +83,15 @@ Com Đ10.000.000 no Tesouro, cabem por exemplo 1.000 cidadãos por ~950 dias de 
 - O APK abre `https://ilc.narrowconnect.com.br`: mudanças na web chegam sem novo APK.
 - Versão = `version` do `package.json` da raiz (2.0.0 → versionCode 20000, maior que o 10400 do app antigo; instala por cima).
 - **Publicar:** Actions → *Android APK* → *Run workflow* na `main`. O workflow assina, confere a assinatura e grava `apps/web/public/downloads/nacao-digital.apk` + `version.json` na `main`. Depois, **Deploy** do serviço `web`.
-- No navegador Android aparece o aviso "Instale a Nação Digital"; dentro do APK, o aviso "Nova versão" quando `version.json` for maior que o instalado. No iPhone, a instrução de "Adicionar à Tela de Início" (PWA).
+- **Instalação do app (18/12/2026, pedido do dono):** a tela de login e a tela inicial perguntam **"Quer baixar o aplicativo?"** numa folha que sobe de baixo (`InstallPrompt` em `apps/web/src/InstallBanner.tsx`; regras em `apps/web/src/install.ts`, com teste).
+  - **Android:** "Baixar APK" quando `/downloads/version.json` existe e, se o Chrome oferecer, "Instalar pelo navegador" (PWA).
+  - **iPhone:** a instrução de "Adicionar à Tela de Início".
+  - **Computador:** só quando o navegador oferece instalar o PWA.
+  - **Não pergunta a quem já tem o app:** dentro do APK; aberto como PWA; quando o Chrome no Android acha o APK ou o PWA em `getInstalledRelatedApps()` (o manifest lista `com.ilc.cidadao` e o próprio PWA; o APK declara o site em `asset_statements`, nos `strings.xml`); ou quando o aparelho já abriu o app antes ou instalou o PWA (marca local).
+  - **"Agora não"** guarda a escolha por 7 dias no aparelho.
+  - **Limites:** a detecção do APK só funciona a partir do APK que já traz o `asset_statements` (o próximo publicado); no iPhone o Safari não enxerga o PWA instalado, então a instrução volta depois de 7 dias.
+  - Dentro do APK continua o aviso "Nova versão" quando `version.json` for maior que o instalado.
+  - Capturas: `docs/assets/instalacao/`.
 - **Login com Google no APK:** desativado. O Google bloqueia login dentro de WebView. No APK o acesso é por código (e-mail/WhatsApp). Login Google nativo exige um cliente OAuth **Android** com o SHA-1 da keystore e um plugin; fica como melhoria.
 
 ## 6. Operação

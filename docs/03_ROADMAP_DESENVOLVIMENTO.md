@@ -39,7 +39,7 @@
 - [x] Postgres + Drizzle: migrations, seed de `settings` com os parâmetros da compilação (todos editáveis).
 - [x] pg-boss no worker, com um job de exemplo e painel de status (batimento em `/api/health`).
 - [x] Integrações: R2 (upload assinado + sharp → WebP), WAHA (envio de teste), Resend.
-- [ ] Easypanel: serviços `web`, `api`, `worker`, `postgres`, `waha`; **deploy manual** (botão Deploy), sem Auto Deploy.
+- [x] Easypanel: serviços `web`, `api`, `worker`, `postgres`, `waha` (no ar em 18/12/2026, projeto `gbptsaln`); **deploy manual** (botão Deploy), sem Auto Deploy.
 - [x] CI: build, testes, imagens Docker; backup `pg_dump` → R2 criptografado. *(APK volta na Fase 1 com o Capacitor.)*
 - [x] Guarda de segredos: o servidor **falha ao iniciar** sem `JWT_SECRET`, `DATABASE_URL` etc.
 - [x] Design system: tokens do app antigo (ver 02, seção 8), fontes, ícones Lucide, componentes base (Card, Button, Pill, ProgressBar, Tabs, Sheet, Toast), baseados em `docs/prototipo/` e nos assets de `docs/assets/`.

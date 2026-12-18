@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, type Announcement, type RewardsToday, type Wallet } from '../api';
 import { money, when } from '../format';
 import { navigate } from '../router';
-import { InstallBanner } from '../InstallBanner';
+import { AppUpdateBanner, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Pill, ProgressBar, Spinner } from '../ui';
@@ -47,7 +47,8 @@ export function Home() {
         }
       />
       <main className="page">
-        <InstallBanner />
+        <AppUpdateBanner />
+        <InstallPrompt />
         <Card className="card-gold">
           {wallet ? (
             <>

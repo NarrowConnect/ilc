@@ -4,4 +4,6 @@
     <string name="title_activity_main">Nação Digital</string>
     <string name="package_name">com.ilc.cidadao</string>
     <string name="custom_url_scheme">com.ilc.cidadao</string>
+    <!-- Site oficial do app (ver "Instalação do app" no doc 05). Trocar se o domínio mudar. -->
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://ilc.narrowconnect.com.br\"}}]</string>
 </resources>

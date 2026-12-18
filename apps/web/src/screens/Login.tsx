@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { ArrowLeft, Mail, MessageCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Session } from '../api';
+import { InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { Button, Card, Field } from '../ui';
 
@@ -102,6 +103,7 @@ export function Login() {
 
   return (
     <main className="center-page">
+      <InstallPrompt />
       <div style={{ textAlign: 'center' }}>
         <img src="/logo.png" alt="" width={96} height={96} style={{ borderRadius: '50%' }} />
         <div className="display" style={{ fontSize: 40, color: 'var(--gold)', marginTop: 8 }}>
