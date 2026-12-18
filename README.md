@@ -20,6 +20,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/06_FASE2_MOTOR_RECOMPENSAS.md`](docs/06_FASE2_MOTOR_RECOMPENSAS.md)     | Fase 2: sessões validadas no servidor, teto diário e renda complementar                             |
 | [`docs/07_MUNDO_PILOTO.md`](docs/07_MUNDO_PILOTO.md)                           | Mundo 3D isométrico, editor de admin e padrão popup → tela completa                                 |
 | [`docs/08_DEFESA_SISTEMA_MILITAR.md`](docs/08_DEFESA_SISTEMA_MILITAR.md)       | Guia do sistema militar e combate (Fase 7) e decisões                                               |
+| [`docs/11_DEPLOY_EASYPANEL.md`](docs/11_DEPLOY_EASYPANEL.md)                   | Guia de deploy no Easypanel: passo a passo, variáveis, primeiro acesso e operação                   |
 | [`docs/10_MINI_JOGOS.md`](docs/10_MINI_JOGOS.md)                               | Mini jogos dos prédios: Quiz, Despacho e Memória; conteúdo e admin                                  |
 | [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md)                 | Registro em ordem de ações, decisões, incidentes e pendências                                       |
 | [`docs/referencias/`](docs/referencias/)                                       | PDFs de origem: compilação completa, reformulação e sistema militar                                 |

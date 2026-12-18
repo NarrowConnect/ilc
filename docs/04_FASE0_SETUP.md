@@ -35,6 +35,8 @@ TEST_DATABASE_URL=postgres://nd:nd@localhost:5432/nd_test pnpm test
 
 ## 3. Easypanel
 
+> O passo a passo completo de deploy, o primeiro acesso e a operação estão em [`11_DEPLOY_EASYPANEL.md`](11_DEPLOY_EASYPANEL.md). Esta seção fica como referência das variáveis.
+
 Um projeto (ex.: `nacao`) com estes serviços. Todos os apps usam **o mesmo repositório e o mesmo `Dockerfile`**, mudando só o *target*.
 
 | Serviço | Tipo | Build | Porta | Domínio |

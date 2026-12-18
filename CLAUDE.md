@@ -20,6 +20,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Stack, arquitetura, invariantes, segurança             | `docs/02_CONTEXTO_DESENVOLVIMENTO.md`                           |
 | Fases, entregas, decisões pendentes                    | `docs/03_ROADMAP_DESENVOLVIMENTO.md`                            |
 | Setup local, Easypanel, variáveis, CI                  | `docs/04_FASE0_SETUP.md`                                        |
+| Deploy no Easypanel, passo a passo e operação          | `docs/11_DEPLOY_EASYPANEL.md`                                   |
 | Fase 1 (login, cidadania, carteira, renda)             | `docs/05_FASE1_IDENTIDADE_CARTEIRA.md`                          |
 | Fase 2 (motor de recompensas)                          | `docs/06_FASE2_MOTOR_RECOMPENSAS.md`                            |
 | Mundo 3D e editor                                      | `docs/07_MUNDO_PILOTO.md`                                       |

@@ -239,6 +239,21 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Limitação registrada:** na Memória o tabuleiro vai ao aparelho; o tempo mínimo e o teto diário limitam o abuso.
 - **Pendente:** teto diário definitivo; aceleradores por mini jogo (Fase 5).
 
+## 2026-12-18 — Guia de deploy no Easypanel
+
+- **Contexto:** o PR #3 foi mergeado na `main` em 17/12/2026 (testes, imagens Docker e APK verdes). O próximo passo operacional é publicar.
+- **Feito:** [`11_DEPLOY_EASYPANEL.md`](11_DEPLOY_EASYPANEL.md), com:
+  - pré-requisitos e contas (domínio novo, R2, Resend, WAHA, Google);
+  - arquitetura e o passo a passo de Postgres, `api`, `worker` e `web`;
+  - variáveis por serviço, conferidas contra o código (`packages/shared/src/env.ts`);
+  - primeiro acesso: admin por `ADMIN_EMAILS`, bairro inicial do Mundo, banco dos mini jogos, economia;
+  - publicar, rollback, backup, rotação de segredos, checklist de abertura e problemas comuns.
+- **Achados ao escrever (não corrigidos, ficam como pendência):**
+  - `PUBLIC_URL` e o `CAP_SERVER_URL` do APK ainda têm o domínio antigo como padrão; o workflow do APK não define `CAP_SERVER_URL`;
+  - não há tela para editar `settings`; só a API de admin;
+  - não confirmei se o Easypanel da conta permite escolher o alvo (`target`) do Dockerfile; se não permitir, o `Dockerfile` ganha uma seleção por *build arg*.
+- **Pendente:** definir o domínio novo; executar o deploy.
+
 ---
 
 ## Próximos passos (em ordem)
