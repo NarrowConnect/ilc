@@ -42,7 +42,7 @@ USER node
 CMD ["node", "dist/main.js"]
 
 FROM nginx:1.27-alpine AS web
-# API_UPSTREAM: endereço interno do serviço da API no Easypanel (ex.: http://nacao_api:3000)
+# API_UPSTREAM: endereço interno do serviço da API no Easypanel (ex.: http://ilc_ilc-api:3000)
 ENV API_UPSTREAM=http://api:3000
 COPY apps/web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
