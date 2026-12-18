@@ -399,8 +399,22 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-18 — Plano do que falta da Fase 5 e da Fase 6
+
+- **Pedido do dono:** um `.md` com o que falta da Fase 5 e a Fase 6 completa, para que qualquer agente entenda e inicie o processo.
+- **Feito:** `docs/16_PLANO_FASES_5_E_6.md`:
+  - estado atual do código e receitas do repositório (setting, migration, domínio, job, rota, tela, teste);
+  - Fase 5: 14 pacotes (F5-1 a F5-14) com regras, dados, API, worker, telas, settings, testes e aceite (funcionários, falência, IR, mercado entre jogadores, NPC recuando, população, setores, melhorias do terreno, IPI, SNOP, SNEE, simulador, aceleradores de área, Google no APK);
+  - Fase 6: conceitos já decididos, modelo de dados, 4 fatias (núcleo, participação, governança, conteúdo), 11 pacotes (F6-1 a F6-11), primeira leva da árvore e critério de saída;
+  - ordem e marcos, armadilhas já encontradas, perguntas ao dono (com opção recomendada) e checklist de entrega.
+- **Correções no guia de trabalho:** o status de `settings` é `aprovado`, `ilustrativo` ou `pendente` (o texto citava `provisorio`); e não há PR aberto (#3, #4 e #5 estão encerrados).
+- **Observação para a Fase 6:** não existem XP nem carreira científica no código (são da Fase 4). O plano entrega a pesquisa em fatias que não dependem deles e deixa ganchos prontos.
+- **Pendente:** as perguntas da seção 7 do doc 16 são feitas ao dono quando cada pacote começar.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
-2. Fase 5, continuação: funcionários e empregos (com o IR), mercado entre jogadores e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
+2. Fase 5, continuação (plano em `docs/16_PLANO_FASES_5_E_6.md`): funcionários e empregos (com o IR), mercado entre jogadores e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
 3. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

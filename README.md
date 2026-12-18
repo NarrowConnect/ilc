@@ -25,6 +25,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/13_OBRAS_E_ACELERADORES.md`](docs/13_OBRAS_E_ACELERADORES.md)           | Obras com duração real no terreno e aceleradores proporcionais                                      |
 | [`docs/14_EMPRESAS_E_MERCADO.md`](docs/14_EMPRESAS_E_MERCADO.md)               | Empresas (CNE), produção em ciclos e Mercado Nacional                                               |
 | [`docs/15_TRIBUTOS.md`](docs/15_TRIBUTOS.md)                                   | Tributos das empresas: IC na venda, ILE no fechamento diário e demonstrativo                        |
+| [`docs/16_PLANO_FASES_5_E_6.md`](docs/16_PLANO_FASES_5_E_6.md)                 | Guia para qualquer agente: o que falta da Fase 5 e a Fase 6 (Pesquisa) completa                     |
 | [`docs/10_MINI_JOGOS.md`](docs/10_MINI_JOGOS.md)                               | Mini jogos dos prédios: Quiz, Despacho e Memória; conteúdo e admin                                  |
 | [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md)                 | Registro em ordem de ações, decisões, incidentes e pendências                                       |
 | [`docs/referencias/`](docs/referencias/)                                       | PDFs de origem: compilação completa, reformulação e sistema militar                                 |

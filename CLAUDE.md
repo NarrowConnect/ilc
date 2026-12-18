@@ -30,6 +30,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Obras no terreno e aceleradores                        | `docs/13_OBRAS_E_ACELERADORES.md`                                        |
 | Empresas (CNE), produção e Mercado Nacional            | `docs/14_EMPRESAS_E_MERCADO.md`                                          |
 | Tributos das empresas (IC e ILE)                       | `docs/15_TRIBUTOS.md`                                                    |
+| **Plano do que falta da Fase 5 e a Fase 6 completa**   | `docs/16_PLANO_FASES_5_E_6.md`                                           |
 | Histórico de ações e decisões                          | `docs/09_REGISTRO_DE_ACOES.md`                                           |
 | App antigo e keystore (sem segredos)                   | `docs/00_ILC_APP_ANTIGO.md`                                              |
 | PDFs de origem                                         | `docs/referencias/` (compilação, reformulação, sistema militar, quizzes) |
@@ -74,7 +75,7 @@ pnpm dev                             # api :3000, web :5173, worker
 2. **O servidor manda.**
    - O cliente nunca envia valor de recompensa.
    - As atividades usam sessão com seed e estado secreto no servidor, tempo mínimo e prazo, e são finalizadas uma vez só (`FOR UPDATE`).
-3. **Os parâmetros econômicos ficam em `settings`**, cada um com o status `aprovado`, `provisorio` ou `ilustrativo`. Nunca deixe número de economia fixo no código.
+3. **Os parâmetros econômicos ficam em `settings`**, cada um com o status `aprovado`, `ilustrativo` ou `pendente`. Nunca deixe número de economia fixo no código.
 4. **Teto diário de recompensas** é garantido com advisory lock por usuário.
 5. **Toda edição de admin vai para a auditoria**, com o antes e o depois.
 6. **O Mundo** usa a trava 727002 nas edições e na escolha de lote. Um lote tem no máximo um terreno (índice único). Lote com dono não pode ser removido. As regras de posicionamento ficam em `packages/shared/src/world.ts` e são as mesmas no cliente e no servidor.
@@ -98,8 +99,8 @@ pnpm dev                             # api :3000, web :5173, worker
 ## 6. Git, CI e PR
 
 - Branch de trabalho: **`claude/eager-lamport-7gj48x`**. Só faça push nela.
-- **PR aberto: #3.** Não abra outro PR sem pedido.
-  - Atualize a descrição do #3 a cada entrega.
+- **Não há PR aberto** (os #3, #4 e #5 já foram encerrados). Não abra PR sem pedido do dono; quando abrir, atualize a descrição a cada entrega.
+  - Push na `main` só quando o dono pedir.
   - Nunca aprove nem faça merge.
 - Commits em português, descrevendo o que muda para o produto.
 - **Nunca faça commit de:**
@@ -145,5 +146,5 @@ Para o detalhe, veja a última entrada de `docs/09`.
 - **Valores ilustrativos** ficam para o admin ajustar em Perfil → Configuração (`/admin/config`). Todo parâmetro novo entra no catálogo `packages/shared/src/settings.ts` com `unit` (quando for Đ, %, bps ou segundos) e, se precisar, uma regra em `setting-rules.ts`.
 - **Próximos passos:**
   1. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
-  2. Na Fase 5: funcionários e empregos (com o IR), mercado entre jogadores, crescimento da população virtual e aceleradores de área.
+  2. Na Fase 5: funcionários e empregos (com o IR), mercado entre jogadores, crescimento da população virtual e aceleradores de área. **O plano detalhado, e a Fase 6 completa, estão em `docs/16_PLANO_FASES_5_E_6.md`.**
   3. Depois da economia da Fase 5: a carreira militar proposta pelo dono (doc 08).
