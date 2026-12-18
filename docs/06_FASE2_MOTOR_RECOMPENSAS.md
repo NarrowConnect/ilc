@@ -79,7 +79,17 @@ registry.register<{ perguntas: Pergunta[] }, { gabarito: number[] }>({
 });
 ```
 
-Os mini jogos reais (Quiz, Despacho e Memória) estão em `packages/core/src/minigames.ts`; veja [`10_MINI_JOGOS.md`](10_MINI_JOGOS.md).
+### Ganchos opcionais (18/12/2026)
+
+| Campo | Para quê |
+|---|---|
+| `dailyLimitSetting` | Nome do setting com quantas partidas por dia pagam, como `limits.quiz_diario_per_day`. Passado o limite, a partida é **treino** (`practice = true`): não paga Đ nem acelerador, mas conta para a renda complementar. A contagem é feita sob o mesmo advisory lock do teto (`lockUserRewards`). |
+| `rewardCents(tx, graded)` | Substitui "valor-base × nota / 100". O Quiz Diário paga acertos × `rewards.quiz_daily_per_hit`; o Constitucional devolve 0. |
+| `accelerators(graded)` | Devolve `{ kind, units }` ou nada. O motor grava em `accelerator_entries` com a chave `acc:session:<id>`, uma vez só. |
+
+`grade` pode devolver `hits` além de `score`. O resultado do encerramento (`FinishResult`) ganhou `practice` e `accelerators`. `GET /minigames` mostra `rewardKind`, `perHitCents` e `paidLeft` (partidas que ainda valem hoje).
+
+Os mini jogos reais (Quiz Diário, Quiz Constitucional, Despacho e Memória) estão em `packages/core/src/minigames.ts`; veja [`10_MINI_JOGOS.md`](10_MINI_JOGOS.md).
 
 O mini jogo só monta a partida e corrige a resposta. O motor cuida do resto: relógio, gabarito, anti-replay, teto, ledger, renda complementar e painel.
 

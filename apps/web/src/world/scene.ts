@@ -1,7 +1,7 @@
 import { footprint, WORLD_SIZE, worldKind, type WorldPlacement } from '@nd/shared';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { C, modelGeometry } from './models';
+import { C, modelGeometry, plotHouseHeight, plotHouseKind } from './models';
 
 export interface WorldObj extends WorldPlacement {
   id: string;
@@ -28,6 +28,10 @@ export interface LotMark {
   x: number;
   y: number;
   tone: 'free' | 'mine' | 'owned';
+  /** Nível da construção no terreno (0 = vazio). */
+  level?: number;
+  /** Obra em andamento: mostra o canteiro. */
+  building?: boolean;
 }
 
 export class WorldView {
@@ -254,7 +258,8 @@ export class WorldView {
   setMarks(marks: LotMark[]) {
     if (this.marks) {
       this.scene.remove(this.marks);
-      this.marks.traverse((c) => c instanceof THREE.Mesh && c.geometry.dispose());
+      // A geometria das casas vem do cache de modelos: não descartar.
+      this.marks.traverse((c) => c instanceof THREE.Mesh && !c.userData.shared && c.geometry.dispose());
       this.marks = null;
     }
     if (marks.length) {
@@ -263,6 +268,15 @@ export class WorldView {
         const cell = { kind: 'lote', x: m.x, y: m.y, rot: 0 };
         const cx = m.x + 0.5;
         const cz = m.y + 0.5;
+        // Casa do terreno pelo nível, ou o canteiro enquanto há obra.
+        const house = m.building ? 'obra' : plotHouseKind(m.level ?? 0);
+        if (house) {
+          const mesh = new THREE.Mesh(modelGeometry(house), this.material);
+          mesh.position.set(m.x, 0.031, m.y);
+          mesh.userData.shared = true;
+          g.add(mesh);
+        }
+        const lift = plotHouseHeight(m.level ?? 0, !!m.building);
         if (m.tone === 'free') {
           g.add(this.footprintMesh(cell, '#43d17a', 0.6));
           const tip = new THREE.Mesh(
@@ -278,9 +292,9 @@ export class WorldView {
           const gold = new THREE.MeshLambertMaterial({ color: '#f2c335', flatShading: true });
           const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 6), gold);
           tip.rotation.x = Math.PI;
-          tip.position.set(cx, 0.78, cz);
+          tip.position.set(cx, 0.78 + lift, cz);
           const ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), gold);
-          ball.position.set(cx, 1.07, cz);
+          ball.position.set(cx, 1.07 + lift, cz);
           g.add(tip, ball);
         }
         if (m.tone === 'owned') {
@@ -288,12 +302,12 @@ export class WorldView {
             new THREE.CylinderGeometry(0.035, 0.035, 0.95, 5),
             new THREE.MeshLambertMaterial({ color: '#e8e2d0' }),
           );
-          pole.position.set(cx - 0.28, 0.5, cz - 0.28);
+          pole.position.set(cx - 0.28, 0.5 + lift, cz - 0.28);
           const flag = new THREE.Mesh(
             new THREE.BoxGeometry(0.4, 0.24, 0.03),
             new THREE.MeshLambertMaterial({ color: '#3f7fd8', flatShading: true }),
           );
-          flag.position.set(cx - 0.06, 0.84, cz - 0.28);
+          flag.position.set(cx - 0.06, 0.84 + lift, cz - 0.28);
           g.add(pole, flag);
         }
       }

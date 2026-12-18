@@ -153,7 +153,7 @@
 
 - [ ] Carreiras, patentes e níveis, **vagas** (Modelo C), licença e retorno à vida civil.
 - [ ] **Academia Nacional:** provas de admissão (10 questões, 60%), novas tentativas, cursos preparatórios (tela 09). Detalhe novo no [doc 12](12_QUIZZES_E_ACADEMIA.md): Biblioteca com XP por conteúdo inédito, tetos diários de XP por fonte e exame de promoção com 80%.
-- [ ] **Sistema Nacional de Quizzes** ([doc 12](12_QUIZZES_E_ACADEMIA.md)): Quiz Diário (conhecimentos gerais, Đ10 por acerto, teto Đ50), Quiz Constitucional (aceleração universal), Quiz Profissional (aceleração da área + XP), Exame de Promoção e Copa Nacional de Inteligência.
+- [ ] **Sistema Nacional de Quizzes** ([doc 12](12_QUIZZES_E_ACADEMIA.md)). **Quiz Diário e Quiz Constitucional prontos em 18/12/2026**; faltam o Profissional, o Exame e a Copa. Quiz Diário (conhecimentos gerais, Đ10 por acerto, teto Đ50), Quiz Constitucional (aceleração universal), Quiz Profissional (aceleração da área + XP), Exame de Promoção e Copa Nacional de Inteligência.
 - [ ] Missões profissionais com XP; **promoção** por XP + missões + nota + tempo + vaga (tela 10).
 - [ ] Folha semanal: base 60% + variável 40% pelas metas (parametrizável), paga pelo Tesouro; IR na fonte.
 
@@ -185,6 +185,8 @@
 - [x] **Editor do mundo para admins:** colocar, mover, girar, renomear e remover elementos; pincel para ruas, árvores e lotes; bairro inicial carregável; tudo na auditoria. Detalhes: [`07_MUNDO_PILOTO.md`](07_MUNDO_PILOTO.md).
 - [x] **Lotes do mapa ligados aos terrenos (CNP).** O cidadão escolhe o lote ou deixa o sistema escolher. Lote com dono fica protegido contra remoção. Ao visitar, os outros veem só dados públicos, e o nome do dono aparece só se ele permitir. Detalhes no doc 07.
 - [ ] **CNP:** titularidade única, construção por níveis (casa simples Đ500…), melhorias que consomem recursos.
+  - [x] **Construção por níveis com duração real** (18/12/2026): Casa simples, média e grande, com custo para o Tesouro, obra em tempo real, aceleradores, andaime e casa no mapa ([doc 13](13_OBRAS_E_ACELERADORES.md)). Valores ilustrativos.
+  - [ ] Melhorias que consomem recursos.
 - [ ] **CNE:** abrir empresa (níveis I–V), setores iniciais, **produção híbrida** (automática + turno ativo + funcionários), demonstrativo diário, ILE 10% (tela 13).
 - [ ] **Empregos:** Central Nacional de Empregos, salários do caixa da empresa; contratos de autônomos.
 - [ ] **Mercado (SMG):** produtos com categoria (estratégico, essencial, comum), ordens de compra e venda, IC 5%, preço de referência pelas transações (tela 12).
@@ -201,6 +203,9 @@
   - não são vendidos por dinheiro real e não aceleram combate.
 
   É recompensa sem emitir Đ, o que ajuda a controlar o teto diário e a inflação.
+
+  - [x] **Base entregue em 18/12/2026** ([doc 13](13_OBRAS_E_ACELERADORES.md)): inventário append-only `accelerator_entries`; parcela = 1/15 da duração; teto de 5 parcelas (1/3) por projeto; tipos universal, construção, produção, pesquisa e produção militar; o Quiz Constitucional paga universais; job do worker conclui as obras vencidas.
+  - [ ] Aceleradores de área (Quiz Profissional, missões) e uso na empresa, na pesquisa e na produção militar.
 - [ ] **População virtual** da DG (100 mil habitantes; 4 dias reais = 1 ano simulado), com mão de obra para as empresas e, mais tarde, para a reserva militar.
 - [ ] Simulador de economia offline (script) para rodar 30 a 90 dias com bots e medir a inflação.
 
@@ -321,6 +326,8 @@
 | Decisão | Bloqueia a fase |
 |---|---|
 | Teto diário de recompensas (Đ120 provisório); a tabela por mini jogo foi decidida em 17/12/2026 (tabela atual) | 2 / 5 |
+| O Quiz Diário conta dentro do teto diário geral? (hoje conta) | 2 / 5 |
+| Valores das obras no terreno (níveis, custos, durações) e do divisor dos aceleradores (hoje ilustrativos) | 5 |
 | Política de moderação do feed | 3 |
 | Estrutura das carreiras, salários e comissões | 4 |
 | Alíquotas, preços, custos, emissão inicial e orçamento | 5 |

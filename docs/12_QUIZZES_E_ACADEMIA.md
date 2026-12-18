@@ -65,7 +65,24 @@ Todos os números abaixo são **provisórios** e vão para `settings`.
 
 **Decisões do dono (18/12/2026):** seguir o PDF nos quizzes (o quiz atual vira o Constitucional); a próxima frente de código é quizzes + aceleradores proporcionais + construção com duração real.
 
-## 7. Pendente antes de implementar
+## 7. O que já foi implementado (18/12/2026)
+
+| Modalidade | Situação | Onde |
+|---|---|---|
+| Quiz Diário | **Pronto.** Đ10 por acerto, sem nota mínima, 1 partida paga por dia, banco de 42 perguntas, editável no admin | [doc 10](10_MINI_JOGOS.md), `packages/core/src/minigames.ts` (`dailyQuizActivity`) |
+| Quiz Constitucional | **Pronto.** O quiz antigo agora paga 1 acelerador universal por acerto, 1 partida por dia | `quizActivity` em `minigames.ts` |
+| Aceleradores proporcionais | **Prontos.** Parcela = 1/15 da duração original, no máximo 5 por projeto (1/3), inventário append-only | [doc 13](13_OBRAS_E_ACELERADORES.md) |
+| Quiz Profissional, Exame de Promoção e Copa | A fazer, com a Academia e as carreiras (Fase 4c) | — |
+
+**Como o motor ficou:** a `ActivityDefinition` ganhou três ganchos opcionais.
+
+- `dailyLimitSetting`: quantas partidas pagam por dia. As outras viram treino.
+- `rewardCents(tx, graded)`: valor próprio, no lugar de "valor-base × nota". O Quiz Diário usa acertos × Đ10.
+- `accelerators(graded)`: aceleradores pagos na partida, com chave `acc:session:<id>`.
+
+Detalhe no [doc 06](06_FASE2_MOTOR_RECOMPENSAS.md).
+
+## 8. Pendente
 
 - Tetos numéricos de XP por modalidade.
 - Validar a distribuição de dificuldade e as recompensas.

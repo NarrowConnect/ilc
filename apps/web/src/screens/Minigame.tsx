@@ -15,8 +15,27 @@ export interface MinigameInfo {
   rounds: number;
   seconds: number;
   passScore: number;
+  /** democratas_por_acerto (Quiz Diário) | aceleradores (Constitucional) | democratas_por_nota */
+  rewardKind: 'democratas_por_acerto' | 'aceleradores' | 'democratas_por_nota';
   baseRewardCents: number;
+  perHitCents: number;
+  /** Partidas pagas que ainda restam hoje; null = só o teto diário geral. */
+  paidLeft: number | null;
   ready: boolean;
+}
+
+const isQuiz = (id: MinigameId) => id === 'quiz' || id === 'quiz_diario';
+
+/** Resumo curto da recompensa, para listas e cartões. */
+export function rewardSummary(g: MinigameInfo): string {
+  const base =
+    g.rewardKind === 'democratas_por_acerto'
+      ? `${g.rounds} perguntas · ${money(g.perHitCents)} por acerto`
+      : g.rewardKind === 'aceleradores'
+        ? `${g.rounds} perguntas · 1 acelerador por acerto`
+        : `${g.rounds} rodadas · até ${money(g.baseRewardCents)} · nota mínima ${g.passScore}%`;
+  if (g.paidLeft === null) return base;
+  return `${base} · ${g.paidLeft ? `${g.paidLeft} partida que vale hoje` : 'hoje só treino'}`;
 }
 
 interface Session<P> {
@@ -55,12 +74,18 @@ interface Finish {
     earnedTodayCents: number;
     complementaryCents: number;
   };
+  practice: boolean;
+  accelerators: { kind: string; units: number } | null;
 }
 
 const RULES: Record<MinigameId, string[]> = {
+  quiz_diario: [
+    '5 perguntas de conhecimentos gerais do mundo real: geografia, história, português, matemática, ciências e cultura.',
+    '20 segundos por pergunta. Errar não desconta nada.',
+  ],
   quiz: [
-    '5 perguntas sobre a Constituição, a moeda e as instituições.',
-    '20 segundos por pergunta. Sem resposta no tempo conta como erro.',
+    '5 perguntas sobre a Constituição fictícia da Democracia Gerenciada.',
+    '20 segundos por pergunta. Cada acerto vale uma parcela de acelerador universal.',
   ],
   despacho: [
     '5 processos chegam à sua mesa. Leia o pedido, os fatos e a norma.',
@@ -141,7 +166,7 @@ export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: (
         {phase.step === 'intro' || phase.step === 'starting' ? (
           <Intro game={game} today={today} error={error} busy={phase.step === 'starting'} onStart={start} />
         ) : null}
-        {phase.step === 'play' && game.id === 'quiz' ? (
+        {phase.step === 'play' && isQuiz(game.id) ? (
           <QuizPlay session={phase.session as Session<QuizPub>} onDone={(s) => finish(phase.session, s)} />
         ) : null}
         {phase.step === 'play' && game.id === 'despacho' ? (
@@ -213,22 +238,52 @@ function Intro({
         </ul>
       </Card>
       <Card className="list">
-        <div className="it">
-          <div className="grow sm">Recompensa máxima</div>
-          <span className="num">{money(game.baseRewardCents)}</span>
-        </div>
-        <div className="it">
-          <div className="grow sm">Nota mínima para receber</div>
-          <span className="num">{game.passScore}%</span>
-        </div>
-        {capLeft !== null ? (
+        {game.rewardKind === 'democratas_por_acerto' ? (
+          <div className="it">
+            <div className="grow sm">Por acerto</div>
+            <span className="num">{money(game.perHitCents)}</span>
+          </div>
+        ) : null}
+        {game.rewardKind === 'aceleradores' ? (
+          <div className="it">
+            <div className="grow sm">Por acerto</div>
+            <span className="num">1 parcela universal</span>
+          </div>
+        ) : null}
+        {game.rewardKind === 'democratas_por_nota' ? (
+          <>
+            <div className="it">
+              <div className="grow sm">Recompensa máxima</div>
+              <span className="num">{money(game.baseRewardCents)}</span>
+            </div>
+            <div className="it">
+              <div className="grow sm">Nota mínima para receber</div>
+              <span className="num">{game.passScore}%</span>
+            </div>
+          </>
+        ) : null}
+        {game.paidLeft !== null ? (
+          <div className="it">
+            <div className="grow sm">Partidas que ainda valem hoje</div>
+            <span className="num">{game.paidLeft}</span>
+          </div>
+        ) : null}
+        {capLeft !== null && game.rewardKind !== 'aceleradores' ? (
           <div className="it">
             <div className="grow sm">Ainda pode ganhar hoje</div>
             <span className="num">{money(capLeft)}</span>
           </div>
         ) : null}
       </Card>
-      <p className="sm">A recompensa é proporcional à nota. Tudo é conferido no servidor.</p>
+      <p className="sm">
+        {game.paidLeft === 0
+          ? 'Você já usou a partida que vale hoje. Pode jogar para treinar: a correção aparece, mas sem recompensa.'
+          : game.rewardKind === 'aceleradores'
+            ? 'Cada parcela tira 1/15 do tempo de uma obra, produção ou pesquisa. Tudo é conferido no servidor.'
+            : game.rewardKind === 'democratas_por_acerto'
+              ? 'Você recebe por acerto, sem nota mínima. Tudo é conferido no servidor.'
+              : 'A recompensa é proporcional à nota. Tudo é conferido no servidor.'}
+      </p>
       {error ? <div className="mg-error">{error}</div> : null}
       {game.ready ? (
         <Button block disabled={busy} onClick={onStart}>
@@ -430,9 +485,17 @@ function Result({
           <Trophy size={22} />
           <span className="num">{result.score}%</span>
         </div>
-        <Pill tone={result.passed ? 'ok' : 'warn'}>
-          {result.passed ? 'Aprovado' : `Abaixo de ${game.passScore}%: sem recompensa`}
-        </Pill>
+        {result.practice ? (
+          <Pill tone="info">Treino: a partida que vale hoje já foi usada</Pill>
+        ) : (
+          <Pill tone={result.passed ? 'ok' : 'warn'}>
+            {result.passed
+              ? game.rewardKind === 'democratas_por_nota'
+                ? 'Aprovado'
+                : 'Concluído'
+              : `Abaixo de ${game.passScore}%: sem recompensa`}
+          </Pill>
+        )}
         {memo ? (
           <div className="sm">
             {memo.pairs} de {memo.totalPairs} pares em {memo.moves} jogadas
@@ -440,10 +503,20 @@ function Result({
         ) : null}
       </Card>
       <Card className="list">
-        <div className="it">
-          <div className="grow sm">Recompensa</div>
-          <span className="num pos">{money(reward.grantedCents)}</span>
-        </div>
+        {game.rewardKind !== 'aceleradores' ? (
+          <div className="it">
+            <div className="grow sm">Recompensa</div>
+            <span className="num pos">{money(reward.grantedCents)}</span>
+          </div>
+        ) : null}
+        {game.rewardKind === 'aceleradores' ? (
+          <div className="it">
+            <div className="grow sm">Aceleradores ganhos</div>
+            <span className="num pos">
+              {result.accelerators ? `+${result.accelerators.units} universal` : 'nenhum'}
+            </span>
+          </div>
+        ) : null}
         {reward.complementaryCents ? (
           <div className="it">
             <div className="grow sm">Renda complementar do dia</div>
@@ -483,7 +556,7 @@ function Review({
   session: Session<unknown>;
   rounds: RoundFeedback[];
 }) {
-  const quiz = game.id === 'quiz' ? (session.public as QuizPub) : null;
+  const quiz = isQuiz(game.id) ? (session.public as QuizPub) : null;
   const desp = game.id === 'despacho' ? (session.public as DespachoPub) : null;
   const label = (v: number | string | null, k: number) => {
     if (v === null) return 'Sem resposta';

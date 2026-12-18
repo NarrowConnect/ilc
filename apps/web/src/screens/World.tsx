@@ -28,12 +28,12 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
-import { money } from '../format';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
-import { MinigamePage, type MinigameInfo } from './Minigame';
+import { MinigamePage, rewardSummary, type MinigameInfo } from './Minigame';
+import { PlotBuild } from './PlotBuild';
 import './World.css';
 
 /** Terreno (CNP) visto no mapa; o nome do dono só vem com a permissão dele. */
@@ -43,6 +43,8 @@ interface MapPlot {
   status: string;
   mine: boolean;
   ownerName: string | null;
+  level: number;
+  building: boolean;
 }
 interface MyPlot {
   cnp: string;
@@ -182,7 +184,14 @@ export default function World() {
     for (const o of objects ?? []) {
       if (o.kind !== 'lote') continue;
       const plot = plotByObject.get(o.id);
-      if (plot) marks.push({ x: o.x, y: o.y, tone: plot.mine ? 'mine' : 'owned' });
+      if (plot)
+        marks.push({
+          x: o.x,
+          y: o.y,
+          tone: plot.mine ? 'mine' : 'owned',
+          level: plot.level,
+          building: plot.building,
+        });
       else if (choosing) marks.push({ x: o.x, y: o.y, tone: 'free' });
     }
     viewRef.current?.setMarks(marks);
@@ -569,11 +578,8 @@ export default function World() {
           onPatch={(body) => patch(selected, body)}
           onRemove={() => remove(selected)}
           onPlay={(id) => play(id)}
-          game={
-            worldKind(selected.kind)?.minigame
-              ? (games[worldKind(selected.kind)!.minigame as MinigameId] ?? null)
-              : null
-          }
+          games={(worldKind(selected.kind)?.minigames ?? []).map((id) => games[id as MinigameId] ?? null)}
+          onPlotChanged={() => void reload()}
         />
       ) : null}
 
@@ -615,8 +621,8 @@ export default function World() {
       ? `${plot.cnp} · Lote ${obj.x},${obj.y}`
       : canClaim
         ? `Lote ${obj.x},${obj.y} · pode ser o seu terreno`
-        : k.minigame
-          ? `Mini jogo: ${gameTitle(k.minigame)}`
+        : k.minigames
+          ? `Mini jogo: ${k.minigames.map(gameTitle).join(' · ')}`
           : k.description;
     return (
       <>
@@ -633,13 +639,25 @@ export default function World() {
             />
           ) : null}
           <PopAction icon={<Info size={18} />} label="Info" onClick={() => open('info')} />
-          {k.minigame ? (
+          {k.minigames?.length === 1 ? (
             <PopAction
               icon={<Gamepad2 size={18} />}
               label="Jogar"
               primary
-              disabled={!games[k.minigame as MinigameId]}
-              onClick={() => play(k.minigame as MinigameId)}
+              disabled={!games[k.minigames[0] as MinigameId]}
+              onClick={() => play(k.minigames![0] as MinigameId)}
+            />
+          ) : null}
+          {k.minigames && k.minigames.length > 1 ? (
+            // Prédio com vários jogos (Escola): a escolha fica na tela completa.
+            <PopAction icon={<Gamepad2 size={18} />} label="Jogos" primary onClick={() => open('info')} />
+          ) : null}
+          {plot?.mine ? (
+            <PopAction
+              icon={<Hammer size={18} />}
+              label={plot.building ? 'Obra' : 'Construir'}
+              primary={!k.minigames}
+              onClick={() => open('info')}
             />
           ) : null}
           {isAdmin ? (
@@ -776,7 +794,8 @@ function DetailPage({
   onPatch,
   onRemove,
   onPlay,
-  game,
+  games,
+  onPlotChanged,
 }: {
   obj: WorldObj;
   plot: MapPlot | null;
@@ -789,7 +808,8 @@ function DetailPage({
   onPatch: (body: { rot?: number; label?: string }) => Promise<WorldObj | null>;
   onRemove: () => void;
   onPlay: (id: MinigameId) => void;
-  game: MinigameInfo | null;
+  games: (MinigameInfo | null)[];
+  onPlotChanged: () => void;
 }) {
   const k = worldKind(obj.kind)!;
   const [label, setLabel] = useState(obj.label ?? '');
@@ -820,39 +840,38 @@ function DetailPage({
               <div className="h" style={{ fontSize: 18 }}>
                 {k.name}
               </div>
-              {k.minigame ? <Pill tone="gold">Mini jogo</Pill> : null}
+              {k.minigames ? <Pill tone="gold">Mini jogo</Pill> : null}
             </div>
             <p className="sm" style={{ marginTop: 6 }}>
               {k.description}
             </p>
           </Card>
-          {k.minigame ? (
-            <Card>
-              <div className="row">
-                <div className="ico g">
-                  <Gamepad2 size={20} />
-                </div>
-                <div className="grow">
-                  <div className="h" style={{ fontSize: 15 }}>
-                    {gameTitle(k.minigame)}
+          {(k.minigames ?? []).map((id, n) => {
+            const game = games[n] ?? null;
+            return (
+              <Card key={id}>
+                <div className="row">
+                  <div className="ico g">
+                    <Gamepad2 size={20} />
                   </div>
-                  <div className="sm">
-                    {game
-                      ? `${game.rounds} rodadas · até ${money(game.baseRewardCents)} · nota mínima ${game.passScore}%`
-                      : 'Carregando…'}
+                  <div className="grow">
+                    <div className="h" style={{ fontSize: 15 }}>
+                      {gameTitle(id)}
+                    </div>
+                    <div className="sm">{game ? rewardSummary(game) : 'Carregando…'}</div>
                   </div>
                 </div>
-              </div>
-              <Button
-                block
-                style={{ marginTop: 12 }}
-                disabled={!game}
-                onClick={() => onPlay(k.minigame as MinigameId)}
-              >
-                Jogar
-              </Button>
-            </Card>
-          ) : null}
+                <Button
+                  block
+                  style={{ marginTop: 12 }}
+                  disabled={!game}
+                  onClick={() => onPlay(id as MinigameId)}
+                >
+                  Jogar
+                </Button>
+              </Card>
+            );
+          })}
           {plot ? (
             <Card className="list">
               <div className="it">
@@ -868,21 +887,30 @@ function DetailPage({
                 <span>A definir</span>
               </div>
               <div className="it">
-                <div className="grow sm">Nível</div>
-                <span>Sem construção</span>
+                <div className="grow sm">Construção</div>
+                <span>
+                  {plot.building ? 'Em obra' : plot.level ? `Nível ${plot.level}` : 'Sem construção'}
+                </span>
               </div>
             </Card>
           ) : null}
           {plot?.mine ? (
-            <Card>
-              <div className="row">
-                <MapPin size={18} color="var(--gold)" />
-                <span className="sm">
-                  Construir e melhorar o terreno chega com a economia produtiva. Para mostrar seu nome a quem
-                  visitar, ative em Perfil → privacidade.
-                </span>
-              </div>
-            </Card>
+            <>
+              <PlotBuild
+                cnp={plot.cnp}
+                mapBuilding={plot.building}
+                mapLevel={plot.level}
+                onChanged={onPlotChanged}
+              />
+              <Card>
+                <div className="row">
+                  <MapPin size={18} color="var(--gold)" />
+                  <span className="sm">
+                    Para mostrar seu nome a quem visitar o terreno, ative em Perfil → privacidade.
+                  </span>
+                </div>
+              </Card>
+            </>
           ) : obj.kind === 'lote' && !plot ? (
             <Card>
               <div className="row">
@@ -1044,7 +1072,7 @@ function BuildPage({
             <span className="ds">{k.description}</span>
             <span className="sz">
               {k.w}×{k.h}
-              {'minigame' in k ? ' · mini jogo' : ''}
+              {'minigames' in k ? ' · mini jogo' : ''}
               {'unique' in k ? ' · único' : ''}
             </span>
           </button>

@@ -1,4 +1,5 @@
-import { Award, Coins, FileText, HandCoins, Landmark, MapPin, Receipt } from 'lucide-react';
+import { ACCELERATOR_KINDS, ACCELERATOR_LABEL, type AcceleratorKind } from '@nd/shared';
+import { Award, Coins, FileText, Gauge, Hammer, HandCoins, Landmark, MapPin, Receipt } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, type StatementItem, type Wallet as WalletT } from '../api';
 import { amount, money, when } from '../format';
@@ -10,11 +11,18 @@ const REASON_ICON: Record<string, typeof Coins> = {
   citizen_opening: Coins,
   prbc_guaranteed: Landmark,
   prbc_complementary: HandCoins,
+  construction: Hammer,
 };
+
+interface AccData {
+  balance: Record<AcceleratorKind, number>;
+  history: { id: number; kind: AcceleratorKind; units: number; description: string; createdAt: string }[];
+}
 
 export function Wallet() {
   const { me } = useSession();
-  const [tab, setTab] = useState<'extrato' | 'certificados' | 'patrimonio'>('extrato');
+  const [tab, setTab] = useState<'extrato' | 'aceleradores' | 'certificados' | 'patrimonio'>('extrato');
+  const [acc, setAcc] = useState<AccData | null>(null);
   const [wallet, setWallet] = useState<WalletT | null>(null);
   const [items, setItems] = useState<StatementItem[] | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -39,6 +47,13 @@ export function Wallet() {
       .catch(() => {});
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (tab !== 'aceleradores' || acc) return;
+    api<AccData>('/accelerators')
+      .then(setAcc)
+      .catch(() => setAcc({ balance: {} as AccData['balance'], history: [] }));
+  }, [tab, acc]);
 
   const monthIn = wallet?.monthInCents ?? 0;
   const monthOut = wallet?.monthOutCents ?? 0;
@@ -85,6 +100,7 @@ export function Wallet() {
         <Tabs
           tabs={[
             { id: 'extrato', label: 'Extrato' },
+            { id: 'aceleradores', label: 'Aceleradores' },
             { id: 'certificados', label: 'Certificados' },
             { id: 'patrimonio', label: 'Patrimônio' },
           ]}
@@ -132,6 +148,62 @@ export function Wallet() {
             )}
           </Card>
         )}
+
+        {tab === 'aceleradores' &&
+          (acc === null ? (
+            <Spinner />
+          ) : (
+            <>
+              <Card className="list">
+                {ACCELERATOR_KINDS.map((k) => (
+                  <div className="it" key={k}>
+                    <div className="ico g">
+                      <Gauge size={20} />
+                    </div>
+                    <div className="grow">
+                      <div className="h" style={{ fontSize: 15 }}>
+                        {ACCELERATOR_LABEL[k]}
+                      </div>
+                      <div className="sm">
+                        {k === 'universal'
+                          ? 'Vale em obras, produção e pesquisa'
+                          : k === 'construcao'
+                            ? 'Vale em obras no terreno'
+                            : 'Para atividades que ainda vão chegar'}
+                      </div>
+                    </div>
+                    <span className="num">{acc.balance[k] ?? 0}</span>
+                  </div>
+                ))}
+              </Card>
+              <p className="sm">
+                Cada parcela tira 1/15 da duração original de uma atividade (no máximo 5 parcelas, ou 1/3, por
+                obra). Não são moeda e não valem em combate. Ganhe parcelas universais no Quiz Constitucional
+                da Escola.
+              </p>
+              <Card title="Movimentos" className="list">
+                {acc.history.length === 0 ? (
+                  <div className="empty">Nenhum acelerador ainda.</div>
+                ) : (
+                  acc.history.map((h) => (
+                    <div className="it" key={h.id}>
+                      <div className="grow">
+                        <div className="h" style={{ fontSize: 15 }}>
+                          {h.description}
+                        </div>
+                        <div className="sm">
+                          {when(h.createdAt)} · {ACCELERATOR_LABEL[h.kind]}
+                        </div>
+                      </div>
+                      <span className={h.units > 0 ? 'pos' : 'neg'}>
+                        {h.units > 0 ? `+${h.units}` : `−${-h.units}`}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </Card>
+            </>
+          ))}
 
         {tab === 'certificados' && (
           <Card>

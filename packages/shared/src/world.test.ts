@@ -39,7 +39,7 @@ describe('mundo: regras de posicionamento', () => {
       expect(kinds).toContain(k);
     expect(w.length).toBeGreaterThan(200);
     expect(w.length).toBeLessThan(700);
-    expect(WORLD_KINDS.filter((k) => 'minigame' in k).map((k) => k.kind)).toEqual([
+    expect(WORLD_KINDS.filter((k) => 'minigames' in k).map((k) => k.kind)).toEqual([
       'ministerio',
       'escola',
       'museu',

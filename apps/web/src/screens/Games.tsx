@@ -6,7 +6,7 @@ import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Pill, Spinner } from '../ui';
-import { MinigamePage, type MinigameInfo } from './Minigame';
+import { MinigamePage, rewardSummary, type MinigameInfo } from './Minigame';
 import './Minigame.css';
 
 const BUILDING: Record<string, { name: string; icon: ReactNode }> = {
@@ -70,9 +70,8 @@ export function Games() {
                 <div className="h" style={{ fontSize: 16 }}>
                   {g.title}
                 </div>
-                <div className="sm">
-                  No prédio: {BUILDING[g.building]?.name ?? g.building} · até {money(g.baseRewardCents)}
-                </div>
+                <div className="sm">No prédio: {BUILDING[g.building]?.name ?? g.building}</div>
+                <div className="sm">{rewardSummary(g)}</div>
               </div>
               {g.ready ? null : <Pill tone="muted">Sem conteúdo</Pill>}
             </div>

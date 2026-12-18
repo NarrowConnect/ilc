@@ -5,7 +5,8 @@ import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Sheet, Spinner, Tabs, useToast } from '../ui';
 import './Minigame.css';
 
-type Game = 'quiz' | 'despacho';
+type Game = 'quiz_diario' | 'quiz' | 'despacho';
+const isQuizGame = (g: Game) => g !== 'despacho';
 interface QuizPayload {
   question: string;
   options: string[];
@@ -29,12 +30,13 @@ interface Item {
 }
 
 const EMPTY: Record<Game, QuizPayload | DespachoPayload> = {
+  quiz_diario: { question: '', options: ['', '', '', ''], correct: 0, explanation: '' },
   quiz: { question: '', options: ['', '', '', ''], correct: 0, explanation: '' },
   despacho: { title: '', request: '', facts: [''], rule: '', decision: 'deferir', explanation: '' },
 };
 const MIN_ACTIVE = 5;
 
-/** Admin: banco de perguntas do Quiz e de processos do Despacho. Toda mudança vai para a auditoria. */
+/** Admin: bancos de perguntas dos quizzes (Diário e Constitucional) e de processos do Despacho. Toda mudança vai para a auditoria. */
 export function MinigameAdmin() {
   const toast = useToast();
   const [game, setGame] = useState<Game>('quiz');
@@ -105,7 +107,8 @@ export function MinigameAdmin() {
       <main className="page">
         <Tabs
           tabs={[
-            { id: 'quiz', label: 'Quiz' },
+            { id: 'quiz_diario', label: 'Quiz Diário' },
+            { id: 'quiz', label: 'Constitucional' },
             { id: 'despacho', label: 'Despacho' },
           ]}
           value={game}
@@ -122,7 +125,7 @@ export function MinigameAdmin() {
             <Download size={16} /> Banco inicial
           </Button>
           <Button onClick={() => setEditing({ id: null, payload: structuredClone(EMPTY[game]) })}>
-            <Plus size={16} /> {game === 'quiz' ? 'Nova pergunta' : 'Novo processo'}
+            <Plus size={16} /> {isQuizGame(game) ? 'Nova pergunta' : 'Novo processo'}
           </Button>
         </div>
         {!items ? <Spinner /> : null}
@@ -159,9 +162,9 @@ export function MinigameAdmin() {
         {editing ? (
           <div className="mga-form">
             <div className="h" style={{ fontSize: 18 }}>
-              {editing.id ? 'Editar item' : game === 'quiz' ? 'Nova pergunta' : 'Novo processo'}
+              {editing.id ? 'Editar item' : isQuizGame(game) ? 'Nova pergunta' : 'Novo processo'}
             </div>
-            {game === 'quiz' ? (
+            {isQuizGame(game) ? (
               <QuizForm
                 value={editing.payload as QuizPayload}
                 onChange={(payload) => setEditing({ ...editing, payload })}

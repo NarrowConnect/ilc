@@ -25,8 +25,8 @@ export interface WorldKind {
   w: number;
   h: number;
   description: string;
-  /** Mini jogo que o prédio vai abrir (os mini jogos entram depois do Mundo). */
-  minigame?: string;
+  /** Mini jogos que o prédio abre (a Escola tem o Quiz Diário e o Quiz Constitucional). */
+  minigames?: string[];
   /** Só pode existir um no mapa (ex.: Palácio do Governo). */
   unique?: boolean;
 }
@@ -58,7 +58,7 @@ export const WORLD_KINDS = [
     w: 2,
     h: 2,
     description: 'Prédio de escritórios com frontão. Abre o Despacho de Processos.',
-    minigame: 'despacho',
+    minigames: ['despacho'],
   },
   {
     kind: 'escola',
@@ -66,8 +66,8 @@ export const WORLD_KINDS = [
     category: 'instituicao',
     w: 3,
     h: 2,
-    description: 'Escola de telhado vermelho, relógio e pátio. Abre o Quiz da Constituição.',
-    minigame: 'quiz',
+    description: 'Escola de telhado vermelho, relógio e pátio. Abre o Quiz Diário e o Quiz Constitucional.',
+    minigames: ['quiz_diario', 'quiz'],
   },
   {
     kind: 'museu',
@@ -76,7 +76,7 @@ export const WORLD_KINDS = [
     w: 3,
     h: 2,
     description: 'Museu clássico com escadaria e colunas. Abre a Memória dos Emblemas.',
-    minigame: 'memoria',
+    minigames: ['memoria'],
   },
   {
     kind: 'banco_central',

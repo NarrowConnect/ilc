@@ -10,7 +10,27 @@ Os jogos do app antigo voltam como **mini jogos curtos dentro do Mundo**. Cada u
 | Recompensa | **Tabela atual.** Quiz Đ30 (`rewards.quiz`); Despacho e Memória Đ20 (`rewards.minigame`). O valor é proporcional à nota e só é pago com nota ≥ 60%. O teto diário (Đ120) segue provisório.        |
 | Formato   | **Curtas, cerca de 1 min.** Quiz: 5 perguntas × 20 s. Despacho: 5 processos × 45 s. Memória: 8 pares de emblemas em 90 s.                                                                              |
 
-## Os três jogos
+## Mudança de 18/12/2026: dois quizzes na Escola
+
+Decisão do dono: seguir o PDF *Sistema Nacional de Quizzes* ([doc 12](12_QUIZZES_E_ACADEMIA.md)). A Escola passa a ter dois quizzes, e o quiz que existia virou o Constitucional.
+
+| Jogo | Código | Conteúdo | Paga | Partidas que valem por dia |
+|---|---|---|---|---|
+| **Quiz Diário** | `minigame.quiz_diario` | Conhecimentos gerais: Geografia, História, Português, Matemática, Ciências e Cultura. Banco inicial de 42 perguntas reais (`daily-quiz-bank.ts`) | **Đ10 por acerto** (`rewards.quiz_daily_per_hit`), sem nota mínima; até Đ50 com 5 perguntas | 1 (`limits.quiz_diario_per_day`) |
+| **Quiz Constitucional** | `minigame.quiz` | A Constituição fictícia (o banco que já existia) | **1 acelerador universal por acerto**, sem Đ ([doc 13](13_OBRAS_E_ACELERADORES.md)) | 1 (`limits.quiz_constitucional_per_day`) |
+| Despacho e Memória | sem mudança | — | Đ20 × nota, com nota ≥ 60% | sem limite próprio (só o teto diário) |
+
+- **Treino:** depois das partidas que valem no dia, a pessoa pode seguir jogando. A partida é marcada `practice` (`activity_sessions.practice`): não paga Đ nem acelerador, mas conta para a renda complementar do dia. A tela avisa antes ("Partidas que ainda valem hoje") e no resultado (selo "Treino").
+- O Quiz Diário conta dentro do teto diário geral (Đ120 provisório), com a fonte `quiz`. **Ponto para o dono confirmar.**
+- As perguntas ganharam `topic` e `difficulty` opcionais (fácil, média, difícil), para a distribuição de dificuldade do PDF.
+- No Mundo, o popup da Escola mostra **Jogos** (são dois) e abre a tela do prédio com um cartão por jogo. Prédio de um jogo só segue com **Jogar**.
+- No admin, as abas viraram **Quiz Diário**, **Constitucional** e **Despacho**.
+
+| Aba Jogos | Quiz Diário: resultado | Constitucional: resultado |
+|---|---|---|
+| ![Lista](assets/fase5/lista.png) | ![Diário](assets/fase5/diario-resultado.png) | ![Constitucional](assets/fase5/const-resultado.png) |
+
+## Os três jogos (entrega de 17/12/2026)
 
 | Jogo                  | Prédio            | Código no motor     | Como funciona                                                                                       | Nota                                                     |
 | --------------------- | ----------------- | ------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -57,7 +77,7 @@ Os jogos do app antigo voltam como **mini jogos curtos dentro do Mundo**. Cada u
 
 | Parte                   | Onde                                                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------ |
-| Regras, esquemas, banco | `packages/shared/src/minigames.ts`, `minigame-bank.ts`                               |
+| Regras, esquemas, banco | `packages/shared/src/minigames.ts` (`MINIGAMES`, `MINIGAME_REWARD`, `CONTENT_GAMES`), `minigame-bank.ts`, `daily-quiz-bank.ts` |
 | Definições e CRUD       | `packages/core/src/minigames.ts` (`registerMinigames`, `loadMinigameBank`…)          |
 | Motor                   | `ActivityDefinition.start(rng, { db })` agora pode ser assíncrono (sorteia do banco) |
 | API                     | `apps/api/src/routes/activities.ts` (`/minigames`), `routes/admin.ts`, `server.ts`   |
@@ -67,5 +87,6 @@ Os jogos do app antigo voltam como **mini jogos curtos dentro do Mundo**. Cada u
 ## Pendências
 
 - Teto diário definitivo (Đ120 segue provisório).
-- Aceleradores pagos por mini jogo (Fase 5).
+- Aceleradores: entregues em 18/12/2026 no Quiz Constitucional (universal). Despacho e Memória seguem só com Đ; aceleradores de área vêm com o Quiz Profissional.
+- Confirmar se o Quiz Diário fica dentro do teto diário geral.
 - Geração de conteúdo por IA (Fase 8).

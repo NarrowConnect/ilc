@@ -15,6 +15,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 | Fase 1 — Identidade e Carteira | Código pronto e testado. Falta o deploy e o teste em aparelho. |
 | Fase 2 — Motor de recompensas | Só o motor está pronto. Os jogos viram mini jogos do Mundo. |
 | Mundo piloto 3D | **Aprovado.** Tem editor de admin, popup e tela completa, e os terrenos dos cidadãos no mapa. |
+| Fase 5 — começo | Quiz Diário e Constitucional, aceleradores proporcionais e obras com duração real no terreno (18/12/2026). |
 | Guia militar (Fase 7) | Documentado. Três decisões já tomadas. |
 | PR | #3 aberto na branch `claude/eager-lamport-7gj48x`. O CI fica verde a cada entrega. |
 
@@ -275,10 +276,41 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
   - **falha em serviço militar de risco:** só afastamento (internação), sem perder Đ nem XP.
 - **Nada de código mudou nesta entrada.**
 
+## 2026-12-18 — Quizzes da Escola, aceleradores e obras no terreno
+
+- **Por quê:** decisões do dono do mesmo dia (seguir o PDF nos quizzes; próxima frente = quizzes + aceleradores + construção com duração real) e o pedido de seguir sem parar, documentando tudo.
+- **Feito, em três partes:**
+  1. **Quizzes** ([doc 10](10_MINI_JOGOS.md)):
+     - **Quiz Diário** novo, com 42 perguntas reais de conhecimentos gerais, Đ10 por acerto e sem nota mínima;
+     - o quiz antigo virou o **Quiz Constitucional**, que paga 1 acelerador universal por acerto;
+     - cada um paga 1 partida por dia; as outras são **treino**, sem Đ nem acelerador, mas com renda complementar;
+     - a Escola tem dois jogos (popup **Jogos**); o admin ganhou a aba do Quiz Diário;
+     - o banco do Quiz Diário carrega sozinho na subida, inclusive em banco que já existia (conferido localmente).
+  2. **Motor** ([doc 06](06_FASE2_MOTOR_RECOMPENSAS.md)): ganchos `dailyLimitSetting`, `rewardCents` e `accelerators`; `activity_sessions.practice`; `lockUserRewards` exportado.
+  3. **Aceleradores e obras** ([doc 13](13_OBRAS_E_ACELERADORES.md)):
+     - inventário `accelerator_entries`, append-only com trigger; parcela = 1/15 da duração; teto de 5 por obra;
+     - `plot_builds` com 3 níveis (Đ500/6 h, Đ1.500/24 h, Đ4.000/72 h), custo para o Tesouro (motivo `construction`);
+     - job `cnp.complete_builds` a cada minuto;
+     - tela da obra no "Meu terreno", aba Aceleradores na Carteira, andaime e casa no mapa 3D.
+- **Como foi conferido:**
+  - testes core, api, shared e web;
+  - navegador (Playwright com WebGL): as duas partidas de quiz, a carteira, começar a obra, acelerar, a conclusão forçada no banco local e a casa no mapa;
+  - capturas em `docs/assets/fase5/`.
+- **Ajustes vistos no navegador:**
+  - a barra de progresso passou a medir sobre a duração original, para o acelerador aparecer como avanço;
+  - o seletor de parcelas cortava o texto;
+  - a linha "Construção" ficava em "Em obra" depois de a obra acabar, porque o mapa estava velho. Agora a tela da obra pede ao mapa para recarregar.
+- **Onde:**
+  - motor e API no commit `1a488d5`; telas e docs no commit seguinte;
+  - migration `0010_quizzes_aceleradores_obras.sql`;
+  - settings novos, todos `ilustrativo`: `rewards.quiz_daily_per_hit`, `limits.quiz_diario_per_day`, `limits.quiz_constitucional_per_day`, `accelerators.parcel_divisor`, `accelerators.max_parcels_per_project`, `cnp.build_levels`.
+- **Deploy:** reimplantar `ilc-api`, `ilc-worker` e `ilc`. A migration 0010 roda na subida da API, e o banco do Quiz Diário entra sozinho.
+- **Pendente (dono):** confirmar se o Quiz Diário fica dentro do teto diário geral; validar os valores das obras e dos aceleradores.
+
 ---
 
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
-2. Fase 5: tarefas com duração real, aceleradores, população virtual, construção no terreno, empresas, mercado e tributos.
+2. Fase 5: população virtual, empresas (CNE), mercado e tributos; aceleradores de área e melhorias do terreno. Já entregues: quizzes da Escola, aceleradores e obras com duração real no terreno.
 3. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

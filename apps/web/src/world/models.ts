@@ -588,6 +588,46 @@ function lote() {
   return m.cyl(0.012, 0.012, 0.22, C.wood, 0.72, 0.03, 0.78, 5).box(0.2, 0.12, 0.02, C.gold, 0.72, 0.2, 0.79);
 }
 
+// ───────────────────────────── Obras no terreno (CNP) ─────────────────────────────
+
+/** Casa grande (nível 3 do terreno): dois andares, varanda e garagem. */
+function casaGrande() {
+  return new Mb()
+    .box(0.94, 0.04, 0.94, C.grassDark, 0.5, 0, 0.5)
+    .box(0.66, 0.72, 0.5, C.wallYellow, 0.44, 0.04, 0.42)
+    .windows(0.44, 0.42, 0.66, 0.5, 0.04, 2, 0.34, C.window, 0.2)
+    .box(0.72, 0.04, 0.56, C.white, 0.44, 0.38, 0.42)
+    .gable(0.74, 0.26, 0.58, C.roofTeal, 0.44, 0.76, 0.42)
+    .box(0.13, 0.24, 0.03, C.door, 0.36, 0.04, 0.68)
+    .box(0.24, 0.26, 0.3, C.white, 0.83, 0.04, 0.62)
+    .box(0.2, 0.2, 0.02, C.metal, 0.83, 0.04, 0.775)
+    .box(0.5, 0.02, 0.12, C.sidewalk, 0.4, 0.04, 0.84)
+    .tree(0.12, 0.85, 0.55);
+}
+
+/** Canteiro de obra: andaime, tapume e um guindaste pequeno. */
+function obra() {
+  const m = new Mb()
+    .box(0.9, 0.03, 0.9, C.dirt, 0.5, 0, 0.5)
+    .box(0.5, 0.18, 0.4, C.stoneDark, 0.45, 0.03, 0.45);
+  for (const [x, z] of [
+    [0.18, 0.2],
+    [0.72, 0.2],
+    [0.18, 0.7],
+    [0.72, 0.7],
+  ] as const)
+    m.box(0.03, 0.52, 0.03, C.orange, x, 0.03, z);
+  m.box(0.58, 0.025, 0.03, C.orange, 0.45, 0.3, 0.2)
+    .box(0.58, 0.025, 0.03, C.orange, 0.45, 0.3, 0.7)
+    .box(0.58, 0.025, 0.03, C.orange, 0.45, 0.54, 0.2)
+    .box(0.58, 0.025, 0.03, C.orange, 0.45, 0.54, 0.7)
+    .box(0.82, 0.12, 0.02, C.gold, 0.5, 0.03, 0.93)
+    .cyl(0.025, 0.03, 0.95, C.gold, 0.86, 0.03, 0.14, 6)
+    .box(0.62, 0.03, 0.04, C.gold, 0.6, 0.96, 0.14)
+    .box(0.06, 0.08, 0.06, C.dark, 0.36, 0.84, 0.14);
+  return m;
+}
+
 function poste() {
   return new Mb()
     .cyl(0.06, 0.07, 0.04, C.dark, 0.5, 0, 0.5, 8)
@@ -656,6 +696,8 @@ const BUILDERS: Record<string, () => Mb> = {
   lago,
   flores,
   lote,
+  casa_grande: casaGrande,
+  obra,
   poste,
   arvore: () => new Mb().box(0.5, 0.02, 0.5, C.grassDark, 0.5, 0, 0.5).tree(0.5, 0.5, 1.4),
   pinheiro: () => new Mb().pine(0.5, 0.5, 1.5),
@@ -672,4 +714,16 @@ export function modelGeometry(kind: string, roadMask = 0): THREE.BufferGeometry 
     cache.set(key, g);
   }
   return g;
+}
+
+/** Modelo do terreno conforme o nível da construção (0 = só o lote). */
+export function plotHouseKind(level: number): string | null {
+  if (level <= 0) return null;
+  return level === 1 ? 'casa' : level === 2 ? 'sobrado' : 'casa_grande';
+}
+
+/** Altura aproximada do modelo, para o pino do "meu terreno" ficar acima da casa. */
+export function plotHouseHeight(level: number, building: boolean): number {
+  if (building) return 0.75;
+  return [0, 0.45, 0.85, 0.85][Math.min(level, 3)]!;
 }

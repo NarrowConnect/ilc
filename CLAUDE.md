@@ -27,6 +27,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Sistema militar (Fase 7)                               | `docs/08_DEFESA_SISTEMA_MILITAR.md`                                      |
 | Mini jogos (Quiz, Despacho, Memória) e conteúdo        | `docs/10_MINI_JOGOS.md`                                                  |
 | Quizzes, Academia, Biblioteca, exames e Copa           | `docs/12_QUIZZES_E_ACADEMIA.md`                                          |
+| Obras no terreno e aceleradores                        | `docs/13_OBRAS_E_ACELERADORES.md`                                        |
 | Histórico de ações e decisões                          | `docs/09_REGISTRO_DE_ACOES.md`                                           |
 | App antigo e keystore (sem segredos)                   | `docs/00_ILC_APP_ANTIGO.md`                                              |
 | PDFs de origem                                         | `docs/referencias/` (compilação, reformulação, sistema militar, quizzes) |
@@ -37,13 +38,13 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 ## 3. Código
 
 ```
-apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, admin, config, health)
-apps/worker      pg-boss: renda diária, expiração de sessões de atividade, backup
+apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, builds+accelerators, admin, config, health)
+apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds), backup
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
   src/screens    Telas (Home, Wallet, World, Minigame, Games, MinigameAdmin, Profile, Economy, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
   src/ui         Componentes base (Sheet, Tabs, Field, toast…)
-packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos
+packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras
 packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
 packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo, mini jogos e banco inicial
 ```
@@ -132,11 +133,12 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Fases 0, 1 e 2 (só o motor);
   - Mundo piloto **aprovado**, com editor, popup e tela completa;
   - terrenos dos cidadãos (CNP) no mapa;
-  - mini jogos nos prédios (Quiz, Despacho, Memória), com banco inicial + admin;
+  - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`);
+  - aceleradores proporcionais (inventário append-only) e obras com duração real no terreno;
   - guia militar documentado.
 - **Aguardando o dono:**
-  - teto diário de recompensas (Đ120 é provisório);
-  - aceleradores por mini jogo (Fase 5).
+  - teto diário de recompensas (Đ120 é provisório) e se o Quiz Diário fica dentro dele;
+  - valores das obras e dos aceleradores (ilustrativos).
 - **Próximos passos:**
   1. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
-  2. Na Fase 5: tarefas com duração real, aceleradores, população virtual e construção no terreno.
+  2. Na Fase 5: população virtual, empresas (CNE), mercado, tributos e aceleradores de área.
