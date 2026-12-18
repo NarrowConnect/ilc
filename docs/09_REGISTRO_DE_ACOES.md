@@ -262,7 +262,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Deploy:** o dono publicou `ilc`, `ilc-api`, `ilc-worker` e `ilc-postgres` no Easypanel (projeto `gbptsaln`) e confirmou que funcionou. No caminho: a imagem só existe depois de **Implantar**; o domínio criado sozinho na API foi removido; um 405 no login vinha do nginx do `ilc`, que não repassava `/api/` à API, e o dono resolveu no Easypanel.
 - **Pedido do dono:** perguntar na tela de login e na inicial se a pessoa quer baixar o app, sem perguntar a quem já instalou, seja APK ou PWA.
 - **Feito:** folha "Quer baixar o aplicativo?" com APK, PWA ou instrução do iPhone conforme o aparelho; detecção de instalado (APK, PWA, `getInstalledRelatedApps`, marca local); "Agora não" por 7 dias; `related_applications` no manifest e `asset_statements` no APK; teste da regra (4 casos); conferido no navegador (Android, iPhone, PWA aberto, APK instalado, computador). Detalhe no doc 05, seção 5.
-- **Pendente:** publicar o APK pelo workflow *Android APK* (a `main` ainda não tem `/downloads/version.json`, então no Android hoje só aparece a opção do PWA, quando o Chrome a oferece).
+- **Pendente:** publicar o APK pelo workflow *Android APK* (a `main` ainda não tem `/downloads/version.json`, então no Android hoje só aparece a opção do PWA, quando o Chrome a oferece). Resolvido em 18/12/2026 (APK 2.0.0, entrada abaixo).
 
 ## 2026-12-18 — Quizzes e Academia; carreira do militar no mapa
 
@@ -364,6 +364,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** doc `14_EMPRESAS_E_MERCADO.md` (seção 4 tem tabelas, rotas, telas e capturas em `docs/assets/empresas/`).
 - **Pendente:** mercado entre jogadores, funcionários, tributos, crescimento da população, outros setores, falência (doc 14, seção 3).
 - **Deploy:** reimplantar `ilc-api`, `ilc-worker` e `ilc`. A migration `0011` roda ao subir a API.
+
+---
+
+## 2026-12-18 — APK 2.0.0 publicado no site
+
+- **Pedido do dono:** publicar o APK e deixar disponível; o domínio continua `ilc.narrowconnect.com.br` (o mesmo padrão do `CAP_SERVER_URL`, sem mudança no workflow).
+- **Feito:** workflow *Android APK* disparado na `main` (execução 50227129269, verde). Ele assinou o APK com a keystore e fez o commit `afd2b6d` com `apps/web/public/downloads/nacao-digital.apk` (versão 2.0.0, código 20000) e `version.json`.
+- **Efeito:** depois de reimplantar o serviço `ilc`, o convite "Quer baixar o aplicativo?" passa a oferecer o APK no Android, e quem tem um APK mais antigo vê "Nova versão do app".
+- **Próximas versões:** rodar o mesmo workflow na `main`; o `versionCode` sobe e o aviso de atualização aparece sozinho.
 
 ---
 
