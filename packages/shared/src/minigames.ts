@@ -7,13 +7,14 @@ import { z } from 'zod';
 export const MINIGAMES = {
   /**
    * Quiz Diário (doc 12): conhecimentos gerais do mundo real. Paga Đ por acerto
-   * (`rewards.quiz_daily_per_hit`), uma partida paga por dia.
+   * (`rewards.quiz_daily_per_hit`), uma partida paga por dia, com teto próprio
+   * (`rewards.quiz_daily_cap`), fora do teto global.
    */
   quiz_diario: {
     code: 'minigame.quiz_diario',
     title: 'Quiz Diário',
     building: 'escola',
-    source: 'quiz',
+    source: 'quiz_diario',
     rounds: 5,
     secondsPerRound: 20,
     minSeconds: 8,

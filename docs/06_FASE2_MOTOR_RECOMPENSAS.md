@@ -37,12 +37,44 @@ A Central de Jogos (tela 04) e as telas de partida e resultado (05 e 06) ficam p
 | `economy.weekly_goal_days` | 5 | ilustrativo |
 | `prbc.complementary_daily` | Đ10 | aprovado |
 | `rewards.minigame` | Đ20 | ilustrativo |
-| `rewards.quiz` | Đ30 | ilustrativo |
+| `rewards.quiz` | Đ30 | ilustrativo (os quizzes da Escola não usam mais) |
+| `rewards.quiz_daily_per_hit` | Đ10 por acerto | ilustrativo |
+| `rewards.quiz_daily_cap` | Đ50 por dia, **fora do teto global** | aprovado (18/12/2026) |
 | `rewards.mission_professional` | Đ100 | ilustrativo |
 | `rewards.contract` | Đ40 | ilustrativo |
 | `bcd.initial_issuance` | Đ10.000.000 | **aprovado** |
 
-**Atenção ao orçamento do Tesouro.** Um cidadão que bate o teto todo dia recebe até Đ140 por dia: Đ10 garantida + Đ10 complementar + Đ120 de recompensas. Com 1.000 cidadãos nesse ritmo, os Đ10.000.000 duram cerca de 70 dias. Os tributos e o orçamento da Fase 5 é que vão fechar esse ciclo. Até lá, o painel de economia mostra o ritmo de saída. Um novo ato de emissão (admin → emissão) repõe o Tesouro, com motivo registrado.
+**Teto próprio por fonte (18/12/2026).** `OWN_CAP_SETTING` em `packages/core/src/rewards.ts` lista as fontes com teto próprio. Hoje só existe `quiz_diario` → `rewards.quiz_daily_cap`. Essas fontes:
+
+- não somam no teto global (`earnedOn` sem fonte as exclui);
+- são limitadas só pelo próprio teto (`earnedOn` com a fonte conta só elas).
+
+`GET /minigames` devolve `ownCapCents` e `ownCapLeftCents`.
+
+### Tela de Configuração (admin)
+
+Perfil → Administração → **Configuração (valores do jogo)**, rota `/admin/config` (`apps/web/src/screens/Settings.tsx`).
+
+- Mostra todos os parâmetros de `settings`, agrupados pelo prefixo da chave (Recompensas, Limites diários, Aceleradores, Terrenos e obras…), com busca e o status de cada um (`aprovado`, `ilustrativo`, `pendente`).
+- Cada valor aparece na sua unidade: Đ, %, duração ou número. A unidade vem do campo `unit` do catálogo, em `packages/shared/src/settings.ts`.
+- Tocar num parâmetro abre a edição:
+  - número na unidade certa (Đ com vírgula, % ou segundos);
+  - texto;
+  - `cnp.build_levels` com um editor por nível (nome, custo em Đ, duração em horas, adicionar e remover o último);
+  - os outros objetos em JSON.
+- **Motivo obrigatório** (5 letras ou mais). `PATCH /admin/settings/:key` grava o valor e registra o antes e o depois em `audit_log`.
+- **Validação dupla:** `validateSettingValue`, em `packages/shared/src/setting-rules.ts`, roda na tela (aviso na hora) e no servidor (erro `SETTING_INVALID`). Ela confere:
+  - o mesmo tipo do valor atual;
+  - número finito, não negativo e inteiro quando o atual é inteiro;
+  - mínimos que protegem regras (divisor dos aceleradores ≥ 1, idade mínima ≥ 18…);
+  - o esquema dos níveis de obra.
+- Na subida, o seed **atualiza descrição e referência** dos parâmetros que já existem (o texto é do código). Nunca mexe no valor nem no status.
+
+| Lista | Editar um valor em Đ | Editar os níveis das obras |
+|---|---|---|
+| ![Lista](assets/configuracao/lista.png) | ![Teto](assets/configuracao/editar-teto.png) | ![Níveis](assets/configuracao/editar-niveis.png) |
+
+**Atenção ao orçamento do Tesouro.** Um cidadão que bate todos os tetos todo dia recebe até Đ190 por dia: Đ10 garantida + Đ10 complementar + Đ120 de recompensas + Đ50 do Quiz Diário. Com 1.000 cidadãos nesse ritmo, os Đ10.000.000 duram cerca de 52 dias. Os tributos e o orçamento da Fase 5 é que vão fechar esse ciclo. Até lá, o painel de economia mostra o ritmo de saída. Um novo ato de emissão (admin → emissão) repõe o Tesouro, com motivo registrado.
 
 ## API
 

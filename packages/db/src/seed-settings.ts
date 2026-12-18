@@ -12,7 +12,10 @@ export const DEFAULT_FLAGS = [
   { key: 'bots_enabled', enabled: false, description: 'Liga os assistentes/NPCs do worker (Fase 8)' },
 ] as const;
 
-/** Insere os parâmetros padrão sem sobrescrever valores já editados pela Configuração. */
+/**
+ * Insere os parâmetros padrão sem sobrescrever valores já editados pela Configuração.
+ * Descrição e referência são do código: se mudarem, são atualizadas (o valor e o status, nunca).
+ */
 export async function seedDefaults(db: Db): Promise<{ settings: number; flags: number }> {
   const s = await db
     .insert(settings)
@@ -27,6 +30,13 @@ export async function seedDefaults(db: Db): Promise<{ settings: number; flags: n
     )
     .onConflictDoNothing()
     .returning({ key: settings.key });
+  const meta = JSON.stringify(
+    DEFAULT_SETTINGS.map((d) => ({ key: d.key, description: d.description, ref: d.ref })),
+  );
+  await db.execute(sql`
+    update settings s set description = d.description, ref = d.ref
+    from jsonb_to_recordset(${meta}::jsonb) as d(key text, description text, ref text)
+    where s.key = d.key and (s.description is distinct from d.description or s.ref is distinct from d.ref)`);
   const f = await db
     .insert(featureFlags)
     .values([...DEFAULT_FLAGS])

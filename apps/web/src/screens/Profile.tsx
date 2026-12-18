@@ -1,4 +1,13 @@
-import { BarChart3, Camera, ChevronRight, Info, LogOut, MessageCircle, User } from 'lucide-react';
+import {
+  BarChart3,
+  Camera,
+  ChevronRight,
+  Info,
+  LogOut,
+  MessageCircle,
+  SlidersHorizontal,
+  User,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, ApiError, type Privacy } from '../api';
 import { date, OCCUPATION } from '../format';
@@ -255,6 +264,15 @@ export function Profile() {
                 </div>
                 <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
                   Painel de economia
+                </div>
+                <ChevronRight size={18} color="var(--muted)" />
+              </button>
+              <button className="it" style={{ width: '100%' }} onClick={() => navigate('/admin/config')}>
+                <div className="ico g">
+                  <SlidersHorizontal size={20} />
+                </div>
+                <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
+                  Configuração (valores do jogo)
                 </div>
                 <ChevronRight size={18} color="var(--muted)" />
               </button>

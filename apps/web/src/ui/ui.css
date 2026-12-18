@@ -343,6 +343,15 @@
   padding: var(--s3) 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
+.list button.it {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .list .it:last-child {
   border-bottom: 0;
 }

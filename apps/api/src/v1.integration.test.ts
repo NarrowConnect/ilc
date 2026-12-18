@@ -342,6 +342,29 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect(st.statusCode).toBe(200);
     const cfg = (await get('/api/v1/config')).json();
     expect(cfg.guaranteedDailyCents).toBe(15_00);
+
+    // Valores inválidos são recusados pelo servidor, com mensagem em português.
+    const patch = (key: string, value: unknown) =>
+      app.inject({
+        method: 'PATCH',
+        url: `/api/v1/admin/settings/${key}`,
+        payload: { value, reason: 'teste de validação' },
+        headers: { authorization: `Bearer ${admin.token}` },
+      });
+    expect((await patch('accelerators.parcel_divisor', 0)).json().code).toBe('SETTING_INVALID');
+    expect((await patch('rewards.quiz_daily_cap', -1)).json().code).toBe('SETTING_INVALID');
+    expect((await patch('rewards.quiz_daily_cap', '50')).json().code).toBe('SETTING_INVALID');
+    const badLevels = await patch('cnp.build_levels', [
+      { level: 2, name: 'Casa', costCents: 1, seconds: 3600 },
+    ]);
+    expect(badLevels.statusCode).toBe(400);
+    expect(
+      (
+        await patch('cnp.build_levels', [
+          { level: 1, name: 'Casa simples', costCents: 300_00, seconds: 3 * 3600 },
+        ])
+      ).statusCode,
+    ).toBe(200);
   });
 
   it('atividades: gabarito fica no servidor, o valor vem da Configuração, partida só fecha uma vez', async () => {

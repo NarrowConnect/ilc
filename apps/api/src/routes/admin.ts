@@ -7,7 +7,7 @@ import {
   loadMinigameBank,
   updateMinigameItem,
 } from '@nd/core';
-import { CONTENT_GAMES } from '@nd/shared';
+import { CONTENT_GAMES, validateSettingValue } from '@nd/shared';
 import { announcements, auditLog, settings, users } from '@nd/db';
 import { asc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -130,8 +130,8 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
     if (body.value === undefined) throw new ApiError(400, 'VALUE_REQUIRED', 'Informe o valor');
     const [old] = await ctx.db.select().from(settings).where(eq(settings.key, key));
     if (!old) throw new ApiError(404, 'SETTING_NOT_FOUND', 'Parâmetro inexistente');
-    if (typeof old.value !== typeof body.value)
-      throw new ApiError(400, 'SETTING_TYPE', 'Tipo diferente do valor atual');
+    const invalid = validateSettingValue(key, body.value, old.value);
+    if (invalid) throw new ApiError(400, 'SETTING_INVALID', invalid);
     await ctx.db
       .update(settings)
       .set({ value: body.value, updatedBy: req.user!.id, updatedAt: sql`now()` })

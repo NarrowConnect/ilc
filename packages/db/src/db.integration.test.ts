@@ -40,6 +40,18 @@ describe.skipIf(!baseUrl)('banco (integração)', () => {
       .from(settings)
       .where(sql`key = 'citizen.initial_balance'`);
     expect(row?.value).toBe(1);
+
+    // A descrição vem do código: volta ao texto do catálogo, sem tocar no valor.
+    await db.execute(sql`update settings set description = 'velha' where key = 'citizen.initial_balance'`);
+    await seedDefaults(db);
+    const [again] = await db
+      .select()
+      .from(settings)
+      .where(sql`key = 'citizen.initial_balance'`);
+    expect(again?.description).toBe(
+      DEFAULT_SETTINGS.find((d) => d.key === 'citizen.initial_balance')!.description,
+    );
+    expect(again?.value).toBe(1);
   });
 
   it('audit_log é somente inserção', async () => {

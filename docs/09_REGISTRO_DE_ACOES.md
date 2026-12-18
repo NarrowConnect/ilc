@@ -307,6 +307,39 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Deploy:** reimplantar `ilc-api`, `ilc-worker` e `ilc`. A migration 0010 roda na subida da API, e o banco do Quiz Diário entra sozinho.
 - **Pendente (dono):** confirmar se o Quiz Diário fica dentro do teto diário geral; validar os valores das obras e dos aceleradores.
 
+## 2026-12-18 — Teto próprio do Quiz Diário e tela de Configuração
+
+- **Decidido (dono), 18/12/2026:**
+  - o Quiz Diário tem **teto próprio** (Đ50) e **não conta** no teto diário geral;
+  - os valores ilustrativos (obras, aceleradores e o resto) **ficam como estão**, para o admin configurar.
+  - Em seguida o dono liberou seguir para a Fase 5, perguntando o que for preciso.
+- **Feito:**
+  - **Motor:**
+    - fonte nova `quiz_diario` (`REWARD_SOURCES`) e setting `rewards.quiz_daily_cap` (Đ50, aprovado);
+    - `OWN_CAP_SETTING` no `grantReward`: fonte com teto próprio só soma no próprio teto e fica fora do global;
+    - `GET /minigames` traz `ownCapCents` e `ownCapLeftCents`;
+    - a tela do jogo mostra "Ainda pode ganhar hoje neste quiz";
+    - no painel de economia, a fonte aparece como "Quiz Diário".
+  - **Configuração (admin)**, em `/admin/config`, com entrada no Perfil:
+    - todos os `settings` por grupo, na unidade certa, com busca e status;
+    - edição com motivo obrigatório e auditoria;
+    - editor próprio dos níveis das obras.
+  - **Validação** `validateSettingValue`, igual no cliente e no servidor (`SETTING_INVALID`). Antes, o servidor só conferia o tipo, e valores como divisor 0 ou níveis quebrados passavam.
+  - **Seed:** passou a atualizar descrição e referência dos parâmetros que já existem, sem tocar em valor e status. Sem isso, a produção ficaria com textos velhos ("Entra no teto global").
+  - Lista com `button.it` sem o fundo padrão do navegador (também melhora o Perfil).
+- **Como foi conferido:**
+  - testes novos: teto próprio com o teto global zerado (core), validação de 5 casos (api) e descrição restaurada pelo seed (db);
+  - navegador: lista, edição em Đ (gravou 50 → 60 e a auditoria registrou o antes e o depois), níveis com erro em português, largura de 400 px sem estouro e início do Quiz Diário com o teto próprio;
+  - capturas em `docs/assets/configuracao/`.
+- **Onde:**
+  - `packages/core/src/rewards.ts`;
+  - `packages/shared/src/setting-rules.ts`, `settings.ts` (campo `unit`), `construction.ts` (mensagens);
+  - `packages/db/src/seed-settings.ts`;
+  - `apps/api/src/routes/admin.ts` e `activities.ts`;
+  - `apps/web/src/screens/Settings.tsx`.
+  - Sem migration: `source` é texto.
+- **Deploy:** reimplantar `ilc-api`, `ilc-worker` e `ilc`.
+
 ---
 
 ## Próximos passos (em ordem)

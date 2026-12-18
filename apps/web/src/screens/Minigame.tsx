@@ -21,6 +21,8 @@ export interface MinigameInfo {
   perHitCents: number;
   /** Partidas pagas que ainda restam hoje; null = só o teto diário geral. */
   paidLeft: number | null;
+  ownCapCents: number | null;
+  ownCapLeftCents: number | null;
   ready: boolean;
 }
 
@@ -214,7 +216,7 @@ function Intro({
   busy: boolean;
   onStart: () => void;
 }) {
-  const capLeft = today ? Math.max(0, today.capCents - today.earnedCents) : null;
+  const capLeft = game.ownCapLeftCents ?? (today ? Math.max(0, today.capCents - today.earnedCents) : null);
   return (
     <>
       <Card>
@@ -270,7 +272,9 @@ function Intro({
         ) : null}
         {capLeft !== null && game.rewardKind !== 'aceleradores' ? (
           <div className="it">
-            <div className="grow sm">Ainda pode ganhar hoje</div>
+            <div className="grow sm">
+              {game.ownCapCents !== null ? 'Ainda pode ganhar hoje neste quiz' : 'Ainda pode ganhar hoje'}
+            </div>
             <span className="num">{money(capLeft)}</span>
           </div>
         ) : null}
@@ -281,7 +285,7 @@ function Intro({
           : game.rewardKind === 'aceleradores'
             ? 'Cada parcela tira 1/15 do tempo de uma obra, produção ou pesquisa. Tudo é conferido no servidor.'
             : game.rewardKind === 'democratas_por_acerto'
-              ? 'Você recebe por acerto, sem nota mínima. Tudo é conferido no servidor.'
+              ? `Você recebe por acerto, sem nota mínima.${game.ownCapCents !== null ? ` Este quiz tem teto próprio de ${money(game.ownCapCents)} por dia e não conta no teto geral.` : ''} Tudo é conferido no servidor.`
               : 'A recompensa é proporcional à nota. Tudo é conferido no servidor.'}
       </p>
       {error ? <div className="mg-error">{error}</div> : null}
@@ -524,7 +528,7 @@ function Result({
           </div>
         ) : null}
         <div className="it">
-          <div className="grow sm">Ganho hoje</div>
+          <div className="grow sm">{game.ownCapCents !== null ? 'Ganho hoje neste quiz' : 'Ganho hoje'}</div>
           <span className="num">
             {money(reward.earnedTodayCents)} de {money(reward.capCents)}
           </span>

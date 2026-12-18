@@ -1,8 +1,10 @@
 import {
   finishSession,
   gameDate,
+  earnedOn,
   getNumber,
   minigameContentStats,
+  OWN_CAP_SETTING,
   paidSessionsLeft,
   REWARD_SETTING,
   rewardsToday,
@@ -46,6 +48,8 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
         const m = MINIGAMES[id];
         const rule = MINIGAME_REWARD[id];
         const hasContent = (CONTENT_GAMES as readonly string[]).includes(id);
+        const ownCapKey = OWN_CAP_SETTING[m.source];
+        const ownCapCents = ownCapKey ? await getNumber(ctx.db, ownCapKey) : null;
         return {
           id,
           code: m.code,
@@ -61,6 +65,12 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
           perHitCents: rule.kind === 'democratas_por_acerto' ? perHit : 0,
           /** Partidas pagas que ainda restam hoje (null = só o teto diário geral). */
           paidLeft: await paidSessionsLeft(ctx.db, ctx.activities.get(m.code), req.user!.id, day),
+          /** Teto próprio do jogo (fora do teto geral) e quanto ainda cabe nele hoje; null = usa o teto geral. */
+          ownCapCents,
+          ownCapLeftCents:
+            ownCapCents === null
+              ? null
+              : Math.max(0, ownCapCents - (await earnedOn(ctx.db, req.user!.id, day, m.source))),
           ready: !hasContent || stats[id as keyof typeof stats] >= m.rounds,
         };
       }),

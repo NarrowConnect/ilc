@@ -23,7 +23,7 @@ Primeira entrega da Fase 5 com **tempo real**: o cidadão constrói no próprio 
 
 ### Obras no terreno
 
-- **Níveis:** vêm do setting `cnp.build_levels`, que é `ilustrativo`.
+- **Níveis:** vêm do setting `cnp.build_levels`, que é `ilustrativo`. O admin edita na tela **Configuração** (Perfil → Administração), com um editor próprio por nível ([doc 06](06_FASE2_MOTOR_RECOMPENSAS.md#tela-de-configuração-admin)).
 
   | Nível | Nome | Custo | Duração |
   |---|---|---|---|
@@ -99,7 +99,7 @@ Erros, todos em português:
 
 ## 5. Pendente
 
-- Os valores dos níveis e do divisor são **ilustrativos**; o dono valida.
+- Os valores dos níveis e do divisor seguem **ilustrativos**. Decisão do dono (18/12/2026): ficam assim e o admin ajusta na Configuração quando quiser.
 - Melhorias que consomem recursos (Fase 5, com a produção das empresas).
 - Obras e produção na empresa (CNE), pesquisa (Fase 6) e produção militar (Fase 7) vão usar a mesma base de aceleradores.
 - Aceleradores de área pagos pelo Quiz Profissional e pelas missões.

@@ -7,6 +7,7 @@ import { Home } from './screens/Home';
 import { Login } from './screens/Login';
 import { Onboarding } from './screens/Onboarding';
 import { Profile } from './screens/Profile';
+import { Settings } from './screens/Settings';
 import { Soon } from './screens/Soon';
 import { Wallet } from './screens/Wallet';
 
@@ -44,6 +45,9 @@ export function App() {
       break;
     case '/admin/economia':
       screen = me.user.roles.includes('admin') ? <Economy /> : <Home />;
+      break;
+    case '/admin/config':
+      screen = me.user.roles.includes('admin') ? <Settings /> : <Home />;
       break;
     case '/mundo':
       screen = (

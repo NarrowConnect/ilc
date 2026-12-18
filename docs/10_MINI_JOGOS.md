@@ -21,7 +21,7 @@ Decisão do dono: seguir o PDF *Sistema Nacional de Quizzes* ([doc 12](12_QUIZZE
 | Despacho e Memória | sem mudança | — | Đ20 × nota, com nota ≥ 60% | sem limite próprio (só o teto diário) |
 
 - **Treino:** depois das partidas que valem no dia, a pessoa pode seguir jogando. A partida é marcada `practice` (`activity_sessions.practice`): não paga Đ nem acelerador, mas conta para a renda complementar do dia. A tela avisa antes ("Partidas que ainda valem hoje") e no resultado (selo "Treino").
-- O Quiz Diário conta dentro do teto diário geral (Đ120 provisório), com a fonte `quiz`. **Ponto para o dono confirmar.**
+- **Teto próprio (decisão do dono, 18/12/2026):** o Quiz Diário tem a fonte `quiz_diario` e o teto `rewards.quiz_daily_cap` (Đ50). **Não conta no teto diário geral** de Đ120: um cidadão pode ganhar até Đ50 no Quiz Diário mais Đ120 nos outros jogos. A tela de início mostra "Ainda pode ganhar hoje neste quiz", e o resultado mostra "Ganho hoje neste quiz".
 - As perguntas ganharam `topic` e `difficulty` opcionais (fácil, média, difícil), para a distribuição de dificuldade do PDF.
 - No Mundo, o popup da Escola mostra **Jogos** (são dois) e abre a tela do prédio com um cartão por jogo. Prédio de um jogo só segue com **Jogar**.
 - No admin, as abas viraram **Quiz Diário**, **Constitucional** e **Despacho**.
@@ -88,5 +88,4 @@ Decisão do dono: seguir o PDF *Sistema Nacional de Quizzes* ([doc 12](12_QUIZZE
 
 - Teto diário definitivo (Đ120 segue provisório).
 - Aceleradores: entregues em 18/12/2026 no Quiz Constitucional (universal). Despacho e Memória seguem só com Đ; aceleradores de área vêm com o Quiz Profissional.
-- Confirmar se o Quiz Diário fica dentro do teto diário geral.
 - Geração de conteúdo por IA (Fase 8).

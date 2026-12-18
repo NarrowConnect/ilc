@@ -41,7 +41,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, builds+accelerators, admin, config, health)
 apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds), backup
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
-  src/screens    Telas (Home, Wallet, World, Minigame, Games, MinigameAdmin, Profile, Economy, Login, Onboarding)
+  src/screens    Telas (Home, Wallet, World, PlotBuild, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
   src/ui         Componentes base (Sheet, Tabs, Field, toast…)
 packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras
@@ -137,8 +137,8 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - aceleradores proporcionais (inventário append-only) e obras com duração real no terreno;
   - guia militar documentado.
 - **Aguardando o dono:**
-  - teto diário de recompensas (Đ120 é provisório) e se o Quiz Diário fica dentro dele;
-  - valores das obras e dos aceleradores (ilustrativos).
+  - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele).
+- **Valores ilustrativos** ficam para o admin ajustar em Perfil → Configuração (`/admin/config`). Todo parâmetro novo entra no catálogo `packages/shared/src/settings.ts` com `unit` (quando for Đ, %, bps ou segundos) e, se precisar, uma regra em `setting-rules.ts`.
 - **Próximos passos:**
   1. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
   2. Na Fase 5: população virtual, empresas (CNE), mercado, tributos e aceleradores de área.

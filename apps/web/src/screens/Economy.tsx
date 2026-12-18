@@ -15,7 +15,8 @@ const REASON: Record<string, string> = {
 };
 const SOURCE: Record<string, string> = {
   minigame: 'Mini jogos',
-  quiz: 'Quizzes',
+  quiz: 'Quiz Constitucional',
+  quiz_diario: 'Quiz Diário',
   mission: 'Missões',
   contract: 'Contratos',
 };

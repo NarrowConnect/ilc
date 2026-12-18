@@ -12,13 +12,19 @@ export interface SettingDef {
   description: string;
   status: SettingStatus;
   ref: string;
+  /** Como a tela de Configuração mostra e edita o número. Sem `unit`: número simples. */
+  unit?: SettingUnit;
 }
+
+/** money = centavos (mostra Đ); seconds = duração; bps = pontos-base (100 = 1%); pct = porcentagem. */
+export type SettingUnit = 'money' | 'seconds' | 'bps' | 'pct';
 
 export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   // Cidadania e moeda
   {
     key: 'citizen.initial_balance',
     value: 500_00,
+    unit: 'money',
     description: 'Capital inicial por cidadão (Đ500)',
     status: 'ilustrativo',
     ref: '9.2',
@@ -41,6 +47,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'bcd.initial_issuance',
     value: 10_000_000_00,
+    unit: 'money',
     description:
       'Ato de emissão inicial BCD → Tesouro (Đ10.000.000); cobre aberturas e rendas até o orçamento da Fase 5',
     status: 'aprovado',
@@ -51,6 +58,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'prbc.guaranteed_daily',
     value: 10_00,
+    unit: 'money',
     description: 'Renda garantida diária, mesmo desconectado',
     status: 'aprovado',
     ref: '10.1',
@@ -58,6 +66,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'prbc.complementary_daily',
     value: 10_00,
+    unit: 'money',
     description: 'Renda complementar pela 1ª atividade do dia',
     status: 'aprovado',
     ref: '10.1',
@@ -65,6 +74,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'economy.daily_reward_cap',
     value: 120_00,
+    unit: 'money',
     description:
       'Teto global diário de recompensas econômicas, somando todas as fontes (provisório; renda complementar fica fora)',
     status: 'pendente',
@@ -82,6 +92,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'rewards.minigame',
     value: 20_00,
+    unit: 'money',
     description: 'Minigame comum',
     status: 'ilustrativo',
     ref: '10.2',
@@ -89,8 +100,9 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'rewards.quiz',
     value: 30_00,
+    unit: 'money',
     description:
-      'Quiz geral (fonte "quiz" no painel). Desde 18/12/2026 os quizzes da Escola pagam por acerto: ver rewards.quiz_daily_per_hit',
+      'Quiz por nota (valor-base antigo). Desde 18/12/2026 os quizzes da Escola não usam: o Diário paga por acerto e o Constitucional, aceleradores',
     status: 'ilustrativo',
     ref: '10.2',
   },
@@ -98,9 +110,19 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'rewards.quiz_daily_per_hit',
     value: 10_00,
     description:
-      'Quiz Diário: Đ por acerto (5 perguntas, teto Đ50 por dia nessa modalidade). Entra no teto global',
+      'Quiz Diário: Đ por acerto (5 perguntas). Fica fora do teto global: tem teto próprio (rewards.quiz_daily_cap)',
     status: 'ilustrativo',
     ref: 'doc 12, cap. 02',
+    unit: 'money',
+  },
+  {
+    key: 'rewards.quiz_daily_cap',
+    value: 50_00,
+    description:
+      'Teto diário próprio do Quiz Diário (Đ50). Decidido em 18/12/2026: não conta no teto global de recompensas',
+    status: 'aprovado',
+    ref: 'doc 12, cap. 02',
+    unit: 'money',
   },
   {
     key: 'limits.quiz_diario_per_day',
@@ -148,6 +170,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'rewards.mission_professional',
     value: 100_00,
+    unit: 'money',
     description: 'Missão profissional',
     status: 'ilustrativo',
     ref: '10.2',
@@ -155,6 +178,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'rewards.contract',
     value: 40_00,
+    unit: 'money',
     description: 'Contrato avulso pago por NPC/Tesouro',
     status: 'ilustrativo',
     ref: '10.2',
@@ -227,6 +251,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'academy.admission_pass_pct',
     value: 60,
+    unit: 'pct',
     description: 'Aproveitamento mínimo na admissão (%)',
     status: 'ilustrativo',
     ref: '8.1',
@@ -234,6 +259,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'payroll.base_pct',
     value: 60,
+    unit: 'pct',
     description: 'Parte fixa do salário (%); o resto é variável por metas',
     status: 'pendente',
     ref: '11.2',
@@ -255,6 +281,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'tax.ile_bps',
     value: 1000,
+    unit: 'bps',
     description: 'Imposto sobre Lucro Empresarial (10%)',
     status: 'ilustrativo',
     ref: '14.1',
@@ -262,6 +289,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'tax.ic_bps',
     value: 500,
+    unit: 'bps',
     description: 'Imposto sobre Comercialização (5%)',
     status: 'ilustrativo',
     ref: '14.1',
@@ -269,6 +297,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'tax.ipi_monthly_bps',
     value: 50,
+    unit: 'bps',
     description: 'Imposto sobre Patrimônio Imobiliário (0,5% ao mês)',
     status: 'ilustrativo',
     ref: '14.1',
@@ -294,6 +323,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'auth.otp_ttl_seconds',
     value: 300,
+    unit: 'seconds',
     description: 'Validade do OTP (5 min)',
     status: 'aprovado',
     ref: 'Plano técnico',

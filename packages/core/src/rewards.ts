@@ -1,5 +1,5 @@
 import { rewardGrants, type Db, type RewardSource } from '@nd/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, notInArray, sql } from 'drizzle-orm';
 import { citizenAccountId, systemAccountId, transfer, type Tx } from './ledger.js';
 import { getNumber } from './settings.js';
 import { weekStart } from './time.js';
@@ -10,6 +10,7 @@ type Conn = Db | Tx;
 export const REWARD_SETTING: Record<RewardSource, string> = {
   minigame: 'rewards.minigame',
   quiz: 'rewards.quiz',
+  quiz_diario: 'rewards.quiz_daily_per_hit',
   mission: 'rewards.mission_professional',
   contract: 'rewards.contract',
 };
@@ -17,9 +18,19 @@ export const REWARD_SETTING: Record<RewardSource, string> = {
 const SOURCE_LABEL: Record<RewardSource, string> = {
   minigame: 'Mini jogo',
   quiz: 'Quiz',
+  quiz_diario: 'Quiz Diário',
   mission: 'Missão',
   contract: 'Contrato',
 };
+
+/**
+ * Fontes com teto diário próprio: não somam no teto global (`economy.daily_reward_cap`)
+ * e são limitadas só pelo próprio setting. Quiz Diário: decisão do dono de 18/12/2026.
+ */
+export const OWN_CAP_SETTING: Partial<Record<RewardSource, string>> = {
+  quiz_diario: 'rewards.quiz_daily_cap',
+};
+const OWN_CAP_SOURCES = Object.keys(OWN_CAP_SETTING) as RewardSource[];
 
 export interface GrantInput {
   userId: string;
@@ -47,11 +58,24 @@ export async function lockUserRewards(tx: Tx, userId: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'rewards:' + userId}))`);
 }
 
-export async function earnedOn(db: Conn, userId: string, day: string): Promise<number> {
+/**
+ * Quanto o cidadão ganhou no dia. Sem `source`: o que conta no teto global (exclui as fontes
+ * com teto próprio). Com uma fonte de teto próprio: só ela.
+ */
+export async function earnedOn(
+  db: Conn,
+  userId: string,
+  day: string,
+  source?: RewardSource,
+): Promise<number> {
+  const scope =
+    source && OWN_CAP_SETTING[source]
+      ? eq(rewardGrants.source, source)
+      : notInArray(rewardGrants.source, OWN_CAP_SOURCES);
   const [r] = await db
     .select({ total: sql<string>`coalesce(sum(${rewardGrants.grantedCents}), 0)` })
     .from(rewardGrants)
-    .where(and(eq(rewardGrants.userId, userId), eq(rewardGrants.day, day)));
+    .where(and(eq(rewardGrants.userId, userId), eq(rewardGrants.day, day), scope));
   return Number(r?.total ?? 0);
 }
 
@@ -79,7 +103,7 @@ export async function payComplementaryIncome(tx: Tx, userId: string, day: string
 
 /**
  * Único caminho para pagar recompensas. Deve rodar dentro de uma transação.
- * Aplica o teto global diário somando todas as fontes, registra a decisão em `reward_grants`
+ * Aplica o teto global diário somando as fontes (ou o teto próprio da fonte, ver `OWN_CAP_SETTING`), registra a decisão em `reward_grants`
  * e paga a renda complementar do dia.
  */
 export async function grantReward(tx: Tx, input: GrantInput): Promise<GrantResult> {
@@ -87,8 +111,8 @@ export async function grantReward(tx: Tx, input: GrantInput): Promise<GrantResul
     throw new Error('requestedCents inválido');
   await lockUserRewards(tx, input.userId);
 
-  const capCents = await getNumber(tx, 'economy.daily_reward_cap');
-  const before = await earnedOn(tx, input.userId, input.day);
+  const capCents = await getNumber(tx, OWN_CAP_SETTING[input.source] ?? 'economy.daily_reward_cap');
+  const before = await earnedOn(tx, input.userId, input.day, input.source);
   const grantedCents = Math.max(0, Math.min(input.requestedCents, capCents - before));
 
   let ledgerEntryId: number | undefined;

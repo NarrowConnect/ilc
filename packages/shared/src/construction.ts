@@ -6,9 +6,15 @@ import { z } from 'zod';
  */
 export const buildLevelSchema = z.object({
   level: z.number().int().min(1),
-  name: z.string().min(2).max(60),
-  costCents: z.number().int().min(0),
-  seconds: z.number().int().min(60),
+  name: z.string().trim().min(2, 'O nome precisa de 2 letras ou mais').max(60, 'Nome longo demais'),
+  costCents: z
+    .number({ error: 'Custo inválido' })
+    .int('Custo inválido')
+    .min(0, 'O custo não pode ser negativo'),
+  seconds: z
+    .number({ error: 'Duração inválida' })
+    .int('Duração inválida')
+    .min(60, 'A duração mínima é 1 minuto'),
 });
 export type BuildLevel = z.infer<typeof buildLevelSchema>;
 
