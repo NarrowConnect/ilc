@@ -628,6 +628,62 @@ function obra() {
   return m;
 }
 
+// ───────────────────────────── Empresas (CNE) — doc 14 ─────────────────────────────
+
+/** Fazenda: canteiros de trigo dourado, celeiro vermelho e silo. */
+function fazenda() {
+  const m = new Mb().box(0.94, 0.03, 0.94, C.dirtDark, 0.5, 0, 0.5);
+  for (let i = 0; i < 4; i++)
+    m.box(0.5, 0.04, 0.08, C.dirt, 0.33, 0.03, 0.12 + i * 0.13).box(
+      0.48,
+      0.09,
+      0.05,
+      C.gold,
+      0.33,
+      0.07,
+      0.12 + i * 0.13,
+    );
+  return m
+    .box(0.34, 0.26, 0.26, C.red, 0.74, 0.03, 0.72)
+    .gable(0.38, 0.14, 0.3, C.roofDark, 0.74, 0.29, 0.72)
+    .box(0.12, 0.16, 0.02, C.white, 0.74, 0.03, 0.86)
+    .cyl(0.08, 0.08, 0.42, C.metal, 0.3, 0.03, 0.78, 10)
+    .ball(0.08, C.metal, 0.3, 0.45, 0.78);
+}
+
+/** Moinho: torre de pedra com pás de madeira e sacos de farinha. */
+function moinho() {
+  const m = new Mb()
+    .box(0.94, 0.03, 0.94, C.grassDark, 0.5, 0, 0.5)
+    .cyl(0.17, 0.22, 0.62, C.stone, 0.5, 0.03, 0.5, 10)
+    .cyl(0.02, 0.2, 0.18, C.roofRed, 0.5, 0.65, 0.5, 10)
+    .box(0.1, 0.16, 0.02, C.door, 0.5, 0.03, 0.7)
+    .box(0.05, 0.05, 0.1, C.wood, 0.5, 0.56, 0.74);
+  // Pás em cruz na frente da torre, com as velas claras.
+  m.box(0.06, 0.66, 0.02, C.wood, 0.5, 0.26, 0.79)
+    .box(0.66, 0.06, 0.02, C.wood, 0.5, 0.56, 0.79)
+    .box(0.1, 0.22, 0.01, C.cream, 0.55, 0.62, 0.8)
+    .box(0.22, 0.1, 0.01, C.cream, 0.32, 0.6, 0.8);
+  return m
+    .box(0.12, 0.1, 0.1, C.cream, 0.18, 0.03, 0.8)
+    .box(0.12, 0.1, 0.1, C.cream, 0.82, 0.03, 0.8)
+    .box(0.1, 0.09, 0.09, C.cream, 0.82, 0.13, 0.8);
+}
+
+/** Padaria: loja de esquina com toldo listrado e chaminé do forno. */
+function padaria() {
+  const m = new Mb()
+    .box(0.94, 0.04, 0.94, C.sidewalk, 0.5, 0, 0.5)
+    .box(0.7, 0.4, 0.56, C.wallPink, 0.5, 0.04, 0.44)
+    .box(0.74, 0.05, 0.6, C.cream, 0.5, 0.44, 0.44)
+    .box(0.12, 0.26, 0.12, C.stoneDark, 0.72, 0.49, 0.32)
+    .box(0.44, 0.18, 0.02, C.glass, 0.4, 0.1, 0.725)
+    .box(0.12, 0.24, 0.02, C.door, 0.74, 0.04, 0.725)
+    .box(0.5, 0.1, 0.03, C.gold, 0.5, 0.33, 0.73);
+  for (let i = 0; i < 5; i++) m.box(0.14, 0.03, 0.14, i % 2 ? C.white : C.red, 0.22 + i * 0.14, 0.28, 0.8);
+  return m.box(0.18, 0.1, 0.12, C.wood, 0.2, 0.04, 0.88);
+}
+
 function poste() {
   return new Mb()
     .cyl(0.06, 0.07, 0.04, C.dark, 0.5, 0, 0.5, 8)
@@ -698,6 +754,9 @@ const BUILDERS: Record<string, () => Mb> = {
   lote,
   casa_grande: casaGrande,
   obra,
+  fazenda,
+  moinho,
+  padaria,
   poste,
   arvore: () => new Mb().box(0.5, 0.02, 0.5, C.grassDark, 0.5, 0, 0.5).tree(0.5, 0.5, 1.4),
   pinheiro: () => new Mb().pine(0.5, 0.5, 1.5),

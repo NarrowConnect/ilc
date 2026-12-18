@@ -66,6 +66,82 @@ Os números são todos **ilustrativos** e ficam em `settings`. O admin ajusta na
 - Outros setores.
 - Falência e recuperação.
 
-## 4. Implementação
+## 4. Implementação (entrega de 18/12/2026)
 
-*(Preenchido a cada entrega: tabelas, rotas, telas, testes e capturas.)*
+### Parâmetros (`packages/shared/src/settings.ts`, todos `ilustrativo`)
+
+| Chave | Valor inicial | O que é |
+|---|---|---|
+| `cne.lot_price` | Đ100 | Preço do lote, pago ao Tesouro |
+| `cne.max_per_citizen` | 1 | Empresas por cidadão |
+| `cne.levels` | Micro Đ500 ×1 · Pequena Đ2.500 ×2 · Média Đ10.000 ×4 · Grande Đ50.000 ×8 · Corporação Đ200.000 ×16 | Custo e multiplicador de cada nível (o nível I é o capital inicial) |
+| `cne.activities` | Fazenda: 100 kg de trigo / 8 h · Moinho: 100 kg de trigo → 80 kg de farinha / 6 h · Padaria: 40 kg de farinha → 100 pães / 4 h | Receitas |
+| `cne.active_bonus_pct` | 20 | Bônus do ciclo para quem esteve ativo no dia |
+| `pop.size` | 100.000 | População virtual |
+| `market.reference_prices` | trigo Đ0,20 · farinha Đ0,50 · pão Đ0,40 | Preço que o Mercado paga |
+| `market.npc_demand_per_1000` | 10 · 10 · 20 | Consumo diário por mil habitantes |
+| `market.npc_supply_per_day` | 2.000 · 1.000 · 0 | Oferta diária de insumo |
+| `market.supply_margin_bps` | 2.000 (20%) | Margem do Mercado ao vender insumo |
+
+A validação de cada estrutura (níveis em ordem, multiplicador ≥ 1, receita com insumo diferente do produto, etc.) fica em `setting-rules.ts`, igual no cliente e no servidor. As regras puras (`runOutput`, `runInput`, `dailyDemand`, `supplyPrice`) ficam em `packages/shared/src/companies.ts`.
+
+### Banco (migration `0011_empresas_mercado`)
+
+- `companies`: CNE único (sequência `company_no_seq`), dono, nome, atividade, nível, conta (`business`) e terreno (`plots.purpose = 'empresa'`), status.
+- `stock_entries` (append-only, trigger): entradas por produto, com chave idempotente.
+- `production_runs`: um ciclo aberto por empresa (índice único parcial), insumo gasto, produto, bônus e parcelas de acelerador.
+- `npc_market_trades` (append-only, trigger): dia, empresa, produto, lado, quantidade, preço, valor e lançamento do ledger.
+- Motivos novos do ledger: `lot_purchase`, `company_capital`, `company_withdrawal`, `company_upgrade`, `market_sale`, `market_purchase`.
+- Os terrenos de empresa ficam fora das telas de casa: `mapPlots`, `myBuilds` e `startBuild` só usam `purpose = 'residencial'`.
+
+### Domínio (`packages/core/src/companies.ts`)
+
+- `openCompany`: trava o Mundo (727002), confere idade, limite e lote livre e, numa transação só, cobra o lote, cria a conta e a empresa e transfere o capital.
+- `startRun`, `accelerateRun`, `completeDueRuns`, `upgradeCompany`, `tradeWithMarket`, `moveCompanyMoney`: cada um com advisory lock `company:<id>`; o Mercado trava também `npc_market:<produto>:<lado>` para a cota do dia.
+- `myCompanies` (visão do dono, conclui ciclos vencidos ao abrir) e `mapCompanies` (visão pública do mapa).
+- Auditoria: `company.opened`, `company.upgraded`, `company.deposit`, `company.withdrawal`.
+
+### API (`apps/api/src/routes/companies.ts`)
+
+| Rota | O que faz |
+|---|---|
+| `GET /companies` | Minhas empresas, Mercado do dia, aceleradores e configuração |
+| `POST /companies` | Abrir (`name`, `activity`, `objectId`) |
+| `POST /companies/:id/runs` | Iniciar ciclo |
+| `POST /runs/:id/accelerate` | Usar parcelas (`kind`, `units`) |
+| `POST /companies/:id/upgrade` | Subir de nível |
+| `POST /companies/:id/market` | Vender ou comprar (`side`, `product`, `qty`) |
+| `POST /companies/:id/money` | Aportar ou retirar (`direction`, `amountCents`) |
+| `GET /market` | Mercado do dia |
+
+`GET /world` passou a trazer `companies` para o mapa.
+
+### Worker
+
+- Fila `cne.complete_runs`, a cada minuto: conclui os ciclos vencidos e põe o produto no estoque.
+
+### Telas
+
+- **Mapa** (`apps/web/src/world/models.ts` e `scene.ts`): modelos novos em código, com **fazenda** (plantação, celeiro e silo), **moinho** (torre de pedra, pás e sacos) e **padaria** (loja com toldo e chaminé). O lote de empresa mostra o modelo da atividade e o pino, se for sua.
+- **Popup** (`World.tsx`):
+  - lote livre → **Abrir empresa** (e **Escolher**, se o cidadão ainda espera o terreno);
+  - lote de empresa → nome, atividade, CNE e **Empresa**.
+- **Tela completa** (`apps/web/src/screens/Company.tsx`):
+  - **Abrir empresa:** atividade, nome e o resumo do que sai da carteira;
+  - **Empresa:** cabeçalho com nível e caixa e as abas **Produção** (ciclo, progresso, aceleradores, estoque, nível), **Mercado** (vender, com "Tudo", e comprar insumo) e **Dinheiro** (aportar e retirar);
+  - empresa de outro cidadão mostra só as informações públicas.
+
+| Popup do lote livre | Abrir empresa | Produção |
+|---|---|---|
+| ![](assets/empresas/popup-lote-livre.png) | ![](assets/empresas/abrir-empresa-preenchido.png) | ![](assets/empresas/empresa-produzindo.png) |
+
+| Mercado (depois da venda) | Dinheiro | Fazenda no mapa |
+|---|---|---|
+| ![](assets/empresas/empresa-mercado-vendido.png) | ![](assets/empresas/empresa-dinheiro.png) | ![](assets/empresas/mapa-fazenda.png) |
+
+### Testes
+
+- `packages/shared/src/companies.test.ts`: os padrões validam, a conta do ciclo e as recusas.
+- `packages/core/src/companies.integration.test.ts`: abrir (cobrança, lote, limite), ciclo com bônus e acelerador, cadeia fazenda → moinho → padaria pelo Mercado, cota diária, subir de nível, aportar e retirar.
+- `apps/api/src/v1.integration.test.ts`: `/companies` no fluxo da API.
+- **Navegador** (Playwright, WebGL): abrir uma fazenda num lote livre, iniciar o ciclo (120 kg com o bônus de 20%), concluir, vender 120 kg por Đ24 e ver a fazenda no mapa.

@@ -189,9 +189,13 @@
 - [x] **Tela de Configuração (admin)** (18/12/2026): todos os parâmetros de `settings`, com unidade (Đ, %, duração), validação no cliente e no servidor, motivo obrigatório e auditoria.
   - [ ] Melhorias que consomem recursos.
 - [ ] **CNE:** abrir empresa (níveis I–V), setores iniciais, **produção híbrida** (automática + turno ativo + funcionários), demonstrativo diário, ILE 10% (tela 13).
+  - [x] **1ª entrega (18/12/2026)** ([doc 14](14_EMPRESAS_E_MERCADO.md)): lote novo comprado do Estado, cadeia agrícola (fazenda → moinho → padaria), níveis I–V com multiplicador, ciclo de produção em tempo real com bônus de atividade e aceleradores de produção, estoque append-only, conta própria da empresa (aportar e retirar), modelos 3D no mapa. Decisões do dono de 18/12/2026; valores ilustrativos.
+  - [ ] Funcionários, demonstrativo diário, ILE 10% e outros setores.
 - [ ] **Empregos:** Central Nacional de Empregos, salários do caixa da empresa; contratos de autônomos.
 - [ ] **Mercado (SMG):** produtos com categoria (estratégico, essencial, comum), ordens de compra e venda, IC 5%, preço de referência pelas transações (tela 12).
 - [ ] Empresas NPC de abastecimento, com redução automática conforme cresce a produção dos jogadores.
+  - [x] **Mercado Nacional (18/12/2026):** a população virtual compra a preço de referência até a demanda do dia e vende insumo com margem; o Tesouro paga e recebe; negociações append-only ([doc 14](14_EMPRESAS_E_MERCADO.md)).
+  - [ ] Redução automática conforme cresce a produção dos jogadores.
 - [ ] **Tributos:** IR progressivo mensal, IPI 0,5% ao mês, isenções.
 - [ ] **Orçamento (SNOP):** contas por ministério, despesas ordinárias e grandes (Homologação), licitações simples, Portal da Transparência.
 - [ ] **Estabilidade (SNEE):** cesta de preços, inflação, painel do BCD, alertas por faixa e medidas pré-autorizadas.
@@ -208,6 +212,8 @@
   - [x] **Base entregue em 18/12/2026** ([doc 13](13_OBRAS_E_ACELERADORES.md)): inventário append-only `accelerator_entries`; parcela = 1/15 da duração; teto de 5 parcelas (1/3) por projeto; tipos universal, construção, produção, pesquisa e produção militar; o Quiz Constitucional paga universais; job do worker conclui as obras vencidas.
   - [ ] Aceleradores de área (Quiz Profissional, missões) e uso na empresa, na pesquisa e na produção militar.
 - [ ] **População virtual** da DG (100 mil habitantes; 4 dias reais = 1 ano simulado), com mão de obra para as empresas e, mais tarde, para a reserva militar.
+  - [x] Tamanho (`pop.size`) e consumo diário por mil habitantes, que definem a demanda do Mercado Nacional (18/12/2026).
+  - [ ] Crescimento (4 dias reais = 1 ano) e mão de obra.
 - [ ] Simulador de economia offline (script) para rodar 30 a 90 dias com bots e medir a inflação.
 
 **Critério de saída:**
@@ -334,5 +340,6 @@
 | Regras de batalha, mapa e países (pontos abertos do guia militar, doc 08) | 7 |
 | Carreira do militar: patentes, chance de risco, internação, grupos e árvore (doc 08) | 7 |
 | Tetos diários de XP por fonte, intervalo entre exames, regras da Copa (doc 12) | 4 |
+| Valores das empresas e do Mercado Nacional (preços, demanda, níveis, receitas; ilustrativos, doc 14) | 5 |
 | Validação constitucional integral (104 artigos) | Antes do lançamento público |
 | Nome e identidade visual finais | Antes do lançamento público |

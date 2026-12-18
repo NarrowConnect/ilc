@@ -28,6 +28,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Mini jogos (Quiz, Despacho, Memória) e conteúdo        | `docs/10_MINI_JOGOS.md`                                                  |
 | Quizzes, Academia, Biblioteca, exames e Copa           | `docs/12_QUIZZES_E_ACADEMIA.md`                                          |
 | Obras no terreno e aceleradores                        | `docs/13_OBRAS_E_ACELERADORES.md`                                        |
+| Empresas (CNE), produção e Mercado Nacional            | `docs/14_EMPRESAS_E_MERCADO.md`                                          |
 | Histórico de ações e decisões                          | `docs/09_REGISTRO_DE_ACOES.md`                                           |
 | App antigo e keystore (sem segredos)                   | `docs/00_ILC_APP_ANTIGO.md`                                              |
 | PDFs de origem                                         | `docs/referencias/` (compilação, reformulação, sistema militar, quizzes) |
@@ -38,13 +39,13 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 ## 3. Código
 
 ```
-apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, builds+accelerators, admin, config, health)
-apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds), backup
+apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, builds+accelerators, companies+market, admin, config, health)
+apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), backup
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
-  src/screens    Telas (Home, Wallet, World, PlotBuild, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Login, Onboarding)
+  src/screens    Telas (Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
   src/ui         Componentes base (Sheet, Tabs, Field, toast…)
-packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras
+packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras, empresas e Mercado Nacional
 packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
 packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo, mini jogos e banco inicial
 ```
@@ -135,10 +136,11 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - terrenos dos cidadãos (CNP) no mapa;
   - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`);
   - aceleradores proporcionais (inventário append-only) e obras com duração real no terreno;
+  - empresas (CNE) da cadeia agrícola num lote comprado do Estado, ciclos de produção e Mercado Nacional da população virtual (doc 14);
   - guia militar documentado.
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele).
 - **Valores ilustrativos** ficam para o admin ajustar em Perfil → Configuração (`/admin/config`). Todo parâmetro novo entra no catálogo `packages/shared/src/settings.ts` com `unit` (quando for Đ, %, bps ou segundos) e, se precisar, uma regra em `setting-rules.ts`.
 - **Próximos passos:**
   1. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
-  2. Na Fase 5: população virtual, empresas (CNE), mercado, tributos e aceleradores de área.
+  2. Na Fase 5: tributos (ILE, IC, IR), mercado entre jogadores, funcionários, crescimento da população virtual e aceleradores de área.

@@ -32,6 +32,8 @@ export interface LotMark {
   level?: number;
   /** Obra em andamento: mostra o canteiro. */
   building?: boolean;
+  /** Lote de empresa: modelo da atividade (fazenda, moinho, padaria) no lugar da casa. */
+  company?: string;
 }
 
 export class WorldView {
@@ -269,14 +271,14 @@ export class WorldView {
         const cx = m.x + 0.5;
         const cz = m.y + 0.5;
         // Casa do terreno pelo nível, ou o canteiro enquanto há obra.
-        const house = m.building ? 'obra' : plotHouseKind(m.level ?? 0);
+        const house = m.company ?? (m.building ? 'obra' : plotHouseKind(m.level ?? 0));
         if (house) {
           const mesh = new THREE.Mesh(modelGeometry(house), this.material);
           mesh.position.set(m.x, 0.031, m.y);
           mesh.userData.shared = true;
           g.add(mesh);
         }
-        const lift = plotHouseHeight(m.level ?? 0, !!m.building);
+        const lift = m.company ? 0.8 : plotHouseHeight(m.level ?? 0, !!m.building);
         if (m.tone === 'free') {
           g.add(this.footprintMesh(cell, '#43d17a', 0.6));
           const tip = new THREE.Mesh(

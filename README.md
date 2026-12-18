@@ -23,6 +23,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/11_DEPLOY_EASYPANEL.md`](docs/11_DEPLOY_EASYPANEL.md)                   | Guia de deploy no Easypanel: passo a passo, variáveis, primeiro acesso e operação                   |
 | [`docs/12_QUIZZES_E_ACADEMIA.md`](docs/12_QUIZZES_E_ACADEMIA.md)               | Sistema Nacional de Quizzes, Academia, Biblioteca, exames de promoção e Copa                        |
 | [`docs/13_OBRAS_E_ACELERADORES.md`](docs/13_OBRAS_E_ACELERADORES.md)           | Obras com duração real no terreno e aceleradores proporcionais                                      |
+| [`docs/14_EMPRESAS_E_MERCADO.md`](docs/14_EMPRESAS_E_MERCADO.md)               | Empresas (CNE), produção em ciclos e Mercado Nacional                                               |
 | [`docs/10_MINI_JOGOS.md`](docs/10_MINI_JOGOS.md)                               | Mini jogos dos prédios: Quiz, Despacho e Memória; conteúdo e admin                                  |
 | [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md)                 | Registro em ordem de ações, decisões, incidentes e pendências                                       |
 | [`docs/referencias/`](docs/referencias/)                                       | PDFs de origem: compilação completa, reformulação e sistema militar                                 |
@@ -52,5 +53,6 @@ pnpm install && pnpm -r build && pnpm test
 - **Mundo piloto 3D:** aprovado, com editor, popup, telas completas e terrenos dos cidadãos no mapa ([detalhes](docs/07_MUNDO_PILOTO.md)).
 - **Mini jogos:** Quiz Diário e Quiz Constitucional (Escola), Despacho (Ministério) e Memória (Museu) jogáveis no Mundo, com banco de conteúdo editável pelo admin ([detalhes](docs/10_MINI_JOGOS.md)).
 - **Fase 5 (começo):** aceleradores proporcionais e obras com duração real no terreno, com andaime e casa no mapa ([detalhes](docs/13_OBRAS_E_ACELERADORES.md)).
+- **Fase 5 (empresas):** abrir empresa num lote do Estado (fazenda, moinho, padaria), ciclos de produção em tempo real e venda ao Mercado Nacional da população virtual ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Configuração (admin):** todos os valores do jogo editáveis, com validação e auditoria ([detalhes](docs/06_FASE2_MOTOR_RECOMPENSAS.md#tela-de-configuração-admin)).
 - Próximo: login com Google no APK e o resto da Fase 5. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).

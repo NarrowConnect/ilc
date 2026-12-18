@@ -625,3 +625,17 @@ textarea.input {
   font: inherit;
   text-decoration: underline;
 }
+
+/* Cartão selecionável (escolha de atividade da empresa) */
+button.card.choice {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: block;
+}
+button.card.choice.on {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 1px var(--gold),
+    var(--shadow);
+}

@@ -1,0 +1,699 @@
+import {
+  ACCELERATOR_LABEL,
+  COMPANY_ACTIVITIES,
+  formatDuration,
+  PRODUCTS,
+  type AcceleratorKind,
+  type ActivityId,
+  type CompanyLevel,
+  type ProductId,
+  type Recipe,
+} from '@nd/shared';
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Factory,
+  Gauge,
+  Package,
+  Store,
+  TrendingUp,
+  Wheat,
+} from 'lucide-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { api, ApiError } from '../api';
+import { money } from '../format';
+import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
+
+/**
+ * Empresas (CNE) — doc 14. Abrir empresa num lote livre e administrar a empresa:
+ * produção em ciclos de tempo real, Mercado Nacional (população virtual) e dinheiro.
+ * O servidor decide preço, cota, prazo e quantidade; a tela só mostra e pede.
+ */
+
+export interface MapCompany {
+  objectId: string;
+  companyId: string;
+  name: string;
+  cne: string;
+  activity: ActivityId;
+  activityName: string;
+  level: number;
+  producing: boolean;
+  mine: boolean;
+}
+
+interface RunView {
+  id: string;
+  status: 'em_producao' | 'concluida';
+  inputProduct: ProductId | null;
+  inputQty: number;
+  outputProduct: ProductId;
+  outputQty: number;
+  bonusPct: number;
+  baseSeconds: number;
+  reducedSeconds: number;
+  parcelsUsed: number;
+  parcelsRoom: number;
+  startedAt: string;
+  finishAt: string;
+}
+interface CompanyView {
+  id: string;
+  cne: string;
+  cnp: string;
+  name: string;
+  activity: ActivityId;
+  level: number;
+  levelName: string;
+  nextLevel: CompanyLevel | null;
+  balanceCents: number;
+  stock: Record<ProductId, number>;
+  recipe: Recipe;
+  multiplier: number;
+  bonusNowPct: number;
+  current: RunView | null;
+  recent: RunView[];
+  objectId: string | null;
+}
+interface MarketProduct {
+  product: ProductId;
+  priceCents: number;
+  supplyPriceCents: number;
+  demand: number;
+  demandLeft: number;
+  supply: number;
+  supplyLeft: number;
+}
+interface CompaniesData {
+  companies: CompanyView[];
+  market: MarketProduct[];
+  accelerators: Partial<Record<AcceleratorKind, number>>;
+  config: {
+    lotPriceCents: number;
+    maxPerCitizen: number;
+    levels: CompanyLevel[];
+    recipes: Record<ActivityId, Recipe>;
+    activeBonusPct: number;
+    population: number;
+  };
+}
+
+const FOR_RUN: AcceleratorKind[] = ['producao', 'universal'];
+const qtyLabel = (p: ProductId, q: number) =>
+  `${q.toLocaleString('pt-BR')} ${PRODUCTS[p].unit} de ${PRODUCTS[p].name.toLowerCase()}`;
+
+/** Frase da receita: "100 kg de trigo → 80 kg de farinha em 6 h". */
+export function recipeText(r: Recipe, mult = 1) {
+  const out = qtyLabel(r.output.product, Math.floor(r.output.qty * mult));
+  const inp = r.input ? `${qtyLabel(r.input.product, Math.ceil(r.input.qty * mult))} → ` : '';
+  return `${inp}${out} a cada ${formatDuration(r.seconds)}`;
+}
+
+function useCompanies() {
+  const [data, setData] = useState<CompaniesData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => {
+    api<CompaniesData>('/companies')
+      .then((d) => {
+        setData(d);
+        setError(null);
+      })
+      .catch((e: Error) => setError(e.message));
+  }, []);
+  useEffect(load, [load]);
+  return { data, error, load };
+}
+
+/** Hora que anda a cada segundo, para o relógio do ciclo. */
+function useNow(active: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [active]);
+  return now;
+}
+
+function useAction(onOk: () => void) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    try {
+      await fn();
+      toast(ok, 'ok');
+      onOk();
+      return true;
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, run };
+}
+
+const ICON: Record<ActivityId, ReactNode> = {
+  fazenda: <Wheat size={20} />,
+  moinho: <Factory size={20} />,
+  padaria: <Store size={20} />,
+};
+
+// ───────────────────────────── Abrir empresa ─────────────────────────────
+
+export function OpenCompany({
+  objectId,
+  lotLabel,
+  onDone,
+}: {
+  objectId: string;
+  lotLabel: string;
+  onDone: () => void;
+}) {
+  const { data, error, load } = useCompanies();
+  const [name, setName] = useState('');
+  const [activity, setActivity] = useState<ActivityId>('fazenda');
+  const { busy, run } = useAction(onDone);
+  if (error) return <Card>{error}</Card>;
+  if (!data) return <Spinner />;
+  const cfg = data.config;
+  const capital = cfg.levels[0]?.costCents ?? 0;
+  const atLimit = data.companies.length >= cfg.maxPerCitizen;
+
+  return (
+    <>
+      <Card>
+        <div className="row">
+          <div className="ico g">
+            <Store size={20} />
+          </div>
+          <div className="grow">
+            <div className="h" style={{ fontSize: 16 }}>
+              Abrir empresa no {lotLabel}
+            </div>
+            <div className="sm">
+              Você compra o lote do Estado e põe o capital inicial na conta da empresa. Ela produz em ciclos
+              de tempo real e vende ao Mercado Nacional.
+            </div>
+          </div>
+        </div>
+      </Card>
+      {atLimit ? (
+        <Card>
+          <div className="sm">
+            Você já tem {data.companies.length === 1 ? 'uma empresa' : `${data.companies.length} empresas`}.
+            Por enquanto cada cidadão pode ter {cfg.maxPerCitizen}.
+          </div>
+        </Card>
+      ) : (
+        <>
+          <div className="sec">Atividade</div>
+          <div className="stack">
+            {(Object.keys(COMPANY_ACTIVITIES) as ActivityId[]).map((a) => (
+              <button
+                key={a}
+                className={`card choice ${activity === a ? 'on' : ''}`}
+                aria-pressed={activity === a}
+                onClick={() => setActivity(a)}
+                style={{ textAlign: 'left', width: '100%' }}
+              >
+                <div className="row">
+                  <div className="ico g">{ICON[a]}</div>
+                  <div className="grow">
+                    <div className="h" style={{ fontSize: 15 }}>
+                      {COMPANY_ACTIVITIES[a].name}{' '}
+                      <span className="sm">· {COMPANY_ACTIVITIES[a].sector}</span>
+                    </div>
+                    <div className="sm">{recipeText(cfg.recipes[a])}</div>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+          <Field label="Nome da empresa">
+            <input
+              className="input"
+              value={name}
+              maxLength={40}
+              placeholder="Ex.: Fazenda Boa Safra"
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          <Card className="list">
+            <div className="it">
+              <div className="grow sm">Lote (vai para o Tesouro)</div>
+              <span className="num">{money(cfg.lotPriceCents)}</span>
+            </div>
+            <div className="it">
+              <div className="grow sm">Capital inicial (fica na conta da empresa)</div>
+              <span className="num">{money(capital)}</span>
+            </div>
+            <div className="it">
+              <div className="grow h" style={{ fontSize: 15 }}>
+                Total que sai da sua carteira
+              </div>
+              <span className="num">{money(cfg.lotPriceCents + capital)}</span>
+            </div>
+          </Card>
+          <Button
+            block
+            disabled={busy || name.trim().length < 3}
+            onClick={() =>
+              void run(
+                () => api('/companies', { body: { name: name.trim(), activity, objectId } }),
+                'Empresa aberta',
+              ).then((ok) => (ok ? undefined : load()))
+            }
+          >
+            {name.trim().length < 3 ? 'Dê um nome à empresa' : busy ? 'Abrindo…' : 'Abrir empresa'}
+          </Button>
+        </>
+      )}
+    </>
+  );
+}
+
+// ───────────────────────────── Empresa ─────────────────────────────
+
+type Tab = 'producao' | 'mercado' | 'dinheiro';
+
+export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: () => void }) {
+  const { data, error, load } = useCompanies();
+  const [tab, setTab] = useState<Tab>('producao');
+  const company = data?.companies.find((c) => c.id === map.companyId) ?? null;
+
+  // O mapa mostra "produzindo"; se o servidor disser outra coisa, o mapa recarrega.
+  const producing = !!company?.current;
+  useEffect(() => {
+    if (company && producing !== map.producing) onChanged();
+  }, [company?.id, producing]);
+
+  if (!map.mine) return <PublicCompany map={map} />;
+  if (error) return <Card>{error}</Card>;
+  if (!data) return <Spinner />;
+  if (!company) return <PublicCompany map={map} />;
+  const refresh = () => {
+    load();
+    onChanged();
+  };
+  return (
+    <>
+      <Card>
+        <div className="row">
+          <div className="ico g">{ICON[company.activity]}</div>
+          <div className="grow">
+            <div className="h" style={{ fontSize: 16 }}>
+              {company.levelName}
+            </div>
+            <div className="sm">
+              {COMPANY_ACTIVITIES[company.activity].name} · {company.cne} · nível {company.level}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div className="sm">Caixa</div>
+            <div className="num h" style={{ fontSize: 16 }}>
+              {money(company.balanceCents)}
+            </div>
+          </div>
+        </div>
+      </Card>
+      <Tabs<Tab>
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'producao', label: 'Produção' },
+          { id: 'mercado', label: 'Mercado' },
+          { id: 'dinheiro', label: 'Dinheiro' },
+        ]}
+      />
+      {tab === 'producao' ? <Production c={company} data={data} onDone={refresh} /> : null}
+      {tab === 'mercado' ? <Market c={company} data={data} onDone={refresh} /> : null}
+      {tab === 'dinheiro' ? <Money c={company} onDone={refresh} /> : null}
+    </>
+  );
+}
+
+function PublicCompany({ map }: { map: MapCompany }) {
+  return (
+    <Card className="list">
+      <div className="it">
+        <div className="grow sm">Atividade</div>
+        <span>{map.activityName}</span>
+      </div>
+      <div className="it">
+        <div className="grow sm">Registro</div>
+        <span className="num">{map.cne}</span>
+      </div>
+      <div className="it">
+        <div className="grow sm">Nível</div>
+        <span className="num">{map.level}</span>
+      </div>
+      <div className="it">
+        <div className="grow sm">Agora</div>
+        <Pill tone={map.producing ? 'ok' : 'muted'}>{map.producing ? 'Produzindo' : 'Parada'}</Pill>
+      </div>
+    </Card>
+  );
+}
+
+function StockList({ stock }: { stock: Record<ProductId, number> }) {
+  const items = (Object.keys(PRODUCTS) as ProductId[]).filter((p) => stock[p] > 0);
+  return (
+    <Card title="Estoque">
+      {items.length ? (
+        <div className="list" style={{ padding: 0 }}>
+          {items.map((p) => (
+            <div key={p} className="it">
+              <Package size={16} color="var(--muted)" />
+              <div className="grow">{PRODUCTS[p].name}</div>
+              <span className="num">
+                {stock[p].toLocaleString('pt-BR')} {PRODUCTS[p].unit}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="sm">Vazio. O que a empresa produz ou compra aparece aqui.</div>
+      )}
+    </Card>
+  );
+}
+
+function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDone: () => void }) {
+  const { busy, run } = useAction(onDone);
+  const cur = c.current;
+  const now = useNow(!!cur);
+  const left = cur ? Math.max(0, (new Date(cur.finishAt).getTime() - now) / 1000) : 0;
+  const [kind, setKind] = useState<AcceleratorKind>(() =>
+    (data.accelerators.producao ?? 0) > 0 ? 'producao' : 'universal',
+  );
+  const [units, setUnits] = useState(1);
+
+  // Terminou com a tela aberta: recarrega para o servidor concluir.
+  useEffect(() => {
+    if (cur && left <= 0) {
+      const t = setTimeout(onDone, 1500);
+      return () => clearTimeout(t);
+    }
+  }, [cur, left, onDone]);
+
+  const r = c.recipe;
+  const needed = r.input ? Math.ceil(r.input.qty * c.multiplier) : 0;
+  const has = r.input ? c.stock[r.input.product] : 0;
+  const missing = r.input ? Math.max(0, needed - has) : 0;
+  const balance = data.accelerators[kind] ?? 0;
+  const maxUnits = cur ? Math.min(cur.parcelsRoom, balance) : 0;
+
+  return (
+    <>
+      {cur ? (
+        <Card title={`Produzindo ${qtyLabel(cur.outputProduct, cur.outputQty)}`}>
+          <ProgressBar
+            value={Math.max(0, cur.baseSeconds - left)}
+            max={cur.baseSeconds}
+            label={left > 0 ? `Faltam ${formatDuration(left)}` : 'Concluindo…'}
+            right={new Date(cur.finishAt).toLocaleString('pt-BR', {
+              day: '2-digit',
+              month: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          />
+          <div className="sm" style={{ marginTop: 8 }}>
+            Ciclo de {formatDuration(cur.baseSeconds)}
+            {cur.bonusPct ? ` · bônus de atividade +${cur.bonusPct}%` : ''}
+            {cur.reducedSeconds ? ` · aceleradores tiraram ${formatDuration(cur.reducedSeconds)}` : ''}
+          </div>
+          {cur.parcelsRoom > 0 && left > 0 ? (
+            <div className="stack" style={{ marginTop: 12 }}>
+              <div className="row">
+                <Gauge size={16} color="var(--gold)" />
+                <span className="sm">
+                  Cada parcela tira 1/15 do ciclo. Este ciclo aceita mais {cur.parcelsRoom}.
+                </span>
+              </div>
+              <div className="row" style={{ gap: 8 }}>
+                <select
+                  className="input"
+                  aria-label="Tipo de acelerador"
+                  value={kind}
+                  style={{ flex: 1, minWidth: 0 }}
+                  onChange={(e) => setKind(e.target.value as AcceleratorKind)}
+                >
+                  {FOR_RUN.map((k) => (
+                    <option key={k} value={k}>
+                      {ACCELERATOR_LABEL[k]} ({data.accelerators[k] ?? 0})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="input"
+                  aria-label="Parcelas"
+                  value={Math.min(units, Math.max(1, maxUnits))}
+                  disabled={maxUnits === 0}
+                  style={{ width: 140, flex: 'none' }}
+                  onChange={(e) => setUnits(Number(e.target.value))}
+                >
+                  {Array.from({ length: Math.max(1, maxUnits) }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>
+                      {n} parcela{n > 1 ? 's' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button
+                block
+                variant="secondary"
+                disabled={busy || maxUnits === 0}
+                onClick={() =>
+                  void run(
+                    () =>
+                      api(`/runs/${cur.id}/accelerate`, {
+                        body: { kind, units: Math.min(units, maxUnits) },
+                      }),
+                    'Produção acelerada',
+                  )
+                }
+              >
+                {maxUnits === 0
+                  ? 'Sem parcelas deste tipo'
+                  : `Usar e tirar ${formatDuration(Math.floor((cur.baseSeconds * Math.min(units, maxUnits)) / 15))}`}
+              </Button>
+            </div>
+          ) : null}
+        </Card>
+      ) : (
+        <Card title="Novo ciclo">
+          <div className="sm">{recipeText(r, c.multiplier)}</div>
+          <div className="sm" style={{ marginTop: 6 }}>
+            {c.bonusNowPct
+              ? `Você esteve ativo hoje: este ciclo rende +${c.bonusNowPct}%.`
+              : `Jogue um mini jogo hoje e o ciclo rende +${data.config.activeBonusPct}%.`}
+          </div>
+          {missing ? (
+            <div className="mg-error" style={{ marginTop: 8 }}>
+              Faltam {qtyLabel(r.input!.product, missing)}. Compre na aba Mercado.
+            </div>
+          ) : null}
+          <Button
+            block
+            disabled={busy || missing > 0}
+            onClick={() => void run(() => api(`/companies/${c.id}/runs`, { body: {} }), 'Produção iniciada')}
+            style={{ marginTop: 10 }}
+          >
+            Iniciar produção
+          </Button>
+        </Card>
+      )}
+      <StockList stock={c.stock} />
+      <Card title="Nível da empresa">
+        <div className="sm">
+          {c.levelName}: produz {c.multiplier}× a receita base.
+        </div>
+        {c.nextLevel ? (
+          <>
+            <div className="sm" style={{ marginTop: 6 }}>
+              Próximo: <b>{c.nextLevel.name}</b>, produz {c.nextLevel.multiplier}×. Custa{' '}
+              {money(c.nextLevel.costCents)} do caixa da empresa.
+            </div>
+            <Button
+              block
+              variant="secondary"
+              disabled={busy || c.balanceCents < c.nextLevel.costCents}
+              style={{ marginTop: 10 }}
+              onClick={() => {
+                if (confirm(`Subir para ${c.nextLevel!.name} por ${money(c.nextLevel!.costCents)}?`))
+                  void run(() => api(`/companies/${c.id}/upgrade`, { body: {} }), 'A empresa subiu de nível');
+              }}
+            >
+              <TrendingUp size={16} />{' '}
+              {c.balanceCents < c.nextLevel.costCents
+                ? 'Caixa insuficiente para subir'
+                : `Subir para ${c.nextLevel.name}`}
+            </Button>
+          </>
+        ) : (
+          <div className="sm" style={{ marginTop: 6 }}>
+            Nível máximo.
+          </div>
+        )}
+      </Card>
+    </>
+  );
+}
+
+function Market({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDone: () => void }) {
+  const { busy, run } = useAction(onDone);
+  const [qty, setQty] = useState<Record<string, string>>({});
+  const r = c.recipe;
+  // Mostra o que a empresa produz e o insumo que ela usa.
+  const relevant = data.market.filter(
+    (m) => m.product === r.output.product || m.product === r.input?.product || c.stock[m.product] > 0,
+  );
+  const trade = (m: MarketProduct, side: 'venda' | 'compra') => {
+    const key = `${m.product}:${side}`;
+    const n = Number(qty[key]);
+    if (!Number.isInteger(n) || n <= 0) return;
+    void run(
+      () => api(`/companies/${c.id}/market`, { body: { side, product: m.product, qty: n } }),
+      side === 'venda' ? 'Venda feita' : 'Compra feita',
+    ).then((ok) => ok && setQty((q) => ({ ...q, [key]: '' })));
+  };
+  return (
+    <>
+      <p className="sm">
+        O Mercado Nacional representa a população virtual ({data.config.population.toLocaleString('pt-BR')}{' '}
+        habitantes). Ele compra a preço de referência até a demanda do dia e vende insumo com margem.
+      </p>
+      {relevant.map((m) => {
+        const sellKey = `${m.product}:venda`;
+        const buyKey = `${m.product}:compra`;
+        const isInput = m.product === r.input?.product;
+        return (
+          <Card key={m.product} title={PRODUCTS[m.product].name}>
+            <div className="list" style={{ padding: 0 }}>
+              <div className="it">
+                <div className="grow sm">No estoque</div>
+                <span className="num">
+                  {c.stock[m.product].toLocaleString('pt-BR')} {PRODUCTS[m.product].unit}
+                </span>
+              </div>
+              <div className="it">
+                <div className="grow sm">O Mercado paga</div>
+                <span className="num">
+                  {money(m.priceCents)} / {PRODUCTS[m.product].unit}
+                </span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Ainda compra hoje</div>
+                <span className="num">{m.demandLeft.toLocaleString('pt-BR')}</span>
+              </div>
+            </div>
+            {c.stock[m.product] > 0 ? (
+              <div className="row" style={{ gap: 8, marginTop: 10 }}>
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  aria-label={`Quantidade de ${PRODUCTS[m.product].name} para vender`}
+                  placeholder="Quantidade"
+                  style={{ flex: 1, minWidth: 0 }}
+                  value={qty[sellKey] ?? ''}
+                  onChange={(e) => setQty((q) => ({ ...q, [sellKey]: e.target.value.replace(/\D/g, '') }))}
+                />
+                <Button
+                  variant="secondary"
+                  disabled={busy || m.demandLeft <= 0}
+                  onClick={() =>
+                    setQty((q) => ({ ...q, [sellKey]: String(Math.min(c.stock[m.product], m.demandLeft)) }))
+                  }
+                >
+                  Tudo
+                </Button>
+                <Button disabled={busy || !Number(qty[sellKey])} onClick={() => trade(m, 'venda')}>
+                  Vender
+                </Button>
+              </div>
+            ) : null}
+            {Number(qty[sellKey]) > 0 ? (
+              <div className="sm" style={{ marginTop: 6 }}>
+                Recebe {money(Number(qty[sellKey]) * m.priceCents)} no caixa.
+              </div>
+            ) : null}
+            {isInput && m.supply > 0 ? (
+              <>
+                <div className="sm" style={{ marginTop: 12 }}>
+                  Comprar insumo: {money(m.supplyPriceCents)} / {PRODUCTS[m.product].unit} · ainda vende hoje{' '}
+                  {m.supplyLeft.toLocaleString('pt-BR')}
+                </div>
+                <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                  <input
+                    className="input"
+                    inputMode="numeric"
+                    aria-label={`Quantidade de ${PRODUCTS[m.product].name} para comprar`}
+                    placeholder="Quantidade"
+                    style={{ flex: 1, minWidth: 0 }}
+                    value={qty[buyKey] ?? ''}
+                    onChange={(e) => setQty((q) => ({ ...q, [buyKey]: e.target.value.replace(/\D/g, '') }))}
+                  />
+                  <Button disabled={busy || !Number(qty[buyKey])} onClick={() => trade(m, 'compra')}>
+                    Comprar
+                  </Button>
+                </div>
+                {Number(qty[buyKey]) > 0 ? (
+                  <div className="sm" style={{ marginTop: 6 }}>
+                    Sai {money(Number(qty[buyKey]) * m.supplyPriceCents)} do caixa.
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+          </Card>
+        );
+      })}
+    </>
+  );
+}
+
+function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
+  const { busy, run } = useAction(onDone);
+  const [text, setText] = useState('');
+  const cents = Math.round(Number(text.replace(/\./g, '').replace(',', '.')) * 100);
+  const valid = Number.isFinite(cents) && cents > 0;
+  const go = (direction: 'aportar' | 'retirar') =>
+    void run(
+      () => api(`/companies/${c.id}/money`, { body: { direction, amountCents: cents } }),
+      direction === 'aportar' ? 'Aporte feito' : 'Retirada feita',
+    ).then((ok) => ok && setText(''));
+  return (
+    <>
+      <Card className="list">
+        <div className="it">
+          <div className="grow sm">Caixa da empresa</div>
+          <span className="num h">{money(c.balanceCents)}</span>
+        </div>
+      </Card>
+      <p className="sm">
+        O caixa da empresa é separado da sua carteira. Aporte para comprar insumo ou subir de nível; retire o
+        lucro quando quiser. Tributos chegam numa próxima etapa.
+      </p>
+      <Field label="Valor (Đ)">
+        <input
+          className="input"
+          inputMode="decimal"
+          placeholder="Ex.: 50"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </Field>
+      <div className="row" style={{ gap: 8 }}>
+        <Button block variant="secondary" disabled={busy || !valid} onClick={() => go('aportar')}>
+          <ArrowDownToLine size={16} /> Aportar
+        </Button>
+        <Button block disabled={busy || !valid || cents > c.balanceCents} onClick={() => go('retirar')}>
+          <ArrowUpFromLine size={16} /> Retirar
+        </Button>
+      </div>
+    </>
+  );
+}

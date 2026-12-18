@@ -342,8 +342,33 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-18 — Fase 5: Empresas (CNE) e Mercado Nacional
+
+- **Decidido (dono), 18/12/2026**, com as opções recomendadas nas quatro perguntas:
+  - a empresa fica num **lote novo comprado do Estado**;
+  - a 1ª entrega tem **só a cadeia agrícola** (fazenda → moinho → padaria);
+  - quem compra é a **população virtual**, pelo Mercado Nacional (o Tesouro paga, com demanda diária pelo tamanho da população);
+  - o turno ativo é um **ciclo com tempo real**, com bônus de atividade e aceleradores de produção.
+  - Depois, o dono pediu: "faça o PR e push na main após terminar".
+- **Feito:**
+  - regras e parâmetros (todos ilustrativos, editáveis na Configuração);
+  - migration `0011` (empresas, estoque, ciclos, negociações com o Mercado);
+  - domínio, API, job `cne.complete_runs` no worker;
+  - modelos 3D de fazenda, moinho e padaria;
+  - popup "Abrir empresa" no lote livre e "Empresa" no lote de empresa;
+  - tela completa da empresa (Produção, Mercado, Dinheiro).
+- **Como foi conferido:**
+  - testes de shared, core e api;
+  - navegador: abrir uma fazenda, ciclo com bônus, venda ao Mercado e a fazenda no mapa;
+  - corrigido no teste: o botão "Tudo" do Mercado ficava desligado com o campo vazio.
+- **Onde:** doc `14_EMPRESAS_E_MERCADO.md` (seção 4 tem tabelas, rotas, telas e capturas em `docs/assets/empresas/`).
+- **Pendente:** mercado entre jogadores, funcionários, tributos, crescimento da população, outros setores, falência (doc 14, seção 3).
+- **Deploy:** reimplantar `ilc-api`, `ilc-worker` e `ilc`. A migration `0011` roda ao subir a API.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
-2. Fase 5: população virtual, empresas (CNE), mercado e tributos; aceleradores de área e melhorias do terreno. Já entregues: quizzes da Escola, aceleradores e obras com duração real no terreno.
+2. Fase 5, continuação: tributos (ILE, IC, IR), mercado entre jogadores, funcionários e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola) e Mercado Nacional.
 3. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

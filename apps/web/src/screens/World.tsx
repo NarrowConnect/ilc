@@ -23,6 +23,7 @@ import {
   Plus,
   RotateCw,
   Sparkles,
+  Store,
   Trash2,
   X,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
+import { CompanyPanel, OpenCompany, type MapCompany } from './Company';
 import { MinigamePage, rewardSummary, type MinigameInfo } from './Minigame';
 import { PlotBuild } from './PlotBuild';
 import './World.css';
@@ -56,6 +58,7 @@ interface MyPlot {
 interface WorldData {
   objects: WorldObj[];
   plots: MapPlot[];
+  companies: MapCompany[];
   myPlots: MyPlot[];
   freeLots: number;
   waitingPlots: number | null;
@@ -74,6 +77,8 @@ type Page =
   | { type: 'detail'; id: string; tab: 'info' | 'edit' }
   | { type: 'build'; cell: Cell | null }
   | { type: 'game'; id: MinigameId }
+  | { type: 'company'; objectId: string }
+  | { type: 'open-company'; objectId: string }
   | null;
 
 const gameTitle = (id: string) => MINIGAMES[id as MinigameId]?.title ?? id;
@@ -97,6 +102,7 @@ export default function World() {
   const [busy, setBusy] = useState(false);
   const [land, setLand] = useState<Omit<WorldData, 'objects'>>({
     plots: [],
+    companies: [],
     myPlots: [],
     freeLots: 0,
     waitingPlots: null,
@@ -175,6 +181,10 @@ export default function World() {
   }
 
   const plotByObject = useMemo(() => new Map(land.plots.map((p) => [p.objectId, p])), [land.plots]);
+  const companyByObject = useMemo(
+    () => new Map((land.companies ?? []).map((c) => [c.objectId, c])),
+    [land.companies],
+  );
   const pending = land.myPlots.find((p) => !p.objectId) ?? null;
   const myPlaced = land.myPlots.filter((p) => p.objectId);
 
@@ -184,7 +194,10 @@ export default function World() {
     for (const o of objects ?? []) {
       if (o.kind !== 'lote') continue;
       const plot = plotByObject.get(o.id);
-      if (plot)
+      const company = companyByObject.get(o.id);
+      if (company)
+        marks.push({ x: o.x, y: o.y, tone: company.mine ? 'mine' : 'owned', company: company.activity });
+      else if (plot)
         marks.push({
           x: o.x,
           y: o.y,
@@ -195,7 +208,7 @@ export default function World() {
       else if (choosing) marks.push({ x: o.x, y: o.y, tone: 'free' });
     }
     viewRef.current?.setMarks(marks);
-  }, [objects, plotByObject, choosing]);
+  }, [objects, plotByObject, companyByObject, choosing]);
 
   async function claim(objectId: string | null) {
     setBusy(true);
@@ -587,6 +600,33 @@ export default function World() {
         <MinigamePage game={games[page.id]!} onClose={() => setPage(null)} />
       ) : null}
 
+      {page?.type === 'company' && companyByObject.get(page.objectId) ? (
+        <PageShell
+          title={companyByObject.get(page.objectId)!.name}
+          subtitle={`${companyByObject.get(page.objectId)!.activityName} · ${companyByObject.get(page.objectId)!.cne}`}
+          onClose={() => setPage(null)}
+        >
+          <CompanyPanel map={companyByObject.get(page.objectId)!} onChanged={() => void reload()} />
+        </PageShell>
+      ) : null}
+
+      {page?.type === 'open-company' ? (
+        <PageShell
+          title="Abrir empresa"
+          subtitle="Cadastro Nacional de Empresas (CNE)"
+          onClose={() => setPage(null)}
+        >
+          <OpenCompany
+            objectId={page.objectId}
+            lotLabel={lotLabel(page.objectId)}
+            onDone={() => {
+              const id = page.objectId;
+              void reload().then(() => setPage({ type: 'company', objectId: id }));
+            }}
+          />
+        </PageShell>
+      ) : null}
+
       {page?.type === 'build' ? (
         <BuildPage
           cell={page.cell}
@@ -600,6 +640,16 @@ export default function World() {
       ) : null}
     </>
   );
+
+  function lotLabel(objectId: string) {
+    const o = (objects ?? []).find((x) => x.id === objectId);
+    return o ? `lote ${o.x},${o.y}` : 'lote escolhido';
+  }
+
+  function openCompanyPage(objectId: string, type: 'company' | 'open-company') {
+    setPop(null);
+    setPage({ type, objectId });
+  }
 
   function play(id: MinigameId) {
     setPop(null);
@@ -615,15 +665,27 @@ export default function World() {
       setPop(null);
     };
     const plot = obj.kind === 'lote' ? plotByObject.get(obj.id) : undefined;
-    const canClaim = obj.kind === 'lote' && !plot && !!pending;
-    const title = plot ? plotTitle(plot) : canClaim ? 'Lote livre' : obj.label || k.name;
-    const sub = plot
-      ? `${plot.cnp} · Lote ${obj.x},${obj.y}`
-      : canClaim
-        ? `Lote ${obj.x},${obj.y} · pode ser o seu terreno`
-        : k.minigames
-          ? `Mini jogo: ${k.minigames.map(gameTitle).join(' · ')}`
-          : k.description;
+    const company = obj.kind === 'lote' ? companyByObject.get(obj.id) : undefined;
+    const freeLot = obj.kind === 'lote' && !plot && !company;
+    const canClaim = freeLot && !!pending;
+    const title = company
+      ? company.name
+      : plot
+        ? plotTitle(plot)
+        : freeLot
+          ? 'Lote livre'
+          : obj.label || k.name;
+    const sub = company
+      ? `${company.activityName} · ${company.cne} · Lote ${obj.x},${obj.y}`
+      : plot
+        ? `${plot.cnp} · Lote ${obj.x},${obj.y}`
+        : freeLot && !canClaim
+          ? `Lote ${obj.x},${obj.y} · à venda pelo Estado para empresas`
+          : canClaim
+            ? `Lote ${obj.x},${obj.y} · pode ser o seu terreno`
+            : k.minigames
+              ? `Mini jogo: ${k.minigames.map(gameTitle).join(' · ')}`
+              : k.description;
     return (
       <>
         <div className="pop-title">{title}</div>
@@ -636,6 +698,22 @@ export default function World() {
               primary
               disabled={busy}
               onClick={() => void claim(obj.id)}
+            />
+          ) : null}
+          {company ? (
+            <PopAction
+              icon={<Store size={18} />}
+              label="Empresa"
+              primary
+              onClick={() => openCompanyPage(obj.id, 'company')}
+            />
+          ) : null}
+          {freeLot ? (
+            <PopAction
+              icon={<Store size={18} />}
+              label="Abrir empresa"
+              primary={!canClaim}
+              onClick={() => openCompanyPage(obj.id, 'open-company')}
             />
           ) : null}
           <PopAction icon={<Info size={18} />} label="Info" onClick={() => open('info')} />
