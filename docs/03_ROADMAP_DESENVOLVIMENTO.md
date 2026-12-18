@@ -327,7 +327,6 @@
 | Parâmetros da árvore tecnológica | 6 |
 | Regras de batalha, mapa e países (pontos abertos do guia militar, doc 08) | 7 |
 | Carreira do militar: patentes, chance de risco, internação, grupos e árvore (doc 08) | 7 |
-| Quiz atual × Sistema Nacional de Quizzes: Quiz Diário em Đ e Constitucional em aceleradores (doc 12) | 2 / 4 / 5 |
 | Tetos diários de XP por fonte, intervalo entre exames, regras da Copa (doc 12) | 4 |
 | Validação constitucional integral (104 artigos) | Antes do lançamento público |
 | Nome e identidade visual finais | Antes do lançamento público |

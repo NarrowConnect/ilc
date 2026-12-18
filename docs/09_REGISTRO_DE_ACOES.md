@@ -269,6 +269,10 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Proposta do dono para o conflito:** carreira do militar com visão do mapa e serviços pela patente, serviços suaves e de risco (sorteio e depois mini jogo), internação ao falhar, comando de grupos a partir de sargento e árvore de habilidades. Registrada no doc 08, com os pontos abertos.
 - **Conflito encontrado:** o Quiz da Escola entregue paga Đ sobre a Constituição; o documento põe a Constituição num quiz que paga aceleradores e cria um Quiz Diário de conhecimentos gerais que paga Đ. Fica para o dono decidir (doc 12, seção 6).
 - **Roadmap:** itens novos nas Fases 4c e 7 e três decisões pendentes.
+- **Decidido (dono), 18/12/2026:**
+  - **seguir o PDF nos quizzes:** a Escola terá o Quiz Diário (conhecimentos gerais, Đ10 por acerto, teto Đ50) e o Quiz Constitucional, que é o quiz atual e passa a pagar aceleradores quando eles existirem;
+  - **próxima frente:** quizzes + aceleradores proporcionais + construção com duração real no terreno;
+  - **falha em serviço militar de risco:** só afastamento (internação), sem perder Đ nem XP.
 - **Nada de código mudou nesta entrada.**
 
 ---

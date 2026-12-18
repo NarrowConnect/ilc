@@ -230,7 +230,7 @@ Refinamento pedido pelo dono para a parte de conflito. Ainda é **proposta**: os
   1. primeiro um **sorteio** de sucesso, com chance definida no servidor;
   2. depois uma etapa de **mini jogo**: a pessoa pode falhar ou vencer.
 - **Ganhando:** mais XP, promoção antecipada e acesso a serviços melhores.
-- **Falhando:** uma penalidade de afastamento por um período, por exemplo **internação no hospital**, sem poder participar dos serviços.
+- **Falhando:** uma penalidade de afastamento por um período, por exemplo **internação no hospital**, sem poder participar dos serviços. **Decidido (18/12/2026): só o afastamento**, sem perder Đ nem XP.
 - **Comando de grupos:** a partir de **sargento**, a pessoa comanda grupos de combatentes. O tamanho do grupo, o risco, as atividades e as recompensas crescem com a patente.
 - **Árvore de habilidades** casada com essa progressão.
 
@@ -246,7 +246,7 @@ Refinamento pedido pelo dono para a parte de conflito. Ainda é **proposta**: os
 - patentes e o que cada uma vê e faz; tamanho dos grupos por patente;
 - chance do sorteio por tipo de serviço e se a patente, o equipamento ou a árvore de habilidades mudam essa chance;
 - quais mini jogos entram na etapa de risco;
-- duração da internação, se é possível encurtá-la, e se a falha tira algo além do tempo (não tirar Đ nem XP segue o princípio do doc 12 de não punir o erro);
+- duração da internação e se é possível encurtá-la;
 - se os serviços pagam Đ, só XP ou também aceleradores de produção militar;
 - se essa carreira entra antes do combate completo, como uma primeira etapa da Fase 7;
 - ramos e efeitos da árvore de habilidades.

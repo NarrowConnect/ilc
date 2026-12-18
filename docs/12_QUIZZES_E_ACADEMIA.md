@@ -58,10 +58,12 @@ Todos os números abaixo são **provisórios** e vão para `settings`.
 
 | Hoje (entregue em 17/12/2026) | O documento propõe | Situação |
 |---|---|---|
-| Quiz da Escola: 5 perguntas sobre a Constituição fictícia, até Đ30 proporcional à nota, só paga com nota ≥ 60% | Constituição vira o **Quiz Constitucional**, que paga **aceleradores**; Đ vem do **Quiz Diário** de conhecimentos gerais, Đ10 por acerto sem nota mínima | **Conflito: decisão do dono** |
+| Quiz da Escola: 5 perguntas sobre a Constituição fictícia, até Đ30 proporcional à nota, só paga com nota ≥ 60% | Constituição vira o **Quiz Constitucional**, que paga **aceleradores**; Đ vem do **Quiz Diário** de conhecimentos gerais, Đ10 por acerto sem nota mínima | **Decidido em 18/12/2026: seguir o PDF** |
 | Teto diário geral de Đ120 (provisório) | Teto próprio do Quiz Diário (Đ50) | Ver se o Quiz Diário entra no teto geral |
 | Academia no roadmap: admissão com 10 questões e 60% | Exame de promoção com 80%; ingresso acessível | Promoção a 80%; ingresso a confirmar |
 | Aceleradores como itens de inventário (doc 08) | Redução proporcional à duração, teto de 1/3 por projeto | Compatível: o item guarda "acertos"; a redução é calculada ao aplicar |
+
+**Decisões do dono (18/12/2026):** seguir o PDF nos quizzes (o quiz atual vira o Constitucional); a próxima frente de código é quizzes + aceleradores proporcionais + construção com duração real.
 
 ## 7. Pendente antes de implementar
 
