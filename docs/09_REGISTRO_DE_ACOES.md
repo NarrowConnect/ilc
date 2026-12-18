@@ -263,6 +263,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** folha "Quer baixar o aplicativo?" com APK, PWA ou instrução do iPhone conforme o aparelho; detecção de instalado (APK, PWA, `getInstalledRelatedApps`, marca local); "Agora não" por 7 dias; `related_applications` no manifest e `asset_statements` no APK; teste da regra (4 casos); conferido no navegador (Android, iPhone, PWA aberto, APK instalado, computador). Detalhe no doc 05, seção 5.
 - **Pendente:** publicar o APK pelo workflow *Android APK* (a `main` ainda não tem `/downloads/version.json`, então no Android hoje só aparece a opção do PWA, quando o Chrome a oferece).
 
+## 2026-12-18 — Quizzes e Academia; carreira do militar no mapa
+
+- **Recebido do dono:** o documento *Sistema Nacional de Quizzes e Academia Nacional* (17/12/2026), guardado em `docs/referencias/` e resumido em [`12_QUIZZES_E_ACADEMIA.md`](12_QUIZZES_E_ACADEMIA.md).
+- **Proposta do dono para o conflito:** carreira do militar com visão do mapa e serviços pela patente, serviços suaves e de risco (sorteio e depois mini jogo), internação ao falhar, comando de grupos a partir de sargento e árvore de habilidades. Registrada no doc 08, com os pontos abertos.
+- **Conflito encontrado:** o Quiz da Escola entregue paga Đ sobre a Constituição; o documento põe a Constituição num quiz que paga aceleradores e cria um Quiz Diário de conhecimentos gerais que paga Đ. Fica para o dono decidir (doc 12, seção 6).
+- **Roadmap:** itens novos nas Fases 4c e 7 e três decisões pendentes.
+- **Nada de código mudou nesta entrada.**
+
 ---
 
 ## Próximos passos (em ordem)

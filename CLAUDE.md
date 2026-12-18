@@ -14,22 +14,23 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 
 ## 2. Onde está cada coisa
 
-| Precisa de…                                            | Leia                                                            |
-| ------------------------------------------------------ | --------------------------------------------------------------- |
-| Regras de negócio (o que foi decidido no planejamento) | `docs/01_PROJETO_NACAO_DIGITAL.md`                              |
-| Stack, arquitetura, invariantes, segurança             | `docs/02_CONTEXTO_DESENVOLVIMENTO.md`                           |
-| Fases, entregas, decisões pendentes                    | `docs/03_ROADMAP_DESENVOLVIMENTO.md`                            |
-| Setup local, Easypanel, variáveis, CI                  | `docs/04_FASE0_SETUP.md`                                        |
-| Deploy no Easypanel, passo a passo e operação          | `docs/11_DEPLOY_EASYPANEL.md`                                   |
-| Fase 1 (login, cidadania, carteira, renda)             | `docs/05_FASE1_IDENTIDADE_CARTEIRA.md`                          |
-| Fase 2 (motor de recompensas)                          | `docs/06_FASE2_MOTOR_RECOMPENSAS.md`                            |
-| Mundo 3D e editor                                      | `docs/07_MUNDO_PILOTO.md`                                       |
-| Sistema militar (Fase 7)                               | `docs/08_DEFESA_SISTEMA_MILITAR.md`                             |
-| Mini jogos (Quiz, Despacho, Memória) e conteúdo        | `docs/10_MINI_JOGOS.md`                                         |
-| Histórico de ações e decisões                          | `docs/09_REGISTRO_DE_ACOES.md`                                  |
-| App antigo e keystore (sem segredos)                   | `docs/00_ILC_APP_ANTIGO.md`                                     |
-| PDFs de origem                                         | `docs/referencias/` (compilação, reformulação, sistema militar) |
-| Protótipo de telas (19 telas)                          | `docs/prototipo/`                                               |
+| Precisa de…                                            | Leia                                                                     |
+| ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Regras de negócio (o que foi decidido no planejamento) | `docs/01_PROJETO_NACAO_DIGITAL.md`                                       |
+| Stack, arquitetura, invariantes, segurança             | `docs/02_CONTEXTO_DESENVOLVIMENTO.md`                                    |
+| Fases, entregas, decisões pendentes                    | `docs/03_ROADMAP_DESENVOLVIMENTO.md`                                     |
+| Setup local, Easypanel, variáveis, CI                  | `docs/04_FASE0_SETUP.md`                                                 |
+| Deploy no Easypanel, passo a passo e operação          | `docs/11_DEPLOY_EASYPANEL.md`                                            |
+| Fase 1 (login, cidadania, carteira, renda)             | `docs/05_FASE1_IDENTIDADE_CARTEIRA.md`                                   |
+| Fase 2 (motor de recompensas)                          | `docs/06_FASE2_MOTOR_RECOMPENSAS.md`                                     |
+| Mundo 3D e editor                                      | `docs/07_MUNDO_PILOTO.md`                                                |
+| Sistema militar (Fase 7)                               | `docs/08_DEFESA_SISTEMA_MILITAR.md`                                      |
+| Mini jogos (Quiz, Despacho, Memória) e conteúdo        | `docs/10_MINI_JOGOS.md`                                                  |
+| Quizzes, Academia, Biblioteca, exames e Copa           | `docs/12_QUIZZES_E_ACADEMIA.md`                                          |
+| Histórico de ações e decisões                          | `docs/09_REGISTRO_DE_ACOES.md`                                           |
+| App antigo e keystore (sem segredos)                   | `docs/00_ILC_APP_ANTIGO.md`                                              |
+| PDFs de origem                                         | `docs/referencias/` (compilação, reformulação, sistema militar, quizzes) |
+| Protótipo de telas (19 telas)                          | `docs/prototipo/`                                                        |
 
 **Precedência das fontes** quando houver conflito: a decisão mais recente do dono vale mais que o registro (`09`), que vale mais que o roadmap (`03`), que vale mais que os PDFs. Veja também a seção 0 do `02`.
 

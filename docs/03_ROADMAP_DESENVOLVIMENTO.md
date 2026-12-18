@@ -152,7 +152,8 @@
 ### 4c. Carreiras e Academia
 
 - [ ] Carreiras, patentes e níveis, **vagas** (Modelo C), licença e retorno à vida civil.
-- [ ] **Academia Nacional:** provas de admissão (10 questões, 60%), novas tentativas, cursos preparatórios (tela 09).
+- [ ] **Academia Nacional:** provas de admissão (10 questões, 60%), novas tentativas, cursos preparatórios (tela 09). Detalhe novo no [doc 12](12_QUIZZES_E_ACADEMIA.md): Biblioteca com XP por conteúdo inédito, tetos diários de XP por fonte e exame de promoção com 80%.
+- [ ] **Sistema Nacional de Quizzes** ([doc 12](12_QUIZZES_E_ACADEMIA.md)): Quiz Diário (conhecimentos gerais, Đ10 por acerto, teto Đ50), Quiz Constitucional (aceleração universal), Quiz Profissional (aceleração da área + XP), Exame de Promoção e Copa Nacional de Inteligência.
 - [ ] Missões profissionais com XP; **promoção** por XP + missões + nota + tempo + vaga (tela 10).
 - [ ] Folha semanal: base 60% + variável 40% pelas metas (parametrizável), paga pelo Tesouro; IR na fonte.
 
@@ -258,6 +259,7 @@
   - centros de treinamento;
   - bases aéreas e portos (mais tarde).
 - [ ] **Comando por patente e função**, com promoção por provas, experiência e desempenho (carreiras da Fase 4).
+- [ ] **Carreira do militar no mapa** (proposta do dono, 18/12/2026; doc 08): visão do mapa e serviços pela patente, serviços suaves e de risco (sorteio + mini jogo), internação ao falhar, comando de grupos a partir de sargento e árvore de habilidades.
 - [ ] **Nações bot com as mesmas regras dos jogadores:**
   - perfis (expansionista, comercial, pacifista, militarista, tecnocrática, isolacionista);
   - diplomacia (comércio, alianças, não agressão, sanções, cooperação, paz);
@@ -324,5 +326,8 @@
 | Alíquotas, preços, custos, emissão inicial e orçamento | 5 |
 | Parâmetros da árvore tecnológica | 6 |
 | Regras de batalha, mapa e países (pontos abertos do guia militar, doc 08) | 7 |
+| Carreira do militar: patentes, chance de risco, internação, grupos e árvore (doc 08) | 7 |
+| Quiz atual × Sistema Nacional de Quizzes: Quiz Diário em Đ e Constitucional em aceleradores (doc 12) | 2 / 4 / 5 |
+| Tetos diários de XP por fonte, intervalo entre exames, regras da Copa (doc 12) | 4 |
 | Validação constitucional integral (104 artigos) | Antes do lançamento público |
 | Nome e identidade visual finais | Antes do lançamento público |
