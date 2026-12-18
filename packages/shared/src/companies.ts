@@ -1,0 +1,91 @@
+import { z } from 'zod';
+
+/**
+ * Empresas (CNE), Fase 5 — doc 14. Primeira entrega: só a cadeia agrícola (decisão de 18/12/2026).
+ * Produtos e atividades são estrutura (código); quantidades, durações, preços e custos ficam em
+ * `settings` (`cne.*`, `market.*`) e o admin ajusta na Configuração.
+ */
+export const PRODUCTS = {
+  trigo: { name: 'Trigo', unit: 'kg' },
+  farinha: { name: 'Farinha', unit: 'kg' },
+  pao: { name: 'Pão', unit: 'un.' },
+} as const;
+export type ProductId = keyof typeof PRODUCTS;
+export const PRODUCT_IDS = Object.keys(PRODUCTS) as ProductId[];
+
+export const COMPANY_ACTIVITIES = {
+  fazenda: { name: 'Fazenda', sector: 'Agropecuário', model: 'fazenda' },
+  moinho: { name: 'Moinho', sector: 'Industrial', model: 'moinho' },
+  padaria: { name: 'Padaria', sector: 'Comercial', model: 'padaria' },
+} as const;
+export type ActivityId = keyof typeof COMPANY_ACTIVITIES;
+export const ACTIVITY_IDS = Object.keys(COMPANY_ACTIVITIES) as ActivityId[];
+
+const product = z.enum(PRODUCT_IDS as [ProductId, ...ProductId[]], { error: 'Produto inválido' });
+const qty = z
+  .number({ error: 'Quantidade inválida' })
+  .int('Use números inteiros')
+  .min(1, 'A quantidade mínima é 1');
+
+/** Receita de cada atividade: insumo (ou nenhum), produto, quantidade e duração de um ciclo. */
+export const recipeSchema = z.object({
+  input: z.object({ product, qty }).nullable(),
+  output: z.object({ product, qty }),
+  seconds: z
+    .number({ error: 'Duração inválida' })
+    .int('Duração inválida')
+    .min(60, 'A duração mínima é 1 minuto'),
+});
+export type Recipe = z.infer<typeof recipeSchema>;
+export const recipesSchema = z
+  .record(z.string(), recipeSchema)
+  .refine((r) => ACTIVITY_IDS.every((a) => a in r), 'Falta a receita de alguma atividade');
+
+/** Níveis I–V (doc 01, 12.3): custo para chegar ao nível e multiplicador da produção. */
+export const companyLevelSchema = z.object({
+  level: z.number().int().min(1),
+  name: z.string().trim().min(2, 'O nome precisa de 2 letras ou mais'),
+  costCents: z
+    .number({ error: 'Custo inválido' })
+    .int('Custo inválido')
+    .min(0, 'O custo não pode ser negativo'),
+  multiplier: z.number({ error: 'Multiplicador inválido' }).min(1, 'O multiplicador mínimo é 1'),
+});
+export type CompanyLevel = z.infer<typeof companyLevelSchema>;
+export const companyLevelsSchema = z
+  .array(companyLevelSchema)
+  .min(1)
+  .refine((l) => l.every((x, i) => x.level === i + 1), 'Os níveis precisam ser 1, 2, 3… em ordem');
+
+/** Valor por produto (preço em centavos ou quantidade), usado por preços, demanda e oferta. */
+export const perProductSchema = z
+  .record(
+    z.string(),
+    z.number({ error: 'Valor inválido' }).int('Use números inteiros').min(0, 'Sem negativos'),
+  )
+  .refine((r) => PRODUCT_IDS.every((p) => p in r), 'Falta algum produto');
+export type PerProduct = Record<ProductId, number>;
+
+/** Quantidade de um ciclo: receita × multiplicador do nível × (1 + bônus%). Sempre arredonda para baixo. */
+export function runOutput(recipeQty: number, multiplier: number, bonusPct: number): number {
+  // + 1e-9: evita que 80 × 1,2 vire 95,999… e perca uma unidade.
+  return Math.floor((recipeQty * multiplier * (100 + bonusPct)) / 100 + 1e-9);
+}
+/** Insumo de um ciclo escala com o nível (sem o bônus de atividade). */
+export function runInput(recipeQty: number, multiplier: number): number {
+  return Math.ceil(recipeQty * multiplier);
+}
+/** Demanda diária nacional de um produto: população × consumo por mil habitantes. */
+export function dailyDemand(population: number, per1000: number): number {
+  return Math.floor((population / 1000) * per1000);
+}
+/** Preço de compra no Mercado Nacional: referência + margem (bps, 100 = 1%). */
+export function supplyPrice(referenceCents: number, marginBps: number): number {
+  return Math.ceil((referenceCents * (10_000 + marginBps)) / 10_000);
+}
+
+export const companyNameSchema = z
+  .string()
+  .trim()
+  .min(3, 'O nome precisa de 3 letras ou mais')
+  .max(40, 'Nome longo demais');

@@ -3,6 +3,7 @@ import {
   listWorld,
   loadStarterWorld,
   lotStats,
+  mapCompanies,
   mapPlots,
   myPlots,
   placeObject,
@@ -33,6 +34,8 @@ export async function worldRoutes(app: FastifyInstance, ctx: DomainContext & { g
       objects: await listWorld(ctx.db),
       // Terrenos já no mapa (nome do dono só com permissão dele) e os do próprio cidadão.
       plots: await mapPlots(ctx.db, me.id),
+      // Empresas no mapa (dados públicos: nome, atividade, nível, se está produzindo).
+      companies: await mapCompanies(ctx.db, me.id),
       myPlots: await myPlots(ctx.db, me.id),
       freeLots: stats.freeLots,
       // Quantos terrenos esperam lote: só a administração vê.

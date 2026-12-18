@@ -1,0 +1,806 @@
+import {
+  auditLog,
+  companies,
+  npcMarketTrades,
+  plots,
+  productionRuns,
+  rewardGrants,
+  stockEntries,
+  worldObjects,
+  type Db,
+} from '@nd/db';
+import {
+  ACTIVITY_IDS,
+  COMPANY_ACTIVITIES,
+  companyLevelsSchema,
+  companyNameSchema,
+  dailyDemand,
+  parcelsRoom,
+  PRODUCT_IDS,
+  perProductSchema,
+  recipesSchema,
+  reductionSeconds,
+  runInput,
+  runOutput,
+  supplyPrice,
+  WORLD_SIZE,
+  type AcceleratorKind,
+  type ActivityId,
+  type CompanyLevel,
+  type PerProduct,
+  type ProductId,
+  type Recipe,
+} from '@nd/shared';
+import { randomUUID } from 'node:crypto';
+import { and, asc, desc, eq, isNull, lte, sql } from 'drizzle-orm';
+import { useAccelerator } from './accelerators.js';
+import { DomainError } from './errors.js';
+import { balanceOf, citizenAccountId, openAccount, systemAccountId, transfer, type Tx } from './ledger.js';
+import { getSettings } from './settings.js';
+import { gameDate } from './time.js';
+import { lockWorld } from './world.js';
+
+/**
+ * Empresas (CNE), produção em ciclos de tempo real e Mercado Nacional — doc 14.
+ * Todo número vem de `settings`. O dinheiro da empresa fica numa conta `business` própria;
+ * o estoque é um inventário só de inserção (`stock_entries`), como o ledger.
+ */
+
+type Conn = Db | Tx;
+
+export interface CompanyConfig {
+  lotPriceCents: number;
+  maxPerCitizen: number;
+  levels: CompanyLevel[];
+  recipes: Record<ActivityId, Recipe>;
+  activeBonusPct: number;
+  population: number;
+  prices: PerProduct;
+  demandPer1000: PerProduct;
+  supplyPerDay: PerProduct;
+  supplyMarginBps: number;
+  maxParcels: number;
+  parcelDivisor: number;
+}
+
+function parsed<T>(
+  schema: { safeParse: (v: unknown) => { success: boolean; data?: T } },
+  v: unknown,
+  key: string,
+): T {
+  const r = schema.safeParse(v);
+  if (!r.success) throw new DomainError('BAD_SETTING', `Parâmetro ${key} inválido`, 500);
+  return r.data as T;
+}
+
+export async function companyConfig(db: Conn): Promise<CompanyConfig> {
+  const s = await getSettings(db, [
+    'cne.lot_price',
+    'cne.max_per_citizen',
+    'cne.levels',
+    'cne.activities',
+    'cne.active_bonus_pct',
+    'pop.size',
+    'market.reference_prices',
+    'market.npc_demand_per_1000',
+    'market.npc_supply_per_day',
+    'market.supply_margin_bps',
+    'accelerators.max_parcels_per_project',
+    'accelerators.parcel_divisor',
+  ]);
+  return {
+    lotPriceCents: s['cne.lot_price'] as number,
+    maxPerCitizen: s['cne.max_per_citizen'] as number,
+    levels: parsed(companyLevelsSchema, s['cne.levels'], 'cne.levels'),
+    recipes: parsed(recipesSchema, s['cne.activities'], 'cne.activities') as Record<ActivityId, Recipe>,
+    activeBonusPct: s['cne.active_bonus_pct'] as number,
+    population: s['pop.size'] as number,
+    prices: parsed(perProductSchema, s['market.reference_prices'], 'market.reference_prices') as PerProduct,
+    demandPer1000: parsed(
+      perProductSchema,
+      s['market.npc_demand_per_1000'],
+      'market.npc_demand_per_1000',
+    ) as PerProduct,
+    supplyPerDay: parsed(
+      perProductSchema,
+      s['market.npc_supply_per_day'],
+      'market.npc_supply_per_day',
+    ) as PerProduct,
+    supplyMarginBps: s['market.supply_margin_bps'] as number,
+    maxParcels: s['accelerators.max_parcels_per_project'] as number,
+    parcelDivisor: s['accelerators.parcel_divisor'] as number,
+  };
+}
+
+// ───────────── estoque ─────────────
+
+async function lockCompany(tx: Tx, companyId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'company:' + companyId}))`);
+}
+
+export async function stockOf(db: Conn, companyId: string): Promise<PerProduct> {
+  const rows = await db
+    .select({ product: stockEntries.product, qty: sql<number>`coalesce(sum(${stockEntries.qty}), 0)::int` })
+    .from(stockEntries)
+    .where(eq(stockEntries.companyId, companyId))
+    .groupBy(stockEntries.product);
+  const out = Object.fromEntries(PRODUCT_IDS.map((p) => [p, 0])) as PerProduct;
+  for (const r of rows) out[r.product as ProductId] = r.qty;
+  return out;
+}
+
+async function moveStock(
+  tx: Tx,
+  input: {
+    companyId: string;
+    product: ProductId;
+    qty: number;
+    reason: 'producao' | 'insumo' | 'venda' | 'compra';
+    key: string;
+    refType?: string;
+    refId?: string;
+  },
+) {
+  if (input.qty < 0) {
+    const stock = await stockOf(tx, input.companyId);
+    if (stock[input.product] < -input.qty)
+      throw new DomainError('STOCK_INSUFFICIENT', 'Estoque insuficiente para esta operação.', 422);
+  }
+  await tx.insert(stockEntries).values({
+    companyId: input.companyId,
+    product: input.product,
+    qty: input.qty,
+    reason: input.reason,
+    idempotencyKey: input.key,
+    refType: input.refType,
+    refId: input.refId,
+  });
+}
+
+// ───────────── abrir ─────────────
+
+export interface OpenCompanyInput {
+  name: string;
+  activity: ActivityId;
+  /** Lote livre escolhido no mapa; sem ele, o mais perto do centro. */
+  objectId?: string | null;
+}
+
+/** Abre a empresa: compra o lote (Tesouro), põe o capital do nível I na conta da empresa e gera o CNE. */
+export async function openCompany(
+  db: Db,
+  userId: string,
+  input: OpenCompanyInput,
+): Promise<{ id: string; cne: string }> {
+  const name = companyNameSchema.safeParse(input.name);
+  if (!name.success) throw new DomainError('BAD_NAME', name.error.issues[0]!.message, 400);
+  if (!ACTIVITY_IDS.includes(input.activity))
+    throw new DomainError('BAD_ACTIVITY', 'Atividade inválida', 400);
+  const cfg = await companyConfig(db);
+  const level1 = cfg.levels[0]!;
+  return db.transaction(async (tx) => {
+    await lockWorld(tx);
+    const citizen = await citizenAccountId(tx, userId);
+    if (!citizen) throw new DomainError('NOT_CITIZEN', 'Conclua a cidadania antes de abrir empresa.', 403);
+    const [owned] = (await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(companies)
+      .where(and(eq(companies.ownerUserId, userId), eq(companies.status, 'ativa')))) as [{ n: number }];
+    if (owned.n >= cfg.maxPerCitizen)
+      throw new DomainError(
+        'COMPANY_LIMIT',
+        cfg.maxPerCitizen === 1
+          ? 'Cada cidadão pode ter uma empresa por enquanto.'
+          : `Cada cidadão pode ter até ${cfg.maxPerCitizen} empresas.`,
+        409,
+      );
+
+    const free = await tx
+      .select({ id: worldObjects.id, x: worldObjects.x, y: worldObjects.y })
+      .from(worldObjects)
+      .leftJoin(plots, eq(plots.worldObjectId, worldObjects.id))
+      .where(and(eq(worldObjects.kind, 'lote'), isNull(plots.id)));
+    let lot = input.objectId ? free.find((o) => o.id === input.objectId) : undefined;
+    if (input.objectId && !lot)
+      throw new DomainError('LOT_TAKEN', 'Este lote não está livre. Escolha outro.', 409);
+    if (!lot) {
+      const c = (WORLD_SIZE - 1) / 2;
+      const d = (o: { x: number; y: number }) => (o.x - c) ** 2 + (o.y - c) ** 2;
+      lot = [...free].sort((a, b) => d(a) - d(b) || a.y - b.y || a.x - b.x)[0];
+    }
+    if (!lot) throw new DomainError('NO_FREE_LOTS', 'Não há lotes livres no mapa agora.', 409);
+
+    const cnpNo = (await tx.execute<{ n: string }>(sql`select nextval('plot_no_seq') as n`)).rows[0]!.n;
+    const cneNo = (await tx.execute<{ n: string }>(sql`select nextval('company_no_seq') as n`)).rows[0]!.n;
+    const cnp = `CNP-${String(cnpNo).padStart(6, '0')}`;
+    const cne = `CNE-${String(cneNo).padStart(6, '0')}`;
+    const [plot] = await tx
+      .insert(plots)
+      .values({
+        cnp,
+        ownerUserId: userId,
+        status: 'construido',
+        purpose: 'empresa',
+        worldObjectId: lot.id,
+        placedAt: new Date(),
+      })
+      .returning({ id: plots.id });
+    const accountId = await openAccount(tx, {
+      kind: 'business',
+      name: `${name.data} (${cne})`,
+      ownerUserId: userId,
+    });
+    const [co] = await tx
+      .insert(companies)
+      .values({
+        cne,
+        ownerUserId: userId,
+        name: name.data,
+        activity: input.activity,
+        accountId,
+        plotId: plot!.id,
+      })
+      .returning({ id: companies.id });
+
+    // Sem saldo para o lote ou o capital, `transfer` lança INSUFFICIENT_FUNDS e nada é criado.
+    if (cfg.lotPriceCents > 0)
+      await transfer(tx, {
+        from: citizen,
+        to: await systemAccountId(tx, 'treasury'),
+        amountCents: cfg.lotPriceCents,
+        reason: 'lot_purchase',
+        description: `Lote para a empresa ${name.data} (${cnp})`,
+        idempotencyKey: `cne:lot:${co!.id}`,
+        refType: 'company',
+        refId: co!.id,
+      });
+    if (level1.costCents > 0)
+      await transfer(tx, {
+        from: citizen,
+        to: accountId,
+        amountCents: level1.costCents,
+        reason: 'company_capital',
+        description: `Capital inicial: ${name.data} (${cne})`,
+        idempotencyKey: `cne:capital:${co!.id}`,
+        refType: 'company',
+        refId: co!.id,
+      });
+    await tx.insert(auditLog).values({
+      actorId: userId,
+      actorKind: 'user',
+      action: 'company.opened',
+      entity: 'company',
+      entityId: co!.id,
+      newData: { cne, cnp, name: name.data, activity: input.activity, objectId: lot.id, x: lot.x, y: lot.y },
+    });
+    return { id: co!.id, cne };
+  });
+}
+
+async function ownCompany(tx: Conn, userId: string, companyId: string) {
+  const [c] = await tx.select().from(companies).where(eq(companies.id, companyId));
+  if (!c || c.ownerUserId !== userId || c.status !== 'ativa')
+    throw new DomainError('COMPANY_NOT_FOUND', 'Empresa não encontrada', 404);
+  return c;
+}
+
+// ───────────── produção ─────────────
+
+type RunRow = typeof productionRuns.$inferSelect;
+
+export interface RunView {
+  id: string;
+  status: 'em_producao' | 'concluida';
+  inputProduct: ProductId | null;
+  inputQty: number;
+  outputProduct: ProductId;
+  outputQty: number;
+  bonusPct: number;
+  baseSeconds: number;
+  reducedSeconds: number;
+  parcelsUsed: number;
+  parcelsRoom: number;
+  startedAt: string;
+  finishAt: string;
+}
+
+function runView(r: RunRow, maxParcels: number): RunView {
+  return {
+    id: r.id,
+    status: r.status,
+    inputProduct: r.inputProduct as ProductId | null,
+    inputQty: r.inputQty,
+    outputProduct: r.outputProduct as ProductId,
+    outputQty: r.outputQty,
+    bonusPct: r.bonusPct,
+    baseSeconds: r.baseSeconds,
+    reducedSeconds: r.reducedSeconds,
+    parcelsUsed: r.parcelsUsed,
+    parcelsRoom: parcelsRoom(r.parcelsUsed, maxParcels),
+    startedAt: r.startedAt.toISOString(),
+    finishAt: r.finishAt.toISOString(),
+  };
+}
+
+async function completeRun(tx: Tx, r: RunRow, now: Date) {
+  await moveStock(tx, {
+    companyId: r.companyId,
+    product: r.outputProduct as ProductId,
+    qty: r.outputQty,
+    reason: 'producao',
+    key: `run:${r.id}:output`,
+    refType: 'production_run',
+    refId: r.id,
+  });
+  await tx
+    .update(productionRuns)
+    .set({ status: 'concluida', completedAt: now })
+    .where(eq(productionRuns.id, r.id));
+}
+
+/** Conclui os ciclos vencidos (job do worker a cada minuto; as telas também chamam). */
+export async function completeDueRuns(db: Db, now = new Date(), companyId?: string): Promise<number> {
+  return db.transaction(async (tx) => {
+    const due = await tx
+      .select()
+      .from(productionRuns)
+      .where(
+        and(
+          eq(productionRuns.status, 'em_producao'),
+          lte(productionRuns.finishAt, now),
+          companyId ? eq(productionRuns.companyId, companyId) : undefined,
+        ),
+      )
+      .for('update', { skipLocked: true });
+    for (const r of due) await completeRun(tx, r, now);
+    return due.length;
+  });
+}
+
+/** O dono concluiu alguma atividade hoje? (base do bônus do turno ativo) */
+async function activeToday(db: Conn, userId: string, day: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: rewardGrants.id })
+    .from(rewardGrants)
+    .where(and(eq(rewardGrants.userId, userId), eq(rewardGrants.day, day)))
+    .limit(1);
+  return !!row;
+}
+
+/** Inicia um ciclo de produção: gasta o insumo agora e marca o fim em tempo real. */
+export async function startRun(
+  db: Db,
+  userId: string,
+  companyId: string,
+  opts: { tz: string; now?: Date },
+): Promise<RunView> {
+  const now = opts.now ?? new Date();
+  const cfg = await companyConfig(db);
+  return db.transaction(async (tx) => {
+    const c = await ownCompany(tx, userId, companyId);
+    await lockCompany(tx, c.id);
+    const [open] = await tx
+      .select({ id: productionRuns.id })
+      .from(productionRuns)
+      .where(and(eq(productionRuns.companyId, c.id), eq(productionRuns.status, 'em_producao')));
+    if (open) throw new DomainError('RUN_IN_PROGRESS', 'Já há um ciclo de produção em andamento.', 409);
+    const recipe = cfg.recipes[c.activity];
+    const mult = cfg.levels.find((l) => l.level === c.level)?.multiplier ?? 1;
+    const bonus = (await activeToday(tx, userId, gameDate(now, opts.tz))) ? cfg.activeBonusPct : 0;
+    const inputQty = recipe.input ? runInput(recipe.input.qty, mult) : 0;
+    const [row] = await tx
+      .insert(productionRuns)
+      .values({
+        companyId: c.id,
+        inputProduct: recipe.input?.product ?? null,
+        inputQty,
+        outputProduct: recipe.output.product,
+        outputQty: runOutput(recipe.output.qty, mult, bonus),
+        bonusPct: bonus,
+        baseSeconds: recipe.seconds,
+        startedAt: now,
+        finishAt: new Date(now.getTime() + recipe.seconds * 1000),
+      })
+      .returning();
+    if (recipe.input)
+      await moveStock(tx, {
+        companyId: c.id,
+        product: recipe.input.product,
+        qty: -inputQty,
+        reason: 'insumo',
+        key: `run:${row!.id}:input`,
+        refType: 'production_run',
+        refId: row!.id,
+      });
+    return runView(row!, cfg.maxParcels);
+  });
+}
+
+/** Aceleradores de produção ou universais num ciclo (mesma regra das obras). */
+export async function accelerateRun(
+  db: Db,
+  userId: string,
+  runId: string,
+  kind: AcceleratorKind,
+  units: number,
+  now = new Date(),
+): Promise<RunView> {
+  const cfg = await companyConfig(db);
+  return db.transaction(async (tx) => {
+    const [r] = await tx.select().from(productionRuns).where(eq(productionRuns.id, runId)).for('update');
+    if (!r) throw new DomainError('RUN_NOT_FOUND', 'Ciclo não encontrado', 404);
+    const c = await ownCompany(tx, userId, r.companyId).catch(() => {
+      throw new DomainError('RUN_NOT_FOUND', 'Ciclo não encontrado', 404);
+    });
+    if (r.status !== 'em_producao' || r.finishAt <= now)
+      throw new DomainError('RUN_DONE', 'Este ciclo já terminou.', 409);
+    const room = parcelsRoom(r.parcelsUsed, cfg.maxParcels);
+    if (units > room)
+      throw new DomainError(
+        'ACCELERATOR_PROJECT_CAP',
+        room
+          ? `Este ciclo aceita só mais ${room} parcela(s).`
+          : 'Este ciclo já recebeu o máximo de aceleradores.',
+        422,
+      );
+    await useAccelerator(tx, {
+      userId,
+      kind,
+      area: 'producao',
+      units,
+      description: `Produção: ${c.name}`,
+      idempotencyKey: `acc:use:run:${r.id}:${r.parcelsUsed}`,
+      refType: 'production_run',
+      refId: r.id,
+    });
+    const parcels = r.parcelsUsed + units;
+    const reduced = Math.min(r.baseSeconds - 1, reductionSeconds(r.baseSeconds, parcels, cfg.parcelDivisor));
+    const finishAt = new Date(r.startedAt.getTime() + (r.baseSeconds - reduced) * 1000);
+    const [row] = await tx
+      .update(productionRuns)
+      .set({ parcelsUsed: parcels, reducedSeconds: reduced, finishAt })
+      .where(eq(productionRuns.id, r.id))
+      .returning();
+    if (finishAt <= now) {
+      await lockCompany(tx, c.id);
+      await completeRun(tx, row!, now);
+    }
+    const [fresh] = await tx.select().from(productionRuns).where(eq(productionRuns.id, r.id));
+    return runView(fresh!, cfg.maxParcels);
+  });
+}
+
+/** Sobe a empresa de nível: o custo sai da conta da empresa para o Tesouro. */
+export async function upgradeCompany(db: Db, userId: string, companyId: string): Promise<{ level: number }> {
+  const cfg = await companyConfig(db);
+  return db.transaction(async (tx) => {
+    const c = await ownCompany(tx, userId, companyId);
+    await lockCompany(tx, c.id);
+    const [fresh] = await tx.select().from(companies).where(eq(companies.id, c.id)).for('update');
+    const next = cfg.levels.find((l) => l.level === fresh!.level + 1);
+    if (!next) throw new DomainError('MAX_LEVEL', 'A empresa já está no nível máximo.', 409);
+    if (next.costCents > 0)
+      await transfer(tx, {
+        from: c.accountId,
+        to: await systemAccountId(tx, 'treasury'),
+        amountCents: next.costCents,
+        reason: 'company_upgrade',
+        description: `${c.name}: ${next.name}`,
+        idempotencyKey: `cne:upgrade:${c.id}:${next.level}`,
+        refType: 'company',
+        refId: c.id,
+      });
+    await tx.update(companies).set({ level: next.level }).where(eq(companies.id, c.id));
+    await tx.insert(auditLog).values({
+      actorId: userId,
+      actorKind: 'user',
+      action: 'company.upgraded',
+      entity: 'company',
+      entityId: c.id,
+      oldData: { level: fresh!.level },
+      newData: { level: next.level, costCents: next.costCents },
+    });
+    return { level: next.level };
+  });
+}
+
+// ───────────── Mercado Nacional ─────────────
+
+export interface MarketProductView {
+  product: ProductId;
+  priceCents: number;
+  supplyPriceCents: number;
+  demand: number;
+  demandLeft: number;
+  supply: number;
+  supplyLeft: number;
+}
+
+async function tradedToday(
+  db: Conn,
+  day: string,
+  product: ProductId,
+  side: 'venda' | 'compra',
+): Promise<number> {
+  const [r] = await db
+    .select({ q: sql<number>`coalesce(sum(${npcMarketTrades.qty}), 0)::int` })
+    .from(npcMarketTrades)
+    .where(
+      and(eq(npcMarketTrades.day, day), eq(npcMarketTrades.product, product), eq(npcMarketTrades.side, side)),
+    );
+  return r?.q ?? 0;
+}
+
+/** Preços e quanto o Mercado Nacional ainda compra e vende hoje, por produto. */
+export async function marketToday(db: Conn, opts: { tz: string; now?: Date }): Promise<MarketProductView[]> {
+  const cfg = await companyConfig(db);
+  const day = gameDate(opts.now ?? new Date(), opts.tz);
+  return Promise.all(
+    PRODUCT_IDS.map(async (p) => {
+      const demand = dailyDemand(cfg.population, cfg.demandPer1000[p]);
+      const supply = cfg.supplyPerDay[p];
+      return {
+        product: p,
+        priceCents: cfg.prices[p],
+        supplyPriceCents: supplyPrice(cfg.prices[p], cfg.supplyMarginBps),
+        demand,
+        demandLeft: Math.max(0, demand - (await tradedToday(db, day, p, 'venda'))),
+        supply,
+        supplyLeft: Math.max(0, supply - (await tradedToday(db, day, p, 'compra'))),
+      };
+    }),
+  );
+}
+
+export interface TradeInput {
+  companyId: string;
+  product: ProductId;
+  qty: number;
+  side: 'venda' | 'compra';
+}
+
+/**
+ * Vende ao (ou compra do) Mercado Nacional. A cota do dia é nacional, por produto e lado,
+ * sob trava própria. O Tesouro paga as vendas e recebe as compras: nenhum Đ nasce aqui.
+ */
+export async function tradeWithMarket(
+  db: Db,
+  userId: string,
+  input: TradeInput,
+  opts: { tz: string; now?: Date },
+): Promise<{ qty: number; totalCents: number }> {
+  if (!PRODUCT_IDS.includes(input.product)) throw new DomainError('BAD_PRODUCT', 'Produto inválido', 400);
+  if (!Number.isInteger(input.qty) || input.qty <= 0)
+    throw new DomainError('BAD_QTY', 'Quantidade inválida', 400);
+  const now = opts.now ?? new Date();
+  const day = gameDate(now, opts.tz);
+  const cfg = await companyConfig(db);
+  return db.transaction(async (tx) => {
+    const c = await ownCompany(tx, userId, input.companyId);
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`npc_market:${input.product}:${input.side}`}))`,
+    );
+    await lockCompany(tx, c.id);
+    const sell = input.side === 'venda';
+    const cap = sell
+      ? dailyDemand(cfg.population, cfg.demandPer1000[input.product])
+      : cfg.supplyPerDay[input.product];
+    const left = Math.max(0, cap - (await tradedToday(tx, day, input.product, input.side)));
+    if (left <= 0)
+      throw new DomainError(
+        sell ? 'MARKET_NO_DEMAND' : 'MARKET_NO_SUPPLY',
+        sell
+          ? 'O Mercado Nacional já comprou tudo o que precisava deste produto hoje.'
+          : 'O Mercado Nacional não tem mais este produto para vender hoje.',
+        409,
+      );
+    if (input.qty > left)
+      throw new DomainError(
+        'MARKET_QUOTA',
+        sell
+          ? `Hoje o Mercado Nacional ainda compra só ${left}.`
+          : `Hoje o Mercado Nacional ainda vende só ${left}.`,
+        409,
+      );
+    const unit = sell
+      ? cfg.prices[input.product]
+      : supplyPrice(cfg.prices[input.product], cfg.supplyMarginBps);
+    const total = unit * input.qty;
+    if (total <= 0) throw new DomainError('MARKET_NO_PRICE', 'Este produto está sem preço no Mercado.', 409);
+    const key = randomUUID();
+    const label = `${input.qty} × ${input.product}`;
+    if (sell)
+      await moveStock(tx, {
+        companyId: c.id,
+        product: input.product,
+        qty: -input.qty,
+        reason: 'venda',
+        key: `npc:${key}`,
+      });
+    const treasury = await systemAccountId(tx, 'treasury');
+    const t = await transfer(tx, {
+      from: sell ? treasury : c.accountId,
+      to: sell ? c.accountId : treasury,
+      amountCents: total,
+      reason: sell ? 'market_sale' : 'market_purchase',
+      description: `${sell ? 'Venda ao' : 'Compra do'} Mercado Nacional: ${label}`,
+      idempotencyKey: `npc:${key}`,
+      refType: 'company',
+      refId: c.id,
+    });
+    if (!sell)
+      await moveStock(tx, {
+        companyId: c.id,
+        product: input.product,
+        qty: input.qty,
+        reason: 'compra',
+        key: `npc:${key}`,
+      });
+    await tx.insert(npcMarketTrades).values({
+      day,
+      companyId: c.id,
+      product: input.product,
+      side: input.side,
+      qty: input.qty,
+      unitPriceCents: unit,
+      totalCents: total,
+      ledgerEntryId: t.entryId,
+    });
+    return { qty: input.qty, totalCents: total };
+  });
+}
+
+/** Aporte (carteira → empresa) ou retirada (empresa → carteira). */
+export async function moveCompanyMoney(
+  db: Db,
+  userId: string,
+  companyId: string,
+  direction: 'aportar' | 'retirar',
+  amountCents: number,
+): Promise<void> {
+  if (!Number.isInteger(amountCents) || amountCents <= 0)
+    throw new DomainError('BAD_AMOUNT', 'Valor inválido', 400);
+  await db.transaction(async (tx) => {
+    const c = await ownCompany(tx, userId, companyId);
+    const citizen = await citizenAccountId(tx, userId);
+    if (!citizen) throw new DomainError('NO_ACCOUNT', 'Conta cidadã não encontrada', 404);
+    const deposit = direction === 'aportar';
+    const key = randomUUID();
+    await transfer(tx, {
+      from: deposit ? citizen : c.accountId,
+      to: deposit ? c.accountId : citizen,
+      amountCents,
+      reason: deposit ? 'company_capital' : 'company_withdrawal',
+      description: deposit ? `Aporte em ${c.name}` : `Retirada de ${c.name}`,
+      idempotencyKey: `cne:move:${key}`,
+      refType: 'company',
+      refId: c.id,
+    });
+    await tx.insert(auditLog).values({
+      actorId: userId,
+      actorKind: 'user',
+      action: deposit ? 'company.deposit' : 'company.withdrawal',
+      entity: 'company',
+      entityId: c.id,
+      newData: { amountCents },
+    });
+  });
+}
+
+// ───────────── leitura ─────────────
+
+export interface CompanyView {
+  id: string;
+  cne: string;
+  cnp: string;
+  name: string;
+  activity: ActivityId;
+  level: number;
+  levelName: string;
+  nextLevel: CompanyLevel | null;
+  balanceCents: number;
+  stock: PerProduct;
+  recipe: Recipe;
+  multiplier: number;
+  /** Bônus que um ciclo iniciado agora teria (0 se o dono ainda não esteve ativo hoje). */
+  bonusNowPct: number;
+  current: RunView | null;
+  recent: RunView[];
+  objectId: string | null;
+  createdAt: string;
+}
+
+export async function myCompanies(
+  db: Db,
+  userId: string,
+  opts: { tz: string; now?: Date },
+): Promise<CompanyView[]> {
+  const now = opts.now ?? new Date();
+  const cfg = await companyConfig(db);
+  const rows = await db
+    .select({ c: companies, cnp: plots.cnp, objectId: plots.worldObjectId })
+    .from(companies)
+    .innerJoin(plots, eq(plots.id, companies.plotId))
+    .where(and(eq(companies.ownerUserId, userId), eq(companies.status, 'ativa')))
+    .orderBy(asc(companies.createdAt));
+  const active = await activeToday(db, userId, gameDate(now, opts.tz));
+  const out: CompanyView[] = [];
+  for (const { c, cnp, objectId } of rows) {
+    await completeDueRuns(db, now, c.id);
+    const runs = await db
+      .select()
+      .from(productionRuns)
+      .where(eq(productionRuns.companyId, c.id))
+      .orderBy(desc(productionRuns.startedAt))
+      .limit(6);
+    const lvl = cfg.levels.find((l) => l.level === c.level);
+    out.push({
+      id: c.id,
+      cne: c.cne,
+      cnp,
+      name: c.name,
+      activity: c.activity,
+      level: c.level,
+      levelName: lvl?.name ?? `Nível ${c.level}`,
+      nextLevel: cfg.levels.find((l) => l.level === c.level + 1) ?? null,
+      balanceCents: await balanceOf(db, c.accountId),
+      stock: await stockOf(db, c.id),
+      recipe: cfg.recipes[c.activity],
+      multiplier: lvl?.multiplier ?? 1,
+      bonusNowPct: active ? cfg.activeBonusPct : 0,
+      current: runs.find((r) => r.status === 'em_producao')
+        ? runView(
+            runs.find((r) => r.status === 'em_producao')!,
+            cfg.maxParcels,
+          )
+        : null,
+      recent: runs.filter((r) => r.status === 'concluida').map((r) => runView(r, cfg.maxParcels)),
+      objectId,
+      createdAt: c.createdAt.toISOString(),
+    });
+  }
+  return out;
+}
+
+/** Dados públicos de cada empresa no mapa (nome, atividade, nível, se está produzindo). */
+export interface MapCompany {
+  objectId: string;
+  companyId: string;
+  name: string;
+  cne: string;
+  activity: ActivityId;
+  activityName: string;
+  level: number;
+  producing: boolean;
+  mine: boolean;
+}
+
+export async function mapCompanies(db: Db, viewerId: string): Promise<MapCompany[]> {
+  const rows = await db
+    .select({
+      objectId: plots.worldObjectId,
+      id: companies.id,
+      name: companies.name,
+      cne: companies.cne,
+      activity: companies.activity,
+      level: companies.level,
+      owner: companies.ownerUserId,
+      producing: sql<boolean>`exists(select 1 from production_runs pr where pr.company_id = ${companies.id} and pr.status = 'em_producao')`,
+    })
+    .from(companies)
+    .innerJoin(plots, eq(plots.id, companies.plotId))
+    .where(eq(companies.status, 'ativa'));
+  return rows
+    .filter((r) => r.objectId)
+    .map((r) => ({
+      objectId: r.objectId!,
+      companyId: r.id,
+      name: r.name,
+      cne: r.cne,
+      activity: r.activity,
+      activityName: COMPANY_ACTIVITIES[r.activity].name,
+      level: r.level,
+      producing: r.producing,
+      mine: r.owner === viewerId,
+    }));
+}

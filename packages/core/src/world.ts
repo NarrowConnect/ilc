@@ -26,7 +26,7 @@ const columns = {
 };
 
 /** Edições do mapa são em série: duas pessoas não conseguem pôr coisas no mesmo lote ao mesmo tempo. */
-async function lockWorld(tx: Tx) {
+export async function lockWorld(tx: Tx) {
   await tx.execute(sql`select pg_advisory_xact_lock(727002)`);
 }
 
@@ -199,7 +199,8 @@ export async function mapPlots(db: Db, viewerId: string): Promise<MapPlot[]> {
     })
     .from(plots)
     .leftJoin(profiles, eq(profiles.userId, plots.ownerUserId))
-    .where(isNotNull(plots.worldObjectId));
+    // Lotes de empresa aparecem pelo mapCompanies (companies.ts), com nome e atividade.
+    .where(and(isNotNull(plots.worldObjectId), eq(plots.purpose, 'residencial')));
   return rows.map((r) => {
     const mine = r.owner === viewerId;
     const show = mine || !!(r.privacy as { showNameOnPlot?: boolean } | null)?.showNameOnPlot;

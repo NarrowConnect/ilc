@@ -1,6 +1,7 @@
 import {
   bootstrapState,
   completeDueBuilds,
+  completeDueRuns,
   expireStaleSessions,
   gameDate,
   payGuaranteedIncome,
@@ -16,6 +17,7 @@ export const QUEUES = {
   prbc: 'prbc.daily_income',
   expireSessions: 'activities.expire_sessions',
   builds: 'cnp.complete_builds',
+  runs: 'cne.complete_runs',
 } as const;
 
 try {
@@ -65,6 +67,14 @@ try {
   await boss.work(QUEUES.builds, async () => {
     const n = await completeDueBuilds(db);
     if (n > 0) console.log(`[obras] ${n} obras concluídas`);
+  });
+
+  // Ciclos de produção das empresas (doc 14): o produto entra no estoque quando o ciclo termina.
+  await boss.createQueue(QUEUES.runs);
+  await boss.schedule(QUEUES.runs, '* * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.runs, async () => {
+    const n = await completeDueRuns(db);
+    if (n > 0) console.log(`[empresas] ${n} ciclos de produção concluídos`);
   });
 
   if (env.BACKUP_ENABLED && r2 && env.BACKUP_PASSPHRASE) {

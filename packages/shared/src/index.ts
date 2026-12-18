@@ -10,3 +10,4 @@ export * from './accelerators.js';
 export * from './daily-quiz-bank.js';
 export * from './construction.js';
 export * from './setting-rules.js';
+export * from './companies.js';

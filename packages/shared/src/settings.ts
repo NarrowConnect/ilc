@@ -155,6 +155,101 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 12, cap. 04',
   },
 
+  // Empresas (CNE) e Mercado Nacional — doc 14 (decisões de 18/12/2026)
+  {
+    key: 'cne.lot_price',
+    value: 100_00,
+    unit: 'money',
+    description: 'Preço do lote para abrir empresa (pago ao Tesouro)',
+    status: 'ilustrativo',
+    ref: 'doc 14',
+  },
+  {
+    key: 'cne.max_per_citizen',
+    value: 1,
+    description: 'Quantas empresas cada cidadão pode ter',
+    status: 'ilustrativo',
+    ref: 'doc 14',
+  },
+  {
+    key: 'cne.levels',
+    value: [
+      { level: 1, name: 'Microempresa', costCents: 500_00, multiplier: 1 },
+      { level: 2, name: 'Pequena empresa', costCents: 2_500_00, multiplier: 2 },
+      { level: 3, name: 'Média empresa', costCents: 10_000_00, multiplier: 4 },
+      { level: 4, name: 'Grande empresa', costCents: 50_000_00, multiplier: 8 },
+      { level: 5, name: 'Corporação', costCents: 200_000_00, multiplier: 16 },
+    ],
+    description:
+      'Níveis da empresa: o nível I é o capital inicial (vai para a conta da empresa); os seguintes custam o valor (pago ao Tesouro) e multiplicam a produção',
+    status: 'ilustrativo',
+    ref: '12.3',
+  },
+  {
+    key: 'cne.activities',
+    value: {
+      fazenda: { input: null, output: { product: 'trigo', qty: 100 }, seconds: 8 * 3600 },
+      moinho: {
+        input: { product: 'trigo', qty: 100 },
+        output: { product: 'farinha', qty: 80 },
+        seconds: 6 * 3600,
+      },
+      padaria: {
+        input: { product: 'farinha', qty: 40 },
+        output: { product: 'pao', qty: 100 },
+        seconds: 4 * 3600,
+      },
+    },
+    description: 'Receita de um ciclo de produção por atividade (insumo, produto e duração em segundos)',
+    status: 'ilustrativo',
+    ref: '12.2 / 12.4',
+  },
+  {
+    key: 'cne.active_bonus_pct',
+    value: 20,
+    unit: 'pct',
+    description: 'Bônus de produção do ciclo quando o dono concluiu alguma atividade no dia',
+    status: 'ilustrativo',
+    ref: '12.4',
+  },
+  {
+    key: 'pop.size',
+    value: 100_000,
+    description: 'População virtual da DG (base da demanda do Mercado Nacional)',
+    status: 'ilustrativo',
+    ref: 'doc 03, Fase 5',
+  },
+  {
+    key: 'market.reference_prices',
+    value: { trigo: 20, farinha: 50, pao: 40 },
+    description: 'Preço de referência por unidade, em centavos (o Mercado Nacional paga esse valor)',
+    status: 'ilustrativo',
+    ref: 'doc 14',
+  },
+  {
+    key: 'market.npc_demand_per_1000',
+    value: { trigo: 10, farinha: 10, pao: 20 },
+    description:
+      'Consumo diário por mil habitantes: quanto o Mercado Nacional compra por dia (somando todos)',
+    status: 'ilustrativo',
+    ref: 'doc 14',
+  },
+  {
+    key: 'market.npc_supply_per_day',
+    value: { trigo: 2000, farinha: 1000, pao: 0 },
+    description: 'Quanto o Mercado Nacional vende por dia a empresas que precisam de insumo',
+    status: 'ilustrativo',
+    ref: 'doc 14',
+  },
+  {
+    key: 'market.supply_margin_bps',
+    value: 2000,
+    unit: 'bps',
+    description: 'Margem do Mercado Nacional ao vender insumo (sobre o preço de referência)',
+    status: 'ilustrativo',
+    ref: 'doc 14',
+  },
+
   // Construção no terreno (CNP)
   {
     key: 'cnp.build_levels',

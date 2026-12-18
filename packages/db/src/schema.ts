@@ -238,6 +238,13 @@ export const LEDGER_REASONS = [
   'salary',
   'adjustment',
   'construction',
+  // Empresas e Mercado Nacional (doc 14)
+  'lot_purchase',
+  'company_capital',
+  'company_withdrawal',
+  'company_upgrade',
+  'market_sale',
+  'market_purchase',
 ] as const;
 export type LedgerReason = (typeof LEDGER_REASONS)[number];
 
@@ -296,6 +303,10 @@ export const plots = pgTable('plots', {
     .notNull()
     .default('reservado'),
   regionId: text('region_id'),
+  /** residencial: terreno do cidadão (casa); empresa: lote comprado para uma empresa (doc 14). */
+  purpose: text('purpose', { enum: ['residencial', 'empresa'] })
+    .notNull()
+    .default('residencial'),
   /** Nível da construção no terreno (0 = vazio). Sobe quando uma obra termina. */
   level: integer('level').notNull().default(0),
   /** Lote do Mundo onde o terreno fica. Remover o lote é bloqueado enquanto houver terreno nele. */
@@ -524,5 +535,126 @@ export const plotBuilds = pgTable(
       .where(sql`${t.status} = 'em_obra'`),
     index('plot_builds_status_finish_idx').on(t.status, t.finishAt),
     check('plot_builds_reduction', sql`${t.reducedSeconds} >= 0 and ${t.reducedSeconds} < ${t.baseSeconds}`),
+  ],
+);
+
+// ───────────────────────────── Fase 5: empresas (CNE) e Mercado Nacional — doc 14 ─────────────────────────────
+
+export const COMPANY_ACTIVITY_VALUES = ['fazenda', 'moinho', 'padaria'] as const;
+export const PRODUCT_VALUES = ['trigo', 'farinha', 'pao'] as const;
+
+/** Empresa registrada no CNE. O dinheiro fica na conta `business` própria; o lote é um terreno com finalidade `empresa`. */
+export const companies = pgTable(
+  'companies',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cne: text('cne').notNull().unique(),
+    ownerUserId: uuid('owner_user_id')
+      .notNull()
+      .references(() => users.id),
+    name: text('name').notNull(),
+    activity: text('activity', { enum: COMPANY_ACTIVITY_VALUES }).notNull(),
+    level: integer('level').notNull().default(1),
+    accountId: uuid('account_id')
+      .notNull()
+      .unique()
+      .references(() => accounts.id),
+    plotId: uuid('plot_id')
+      .notNull()
+      .unique()
+      .references(() => plots.id),
+    status: text('status', { enum: ['ativa', 'encerrada'] })
+      .notNull()
+      .default('ativa'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('companies_owner_idx').on(t.ownerUserId), check('companies_level', sql`${t.level} >= 1`)],
+);
+
+/** Estoque das empresas: só inserção (entrada positiva ou negativa). Saldo = soma por produto. */
+export const stockEntries = pgTable(
+  'stock_entries',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    product: text('product', { enum: PRODUCT_VALUES }).notNull(),
+    qty: integer('qty').notNull(),
+    reason: text('reason', { enum: ['producao', 'insumo', 'venda', 'compra', 'ajuste'] }).notNull(),
+    refType: text('ref_type'),
+    refId: text('ref_id'),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('stock_entries_company_idx').on(t.companyId, t.product),
+    check('stock_entries_qty', sql`${t.qty} <> 0`),
+  ],
+);
+
+/** Ciclos de produção (tempo real). Um aberto por empresa; um job conclui os vencidos. */
+export const productionRuns = pgTable(
+  'production_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    inputProduct: text('input_product', { enum: PRODUCT_VALUES }),
+    inputQty: integer('input_qty').notNull().default(0),
+    outputProduct: text('output_product', { enum: PRODUCT_VALUES }).notNull(),
+    outputQty: integer('output_qty').notNull(),
+    bonusPct: integer('bonus_pct').notNull().default(0),
+    baseSeconds: integer('base_seconds').notNull(),
+    reducedSeconds: integer('reduced_seconds').notNull().default(0),
+    parcelsUsed: integer('parcels_used').notNull().default(0),
+    status: text('status', { enum: ['em_producao', 'concluida'] })
+      .notNull()
+      .default('em_producao'),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    finishAt: timestamp('finish_at', { withTimezone: true }).notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('production_runs_one_open_uq')
+      .on(t.companyId)
+      .where(sql`${t.status} = 'em_producao'`),
+    index('production_runs_status_finish_idx').on(t.status, t.finishAt),
+    check(
+      'production_runs_reduction',
+      sql`${t.reducedSeconds} >= 0 and ${t.reducedSeconds} < ${t.baseSeconds}`,
+    ),
+  ],
+);
+
+/** Compras e vendas com o Mercado Nacional (população virtual). Só inserção; a cota diária soma esta tabela. */
+export const npcMarketTrades = pgTable(
+  'npc_market_trades',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    day: date('day').notNull(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    product: text('product', { enum: PRODUCT_VALUES }).notNull(),
+    side: text('side', { enum: ['venda', 'compra'] }).notNull(),
+    qty: integer('qty').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    totalCents: bigint('total_cents', { mode: 'number' }).notNull(),
+    ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('npc_market_trades_day_idx').on(t.day, t.product, t.side),
+    check('npc_market_trades_qty', sql`${t.qty} > 0`),
   ],
 );

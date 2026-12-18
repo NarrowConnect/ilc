@@ -119,7 +119,7 @@ export async function myBuilds(db: Db, userId: string, now = new Date()): Promis
   const mine = await db
     .select()
     .from(plots)
-    .where(eq(plots.ownerUserId, userId))
+    .where(and(eq(plots.ownerUserId, userId), eq(plots.purpose, 'residencial')))
     .orderBy(asc(plots.createdAt));
   const out: PlotBuildState[] = [];
   for (const p of mine) {
@@ -156,7 +156,7 @@ export async function startBuild(
   ]);
   return db.transaction(async (tx) => {
     const [p] = await tx.select().from(plots).where(eq(plots.id, plotId)).for('update');
-    if (!p || p.ownerUserId !== userId)
+    if (!p || p.ownerUserId !== userId || p.purpose !== 'residencial')
       throw new DomainError('PLOT_NOT_FOUND', 'Terreno não encontrado', 404);
     if (!p.worldObjectId)
       throw new DomainError('PLOT_NOT_PLACED', 'Escolha primeiro o lote do seu terreno no mapa.', 409);

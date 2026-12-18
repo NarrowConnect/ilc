@@ -1,3 +1,4 @@
+import { companyLevelsSchema, perProductSchema, recipesSchema } from './companies.js';
 import { buildLevelsSchema } from './construction.js';
 import { DEFAULT_SETTINGS, type SettingDef } from './settings.js';
 
@@ -5,11 +6,19 @@ import { DEFAULT_SETTINGS, type SettingDef } from './settings.js';
  * Validação dos valores editados na tela de Configuração (admin). A mesma regra roda no
  * cliente (aviso imediato) e no servidor (que decide). Devolve a mensagem de erro ou null.
  */
+const bySchema =
+  (schema: { safeParse: (v: unknown) => { success: boolean; error?: { issues: { message: string }[] } } }) =>
+  (v: unknown) => {
+    const r = schema.safeParse(v);
+    return r.success ? null : (r.error?.issues[0]?.message ?? 'Valor inválido');
+  };
 const STRUCTURED: Record<string, (v: unknown) => string | null> = {
-  'cnp.build_levels': (v) => {
-    const r = buildLevelsSchema.safeParse(v);
-    return r.success ? null : (r.error.issues[0]?.message ?? 'Níveis inválidos');
-  },
+  'cnp.build_levels': bySchema(buildLevelsSchema),
+  'cne.levels': bySchema(companyLevelsSchema),
+  'cne.activities': bySchema(recipesSchema),
+  'market.reference_prices': bySchema(perProductSchema),
+  'market.npc_demand_per_1000': bySchema(perProductSchema),
+  'market.npc_supply_per_day': bySchema(perProductSchema),
 };
 
 /** Mínimos que, se violados, quebram uma regra do jogo (ex.: dividir por zero). */
