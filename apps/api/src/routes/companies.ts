@@ -40,6 +40,8 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
         recipes: cfg.recipes,
         activeBonusPct: cfg.activeBonusPct,
         population: cfg.population,
+        icBps: cfg.icBps,
+        ileBps: cfg.ileBps,
       },
     };
   });

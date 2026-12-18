@@ -48,6 +48,7 @@ export function validateSettingValue(key: string, value: unknown, current: unkno
     if (value < (MIN[key] ?? 0)) return `O mínimo é ${MIN[key] ?? 0}`;
     if (Number.isInteger(current) && !Number.isInteger(value)) return 'Use um número inteiro';
     if (key === 'academy.admission_pass_pct' && value > 100) return 'O máximo é 100%';
+    if (key.startsWith('tax.') && key.endsWith('_bps') && value > 10_000) return 'O máximo é 100%';
   }
   if (typeof value === 'string' && !value.trim()) return 'O texto não pode ficar vazio';
   return null;

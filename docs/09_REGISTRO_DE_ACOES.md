@@ -376,8 +376,31 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-18 — Fase 5: tributos das empresas (IC e ILE)
+
+- **Pergunta do dono:** se a ideia de conflito (carreira militar) estava anotada. Sim: está no doc 08, seção "Carreira do militar", com os pontos abertos.
+- **Decidido (dono), 18/12/2026**, com as opções recomendadas:
+  - a próxima frente é **tributos e demonstrativo**;
+  - o ILE é cobrado no **fechamento diário**;
+  - o IC vale em **toda venda**, inclusive ao Mercado Nacional;
+  - a carreira militar entra **depois da economia da Fase 5**.
+- **Feito:**
+  - IC retido em cada venda e devolvido ao Tesouro (`tax`);
+  - ILE sobre o lucro do dia (vendas − IC − insumos), cobrado pelo job `cne.close_days`;
+  - demonstrativo diário append-only (`company_statements`, migration `0012`);
+  - reserva do ILE estimado no caixa: retirada e nível não podem usá-la (`TAX_RESERVE`);
+  - aba **Contas** na empresa, recibo com IC no Mercado, reserva no Dinheiro;
+  - painel de economia passou a mostrar as entradas do Tesouro.
+- **Incidente evitado:** `tax.ic_bps` e `tax.ile_bps` já existiam no catálogo desde a Fase 1 e acabei repetindo as chaves; o teste do seed pegou. Ficou a definição original (descrição atualizada) e um teste novo que recusa chave repetida no catálogo.
+- **Como foi conferido:** testes de shared, core e api; navegador com venda, reserva, aba Contas antes e depois do fechamento e o painel do Tesouro.
+- **Onde:** doc `15_TRIBUTOS.md` (capturas em `docs/assets/tributos/`).
+- **Pendente:** IR (com salários), IPI, isenções, compensação de prejuízo.
+- **Deploy:** reimplantar `ilc-api`, `ilc-worker` e `ilc`. A migration `0012` roda ao subir a API.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
-2. Fase 5, continuação: tributos (ILE, IC, IR), mercado entre jogadores, funcionários e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola) e Mercado Nacional.
+2. Fase 5, continuação: funcionários e empregos (com o IR), mercado entre jogadores e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
 3. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

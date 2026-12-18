@@ -12,6 +12,13 @@ const REASON: Record<string, string> = {
   salary: 'Salários',
   adjustment: 'Ajustes',
   transfer: 'Transferências',
+  tax: 'Tributos (IC e ILE)',
+  issuance: 'Emissão do BCD',
+  construction: 'Obras no terreno',
+  lot_purchase: 'Venda de lotes',
+  company_upgrade: 'Níveis de empresas',
+  market_sale: 'Compras do Mercado Nacional',
+  market_purchase: 'Insumos vendidos pelo Mercado',
 };
 const SOURCE: Record<string, string> = {
   minigame: 'Mini jogos',
@@ -61,7 +68,7 @@ export function Economy() {
                 </div>
               </Card>
             </div>
-            <div className="sec">Saídas do Tesouro por dia (14 dias)</div>
+            <div className="sec">Saídas e entradas do Tesouro por dia (14 dias)</div>
             {data.days.length === 0 ? (
               <Card>
                 <div className="empty">Sem movimento no período.</div>
@@ -98,6 +105,20 @@ export function Economy() {
                         <div className="grow sm">Segurado pelo teto diário</div>
                         <Pill tone="muted">{money(held)}</Pill>
                       </div>
+                    ) : null}
+                    {Object.keys(d.treasuryInByReason ?? {}).length ? (
+                      <>
+                        <div className="it">
+                          <div className="grow sm h">Entrou no Tesouro</div>
+                          <span className="num">{money(sum(d.treasuryInByReason))}</span>
+                        </div>
+                        {Object.entries(d.treasuryInByReason).map(([r, v]) => (
+                          <div className="it" key={`in-${r}`}>
+                            <div className="grow sm">{REASON[r] ?? r}</div>
+                            <span className="sm num">{money(v)}</span>
+                          </div>
+                        ))}
+                      </>
                     ) : null}
                   </Card>
                 );

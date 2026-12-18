@@ -197,6 +197,8 @@
   - [x] **Mercado Nacional (18/12/2026):** a população virtual compra a preço de referência até a demanda do dia e vende insumo com margem; o Tesouro paga e recebe; negociações append-only ([doc 14](14_EMPRESAS_E_MERCADO.md)).
   - [ ] Redução automática conforme cresce a produção dos jogadores.
 - [ ] **Tributos:** IR progressivo mensal, IPI 0,5% ao mês, isenções.
+  - [x] **IC e ILE das empresas (18/12/2026)** ([doc 15](15_TRIBUTOS.md)): IC 5% retido em toda venda, inclusive ao Mercado Nacional; ILE 10% sobre o lucro no fechamento diário, com demonstrativo append-only e reserva do imposto no caixa; entradas do Tesouro no painel de economia. Decisões do dono de 18/12/2026; alíquotas ilustrativas.
+  - [ ] IR (chega com salários e funcionários), IPI e isenções.
 - [ ] **Orçamento (SNOP):** contas por ministério, despesas ordinárias e grandes (Homologação), licitações simples, Portal da Transparência.
 - [ ] **Estabilidade (SNEE):** cesta de preços, inflação, painel do BCD, alertas por faixa e medidas pré-autorizadas.
 - [x] **Mini jogos dentro do Mundo**, usando o motor da Fase 2, abertos pelos prédios: Despacho de Processos no Ministério, Quiz da Constituição na Escola Nacional, Memória dos Emblemas no Museu Nacional. Entregue em 17/12/2026: banco inicial + admin, tabela atual de recompensas, partidas de cerca de 1 min ([`10_MINI_JOGOS.md`](10_MINI_JOGOS.md)).
@@ -335,7 +337,7 @@
 | Teto diário de recompensas (Đ120 provisório); a tabela por mini jogo foi decidida em 17/12/2026 (tabela atual) | 2 / 5 |
 | Política de moderação do feed | 3 |
 | Estrutura das carreiras, salários e comissões | 4 |
-| Alíquotas, preços, custos, emissão inicial e orçamento | 5 |
+| Alíquotas, preços, custos, emissão inicial e orçamento (IC 5% e ILE 10% em uso como ilustrativos, doc 15) | 5 |
 | Parâmetros da árvore tecnológica | 6 |
 | Regras de batalha, mapa e países (pontos abertos do guia militar, doc 08) | 7 |
 | Carreira do militar: patentes, chance de risco, internação, grupos e árvore (doc 08) | 7 |

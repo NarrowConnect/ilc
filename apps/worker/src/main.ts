@@ -1,6 +1,7 @@
 import {
   bootstrapState,
   completeDueBuilds,
+  closeCompanyDays,
   completeDueRuns,
   expireStaleSessions,
   gameDate,
@@ -18,6 +19,7 @@ export const QUEUES = {
   expireSessions: 'activities.expire_sessions',
   builds: 'cnp.complete_builds',
   runs: 'cne.complete_runs',
+  closeDays: 'cne.close_days',
 } as const;
 
 try {
@@ -75,6 +77,15 @@ try {
   await boss.work(QUEUES.runs, async () => {
     const n = await completeDueRuns(db);
     if (n > 0) console.log(`[empresas] ${n} ciclos de produção concluídos`);
+  });
+
+  // Fechamento diário das empresas (doc 15): demonstrativo e ILE dos dias que já acabaram.
+  // Roda toda hora (minuto 5) para recuperar sozinho um dia que ficou para trás.
+  await boss.createQueue(QUEUES.closeDays);
+  await boss.schedule(QUEUES.closeDays, '5 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.closeDays, async () => {
+    const n = await closeCompanyDays(db, { tz: env.TZ_GAME });
+    if (n > 0) console.log(`[empresas] ${n} demonstrativos diários fechados`);
   });
 
   if (env.BACKUP_ENABLED && r2 && env.BACKUP_PASSPHRASE) {

@@ -459,7 +459,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     // Empresas (doc 14): configuração e Mercado do dia vêm do servidor; sem saldo, nada é aberto.
     const cos = (await get('/api/v1/companies', u.token)).json();
     expect(cos.companies).toEqual([]);
-    expect(cos.config).toMatchObject({ lotPriceCents: 100_00, maxPerCitizen: 1 });
+    expect(cos.config).toMatchObject({ lotPriceCents: 100_00, maxPerCitizen: 1, icBps: 500, ileBps: 1000 });
     expect(cos.market.map((m: { product: string }) => m.product)).toEqual(['trigo', 'farinha', 'pao']);
     expect((await post('/api/v1/companies', { name: 'X', activity: 'fazenda' }, u.token)).json().code).toBe(
       'BAD_NAME',

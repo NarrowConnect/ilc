@@ -1,6 +1,7 @@
 import {
   auditLog,
   companies,
+  companyStatements,
   npcMarketTrades,
   plots,
   productionRuns,
@@ -15,6 +16,10 @@ import {
   companyLevelsSchema,
   companyNameSchema,
   dailyDemand,
+  dayIle,
+  dayResult,
+  taxOn,
+  type DayFigures,
   parcelsRoom,
   PRODUCT_IDS,
   perProductSchema,
@@ -59,6 +64,10 @@ export interface CompanyConfig {
   demandPer1000: PerProduct;
   supplyPerDay: PerProduct;
   supplyMarginBps: number;
+  /** IC sobre cada venda (doc 15). */
+  icBps: number;
+  /** ILE sobre o lucro do dia (doc 15). */
+  ileBps: number;
   maxParcels: number;
   parcelDivisor: number;
 }
@@ -85,6 +94,8 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'market.npc_demand_per_1000',
     'market.npc_supply_per_day',
     'market.supply_margin_bps',
+    'tax.ic_bps',
+    'tax.ile_bps',
     'accelerators.max_parcels_per_project',
     'accelerators.parcel_divisor',
   ]);
@@ -107,6 +118,8 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
       'market.npc_supply_per_day',
     ) as PerProduct,
     supplyMarginBps: s['market.supply_margin_bps'] as number,
+    icBps: s['tax.ic_bps'] as number,
+    ileBps: s['tax.ile_bps'] as number,
     maxParcels: s['accelerators.max_parcels_per_project'] as number,
     parcelDivisor: s['accelerators.parcel_divisor'] as number,
   };
@@ -479,6 +492,7 @@ export async function upgradeCompany(db: Db, userId: string, companyId: string):
     const [fresh] = await tx.select().from(companies).where(eq(companies.id, c.id)).for('update');
     const next = cfg.levels.find((l) => l.level === fresh!.level + 1);
     if (!next) throw new DomainError('MAX_LEVEL', 'A empresa já está no nível máximo.', 409);
+    await ensureFreeCash(tx, c, next.costCents, cfg.ileBps);
     if (next.costCents > 0)
       await transfer(tx, {
         from: c.accountId,
@@ -568,7 +582,7 @@ export async function tradeWithMarket(
   userId: string,
   input: TradeInput,
   opts: { tz: string; now?: Date },
-): Promise<{ qty: number; totalCents: number }> {
+): Promise<{ qty: number; totalCents: number; taxCents: number; netCents: number }> {
   if (!PRODUCT_IDS.includes(input.product)) throw new DomainError('BAD_PRODUCT', 'Produto inválido', 400);
   if (!Number.isInteger(input.qty) || input.qty <= 0)
     throw new DomainError('BAD_QTY', 'Quantidade inválida', 400);
@@ -628,6 +642,20 @@ export async function tradeWithMarket(
       refType: 'company',
       refId: c.id,
     });
+    // IC: retido na venda e devolvido ao Tesouro como tributo (transferência, não retirada de moeda).
+    const tax = sell ? taxOn(total, cfg.icBps) : 0;
+    if (tax > 0)
+      await transfer(tx, {
+        from: c.accountId,
+        to: treasury,
+        amountCents: tax,
+        reason: 'tax',
+        description: `IC da venda: ${label}`,
+        idempotencyKey: `npc:${key}:ic`,
+        refType: 'company',
+        refId: c.id,
+        meta: { tax: 'IC', bps: cfg.icBps, baseCents: total },
+      });
     if (!sell)
       await moveStock(tx, {
         companyId: c.id,
@@ -644,9 +672,10 @@ export async function tradeWithMarket(
       qty: input.qty,
       unitPriceCents: unit,
       totalCents: total,
+      taxCents: tax,
       ledgerEntryId: t.entryId,
     });
-    return { qty: input.qty, totalCents: total };
+    return { qty: input.qty, totalCents: total, taxCents: tax, netCents: total - tax };
   });
 }
 
@@ -662,6 +691,8 @@ export async function moveCompanyMoney(
     throw new DomainError('BAD_AMOUNT', 'Valor inválido', 400);
   await db.transaction(async (tx) => {
     const c = await ownCompany(tx, userId, companyId);
+    await lockCompany(tx, c.id);
+    if (direction === 'retirar') await ensureFreeCash(tx, c, amountCents, (await companyConfig(tx)).ileBps);
     const citizen = await citizenAccountId(tx, userId);
     if (!citizen) throw new DomainError('NO_ACCOUNT', 'Conta cidadã não encontrada', 404);
     const deposit = direction === 'aportar';
@@ -687,6 +718,164 @@ export async function moveCompanyMoney(
   });
 }
 
+// ───────────── tributos (doc 15) ─────────────
+
+export interface StatementView {
+  day: string;
+  revenueCents: number;
+  salesTaxCents: number;
+  inputsCents: number;
+  resultCents: number;
+  ileBps: number;
+  ileDueCents: number;
+  ilePaidCents: number;
+  /** false enquanto o dia não fecha (valores do ILE são estimativa). */
+  closed: boolean;
+}
+
+/** Movimento de um dia da empresa, a partir das operações com o Mercado (só inserção). */
+export async function dayFigures(db: Conn, companyId: string, day: string): Promise<DayFigures> {
+  const [r] = await db
+    .select({
+      revenue: sql<number>`coalesce(sum(${npcMarketTrades.totalCents}) filter (where ${npcMarketTrades.side} = 'venda'), 0)::bigint`,
+      tax: sql<number>`coalesce(sum(${npcMarketTrades.taxCents}), 0)::bigint`,
+      inputs: sql<number>`coalesce(sum(${npcMarketTrades.totalCents}) filter (where ${npcMarketTrades.side} = 'compra'), 0)::bigint`,
+    })
+    .from(npcMarketTrades)
+    .where(and(eq(npcMarketTrades.companyId, companyId), eq(npcMarketTrades.day, day)));
+  return {
+    revenueCents: Number(r?.revenue ?? 0),
+    salesTaxCents: Number(r?.tax ?? 0),
+    inputsCents: Number(r?.inputs ?? 0),
+  };
+}
+
+function openDayView(day: string, f: DayFigures, ileBps: number): StatementView {
+  const due = dayIle(f, ileBps);
+  return { day, ...f, resultCents: dayResult(f), ileBps, ileDueCents: due, ilePaidCents: 0, closed: false };
+}
+
+/** Dias com movimento que ainda não têm demonstrativo (inclui hoje). */
+async function openDays(db: Conn, companyId: string): Promise<string[]> {
+  const rows = await db.execute<{ day: string }>(sql`
+    select distinct t.day::text as day from npc_market_trades t
+    where t.company_id = ${companyId}
+      and not exists (select 1 from company_statements s where s.company_id = t.company_id and s.day = t.day)
+    order by day`);
+  return rows.rows.map((r) => r.day);
+}
+
+/** ILE estimado de todos os dias ainda não fechados: essa parte do caixa fica reservada. */
+export async function taxReserve(db: Conn, companyId: string, ileBps: number): Promise<number> {
+  let total = 0;
+  for (const day of await openDays(db, companyId))
+    total += dayIle(await dayFigures(db, companyId, day), ileBps);
+  return total;
+}
+
+/** Recusa saída de caixa (retirada, nível) que deixaria o ILE devido sem cobertura. */
+async function ensureFreeCash(
+  tx: Tx,
+  c: { id: string; accountId: string },
+  amountCents: number,
+  ileBps: number,
+) {
+  const reserve = await taxReserve(tx, c.id, ileBps);
+  if (reserve <= 0) return;
+  const free = (await balanceOf(tx, c.accountId)) - reserve;
+  if (amountCents > free)
+    throw new DomainError(
+      'TAX_RESERVE',
+      `Đ ${(reserve / 100).toFixed(2).replace('.', ',')} do caixa estão reservados para o ILE do dia. Disponível agora: Đ ${(Math.max(0, free) / 100).toFixed(2).replace('.', ',')}.`,
+      409,
+    );
+}
+
+/**
+ * Fechamento diário (job `cne.close_days`): para cada empresa e dia passado com movimento e sem
+ * demonstrativo, calcula o resultado, cobra o ILE do caixa para o Tesouro e grava o demonstrativo.
+ * Idempotente: o índice único (empresa, dia) e a chave do ledger impedem cobrança dupla.
+ */
+export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date }): Promise<number> {
+  const today = gameDate(opts.now ?? new Date(), opts.tz);
+  const pending = await db.execute<{ company_id: string; day: string }>(sql`
+    select distinct t.company_id, t.day::text as day from npc_market_trades t
+    where t.day < ${today}::date
+      and not exists (select 1 from company_statements s where s.company_id = t.company_id and s.day = t.day)
+    order by day
+    limit 500`);
+  let closed = 0;
+  for (const p of pending.rows) {
+    const done = await db.transaction(async (tx) => {
+      await lockCompany(tx, p.company_id);
+      const [exists] = await tx
+        .select({ id: companyStatements.id })
+        .from(companyStatements)
+        .where(and(eq(companyStatements.companyId, p.company_id), eq(companyStatements.day, p.day)));
+      if (exists) return false;
+      const [c] = await tx.select().from(companies).where(eq(companies.id, p.company_id));
+      if (!c) return false;
+      const { ileBps } = await companyConfig(tx);
+      const f = await dayFigures(tx, c.id, p.day);
+      const due = dayIle(f, ileBps);
+      // O caixa nunca fica negativo: se faltar, cobra o que houver (a reserva evita isso na prática).
+      const paid = Math.min(due, await balanceOf(tx, c.accountId));
+      let entryId: number | null = null;
+      if (paid > 0) {
+        const t = await transfer(tx, {
+          from: c.accountId,
+          to: await systemAccountId(tx, 'treasury'),
+          amountCents: paid,
+          reason: 'tax',
+          description: `ILE de ${p.day}: ${c.name}`,
+          idempotencyKey: `ile:${c.id}:${p.day}`,
+          refType: 'company',
+          refId: c.id,
+          meta: { tax: 'ILE', bps: ileBps, baseCents: dayResult(f), day: p.day },
+        });
+        entryId = t.entryId;
+      }
+      await tx.insert(companyStatements).values({
+        companyId: c.id,
+        day: p.day,
+        ...f,
+        resultCents: dayResult(f),
+        ileBps,
+        ileDueCents: due,
+        ilePaidCents: paid,
+        ledgerEntryId: entryId,
+      });
+      return true;
+    });
+    if (done) closed++;
+  }
+  return closed;
+}
+
+export async function companyStatementViews(
+  db: Conn,
+  companyId: string,
+  limit: number,
+): Promise<StatementView[]> {
+  const rows = await db
+    .select()
+    .from(companyStatements)
+    .where(eq(companyStatements.companyId, companyId))
+    .orderBy(desc(companyStatements.day))
+    .limit(limit);
+  return rows.map((r) => ({
+    day: r.day,
+    revenueCents: r.revenueCents,
+    salesTaxCents: r.salesTaxCents,
+    inputsCents: r.inputsCents,
+    resultCents: r.resultCents,
+    ileBps: r.ileBps,
+    ileDueCents: r.ileDueCents,
+    ilePaidCents: r.ilePaidCents,
+    closed: true,
+  }));
+}
+
 // ───────────── leitura ─────────────
 
 export interface CompanyView {
@@ -708,6 +897,12 @@ export interface CompanyView {
   recent: RunView[];
   objectId: string | null;
   createdAt: string;
+  /** Movimento de hoje e o ILE estimado (o demonstrativo fecha amanhã). */
+  today: StatementView;
+  /** Parte do caixa guardada para o ILE dos dias ainda não fechados. */
+  taxReserveCents: number;
+  /** Últimos demonstrativos fechados. */
+  statements: StatementView[];
 }
 
 export async function myCompanies(
@@ -723,7 +918,8 @@ export async function myCompanies(
     .innerJoin(plots, eq(plots.id, companies.plotId))
     .where(and(eq(companies.ownerUserId, userId), eq(companies.status, 'ativa')))
     .orderBy(asc(companies.createdAt));
-  const active = await activeToday(db, userId, gameDate(now, opts.tz));
+  const today = gameDate(now, opts.tz);
+  const active = await activeToday(db, userId, today);
   const out: CompanyView[] = [];
   for (const { c, cnp, objectId } of rows) {
     await completeDueRuns(db, now, c.id);
@@ -757,6 +953,9 @@ export async function myCompanies(
       recent: runs.filter((r) => r.status === 'concluida').map((r) => runView(r, cfg.maxParcels)),
       objectId,
       createdAt: c.createdAt.toISOString(),
+      today: openDayView(today, await dayFigures(db, c.id, today), cfg.ileBps),
+      taxReserveCents: await taxReserve(db, c.id, cfg.ileBps),
+      statements: await companyStatementViews(db, c.id, 7),
     });
   }
   return out;

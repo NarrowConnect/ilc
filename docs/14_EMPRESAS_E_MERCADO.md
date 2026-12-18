@@ -54,13 +54,13 @@ Os números são todos **ilustrativos** e ficam em `settings`. O admin ajusta na
 - A conta da empresa é separada da carteira do dono.
 - **Aportar:** carteira → empresa (`company_capital`).
 - **Retirar:** empresa → carteira (`company_withdrawal`).
-- O tributo (ILE 10%) entra com o item *Tributos*.
+- Tributos (IC na venda e ILE no fechamento diário): doc [15](15_TRIBUTOS.md).
 
 ## 3. Pendências conhecidas
 
 - Mercado entre jogadores (SMG), com ordens de compra e venda e preço pelas transações.
 - Funcionários e Central de Empregos.
-- Tributos (ILE, IC, IR) e demonstrativo diário.
+- ~~Tributos (ILE, IC) e demonstrativo diário~~: entregue em 18/12/2026 ([doc 15](15_TRIBUTOS.md)). Falta o IR, que chega com os salários.
 - Crescimento da população virtual (4 dias reais = 1 ano).
 - Redução automática do Mercado Nacional conforme cresce a produção dos jogadores.
 - Outros setores.

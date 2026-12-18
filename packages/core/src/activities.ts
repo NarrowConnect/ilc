@@ -298,6 +298,8 @@ export interface EconomyDay {
   day: string;
   /** Saídas do Tesouro por motivo do ledger (renda, recompensas, aberturas...). */
   treasuryOutByReason: Record<string, number>;
+  /** Entradas no Tesouro por motivo (tributos, lotes, obras, insumos...). */
+  treasuryInByReason: Record<string, number>;
   /** Recompensas por fonte: o que valeriam e o que foi pago depois do teto. */
   rewardsBySource: Record<string, { requested: number; granted: number; count: number }>;
 }
@@ -309,6 +311,11 @@ export async function economyReport(db: Db, opts: { days: number; tz: string; no
   const out = await db.execute<{ day: string; reason: string; total: string }>(sql`
     select to_char((le.created_at at time zone ${opts.tz})::date, 'YYYY-MM-DD') as day, le.reason, sum(le.amount_cents) as total
     from ledger_entries le join accounts a on a.id = le.debit_account_id and a.code = 'treasury'
+    where (le.created_at at time zone ${opts.tz})::date >= ${from}
+    group by 1, 2`);
+  const inn = await db.execute<{ day: string; reason: string; total: string }>(sql`
+    select to_char((le.created_at at time zone ${opts.tz})::date, 'YYYY-MM-DD') as day, le.reason, sum(le.amount_cents) as total
+    from ledger_entries le join accounts a on a.id = le.credit_account_id and a.code = 'treasury'
     where (le.created_at at time zone ${opts.tz})::date >= ${from}
     group by 1, 2`);
   const rw = await db.execute<{
@@ -324,10 +331,12 @@ export async function economyReport(db: Db, opts: { days: number; tz: string; no
   const days = new Map<string, EconomyDay>();
   const at = (d: string) => {
     let e = days.get(d);
-    if (!e) days.set(d, (e = { day: d, treasuryOutByReason: {}, rewardsBySource: {} }));
+    if (!e)
+      days.set(d, (e = { day: d, treasuryOutByReason: {}, treasuryInByReason: {}, rewardsBySource: {} }));
     return e;
   };
   for (const r of out.rows) at(r.day).treasuryOutByReason[r.reason] = Number(r.total);
+  for (const r of inn.rows) at(r.day).treasuryInByReason[r.reason] = Number(r.total);
   for (const r of rw.rows)
     at(r.day).rewardsBySource[r.source] = {
       requested: Number(r.requested),

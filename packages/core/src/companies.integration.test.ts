@@ -1,5 +1,6 @@
 import {
   companies,
+  companyStatements,
   createDb,
   prepareTestDatabase,
   rewardGrants,
@@ -15,6 +16,8 @@ import {
   bootstrapState,
   checkLedger,
   citizenAccountId,
+  closeCompanyDays,
+  companyStatementViews,
   completeDueRuns,
   completeOnboarding,
   grantAccelerator,
@@ -265,6 +268,76 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     await moveCompanyMoney(db, u, id, 'retirar', 10_00);
     expect(await wallet(u)).toBe(w + 10_00);
     expect(await codeOf(moveCompanyMoney(db, u, id, 'retirar', 1_000_000_00))).toBe('INSUFFICIENT_FUNDS');
+    expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('tributos: IC retido na venda, reserva do ILE e fechamento diário com demonstrativo (doc 15)', async () => {
+    const u = await citizen();
+    await fund(u, 1000_00, 'f6');
+    await placeObject(db, admin, { kind: 'lote', x: 15, y: 5 });
+    const { id } = await openCompany(db, u, { name: 'Lavoura Real', activity: 'fazenda' });
+    await startRun(db, u, id, opts());
+    await completeDueRuns(db, at(8 * H));
+    const sameDay = at(9 * H); // 18/12, 18 h em Brasília
+    const treasury = await db.transaction((tx) => systemAccountId(tx, 'treasury'));
+    const treasuryBefore = await balanceOf(db, treasury);
+
+    // 100 kg × Đ0,20 = Đ20; IC 5% = Đ1 volta ao Tesouro.
+    const sale = await tradeWithMarket(
+      db,
+      u,
+      { companyId: id, product: 'trigo', qty: 100, side: 'venda' },
+      opts(sameDay),
+    );
+    expect(sale).toEqual({ qty: 100, totalCents: 20_00, taxCents: 1_00, netCents: 19_00 });
+    expect(await balanceOf(db, treasury)).toBe(treasuryBefore - 19_00);
+
+    // Resultado do dia Đ19 → ILE estimado Đ1,90, reservado no caixa.
+    const [v] = await myCompanies(db, u, opts(sameDay));
+    expect(v!.balanceCents).toBe(519_00);
+    expect(v!.taxReserveCents).toBe(1_90);
+    expect(v!.today).toMatchObject({
+      revenueCents: 20_00,
+      salesTaxCents: 1_00,
+      inputsCents: 0,
+      resultCents: 19_00,
+      ileDueCents: 1_90,
+      closed: false,
+    });
+    expect(await codeOf(moveCompanyMoney(db, u, id, 'retirar', 519_00))).toBe('TAX_RESERVE');
+    await moveCompanyMoney(db, u, id, 'retirar', 517_10); // sobra exatamente a reserva
+
+    // O dia só fecha depois que acaba.
+    expect(await closeCompanyDays(db, opts(sameDay))).toBe(0);
+    const nextDay = at(30 * H);
+    expect(await closeCompanyDays(db, opts(nextDay))).toBeGreaterThanOrEqual(1);
+    expect(await closeCompanyDays(db, opts(nextDay))).toBe(0);
+    const [st] = await companyStatementViews(db, id, 7);
+    expect(st).toMatchObject({
+      day: '2026-12-18',
+      resultCents: 19_00,
+      ileBps: 1000,
+      ileDueCents: 1_90,
+      ilePaidCents: 1_90,
+      closed: true,
+    });
+    const [after] = await myCompanies(db, u, opts(nextDay));
+    expect(after!.balanceCents).toBe(0);
+    expect(after!.taxReserveCents).toBe(0);
+    expect(after!.today.revenueCents).toBe(0);
+
+    // Dia só com compra de insumo (prejuízo) também fecha, com ILE zero.
+    const mills = await db.select().from(companies).where(eq(companies.name, 'Moinho Bom'));
+    expect((await companyStatementViews(db, mills[0]!.id, 7))[0]).toMatchObject({
+      resultCents: -24_00,
+      ileDueCents: 0,
+      ilePaidCents: 0,
+    });
+
+    await expect(
+      db.execute(sql`update company_statements set ile_paid_cents = 0 where company_id = ${id}`),
+    ).rejects.toThrow();
+    await expect(db.delete(companyStatements).where(eq(companyStatements.companyId, id))).rejects.toThrow();
     expect((await checkLedger(db)).ok).toBe(true);
   });
 });

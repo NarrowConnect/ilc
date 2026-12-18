@@ -190,6 +190,7 @@ export interface EconomyReport {
   days: {
     day: string;
     treasuryOutByReason: Record<string, number>;
+    treasuryInByReason: Record<string, number>;
     rewardsBySource: Record<string, { requested: number; granted: number; count: number }>;
   }[];
 }

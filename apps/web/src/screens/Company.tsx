@@ -8,6 +8,7 @@ import {
   type CompanyLevel,
   type ProductId,
   type Recipe,
+  taxOn,
 } from '@nd/shared';
 import {
   ArrowDownToLine,
@@ -15,6 +16,7 @@ import {
   Factory,
   Gauge,
   Package,
+  Receipt,
   Store,
   TrendingUp,
   Wheat,
@@ -74,6 +76,21 @@ interface CompanyView {
   current: RunView | null;
   recent: RunView[];
   objectId: string | null;
+  today: StatementView;
+  taxReserveCents: number;
+  statements: StatementView[];
+}
+/** Demonstrativo de um dia (doc 15). `closed: false` é o dia de hoje, com ILE estimado. */
+interface StatementView {
+  day: string;
+  revenueCents: number;
+  salesTaxCents: number;
+  inputsCents: number;
+  resultCents: number;
+  ileBps: number;
+  ileDueCents: number;
+  ilePaidCents: number;
+  closed: boolean;
 }
 interface MarketProduct {
   product: ProductId;
@@ -95,6 +112,8 @@ interface CompaniesData {
     recipes: Record<ActivityId, Recipe>;
     activeBonusPct: number;
     population: number;
+    icBps: number;
+    ileBps: number;
   };
 }
 
@@ -277,7 +296,7 @@ export function OpenCompany({
 
 // ───────────────────────────── Empresa ─────────────────────────────
 
-type Tab = 'producao' | 'mercado' | 'dinheiro';
+type Tab = 'producao' | 'mercado' | 'dinheiro' | 'contas';
 
 export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: () => void }) {
   const { data, error, load } = useCompanies();
@@ -326,11 +345,13 @@ export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: (
           { id: 'producao', label: 'Produção' },
           { id: 'mercado', label: 'Mercado' },
           { id: 'dinheiro', label: 'Dinheiro' },
+          { id: 'contas', label: 'Contas' },
         ]}
       />
       {tab === 'producao' ? <Production c={company} data={data} onDone={refresh} /> : null}
       {tab === 'mercado' ? <Market c={company} data={data} onDone={refresh} /> : null}
       {tab === 'dinheiro' ? <Money c={company} onDone={refresh} /> : null}
+      {tab === 'contas' ? <Accounts c={company} data={data} /> : null}
     </>
   );
 }
@@ -521,7 +542,7 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
             <Button
               block
               variant="secondary"
-              disabled={busy || c.balanceCents < c.nextLevel.costCents}
+              disabled={busy || freeCash(c) < c.nextLevel.costCents}
               style={{ marginTop: 10 }}
               onClick={() => {
                 if (confirm(`Subir para ${c.nextLevel!.name} por ${money(c.nextLevel!.costCents)}?`))
@@ -529,7 +550,7 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
               }}
             >
               <TrendingUp size={16} />{' '}
-              {c.balanceCents < c.nextLevel.costCents
+              {freeCash(c) < c.nextLevel.costCents
                 ? 'Caixa insuficiente para subir'
                 : `Subir para ${c.nextLevel.name}`}
             </Button>
@@ -618,7 +639,12 @@ function Market({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDo
             ) : null}
             {Number(qty[sellKey]) > 0 ? (
               <div className="sm" style={{ marginTop: 6 }}>
-                Recebe {money(Number(qty[sellKey]) * m.priceCents)} no caixa.
+                Recebe{' '}
+                {money(
+                  gross(Number(qty[sellKey]), m) - taxOn(gross(Number(qty[sellKey]), m), data.config.icBps),
+                )}{' '}
+                no caixa · IC {pct(data.config.icBps)} retido:{' '}
+                {money(taxOn(gross(Number(qty[sellKey]), m), data.config.icBps))}.
               </div>
             ) : null}
             {isInput && m.supply > 0 ? (
@@ -665,6 +691,7 @@ function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
       () => api(`/companies/${c.id}/money`, { body: { direction, amountCents: cents } }),
       direction === 'aportar' ? 'Aporte feito' : 'Retirada feita',
     ).then((ok) => ok && setText(''));
+  const free = freeCash(c);
   return (
     <>
       <Card className="list">
@@ -672,10 +699,22 @@ function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
           <div className="grow sm">Caixa da empresa</div>
           <span className="num h">{money(c.balanceCents)}</span>
         </div>
+        {c.taxReserveCents > 0 ? (
+          <>
+            <div className="it">
+              <div className="grow sm">Reservado para o ILE</div>
+              <span className="num sm">− {money(c.taxReserveCents)}</span>
+            </div>
+            <div className="it">
+              <div className="grow sm">Disponível para retirar</div>
+              <span className="num">{money(free)}</span>
+            </div>
+          </>
+        ) : null}
       </Card>
       <p className="sm">
         O caixa da empresa é separado da sua carteira. Aporte para comprar insumo ou subir de nível; retire o
-        lucro quando quiser. Tributos chegam numa próxima etapa.
+        lucro quando quiser. O ILE estimado do dia fica reservado até o fechamento (veja em Contas).
       </p>
       <Field label="Valor (Đ)">
         <input
@@ -690,10 +729,84 @@ function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
         <Button block variant="secondary" disabled={busy || !valid} onClick={() => go('aportar')}>
           <ArrowDownToLine size={16} /> Aportar
         </Button>
-        <Button block disabled={busy || !valid || cents > c.balanceCents} onClick={() => go('retirar')}>
+        <Button block disabled={busy || !valid || cents > free} onClick={() => go('retirar')}>
           <ArrowUpFromLine size={16} /> Retirar
         </Button>
       </div>
+    </>
+  );
+}
+
+const gross = (qty: number, m: MarketProduct) => qty * m.priceCents;
+const pct = (bps: number) => `${(bps / 100).toLocaleString('pt-BR')}%`;
+/** Caixa livre: o saldo menos o ILE reservado dos dias ainda não fechados. */
+const freeCash = (c: CompanyView) => Math.max(0, c.balanceCents - c.taxReserveCents);
+const dayLabel = (d: string) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+  });
+
+/** Contas: o demonstrativo de hoje (estimado) e os dias já fechados, com o ILE pago (doc 15). */
+function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
+  const row = (label: string, v: number, opts: { minus?: boolean; strong?: boolean } = {}) => (
+    <div className="it">
+      <div className={`grow sm ${opts.strong ? 'h' : ''}`}>{label}</div>
+      <span className={`num ${opts.strong ? '' : 'sm'}`}>
+        {opts.minus && v > 0 ? '− ' : ''}
+        {money(v)}
+      </span>
+    </div>
+  );
+  const t = c.today;
+  return (
+    <>
+      <p className="sm">
+        Toda venda retém o IC ({pct(data.config.icBps)}). No fim do dia a empresa fecha as contas: se houve
+        lucro, paga o ILE ({pct(data.config.ileBps)} do resultado) ao Tesouro. Prejuízo não paga ILE.
+      </p>
+      <Card title="Hoje (parcial)" className="list">
+        {row('Vendas', t.revenueCents)}
+        {row(`IC retido (${pct(data.config.icBps)})`, t.salesTaxCents, { minus: true })}
+        {row('Insumos comprados', t.inputsCents, { minus: true })}
+        {row('Resultado', t.resultCents, { strong: true })}
+        {row(`ILE estimado (${pct(t.ileBps)})`, t.ileDueCents, { minus: true })}
+        <div className="sm" style={{ marginTop: 6 }}>
+          Fecha depois da meia-noite. O ILE estimado fica reservado no caixa até lá.
+        </div>
+      </Card>
+      <Card title="Dias fechados">
+        {c.statements.length ? (
+          <div className="list" style={{ padding: 0 }}>
+            {c.statements.map((s) => (
+              <div className="it" key={s.day}>
+                <div className="ico g">
+                  <Receipt size={16} />
+                </div>
+                <div className="grow">
+                  <div style={{ fontSize: 14 }}>{dayLabel(s.day)}</div>
+                  <div className="sm">
+                    Vendas {money(s.revenueCents)} · IC {money(s.salesTaxCents)} · insumos{' '}
+                    {money(s.inputsCents)}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div className="num">{money(s.resultCents)}</div>
+                  <div className="sm">
+                    ILE {money(s.ilePaidCents)}
+                    {s.ilePaidCents < s.ileDueCents ? ` de ${money(s.ileDueCents)}` : ''}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="sm">
+            Nenhum dia fechado ainda. O primeiro demonstrativo sai no dia seguinte à primeira venda.
+          </div>
+        )}
+      </Card>
     </>
   );
 }

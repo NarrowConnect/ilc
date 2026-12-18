@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyDemand, runInput, runOutput, supplyPrice } from './companies.js';
+import { dailyDemand, dayIle, dayResult, runInput, runOutput, supplyPrice, taxOn } from './companies.js';
 import { validateSettingValue } from './setting-rules.js';
 import { DEFAULT_SETTINGS } from './settings.js';
 
@@ -32,5 +32,26 @@ describe('empresas (regras puras)', () => {
     expect(
       validateSettingValue('cne.levels', [{ level: 1, name: 'Micro', costCents: 1, multiplier: 0.5 }], []),
     ).toMatch(/multiplicador mínimo/);
+  });
+
+  it('tributos: IC por venda e ILE só sobre lucro (doc 01, 14.1)', () => {
+    expect(taxOn(2400, 500)).toBe(120); // Đ24 de venda → Đ1,20 de IC
+    expect(taxOn(19, 500)).toBe(0); // arredonda a favor do contribuinte
+    expect(taxOn(-100, 500)).toBe(0);
+    // Exemplo do doc 01 (sem salários): receita Đ1.000, insumos Đ200, IC 5%.
+    const f = { revenueCents: 100_000, salesTaxCents: 5_000, inputsCents: 20_000 };
+    expect(dayResult(f)).toBe(75_000);
+    expect(dayIle(f, 1000)).toBe(7_500);
+    expect(dayIle({ revenueCents: 1_000, salesTaxCents: 50, inputsCents: 5_000 }, 1000)).toBe(0);
+  });
+
+  it('alíquota de tributo não passa de 100%', () => {
+    expect(validateSettingValue('tax.ic_bps', 10_001, 500)).toMatch(/máximo/);
+    expect(validateSettingValue('tax.ile_bps', 0, 1000)).toBeNull();
+  });
+
+  it('catálogo de settings não repete chave', () => {
+    const keys = DEFAULT_SETTINGS.map((d) => d.key);
+    expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);
   });
 });

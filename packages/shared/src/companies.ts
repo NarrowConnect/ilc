@@ -84,6 +84,32 @@ export function supplyPrice(referenceCents: number, marginBps: number): number {
   return Math.ceil((referenceCents * (10_000 + marginBps)) / 10_000);
 }
 
+/** Imposto sobre um valor, em pontos-base (500 = 5%). Arredonda para baixo, a favor do contribuinte. */
+export function taxOn(amountCents: number, bps: number): number {
+  if (amountCents <= 0 || bps <= 0) return 0;
+  return Math.floor((amountCents * bps) / 10_000);
+}
+
+/** Números de um dia da empresa, base do demonstrativo e do ILE. */
+export interface DayFigures {
+  /** Vendas brutas. */
+  revenueCents: number;
+  /** IC retido nas vendas. */
+  salesTaxCents: number;
+  /** Insumos comprados. */
+  inputsCents: number;
+}
+
+/** Resultado do dia antes do ILE: vendas − IC − insumos. Investimento (nível) não entra. */
+export function dayResult(f: DayFigures): number {
+  return f.revenueCents - f.salesTaxCents - f.inputsCents;
+}
+
+/** ILE devido no dia: só há imposto quando há lucro. */
+export function dayIle(f: DayFigures, ileBps: number): number {
+  return taxOn(Math.max(0, dayResult(f)), ileBps);
+}
+
 export const companyNameSchema = z
   .string()
   .trim()

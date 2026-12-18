@@ -1,5 +1,16 @@
 import { ACCELERATOR_KINDS, ACCELERATOR_LABEL, type AcceleratorKind } from '@nd/shared';
-import { Award, Coins, FileText, Gauge, Hammer, HandCoins, Landmark, MapPin, Receipt } from 'lucide-react';
+import {
+  Award,
+  Coins,
+  FileText,
+  Gauge,
+  Hammer,
+  HandCoins,
+  Landmark,
+  MapPin,
+  Receipt,
+  Store,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, type StatementItem, type Wallet as WalletT } from '../api';
 import { amount, money, when } from '../format';
@@ -12,6 +23,9 @@ const REASON_ICON: Record<string, typeof Coins> = {
   prbc_guaranteed: Landmark,
   prbc_complementary: HandCoins,
   construction: Hammer,
+  lot_purchase: MapPin,
+  company_capital: Store,
+  company_withdrawal: Store,
 };
 
 interface AccData {

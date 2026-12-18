@@ -85,6 +85,13 @@
       "when": 1797567855412,
       "tag": "0011_empresas_mercado",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797571388431,
+      "tag": "0012_tributos_empresas",
+      "breakpoints": true
     }
   ]
 }

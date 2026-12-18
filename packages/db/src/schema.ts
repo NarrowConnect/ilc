@@ -648,13 +648,46 @@ export const npcMarketTrades = pgTable(
     qty: integer('qty').notNull(),
     unitPriceCents: integer('unit_price_cents').notNull(),
     totalCents: bigint('total_cents', { mode: 'number' }).notNull(),
+    /** IC retido na venda (doc 15). Compra não paga IC. */
+    taxCents: bigint('tax_cents', { mode: 'number' }).notNull().default(0),
     ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    index('npc_market_trades_company_day_idx').on(t.companyId, t.day),
     index('npc_market_trades_day_idx').on(t.day, t.product, t.side),
     check('npc_market_trades_qty', sql`${t.qty} > 0`),
+  ],
+);
+
+/**
+ * Demonstrativo diário da empresa (doc 15): fechado uma vez por dia com movimento, só inserção.
+ * `ile_due_cents` é o imposto calculado; `ile_paid_cents` o que o caixa conseguiu pagar.
+ */
+export const companyStatements = pgTable(
+  'company_statements',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    day: date('day').notNull(),
+    revenueCents: bigint('revenue_cents', { mode: 'number' }).notNull(),
+    salesTaxCents: bigint('sales_tax_cents', { mode: 'number' }).notNull(),
+    inputsCents: bigint('inputs_cents', { mode: 'number' }).notNull(),
+    resultCents: bigint('result_cents', { mode: 'number' }).notNull(),
+    ileBps: integer('ile_bps').notNull(),
+    ileDueCents: bigint('ile_due_cents', { mode: 'number' }).notNull(),
+    ilePaidCents: bigint('ile_paid_cents', { mode: 'number' }).notNull(),
+    ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('company_statements_company_day_uq').on(t.companyId, t.day),
+    check('company_statements_paid', sql`${t.ilePaidCents} >= 0 and ${t.ilePaidCents} <= ${t.ileDueCents}`),
   ],
 );
