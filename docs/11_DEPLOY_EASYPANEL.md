@@ -7,11 +7,11 @@ Passo a passo para colocar a Nação Digital no ar, do zero, e para publicar cad
 ## 1. Resumo em 12 passos
 
 1. Reunir as contas e os dados da seção 2.
-2. Abrir o projeto `ilc` que já existe no Easypanel (seção 4).
+2. Abrir o projeto `gbptsaln` (onde já está o serviço `ilc`) no Easypanel (seção 4).
 3. Criar o banco: um serviço **Postgres 17** novo (`ilc-postgres`) ou um banco novo num Postgres que já exista.
-4. Criar o app **`ilc-api`** (Dockerfile, alvo `api`) e cadastrar as variáveis.
-5. Criar o app **`ilc-worker`** (alvo `worker`).
-6. Converter o serviço **`ilc`** existente em **web** (alvo `web`), com o domínio e HTTPS.
+4. Criar o app **`ilc-api`** (arquivo `Dockerfile.api`) e cadastrar as variáveis.
+5. Criar o app **`ilc-worker`** (arquivo `Dockerfile.worker`).
+6. Converter o serviço **`ilc`** existente em **web** (arquivo `Dockerfile`), com o domínio e HTTPS.
 7. Fazer o primeiro deploy, na ordem `ilc-api` → `ilc-worker` → `ilc`.
 8. Conferir `/api/health` e rodar o teste de fumaça.
 9. Entrar com um e-mail de `ADMIN_EMAILS` e carregar o bairro inicial do Mundo.
@@ -51,16 +51,16 @@ Internet ──HTTPS──▶ Easypanel (proxy) ──▶ ilc  [web, nginx :80]
 ```
 
 - **Só o `ilc` (web) tem domínio.** A `ilc-api` e o Postgres ficam internos, sem porta publicada. O nginx do `ilc` repassa `/api/*` à `ilc-api`; por isso o navegador fala com um único domínio e não há CORS.
-- A imagem é uma só (`Dockerfile` da raiz, com três alvos): `api`, `worker` e `web`.
-- O endereço interno de um serviço é `<projeto>_<serviço>`. No projeto `ilc`:
+- O código é um só, com um Dockerfile por serviço: `Dockerfile.api`, `Dockerfile.worker` e `Dockerfile` (este constrói o web). O Easypanel não tem campo de alvo; o que escolhe o serviço é o campo **Arquivo** da tela **Fonte**.
+- O endereço interno de um serviço é `<projeto>_<serviço>`. No projeto `gbptsaln`:
 
   | Serviço no Easypanel | Papel | Endereço interno |
   | --- | --- | --- |
-  | `ilc` | web (nginx + PWA) | `ilc_ilc` |
-  | `ilc-api` | API | `ilc_ilc-api` (porta 3000) |
-  | `ilc-worker` | worker | `ilc_ilc-worker` (sem porta) |
-  | `ilc-postgres` | banco | `ilc_ilc-postgres` (porta 5432) |
-  | seu WAHA | WhatsApp | veja a seção 4.5 |
+  | `ilc` | web (nginx + PWA) | `gbptsaln_ilc` |
+  | `ilc-api` | API | `gbptsaln_ilc-api` (porta 3000) |
+  | `ilc-worker` | worker | `gbptsaln_ilc-worker` (sem porta) |
+  | `ilc-postgres` | banco | `gbptsaln_ilc-postgres` (porta 5432) |
+  | `waha` (projeto `geral`) | WhatsApp | `geral_waha` (porta 3000) |
 
   Confira cada endereço na tela do serviço no Easypanel antes de usá-lo: um erro de nome é a causa mais comum de falha na primeira subida.
 
@@ -68,14 +68,14 @@ Internet ──HTTPS──▶ Easypanel (proxy) ──▶ ilc  [web, nginx :80]
 
 ### 4.1 Projeto e Postgres
 
-1. Use o projeto **`ilc`**, que já existe. Não crie outro.
+1. Use o projeto **`gbptsaln`**, onde já está o serviço `ilc`. Não crie outro projeto.
 2. **Banco novo e vazio.** Não reaproveite o banco do app antigo: o schema é outro e as migrations não são feitas para conviver com as tabelas dele. Duas opções:
    - **Recomendada:** crie dentro do projeto um serviço **Postgres** (versão **17**, a mesma do cliente `pg_dump` do worker) chamado `ilc-postgres`, com o banco `nacao` e um usuário e senha fortes.
-   - Se já houver um Postgres no projeto que você queira usar: crie nele um banco novo (`nacao`) e um usuário dedicado só para ele, e use o endereço interno desse Postgres no lugar de `ilc_ilc-postgres`.
+   - Se preferir usar um Postgres que já exista (por exemplo, o do projeto `geral`): crie nele um banco novo (`nacao`) e um usuário dedicado só para ele, e use o endereço interno desse Postgres no lugar de `gbptsaln_ilc-postgres`. O projeto `gbptsaln` não tem Postgres hoje.
 3. Não publique porta nenhuma. A string de conexão interna será:
 
    ```
-   DATABASE_URL = postgres://<usuario>:<senha>@ilc_ilc-postgres:5432/nacao
+   DATABASE_URL = postgres://<usuario>:<senha>@gbptsaln_ilc-postgres:5432/nacao
    ```
 
 4. Ligue o backup do próprio Easypanel para o volume do Postgres, se quiser uma segunda camada. Ele não substitui o backup criptografado do worker (seção 7).
@@ -84,8 +84,7 @@ Internet ──HTTPS──▶ Easypanel (proxy) ──▶ ilc  [web, nginx :80]
 
 1. **Criar serviço → App.** Nome: **`ilc-api`**.
 2. **Fonte:** GitHub, repositório `NarrowConnect/ilc`, branch `main`.
-3. **Build:** Dockerfile, caminho `Dockerfile`, **alvo (target) `api`**.
-   - Se a sua versão do Easypanel não tiver um campo para o alvo, veja a seção 10 (problema "não acho onde escolher o alvo").
+3. **Construção:** Dockerfile, **Caminho de Build** `/`, **Arquivo `Dockerfile.api`** (é este campo que escolhe o serviço).
 4. **Build args:** `APP_VERSION` com a versão (ex.: `2.0.0`); ela aparece em `/api/health`.
 5. **Ambiente:** cadastre as variáveis da seção 5 (aba **Environment**).
 6. **Domínio:** nenhum. **Portas:** nenhuma publicada (a `3000` é interna).
@@ -96,7 +95,7 @@ A imagem já traz `HEALTHCHECK` em `/api/health` (responde `503` se o banco cair
 
 ### 4.3 App `ilc-worker`
 
-1. **Criar serviço → App.** Nome: **`ilc-worker`**. Mesma fonte, `main`, **alvo `worker`**.
+1. **Criar serviço → App.** Nome: **`ilc-worker`**. Mesma fonte, `main`, **Arquivo `Dockerfile.worker`**.
 2. **Ambiente:** variáveis da seção 5 (`ilc-worker`).
 3. Sem domínio e sem porta. **Auto Deploy desligado.**
 4. Faça o deploy **depois** de a `ilc-api` ter subido uma vez (ela cria o schema que o worker usa).
@@ -106,28 +105,28 @@ A imagem já traz `HEALTHCHECK` em `/api/health` (responde `503` se o banco cair
 
 O serviço **`ilc`** que já está no projeto vira o web. Isso **substitui o app antigo no mesmo serviço**: depois do deploy do passo 7, o app antigo sai do ar. Como o app antigo já foi desligado por decisão sua, o único cuidado é fazer este passo por último.
 
-1. Abra o serviço `ilc` e anote o que ele tem hoje (domínio, porta e volumes) antes de mexer.
-2. **Fonte:** troque para GitHub, repositório `NarrowConnect/ilc`, branch `main`.
-3. **Build:** Dockerfile, caminho `Dockerfile`, **alvo `web`**.
-4. **Ambiente:** **apague todas as variáveis antigas** (guardam chaves e segredos do app antigo, que foram descartados) e cadastre só `API_UPSTREAM=http://ilc_ilc-api:3000` (sem barra no fim e sem caminho).
-5. **Volumes e montagens:** remova os do app antigo. O web não guarda nada em disco.
-6. **Domínio:** `<DOMINIO>`, porta de destino **80** (confira se não ficou a porta do app antigo), **HTTPS ligado**. Se o `ilc` já tem o domínio que vai continuar valendo, mantenha-o. Se o domínio é novo, confira que o DNS já aponta para o servidor, senão o certificado não é emitido.
-7. **Auto Deploy desligado.** Faça o deploy por último.
+1. Abra o serviço `ilc` e anote o que ele tem hoje (domínios, portas e volumes) antes de mexer. Na tela **Fonte** ele já aponta para `NarrowConnect/ilc`, ramo `main`, Dockerfile: não precisa mudar nada ali.
+2. **Construção:** Dockerfile, **Caminho de Build** `/`, **Arquivo `Dockerfile`** (já é o que está lá; sem alvo, o Docker constrói o último estágio, que é o web).
+3. **Ambiente:** **apague todas as variáveis antigas** (guardam chaves e segredos do app antigo, que foram descartados) e cadastre só `API_UPSTREAM=http://gbptsaln_ilc-api:3000` (sem barra no fim e sem caminho).
+4. **Volumes e montagens:** remova os do app antigo. O web não guarda nada em disco.
+5. **Domínio:** `<DOMINIO>`, porta de destino **80** (confira se não ficou a porta do app antigo), **HTTPS ligado**. Se o `ilc` já tem o domínio que vai continuar valendo, mantenha-o. Se o domínio é novo, confira que o DNS já aponta para o servidor, senão o certificado não é emitido.
+6. **Auto Deploy desligado.** Faça o deploy por último.
 
-Se preferir não mexer no `ilc`, crie um serviço novo (`ilc-web`) com as mesmas configurações e, quando estiver conferido, mova o domínio para ele. Nesse caso o endereço interno é `ilc_ilc-web`.
+Se preferir não mexer no `ilc`, crie um serviço novo (`ilc-web`) com as mesmas configurações e, quando estiver conferido, mova o domínio para ele. Nesse caso o endereço interno é `gbptsaln_ilc-web`.
 
-### 4.5 WAHA que você já tem
+### 4.5 WAHA que você já tem (projeto `geral`)
 
-Não é preciso criar outro WAHA. A `ilc-api` só precisa de três coisas dele:
+Não é preciso criar outro WAHA. Ele está no projeto `geral`, serviço `waha`, e a `ilc-api` só precisa de três coisas dele:
 
 | Variável | Valor |
 | --- | --- |
-| `WAHA_URL` | O endereço interno do serviço do WAHA, com a porta em que ele escuta. Se ele está **no projeto `ilc`**: `http://ilc_<nome-do-servico-waha>:<porta>`. Se está **em outro projeto**, use o endereço interno que o Easypanel mostra na tela dele (também no formato `<projeto>_<serviço>`) ou, em último caso, o endereço público com HTTPS. |
-| `WAHA_API_KEY` | A chave de API configurada no WAHA. |
-| `WAHA_SESSION` | O nome da sessão conectada (`default`, se você não mudou). |
+| `WAHA_URL` | `http://geral_waha:3000`. É o destino que aparece na aba **Domínios** do serviço `waha`. Se a `ilc-api` não alcançar esse endereço (o teste de fumaça da seção 6 acusa), use o endereço público com HTTPS que a mesma aba lista. |
+| `WAHA_API_KEY` | O valor de `WAHA_API_KEY` que está na aba **Ambiente** do serviço `waha`. Copie de lá direto para a `ilc-api`; não cole em chat, documento ou commit. |
+| `WAHA_SESSION` | O nome da sessão conectada. Se você nunca criou outra, é `default`. |
 
-- Redes internas do Easypanel podem ser separadas por projeto; se a `ilc-api` não alcançar o WAHA pelo endereço interno, o teste de fumaça (seção 6) acusa e a saída é o endereço público.
-- O WAHA é compartilhado: a sessão que a Nação Digital usa vai enviar as mensagens com o número dessa sessão. Confirme que é o número que você quer que apareça para os cidadãos.
+- Como o WAHA está em outro projeto, o Easypanel pode ou não deixar os dois se enxergarem pelo nome interno. Teste primeiro com `http://geral_waha:3000`.
+- O WAHA é compartilhado: as mensagens da Nação Digital saem pelo número da sessão que você indicar. Confirme que é o número que você quer que os cidadãos vejam.
+- Deixe a `WAHA_API_KEY` só no Easypanel. Se ela foi enviada para fora dele (em print ou conversa), troque-a no `waha` e atualize aqui.
 
 ## 5. Variáveis de ambiente
 
@@ -137,7 +136,7 @@ Cadastre em cada serviço, na aba de ambiente. Se faltar algo obrigatório, o se
 
 | Variável | Obrigatória | Observação |
 | --- | --- | --- |
-| `DATABASE_URL` | sim | A string da seção 4.1 (host `ilc_ilc-postgres`). |
+| `DATABASE_URL` | sim | A string da seção 4.1 (host `gbptsaln_ilc-postgres`). |
 | `JWT_SECRET` | sim | 32 caracteres ou mais. Trocar derruba todas as sessões. |
 | `PUBLIC_URL` | **sim, na prática** | `https://<DOMINIO>`. O padrão do código ainda é o domínio antigo, então defina. |
 | `CORS_ORIGINS` | sim | `https://<DOMINIO>,https://localhost,capacitor://localhost` (as duas últimas são do APK). |
@@ -167,7 +166,7 @@ Cadastre em cada serviço, na aba de ambiente. Se faltar algo obrigatório, o se
 
 | Variável | Obrigatória | Observação |
 | --- | --- | --- |
-| `API_UPSTREAM` | sim | `http://ilc_ilc-api:3000`. |
+| `API_UPSTREAM` | sim | `http://gbptsaln_ilc-api:3000`. |
 
 O modelo completo, só com os nomes, está em `.env.example`.
 
@@ -260,8 +259,8 @@ O APK abre o site de produção, então atualizações da web chegam sem novo AP
 | Sintoma | Causa provável | O que fazer |
 | --- | --- | --- |
 | A `ilc-api` encerra logo após subir | Variável obrigatória faltando ou inválida | Leia o log: ele lista cada variável. Em produção, confira `RESEND_API_KEY`, `MAIL_FROM` e `JWT_SECRET` (32+). |
-| `/api/health` responde 503 | Sem conexão com o banco | Confira `DATABASE_URL`, o endereço `ilc_ilc-postgres` (ou o do seu Postgres) e se o Postgres está de pé. |
-| `/api/...` dá 502 ou 504 no domínio | `API_UPSTREAM` errado ou `ilc-api` parada | Use `http://ilc_ilc-api:3000`, sem barra final. Confira o nome do projeto e do serviço. |
+| `/api/health` responde 503 | Sem conexão com o banco | Confira `DATABASE_URL`, o endereço `gbptsaln_ilc-postgres` (ou o do seu Postgres) e se o Postgres está de pé. |
+| `/api/...` dá 502 ou 504 no domínio | `API_UPSTREAM` errado ou `ilc-api` parada | Use `http://gbptsaln_ilc-api:3000`, sem barra final. Confira o nome do projeto e do serviço. |
 | O site abre, mas o login falha no navegador | `PUBLIC_URL` ou `CORS_ORIGINS` sem o domínio novo | Ajuste e reimplante a `ilc-api`. |
 | O cookie de sessão não persiste | Acesso por HTTP | Em produção o cookie é `Secure`: use sempre HTTPS. |
 | O código de acesso não chega por e-mail | Domínio do `MAIL_FROM` não verificado no Resend, ou chave errada | Rode o teste de fumaça e veja o painel do Resend. |
@@ -271,14 +270,11 @@ O APK abre o site de produção, então atualizações da web chegam sem novo AP
 | 429 ao jogar ou entrar | Limite de requisições | `RATE_LIMIT_PER_MINUTE` (por IP) e limites próprios de login e partidas. |
 | O Mundo abre vazio | Bairro inicial não carregado | Seção 6, passo 4. |
 | O mini jogo diz "sem conteúdo" | Menos de 5 itens ativos | **Jogos → ajustes → Banco inicial**, ou ative itens. |
-| Não acho onde escolher o alvo (`api`, `worker`, `web`) | A tela do Easypanel da sua versão não mostra o campo | Veja a nota abaixo. |
-
-**Nota sobre o alvo do Dockerfile.** O `Dockerfile` tem três alvos e o guia assume que o Easypanel permite escolher um. Não consegui confirmar a tela exata da sua versão daqui. Se não houver o campo, avise: a saída é uma pequena mudança no `Dockerfile` para escolher o serviço por um *build arg* (ex.: `SERVICE=api`), sem quebrar o `--target` usado no CI.
 
 ## 11. Referências
 
 - Variáveis e integrações: [`04_FASE0_SETUP.md`](04_FASE0_SETUP.md), seções 3 a 6.
 - Modelo de variáveis (só nomes): `.env.example`.
-- Imagens: `Dockerfile` (alvos `api`, `worker`, `web`) e `apps/web/nginx.conf.template`.
+- Imagens: `Dockerfile` (web e alvos de CI), `Dockerfile.api`, `Dockerfile.worker` e `apps/web/nginx.conf.template`. Um teste (`packages/shared/src/dockerfiles.test.ts`) garante que os arquivos por serviço não se afastem do `Dockerfile`.
 - CI: `.github/workflows/ci.yml` (testes e build das imagens) e `android-apk.yml`.
 - Histórico e decisões: [`09_REGISTRO_DE_ACOES.md`](09_REGISTRO_DE_ACOES.md).

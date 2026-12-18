@@ -1,4 +1,5 @@
-# Uma imagem por serviço, todas a partir deste arquivo:
+# Uma imagem por serviço. No CI, por alvo; no Easypanel (sem campo de alvo), por arquivo:
+#   Dockerfile (web, o último estágio), Dockerfile.api e Dockerfile.worker (conferidos por teste).
 #   docker build --target api    -t nd-api .
 #   docker build --target worker -t nd-worker .
 #   docker build --target web    -t nd-web .
@@ -42,7 +43,7 @@ USER node
 CMD ["node", "dist/main.js"]
 
 FROM nginx:1.27-alpine AS web
-# API_UPSTREAM: endereço interno do serviço da API no Easypanel (ex.: http://ilc_ilc-api:3000)
+# API_UPSTREAM: endereço interno do serviço da API no Easypanel (ex.: http://gbptsaln_ilc-api:3000)
 ENV API_UPSTREAM=http://api:3000
 COPY apps/web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html

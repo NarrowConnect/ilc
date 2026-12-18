@@ -252,8 +252,9 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
   - `PUBLIC_URL` e o `CAP_SERVER_URL` do APK ainda têm o domínio antigo como padrão; o workflow do APK não define `CAP_SERVER_URL`;
   - não há tela para editar `settings`; só a API de admin;
   - não confirmei se o Easypanel da conta permite escolher o alvo (`target`) do Dockerfile; se não permitir, o `Dockerfile` ganha uma seleção por *build arg*.
-- **Decidido (dono), 18/12/2026:** o deploy usa o projeto `ilc` que já existe no Easypanel, com os serviços `ilc-api`, `ilc-worker` (novos) e o serviço `ilc` existente convertido em web; o WAHA é o que já existe. Guia e doc 04 ajustados (endereços internos `ilc_ilc-api` e `ilc_ilc-postgres`; banco novo e vazio, sem reaproveitar o do app antigo).
-- **Pendente:** confirmar o domínio; saber se já há um Postgres no projeto; endereço interno e porta do WAHA; executar o deploy.
+- **Decidido (dono), 18/12/2026:** o deploy usa o serviço `ilc` que já existe no projeto `gbptsaln` como web, mais `ilc-api`, `ilc-worker` e `ilc-postgres` novos nesse projeto; o WAHA é o do projeto `geral` (`geral_waha:3000`). Banco novo e vazio, sem reaproveitar o do app antigo.
+- **Descoberto nas telas do Easypanel:** não há campo de alvo (`target`) do Dockerfile, só o **Arquivo**. Por isso entraram `Dockerfile.api` e `Dockerfile.worker` (cópias dos estágios `base`, `build` e do serviço) e um teste que impede que se afastem do `Dockerfile`; o `ilc` (web) segue com o `Dockerfile` normal. Guia e doc 04 corrigidos para os nomes reais (`gbptsaln_ilc-api` etc.).
+- **Pendente:** confirmar o domínio; levar os arquivos por serviço para a `main` (hoje só estão na branch de trabalho); executar o deploy.
 
 ---
 

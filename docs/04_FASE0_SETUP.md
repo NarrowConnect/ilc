@@ -37,14 +37,14 @@ TEST_DATABASE_URL=postgres://nd:nd@localhost:5432/nd_test pnpm test
 
 > O passo a passo completo de deploy, o primeiro acesso e a operação estão em [`11_DEPLOY_EASYPANEL.md`](11_DEPLOY_EASYPANEL.md). Esta seção fica como referência das variáveis.
 
-O projeto `ilc` (já existente no Easypanel) com estes serviços (nomes e passo a passo em [`11_DEPLOY_EASYPANEL.md`](11_DEPLOY_EASYPANEL.md)). Todos os apps usam **o mesmo repositório e o mesmo `Dockerfile`**, mudando só o *target*.
+O projeto `gbptsaln` (já existente no Easypanel, com o serviço `ilc`) com estes serviços (nomes e passo a passo em [`11_DEPLOY_EASYPANEL.md`](11_DEPLOY_EASYPANEL.md)). Todos os apps usam **o mesmo repositório e o mesmo `Dockerfile`**, mudando só o **arquivo** (`Dockerfile`, `Dockerfile.api` ou `Dockerfile.worker`), porque o Easypanel não tem campo de alvo.
 
 | Serviço | Tipo | Build | Porta | Domínio |
 |---|---|---|---|---|
 | `ilc-postgres` | Postgres 17 | — | 5432 (interno) | — |
-| `ilc-api` | App (GitHub) | Dockerfile, target `api` | 3000 | — (só interno) |
-| `ilc-worker` | App (GitHub) | Dockerfile, target `worker` | — | — |
-| `ilc` | App (GitHub) | Dockerfile, target `web` | 80 | `ilc.narrowconnect.com.br` (HTTPS) |
+| `ilc-api` | App (GitHub) | arquivo `Dockerfile.api` | 3000 | — (só interno) |
+| `ilc-worker` | App (GitHub) | arquivo `Dockerfile.worker` | — | — |
+| `ilc` | App (GitHub) | arquivo `Dockerfile` (web) | 80 | `ilc.narrowconnect.com.br` (HTTPS) |
 | `waha` | já existente | — | — | — |
 
 - O `web` (nginx) serve o PWA e repassa `/api/*` para o `api`. Assim não há CORS no navegador e só um domínio é exposto.
@@ -52,7 +52,7 @@ O projeto `ilc` (já existente no Easypanel) com estes serviços (nomes e passo 
 - **Deploy manual:** cada app aponta para a branch `main` **com Auto Deploy desligado**. Para publicar: faça o merge na `main` e clique em **Deploy** em cada serviço. Ordem recomendada: `api` → `worker` → `web` (a `api` aplica as migrations).
 - **Migrations:** a `api` aplica as migrations e o seed (sem sobrescrever valores alterados) ao iniciar. Para desligar: `MIGRATE_ON_START=false`.
 - **Healthcheck:** a imagem da `api` já traz `HEALTHCHECK` em `/api/health` (503 se o banco cair).
-- Nomes internos no Easypanel seguem `<projeto>_<serviço>`. Exemplo: o host do Postgres é `ilc_ilc-postgres`, e o da API é `ilc_ilc-api`.
+- Nomes internos no Easypanel seguem `<projeto>_<serviço>`. Exemplo: o host do Postgres é `gbptsaln_ilc-postgres`, e o da API é `gbptsaln_ilc-api`.
 
 ### 3.1 Variáveis por serviço
 
@@ -60,7 +60,7 @@ O projeto `ilc` (já existente no Easypanel) com estes serviços (nomes e passo 
 
 | Variável | Obrigatória | Observação |
 |---|---|---|
-| `DATABASE_URL` | sim | `postgres://usuario:senha@ilc_ilc-postgres:5432/nacao` |
+| `DATABASE_URL` | sim | `postgres://usuario:senha@gbptsaln_ilc-postgres:5432/nacao` |
 | `JWT_SECRET` | sim | `openssl rand -hex 32`; a API **não sobe** com menos de 32 caracteres |
 | `PUBLIC_URL` | não | padrão `https://ilc.narrowconnect.com.br` |
 | `CORS_ORIGINS` | sim* | `https://ilc.narrowconnect.com.br,https://localhost,capacitor://localhost` (as duas últimas para o APK) |
@@ -74,7 +74,7 @@ O projeto `ilc` (já existente no Easypanel) com estes serviços (nomes e passo 
 
 **worker**: `DATABASE_URL`, `TZ_GAME` (o job de renda garantida roda à 00:00 neste fuso), `BACKUP_ENABLED=true`, `BACKUP_CRON` (padrão `0 3 * * *`, horário de Brasília), `BACKUP_PASSPHRASE` (≥ 16 caracteres) e as variáveis `R2_*`.
 
-**web**: `API_UPSTREAM=http://ilc_ilc-api:3000`.
+**web**: `API_UPSTREAM=http://gbptsaln_ilc-api:3000`.
 
 > Se faltar algo obrigatório, o serviço encerra na subida e lista o que falta no log. Isso é intencional e corrige a falha do app antigo, que tinha segredos padrão no código.
 
