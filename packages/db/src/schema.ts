@@ -237,6 +237,7 @@ export const LEDGER_REASONS = [
   'tax',
   'salary',
   'adjustment',
+  'construction',
 ] as const;
 export type LedgerReason = (typeof LEDGER_REASONS)[number];
 
@@ -295,6 +296,8 @@ export const plots = pgTable('plots', {
     .notNull()
     .default('reservado'),
   regionId: text('region_id'),
+  /** Nível da construção no terreno (0 = vazio). Sobe quando uma obra termina. */
+  level: integer('level').notNull().default(0),
   /** Lote do Mundo onde o terreno fica. Remover o lote é bloqueado enquanto houver terreno nele. */
   worldObjectId: uuid('world_object_id')
     .unique()
@@ -351,6 +354,8 @@ export const activitySessions = pgTable(
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     score: integer('score'),
     rewardCents: bigint('reward_cents', { mode: 'number' }).notNull().default(0),
+    /** Partida além do limite diário pago da atividade: conta como treino (sem Đ nem aceleradores). */
+    practice: boolean('practice').notNull().default(false),
   },
   (t) => [
     index('activity_sessions_user_status_idx').on(t.userId, t.status),
@@ -441,6 +446,82 @@ export const minigameItems = pgTable(
   (t) => [
     uniqueIndex('minigame_items_code_uq').on(t.code),
     index('minigame_items_game_active_idx').on(t.game, t.active),
-    check('minigame_items_game', sql`${t.game} in ('quiz', 'despacho')`),
+    check('minigame_items_game', sql`${t.game} in ('quiz', 'quiz_diario', 'despacho')`),
+  ],
+);
+
+// ───────────────────────────── Aceleradores e obras (Fase 5) ─────────────────────────────
+
+export const ACCELERATOR_KIND_VALUES = [
+  'universal',
+  'construcao',
+  'producao',
+  'pesquisa',
+  'producao_militar',
+] as const;
+
+/**
+ * Inventário de aceleradores (doc 12, cap. 04). Somente inserção, como o ledger:
+ * `units` > 0 é parcela ganha; `units` < 0 é parcela usada. O saldo é a soma por tipo.
+ * Uma parcela tira 1/15 da duração original de uma atividade elegível.
+ */
+export const acceleratorEntries = pgTable(
+  'accelerator_entries',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    kind: text('kind', { enum: ACCELERATOR_KIND_VALUES }).notNull(),
+    units: integer('units').notNull(),
+    reason: text('reason', { enum: ['quiz', 'mission', 'use', 'adjustment'] }).notNull(),
+    description: text('description').notNull(),
+    refType: text('ref_type'),
+    refId: text('ref_id'),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('accelerator_entries_user_kind_idx').on(t.userId, t.kind),
+    check('accelerator_entries_units', sql`${t.units} <> 0`),
+  ],
+);
+
+/**
+ * Obras no terreno (CNP): cada linha leva o terreno de um nível ao seguinte.
+ * Duração real; `finishAt` já desconta os aceleradores aplicados. Um job conclui as vencidas.
+ */
+export const plotBuilds = pgTable(
+  'plot_builds',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    plotId: uuid('plot_id')
+      .notNull()
+      .references(() => plots.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    toLevel: integer('to_level').notNull(),
+    costCents: bigint('cost_cents', { mode: 'number' }).notNull(),
+    baseSeconds: integer('base_seconds').notNull(),
+    reducedSeconds: integer('reduced_seconds').notNull().default(0),
+    parcelsUsed: integer('parcels_used').notNull().default(0),
+    status: text('status', { enum: ['em_obra', 'concluida'] })
+      .notNull()
+      .default('em_obra'),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    finishAt: timestamp('finish_at', { withTimezone: true }).notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('plot_builds_one_open_uq')
+      .on(t.plotId)
+      .where(sql`${t.status} = 'em_obra'`),
+    index('plot_builds_status_finish_idx').on(t.status, t.finishAt),
+    check('plot_builds_reduction', sql`${t.reducedSeconds} >= 0 and ${t.reducedSeconds} < ${t.baseSeconds}`),
   ],
 );

@@ -43,7 +43,7 @@ export interface GrantResult {
 }
 
 /** Trava as recompensas do cidadão até o fim da transação (evita estourar o teto com pedidos simultâneos). */
-async function lockUserRewards(tx: Tx, userId: string): Promise<void> {
+export async function lockUserRewards(tx: Tx, userId: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'rewards:' + userId}))`);
 }
 

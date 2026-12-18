@@ -171,6 +171,10 @@ export interface MapPlot {
   status: string;
   mine: boolean;
   ownerName: string | null;
+  /** Nível da construção (0 = terreno vazio). */
+  level: number;
+  /** Há obra em andamento: o mapa mostra o canteiro. */
+  building: boolean;
 }
 
 export interface MyPlot {
@@ -190,6 +194,8 @@ export async function mapPlots(db: Db, viewerId: string): Promise<MapPlot[]> {
       owner: plots.ownerUserId,
       name: profiles.name,
       privacy: profiles.privacy,
+      level: plots.level,
+      building: sql<boolean>`exists(select 1 from plot_builds pb where pb.plot_id = ${plots.id} and pb.status = 'em_obra')`,
     })
     .from(plots)
     .leftJoin(profiles, eq(profiles.userId, plots.ownerUserId))
@@ -197,7 +203,15 @@ export async function mapPlots(db: Db, viewerId: string): Promise<MapPlot[]> {
   return rows.map((r) => {
     const mine = r.owner === viewerId;
     const show = mine || !!(r.privacy as { showNameOnPlot?: boolean } | null)?.showNameOnPlot;
-    return { objectId: r.objectId!, cnp: r.cnp, status: r.status, mine, ownerName: show ? r.name : null };
+    return {
+      objectId: r.objectId!,
+      cnp: r.cnp,
+      status: r.status,
+      mine,
+      ownerName: show ? r.name : null,
+      level: r.level,
+      building: r.building,
+    };
   });
 }
 

@@ -259,8 +259,11 @@ describe.skipIf(!baseUrl)('motor de recompensas (integração)', () => {
     const today = rep.days.find((d) => d.day === '2026-12-17')!;
     expect(today.rewardsBySource.quiz!.granted).toBeGreaterThan(0);
     expect(today.rewardsBySource.mission!.requested).toBeGreaterThan(today.rewardsBySource.mission!.granted);
-    expect(today.treasuryOutByReason.reward).toBeGreaterThan(0);
-    expect(today.treasuryOutByReason.prbc_complementary).toBeGreaterThan(0);
+    // O ledger grava a hora real (não a data simulada do teste): soma o painel do dia real.
+    const real = await economyReport(db, { days: 1, tz: TZ });
+    const out = real.days.find((d) => d.day === real.today)!.treasuryOutByReason;
+    expect(out.reward).toBeGreaterThan(0);
+    expect(out.prbc_complementary).toBeGreaterThan(0);
     expect(rep.issuedCents).toBe(10_000_000_00);
     const u = await citizen();
     expect(await balanceOf(db, (await citizenAccountId(db, u))!)).toBe(500_00);

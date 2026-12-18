@@ -1,10 +1,12 @@
 import { auditLog, minigameItems, type Db } from '@nd/db';
 import {
+  CONTENT_GAMES,
   CONTENT_SCHEMAS,
+  DAILY_QUIZ_BANK,
   DECISIONS,
   DESPACHO_BANK,
   EMBLEMS,
-  MINIGAME_PASS_SCORE,
+  MINIGAME_REWARD,
   MINIGAMES,
   QUIZ_BANK,
   memoryScore,
@@ -16,6 +18,7 @@ import {
 } from '@nd/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry, Rng } from './activities.js';
+import { getNumber } from './settings.js';
 import { DomainError } from './errors.js';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -71,40 +74,57 @@ interface QuizSecret {
   rounds: { correct: number; explanation: string }[];
 }
 
-export const quizActivity: ActivityDefinition<QuizPublic, QuizSecret> = {
-  code: MINIGAMES.quiz.code,
-  title: MINIGAMES.quiz.title,
-  source: MINIGAMES.quiz.source,
-  passScore: MINIGAME_PASS_SCORE,
-  minSeconds: MINIGAMES.quiz.minSeconds,
-  maxSeconds: minigameSeconds('quiz'),
-  async start(rng, { db }) {
-    const items = await drawItems<QuizItem>(db, 'quiz', MINIGAMES.quiz.rounds, rng);
-    const pub: QuizPublic['rounds'] = [];
-    const secret: QuizSecret['rounds'] = [];
-    for (const it of items) {
-      const order = shuffle(rng, [0, 1, 2, 3]);
-      pub.push({ question: it.question, options: order.map((i) => it.options[i]!) });
-      secret.push({ correct: order.indexOf(it.correct), explanation: it.explanation });
-    }
-    return {
-      public: { secondsPerRound: MINIGAMES.quiz.secondsPerRound, rounds: pub },
-      secret: { rounds: secret },
-    };
-  },
-  grade(secret, submission) {
-    const isIdx = (v: unknown): v is number =>
-      Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3;
-    const answers = answersOf(submission, 'answers', secret.rounds.length, isIdx);
-    const feedback = secret.rounds.map((r, i) => ({
-      chosen: answers[i],
-      correct: r.correct,
-      right: answers[i] === r.correct,
-      explanation: r.explanation,
-    }));
-    return { score: percent(feedback.filter((f) => f.right).length, feedback.length), feedback };
-  },
-};
+function makeQuiz(id: 'quiz' | 'quiz_diario'): ActivityDefinition<QuizPublic, QuizSecret> {
+  const m = MINIGAMES[id];
+  const rule = MINIGAME_REWARD[id];
+  return {
+    code: m.code,
+    title: m.title,
+    source: m.source,
+    passScore: rule.passScore,
+    minSeconds: m.minSeconds,
+    maxSeconds: minigameSeconds(id),
+    dailyLimitSetting: rule.dailyLimit,
+    async start(rng, { db }) {
+      const items = await drawItems<QuizItem>(db, id, m.rounds, rng);
+      const pub: QuizPublic['rounds'] = [];
+      const secret: QuizSecret['rounds'] = [];
+      for (const it of items) {
+        const order = shuffle(rng, [0, 1, 2, 3]);
+        pub.push({ question: it.question, options: order.map((i) => it.options[i]!) });
+        secret.push({ correct: order.indexOf(it.correct), explanation: it.explanation });
+      }
+      return { public: { secondsPerRound: m.secondsPerRound, rounds: pub }, secret: { rounds: secret } };
+    },
+    grade(secret, submission) {
+      const isIdx = (v: unknown): v is number =>
+        Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3;
+      const answers = answersOf(submission, 'answers', secret.rounds.length, isIdx);
+      const feedback = secret.rounds.map((r, i) => ({
+        chosen: answers[i],
+        correct: r.correct,
+        right: answers[i] === r.correct,
+        explanation: r.explanation,
+      }));
+      const hits = feedback.filter((f) => f.right).length;
+      return { score: percent(hits, feedback.length), feedback, hits };
+    },
+    // Quiz Diário: Đ por acerto. Constitucional: só aceleradores (decisão de 18/12/2026).
+    rewardCents:
+      rule.kind === 'democratas_por_acerto'
+        ? async (tx, g) => (g.hits ?? 0) * (await getNumber(tx, 'rewards.quiz_daily_per_hit'))
+        : () => 0,
+    accelerators:
+      rule.kind === 'aceleradores'
+        ? (g) => (g.hits ? { kind: 'universal', units: g.hits } : null)
+        : undefined,
+  };
+}
+
+/** Quiz Constitucional (Escola): a Constituição fictícia; dá aceleradores universais. */
+export const quizActivity = makeQuiz('quiz');
+/** Quiz Diário (Escola): conhecimentos gerais do mundo real; paga Đ por acerto. */
+export const dailyQuizActivity = makeQuiz('quiz_diario');
 
 // ─────────────────────────── Despacho ───────────────────────────
 
@@ -120,7 +140,7 @@ export const despachoActivity: ActivityDefinition<DespachoPublic, DespachoSecret
   code: MINIGAMES.despacho.code,
   title: MINIGAMES.despacho.title,
   source: MINIGAMES.despacho.source,
-  passScore: MINIGAME_PASS_SCORE,
+  passScore: MINIGAME_REWARD.despacho.passScore,
   minSeconds: MINIGAMES.despacho.minSeconds,
   maxSeconds: minigameSeconds('despacho'),
   async start(rng, { db }) {
@@ -166,7 +186,7 @@ export const memoriaActivity: ActivityDefinition<MemoriaPublic, MemoriaSecret> =
   code: MINIGAMES.memoria.code,
   title: MINIGAMES.memoria.title,
   source: MINIGAMES.memoria.source,
-  passScore: MINIGAME_PASS_SCORE,
+  passScore: MINIGAME_REWARD.memoria.passScore,
   minSeconds: MINIGAMES.memoria.minSeconds,
   maxSeconds: minigameSeconds('memoria'),
   start(rng) {
@@ -198,7 +218,11 @@ export const memoriaActivity: ActivityDefinition<MemoriaPublic, MemoriaSecret> =
 };
 
 export function registerMinigames(registry: ActivityRegistry): ActivityRegistry {
-  return registry.register(quizActivity).register(despachoActivity).register(memoriaActivity);
+  return registry
+    .register(dailyQuizActivity)
+    .register(quizActivity)
+    .register(despachoActivity)
+    .register(memoriaActivity);
 }
 
 // ──────────────────────── Conteúdo (admin) ──────────────────────
@@ -312,6 +336,12 @@ export async function loadMinigameBank(db: Db, actorId: string | null): Promise<
   return db.transaction(async (tx) => {
     const values = [
       ...QUIZ_BANK.map(({ code, ...p }) => ({ game: 'quiz', code, payload: p, createdBy: actorId })),
+      ...DAILY_QUIZ_BANK.map(({ code, ...p }) => ({
+        game: 'quiz_diario',
+        code,
+        payload: p,
+        createdBy: actorId,
+      })),
       ...DESPACHO_BANK.map(({ code, ...p }) => ({ game: 'despacho', code, payload: p, createdBy: actorId })),
     ];
     const added = await tx
@@ -324,10 +354,18 @@ export async function loadMinigameBank(db: Db, actorId: string | null): Promise<
   });
 }
 
-/** Na primeira subida (tabela vazia), carrega o banco inicial para os jogos já abrirem com conteúdo. */
+/**
+ * Na subida, carrega o banco inicial quando algum jogo ainda não tem nenhum item
+ * (primeira subida, ou um jogo novo como o Quiz Diário em 18/12/2026). Como a carga é
+ * idempotente pelo código, os jogos que já têm conteúdo não mudam.
+ */
 export async function seedMinigameBankIfEmpty(db: Db): Promise<number> {
-  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(minigameItems);
-  return r!.n > 0 ? 0 : loadMinigameBank(db, null);
+  const rows = await db
+    .select({ game: minigameItems.game, n: sql<number>`count(*)::int` })
+    .from(minigameItems)
+    .groupBy(minigameItems.game);
+  const have = new Set(rows.filter((r) => r.n > 0).map((r) => r.game));
+  return CONTENT_GAMES.every((g) => have.has(g)) ? 0 : loadMinigameBank(db, null);
 }
 
 /** Quantos itens ativos cada jogo tem: a tela usa para avisar quando falta conteúdo. */
@@ -337,7 +375,7 @@ export async function minigameContentStats(db: Db): Promise<Record<ContentGame, 
     .from(minigameItems)
     .where(eq(minigameItems.active, true))
     .groupBy(minigameItems.game);
-  const out: Record<ContentGame, number> = { quiz: 0, despacho: 0 };
+  const out = Object.fromEntries(CONTENT_GAMES.map((g) => [g, 0])) as Record<ContentGame, number>;
   for (const r of rows) out[r.game as ContentGame] = r.n;
   return out;
 }

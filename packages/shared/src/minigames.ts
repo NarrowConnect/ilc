@@ -5,9 +5,26 @@ import { z } from 'zod';
  * Formato curto (~1 min), aprovado em 17/12/2026.
  */
 export const MINIGAMES = {
+  /**
+   * Quiz Diário (doc 12): conhecimentos gerais do mundo real. Paga Đ por acerto
+   * (`rewards.quiz_daily_per_hit`), uma partida paga por dia.
+   */
+  quiz_diario: {
+    code: 'minigame.quiz_diario',
+    title: 'Quiz Diário',
+    building: 'escola',
+    source: 'quiz',
+    rounds: 5,
+    secondsPerRound: 20,
+    minSeconds: 8,
+  },
+  /**
+   * Quiz Constitucional (doc 12): a Constituição fictícia da DG. Desde 18/12/2026 paga
+   * aceleradores universais (uma parcela por acerto), não Đ. Código mantido de antes.
+   */
   quiz: {
     code: 'minigame.quiz',
-    title: 'Quiz da Constituição',
+    title: 'Quiz Constitucional',
     building: 'escola',
     source: 'quiz',
     rounds: 5,
@@ -37,6 +54,25 @@ export const MINIGAMES = {
 export type MinigameId = keyof typeof MINIGAMES;
 /** Nota mínima para receber a recompensa (abaixo dela a partida só conta para a renda complementar). */
 export const MINIGAME_PASS_SCORE = 60;
+
+/**
+ * Como cada mini jogo recompensa. Os quizzes pagam por acerto, sem nota mínima (doc 12:
+ * "não se descontam Democratas por respostas erradas"); Despacho e Memória seguem a tabela de 17/12.
+ * `dailyLimit` é a chave em `settings` com quantas partidas por dia são pagas; as seguintes são treino.
+ */
+export const MINIGAME_REWARD: Record<
+  MinigameId,
+  {
+    kind: 'democratas_por_acerto' | 'aceleradores' | 'democratas_por_nota';
+    passScore: number;
+    dailyLimit?: string;
+  }
+> = {
+  quiz_diario: { kind: 'democratas_por_acerto', passScore: 0, dailyLimit: 'limits.quiz_diario_per_day' },
+  quiz: { kind: 'aceleradores', passScore: 0, dailyLimit: 'limits.quiz_constitucional_per_day' },
+  despacho: { kind: 'democratas_por_nota', passScore: MINIGAME_PASS_SCORE },
+  memoria: { kind: 'democratas_por_nota', passScore: MINIGAME_PASS_SCORE },
+};
 /** Prazo total da memória (as outras usam rodadas × segundos por rodada). */
 export const MEMORY_SECONDS = 90;
 
@@ -49,7 +85,7 @@ export function minigameByCode(code: string): MinigameId | null {
 }
 
 /** Jogos com banco de conteúdo editável pelo admin. */
-export const CONTENT_GAMES = ['quiz', 'despacho'] as const;
+export const CONTENT_GAMES = ['quiz', 'quiz_diario', 'despacho'] as const;
 export type ContentGame = (typeof CONTENT_GAMES)[number];
 
 const line = (max: number, min = 2) => z.string().trim().min(min).max(max);
@@ -60,6 +96,10 @@ export const quizItemSchema = z.object({
   /** Índice da alternativa correta (0–3) antes do embaralhamento. */
   correct: z.number().int().min(0).max(3),
   explanation: line(300),
+  /** Tema (Quiz Diário: geografia, história, ciências…). Opcional. */
+  topic: line(40).optional(),
+  /** Dificuldade (doc 12, dificuldade gradual). Opcional; padrão fácil. */
+  difficulty: z.enum(['facil', 'media', 'dificil']).optional(),
 });
 export type QuizItem = z.infer<typeof quizItemSchema>;
 
@@ -79,7 +119,11 @@ export const despachoItemSchema = z.object({
 });
 export type DespachoItem = z.infer<typeof despachoItemSchema>;
 
-export const CONTENT_SCHEMAS = { quiz: quizItemSchema, despacho: despachoItemSchema } as const;
+export const CONTENT_SCHEMAS = {
+  quiz: quizItemSchema,
+  quiz_diario: quizItemSchema,
+  despacho: despachoItemSchema,
+} as const;
 
 /** Emblemas dos ministérios usados na memória (imagens em /emblemas/{id}.webp). */
 export const EMBLEMS = [

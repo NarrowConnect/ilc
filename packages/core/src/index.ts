@@ -10,3 +10,5 @@ export * from './rewards.js';
 export * from './activities.js';
 export * from './world.js';
 export * from './minigames.js';
+export * from './accelerators.js';
+export * from './builds.js';

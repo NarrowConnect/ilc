@@ -1,4 +1,10 @@
-import { bootstrapState, expireStaleSessions, gameDate, payGuaranteedIncome } from '@nd/core';
+import {
+  bootstrapState,
+  completeDueBuilds,
+  expireStaleSessions,
+  gameDate,
+  payGuaranteedIncome,
+} from '@nd/core';
 import { createDb, runMigrations, seedDefaults, setStatus } from '@nd/db';
 import { EnvError, loadEnv, optionalEnv, r2Env, workerEnv } from '@nd/shared';
 import { PgBoss } from 'pg-boss';
@@ -9,6 +15,7 @@ export const QUEUES = {
   backup: 'system.backup',
   prbc: 'prbc.daily_income',
   expireSessions: 'activities.expire_sessions',
+  builds: 'cnp.complete_builds',
 } as const;
 
 try {
@@ -50,6 +57,14 @@ try {
   await boss.work(QUEUES.expireSessions, async () => {
     const n = await expireStaleSessions(db);
     if (n > 0) console.log(`[atividades] ${n} partidas abandonadas encerradas`);
+  });
+
+  // Obras no terreno: conclui as que chegaram ao fim (a tela também conclui as do próprio cidadão).
+  await boss.createQueue(QUEUES.builds);
+  await boss.schedule(QUEUES.builds, '* * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.builds, async () => {
+    const n = await completeDueBuilds(db);
+    if (n > 0) console.log(`[obras] ${n} obras concluídas`);
   });
 
   if (env.BACKUP_ENABLED && r2 && env.BACKUP_PASSPHRASE) {

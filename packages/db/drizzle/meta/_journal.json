@@ -71,6 +71,13 @@
       "when": 1797549935795,
       "tag": "0009_mini_jogos",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797565890429,
+      "tag": "0010_quizzes_aceleradores_obras",
+      "breakpoints": true
     }
   ]
 }

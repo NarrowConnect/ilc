@@ -3,11 +3,12 @@ import {
   gameDate,
   getNumber,
   minigameContentStats,
+  paidSessionsLeft,
   REWARD_SETTING,
   rewardsToday,
   startSession,
 } from '@nd/core';
-import { MINIGAME_PASS_SCORE, MINIGAMES, minigameSeconds, type MinigameId } from '@nd/shared';
+import { CONTENT_GAMES, MINIGAME_REWARD, MINIGAMES, minigameSeconds, type MinigameId } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -36,11 +37,15 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
   });
 
   /** Mini jogos dos prédios: o que o popup e a tela do jogo precisam mostrar antes de começar. */
-  app.get('/minigames', citizen, async () => {
+  app.get('/minigames', citizen, async (req) => {
     const stats = await minigameContentStats(ctx.db);
+    const day = gameDate(new Date(), ctx.tz);
+    const perHit = await getNumber(ctx.db, 'rewards.quiz_daily_per_hit');
     const items = await Promise.all(
       (Object.keys(MINIGAMES) as MinigameId[]).map(async (id) => {
         const m = MINIGAMES[id];
+        const rule = MINIGAME_REWARD[id];
+        const hasContent = (CONTENT_GAMES as readonly string[]).includes(id);
         return {
           id,
           code: m.code,
@@ -48,9 +53,15 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
           building: m.building,
           rounds: m.rounds,
           seconds: minigameSeconds(id),
-          passScore: MINIGAME_PASS_SCORE,
-          baseRewardCents: await getNumber(ctx.db, REWARD_SETTING[m.source]),
-          ready: id === 'memoria' || stats[id] >= m.rounds,
+          passScore: rule.passScore,
+          /** democratas_por_acerto | aceleradores | democratas_por_nota */
+          rewardKind: rule.kind,
+          baseRewardCents:
+            rule.kind === 'democratas_por_nota' ? await getNumber(ctx.db, REWARD_SETTING[m.source]) : 0,
+          perHitCents: rule.kind === 'democratas_por_acerto' ? perHit : 0,
+          /** Partidas pagas que ainda restam hoje (null = só o teto diário geral). */
+          paidLeft: await paidSessionsLeft(ctx.db, ctx.activities.get(m.code), req.user!.id, day),
+          ready: !hasContent || stats[id as keyof typeof stats] >= m.rounds,
         };
       }),
     );

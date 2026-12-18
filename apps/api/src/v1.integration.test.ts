@@ -398,6 +398,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
 
     const before = (await get('/api/v1/minigames', u.token)).json().items as { id: string; ready: boolean }[];
     expect(before.map((m) => [m.id, m.ready])).toEqual([
+      ['quiz_diario', false],
       ['quiz', false],
       ['despacho', false],
       ['memoria', true],
@@ -415,6 +416,22 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
       building: 'ministerio',
       baseRewardCents: 20_00,
     });
+    expect(games.find((g) => g.id === 'quiz_diario')).toMatchObject({
+      ready: true,
+      rewardKind: 'democratas_por_acerto',
+      perHitCents: 10_00,
+      paidLeft: 1,
+    });
+    expect(games.find((g) => g.id === 'quiz')).toMatchObject({ rewardKind: 'aceleradores', paidLeft: 1 });
+
+    // Obras e aceleradores: o cidadão vê os níveis e o inventário; o servidor cobra e calcula.
+    const builds = (await get('/api/v1/builds', u.token)).json();
+    expect(builds.levels[0]).toMatchObject({ level: 1, name: 'Casa simples' });
+    expect(builds.plots[0]).toMatchObject({ level: 0, placed: false });
+    expect(builds.accelerators.universal).toBe(0);
+    const notPlaced = await post('/api/v1/builds', { plotId: builds.plots[0].plotId }, u.token);
+    expect(notPlaced.json().code).toBe('PLOT_NOT_PLACED');
+    expect((await get('/api/v1/accelerators', u.token)).json().history).toEqual([]);
 
     const s = await post('/api/v1/activities/minigame.despacho/sessions', {}, u.token);
     expect(s.statusCode).toBe(200);

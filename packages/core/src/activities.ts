@@ -1,8 +1,11 @@
 import { activitySessions, type Db, type RewardSource } from '@nd/db';
+import type { AcceleratorKind } from '@nd/shared';
 import { randomBytes } from 'node:crypto';
 import { and, eq, lt, sql } from 'drizzle-orm';
+import { grantAccelerator } from './accelerators.js';
 import { DomainError } from './errors.js';
-import { grantReward, REWARD_SETTING, type GrantResult } from './rewards.js';
+import type { Tx } from './ledger.js';
+import { grantReward, lockUserRewards, REWARD_SETTING, type GrantResult } from './rewards.js';
 import { getNumber } from './settings.js';
 import { gameDate } from './time.js';
 
@@ -44,7 +47,23 @@ export interface ActivityDefinition<Pub = unknown, Secret = unknown> {
     ctx: { db: Db },
   ): { public: Pub; secret: Secret } | Promise<{ public: Pub; secret: Secret }>;
   /** Corrige a resposta e devolve a nota de 0 a 100. Lança DomainError para resposta malformada. */
-  grade(secret: Secret, submission: unknown): { score: number; feedback?: unknown };
+  grade(secret: Secret, submission: unknown): Graded;
+  /**
+   * Chave em `settings` com quantas partidas por dia são pagas. As seguintes contam como
+   * treino: valem para a renda complementar, mas não pagam Đ nem aceleradores.
+   */
+  dailyLimitSetting?: string;
+  /** Đ pedidos ao motor. Padrão: valor-base da fonte × nota, se passar da nota mínima. */
+  rewardCents?(tx: Tx, graded: Graded): number | Promise<number>;
+  /** Aceleradores ganhos pela partida (parcelas). Padrão: nenhum. */
+  accelerators?(graded: Graded): { kind: AcceleratorKind; units: number } | null;
+}
+
+export interface Graded {
+  score: number;
+  feedback?: unknown;
+  /** Acertos, quando a atividade é de perguntas (quizzes pagam por acerto). */
+  hits?: number;
 }
 
 export class ActivityRegistry {
@@ -137,6 +156,34 @@ export interface FinishResult {
   passed: boolean;
   feedback?: unknown;
   reward: GrantResult;
+  /** Partida além do limite diário pago: só treino. */
+  practice: boolean;
+  /** Parcelas de acelerador ganhas nesta partida. */
+  accelerators: { kind: AcceleratorKind; units: number } | null;
+}
+
+/** Quantas partidas pagas da atividade ainda restam hoje (null = sem limite próprio). */
+export async function paidSessionsLeft(
+  db: Db | Tx,
+  def: ActivityDefinition,
+  userId: string,
+  day: string,
+): Promise<number | null> {
+  if (!def.dailyLimitSetting) return null;
+  const limit = await getNumber(db, def.dailyLimitSetting);
+  const [r] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(activitySessions)
+    .where(
+      and(
+        eq(activitySessions.userId, userId),
+        eq(activitySessions.activity, def.code),
+        eq(activitySessions.day, day),
+        eq(activitySessions.status, 'completed'),
+        eq(activitySessions.practice, false),
+      ),
+    );
+  return Math.max(0, limit - (r?.n ?? 0));
 }
 
 /**
@@ -179,8 +226,37 @@ export async function finishSession(
     const graded = def.grade(s.secretState, submission);
     const score = Math.round(Math.min(100, Math.max(0, graded.score)));
     const passed = score >= (def.passScore ?? 60);
-    const base = await getNumber(tx, REWARD_SETTING[def.source]);
-    const requested = passed ? Math.floor((base * score) / 100) : 0;
+
+    // O limite diário é contado com as recompensas do cidadão travadas: duas partidas
+    // terminando juntas não conseguem as duas passar pelo limite.
+    await lockUserRewards(tx, userId);
+    const left = await paidSessionsLeft(tx, def, userId, s.day);
+    const practice = left !== null && left <= 0;
+
+    let requested = 0;
+    if (!practice && passed) {
+      if (def.rewardCents) requested = await def.rewardCents(tx, { ...graded, score });
+      else {
+        const base = await getNumber(tx, REWARD_SETTING[def.source]);
+        requested = Math.floor((base * score) / 100);
+      }
+    }
+
+    let accelerators: FinishResult['accelerators'] = null;
+    const acc = !practice && passed && def.accelerators ? def.accelerators({ ...graded, score }) : null;
+    if (acc && acc.units > 0) {
+      await grantAccelerator(tx, {
+        userId,
+        kind: acc.kind,
+        units: acc.units,
+        reason: 'quiz',
+        description: def.title,
+        idempotencyKey: `acc:session:${s.id}`,
+        refType: 'activity_session',
+        refId: s.id,
+      });
+      accelerators = acc;
+    }
 
     const reward = await grantReward(tx, {
       userId,
@@ -192,9 +268,11 @@ export async function finishSession(
     });
     await tx
       .update(activitySessions)
-      .set({ status: 'completed', finishedAt: now, score, rewardCents: reward.grantedCents })
+      .set({ status: 'completed', finishedAt: now, score, rewardCents: reward.grantedCents, practice })
       .where(eq(activitySessions.id, s.id));
-    return { result: { sessionId: s.id, score, passed, feedback: graded.feedback, reward } };
+    return {
+      result: { sessionId: s.id, score, passed, feedback: graded.feedback, reward, practice, accelerators },
+    };
   });
   // Encerrar por tempo precisa ficar gravado: por isso o erro sai depois do commit.
   if ('error' in outcome) throw outcome.error;

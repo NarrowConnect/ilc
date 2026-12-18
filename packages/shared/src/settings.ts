@@ -86,7 +86,65 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     status: 'ilustrativo',
     ref: '10.2',
   },
-  { key: 'rewards.quiz', value: 30_00, description: 'Quiz geral', status: 'ilustrativo', ref: '10.2' },
+  {
+    key: 'rewards.quiz',
+    value: 30_00,
+    description:
+      'Quiz geral (fonte "quiz" no painel). Desde 18/12/2026 os quizzes da Escola pagam por acerto: ver rewards.quiz_daily_per_hit',
+    status: 'ilustrativo',
+    ref: '10.2',
+  },
+  {
+    key: 'rewards.quiz_daily_per_hit',
+    value: 10_00,
+    description:
+      'Quiz Diário: Đ por acerto (5 perguntas, teto Đ50 por dia nessa modalidade). Entra no teto global',
+    status: 'ilustrativo',
+    ref: 'doc 12, cap. 02',
+  },
+  {
+    key: 'limits.quiz_diario_per_day',
+    value: 1,
+    description: 'Partidas pagas do Quiz Diário por dia (5 perguntas cada); as seguintes são treino',
+    status: 'ilustrativo',
+    ref: 'doc 12, cap. 02',
+  },
+  {
+    key: 'limits.quiz_constitucional_per_day',
+    value: 1,
+    description: 'Partidas do Quiz Constitucional que dão aceleradores por dia (5 perguntas cada)',
+    status: 'ilustrativo',
+    ref: 'doc 12, cap. 04',
+  },
+
+  // Aceleradores (doc 12, cap. 04)
+  {
+    key: 'accelerators.parcel_divisor',
+    value: 15,
+    description: 'Cada parcela tira duração ÷ 15 (5 parcelas = 1/3 da duração)',
+    status: 'ilustrativo',
+    ref: 'doc 12, cap. 04',
+  },
+  {
+    key: 'accelerators.max_parcels_per_project',
+    value: 5,
+    description: 'Teto de parcelas aplicadas num mesmo projeto, somando todos os cidadãos (5 = 1/3)',
+    status: 'ilustrativo',
+    ref: 'doc 12, cap. 04',
+  },
+
+  // Construção no terreno (CNP)
+  {
+    key: 'cnp.build_levels',
+    value: [
+      { level: 1, name: 'Casa simples', costCents: 500_00, seconds: 6 * 3600 },
+      { level: 2, name: 'Casa média', costCents: 1500_00, seconds: 24 * 3600 },
+      { level: 3, name: 'Casa grande', costCents: 4000_00, seconds: 72 * 3600 },
+    ],
+    description: 'Níveis da construção no terreno: custo (pago ao Tesouro) e duração real de cada obra',
+    status: 'ilustrativo',
+    ref: '13.2 / doc 12, cap. 04',
+  },
   {
     key: 'rewards.mission_professional',
     value: 100_00,

@@ -1,0 +1,264 @@
+import { auditLog, plotBuilds, plots, type Db } from '@nd/db';
+import {
+  buildLevelsSchema,
+  parcelsRoom,
+  reductionSeconds,
+  type AcceleratorKind,
+  type BuildLevel,
+} from '@nd/shared';
+import { and, asc, desc, eq, lte } from 'drizzle-orm';
+import { useAccelerator } from './accelerators.js';
+import { DomainError } from './errors.js';
+import { citizenAccountId, systemAccountId, transfer, type Tx } from './ledger.js';
+import { getNumber, getSettings } from './settings.js';
+
+/**
+ * Obras no terreno (CNP), Fase 5. Começar uma obra cobra o custo do nível ao Tesouro e marca
+ * o fim em tempo real. Aceleradores de construção ou universais encurtam a obra (cada parcela
+ * tira 1/15 da duração original, no máximo 5 parcelas por obra). Um job do worker conclui as
+ * obras vencidas; as telas também concluem as do próprio cidadão ao abrir.
+ */
+
+type Conn = Db | Tx;
+
+export async function buildLevels(db: Conn): Promise<BuildLevel[]> {
+  const raw = (await getSettings(db, ['cnp.build_levels']))['cnp.build_levels'];
+  const r = buildLevelsSchema.safeParse(raw);
+  if (!r.success) throw new DomainError('BAD_SETTING', 'Parâmetro cnp.build_levels inválido', 500);
+  return r.data;
+}
+
+export interface BuildView {
+  id: string;
+  plotId: string;
+  toLevel: number;
+  levelName: string;
+  costCents: number;
+  baseSeconds: number;
+  reducedSeconds: number;
+  parcelsUsed: number;
+  parcelsRoom: number;
+  status: 'em_obra' | 'concluida';
+  startedAt: string;
+  finishAt: string;
+  completedAt: string | null;
+}
+
+function view(b: typeof plotBuilds.$inferSelect, levels: BuildLevel[], maxParcels: number): BuildView {
+  return {
+    id: b.id,
+    plotId: b.plotId,
+    toLevel: b.toLevel,
+    levelName: levels.find((l) => l.level === b.toLevel)?.name ?? `Nível ${b.toLevel}`,
+    costCents: b.costCents,
+    baseSeconds: b.baseSeconds,
+    reducedSeconds: b.reducedSeconds,
+    parcelsUsed: b.parcelsUsed,
+    parcelsRoom: parcelsRoom(b.parcelsUsed, maxParcels),
+    status: b.status,
+    startedAt: b.startedAt.toISOString(),
+    finishAt: b.finishAt.toISOString(),
+    completedAt: b.completedAt?.toISOString() ?? null,
+  };
+}
+
+/** Conclui uma obra: sobe o nível do terreno. Precisa da linha travada. */
+async function complete(tx: Tx, b: typeof plotBuilds.$inferSelect, now: Date): Promise<void> {
+  await tx.update(plotBuilds).set({ status: 'concluida', completedAt: now }).where(eq(plotBuilds.id, b.id));
+  await tx.update(plots).set({ level: b.toLevel, status: 'construido' }).where(eq(plots.id, b.plotId));
+  await tx.insert(auditLog).values({
+    actorId: null,
+    actorKind: 'system',
+    action: 'plot.build_completed',
+    entity: 'plot',
+    entityId: b.plotId,
+    newData: { buildId: b.id, level: b.toLevel },
+  });
+}
+
+/** Conclui as obras vencidas (job do worker). `userId` limita às do cidadão. */
+export async function completeDueBuilds(db: Db, now = new Date(), userId?: string): Promise<number> {
+  return db.transaction(async (tx) => {
+    const due = await tx
+      .select()
+      .from(plotBuilds)
+      .where(
+        and(
+          eq(plotBuilds.status, 'em_obra'),
+          lte(plotBuilds.finishAt, now),
+          userId ? eq(plotBuilds.userId, userId) : undefined,
+        ),
+      )
+      .orderBy(asc(plotBuilds.finishAt))
+      .limit(500)
+      .for('update', { skipLocked: true });
+    for (const b of due) await complete(tx, b, now);
+    return due.length;
+  });
+}
+
+export interface PlotBuildState {
+  plotId: string;
+  cnp: string;
+  level: number;
+  levelName: string | null;
+  placed: boolean;
+  current: BuildView | null;
+  /** Próximo nível que dá para construir (null = nível máximo). */
+  next: BuildLevel | null;
+  history: BuildView[];
+}
+
+/** Situação das obras de cada terreno do cidadão. */
+export async function myBuilds(db: Db, userId: string, now = new Date()): Promise<PlotBuildState[]> {
+  await completeDueBuilds(db, now, userId);
+  const [levels, maxParcels] = await Promise.all([
+    buildLevels(db),
+    getNumber(db, 'accelerators.max_parcels_per_project'),
+  ]);
+  const mine = await db
+    .select()
+    .from(plots)
+    .where(eq(plots.ownerUserId, userId))
+    .orderBy(asc(plots.createdAt));
+  const out: PlotBuildState[] = [];
+  for (const p of mine) {
+    const builds = await db
+      .select()
+      .from(plotBuilds)
+      .where(eq(plotBuilds.plotId, p.id))
+      .orderBy(desc(plotBuilds.startedAt));
+    const views = builds.map((b) => view(b, levels, maxParcels));
+    out.push({
+      plotId: p.id,
+      cnp: p.cnp,
+      level: p.level,
+      levelName: levels.find((l) => l.level === p.level)?.name ?? null,
+      placed: !!p.worldObjectId,
+      current: views.find((v) => v.status === 'em_obra') ?? null,
+      next: levels.find((l) => l.level === p.level + 1) ?? null,
+      history: views.filter((v) => v.status === 'concluida'),
+    });
+  }
+  return out;
+}
+
+/** Começa a obra do próximo nível. Cobra o custo agora; o terreno sobe de nível ao terminar. */
+export async function startBuild(
+  db: Db,
+  userId: string,
+  plotId: string,
+  now = new Date(),
+): Promise<BuildView> {
+  const [levels, maxParcels] = await Promise.all([
+    buildLevels(db),
+    getNumber(db, 'accelerators.max_parcels_per_project'),
+  ]);
+  return db.transaction(async (tx) => {
+    const [p] = await tx.select().from(plots).where(eq(plots.id, plotId)).for('update');
+    if (!p || p.ownerUserId !== userId)
+      throw new DomainError('PLOT_NOT_FOUND', 'Terreno não encontrado', 404);
+    if (!p.worldObjectId)
+      throw new DomainError('PLOT_NOT_PLACED', 'Escolha primeiro o lote do seu terreno no mapa.', 409);
+    const [open] = await tx
+      .select({ id: plotBuilds.id })
+      .from(plotBuilds)
+      .where(and(eq(plotBuilds.plotId, p.id), eq(plotBuilds.status, 'em_obra')));
+    if (open)
+      throw new DomainError('BUILD_IN_PROGRESS', 'Já existe uma obra em andamento neste terreno.', 409);
+    const next = levels.find((l) => l.level === p.level + 1);
+    if (!next) throw new DomainError('MAX_LEVEL', 'Este terreno já está no nível máximo.', 409);
+
+    const [row] = await tx
+      .insert(plotBuilds)
+      .values({
+        plotId: p.id,
+        userId,
+        toLevel: next.level,
+        costCents: next.costCents,
+        baseSeconds: next.seconds,
+        startedAt: now,
+        finishAt: new Date(now.getTime() + next.seconds * 1000),
+      })
+      .returning();
+    if (next.costCents > 0) {
+      const account = await citizenAccountId(tx, userId);
+      if (!account) throw new DomainError('NO_ACCOUNT', 'Conta cidadã não encontrada', 404);
+      // Se faltar saldo, `transfer` lança INSUFFICIENT_FUNDS e a obra não é criada.
+      await transfer(tx, {
+        from: account,
+        to: await systemAccountId(tx, 'treasury'),
+        amountCents: next.costCents,
+        reason: 'construction',
+        description: `Obra: ${next.name} (${p.cnp})`,
+        idempotencyKey: `build:${row!.id}`,
+        refType: 'plot_build',
+        refId: row!.id,
+      });
+    }
+    await tx.insert(auditLog).values({
+      actorId: userId,
+      actorKind: 'user',
+      action: 'plot.build_started',
+      entity: 'plot',
+      entityId: p.id,
+      newData: { buildId: row!.id, toLevel: next.level, costCents: next.costCents, seconds: next.seconds },
+    });
+    return view(row!, levels, maxParcels);
+  });
+}
+
+/**
+ * Usa parcelas de acelerador numa obra. O tipo precisa ser `construcao` ou `universal`.
+ * Respeita o teto por obra; se a obra passar do fim com a redução, ela termina na hora.
+ */
+export async function accelerateBuild(
+  db: Db,
+  userId: string,
+  buildId: string,
+  kind: AcceleratorKind,
+  units: number,
+  now = new Date(),
+): Promise<BuildView> {
+  const [levels, maxParcels, divisor] = await Promise.all([
+    buildLevels(db),
+    getNumber(db, 'accelerators.max_parcels_per_project'),
+    getNumber(db, 'accelerators.parcel_divisor'),
+  ]);
+  return db.transaction(async (tx) => {
+    const [b] = await tx.select().from(plotBuilds).where(eq(plotBuilds.id, buildId)).for('update');
+    if (!b || b.userId !== userId) throw new DomainError('BUILD_NOT_FOUND', 'Obra não encontrada', 404);
+    if (b.status !== 'em_obra' || b.finishAt <= now)
+      throw new DomainError('BUILD_DONE', 'Esta obra já terminou.', 409);
+    const room = parcelsRoom(b.parcelsUsed, maxParcels);
+    if (units > room)
+      throw new DomainError(
+        'ACCELERATOR_PROJECT_CAP',
+        room
+          ? `Esta obra aceita só mais ${room} parcela(s) de acelerador.`
+          : 'Esta obra já recebeu o máximo de aceleradores.',
+        422,
+      );
+    await useAccelerator(tx, {
+      userId,
+      kind,
+      area: 'construcao',
+      units,
+      description: `Obra: ${levels.find((l) => l.level === b.toLevel)?.name ?? `nível ${b.toLevel}`}`,
+      idempotencyKey: `acc:use:build:${b.id}:${b.parcelsUsed}`,
+      refType: 'plot_build',
+      refId: b.id,
+    });
+    const parcels = b.parcelsUsed + units;
+    const reduced = Math.min(b.baseSeconds - 1, reductionSeconds(b.baseSeconds, parcels, divisor));
+    const finishAt = new Date(b.startedAt.getTime() + (b.baseSeconds - reduced) * 1000);
+    const [row] = await tx
+      .update(plotBuilds)
+      .set({ parcelsUsed: parcels, reducedSeconds: reduced, finishAt })
+      .where(eq(plotBuilds.id, b.id))
+      .returning();
+    if (finishAt <= now) await complete(tx, row!, now);
+    const [fresh] = await tx.select().from(plotBuilds).where(eq(plotBuilds.id, b.id));
+    return view(fresh!, levels, maxParcels);
+  });
+}

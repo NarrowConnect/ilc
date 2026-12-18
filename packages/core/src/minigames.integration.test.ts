@@ -1,8 +1,9 @@
 import { activitySessions, auditLog, createDb, prepareTestDatabase, seedDefaults, users } from '@nd/db';
-import { DESPACHO_BANK, MINIGAMES, QUIZ_BANK } from '@nd/shared';
+import { DAILY_QUIZ_BANK, DESPACHO_BANK, MINIGAMES, QUIZ_BANK } from '@nd/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  acceleratorBalance,
   ActivityRegistry,
   bootstrapState,
   completeOnboarding,
@@ -76,51 +77,100 @@ describe.skipIf(!baseUrl)('mini jogos (integração)', () => {
     expect(await codeOf(startSession(db, registry, u, MINIGAMES.quiz.code, { tz: TZ, now: T0 }))).toBe(
       'MINIGAME_NO_CONTENT',
     );
-    expect(await loadMinigameBank(db, admin)).toBe(QUIZ_BANK.length + DESPACHO_BANK.length);
+    expect(await loadMinigameBank(db, admin)).toBe(
+      QUIZ_BANK.length + DAILY_QUIZ_BANK.length + DESPACHO_BANK.length,
+    );
     expect(await loadMinigameBank(db, admin)).toBe(0);
     expect(await minigameContentStats(db)).toEqual({
       quiz: QUIZ_BANK.length,
+      quiz_diario: DAILY_QUIZ_BANK.length,
       despacho: DESPACHO_BANK.length,
     });
   });
 
-  it('quiz: o gabarito fica no servidor, a nota é proporcional e paga Đ30 × nota', async () => {
+  it('quiz constitucional: gabarito no servidor; paga aceleradores universais por acerto, sem Đ', async () => {
     const u = await citizen();
     const s = await startSession(db, registry, u, MINIGAMES.quiz.code, { tz: TZ, now: T0 });
     const pub = s.public as QuizPublic;
     expect(pub.rounds).toHaveLength(5);
     expect(JSON.stringify(pub)).not.toMatch(/correct|explanation/);
     const { rounds } = await secretOf(s.sessionId);
-    // 4 de 5 certas = 80 → Đ24,00
+    // 4 de 5 certas → 4 parcelas universais; nenhum Đ (decisão de 18/12/2026).
     const answers = rounds!.map((r, i) => (i === 0 ? (r.correct! + 1) % 4 : r.correct!));
     const r = await finishSession(
       db,
       registry,
       u,
       s.sessionId,
-      { answers, rewardCents: 9_999_00 },
+      { answers, rewardCents: 9_999_00, accelerators: 99 },
       { now: at(30) },
     );
     expect(r.score).toBe(80);
-    expect(r.passed).toBe(true);
-    expect(r.reward.grantedCents).toBe(24_00);
+    expect(r.reward.grantedCents).toBe(0);
+    expect(r.reward.complementaryCents).toBe(10_00);
+    expect(r.accelerators).toEqual({ kind: 'universal', units: 4 });
+    expect(r.practice).toBe(false);
     expect((r.feedback as { right: boolean }[]).map((f) => f.right)).toEqual([false, true, true, true, true]);
+
+    // A segunda partida do dia é treino: corrige, mas não dá parcelas.
+    const s2 = await startSession(db, registry, u, MINIGAMES.quiz.code, { tz: TZ, now: at(40) });
+    const r2 = await finishSession(
+      db,
+      registry,
+      u,
+      s2.sessionId,
+      { answers: (await secretOf(s2.sessionId)).rounds!.map((x) => x.correct!) },
+      { now: at(70) },
+    );
+    expect(r2.score).toBe(100);
+    expect(r2.practice).toBe(true);
+    expect(r2.accelerators).toBeNull();
+    expect((await acceleratorBalance(db, u)).universal).toBe(4);
   });
 
-  it('quiz: abaixo de 60% não paga; resposta malformada é recusada', async () => {
+  it('quiz diário: Đ10 por acerto sem nota mínima; uma partida paga por dia; resposta malformada é recusada', async () => {
     const u = await citizen();
-    const s = await startSession(db, registry, u, MINIGAMES.quiz.code, { tz: TZ, now: T0 });
+    const s = await startSession(db, registry, u, MINIGAMES.quiz_diario.code, { tz: TZ, now: T0 });
+    expect(JSON.stringify(s.public)).not.toMatch(/correct|explanation/);
     const { rounds } = await secretOf(s.sessionId);
+    // 2 de 5 → Đ20, mesmo abaixo de 60%.
     const answers = rounds!.map((r, i) => (i < 2 ? r.correct! : null));
     const r = await finishSession(db, registry, u, s.sessionId, { answers }, { now: at(30) });
     expect(r.score).toBe(40);
-    expect(r.passed).toBe(false);
-    expect(r.reward.grantedCents).toBe(0);
+    expect(r.passed).toBe(true);
+    expect(r.reward.grantedCents).toBe(20_00);
+    expect(r.accelerators).toBeNull();
 
-    const s2 = await startSession(db, registry, u, MINIGAMES.quiz.code, { tz: TZ, now: at(40) });
+    const s2 = await startSession(db, registry, u, MINIGAMES.quiz_diario.code, { tz: TZ, now: at(40) });
+    const r2 = await finishSession(
+      db,
+      registry,
+      u,
+      s2.sessionId,
+      { answers: (await secretOf(s2.sessionId)).rounds!.map((x) => x.correct!) },
+      { now: at(70) },
+    );
+    expect(r2.practice).toBe(true);
+    expect(r2.reward.grantedCents).toBe(0);
+
+    const s3 = await startSession(db, registry, u, MINIGAMES.quiz_diario.code, { tz: TZ, now: at(80) });
     expect(
-      await codeOf(finishSession(db, registry, u, s2.sessionId, { answers: [0, 1] }, { now: at(60) })),
+      await codeOf(finishSession(db, registry, u, s3.sessionId, { answers: [0, 1] }, { now: at(100) })),
     ).toBe('BAD_SUBMISSION');
+
+    // No dia seguinte volta a pagar.
+    const next = new Date(T0.getTime() + 24 * 3600 * 1000);
+    const s4 = await startSession(db, registry, u, MINIGAMES.quiz_diario.code, { tz: TZ, now: next });
+    const r4 = await finishSession(
+      db,
+      registry,
+      u,
+      s4.sessionId,
+      { answers: (await secretOf(s4.sessionId)).rounds!.map((x) => x.correct!) },
+      { now: new Date(next.getTime() + 30_000) },
+    );
+    expect(r4.practice).toBe(false);
+    expect(r4.reward.grantedCents).toBe(50_00);
   });
 
   it('despacho: deferir/indeferir pela norma, Đ20 × nota', async () => {
