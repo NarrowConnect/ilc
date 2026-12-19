@@ -156,9 +156,10 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - obras do terreno que consomem tábua e aço das empresas do dono (doc 14, seção 11);
   - guia militar documentado.
 - **Aguardando o dono:**
-  - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele).
+  - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele);
+  - aprovar ou ajustar os valores ilustrativos da economia (doc 19, seção 5: demanda e preços do Mercado Nacional, indicador de inflação complementar).
 - **Valores ilustrativos** ficam para o admin ajustar em Perfil → Configuração (`/admin/config`). Todo parâmetro novo entra no catálogo `packages/shared/src/settings.ts` com `unit` (quando for Đ, %, bps ou segundos) e, se precisar, uma regra em `setting-rules.ts`.
 - **Próximos passos:**
   1. Login nativo com Google no APK: código pronto; falta o dono criar o Client ID Android (SHA-1 da keystore) e gerar o APK 2.1.0 (doc 11, seção 9).
-  2. Na Fase 5: IR (com cidadão empregado), crescimento da população virtual e aceleradores de área. **O plano detalhado, e a Fase 6 completa, estão em `docs/16_PLANO_FASES_5_E_6.md`.**
+  2. **Fase 5 entregue** (F5-1 a F5-12, exceto o IR, F5-3, que espera renda de cidadão empregado, e os aceleradores de área, F5-13, que dependem da Fase 4). Falta o dono aprovar os valores à luz do relatório do simulador (doc 19). **A Fase 6 completa está em `docs/16_PLANO_FASES_5_E_6.md`.**
   3. Depois da economia da Fase 5: a carreira militar proposta pelo dono (doc 08).
