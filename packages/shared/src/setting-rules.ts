@@ -1,4 +1,10 @@
-import { companyLevelsSchema, perProductSchema, recipesSchema } from './companies.js';
+import {
+  companyLevelsSchema,
+  perProductSchema,
+  recipesSchema,
+  staffByLevelSchema,
+  wagesSchema,
+} from './companies.js';
 import { buildLevelsSchema } from './construction.js';
 import { DEFAULT_SETTINGS, type SettingDef } from './settings.js';
 
@@ -16,6 +22,8 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'cnp.build_levels': bySchema(buildLevelsSchema),
   'cne.levels': bySchema(companyLevelsSchema),
   'cne.activities': bySchema(recipesSchema),
+  'cne.max_staff_by_level': bySchema(staffByLevelSchema),
+  'jobs.reference_wages': bySchema(wagesSchema),
   'market.reference_prices': bySchema(perProductSchema),
   'market.npc_demand_per_1000': bySchema(perProductSchema),
   'market.npc_supply_per_day': bySchema(perProductSchema),

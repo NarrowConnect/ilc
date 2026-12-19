@@ -213,6 +213,28 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: '12.4',
   },
   {
+    key: 'cne.max_staff_by_level',
+    value: [2, 4, 8, 16, 32],
+    description: 'Vagas de funcionários por nível da empresa (I a V)',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-1',
+  },
+  {
+    key: 'cne.staff_bonus_pct',
+    value: 5,
+    unit: 'pct',
+    description: 'Bônus de produção do ciclo por funcionário ativo (soma com o bônus do turno ativo)',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-1',
+  },
+  {
+    key: 'jobs.reference_wages',
+    value: { fazenda: 45_00, moinho: 75_00, padaria: 90_00 },
+    description: 'Salário diário de um funcionário por atividade (pago do caixa da empresa)',
+    status: 'ilustrativo',
+    ref: '11.3',
+  },
+  {
     key: 'pop.size',
     value: 100_000,
     description: 'População virtual da DG (base da demanda do Mercado Nacional)',

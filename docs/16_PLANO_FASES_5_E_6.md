@@ -167,7 +167,9 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-1 — Funcionários e empregos (Central Nacional de Empregos) ⬜
+### F5-1 — Funcionários e empregos (Central Nacional de Empregos) ✅ (1ª fatia, 19/12/2026)
+
+> **Entregue:** só funcionário NPC (Q5.1 e Q5.2 nas respostas recomendadas). Detalhes e decisões de implementação no doc 14, seção 5. **Fica para depois:** cidadão empregado, Central de Empregos (`GET /jobs`), salário variável (`setWage`) e manutenção (Q5.6).
 
 **Objetivo.** A empresa contrata e paga salário do **próprio caixa**. Sem caixa, a vaga fica suspensa.
 **Fonte.** Doc 01 §11 (SNTE), §12.4–12.5; doc 02 §5.9.

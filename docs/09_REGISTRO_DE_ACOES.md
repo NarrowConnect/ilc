@@ -413,8 +413,21 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-19 — Fase 5, F5-1: funcionários NPC e folha de pagamento
+
+- **Pedido do dono:** "continue da onde parou que estava implementando" (Fase 5). A Fase 5 não estava em nenhuma branch, então começou-se pelo F5-1 do doc 16.
+- **Decisões (recomendadas do doc 16):** Q5.1 salário do NPC vai ao Tesouro; Q5.2 só NPC nesta fatia.
+- **Feito:** tabela `company_staff` e coluna `salaries_cents` (migration 0013); settings `cne.max_staff_by_level`, `cne.staff_bonus_pct`, `jobs.reference_wages`; regras puras (`maxStaff`, `staffBonus`, salários em `dayResult`); `hireStaff`, `fireStaff`, `reactivateStaff` e folha dentro do `closeCompanyDays` (suspensão sem caixa, dias só com folha); rotas `POST /companies/:id/staff`, `/staff/:id/fire`, `/staff/:id/reactivate`; aba Equipe e linha Salários em Contas.
+- **Por quê:** a empresa precisa de custo fixo e de uma saída de Đ para a população, sem criar Đ fora do BCD.
+- **Como foi conferido:** testes de shared (27), core (38, com o novo de folha, suspensão e reativação), api (26), web, worker, typecheck, lint e prettier limpos; navegador com contratação, bônus de +10% e Contas.
+- **Onde:** doc `14` seção 5; capturas em `docs/assets/equipe/`.
+- **Pendente:** cidadão empregado e IR (F5-3), falência (F5-2), Central de Empregos, manutenção (Q5.6).
+- **Deploy:** reimplantar `ilc-api`, `ilc-worker` e `ilc` (a migration 0013 roda ao subir a API).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
-2. Fase 5, continuação (plano em `docs/16_PLANO_FASES_5_E_6.md`): funcionários e empregos (com o IR), mercado entre jogadores e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
+2. Fase 5, continuação (plano em `docs/16_PLANO_FASES_5_E_6.md`): falência (F5-2), mercado entre jogadores e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
 3. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

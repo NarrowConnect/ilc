@@ -9,7 +9,7 @@ const REASON: Record<string, string> = {
   prbc_guaranteed: 'Renda garantida',
   prbc_complementary: 'Renda complementar',
   reward: 'Recompensas',
-  salary: 'Salários',
+  salary: 'Salários (renda da população)',
   adjustment: 'Ajustes',
   transfer: 'Transferências',
   tax: 'Tributos (IC e ILE)',

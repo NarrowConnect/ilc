@@ -677,6 +677,8 @@ export const companyStatements = pgTable(
     revenueCents: bigint('revenue_cents', { mode: 'number' }).notNull(),
     salesTaxCents: bigint('sales_tax_cents', { mode: 'number' }).notNull(),
     inputsCents: bigint('inputs_cents', { mode: 'number' }).notNull(),
+    /** Salários pagos no dia (F5-1). */
+    salariesCents: bigint('salaries_cents', { mode: 'number' }).notNull().default(0),
     resultCents: bigint('result_cents', { mode: 'number' }).notNull(),
     ileBps: integer('ile_bps').notNull(),
     ileDueCents: bigint('ile_due_cents', { mode: 'number' }).notNull(),
@@ -689,5 +691,35 @@ export const companyStatements = pgTable(
   (t) => [
     uniqueIndex('company_statements_company_day_uq').on(t.companyId, t.day),
     check('company_statements_paid', sql`${t.ilePaidCents} >= 0 and ${t.ilePaidCents} <= ${t.ileDueCents}`),
+  ],
+);
+
+/**
+ * Funcionários NPC (população virtual) das empresas — doc 16, F5-1. O salário é fixo por contratação
+ * (referência da atividade) e a folha é paga no fechamento diário. Um dia conta para o funcionário
+ * de `hired_day` até o dia anterior a `ended_day` (sem fim = ainda trabalha).
+ */
+export const companyStaff = pgTable(
+  'company_staff',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    title: text('title').notNull(),
+    dailyWageCents: integer('daily_wage_cents').notNull(),
+    /** `ativo` trabalha e soma bônus; `suspenso` ficou sem caixa para o salário; `dispensado` saiu. */
+    status: text('status', { enum: ['ativo', 'suspenso', 'dispensado'] })
+      .notNull()
+      .default('ativo'),
+    hiredDay: date('hired_day').notNull(),
+    endedDay: date('ended_day'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('company_staff_company_idx').on(t.companyId, t.status),
+    check('company_staff_wage', sql`${t.dailyWageCents} >= 0`),
   ],
 );

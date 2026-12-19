@@ -19,6 +19,8 @@ import {
   Receipt,
   Store,
   TrendingUp,
+  UserPlus,
+  Users,
   Wheat,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
@@ -79,6 +81,17 @@ interface CompanyView {
   today: StatementView;
   taxReserveCents: number;
   statements: StatementView[];
+  staff: StaffView[];
+  staffCap: number;
+  staffWageCents: number;
+  staffBonusEachPct: number;
+}
+interface StaffView {
+  id: string;
+  title: string;
+  dailyWageCents: number;
+  status: 'ativo' | 'suspenso';
+  hiredDay: string;
 }
 /** Demonstrativo de um dia (doc 15). `closed: false` é o dia de hoje, com ILE estimado. */
 interface StatementView {
@@ -86,6 +99,7 @@ interface StatementView {
   revenueCents: number;
   salesTaxCents: number;
   inputsCents: number;
+  salariesCents: number;
   resultCents: number;
   ileBps: number;
   ileDueCents: number;
@@ -296,7 +310,7 @@ export function OpenCompany({
 
 // ───────────────────────────── Empresa ─────────────────────────────
 
-type Tab = 'producao' | 'mercado' | 'dinheiro' | 'contas';
+type Tab = 'producao' | 'mercado' | 'equipe' | 'dinheiro' | 'contas';
 
 export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: () => void }) {
   const { data, error, load } = useCompanies();
@@ -344,12 +358,14 @@ export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: (
         tabs={[
           { id: 'producao', label: 'Produção' },
           { id: 'mercado', label: 'Mercado' },
+          { id: 'equipe', label: 'Equipe' },
           { id: 'dinheiro', label: 'Dinheiro' },
           { id: 'contas', label: 'Contas' },
         ]}
       />
       {tab === 'producao' ? <Production c={company} data={data} onDone={refresh} /> : null}
       {tab === 'mercado' ? <Market c={company} data={data} onDone={refresh} /> : null}
+      {tab === 'equipe' ? <Team c={company} onDone={refresh} /> : null}
       {tab === 'dinheiro' ? <Money c={company} onDone={refresh} /> : null}
       {tab === 'contas' ? <Accounts c={company} data={data} /> : null}
     </>
@@ -737,6 +753,81 @@ function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
   );
 }
 
+/** Equipe: funcionários da população virtual. O salário sai do caixa da empresa na virada do dia (doc 16, F5-1). */
+function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
+  const { busy, run } = useAction(onDone);
+  const active = c.staff.filter((x) => x.status === 'ativo');
+  const payroll = active.reduce((a, x) => a + x.dailyWageCents, 0);
+  const full = c.staff.length >= c.staffCap;
+  return (
+    <>
+      <Card className="list">
+        <div className="it">
+          <div className="grow sm">Vagas</div>
+          <span className="num h">
+            {c.staff.length} / {c.staffCap}
+          </span>
+        </div>
+        <div className="it">
+          <div className="grow sm">Folha por dia</div>
+          <span className="num">{money(payroll)}</span>
+        </div>
+        <div className="it">
+          <div className="grow sm">Bônus de produção</div>
+          <span className="num">+{active.length * c.staffBonusEachPct}%</span>
+        </div>
+      </Card>
+      <p className="sm">
+        Cada funcionário ativo soma {c.staffBonusEachPct}% ao ciclo e recebe {money(c.staffWageCents)} por
+        dia, pagos do caixa da empresa na virada do dia. Sem caixa, o funcionário fica suspenso e não rende
+        bônus.
+      </p>
+      <Card title="Funcionários" className="list">
+        {c.staff.length ? (
+          c.staff.map((x) => (
+            <div className="it" key={x.id}>
+              <div className="ico g">
+                <Users size={16} />
+              </div>
+              <div className="grow">
+                <div style={{ fontSize: 14 }}>{x.title}</div>
+                <div className="sm">
+                  {money(x.dailyWageCents)}/dia · {x.status === 'ativo' ? 'ativo' : 'suspenso (sem caixa)'}
+                </div>
+              </div>
+              {x.status === 'suspenso' ? (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => void run(() => api(`/staff/${x.id}/reactivate`, { body: {} }), 'Reativado')}
+                >
+                  Reativar
+                </Button>
+              ) : null}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => void run(() => api(`/staff/${x.id}/fire`, { body: {} }), 'Dispensado')}
+              >
+                Dispensar
+              </Button>
+            </div>
+          ))
+        ) : (
+          <div className="sm">Ninguém contratado ainda.</div>
+        )}
+      </Card>
+      <Button
+        block
+        disabled={busy || full}
+        onClick={() => void run(() => api(`/companies/${c.id}/staff`, { body: {} }), 'Contratado')}
+      >
+        <UserPlus size={16} /> {full ? 'Sem vagas neste nível' : `Contratar (${money(c.staffWageCents)}/dia)`}
+      </Button>
+    </>
+  );
+}
+
 const gross = (qty: number, m: MarketProduct) => qty * m.priceCents;
 const pct = (bps: number) => `${(bps / 100).toLocaleString('pt-BR')}%`;
 /** Caixa livre: o saldo menos o ILE reservado dos dias ainda não fechados. */
@@ -764,12 +855,14 @@ function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
     <>
       <p className="sm">
         Toda venda retém o IC ({pct(data.config.icBps)}). No fim do dia a empresa fecha as contas: se houve
-        lucro, paga o ILE ({pct(data.config.ileBps)} do resultado) ao Tesouro. Prejuízo não paga ILE.
+        lucro (já descontados os salários), paga o ILE ({pct(data.config.ileBps)} do resultado) ao Tesouro.
+        Prejuízo não paga ILE.
       </p>
       <Card title="Hoje (parcial)" className="list">
         {row('Vendas', t.revenueCents)}
         {row(`IC retido (${pct(data.config.icBps)})`, t.salesTaxCents, { minus: true })}
         {row('Insumos comprados', t.inputsCents, { minus: true })}
+        {row('Salários', t.salariesCents, { minus: true })}
         {row('Resultado', t.resultCents, { strong: true })}
         {row(`ILE estimado (${pct(t.ileBps)})`, t.ileDueCents, { minus: true })}
         <div className="sm" style={{ marginTop: 6 }}>
@@ -788,7 +881,7 @@ function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
                   <div style={{ fontSize: 14 }}>{dayLabel(s.day)}</div>
                   <div className="sm">
                     Vendas {money(s.revenueCents)} · IC {money(s.salesTaxCents)} · insumos{' '}
-                    {money(s.inputsCents)}
+                    {money(s.inputsCents)} · salários {money(s.salariesCents)}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>

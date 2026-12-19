@@ -140,11 +140,12 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - aceleradores proporcionais (inventário append-only) e obras com duração real no terreno;
   - empresas (CNE) da cadeia agrícola num lote comprado do Estado, ciclos de produção e Mercado Nacional da população virtual (doc 14);
   - tributos das empresas: IC na venda e ILE no fechamento diário, com demonstrativo (doc 15);
+  - funcionários NPC das empresas, com bônus de produção e folha no fechamento diário (doc 14, seção 5);
   - guia militar documentado.
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele).
 - **Valores ilustrativos** ficam para o admin ajustar em Perfil → Configuração (`/admin/config`). Todo parâmetro novo entra no catálogo `packages/shared/src/settings.ts` com `unit` (quando for Đ, %, bps ou segundos) e, se precisar, uma regra em `setting-rules.ts`.
 - **Próximos passos:**
   1. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
-  2. Na Fase 5: funcionários e empregos (com o IR), mercado entre jogadores, crescimento da população virtual e aceleradores de área. **O plano detalhado, e a Fase 6 completa, estão em `docs/16_PLANO_FASES_5_E_6.md`.**
+  2. Na Fase 5: falência, IR (com cidadão empregado), mercado entre jogadores, crescimento da população virtual e aceleradores de área. **O plano detalhado, e a Fase 6 completa, estão em `docs/16_PLANO_FASES_5_E_6.md`.**
   3. Depois da economia da Fase 5: a carreira militar proposta pelo dono (doc 08).

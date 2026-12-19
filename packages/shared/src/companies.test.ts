@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { dailyDemand, dayIle, dayResult, runInput, runOutput, supplyPrice, taxOn } from './companies.js';
+import {
+  dailyDemand,
+  dayIle,
+  dayResult,
+  maxStaff,
+  runInput,
+  runOutput,
+  staffBonus,
+  supplyPrice,
+  taxOn,
+} from './companies.js';
 import { validateSettingValue } from './setting-rules.js';
 import { DEFAULT_SETTINGS } from './settings.js';
 
@@ -39,10 +49,12 @@ describe('empresas (regras puras)', () => {
     expect(taxOn(19, 500)).toBe(0); // arredonda a favor do contribuinte
     expect(taxOn(-100, 500)).toBe(0);
     // Exemplo do doc 01 (sem salários): receita Đ1.000, insumos Đ200, IC 5%.
-    const f = { revenueCents: 100_000, salesTaxCents: 5_000, inputsCents: 20_000 };
+    const f = { revenueCents: 100_000, salesTaxCents: 5_000, inputsCents: 20_000, salariesCents: 0 };
     expect(dayResult(f)).toBe(75_000);
     expect(dayIle(f, 1000)).toBe(7_500);
-    expect(dayIle({ revenueCents: 1_000, salesTaxCents: 50, inputsCents: 5_000 }, 1000)).toBe(0);
+    expect(
+      dayIle({ revenueCents: 1_000, salesTaxCents: 50, inputsCents: 5_000, salariesCents: 0 }, 1000),
+    ).toBe(0);
   });
 
   it('alíquota de tributo não passa de 100%', () => {
@@ -53,5 +65,21 @@ describe('empresas (regras puras)', () => {
   it('catálogo de settings não repete chave', () => {
     const keys = DEFAULT_SETTINGS.map((d) => d.key);
     expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);
+  });
+});
+
+describe('funcionários (F5-1)', () => {
+  it('salários entram no resultado e reduzem o ILE', () => {
+    const f = { revenueCents: 100_000, salesTaxCents: 5_000, inputsCents: 20_000, salariesCents: 30_000 };
+    expect(dayResult(f)).toBe(45_000);
+    expect(dayIle(f, 1000)).toBe(4_500);
+    expect(dayIle({ ...f, salariesCents: 200_000 }, 1000)).toBe(0);
+  });
+  it('vagas por nível e bônus', () => {
+    expect(maxStaff([2, 4, 8], 1)).toBe(2);
+    expect(maxStaff([2, 4, 8], 3)).toBe(8);
+    expect(maxStaff([2, 4, 8], 9)).toBe(8);
+    expect(staffBonus(3, 5)).toBe(15);
+    expect(staffBonus(-1, 5)).toBe(0);
   });
 });

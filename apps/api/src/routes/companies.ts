@@ -2,10 +2,13 @@ import {
   accelerateRun,
   acceleratorBalance,
   companyConfig,
+  fireStaff,
+  hireStaff,
   marketToday,
   moveCompanyMoney,
   myCompanies,
   openCompany,
+  reactivateStaff,
   startRun,
   tradeWithMarket,
   upgradeCompany,
@@ -72,7 +75,7 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
 
   app.post('/companies/:id/upgrade', limited, async (req) => {
     const { id } = idParam.parse(req.params);
-    return upgradeCompany(ctx.db, req.user!.id, id);
+    return upgradeCompany(ctx.db, req.user!.id, id, opts());
   });
 
   app.post('/companies/:id/market', limited, async (req) => {
@@ -92,7 +95,24 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
     const { direction, amountCents } = z
       .object({ direction: z.enum(['aportar', 'retirar']), amountCents: z.number().int().min(1) })
       .parse(req.body ?? {});
-    await moveCompanyMoney(ctx.db, req.user!.id, id, direction, amountCents);
+    await moveCompanyMoney(ctx.db, req.user!.id, id, direction, amountCents, opts());
+    return { ok: true };
+  });
+
+  app.post('/companies/:id/staff', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    return hireStaff(ctx.db, req.user!.id, id, opts());
+  });
+
+  app.post('/staff/:id/fire', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    await fireStaff(ctx.db, req.user!.id, id, opts());
+    return { ok: true };
+  });
+
+  app.post('/staff/:id/reactivate', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    await reactivateStaff(ctx.db, req.user!.id, id, opts());
     return { ok: true };
   });
 

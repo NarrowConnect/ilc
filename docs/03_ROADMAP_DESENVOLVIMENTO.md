@@ -190,8 +190,10 @@
   - [ ] Melhorias que consomem recursos.
 - [ ] **CNE:** abrir empresa (níveis I–V), setores iniciais, **produção híbrida** (automática + turno ativo + funcionários), demonstrativo diário, ILE 10% (tela 13).
   - [x] **1ª entrega (18/12/2026)** ([doc 14](14_EMPRESAS_E_MERCADO.md)): lote novo comprado do Estado, cadeia agrícola (fazenda → moinho → padaria), níveis I–V com multiplicador, ciclo de produção em tempo real com bônus de atividade e aceleradores de produção, estoque append-only, conta própria da empresa (aportar e retirar), modelos 3D no mapa. Decisões do dono de 18/12/2026; valores ilustrativos.
-  - [ ] Funcionários, demonstrativo diário, ILE 10% e outros setores.
+  - [x] **Funcionários NPC e folha (19/12/2026)** ([doc 14, seção 5](14_EMPRESAS_E_MERCADO.md)): vagas por nível, bônus de produção, salário do caixa pago no fechamento diário, suspensão sem caixa. Demonstrativo e ILE já entregues (doc 15).
+  - [ ] Outros setores.
 - [ ] **Empregos:** Central Nacional de Empregos, salários do caixa da empresa; contratos de autônomos.
+  - [x] Salários do caixa da empresa para funcionário NPC (19/12/2026). Falta cidadão empregado, Central de Empregos e contratos de autônomos.
 - [ ] **Mercado (SMG):** produtos com categoria (estratégico, essencial, comum), ordens de compra e venda, IC 5%, preço de referência pelas transações (tela 12).
 - [ ] Empresas NPC de abastecimento, com redução automática conforme cresce a produção dos jogadores.
   - [x] **Mercado Nacional (18/12/2026):** a população virtual compra a preço de referência até a demanda do dia e vende insumo com margem; o Tesouro paga e recebe; negociações append-only ([doc 14](14_EMPRESAS_E_MERCADO.md)).

@@ -14,9 +14,9 @@ export type ProductId = keyof typeof PRODUCTS;
 export const PRODUCT_IDS = Object.keys(PRODUCTS) as ProductId[];
 
 export const COMPANY_ACTIVITIES = {
-  fazenda: { name: 'Fazenda', sector: 'Agropecuário', model: 'fazenda' },
-  moinho: { name: 'Moinho', sector: 'Industrial', model: 'moinho' },
-  padaria: { name: 'Padaria', sector: 'Comercial', model: 'padaria' },
+  fazenda: { name: 'Fazenda', sector: 'Agropecuário', model: 'fazenda', jobTitle: 'Trabalhador agrícola' },
+  moinho: { name: 'Moinho', sector: 'Industrial', model: 'moinho', jobTitle: 'Operador industrial' },
+  padaria: { name: 'Padaria', sector: 'Comercial', model: 'padaria', jobTitle: 'Operador de padaria' },
 } as const;
 export type ActivityId = keyof typeof COMPANY_ACTIVITIES;
 export const ACTIVITY_IDS = Object.keys(COMPANY_ACTIVITIES) as ActivityId[];
@@ -98,11 +98,36 @@ export interface DayFigures {
   salesTaxCents: number;
   /** Insumos comprados. */
   inputsCents: number;
+  /** Salários pagos aos funcionários (doc 16, F5-1). */
+  salariesCents: number;
 }
 
-/** Resultado do dia antes do ILE: vendas − IC − insumos. Investimento (nível) não entra. */
+/** Resultado do dia antes do ILE: vendas − IC − insumos − salários. Investimento (nível) não entra. */
 export function dayResult(f: DayFigures): number {
-  return f.revenueCents - f.salesTaxCents - f.inputsCents;
+  return f.revenueCents - f.salesTaxCents - f.inputsCents - f.salariesCents;
+}
+
+/** Vagas por nível da empresa (índice 0 = nível I). */
+export const staffByLevelSchema = z
+  .array(z.number({ error: 'Valor inválido' }).int('Use números inteiros').min(0, 'Sem negativos'))
+  .min(1, 'Informe ao menos um nível');
+
+/** Salário diário de um funcionário por atividade, em centavos. */
+export const wagesSchema = z
+  .record(
+    z.string(),
+    z.number({ error: 'Valor inválido' }).int('Use números inteiros').min(0, 'Sem negativos'),
+  )
+  .refine((r) => ACTIVITY_IDS.every((a) => a in r), 'Falta o salário de alguma atividade');
+
+/** Vagas do nível (o último valor vale para níveis além da lista). */
+export function maxStaff(byLevel: number[], level: number): number {
+  return byLevel[Math.min(level, byLevel.length) - 1] ?? 0;
+}
+
+/** Bônus de produção dos funcionários ativos (soma simples, em %). */
+export function staffBonus(activeStaff: number, bonusPctEach: number): number {
+  return Math.max(0, activeStaff) * Math.max(0, bonusPctEach);
 }
 
 /** ILE devido no dia: só há imposto quando há lucro. */

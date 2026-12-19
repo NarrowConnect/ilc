@@ -1,6 +1,7 @@
 import {
   auditLog,
   companies,
+  companyStaff,
   companyStatements,
   npcMarketTrades,
   plots,
@@ -18,7 +19,11 @@ import {
   dailyDemand,
   dayIle,
   dayResult,
+  maxStaff,
+  staffBonus,
+  staffByLevelSchema,
   taxOn,
+  wagesSchema,
   type DayFigures,
   parcelsRoom,
   PRODUCT_IDS,
@@ -68,6 +73,9 @@ export interface CompanyConfig {
   icBps: number;
   /** ILE sobre o lucro do dia (doc 15). */
   ileBps: number;
+  maxStaffByLevel: number[];
+  staffBonusPct: number;
+  wages: Record<ActivityId, number>;
   maxParcels: number;
   parcelDivisor: number;
 }
@@ -96,6 +104,9 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'market.supply_margin_bps',
     'tax.ic_bps',
     'tax.ile_bps',
+    'cne.max_staff_by_level',
+    'cne.staff_bonus_pct',
+    'jobs.reference_wages',
     'accelerators.max_parcels_per_project',
     'accelerators.parcel_divisor',
   ]);
@@ -120,6 +131,12 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     supplyMarginBps: s['market.supply_margin_bps'] as number,
     icBps: s['tax.ic_bps'] as number,
     ileBps: s['tax.ile_bps'] as number,
+    maxStaffByLevel: parsed(staffByLevelSchema, s['cne.max_staff_by_level'], 'cne.max_staff_by_level'),
+    staffBonusPct: s['cne.staff_bonus_pct'] as number,
+    wages: parsed(wagesSchema, s['jobs.reference_wages'], 'jobs.reference_wages') as Record<
+      ActivityId,
+      number
+    >,
     maxParcels: s['accelerators.max_parcels_per_project'] as number,
     parcelDivisor: s['accelerators.parcel_divisor'] as number,
   };
@@ -399,7 +416,9 @@ export async function startRun(
     if (open) throw new DomainError('RUN_IN_PROGRESS', 'Já há um ciclo de produção em andamento.', 409);
     const recipe = cfg.recipes[c.activity];
     const mult = cfg.levels.find((l) => l.level === c.level)?.multiplier ?? 1;
-    const bonus = (await activeToday(tx, userId, gameDate(now, opts.tz))) ? cfg.activeBonusPct : 0;
+    const bonus =
+      ((await activeToday(tx, userId, gameDate(now, opts.tz))) ? cfg.activeBonusPct : 0) +
+      staffBonus(await activeStaffCount(tx, c.id), cfg.staffBonusPct);
     const inputQty = recipe.input ? runInput(recipe.input.qty, mult) : 0;
     const [row] = await tx
       .insert(productionRuns)
@@ -484,7 +503,12 @@ export async function accelerateRun(
 }
 
 /** Sobe a empresa de nível: o custo sai da conta da empresa para o Tesouro. */
-export async function upgradeCompany(db: Db, userId: string, companyId: string): Promise<{ level: number }> {
+export async function upgradeCompany(
+  db: Db,
+  userId: string,
+  companyId: string,
+  opts: { tz: string; now?: Date },
+): Promise<{ level: number }> {
   const cfg = await companyConfig(db);
   return db.transaction(async (tx) => {
     const c = await ownCompany(tx, userId, companyId);
@@ -492,7 +516,7 @@ export async function upgradeCompany(db: Db, userId: string, companyId: string):
     const [fresh] = await tx.select().from(companies).where(eq(companies.id, c.id)).for('update');
     const next = cfg.levels.find((l) => l.level === fresh!.level + 1);
     if (!next) throw new DomainError('MAX_LEVEL', 'A empresa já está no nível máximo.', 409);
-    await ensureFreeCash(tx, c, next.costCents, cfg.ileBps);
+    await ensureFreeCash(tx, c, next.costCents, cfg.ileBps, gameDate(opts.now ?? new Date(), opts.tz));
     if (next.costCents > 0)
       await transfer(tx, {
         from: c.accountId,
@@ -686,13 +710,21 @@ export async function moveCompanyMoney(
   companyId: string,
   direction: 'aportar' | 'retirar',
   amountCents: number,
+  opts: { tz: string; now?: Date },
 ): Promise<void> {
   if (!Number.isInteger(amountCents) || amountCents <= 0)
     throw new DomainError('BAD_AMOUNT', 'Valor inválido', 400);
   await db.transaction(async (tx) => {
     const c = await ownCompany(tx, userId, companyId);
     await lockCompany(tx, c.id);
-    if (direction === 'retirar') await ensureFreeCash(tx, c, amountCents, (await companyConfig(tx)).ileBps);
+    if (direction === 'retirar')
+      await ensureFreeCash(
+        tx,
+        c,
+        amountCents,
+        (await companyConfig(tx)).ileBps,
+        gameDate(opts.now ?? new Date(), opts.tz),
+      );
     const citizen = await citizenAccountId(tx, userId);
     if (!citizen) throw new DomainError('NO_ACCOUNT', 'Conta cidadã não encontrada', 404);
     const deposit = direction === 'aportar';
@@ -718,6 +750,187 @@ export async function moveCompanyMoney(
   });
 }
 
+// ───────────── funcionários NPC (doc 16, F5-1) ─────────────
+
+type StaffRow = typeof companyStaff.$inferSelect;
+
+export interface StaffView {
+  id: string;
+  title: string;
+  dailyWageCents: number;
+  status: 'ativo' | 'suspenso';
+  hiredDay: string;
+}
+
+/** Funcionários que contam para a folha de um dia: contratados até o dia e ainda não encerrados. */
+async function payrollFor(db: Conn, companyId: string, day: string): Promise<StaffRow[]> {
+  return db
+    .select()
+    .from(companyStaff)
+    .where(
+      and(
+        eq(companyStaff.companyId, companyId),
+        sql`${companyStaff.hiredDay} <= ${day}::date`,
+        sql`(${companyStaff.endedDay} is null or ${day}::date < ${companyStaff.endedDay})`,
+      ),
+    )
+    .orderBy(asc(companyStaff.createdAt));
+}
+
+async function activeStaffCount(db: Conn, companyId: string): Promise<number> {
+  const [r] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(companyStaff)
+    .where(and(eq(companyStaff.companyId, companyId), eq(companyStaff.status, 'ativo')));
+  return r?.n ?? 0;
+}
+
+async function staffViews(db: Conn, companyId: string): Promise<StaffView[]> {
+  const rows = await db
+    .select()
+    .from(companyStaff)
+    .where(and(eq(companyStaff.companyId, companyId), sql`${companyStaff.status} <> 'dispensado'`))
+    .orderBy(asc(companyStaff.createdAt));
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    dailyWageCents: r.dailyWageCents,
+    status: r.status as 'ativo' | 'suspenso',
+    hiredDay: r.hiredDay,
+  }));
+}
+
+/** A folha de um dia (funcionários ativos) precisa caber no caixa livre, depois de reservar o ILE. */
+async function ensurePayrollCash(
+  tx: Tx,
+  c: { id: string; accountId: string },
+  extraWageCents: number,
+  ileBps: number,
+  today: string,
+) {
+  const [r] = await tx
+    .select({ total: sql<number>`coalesce(sum(${companyStaff.dailyWageCents}), 0)::bigint` })
+    .from(companyStaff)
+    .where(and(eq(companyStaff.companyId, c.id), eq(companyStaff.status, 'ativo')));
+  const need = Number(r?.total ?? 0) + extraWageCents;
+  const free = (await balanceOf(tx, c.accountId)) - (await taxReserve(tx, c.id, ileBps, today));
+  if (need > free)
+    throw new DomainError(
+      'NO_PAYROLL_CASH',
+      'O caixa não cobre a folha de um dia. Aporte dinheiro na empresa antes de contratar.',
+      409,
+    );
+}
+
+/** Contrata um funcionário da população virtual, com o salário de referência da atividade. */
+export async function hireStaff(
+  db: Db,
+  userId: string,
+  companyId: string,
+  opts: { tz: string; now?: Date },
+): Promise<StaffView> {
+  const cfg = await companyConfig(db);
+  const today = gameDate(opts.now ?? new Date(), opts.tz);
+  return db.transaction(async (tx) => {
+    const c = await ownCompany(tx, userId, companyId);
+    await lockCompany(tx, c.id);
+    const [count] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(companyStaff)
+      .where(and(eq(companyStaff.companyId, c.id), sql`${companyStaff.status} <> 'dispensado'`));
+    const n = count?.n ?? 0;
+    const cap = maxStaff(cfg.maxStaffByLevel, c.level);
+    if (n >= cap)
+      throw new DomainError(
+        'STAFF_FULL',
+        `Sem vagas: o nível ${c.level} permite ${cap} funcionário(s).`,
+        409,
+      );
+    const wage = cfg.wages[c.activity];
+    await ensurePayrollCash(tx, c, wage, cfg.ileBps, today);
+    const [row] = await tx
+      .insert(companyStaff)
+      .values({
+        companyId: c.id,
+        title: COMPANY_ACTIVITIES[c.activity].jobTitle,
+        dailyWageCents: wage,
+        hiredDay: today,
+      })
+      .returning();
+    await tx.insert(auditLog).values({
+      actorId: userId,
+      actorKind: 'user',
+      action: 'company.hire',
+      entity: 'company',
+      entityId: c.id,
+      newData: { staffId: row!.id, dailyWageCents: wage },
+    });
+    return {
+      id: row!.id,
+      title: row!.title,
+      dailyWageCents: row!.dailyWageCents,
+      status: 'ativo',
+      hiredDay: row!.hiredDay,
+    };
+  });
+}
+
+async function ownStaff(tx: Tx, userId: string, staffId: string) {
+  const [r] = await tx.select().from(companyStaff).where(eq(companyStaff.id, staffId));
+  if (!r || r.status === 'dispensado')
+    throw new DomainError('STAFF_NOT_FOUND', 'Funcionário não encontrado', 404);
+  const c = await ownCompany(tx, userId, r.companyId);
+  return { staff: r, company: c };
+}
+
+/** Dispensa: o dia da saída já não é pago e o funcionário deixa de somar bônus. */
+export async function fireStaff(
+  db: Db,
+  userId: string,
+  staffId: string,
+  opts: { tz: string; now?: Date },
+): Promise<void> {
+  const today = gameDate(opts.now ?? new Date(), opts.tz);
+  await db.transaction(async (tx) => {
+    const { staff, company } = await ownStaff(tx, userId, staffId);
+    await lockCompany(tx, company.id);
+    await tx
+      .update(companyStaff)
+      .set({ status: 'dispensado', endedDay: staff.endedDay ?? today })
+      .where(eq(companyStaff.id, staff.id));
+    await tx.insert(auditLog).values({
+      actorId: userId,
+      actorKind: 'user',
+      action: 'company.fire',
+      entity: 'company',
+      entityId: company.id,
+      oldData: { staffId: staff.id, status: staff.status },
+    });
+  });
+}
+
+/** Reativa quem ficou suspenso por falta de caixa: volta a ser pago a partir de hoje. */
+export async function reactivateStaff(
+  db: Db,
+  userId: string,
+  staffId: string,
+  opts: { tz: string; now?: Date },
+): Promise<void> {
+  const cfg = await companyConfig(db);
+  const today = gameDate(opts.now ?? new Date(), opts.tz);
+  await db.transaction(async (tx) => {
+    const { staff, company } = await ownStaff(tx, userId, staffId);
+    await lockCompany(tx, company.id);
+    if (staff.status !== 'suspenso')
+      throw new DomainError('STAFF_NOT_SUSPENDED', 'Este funcionário não está suspenso.', 409);
+    await ensurePayrollCash(tx, company, staff.dailyWageCents, cfg.ileBps, today);
+    await tx
+      .update(companyStaff)
+      .set({ status: 'ativo', hiredDay: today, endedDay: null })
+      .where(eq(companyStaff.id, staff.id));
+  });
+}
+
 // ───────────── tributos (doc 15) ─────────────
 
 export interface StatementView {
@@ -725,6 +938,7 @@ export interface StatementView {
   revenueCents: number;
   salesTaxCents: number;
   inputsCents: number;
+  salariesCents: number;
   resultCents: number;
   ileBps: number;
   ileDueCents: number;
@@ -743,10 +957,12 @@ export async function dayFigures(db: Conn, companyId: string, day: string): Prom
     })
     .from(npcMarketTrades)
     .where(and(eq(npcMarketTrades.companyId, companyId), eq(npcMarketTrades.day, day)));
+  const payroll = await payrollFor(db, companyId, day);
   return {
     revenueCents: Number(r?.revenue ?? 0),
     salesTaxCents: Number(r?.tax ?? 0),
     inputsCents: Number(r?.inputs ?? 0),
+    salariesCents: payroll.reduce((a, w) => a + w.dailyWageCents, 0),
   };
 }
 
@@ -755,20 +971,30 @@ function openDayView(day: string, f: DayFigures, ileBps: number): StatementView 
   return { day, ...f, resultCents: dayResult(f), ileBps, ileDueCents: due, ilePaidCents: 0, closed: false };
 }
 
-/** Dias com movimento que ainda não têm demonstrativo (inclui hoje). */
-async function openDays(db: Conn, companyId: string): Promise<string[]> {
+/** Dias com movimento ou folha que ainda não têm demonstrativo (inclui hoje). */
+async function openDays(db: Conn, companyId: string, today: string): Promise<string[]> {
   const rows = await db.execute<{ day: string }>(sql`
-    select distinct t.day::text as day from npc_market_trades t
-    where t.company_id = ${companyId}
-      and not exists (select 1 from company_statements s where s.company_id = t.company_id and s.day = t.day)
+    select day from (
+      select t.day::text as day from npc_market_trades t where t.company_id = ${companyId}
+      union
+      select d::date::text as day from company_staff s,
+        generate_series(s.hired_day, least(coalesce(s.ended_day - 1, ${today}::date), ${today}::date), interval '1 day') d
+      where s.company_id = ${companyId}
+    ) x
+    where not exists (select 1 from company_statements st where st.company_id = ${companyId} and st.day::text = x.day)
     order by day`);
   return rows.rows.map((r) => r.day);
 }
 
 /** ILE estimado de todos os dias ainda não fechados: essa parte do caixa fica reservada. */
-export async function taxReserve(db: Conn, companyId: string, ileBps: number): Promise<number> {
+export async function taxReserve(
+  db: Conn,
+  companyId: string,
+  ileBps: number,
+  today: string,
+): Promise<number> {
   let total = 0;
-  for (const day of await openDays(db, companyId))
+  for (const day of await openDays(db, companyId, today))
     total += dayIle(await dayFigures(db, companyId, day), ileBps);
   return total;
 }
@@ -779,8 +1005,9 @@ async function ensureFreeCash(
   c: { id: string; accountId: string },
   amountCents: number,
   ileBps: number,
+  today: string,
 ) {
-  const reserve = await taxReserve(tx, c.id, ileBps);
+  const reserve = await taxReserve(tx, c.id, ileBps, today);
   if (reserve <= 0) return;
   const free = (await balanceOf(tx, c.accountId)) - reserve;
   if (amountCents > free)
@@ -798,10 +1025,15 @@ async function ensureFreeCash(
  */
 export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date }): Promise<number> {
   const today = gameDate(opts.now ?? new Date(), opts.tz);
+  const cfg = await companyConfig(db);
   const pending = await db.execute<{ company_id: string; day: string }>(sql`
-    select distinct t.company_id, t.day::text as day from npc_market_trades t
-    where t.day < ${today}::date
-      and not exists (select 1 from company_statements s where s.company_id = t.company_id and s.day = t.day)
+    select company_id, day from (
+      select t.company_id, t.day::text as day from npc_market_trades t where t.day < ${today}::date
+      union
+      select s.company_id, d::date::text as day from company_staff s,
+        generate_series(s.hired_day, least(coalesce(s.ended_day - 1, ${today}::date - 1), ${today}::date - 1), interval '1 day') d
+    ) x
+    where not exists (select 1 from company_statements st where st.company_id = x.company_id and st.day::text = x.day)
     order by day
     limit 500`);
   let closed = 0;
@@ -815,8 +1047,40 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
       if (exists) return false;
       const [c] = await tx.select().from(companies).where(eq(companies.id, p.company_id));
       if (!c) return false;
-      const { ileBps } = await companyConfig(tx);
-      const f = await dayFigures(tx, c.id, p.day);
+      const projected = await dayFigures(tx, c.id, p.day);
+      // Folha: paga na ordem de contratação enquanto o caixa cobrir; quem não couber fica suspenso.
+      let salaries = 0;
+      const crew = await payrollFor(tx, c.id, p.day);
+      let cash = await balanceOf(tx, c.accountId);
+      const paidIds: string[] = [];
+      for (const w of crew) {
+        if (w.status === 'suspenso') continue;
+        if (w.dailyWageCents <= cash) {
+          cash -= w.dailyWageCents;
+          salaries += w.dailyWageCents;
+          paidIds.push(w.id);
+        } else {
+          await tx
+            .update(companyStaff)
+            .set({ status: 'suspenso', endedDay: p.day })
+            .where(eq(companyStaff.id, w.id));
+        }
+      }
+      if (salaries > 0) {
+        await transfer(tx, {
+          from: c.accountId,
+          to: await systemAccountId(tx, 'treasury'),
+          amountCents: salaries,
+          reason: 'salary',
+          description: `Folha de ${p.day}: ${c.name}`,
+          idempotencyKey: `payroll:${c.id}:${p.day}`,
+          refType: 'company',
+          refId: c.id,
+          meta: { day: p.day, staff: paidIds.length },
+        });
+      }
+      const f: DayFigures = { ...projected, salariesCents: salaries };
+      const { ileBps } = cfg;
       const due = dayIle(f, ileBps);
       // O caixa nunca fica negativo: se faltar, cobra o que houver (a reserva evita isso na prática).
       const paid = Math.min(due, await balanceOf(tx, c.accountId));
@@ -868,6 +1132,7 @@ export async function companyStatementViews(
     revenueCents: r.revenueCents,
     salesTaxCents: r.salesTaxCents,
     inputsCents: r.inputsCents,
+    salariesCents: r.salariesCents,
     resultCents: r.resultCents,
     ileBps: r.ileBps,
     ileDueCents: r.ileDueCents,
@@ -903,6 +1168,11 @@ export interface CompanyView {
   taxReserveCents: number;
   /** Últimos demonstrativos fechados. */
   statements: StatementView[];
+  /** Equipe (F5-1): funcionários, vagas, salário de referência e bônus por funcionário ativo. */
+  staff: StaffView[];
+  staffCap: number;
+  staffWageCents: number;
+  staffBonusEachPct: number;
 }
 
 export async function myCompanies(
@@ -943,7 +1213,8 @@ export async function myCompanies(
       stock: await stockOf(db, c.id),
       recipe: cfg.recipes[c.activity],
       multiplier: lvl?.multiplier ?? 1,
-      bonusNowPct: active ? cfg.activeBonusPct : 0,
+      bonusNowPct:
+        (active ? cfg.activeBonusPct : 0) + staffBonus(await activeStaffCount(db, c.id), cfg.staffBonusPct),
       current: runs.find((r) => r.status === 'em_producao')
         ? runView(
             runs.find((r) => r.status === 'em_producao')!,
@@ -954,8 +1225,12 @@ export async function myCompanies(
       objectId,
       createdAt: c.createdAt.toISOString(),
       today: openDayView(today, await dayFigures(db, c.id, today), cfg.ileBps),
-      taxReserveCents: await taxReserve(db, c.id, cfg.ileBps),
+      taxReserveCents: await taxReserve(db, c.id, cfg.ileBps, today),
       statements: await companyStatementViews(db, c.id, 7),
+      staff: await staffViews(db, c.id),
+      staffCap: maxStaff(cfg.maxStaffByLevel, c.level),
+      staffWageCents: cfg.wages[c.activity],
+      staffBonusEachPct: cfg.staffBonusPct,
     });
   }
   return out;

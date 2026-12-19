@@ -20,7 +20,9 @@ import {
   companyStatementViews,
   completeDueRuns,
   completeOnboarding,
+  fireStaff,
   grantAccelerator,
+  hireStaff,
   mapCompanies,
   mapPlots,
   marketToday,
@@ -29,6 +31,7 @@ import {
   myCompanies,
   openCompany,
   placeObject,
+  reactivateStaff,
   startRun,
   systemAccountId,
   tradeWithMarket,
@@ -256,18 +259,20 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     await fund(u, 5000_00, 'f5');
     await placeObject(db, admin, { kind: 'lote', x: 13, y: 5 });
     const { id } = await openCompany(db, u, { name: 'Granja Nova', activity: 'fazenda' });
-    expect(await codeOf(upgradeCompany(db, u, id))).toBe('INSUFFICIENT_FUNDS');
-    await moveCompanyMoney(db, u, id, 'aportar', 2100_00); // 500 + 2.100 − 2.500 = Đ100 na empresa
-    expect(await upgradeCompany(db, u, id)).toEqual({ level: 2 });
+    expect(await codeOf(upgradeCompany(db, u, id, opts()))).toBe('INSUFFICIENT_FUNDS');
+    await moveCompanyMoney(db, u, id, 'aportar', 2100_00, opts()); // 500 + 2.100 − 2.500 = Đ100 na empresa
+    expect(await upgradeCompany(db, u, id, opts())).toEqual({ level: 2 });
     const run = await startRun(db, u, id, opts());
     expect(run.outputQty).toBe(200);
 
     const other = await citizen();
-    expect(await codeOf(moveCompanyMoney(db, other, id, 'retirar', 1))).toBe('COMPANY_NOT_FOUND');
+    expect(await codeOf(moveCompanyMoney(db, other, id, 'retirar', 1, opts()))).toBe('COMPANY_NOT_FOUND');
     const w = await wallet(u);
-    await moveCompanyMoney(db, u, id, 'retirar', 10_00);
+    await moveCompanyMoney(db, u, id, 'retirar', 10_00, opts());
     expect(await wallet(u)).toBe(w + 10_00);
-    expect(await codeOf(moveCompanyMoney(db, u, id, 'retirar', 1_000_000_00))).toBe('INSUFFICIENT_FUNDS');
+    expect(await codeOf(moveCompanyMoney(db, u, id, 'retirar', 1_000_000_00, opts()))).toBe(
+      'INSUFFICIENT_FUNDS',
+    );
     expect((await checkLedger(db)).ok).toBe(true);
   });
 
@@ -300,12 +305,13 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
       revenueCents: 20_00,
       salesTaxCents: 1_00,
       inputsCents: 0,
+      salariesCents: 0,
       resultCents: 19_00,
       ileDueCents: 1_90,
       closed: false,
     });
-    expect(await codeOf(moveCompanyMoney(db, u, id, 'retirar', 519_00))).toBe('TAX_RESERVE');
-    await moveCompanyMoney(db, u, id, 'retirar', 517_10); // sobra exatamente a reserva
+    expect(await codeOf(moveCompanyMoney(db, u, id, 'retirar', 519_00, opts(sameDay)))).toBe('TAX_RESERVE');
+    await moveCompanyMoney(db, u, id, 'retirar', 517_10, opts(sameDay)); // sobra exatamente a reserva
 
     // O dia só fecha depois que acaba.
     expect(await closeCompanyDays(db, opts(sameDay))).toBe(0);
@@ -338,6 +344,59 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
       db.execute(sql`update company_statements set ile_paid_cents = 0 where company_id = ${id}`),
     ).rejects.toThrow();
     await expect(db.delete(companyStatements).where(eq(companyStatements.companyId, id))).rejects.toThrow();
+    expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('funcionários NPC: contratar, bônus, folha no fechamento, suspensão sem caixa e reativação (F5-1)', async () => {
+    const u = await citizen();
+    await fund(u, 2000_00, 'f7');
+    await placeObject(db, admin, { kind: 'lote', x: 17, y: 5 });
+    const { id } = await openCompany(db, u, { name: 'Sítio Equipe', activity: 'fazenda' });
+    const treasury = await db.transaction((tx) => systemAccountId(tx, 'treasury'));
+    const stranger = await citizen();
+    const treasuryBefore = await balanceOf(db, treasury);
+
+    const a = await hireStaff(db, u, id, opts());
+    await hireStaff(db, u, id, opts());
+    expect(a).toMatchObject({ title: 'Trabalhador agrícola', dailyWageCents: 45_00, status: 'ativo' });
+    expect(await codeOf(hireStaff(db, u, id, opts()))).toBe('STAFF_FULL'); // nível I = 2 vagas
+    expect(await codeOf(hireStaff(db, stranger, id, opts()))).toBe('COMPANY_NOT_FOUND');
+
+    const [v] = await myCompanies(db, u, opts());
+    expect(v).toMatchObject({ staffCap: 2, staffWageCents: 45_00, bonusNowPct: 10 });
+    expect(v!.today.salariesCents).toBe(90_00);
+    expect(v!.today.resultCents).toBe(-90_00);
+    expect((await startRun(db, u, id, opts())).outputQty).toBe(110); // 100 kg + 2 × 5%
+
+    // O dia fecha com a folha: Đ90 para o Tesouro, resultado negativo, ILE zero.
+    const day2 = at(30 * H);
+    await closeCompanyDays(db, opts(day2));
+    const [st] = await companyStatementViews(db, id, 7);
+    expect(st).toMatchObject({
+      day: '2026-12-18',
+      salariesCents: 90_00,
+      resultCents: -90_00,
+      ileDueCents: 0,
+    });
+    expect(await balanceOf(db, treasury)).toBe(treasuryBefore + 90_00);
+    expect(await closeCompanyDays(db, opts(day2))).toBe(0);
+
+    // Sem caixa, ninguém é pago "no vermelho": os dois ficam suspensos.
+    const [mid] = await myCompanies(db, u, opts(day2));
+    await moveCompanyMoney(db, u, id, 'retirar', mid!.balanceCents, opts(day2));
+    await closeCompanyDays(db, opts(at(54 * H)));
+    const [s2] = await companyStatementViews(db, id, 7);
+    expect(s2).toMatchObject({ day: '2026-12-19', salariesCents: 0 });
+    const [susp] = await myCompanies(db, u, opts(at(54 * H)));
+    expect(susp!.staff.map((x) => x.status)).toEqual(['suspenso', 'suspenso']);
+    expect(await codeOf(reactivateStaff(db, u, a.id, opts(at(54 * H))))).toBe('NO_PAYROLL_CASH');
+
+    await moveCompanyMoney(db, u, id, 'aportar', 100_00, opts(at(54 * H)));
+    await reactivateStaff(db, u, a.id, opts(at(54 * H)));
+    await fireStaff(db, u, susp!.staff[1]!.id, opts(at(54 * H)));
+    const [end] = await myCompanies(db, u, opts(at(54 * H)));
+    expect(end!.staff.map((x) => x.status)).toEqual(['ativo']);
+    expect(end!.bonusNowPct).toBe(5);
     expect((await checkLedger(db)).ok).toBe(true);
   });
 });

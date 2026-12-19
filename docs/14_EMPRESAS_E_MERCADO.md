@@ -145,3 +145,18 @@ A validação de cada estrutura (níveis em ordem, multiplicador ≥ 1, receita 
 - `packages/core/src/companies.integration.test.ts`: abrir (cobrança, lote, limite), ciclo com bônus e acelerador, cadeia fazenda → moinho → padaria pelo Mercado, cota diária, subir de nível, aportar e retirar.
 - `apps/api/src/v1.integration.test.ts`: `/companies` no fluxo da API.
 - **Navegador** (Playwright, WebGL): abrir uma fazenda num lote livre, iniciar o ciclo (120 kg com o bônus de 20%), concluir, vender 120 kg por Đ24 e ver a fazenda no mapa.
+
+## 5. Funcionários NPC e folha (F5-1, 19/12/2026)
+
+Primeira fatia dos empregos (doc 16, F5-1), nas respostas recomendadas: só **funcionário NPC** (população virtual) e o salário **vai para o Tesouro** como renda da população (nenhum Đ some nem nasce; o Tesouro devolve consumo pelo Mercado Nacional).
+
+- **Dados:** tabela `company_staff` (migration `0013_funcionarios`): título, salário diário fixo na contratação, `status` (`ativo`, `suspenso`, `dispensado`), `hired_day` e `ended_day`. Um dia conta para o funcionário de `hired_day` até o dia anterior a `ended_day`. `company_statements` ganhou `salaries_cents`.
+- **Settings (todos `ilustrativo`):** `cne.max_staff_by_level` (2, 4, 8, 16, 32), `cne.staff_bonus_pct` (5% por funcionário ativo, soma com o bônus do turno ativo) e `jobs.reference_wages` (fazenda Đ45, moinho Đ75, padaria Đ90 por dia).
+- **Contratar** (`POST /companies/:id/staff`): precisa de vaga no nível e de caixa livre (saldo − ILE reservado) para a folha de um dia de todos os ativos mais o novo. O salário é o de referência da atividade; para mudar, dispense e contrate de novo. Erros: `STAFF_FULL`, `NO_PAYROLL_CASH`.
+- **Efeito:** cada funcionário ativo soma `staff_bonus_pct` ao `bonusPct` do ciclo iniciado.
+- **Folha:** paga no `cne.close_days`, antes do ILE. Do caixa para o Tesouro, `reason 'salary'`, chave `payroll:<empresa>:<dia>`. Dias só com folha (sem venda) também fecham. Paga na ordem de contratação enquanto o caixa cobrir; **quem não couber fica `suspenso`** (não é pago no vermelho, não rende bônus). `POST /staff/:id/reactivate` volta a pagar a partir de hoje (exige caixa); `POST /staff/:id/fire` dispensa.
+- **Contas:** `resultado = vendas − IC − insumos − salários`; o ILE incide sobre o resultado já líquido. A reserva do ILE usa a folha projetada.
+- **Telas:** aba **Equipe** (vagas, folha por dia, bônus, contratar, dispensar, reativar) e linha **Salários** em Contas (capturas em `docs/assets/equipe/`).
+- **Mudança de assinatura:** `upgradeCompany` e `moveCompanyMoney` recebem `{ tz, now }`, porque a reserva depende do dia de jogo.
+- **Pendente:** cidadão empregado e IR na fonte (F5-3), Central de Empregos, salário variável, manutenção diária (Q5.6), falência (F5-2).
+
