@@ -565,6 +565,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** doc `21`.
 - **Pendente:** projetos nacionais (SNPP), Copa, admin visual do conteúdo, revisão do conteúdo. Fases 4a/4b/4d e Fase 7 seguem não iniciadas.
 
+## 2026-12-19 — Fase 4d: SNPP (participação popular)
+
+- **Pedido do dono:** seguir a ordem oferecida: SNPP, depois 4b (advertências e recursos) e depois a homologação.
+- **Feito:** ciclos de votação em duas etapas (aprovar por maioria simples dos válidos; priorizar por contagem de Borda), voto secreto (participação separada de cédulas sem `user_id` nem horário, ambas só inserção), análises técnica, jurídica e orçamentária obrigatórias, matérias reservadas e pesquisas não civis barradas, resultado só depois de fechar a etapa, fila de execução que inicia as pesquisas na ordem de prioridade, trava opcional `snpp.require_vote_civil`, job `snpp.close`, aba **Votação** em Governo. Migration 0025, 4 settings, 6 testes novos (core 79).
+- **Onde:** doc `23`; docs `03`, `16` (F6-9 parcial), `22`, `CLAUDE.md`, README.
+- **Pendente:** ver doc 23, seção 6. Valores `snpp.*` são ilustrativos; o dono decide se liga a trava da pesquisa civil.
+- **Deploy:** reimplantar API, worker e site (migration 0025).
+
 ---
 
 ## Próximos passos (em ordem)

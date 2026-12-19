@@ -3,6 +3,7 @@ import {
   researchFacilities,
   researchPpEvents,
   researchProjects,
+  snppProposals,
   technologies,
   unlockedTechnologies,
   type Db,
@@ -186,6 +187,24 @@ export async function startResearch(db: Db, actorId: string, techId: string, now
         and(eq(researchProjects.technologyId, techId), inArray(researchProjects.status, ['fila', 'ativo'])),
       );
     if (open) throw new DomainError('PROJECT_OPEN', 'Esta pesquisa já está em andamento', 409);
+    // SNPP (doc 23): com a trava ligada, pesquisa civil só começa depois de aprovada pela população.
+    if (row.regime === 'civil' && (await getNumber(tx, 'snpp.require_vote_civil')) === 1) {
+      const [ok] = await tx
+        .select({ id: snppProposals.id })
+        .from(snppProposals)
+        .where(
+          and(
+            eq(snppProposals.technologyId, techId),
+            inArray(snppProposals.status, ['aprovado', 'executado']),
+          ),
+        );
+      if (!ok)
+        throw new DomainError(
+          'NEEDS_VOTE',
+          'Pesquisa civil precisa ser aprovada pela população (SNPP) antes de começar',
+          422,
+        );
+    }
 
     const [project] = await tx
       .insert(researchProjects)

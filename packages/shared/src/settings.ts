@@ -777,6 +777,37 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 12',
   },
 
+  // Participação popular (SNPP, doc 23)
+  {
+    key: 'snpp.stage1_days',
+    value: 3,
+    description: 'Duração padrão da etapa 1 (aprovar ou rejeitar), em dias',
+    status: 'ilustrativo',
+    ref: 'doc 01 §22',
+  },
+  {
+    key: 'snpp.stage2_days',
+    value: 2,
+    description: 'Duração padrão da etapa 2 (prioridade dos aprovados), em dias',
+    status: 'ilustrativo',
+    ref: 'doc 01 §22',
+  },
+  {
+    key: 'snpp.max_proposals',
+    value: 10,
+    description: 'Máximo de propostas por ciclo de votação',
+    status: 'ilustrativo',
+    ref: 'doc 23',
+  },
+  {
+    key: 'snpp.require_vote_civil',
+    value: 0,
+    description:
+      '1 = pesquisa de regime civil só pode ser iniciada depois de aprovada no SNPP; 0 = o admin pode iniciar direto',
+    status: 'ilustrativo',
+    ref: 'doc 16, F6-9',
+  },
+
   // Estabilidade
   {
     key: 'econ.inflation_bands_bps',

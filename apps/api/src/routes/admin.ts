@@ -1,4 +1,12 @@
 import {
+  addProposal,
+  cancelCycle,
+  closeStageNow,
+  createCycle,
+  executeQueue,
+  openCycle,
+  removeProposal,
+  setAnalysis,
   cancelResearch,
   createCareerQuestion,
   createLibraryItem,
@@ -27,6 +35,7 @@ import {
   updateMinigameItem,
 } from '@nd/core';
 import {
+  SNPP_CATEGORY_IDS,
   CONTENT_GAMES,
   ECON_EVENT_KIND_IDS,
   CAREER_IDS,
@@ -253,6 +262,66 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
   });
   /** Força um tick agora (o job horário faz o mesmo). */
   app.post('/research/tick', async () => ({ unlocked: await researchTick(ctx.db) }));
+
+  // Participação popular (SNPP, doc 23).
+  app.post('/snpp/cycles', async (req) => {
+    const body = z
+      .object({
+        title: z.string().trim().min(3).max(120),
+        stage1Days: z.number().int().min(1).max(30).optional(),
+        stage2Days: z.number().int().min(1).max(30).optional(),
+      })
+      .parse(req.body);
+    return createCycle(ctx.db, req.user!.id, body);
+  });
+  app.post('/snpp/cycles/:id/proposals', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({
+        title: z.string().trim().min(3).max(140),
+        summary: z.string().trim().max(1000).default(''),
+        category: z.enum(SNPP_CATEGORY_IDS),
+        technologyId: z.string().min(2).max(41).nullish(),
+        estCostCents: z.number().int().min(0).default(0),
+        techAnalysis: z.string().trim().max(2000).default(''),
+        legalAnalysis: z.string().trim().max(2000).default(''),
+        budgetAnalysis: z.string().trim().max(2000).default(''),
+      })
+      .parse(req.body);
+    return addProposal(ctx.db, req.user!.id, id, body);
+  });
+  app.patch('/snpp/proposals/:id/analysis', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({
+        techAnalysis: z.string().trim().max(2000),
+        legalAnalysis: z.string().trim().max(2000),
+        budgetAnalysis: z.string().trim().max(2000),
+      })
+      .partial()
+      .parse(req.body);
+    return setAnalysis(ctx.db, req.user!.id, id, body);
+  });
+  app.delete('/snpp/proposals/:id', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return removeProposal(ctx.db, req.user!.id, id);
+  });
+  app.post('/snpp/cycles/:id/open', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return openCycle(ctx.db, req.user!.id, id);
+  });
+  app.post('/snpp/cycles/:id/close-stage', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return closeStageNow(ctx.db, req.user!.id, id);
+  });
+  app.post('/snpp/cycles/:id/cancel', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return cancelCycle(ctx.db, req.user!.id, id);
+  });
+  app.post('/snpp/cycles/:id/execute', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return executeQueue(ctx.db, req.user!.id, id);
+  });
 
   app.post('/issuance', async (req) => {
     const key = req.headers['idempotency-key'];

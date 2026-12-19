@@ -75,6 +75,13 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - **Missões diárias** conferidas no banco (quiz, Análise de Dados, obra, ciclo de produção, negociação no Mercado, Quiz Constitucional).
 - **Promoção:** XP, missões, tempo na patente, **exame de promoção (80%)** e vaga; licença e retorno preservam o histórico. Tela `/carreiras` (Perfil → Carreiras e XP).
 
+### 3.10b Participação popular, SNPP (Fase 4d; doc 23)
+
+- Ciclos de votação em duas etapas: aprovar ou rejeitar (maioria simples dos votos válidos) e ordenar os aprovados (contagem de Borda). Aba **Votação** em Governo.
+- **Voto secreto:** a participação (quem votou) fica separada da cédula (sem `user_id` e sem horário); as duas só inserção. Um cidadão, um voto; sem peso por riqueza ou PMC; sem recompensa nem penalidade.
+- Cada proposta traz análise técnica, jurídica e orçamentária. Defesa, estratégia, nomeações, sucessão e pesquisas não civis não vão a voto.
+- A fila de execução inicia as pesquisas aprovadas na ordem de prioridade. Trava opcional para exigir voto nas pesquisas civis (`snpp.require_vote_civil`, desligada).
+
 ### 3.11 Operação
 - **Worker (11 jobs):** heartbeat, renda diária (PRBC), expiração de sessões, conclusão de obras e de ciclos, fechamento diário com ILE, população, retrato da economia, pesquisa, IPI mensal e backup.
 - **CI:** jobs `check` (testes e imagens Docker) e `apk` (Gradle).
@@ -88,9 +95,8 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 | **Fase 4a — Administração** | Homologação como fila única, menu de Pontuação, catálogo de infrações. |
 | **Fase 4b — ILC 2.0** | SARC (advertências), SIFT (ICF e classes), SRR (recursos), SRMC (PMC, certificados, Ordem Nacional). |
 | **Fase 4c — restante** | Copa Nacional, projetos nacionais (100 XP), admin visual de perguntas e conteúdos, folha dos servidores com IR na fonte, revisão do conteúdo por especialistas. |
-| **Fase 4d — SNPP** | Ciclos de votação, voto secreto, resultados e fila de execução. |
 | **Fase 5 — restante** | IR (F5-3, espera renda de cidadão empregado) e aceleradores de área para mais fontes. |
-| **Fase 6 — restante** | Projetos civis votados (F6-9, depende do SNPP), reserva militar e estratégica, indicação ao SRMC. |
+| **Fase 6 — restante** | Indicação dos maiores contribuintes ao SRMC (F6-9, depende da homologação 4a). |
 | **Fase 7 — Defesa e diplomacia** | Sistema militar e carreira militar (doc 08), produção militar, diplomacia. |
 | **Fase 8 — Vida própria** | NPCs/assistentes, economia avançada. |
 | **Mundo** | Mais setores e tipos de prédio, popup dos prédios de pesquisa, vínculo prédio↔instalação na tela do admin. |

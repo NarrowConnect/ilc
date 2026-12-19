@@ -176,6 +176,13 @@
       "when": 1797711775346,
       "tag": "0024_biblioteca_missoes",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797713081050,
+      "tag": "0025_snpp",
+      "breakpoints": true
     }
   ]
 }

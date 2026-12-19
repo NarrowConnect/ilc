@@ -1209,3 +1209,108 @@ export const missionClaims = pgTable(
     index('mission_claims_user_idx').on(t.userId, t.career, t.createdAt),
   ],
 );
+
+// ───────────── SNPP: Participação Popular (Fase 4d, doc 23) ─────────────
+
+/** Ciclo de votação em duas etapas: 1) aprovar ou rejeitar; 2) ordenar os aprovados. */
+export const snppCycles = pgTable(
+  'snpp_cycles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    status: text('status', { enum: ['rascunho', 'etapa1', 'etapa2', 'encerrado', 'cancelado'] }).notNull(),
+    stage1Days: integer('stage1_days').notNull(),
+    stage2Days: integer('stage2_days').notNull(),
+    stage1EndsAt: timestamp('stage1_ends_at', { withTimezone: true }),
+    stage2EndsAt: timestamp('stage2_ends_at', { withTimezone: true }),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+  },
+  (t) => [index('snpp_cycles_status_idx').on(t.status)],
+);
+
+/** Proposta de um ciclo, com a análise técnica, jurídica e orçamentária anotada antes da votação. */
+export const snppProposals = pgTable(
+  'snpp_proposals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cycleId: uuid('cycle_id')
+      .notNull()
+      .references(() => snppCycles.id),
+    title: text('title').notNull(),
+    summary: text('summary').notNull().default(''),
+    category: text('category').notNull(),
+    technologyId: text('technology_id').references(() => technologies.id),
+    estCostCents: bigint('est_cost_cents', { mode: 'number' }).notNull().default(0),
+    techAnalysis: text('tech_analysis').notNull().default(''),
+    legalAnalysis: text('legal_analysis').notNull().default(''),
+    budgetAnalysis: text('budget_analysis').notNull().default(''),
+    status: text('status', {
+      enum: ['analise', 'votacao', 'aprovado', 'rejeitado', 'executado'],
+    })
+      .notNull()
+      .default('analise'),
+    /** Resultado da etapa 1 (preenchido só no fechamento). */
+    votesYes: integer('votes_yes'),
+    votesNo: integer('votes_no'),
+    votesBlank: integer('votes_blank'),
+    /** Resultado da etapa 2: pontos de prioridade e posição na fila de execução. */
+    priorityPoints: integer('priority_points'),
+    priorityRank: integer('priority_rank'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('snpp_proposals_cycle_idx').on(t.cycleId),
+    index('snpp_proposals_tech_idx').on(t.technologyId),
+  ],
+);
+
+/**
+ * Quem votou (e em qual etapa). NUNCA guarda o sentido do voto. Só inserção.
+ * Separada das cédulas de propósito: com as duas tabelas não dá para ligar pessoa e voto.
+ */
+export const snppParticipation = pgTable(
+  'snpp_participation',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    cycleId: uuid('cycle_id')
+      .notNull()
+      .references(() => snppCycles.id),
+    stage: integer('stage').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [uniqueIndex('snpp_participation_uq').on(t.cycleId, t.stage, t.userId)],
+);
+
+/**
+ * Cédulas anônimas: sem `user_id` e sem horário, com id aleatório (nada que ordene ou cruze
+ * com a participação). Etapa 1: `choice` por proposta. Etapa 2: `rank` por proposta. Só inserção.
+ */
+export const snppBallots = pgTable(
+  'snpp_ballots',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cycleId: uuid('cycle_id')
+      .notNull()
+      .references(() => snppCycles.id),
+    stage: integer('stage').notNull(),
+    proposalId: uuid('proposal_id')
+      .notNull()
+      .references(() => snppProposals.id),
+    choice: text('choice', { enum: ['sim', 'nao', 'branco'] }),
+    rank: integer('rank'),
+  },
+  (t) => [index('snpp_ballots_cycle_idx').on(t.cycleId, t.stage, t.proposalId)],
+);

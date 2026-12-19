@@ -5,6 +5,7 @@ import { api, ApiError } from '../api';
 import { money, when } from '../format';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
+import { Participation } from './Participation';
 import { Research } from './Research';
 import { Button, Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
 
@@ -49,7 +50,7 @@ const toCents = (t: string) => Math.round(Number(t.replace(/\./g, '').replace(',
 export function Government() {
   const { me } = useSession();
   const isAdmin = !!me?.user.roles.includes('admin');
-  const [tab, setTab] = useState<'portal' | 'despesas' | 'ciencia' | 'admin'>('portal');
+  const [tab, setTab] = useState<'portal' | 'despesas' | 'ciencia' | 'votacao' | 'admin'>('portal');
   const [portal, setPortal] = useState<Portal | null>(null);
   const [eco, setEco] = useState<{ band: InflationBand | null; inflationBps: number | null } | null>(null);
   const load = useCallback(() => {
@@ -120,6 +121,7 @@ export function Government() {
                 { id: 'portal', label: 'Ministérios' },
                 { id: 'despesas', label: 'Despesas' },
                 { id: 'ciencia', label: 'Ciência' },
+                { id: 'votacao', label: 'Votação' },
                 ...(isAdmin ? [{ id: 'admin' as const, label: 'Administração' }] : []),
               ]}
               value={tab}
@@ -168,6 +170,7 @@ export function Government() {
               </Card>
             )}
             {tab === 'ciencia' && <Research isAdmin={isAdmin} />}
+            {tab === 'votacao' && <Participation isAdmin={isAdmin} />}
             {tab === 'admin' && isAdmin && <Admin onChange={load} />}
           </>
         )}

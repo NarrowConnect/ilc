@@ -157,12 +157,12 @@
 - [ ] Missões profissionais com XP; **promoção** por XP + missões + nota + tempo + vaga (tela 10).
 - [ ] Folha semanal: base 60% + variável 40% pelas metas (parametrizável), paga pelo Tesouro; IR na fonte.
 
-### 4d. SNPP
+### 4d. SNPP ([doc 23](23_SNPP_PARTICIPACAO_POPULAR.md))
 
-- [ ] Ciclos de votação com projetos civis analisados.
-- [ ] **Etapa 1:** aprovar/rejeitar. **Etapa 2:** prioridade (tela 14).
-- [ ] Voto secreto (participação separada da cédula); sem recompensa ou peso por riqueza ou PMC.
-- [ ] Resultados publicados; a fila de execução segue a prioridade.
+- [x] Ciclos de votação com projetos civis analisados (análise técnica, jurídica e orçamentária obrigatória). **Entregue em 19/12/2026.**
+- [x] **Etapa 1:** aprovar/rejeitar. **Etapa 2:** prioridade (Borda). Tela Governo → Votação.
+- [x] Voto secreto (participação separada da cédula); sem recompensa ou peso por riqueza ou PMC.
+- [x] Resultados publicados; a fila de execução segue a prioridade (inicia as pesquisas do Ministério de C&T).
 
 **Critério de saída:**
 - admissão e promoção rodando de ponta a ponta;
