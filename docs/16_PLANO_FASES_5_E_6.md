@@ -607,7 +607,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-2 — Instalações de pesquisa (universidades e laboratórios) ⬜
+#### F6-2 — Instalações de pesquisa (universidades e laboratórios) 🟡 (tabela e admin; sem 3D)
 
 **Objetivo.** Dar **capacidade** (vagas) e **PP passivo**.
 
@@ -631,7 +631,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-3 — Projetos de pesquisa e fila nacional ⬜
+#### F6-3 — Projetos de pesquisa e fila nacional ✅
 
 **Objetivo.** Iniciar, financiar e acompanhar uma pesquisa numa **fila nacional** com vagas.
 
@@ -663,7 +663,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-4 — PP passivo e desbloqueio (job `research.tick`) ⬜
+#### F6-4 — PP passivo e desbloqueio (job `research.tick`) ✅
 
 **Objetivo.** A pesquisa **avança sozinha**, mesmo sem ninguém conectado.
 
@@ -683,7 +683,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-5 — Efeitos aplicados à economia (o critério de saída) ⬜
+#### F6-5 — Efeitos aplicados à economia (o critério de saída) ✅
 
 **Objetivo.** Provar que uma tecnologia **muda o jogo**.
 
