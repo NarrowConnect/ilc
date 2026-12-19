@@ -378,7 +378,7 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-9 — IPI e isenções ⬜
+### F5-9 — IPI e isenções ✅ (19/12/2026)
 
 **Fonte.** Doc 01 §14.1: IPI 0,5% ao mês sobre imóveis não isentos; isenções propostas (capital inicial Đ500, renda básica, recompensas, prêmios, **primeira residência**); PMC e XP não são dinheiro e não são tributados.
 

@@ -489,6 +489,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** doc `14` seção 11, doc `16` (F5-8 ✅).
 - **Pendente:** deploy (a migration 0018 roda ao subir a API).
 
+## 2026-12-19 — Fase 5, F5-9: IPI mensal
+
+- **Decisão (recomendada):** 0,5% ao mês sobre o valor de referência; primeira residência isenta; sem saldo cobra o que houver, registra a pendência e nunca confisca.
+- **Feito:** tabela `property_tax_statements` (migration 0019, só inserção), `closePropertyTaxMonths` e `myPropertyTax` no core, job `tax.monthly_ipi`, `GET /wallet/property-tax`, bloco de IPI na Carteira → Patrimônio.
+- **Como foi conferido:** core 49 testes; tela vista no navegador.
+- **Onde:** doc `15` seção 4; doc `16` (F5-9 ✅).
+- **Deploy:** reimplantar API, worker e site (migrations 0018 e 0019).
+
 ---
 
 ## Próximos passos (em ordem)

@@ -828,3 +828,35 @@ export const populationDays = pgTable('population_days', {
     .notNull()
     .default(sql`now()`),
 });
+
+/**
+ * Comprovantes do IPI (doc 16, F5-9): um por terreno e mês, só inserção.
+ * `paidCents < dueCents` registra a pendência de quem não tinha saldo; nada é confiscado.
+ */
+export const propertyTaxStatements = pgTable(
+  'property_tax_statements',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    plotId: uuid('plot_id')
+      .notNull()
+      .references(() => plots.id),
+    /** Mês de competência, AAAA-MM. */
+    month: text('month').notNull(),
+    purpose: text('purpose', { enum: ['residencial', 'empresa'] }).notNull(),
+    baseCents: bigint('base_cents', { mode: 'number' }).notNull(),
+    bps: integer('bps').notNull(),
+    dueCents: bigint('due_cents', { mode: 'number' }).notNull(),
+    paidCents: bigint('paid_cents', { mode: 'number' }).notNull(),
+    ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('property_tax_plot_month_uq').on(t.plotId, t.month),
+    index('property_tax_user_idx').on(t.userId, t.month),
+  ],
+);

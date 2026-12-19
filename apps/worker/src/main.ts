@@ -3,6 +3,7 @@ import {
   completeDueBuilds,
   closeCompanyDays,
   populationDaily,
+  closePropertyTaxMonths,
   completeDueRuns,
   expireStaleSessions,
   gameDate,
@@ -22,6 +23,7 @@ export const QUEUES = {
   runs: 'cne.complete_runs',
   closeDays: 'cne.close_days',
   population: 'pop.daily',
+  ipi: 'tax.monthly_ipi',
 } as const;
 
 try {
@@ -98,6 +100,14 @@ try {
     if (n > 0) console.log(`[populacao] ${n} dia(s) gravado(s)`);
   });
   await populationDaily(db, { tz: env.TZ_GAME });
+
+  // IPI (doc 16, F5-9): fecha os meses encerrados; idempotente por terreno e mês, roda de hora em hora.
+  await boss.createQueue(QUEUES.ipi);
+  await boss.schedule(QUEUES.ipi, '20 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.ipi, async () => {
+    const n = await closePropertyTaxMonths(db, { tz: env.TZ_GAME });
+    if (n > 0) console.log(`[ipi] ${n} comprovante(s) mensais gerados`);
+  });
 
   if (env.BACKUP_ENABLED && r2 && env.BACKUP_PASSPHRASE) {
     const passphrase = env.BACKUP_PASSPHRASE;

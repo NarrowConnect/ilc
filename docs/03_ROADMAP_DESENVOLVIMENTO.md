@@ -201,7 +201,8 @@
   - [x] Redução automática conforme cresce a produção dos jogadores (19/12/2026, [doc 14, seção 8](14_EMPRESAS_E_MERCADO.md)).
 - [ ] **Tributos:** IR progressivo mensal, IPI 0,5% ao mês, isenções.
   - [x] **IC e ILE das empresas (18/12/2026)** ([doc 15](15_TRIBUTOS.md)): IC 5% retido em toda venda, inclusive ao Mercado Nacional; ILE 10% sobre o lucro no fechamento diário, com demonstrativo append-only e reserva do imposto no caixa; entradas do Tesouro no painel de economia. Decisões do dono de 18/12/2026; alíquotas ilustrativas.
-  - [ ] IR (chega com salários e funcionários), IPI e isenções.
+  - [x] **IPI e isenções (19/12/2026)** ([doc 15, seção 4](15_TRIBUTOS.md)): 0,5% ao mês, primeira residência isenta, sem confisco.
+  - [ ] IR (chega com salários e funcionários).
 - [x] **População virtual (19/12/2026)** ([doc 14, seção 9](14_EMPRESAS_E_MERCADO.md)): crescimento composto (4 dias = 1 ano), mão de obra e painel do admin.
 - [ ] **Orçamento (SNOP):** contas por ministério, despesas ordinárias e grandes (Homologação), licitações simples, Portal da Transparência.
 - [ ] **Estabilidade (SNEE):** cesta de preços, inflação, painel do BCD, alertas por faixa e medidas pré-autorizadas.

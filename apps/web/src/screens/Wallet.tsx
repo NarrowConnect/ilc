@@ -28,6 +28,26 @@ const REASON_ICON: Record<string, typeof Coins> = {
   company_withdrawal: Store,
 };
 
+interface IpiData {
+  bps: number;
+  properties: {
+    plotId: string;
+    purpose: 'residencial' | 'empresa';
+    baseCents: number;
+    exempt: boolean;
+    monthlyDueCents: number;
+  }[];
+  statements: {
+    month: string;
+    plotId: string;
+    purpose: 'residencial' | 'empresa';
+    baseCents: number;
+    dueCents: number;
+    paidCents: number;
+    pendingCents: number;
+  }[];
+}
+
 interface AccData {
   balance: Record<AcceleratorKind, number>;
   history: { id: number; kind: AcceleratorKind; units: number; description: string; createdAt: string }[];
@@ -37,6 +57,7 @@ export function Wallet() {
   const { me } = useSession();
   const [tab, setTab] = useState<'extrato' | 'aceleradores' | 'certificados' | 'patrimonio'>('extrato');
   const [acc, setAcc] = useState<AccData | null>(null);
+  const [ipi, setIpi] = useState<IpiData | null>(null);
   const [wallet, setWallet] = useState<WalletT | null>(null);
   const [items, setItems] = useState<StatementItem[] | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -56,6 +77,9 @@ export function Wallet() {
   }, []);
 
   useEffect(() => {
+    api<IpiData>('/wallet/property-tax')
+      .then(setIpi)
+      .catch(() => undefined);
     api<WalletT>('/wallet')
       .then(setWallet)
       .catch(() => {});
@@ -255,6 +279,40 @@ export function Wallet() {
             ) : (
               <div className="empty">Nenhum bem registrado.</div>
             )}
+          </Card>
+        )}
+
+        {tab === 'patrimonio' && ipi && ipi.properties.length > 0 && (
+          <Card title={`IPI · ${ipi.bps / 100}% ao mês`} className="list">
+            {ipi.properties.map((p) => (
+              <div className="it" key={p.plotId}>
+                <div className="grow">
+                  <div className="h" style={{ fontSize: 15 }}>
+                    {p.purpose === 'empresa' ? 'Lote de empresa' : 'Residência'}
+                  </div>
+                  <div className="sm">Valor de referência {money(p.baseCents)}</div>
+                </div>
+                {p.exempt ? (
+                  <Pill tone="ok">Isenta (1ª residência)</Pill>
+                ) : (
+                  <span className="neg">{money(p.monthlyDueCents)}/mês</span>
+                )}
+              </div>
+            ))}
+            {ipi.statements.map((r) => (
+              <div className="it" key={`${r.plotId}:${r.month}`}>
+                <div className="grow">
+                  <div className="h" style={{ fontSize: 15 }}>
+                    Comprovante {r.month}
+                  </div>
+                  <div className="sm">
+                    {r.purpose === 'empresa' ? 'Lote de empresa' : 'Residência'} · base {money(r.baseCents)}
+                    {r.pendingCents > 0 ? ` · pendente ${money(r.pendingCents)} (sem confisco)` : ''}
+                  </div>
+                </div>
+                <span className="neg">{money(r.paidCents)}</span>
+              </div>
+            ))}
           </Card>
         )}
 

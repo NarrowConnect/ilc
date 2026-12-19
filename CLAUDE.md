@@ -146,6 +146,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - oferta do Mercado Nacional que recua conforme os jogadores produzem (doc 14, seção 8);
   - população virtual que cresce por dia e limita os empregos (doc 14, seção 9);
   - 2ª leva de setores: madeireira, serraria, mineradora e siderúrgica (doc 14, seção 10);
+  - IPI mensal sobre imóveis, primeira residência isenta, sem confisco (doc 15, seção 4);
   - obras do terreno que consomem tábua e aço das empresas do dono (doc 14, seção 11);
   - guia militar documentado.
 - **Aguardando o dono:**

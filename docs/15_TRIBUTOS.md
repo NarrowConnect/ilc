@@ -80,3 +80,17 @@ As alíquotas são as **sugeridas no doc 01** e estão como `ilustrativo` em `se
   - o ledger fecha.
 - `apps/api/src/v1.integration.test.ts`: alíquotas na configuração.
 - **Navegador:** venda com o recibo do IC, reserva no Dinheiro, aba Contas antes e depois do fechamento e o painel do Tesouro.
+
+---
+
+## 4. IPI mensal (F5-9, 19/12/2026)
+
+- **Regra:** `tax.ipi_monthly_bps` (50 = 0,5% ao mês, `ilustrativo`) sobre o **valor de referência** do imóvel, uma vez por terreno e mês fechado, na carteira do dono para o Tesouro (motivo `tax`, chave `ipi:<terreno>:<AAAA-MM>`).
+  - **Residência:** custo acumulado dos níveis construídos em `cnp.build_levels`. A **primeira residência do cidadão é isenta**; um segundo terreno residencial paga.
+  - **Lote de empresa:** `cne.lot_price` mais o custo acumulado das melhorias de nível (`cne.levels`, do nível II em diante; o capital inicial é caixa, não imóvel). Empresa encerrada não paga.
+- **Sem confisco:** quem não tem saldo paga o que houver (a carteira nunca fica negativa) e o comprovante registra a pendência (`due_cents − paid_cents`). O imóvel continua do dono e a pendência não é cobrada depois: é só registro (doc 01 §13.3).
+- **Comprovantes:** tabela `property_tax_statements` (migration 0019), só inserção, índice único por terreno e mês. Cobra-se a partir do mês seguinte ao da criação do terreno, sobre o valor **no momento do fechamento** (não é retroativo ao nível que o imóvel tinha no mês).
+- **Job** `tax.monthly_ipi` (worker, minuto 20 de cada hora): fecha os meses encerrados e recupera até 3 meses de atraso.
+- **API/tela:** `GET /wallet/property-tax`; Carteira → Patrimônio mostra imóveis, valor mensal, isenção e comprovantes.
+- **Testes:** `property-tax.integration.test.ts` (isenção da 1ª residência, lote de empresa, idempotência, segundo imóvel com saldo curto sem confisco).
+- **Fica para depois:** IR (F5-3), que precisa de renda de cidadão empregado.

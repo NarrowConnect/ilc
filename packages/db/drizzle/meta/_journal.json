@@ -134,6 +134,13 @@
       "when": 1797688893063,
       "tag": "0018_obras_com_materiais",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797689012258,
+      "tag": "0019_ipi_mensal",
+      "breakpoints": true
     }
   ]
 }

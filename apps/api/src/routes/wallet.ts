@@ -1,4 +1,4 @@
-import { statement, walletSummary } from '@nd/core';
+import { myPropertyTax, statement, walletSummary } from '@nd/core';
 import { announcements } from '@nd/db';
 import { desc } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -26,6 +26,11 @@ export async function walletRoutes(app: FastifyInstance, ctx: DomainContext & { 
     if (!s) throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'Conta cidadã não encontrada');
     return statement(ctx.db, s.accountId, q);
   });
+
+  /** IPI: imóveis, valor mensal estimado e comprovantes (doc 16, F5-9). */
+  app.get('/wallet/property-tax', { preHandler: ctx.guards.citizen }, async (req) =>
+    myPropertyTax(ctx.db, req.user!.id, ctx.tz),
+  );
 
   app.get('/announcements', { preHandler: ctx.guards.authenticate }, async () => {
     const rows = await ctx.db.select().from(announcements).orderBy(desc(announcements.publishedAt)).limit(10);
