@@ -599,11 +599,19 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'research.pp_per_hour',
-    value: { universidade: 60, laboratorio: 40 },
+    value: { universidade: 12, laboratorio: 8 },
     description:
       'Pontos de Pesquisa (PP) por hora de cada instalação ativa, divididos entre os projetos ativos',
     status: 'ilustrativo',
     ref: 'doc 16, F6-4',
+  },
+  {
+    key: 'research.active_pp_project_daily_cap',
+    value: 250,
+    description:
+      'Teto diário nacional de PP ativo por projeto (soma de todos os cidadãos): mantém o PP ativo como complemento do passivo',
+    status: 'ilustrativo',
+    ref: 'doc 20, simulação',
   },
   {
     key: 'research.health_base',

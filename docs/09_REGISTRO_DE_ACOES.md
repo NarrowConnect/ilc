@@ -542,6 +542,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** doc `20` (seção 1b); doc `16` (F6-7 ✅).
 - **Pendente:** F6-9 (SNPP, Fase 4), F6-11 (conteúdo e simulação); aprovar os valores `research.*`.
 
+## 2026-12-19 — Fase 6, F6-11: árvore completa e calibragem pela simulação
+
+- **Feito:** 25 tecnologias novas (36 no total, 9 áreas); o simulador ganhou a pesquisa (instalações, admin que financia e inicia, bots que jogam a Análise de Dados). A primeira rodada mostrou PP passivo enchendo a meta em horas e PP ativo irrelevante ou explosivo; calibrei `research.pp_per_hour` (12 e 8) e criei `research.active_pp_project_daily_cap` (250).
+- **Resultado (60 dias, 200 bots):** 11 tecnologias, PP ativo ~35%, Đ15.900 investidos, Đ10.072 pagos a cientistas, sem invariante violada.
+- **Onde:** docs `19` (5b) e `20` (1c); doc `16` (F6-11 ✅).
+- **Pendente (dono):** aprovar o ritmo e os valores `research.*`. F6-9 (SNPP) segue dependendo da Fase 4.
+
 ---
 
 ## Próximos passos (em ordem)

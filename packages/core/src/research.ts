@@ -586,7 +586,21 @@ export async function contributeResearch(
             sql`${researchPpEvents.idempotencyKey} like ${'ativo:%:' + day + ':%'}`,
           ),
         );
-      const roomDay = Math.max(0, dailyCap * 1000 - Number(used?.m ?? 0));
+      const projectCap = await getNumber(tx, 'research.active_pp_project_daily_cap');
+      const [projUsed] = await tx
+        .select({ m: sql<number>`coalesce(sum(${researchPpEvents.ppMilli}), 0)::bigint` })
+        .from(researchPpEvents)
+        .where(
+          and(
+            eq(researchPpEvents.projectId, projectId),
+            eq(researchPpEvents.source, 'ativo'),
+            sql`${researchPpEvents.idempotencyKey} like ${'ativo:%:' + day + ':%'}`,
+          ),
+        );
+      const roomDay = Math.max(
+        0,
+        Math.min(dailyCap * 1000 - Number(used?.m ?? 0), projectCap * 1000 - Number(projUsed?.m ?? 0)),
+      );
       const roomProject = Math.max(0, open.ppGoal * 1000 - (await ppOf(tx, open.id)));
       const gained = Math.min(roomDay, roomProject, Math.round((perActivity * result.score * 1000) / 100));
       if (gained <= 0) return 0;

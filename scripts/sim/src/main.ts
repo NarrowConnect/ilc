@@ -13,7 +13,17 @@
  *   - nenhuma conta (fora a de emissão) fica com saldo negativo.
  */
 import {
+  ActivityRegistry,
   bootstrapState,
+  contributeResearch,
+  createFacility,
+  distributeBudget,
+  registerMinigames,
+  researchOverview,
+  researchTick,
+  RESEARCH_ACTIVITY_CODE,
+  startResearch,
+  startSession,
   checkLedger,
   closeCompanyDays,
   closePropertyTaxMonths,
@@ -35,7 +45,8 @@ import {
   tradeWithMarket,
   upgradeCompany,
 } from '@nd/core';
-import { createDb, prepareTestDatabase, seedDefaults, users } from '@nd/db';
+import { activitySessions, createDb, prepareTestDatabase, seedDefaults, users } from '@nd/db';
+import { eq } from 'drizzle-orm';
 import { ACTIVITY_IDS, runInput, type ActivityId, type ProductId } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -99,6 +110,61 @@ const [admin] = await db
   .values({ email: 'sim-admin@sim.dev', roles: ['admin'] })
   .returning();
 const adminId = admin!.id;
+
+// ── Pesquisa (doc 20): 2 universidades e 1 laboratório do Estado; o admin financia e inicia ──
+const registry = registerMinigames(new ActivityRegistry());
+for (const [kind, name] of [
+  ['universidade', 'Universidade Norte'],
+  ['universidade', 'Universidade Sul'],
+  ['laboratorio', 'Laboratório Central'],
+] as const)
+  await createFacility(db, adminId, { kind, name });
+let researchSpentCents = 0;
+let researchStarted = 0;
+let ppActiveTotal = 0;
+let researchRewardCents = 0;
+
+async function researchAdmin(date: string, now: Date, day: number) {
+  if (day % 5 === 0)
+    await safe(() => distributeBudget(db, adminId, { amountCents: 30_000_00, key: `sim-dist-${date}` }));
+  const ov = await researchOverview(db, now);
+  if (ov.slotsUsed + ov.queue.length >= ov.slots + 1) return;
+  const next = ov.tree.filter((t) => t.state === 'disponivel').sort((a, b) => a.ppGoal - b.ppGoal)[0];
+  if (!next) return;
+  if (await safe(() => startResearch(db, adminId, next.id, now))) {
+    researchStarted++;
+    researchSpentCents += next.costCents;
+  }
+}
+
+/** Bot ativo joga a Análise de Dados 1 vez por dia, acertando ~70% das rodadas. */
+async function botResearch(b: Bot, now: Date, date: string) {
+  if (b.profile !== 'ativo') return;
+  const ov = await researchOverview(db, now);
+  const project = ov.tree.find((t) => t.project?.status === 'ativo')?.project;
+  if (!project) return;
+  const ses = await safe(() => startSession(db, registry, b.id, RESEARCH_ACTIVITY_CODE, { tz: TZ, now }));
+  if (!ses) return;
+  const [row] = await db.select().from(activitySessions).where(eq(activitySessions.id, ses.sessionId));
+  const rounds = (row!.secretState as { rounds: { correct: number }[] }).rounds;
+  const answers = rounds.map((r) => (rand() < 0.7 ? r.correct : (r.correct + 1) % 4));
+  const r = await safe(() =>
+    contributeResearch(
+      db,
+      registry,
+      b.id,
+      ses.sessionId,
+      { answers },
+      project.id,
+      date,
+      new Date(now.getTime() + 30_000),
+    ),
+  );
+  if (r) {
+    ppActiveTotal += r.ppGranted;
+    researchRewardCents += r.reward.grantedCents;
+  }
+}
 
 // ── Bots ──
 const bots: Bot[] = [];
@@ -254,6 +320,13 @@ interface Row {
   band: string;
   gdpCents: number;
   ledgerOk: boolean;
+  techsUnlocked: number;
+  researchProjects: number;
+  ppActive: number;
+  ppPassive: number;
+  healthIndex: number;
+  researchSpentCents: number;
+  researchRewardCents: number;
 }
 const rows: Row[] = [];
 const violations: string[] = [];
@@ -302,6 +375,16 @@ async function metrics(day: number, now: Date): Promise<Row> {
     band: snap?.band ?? '—',
     gdpCents: Number(snap?.gdp ?? 0),
     ledgerOk: ledger.ok,
+    techsUnlocked: await q(sql`select count(*) as v from unlocked_technologies`),
+    researchProjects: researchStarted,
+    ppActive: ppActiveTotal,
+    ppPassive: Math.floor(
+      (await q(sql`select coalesce(sum(pp_milli),0) as v from research_pp_events where source = 'passivo'`)) /
+        1000,
+    ),
+    healthIndex: (await researchOverview(db, now)).healthIndex,
+    researchSpentCents,
+    researchRewardCents,
   };
 }
 
@@ -321,7 +404,12 @@ for (let d = 0; d < DAYS; d++) {
   for (let s = 0; s < STEPS_PER_DAY; s++) {
     const now = new Date(start.getTime() + ((s * 24) / STEPS_PER_DAY) * 3_600_000 + 5 * 60_000);
     await completeDueRuns(db, now);
-    for (const b of bots) await botStep(b, now);
+    await researchTick(db, now);
+    if (s === 0) await researchAdmin(date, now, d);
+    for (const b of bots) {
+      await botStep(b, now);
+      if (s === 1) await botResearch(b, now, date);
+    }
   }
   // Fecha o que ainda estiver pendente ao fim do dia (ciclos que terminam na madrugada).
   await completeDueRuns(db, new Date(start.getTime() + 86_400_000 - 60_000));

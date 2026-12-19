@@ -793,7 +793,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-11 — Conteúdo completo da árvore e balanceamento ⬜ (Fatia D)
+#### F6-11 — Conteúdo completo da árvore e balanceamento ✅ (Fatia D)
 
 **Objetivo.** Preencher as **9 áreas** com 4–8 tecnologias cada, com pré-requisitos coerentes, e balancear PP, custo e prazo com o simulador (F5-12).
 

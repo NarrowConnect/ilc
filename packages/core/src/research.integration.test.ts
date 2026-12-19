@@ -4,6 +4,7 @@ import {
   prepareTestDatabase,
   researchPpEvents,
   seedDefaults,
+  settings,
   technologies,
   unlockedTechnologies,
   users,
@@ -50,6 +51,11 @@ describe.skipIf(!baseUrl)('pesquisa e desenvolvimento (integração)', () => {
     const url = await prepareTestDatabase(baseUrl!, 'research');
     ({ db, pool } = createDb(url));
     await seedDefaults(db);
+    // Ritmo de teste: 60 e 40 PP/h (o padrão da Configuração é menor, calibrado na simulação).
+    await db
+      .update(settings)
+      .set({ value: { universidade: 60, laboratorio: 40 } })
+      .where(eq(settings.key, 'research.pp_per_hour'));
     await bootstrapState(db);
     const [u] = await db
       .insert(users)

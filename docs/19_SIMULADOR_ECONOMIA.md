@@ -54,6 +54,15 @@ Arquivos: `docs/assets/simulacao/sim-30d-200b-s1.{csv,json}`. Duração: 226 s. 
 4. **Tributos recapturam cerca de 1% do que o Tesouro injeta** (Đ3 mil contra Đ296 mil). Com poucos lucros tributáveis (ILE) e um mês só de IPI, o Tesouro é essencialmente emissor líquido. Rever `tax.*` só faz sentido depois de definir (3).
 5. **Falências não apareceram** (insolvência exige dias sem caixa para a folha, e não houve folha). A falência e a recuperação seguem cobertas pelos testes, não pelo simulador.
 
+## 5b. Pesquisa na simulação (Fase 6, F6-11)
+
+O simulador cria 2 universidades e 1 laboratório do Estado, distribui Đ30.000 ao orçamento a cada 5 dias e o admin simulado inicia a pesquisa disponível de menor meta (fila de até uma além das vagas). Os bots ativos jogam a Análise de Dados uma vez por dia, acertando ~70%. Colunas novas no CSV: `techsUnlocked`, `researchProjects`, `ppActive`, `ppPassive`, `healthIndex`, `researchSpentCents`, `researchRewardCents`.
+
+- **Antes (60 PP/h por universidade e 40 por laboratório, sem teto por projeto):** `sim-30d-200b-s1-pesquisa-antes.*`. O PP passivo enchia a meta em horas e o PP ativo era 0: o prazo mínimo (`baseSeconds`) era o único limite. Como cada bot ativo podia dar até 150 PP/dia, 100 jogadores somariam ~15.000 PP/dia, o que desbloquearia qualquer tecnologia em horas.
+- **Calibragem aplicada:** `research.pp_per_hour` = universidade 12 e laboratório 8; novo teto nacional de PP ativo por projeto por dia, `research.active_pp_project_daily_cap` = 250.
+- **Depois (60 dias, 200 bots, semente 1):** `sim-60d-200b-s1.*`. 11 tecnologias desbloqueadas em 60 dias (uma a cada ~5,5 dias), PP ativo ≈ 35% do total (2.318 de 6.599), Đ gasto em pesquisa Đ15.900, Đ pagos aos cientistas Đ10.072 (cerca de Đ100 por jogador ativo), índice de saúde 50 → 56. Nenhuma invariante violada; a economia continuou estável.
+- **Para o dono decidir:** o ritmo desejado de pesquisa (hoje ~1 tecnologia a cada 5 dias com 3 instalações; mais universidades aceleram) e o Đ pago por partida.
+
 ## 6. Valores: nada foi aprovado
 
 Todos os parâmetros seguem `ilustrativo`. **Aprovar é decisão do dono** (Q5.5). Pontos a decidir com base neste relatório: demanda e preços do Mercado Nacional (item 3), indicador complementar de inflação (item 2), teto diário de recompensas (item 1).

@@ -22,6 +22,10 @@ Plano completo: `docs/16_PLANO_FASES_5_E_6.md`. Esta é a fatia A (núcleo + ace
 - XP da carreira fica como gancho para a Fase 4. Tela: card "Contribuir" na aba Ciência (`docs/assets/pesquisa/analise-de-dados.png`).
 - Limitação conhecida: a rota genérica `/sessions/:id/finish` ainda encerra essa partida pagando só o Đ (sem PP), dentro dos mesmos limites.
 
+## 1c. Conteúdo da árvore (F6-11)
+
+36 tecnologias nas 9 áreas (3 a 6 por área), tiers 1 a 3 com PP crescente (tier 1 ~450–800, tier 2 ~900–1.800, tier 3 ~2.500–6.000) e prazos de 8 h a 7 dias. Pesquisa de Defesa é sempre abstrata (sem armamento real) e `militar` ou `estrategica`; satélites, lançadores e estação orbital são `estrategica`. Efeitos já com regra: produção por setor, redução de ciclo, margem do Mercado, velocidade e vagas de pesquisa e índice de saúde. Os `unlock_item` ficam reservados para a Fase 7. Teste: a árvore é válida, cobre as 9 áreas e o PP cresce por nível. A calibragem do ritmo está no doc 19, seção 5b.
+
 ## 2. API e jobs
 
 - Cidadão: `GET /research`, `POST /research/projects/:id/accelerate`.

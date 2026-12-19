@@ -3,6 +3,7 @@ import {
   effectSum,
   passivePpPerHour,
   researchSlots,
+  RESEARCH_AREA_IDS,
   SEED_TECHS,
   validateTree,
   type TechDef,
@@ -39,5 +40,19 @@ describe('árvore de pesquisa', () => {
     expect(
       passivePpPerHour(['universidade', 'laboratorio'], { universidade: 60, laboratorio: 40 }, 10),
     ).toBeCloseTo(110);
+  });
+
+  it('a árvore completa cobre as 9 áreas, sem armamento real e com PP crescente por nível', () => {
+    expect(SEED_TECHS.length).toBeGreaterThanOrEqual(35);
+    for (const a of RESEARCH_AREA_IDS)
+      expect(SEED_TECHS.filter((t) => t.area === a).length).toBeGreaterThanOrEqual(3);
+    const avg = (tier: number) => {
+      const l = SEED_TECHS.filter((t) => t.tier === tier);
+      return l.reduce((s, t) => s + t.ppGoal, 0) / l.length;
+    };
+    expect(avg(1)).toBeLessThan(avg(2));
+    expect(avg(2)).toBeLessThan(avg(3));
+    // Pesquisa militar e estratégica nunca é civil (não recebe aceleradores).
+    for (const t of SEED_TECHS.filter((t) => t.area === 'defesa')) expect(t.regime).not.toBe('civil');
   });
 });
