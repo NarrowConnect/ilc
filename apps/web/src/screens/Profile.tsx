@@ -2,7 +2,9 @@ import {
   BarChart3,
   Camera,
   ChevronRight,
+  ClipboardCheck,
   GraduationCap,
+  Scale,
   Info,
   LogOut,
   MessageCircle,
@@ -266,6 +268,15 @@ export function Profile() {
             </div>
             <ChevronRight size={18} color="var(--muted)" />
           </button>
+          <button className="it" style={{ width: '100%' }} onClick={() => navigate('/justica')}>
+            <div className="ico g">
+              <Scale size={20} />
+            </div>
+            <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
+              Pontuação e justiça (ILC)
+            </div>
+            <ChevronRight size={18} color="var(--muted)" />
+          </button>
         </Card>
 
         {me.user.roles.includes('admin') ? (
@@ -278,6 +289,15 @@ export function Profile() {
                 </div>
                 <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
                   Painel de economia
+                </div>
+                <ChevronRight size={18} color="var(--muted)" />
+              </button>
+              <button className="it" style={{ width: '100%' }} onClick={() => navigate('/homologacao')}>
+                <div className="ico g">
+                  <ClipboardCheck size={20} />
+                </div>
+                <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
+                  Homologação (fila de decisões)
                 </div>
                 <ChevronRight size={18} color="var(--muted)" />
               </button>

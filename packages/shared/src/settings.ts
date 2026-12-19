@@ -777,6 +777,137 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 12',
   },
 
+  // Participação popular (SNPP, doc 23)
+  {
+    key: 'snpp.stage1_days',
+    value: 3,
+    description: 'Duração padrão da etapa 1 (aprovar ou rejeitar), em dias',
+    status: 'ilustrativo',
+    ref: 'doc 01 §22',
+  },
+  {
+    key: 'snpp.stage2_days',
+    value: 2,
+    description: 'Duração padrão da etapa 2 (prioridade dos aprovados), em dias',
+    status: 'ilustrativo',
+    ref: 'doc 01 §22',
+  },
+  {
+    key: 'snpp.max_proposals',
+    value: 10,
+    description: 'Máximo de propostas por ciclo de votação',
+    status: 'ilustrativo',
+    ref: 'doc 23',
+  },
+  {
+    key: 'snpp.require_vote_civil',
+    value: 0,
+    description:
+      '1 = pesquisa de regime civil só pode ser iniciada depois de aprovada no SNPP; 0 = o admin pode iniciar direto',
+    status: 'ilustrativo',
+    ref: 'doc 16, F6-9',
+  },
+
+  // SIFT e SRMC (doc 26)
+  {
+    key: 'sift.warnings_before_penalty',
+    value: 0,
+    description:
+      'Advertências fiscais válidas antes de uma penalidade do SIFT (0 = a penalidade não exige advertência)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §3',
+  },
+  {
+    key: 'merit.grade_thresholds',
+    value: [25, 50, 100, 200, 350, 500],
+    description: 'PMC mínimo de cada grau da Hierarquia Nacional de Mérito (I a VI)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §5.3',
+  },
+  {
+    key: 'merit.max_pending_nominations',
+    value: 3,
+    description: 'Indicações de mérito pendentes que um mesmo cidadão pode ter ao mesmo tempo',
+    status: 'ilustrativo',
+    ref: 'doc 26',
+  },
+
+  // Homologação (doc 25)
+  {
+    key: 'research.nominees',
+    value: 3,
+    description:
+      'Quantos maiores contribuintes de PP ativo são indicados ao SRMC quando uma tecnologia desbloqueia',
+    status: 'ilustrativo',
+    ref: 'doc 16, F6-9',
+  },
+  {
+    key: 'research.nominee_min_pp',
+    value: 20,
+    description: 'PP ativo mínimo que o cidadão precisa ter dado ao projeto para ser indicado',
+    status: 'ilustrativo',
+    ref: 'doc 16, F6-9',
+  },
+
+  // Justiça cívica (SARC e SRR, doc 24)
+  {
+    key: 'civic.base_score',
+    value: 100,
+    description: 'ILC inicial de todo cidadão (escala 0 a 100)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §2.3',
+  },
+  {
+    key: 'civic.points_by_category',
+    value: [2, 5, 10, 20, 40],
+    description: 'Pontos de ILC perdidos por penalidade confirmada, categorias I a V',
+    status: 'ilustrativo',
+    ref: 'doc 01 §4.1',
+  },
+  {
+    key: 'civic.warning_valid_days',
+    value: [30, 60, 90, 180, 0],
+    description: 'Dias de validade da advertência, categorias I a V (0 = vai direto a processo)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §4.1',
+  },
+  {
+    key: 'civic.warnings_before_penalty',
+    value: 3,
+    description:
+      'Advertências válidas da mesma infração antes de a penalidade ser possível (categoria V dispensa)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §4.2',
+  },
+  {
+    key: 'civic.defense_days',
+    value: 7,
+    description: 'Dias que o cidadão tem para apresentar defesa depois da notificação',
+    status: 'ilustrativo',
+    ref: 'doc 01 §2.1',
+  },
+  {
+    key: 'civic.appeal_days_warning',
+    value: 15,
+    description: 'Prazo, em dias, para contestar uma advertência',
+    status: 'ilustrativo',
+    ref: 'doc 01 §6.1',
+  },
+  {
+    key: 'civic.appeal_days_penalty',
+    value: 30,
+    description: 'Prazo, em dias, para contestar uma perda de pontos',
+    status: 'ilustrativo',
+    ref: 'doc 01 §6.1',
+  },
+  {
+    key: 'civic.pnr_days',
+    value: [30, 60, 90, 180, 365],
+    description: 'PNR: dias limpos, depois da regularização, para recuperar os pontos (categorias I a V)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §6.2',
+  },
+
   // Estabilidade
   {
     key: 'econ.inflation_bands_bps',

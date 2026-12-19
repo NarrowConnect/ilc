@@ -2,7 +2,9 @@ import {
   auditLog,
   researchFacilities,
   researchPpEvents,
+  researchNominations,
   researchProjects,
+  snppProposals,
   technologies,
   unlockedTechnologies,
   type Db,
@@ -186,6 +188,24 @@ export async function startResearch(db: Db, actorId: string, techId: string, now
         and(eq(researchProjects.technologyId, techId), inArray(researchProjects.status, ['fila', 'ativo'])),
       );
     if (open) throw new DomainError('PROJECT_OPEN', 'Esta pesquisa já está em andamento', 409);
+    // SNPP (doc 23): com a trava ligada, pesquisa civil só começa depois de aprovada pela população.
+    if (row.regime === 'civil' && (await getNumber(tx, 'snpp.require_vote_civil')) === 1) {
+      const [ok] = await tx
+        .select({ id: snppProposals.id })
+        .from(snppProposals)
+        .where(
+          and(
+            eq(snppProposals.technologyId, techId),
+            inArray(snppProposals.status, ['aprovado', 'executado']),
+          ),
+        );
+      if (!ok)
+        throw new DomainError(
+          'NEEDS_VOTE',
+          'Pesquisa civil precisa ser aprovada pela população (SNPP) antes de começar',
+          422,
+        );
+    }
 
     const [project] = await tx
       .insert(researchProjects)
@@ -284,7 +304,50 @@ async function unlockIfReady(tx: Tx, p: typeof researchProjects.$inferSelect, no
     .values({ technologyId: p.technologyId, projectId: p.id, unlockedAt: now })
     .onConflictDoNothing();
   await audit(tx, null, 'research.unlocked', p.id, null, { tech: p.technologyId });
+  await nominateContributors(tx, p);
   return true;
+}
+
+/**
+ * Indica ao SRMC os maiores contribuintes de PP ativo do projeto. Só cria a indicação `pendente`:
+ * a Homologação decide e o PMC nunca sai automaticamente. Idempotente (índice único).
+ */
+export async function nominateContributors(tx: Tx, p: { id: string; technologyId: string }) {
+  const top = await getNumber(tx, 'research.nominees');
+  const minMilli = (await getNumber(tx, 'research.nominee_min_pp')) * 1000;
+  const rows = await tx
+    .select({
+      userId: researchPpEvents.userId,
+      milli: sql<number>`sum(${researchPpEvents.ppMilli})::bigint`,
+    })
+    .from(researchPpEvents)
+    .where(
+      and(
+        eq(researchPpEvents.projectId, p.id),
+        eq(researchPpEvents.source, 'ativo'),
+        sql`${researchPpEvents.userId} is not null`,
+      ),
+    )
+    .groupBy(researchPpEvents.userId)
+    .orderBy(sql`sum(${researchPpEvents.ppMilli}) desc`, researchPpEvents.userId)
+    .limit(top);
+  let rank = 0;
+  for (const r of rows) {
+    if (Number(r.milli) < minMilli) continue;
+    rank += 1;
+    await tx
+      .insert(researchNominations)
+      .values({
+        projectId: p.id,
+        technologyId: p.technologyId,
+        userId: r.userId!,
+        contributionPpMilli: Number(r.milli),
+        rank,
+        status: 'pendente',
+      })
+      .onConflictDoNothing();
+  }
+  return rank;
 }
 
 /**

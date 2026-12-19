@@ -1209,3 +1209,324 @@ export const missionClaims = pgTable(
     index('mission_claims_user_idx').on(t.userId, t.career, t.createdAt),
   ],
 );
+
+// ───────────── SNPP: Participação Popular (Fase 4d, doc 23) ─────────────
+
+/** Ciclo de votação em duas etapas: 1) aprovar ou rejeitar; 2) ordenar os aprovados. */
+export const snppCycles = pgTable(
+  'snpp_cycles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    status: text('status', { enum: ['rascunho', 'etapa1', 'etapa2', 'encerrado', 'cancelado'] }).notNull(),
+    stage1Days: integer('stage1_days').notNull(),
+    stage2Days: integer('stage2_days').notNull(),
+    stage1EndsAt: timestamp('stage1_ends_at', { withTimezone: true }),
+    stage2EndsAt: timestamp('stage2_ends_at', { withTimezone: true }),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+  },
+  (t) => [index('snpp_cycles_status_idx').on(t.status)],
+);
+
+/** Proposta de um ciclo, com a análise técnica, jurídica e orçamentária anotada antes da votação. */
+export const snppProposals = pgTable(
+  'snpp_proposals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cycleId: uuid('cycle_id')
+      .notNull()
+      .references(() => snppCycles.id),
+    title: text('title').notNull(),
+    summary: text('summary').notNull().default(''),
+    category: text('category').notNull(),
+    technologyId: text('technology_id').references(() => technologies.id),
+    estCostCents: bigint('est_cost_cents', { mode: 'number' }).notNull().default(0),
+    techAnalysis: text('tech_analysis').notNull().default(''),
+    legalAnalysis: text('legal_analysis').notNull().default(''),
+    budgetAnalysis: text('budget_analysis').notNull().default(''),
+    status: text('status', {
+      enum: ['analise', 'votacao', 'aprovado', 'rejeitado', 'executado'],
+    })
+      .notNull()
+      .default('analise'),
+    /** Resultado da etapa 1 (preenchido só no fechamento). */
+    votesYes: integer('votes_yes'),
+    votesNo: integer('votes_no'),
+    votesBlank: integer('votes_blank'),
+    /** Resultado da etapa 2: pontos de prioridade e posição na fila de execução. */
+    priorityPoints: integer('priority_points'),
+    priorityRank: integer('priority_rank'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('snpp_proposals_cycle_idx').on(t.cycleId),
+    index('snpp_proposals_tech_idx').on(t.technologyId),
+  ],
+);
+
+/**
+ * Quem votou (e em qual etapa). NUNCA guarda o sentido do voto. Só inserção.
+ * Separada das cédulas de propósito: com as duas tabelas não dá para ligar pessoa e voto.
+ */
+export const snppParticipation = pgTable(
+  'snpp_participation',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    cycleId: uuid('cycle_id')
+      .notNull()
+      .references(() => snppCycles.id),
+    stage: integer('stage').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [uniqueIndex('snpp_participation_uq').on(t.cycleId, t.stage, t.userId)],
+);
+
+/**
+ * Cédulas anônimas: sem `user_id` e sem horário, com id aleatório (nada que ordene ou cruze
+ * com a participação). Etapa 1: `choice` por proposta. Etapa 2: `rank` por proposta. Só inserção.
+ */
+export const snppBallots = pgTable(
+  'snpp_ballots',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cycleId: uuid('cycle_id')
+      .notNull()
+      .references(() => snppCycles.id),
+    stage: integer('stage').notNull(),
+    proposalId: uuid('proposal_id')
+      .notNull()
+      .references(() => snppProposals.id),
+    choice: text('choice', { enum: ['sim', 'nao', 'branco'] }),
+    rank: integer('rank'),
+  },
+  (t) => [index('snpp_ballots_cycle_idx').on(t.cycleId, t.stage, t.proposalId)],
+);
+
+// ───────────── Justiça cívica: SARC e SRR (Fase 4b, doc 24) ─────────────
+
+/** Catálogo de infrações tipificadas. Só se pune conduta que está aqui (legalidade). */
+export const infractionTypes = pgTable('infraction_types', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  /** Categoria I a V (1 a 5). */
+  category: integer('category').notNull(),
+  /** 'sarc' (conduta cívica, indicador ILC) ou 'sift' (conformidade fiscal, indicador ICF). */
+  system: text('system', { enum: ['sarc', 'sift'] })
+    .notNull()
+    .default('sarc'),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+/** Caso do SARC: notificação, defesa, decisão fundamentada e, se for o caso, regularização. */
+export const civicCases = pgTable(
+  'civic_cases',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    typeId: text('type_id')
+      .notNull()
+      .references(() => infractionTypes.id),
+    category: integer('category').notNull(),
+    system: text('system', { enum: ['sarc', 'sift'] })
+      .notNull()
+      .default('sarc'),
+    status: text('status', { enum: ['aberto', 'defendido', 'decidido', 'revertido', 'arquivado'] }).notNull(),
+    evidence: text('evidence').notNull(),
+    openedBy: uuid('opened_by')
+      .notNull()
+      .references(() => users.id),
+    openedAt: timestamp('opened_at', { withTimezone: true }).notNull(),
+    defenseDeadline: timestamp('defense_deadline', { withTimezone: true }).notNull(),
+    defense: text('defense'),
+    defendedAt: timestamp('defended_at', { withTimezone: true }),
+    outcome: text('outcome', { enum: ['advertencia', 'penalidade'] }),
+    decision: text('decision'),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    /** 1ª (orientação), 2ª (reincidência) ou 3ª (final) advertência equivalente. */
+    warningNumber: integer('warning_number'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    /** Pontos de ILC hoje retirados por este caso (cai com restituição parcial). */
+    pointsApplied: integer('points_applied').notNull().default(0),
+    regularizedAt: timestamp('regularized_at', { withTimezone: true }),
+    regularizationNote: text('regularization_note'),
+    rehabilitatedAt: timestamp('rehabilitated_at', { withTimezone: true }),
+  },
+  (t) => [index('civic_cases_user_idx').on(t.userId, t.status), index('civic_cases_status_idx').on(t.status)],
+);
+
+/** Movimentos de ILC: perda, restituição e reabilitação. Só inserção; o ILC é 100 + a soma. */
+export const civicEvents = pgTable(
+  'civic_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => civicCases.id),
+    kind: text('kind', { enum: ['penalidade', 'restituicao', 'reabilitacao'] }).notNull(),
+    /** Com sinal: penalidade negativa, restituição e reabilitação positivas. */
+    points: integer('points').notNull(),
+    note: text('note').notNull().default(''),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('civic_events_user_idx').on(t.userId)],
+);
+
+/** Recurso ao SRR. O julgador nunca é quem abriu nem quem decidiu o caso. */
+export const civicAppeals = pgTable(
+  'civic_appeals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => civicCases.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    kind: text('kind', { enum: ['advertencia', 'perda_pontos', 'novas_provas'] }).notNull(),
+    text: text('text').notNull(),
+    status: text('status', { enum: ['aberto', 'decidido'] }).notNull(),
+    outcome: text('outcome', { enum: ['deferido', 'parcial', 'indeferido', 'reaberto'] }),
+    decision: text('decision'),
+    partialPoints: integer('partial_points'),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (t) => [
+    // Um recurso aberto por caso: o efeito suspensivo vale enquanto ele existir.
+    uniqueIndex('civic_appeals_open_uq')
+      .on(t.caseId)
+      .where(sql`${t.status} = 'aberto'`),
+    index('civic_appeals_status_idx').on(t.status),
+  ],
+);
+
+// ───────────── Homologação: indicações ao SRMC (Fase 4a, doc 25) ─────────────
+
+/**
+ * Indicação automática dos maiores contribuintes de uma pesquisa concluída. Sempre depende de
+ * homologação humana; o PMC nunca é concedido por aqui (o SRMC, ainda não construído, é quem concede).
+ */
+export const researchNominations = pgTable(
+  'research_nominations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => researchProjects.id),
+    technologyId: text('technology_id')
+      .notNull()
+      .references(() => technologies.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    /** PP ativo que o cidadão deu ao projeto, em milésimos. */
+    contributionPpMilli: bigint('contribution_pp_milli', { mode: 'number' }).notNull(),
+    rank: integer('rank').notNull(),
+    status: text('status', { enum: ['pendente', 'homologada', 'rejeitada'] }).notNull(),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('research_nominations_uq').on(t.projectId, t.userId),
+    index('research_nominations_status_idx').on(t.status),
+  ],
+);
+
+// ───────────── SRMC: mérito cívico e PMC (Fase 4b, doc 26) ─────────────
+
+export const MERIT_AREAS = [
+  'social',
+  'bravura',
+  'cientifico',
+  'educacional',
+  'profissional',
+  'ambiental',
+  'desportivo',
+] as const;
+
+/** Indicação de mérito feita por um cidadão (para si ou para outro). Vai para a Homologação. */
+export const meritNominations = pgTable(
+  'merit_nominations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nomineeId: uuid('nominee_id')
+      .notNull()
+      .references(() => users.id),
+    nominatorId: uuid('nominator_id')
+      .notNull()
+      .references(() => users.id),
+    area: text('area', { enum: MERIT_AREAS }).notNull(),
+    suggestedCategory: integer('suggested_category').notNull(),
+    justification: text('justification').notNull(),
+    status: text('status', { enum: ['pendente', 'homologada', 'rejeitada'] }).notNull(),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('merit_nominations_status_idx').on(t.status),
+    index('merit_nominations_nominee_idx').on(t.nomineeId),
+  ],
+);
+
+/**
+ * Méritos concedidos. Só inserção. O PMC do cidadão é a soma de `pmc`; nunca diminui, não se
+ * compra, vende, transfere nem converte em Đ. `source_key` evita conceder duas vezes a mesma indicação.
+ */
+export const meritAwards = pgTable(
+  'merit_awards',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    area: text('area', { enum: MERIT_AREAS }).notNull(),
+    category: integer('category').notNull(),
+    pmc: integer('pmc').notNull(),
+    title: text('title').notNull(),
+    sourceKey: text('source_key').notNull().unique(),
+    grantedBy: uuid('granted_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('merit_awards_user_idx').on(t.userId)],
+);

@@ -8,6 +8,8 @@ import {
 } from './companies.js';
 import { allocationSchema } from './budget.js';
 import { rankRulesSchema } from './careers.js';
+import { perCategorySchema } from './civic.js';
+import { gradeThresholdsSchema } from './merit.js';
 import { inflationBandsSchema } from './snee.js';
 import { buildLevelsSchema } from './construction.js';
 import { DEFAULT_SETTINGS, type SettingDef } from './settings.js';
@@ -25,6 +27,10 @@ const bySchema =
 const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'budget.allocation_bps': bySchema(allocationSchema),
   'careers.ranks': bySchema(rankRulesSchema),
+  'civic.points_by_category': bySchema(perCategorySchema),
+  'civic.warning_valid_days': bySchema(perCategorySchema),
+  'civic.pnr_days': bySchema(perCategorySchema),
+  'merit.grade_thresholds': bySchema(gradeThresholdsSchema),
   'snee.basket': bySchema(perProductSchema),
   'econ.inflation_bands_bps': bySchema(inflationBandsSchema),
   'cnp.build_levels': bySchema(buildLevelsSchema),

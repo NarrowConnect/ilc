@@ -6,6 +6,8 @@ import {
   closePropertyTaxMonths,
   economySnapshot,
   researchTick,
+  closeDueCycles,
+  civicRehabilitate,
   completeDueRuns,
   expireStaleSessions,
   gameDate,
@@ -28,6 +30,8 @@ export const QUEUES = {
   ipi: 'tax.monthly_ipi',
   snapshot: 'econ.snapshot',
   research: 'research.tick',
+  snpp: 'snpp.close',
+  civic: 'civic.rehab',
 } as const;
 
 try {
@@ -119,6 +123,22 @@ try {
   await boss.work(QUEUES.research, async () => {
     const n = await researchTick(db);
     if (n > 0) console.log(`[pesquisa] ${n} tecnologia(s) desbloqueada(s)`);
+  });
+
+  // SNPP (doc 23): fecha as etapas de votação vencidas e abre a etapa 2 ou publica o resultado.
+  await boss.createQueue(QUEUES.snpp);
+  await boss.schedule(QUEUES.snpp, '*/10 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.snpp, async () => {
+    const n = await closeDueCycles(db);
+    if (n > 0) console.log(`[snpp] ${n} etapa(s) de votação encerrada(s)`);
+  });
+
+  // PNR (doc 24): devolve os pontos de ILC de penalidades regularizadas que cumpriram o período limpo.
+  await boss.createQueue(QUEUES.civic);
+  await boss.schedule(QUEUES.civic, '10 0 * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.civic, async () => {
+    const n = await civicRehabilitate(db);
+    if (n > 0) console.log(`[pnr] ${n} caso(s) reabilitado(s)`);
   });
 
   await boss.createQueue(QUEUES.ipi);

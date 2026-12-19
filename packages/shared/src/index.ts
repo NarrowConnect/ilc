@@ -17,3 +17,6 @@ export * from './research.js';
 export * from './careers.js';
 export * from './career-bank.js';
 export * from './library-bank.js';
+export * from './snpp.js';
+export * from './civic.js';
+export * from './merit.js';

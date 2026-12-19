@@ -136,18 +136,18 @@
 
 ### 4a. Administração
 
-- [ ] Menu inferior: **Pontuação** (todos), **Homologação** e **Configuração** (admins).
-- [ ] Homologação como fila única: eventos de pontuação, admissões, promoções, certificados, conteúdo, grandes despesas.
-- [ ] Configuração: catálogo de tipos de infração e de eventos, parâmetros econômicos, regras de carreira, flags.
-- [ ] `audit_log` em toda ação administrativa.
+- [~] Menu inferior: **Pontuação** (todos), **Homologação** e **Configuração** (admins). *(19/12/2026: entram pelo Perfil, sem mexer no menu de 5 itens; doc 25)*
+- [~] Homologação como fila única: eventos de pontuação, admissões, promoções, certificados, conteúdo, grandes despesas. *(19/12/2026, [doc 25](25_HOMOLOGACAO.md): despesas, indicações de mérito e aviso dos recursos; promoções seguem automáticas)*
+- [~] Configuração: catálogo de tipos de infração (feito, doc 24) e de eventos, parâmetros econômicos, regras de carreira, flags.
+- [x] `audit_log` em toda ação administrativa.
 
 ### 4b. ILC 2.0
 
-- [ ] **SARC:** tipos I–V, casos, três advertências por infração equivalente, validade, notificação (tela 17).
-- [ ] **SIFT:** casos fiscais, ICF, classes A–E, regularização.
-- [ ] **SRR:** recurso com prazos (15/30/30 dias, novas provas), efeito suspensivo, julgador diferente do autor, resultados (tela 18); **PNR** (job de reabilitação).
-- [ ] **SRMC:** indicação → homologação → PMC → certificado; graus I–VI; Ordem Nacional (tela 19).
-- [ ] Garantias implementadas: sem sanção sem defesa; sem decisão punitiva só automática; recorrer não penaliza.
+- [x] **SARC:** tipos I–V, casos, três advertências por infração equivalente, validade, notificação (tela 17). *(19/12/2026, [doc 24](24_JUSTICA_CIVICA.md))*
+- [x] **SIFT:** casos fiscais, ICF, classes A–E, regularização. *(19/12/2026, [doc 26](26_SIFT_E_SRMC.md))*
+- [x] **SRR:** recurso com prazos (15/30/30 dias, novas provas), efeito suspensivo, julgador diferente do autor, resultados (tela 18); **PNR** (job de reabilitação). *(19/12/2026, doc 24)*
+- [x] **SRMC:** indicação → homologação → PMC → certificado; graus I–VI. *(19/12/2026, doc 26; a Ordem Nacional fica pendente)* (tela 19).
+- [x] Garantias implementadas: sem sanção sem defesa; sem decisão punitiva só automática; recorrer não penaliza. *(valem para SARC, SIFT, SRR e SRMC)*
 
 ### 4c. Carreiras e Academia
 
@@ -157,12 +157,12 @@
 - [ ] Missões profissionais com XP; **promoção** por XP + missões + nota + tempo + vaga (tela 10).
 - [ ] Folha semanal: base 60% + variável 40% pelas metas (parametrizável), paga pelo Tesouro; IR na fonte.
 
-### 4d. SNPP
+### 4d. SNPP ([doc 23](23_SNPP_PARTICIPACAO_POPULAR.md))
 
-- [ ] Ciclos de votação com projetos civis analisados.
-- [ ] **Etapa 1:** aprovar/rejeitar. **Etapa 2:** prioridade (tela 14).
-- [ ] Voto secreto (participação separada da cédula); sem recompensa ou peso por riqueza ou PMC.
-- [ ] Resultados publicados; a fila de execução segue a prioridade.
+- [x] Ciclos de votação com projetos civis analisados (análise técnica, jurídica e orçamentária obrigatória). **Entregue em 19/12/2026.**
+- [x] **Etapa 1:** aprovar/rejeitar. **Etapa 2:** prioridade (Borda). Tela Governo → Votação.
+- [x] Voto secreto (participação separada da cédula); sem recompensa ou peso por riqueza ou PMC.
+- [x] Resultados publicados; a fila de execução segue a prioridade (inicia as pesquisas do Ministério de C&T).
 
 **Critério de saída:**
 - admissão e promoção rodando de ponta a ponta;

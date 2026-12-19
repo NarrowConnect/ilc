@@ -565,6 +565,40 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** doc `21`.
 - **Pendente:** projetos nacionais (SNPP), Copa, admin visual do conteúdo, revisão do conteúdo. Fases 4a/4b/4d e Fase 7 seguem não iniciadas.
 
+## 2026-12-19 — Fase 4d: SNPP (participação popular)
+
+- **Pedido do dono:** seguir a ordem oferecida: SNPP, depois 4b (advertências e recursos) e depois a homologação.
+- **Feito:** ciclos de votação em duas etapas (aprovar por maioria simples dos válidos; priorizar por contagem de Borda), voto secreto (participação separada de cédulas sem `user_id` nem horário, ambas só inserção), análises técnica, jurídica e orçamentária obrigatórias, matérias reservadas e pesquisas não civis barradas, resultado só depois de fechar a etapa, fila de execução que inicia as pesquisas na ordem de prioridade, trava opcional `snpp.require_vote_civil`, job `snpp.close`, aba **Votação** em Governo. Migration 0025, 4 settings, 6 testes novos (core 79).
+- **Onde:** doc `23`; docs `03`, `16` (F6-9 parcial), `22`, `CLAUDE.md`, README.
+- **Pendente:** ver doc 23, seção 6. Valores `snpp.*` são ilustrativos; o dono decide se liga a trava da pesquisa civil.
+- **Deploy:** reimplantar API, worker e site (migration 0025).
+
+## 2026-12-19 — Fase 4b (1ª fatia): SARC e SRR, justiça cívica
+
+- **Pedido do dono:** seguir a ordem oferecida; depois do SNPP, a 4b (advertências e recursos).
+- **Feito:** ILC de 0 a 100 calculado de movimentos imutáveis; casos do SARC com catálogo de infrações, prova, notificação, defesa e decisão fundamentada de um admin; três advertências equivalentes antes da penalidade (categoria V direta); recursos do SRR com prazos 15/30 dias, novas provas a qualquer tempo, efeito suspensivo, julgador diferente de quem abriu e decidiu, resultados (deferido, parcial, indeferido, reaberto); PNR no job `civic.rehab`; tela `/justica`. Migration 0026, 8 settings `civic.*`, 8 testes novos (core 87).
+- **Decisão (escopo):** SIFT (ICF) e SRMC (PMC) ficam para as próximas fatias da 4b. O ILC não afeta nenhuma outra regra (decisão de manter os indicadores independentes, como no doc 01).
+- **Onde:** doc `24`; docs `03`, `22`, `CLAUDE.md`, README.
+- **Pendente:** ver doc 24, seção 7. O dono aprova os valores `civic.*`. Para julgar recurso são necessários pelo menos 2 admins além de quem abre e decide.
+- **Deploy:** reimplantar API, worker e site (migration 0026).
+
+## 2026-12-19 — Fase 4a: Homologação e indicações ao SRMC
+
+- **Pedido do dono:** seguir a ordem oferecida: SNPP, 4b e, por fim, a homologação.
+- **Feito:** fila única `/homologacao` (despesas, indicações de mérito e aviso dos recursos do SRR); indicação automática dos maiores contribuintes de PP ativo quando uma tecnologia desbloqueia (F6-9, 2ª parte), sempre `pendente`, com decisão motivada, auditoria e impedimento de homologar o próprio mérito. Migration 0027, 2 settings `research.nominee*`, 2 testes novos (core 89).
+- **Decisão (escopo):** homologar **não concede PMC** (o SRMC ainda não existe); promoções de carreira continuam automáticas por regra, fora da fila. Escolha minha, registrada para o dono revisar.
+- **Onde:** doc `25`; docs `03`, `16` (F6-9), `22`, `CLAUDE.md`, README.
+- **Pendente:** ver doc 25, seção 4 (SRMC, mais origens na fila, contador de pendências).
+- **Deploy:** reimplantar API, worker e site (migration 0027).
+
+## 2026-12-19 — Fase 4b (fechamento): SIFT (ICF) e SRMC (PMC)
+
+- **Pedido do dono:** fechar a 4b, abrir o PR com testes e validação para ele mesclar depois.
+- **Feito:** ICF como segundo indicador sobre a máquina de casos do SARC (classes A–E, tratamento por classe, catálogo fiscal, penalidade sem advertência prévia); SRMC com PMC por indicação homologada (pesquisa e cidadãos), categorias, graus I–VI, certificado e tabela imutável; Homologação passa a escolher a categoria; telas `/justica` e `/homologacao` atualizadas. Migration 0028, 3 settings novos, 3 testes novos (core 92).
+- **Decisão (escopo):** casos fiscais continuam abertos por admin (sem detecção automática); ICF por pessoa, não por empresa. Registrado para o dono revisar. Mudança de rumo: a Homologação agora concede o PMC (antes só registrava).
+- **Onde:** doc `26`; docs `03`, `24`, `25`, `22`, `CLAUDE.md`, README.
+- **Deploy:** reimplantar API, worker e site (migrations 0025 a 0028).
+
 ---
 
 ## Próximos passos (em ordem)

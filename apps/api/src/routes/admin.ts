@@ -1,4 +1,20 @@
 import {
+  decideHomologation,
+  homologationQueue,
+  civicAdminOverview,
+  decideAppeal,
+  decideCase,
+  openCase,
+  regularizeCase,
+  saveInfractionType,
+  addProposal,
+  cancelCycle,
+  closeStageNow,
+  createCycle,
+  executeQueue,
+  openCycle,
+  removeProposal,
+  setAnalysis,
   cancelResearch,
   createCareerQuestion,
   createLibraryItem,
@@ -27,6 +43,8 @@ import {
   updateMinigameItem,
 } from '@nd/core';
 import {
+  APPEAL_OUTCOMES,
+  SNPP_CATEGORY_IDS,
   CONTENT_GAMES,
   ECON_EVENT_KIND_IDS,
   CAREER_IDS,
@@ -253,6 +271,128 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
   });
   /** Força um tick agora (o job horário faz o mesmo). */
   app.post('/research/tick', async () => ({ unlocked: await researchTick(ctx.db) }));
+
+  // Homologação: fila única de decisões humanas (doc 25).
+  app.get('/homologation', async () => ({ items: await homologationQueue(ctx.db) }));
+  app.post('/homologation/:kind/:id/decide', async (req) => {
+    const p = z.object({ kind: z.enum(['despesa', 'indicacao', 'merito']), id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({ approve: z.boolean(), note: z.string().trim().max(500).default('') })
+      .parse(req.body);
+    return decideHomologation(ctx.db, req.user!.id, p.kind, p.id, body.approve, body.note);
+  });
+
+  // Justiça cívica: SARC e SRR (doc 24).
+  app.get('/civic', async () => civicAdminOverview(ctx.db));
+  app.put('/civic/types/:id', async (req) => {
+    const { id } = z.object({ id: z.string().regex(/^[a-z0-9_]{3,40}$/) }).parse(req.params);
+    const body = z
+      .object({
+        name: z.string().trim().min(3).max(120),
+        description: z.string().trim().max(500).optional(),
+        category: z.number().int().min(1).max(5),
+        system: z.enum(['sarc', 'sift']).optional(),
+        active: z.boolean().optional(),
+      })
+      .parse(req.body);
+    return saveInfractionType(ctx.db, req.user!.id, { id, ...body });
+  });
+  app.post('/civic/cases', async (req) => {
+    const body = z
+      .object({
+        userEmail: z.string().trim().email(),
+        typeId: z.string().min(3).max(40),
+        evidence: z.string().trim().max(2000),
+      })
+      .parse(req.body);
+    return openCase(ctx.db, req.user!.id, body);
+  });
+  app.post('/civic/cases/:id/decide', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({
+        action: z.enum(['arquivar', 'advertir', 'penalizar']),
+        decision: z.string().trim().max(2000),
+      })
+      .parse(req.body);
+    return decideCase(ctx.db, req.user!.id, id, body);
+  });
+  app.post('/civic/cases/:id/regularize', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { note } = z.object({ note: z.string().trim().max(1000) }).parse(req.body);
+    return regularizeCase(ctx.db, req.user!.id, id, note);
+  });
+  app.post('/civic/appeals/:id/decide', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({
+        outcome: z.enum(APPEAL_OUTCOMES),
+        decision: z.string().trim().max(2000),
+        partialPoints: z.number().int().optional(),
+      })
+      .parse(req.body);
+    return decideAppeal(ctx.db, req.user!.id, id, body);
+  });
+
+  // Participação popular (SNPP, doc 23).
+  app.post('/snpp/cycles', async (req) => {
+    const body = z
+      .object({
+        title: z.string().trim().min(3).max(120),
+        stage1Days: z.number().int().min(1).max(30).optional(),
+        stage2Days: z.number().int().min(1).max(30).optional(),
+      })
+      .parse(req.body);
+    return createCycle(ctx.db, req.user!.id, body);
+  });
+  app.post('/snpp/cycles/:id/proposals', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({
+        title: z.string().trim().min(3).max(140),
+        summary: z.string().trim().max(1000).default(''),
+        category: z.enum(SNPP_CATEGORY_IDS),
+        technologyId: z.string().min(2).max(41).nullish(),
+        estCostCents: z.number().int().min(0).default(0),
+        techAnalysis: z.string().trim().max(2000).default(''),
+        legalAnalysis: z.string().trim().max(2000).default(''),
+        budgetAnalysis: z.string().trim().max(2000).default(''),
+      })
+      .parse(req.body);
+    return addProposal(ctx.db, req.user!.id, id, body);
+  });
+  app.patch('/snpp/proposals/:id/analysis', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({
+        techAnalysis: z.string().trim().max(2000),
+        legalAnalysis: z.string().trim().max(2000),
+        budgetAnalysis: z.string().trim().max(2000),
+      })
+      .partial()
+      .parse(req.body);
+    return setAnalysis(ctx.db, req.user!.id, id, body);
+  });
+  app.delete('/snpp/proposals/:id', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return removeProposal(ctx.db, req.user!.id, id);
+  });
+  app.post('/snpp/cycles/:id/open', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return openCycle(ctx.db, req.user!.id, id);
+  });
+  app.post('/snpp/cycles/:id/close-stage', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return closeStageNow(ctx.db, req.user!.id, id);
+  });
+  app.post('/snpp/cycles/:id/cancel', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return cancelCycle(ctx.db, req.user!.id, id);
+  });
+  app.post('/snpp/cycles/:id/execute', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return executeQueue(ctx.db, req.user!.id, id);
+  });
 
   app.post('/issuance', async (req) => {
     const key = req.headers['idempotency-key'];
