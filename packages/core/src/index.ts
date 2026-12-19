@@ -16,4 +16,6 @@ export * from './companies.js';
 export * from './population.js';
 export * from './property-tax.js';
 export * from './budget.js';
+export * from './econ-events.js';
+export * from './snee.js';
 export * from './market.js';

@@ -4,6 +4,7 @@ import {
   closeCompanyDays,
   populationDaily,
   closePropertyTaxMonths,
+  economySnapshot,
   completeDueRuns,
   expireStaleSessions,
   gameDate,
@@ -24,6 +25,7 @@ export const QUEUES = {
   closeDays: 'cne.close_days',
   population: 'pop.daily',
   ipi: 'tax.monthly_ipi',
+  snapshot: 'econ.snapshot',
 } as const;
 
 try {
@@ -102,6 +104,13 @@ try {
   await populationDaily(db, { tz: env.TZ_GAME });
 
   // IPI (doc 16, F5-9): fecha os meses encerrados; idempotente por terreno e mês, roda de hora em hora.
+  // Estabilidade (doc 16, F5-11): retrato diário da economia, faixa de inflação e alerta de mudança de faixa.
+  await boss.createQueue(QUEUES.snapshot);
+  await boss.schedule(QUEUES.snapshot, '30 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.snapshot, async () => {
+    if (await economySnapshot(db, { tz: env.TZ_GAME })) console.log('[snee] retrato diário gravado');
+  });
+
   await boss.createQueue(QUEUES.ipi);
   await boss.schedule(QUEUES.ipi, '20 * * * *', null, { tz: env.TZ_GAME });
   await boss.work(QUEUES.ipi, async () => {

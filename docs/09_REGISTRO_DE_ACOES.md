@@ -505,6 +505,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** doc `17`; doc `16` (F5-10 ✅).
 - **Deploy:** reimplantar API, worker e site (migrations 0018, 0019 e 0020).
 
+## 2026-12-19 — Fase 5, F5-11: estabilidade econômica e eventos
+
+- **Decisão (recomendada):** inflação pela cesta de referência (`snee.basket`), sobre o retrato mais antigo dos últimos 30 dias; eventos como modificadores temporários do preço do Mercado Nacional; medidas pré-autorizadas ficam para a Homologação.
+- **Feito:** `econ_snapshots` e `econ_events` (migration 0021), `packages/core/src/snee.ts` e `econ-events.ts`, job `econ.snapshot`, `GET /economy/status`, `/admin/snee*`, selo "Economia" no Governo e painel de estabilidade em Economia.
+- **Como foi conferido:** core 56 testes; telas vistas no navegador.
+- **Onde:** doc `18`; doc `16` (F5-11 ✅).
+- **Deploy:** reimplantar API, worker e site (migrations 0018 a 0021).
+
 ---
 
 ## Próximos passos (em ordem)

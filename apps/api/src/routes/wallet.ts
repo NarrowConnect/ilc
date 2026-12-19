@@ -1,4 +1,4 @@
-import { budgetPortal, myPropertyTax, statement, walletSummary } from '@nd/core';
+import { budgetPortal, economyStatus, myPropertyTax, statement, walletSummary } from '@nd/core';
 import { announcements } from '@nd/db';
 import { desc } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -34,6 +34,9 @@ export async function walletRoutes(app: FastifyInstance, ctx: DomainContext & { 
 
   /** Portal da Transparência: orçamento por ministério e despesas pagas, sem dados pessoais. */
   app.get('/budget', { preHandler: ctx.guards.authenticate }, async () => budgetPortal(ctx.db));
+
+  /** Selo "Economia: Estável…" para todos (doc 16, F5-11). */
+  app.get('/economy/status', { preHandler: ctx.guards.authenticate }, async () => economyStatus(ctx.db));
 
   app.get('/announcements', { preHandler: ctx.guards.authenticate }, async () => {
     const rows = await ctx.db.select().from(announcements).orderBy(desc(announcements.publishedAt)).limit(10);

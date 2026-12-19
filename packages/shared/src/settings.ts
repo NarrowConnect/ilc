@@ -591,6 +591,15 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: '17.1',
   },
 
+  {
+    key: 'snee.basket',
+    value: { trigo: 3, farinha: 3, pao: 5, madeira: 1, tabua: 2, minerio: 1, aco: 2 },
+    description:
+      'Cesta de preços da inflação: peso de cada produto (o índice soma preço de referência × peso; 0 tira o produto da cesta)',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-11',
+  },
+
   // Plataforma
   {
     key: 'auth.min_age',

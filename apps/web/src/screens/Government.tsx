@@ -1,4 +1,4 @@
-import { MINISTRIES } from '@nd/shared';
+import { BAND_LABEL, MINISTRIES, type InflationBand } from '@nd/shared';
 import { Check, Landmark, Receipt, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
@@ -50,10 +50,16 @@ export function Government() {
   const isAdmin = !!me?.user.roles.includes('admin');
   const [tab, setTab] = useState<'portal' | 'despesas' | 'admin'>('portal');
   const [portal, setPortal] = useState<Portal | null>(null);
+  const [eco, setEco] = useState<{ band: InflationBand | null; inflationBps: number | null } | null>(null);
   const load = useCallback(() => {
     api<Portal>('/budget').then(setPortal);
   }, []);
   useEffect(load, [load]);
+  useEffect(() => {
+    api<{ band: InflationBand | null; inflationBps: number | null }>('/economy/status')
+      .then(setEco)
+      .catch(() => undefined);
+  }, []);
 
   return (
     <>
@@ -73,6 +79,26 @@ export function Government() {
                 </div>
                 <Landmark size={28} color="var(--gold)" />
               </div>
+              {eco?.band ? (
+                <div style={{ marginTop: 8 }}>
+                  <Pill
+                    tone={
+                      eco.band === 'estavel'
+                        ? 'ok'
+                        : eco.band === 'deflacao'
+                          ? 'info'
+                          : eco.band === 'atencao'
+                            ? 'warn'
+                            : 'danger'
+                    }
+                  >
+                    Economia: {BAND_LABEL[eco.band]}
+                    {eco.inflationBps !== null
+                      ? ` (${(eco.inflationBps / 100).toFixed(2).replace('.', ',')}%)`
+                      : ''}
+                  </Pill>
+                </div>
+              ) : null}
               <div className="row" style={{ gap: 24, marginTop: 8 }}>
                 <div>
                   <div className="lbl" style={{ fontSize: 10 }}>

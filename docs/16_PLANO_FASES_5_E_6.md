@@ -419,7 +419,7 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-11 — Estabilidade econômica (SNEE) e eventos ⬜
+### F5-11 — Estabilidade econômica (SNEE) e eventos ✅ (19/12/2026, sem medidas pré-autorizadas)
 
 **Fonte.** Doc 01 §17; doc 02 §5.9; `settings econ.inflation_bands_bps` (já existe).
 

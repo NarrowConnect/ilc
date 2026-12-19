@@ -24,6 +24,7 @@ import {
   dailyDemand,
   dayIle,
   dayResult,
+  eventPrice,
   laborPool,
   maxStaff,
   npcSupply,
@@ -52,6 +53,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, isNull, lte, ne, sql } from 'drizzle-orm';
 import { useAccelerator } from './accelerators.js';
+import { activeEventEffects } from './econ-events.js';
 import { DomainError } from './errors.js';
 import { balanceOf, citizenAccountId, openAccount, systemAccountId, transfer, type Tx } from './ledger.js';
 import { getSettings } from './settings.js';
@@ -157,6 +159,16 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'accelerators.max_parcels_per_project',
     'accelerators.parcel_divisor',
   ]);
+  // Eventos econômicos ativos (SNEE) mexem no preço de referência do Mercado Nacional.
+  const effects = await activeEventEffects(db);
+  const basePrices = parsed(
+    perProductSchema,
+    s['market.reference_prices'],
+    'market.reference_prices',
+  ) as PerProduct;
+  const prices = Object.fromEntries(
+    PRODUCT_IDS.map((p) => [p, eventPrice(basePrices[p], effects[p] ?? 0)]),
+  ) as PerProduct;
   return {
     lotPriceCents: s['cne.lot_price'] as number,
     maxPerCitizen: s['cne.max_per_citizen'] as number,
@@ -165,7 +177,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     activeBonusPct: s['cne.active_bonus_pct'] as number,
     population: await latestPopulation(db, s['pop.size'] as number),
     activeSharePct: s['pop.active_share_pct'] as number,
-    prices: parsed(perProductSchema, s['market.reference_prices'], 'market.reference_prices') as PerProduct,
+    prices,
     demandPer1000: parsed(
       perProductSchema,
       s['market.npc_demand_per_1000'],

@@ -916,3 +916,44 @@ export const publicExpenses = pgTable(
     check('public_expenses_positive', sql`${t.amountCents} > 0`),
   ],
 );
+
+/** Retrato diário da economia (job `econ.snapshot`): só inserção, um por dia (doc 16, F5-11). */
+export const econSnapshots = pgTable('econ_snapshots', {
+  day: date('day').primaryKey(),
+  /** Đ nas mãos de cidadãos e empresas. */
+  circulationCents: bigint('circulation_cents', { mode: 'number' }).notNull(),
+  /** PIB virtual: valor negociado no Mercado (Nacional e entre jogadores) no dia anterior. */
+  gdpCents: bigint('gdp_cents', { mode: 'number' }).notNull(),
+  basketCents: bigint('basket_cents', { mode: 'number' }).notNull(),
+  /** Variação da cesta sobre o retrato mais antigo dos últimos 30 dias; nulo no primeiro dia. */
+  inflationBps: integer('inflation_bps'),
+  band: text('band', { enum: ['deflacao', 'estavel', 'atencao', 'instabilidade', 'crise'] }).notNull(),
+  companiesActive: integer('companies_active').notNull(),
+  treasuryCents: bigint('treasury_cents', { mode: 'number' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+/** Evento econômico: modificador temporário do preço de referência de um produto (doc 01 §17.3). */
+export const econEvents = pgTable(
+  'econ_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind').notNull(),
+    product: text('product', { enum: PRODUCT_VALUES }).notNull(),
+    /** Efeito sobre o preço, em pontos-base (−3000 = −30%). */
+    effectBps: integer('effect_bps').notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    note: text('note').notNull().default(''),
+    createdBy: uuid('created_by').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('econ_events_active_idx').on(t.startsAt, t.endsAt),
+    check('econ_events_period', sql`${t.endsAt} > ${t.startsAt}`),
+  ],
+);

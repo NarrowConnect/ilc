@@ -148,6 +148,13 @@
       "when": 1797689297791,
       "tag": "0020_orcamento_publico",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797689675258,
+      "tag": "0021_estabilidade_economica",
+      "breakpoints": true
     }
   ]
 }

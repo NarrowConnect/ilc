@@ -1,5 +1,8 @@
 import {
   checkLedger,
+  createEconEvent,
+  economyPanel,
+  endEconEvent,
   decideExpense,
   distributeBudget,
   pendingExpenses,
@@ -12,7 +15,15 @@ import {
   loadMinigameBank,
   updateMinigameItem,
 } from '@nd/core';
-import { CONTENT_GAMES, MINISTRY_IDS, validateSettingValue } from '@nd/shared';
+import {
+  CONTENT_GAMES,
+  ECON_EVENT_KIND_IDS,
+  EVENT_EFFECT_MAX_BPS,
+  EVENT_EFFECT_MIN_BPS,
+  MINISTRY_IDS,
+  PRODUCT_IDS,
+  validateSettingValue,
+} from '@nd/shared';
 import { announcements, auditLog, companies, settings, users } from '@nd/db';
 import { asc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -112,6 +123,30 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     const { approve } = z.object({ approve: z.boolean() }).parse(req.body);
     return decideExpense(ctx.db, req.user!.id, id, approve);
+  });
+
+  // Estabilidade econômica (doc 16, F5-11).
+  app.get('/snee', async (req) => {
+    const { days } = z.object({ days: z.coerce.number().int().min(1).max(90).default(30) }).parse(req.query);
+    return economyPanel(ctx.db, { days });
+  });
+
+  app.post('/snee/events', async (req) => {
+    const body = z
+      .object({
+        kind: z.enum(ECON_EVENT_KIND_IDS),
+        product: z.enum(PRODUCT_IDS as [string, ...string[]]),
+        effectBps: z.number().int().min(EVENT_EFFECT_MIN_BPS).max(EVENT_EFFECT_MAX_BPS),
+        days: z.number().int().min(1).max(90),
+        note: z.string().trim().max(300).optional(),
+      })
+      .parse(req.body);
+    return createEconEvent(ctx.db, req.user!.id, body as Parameters<typeof createEconEvent>[2]);
+  });
+
+  app.post('/snee/events/:id/end', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return endEconEvent(ctx.db, req.user!.id, id);
   });
 
   app.post('/issuance', async (req) => {
