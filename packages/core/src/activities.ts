@@ -44,7 +44,7 @@ export interface ActivityDefinition<Pub = unknown, Secret = unknown> {
   /** Monta a partida: o que o cliente vê e o gabarito que fica só no servidor. */
   start(
     rng: Rng,
-    ctx: { db: Db },
+    ctx: { db: Db; userId: string; now: Date },
   ): { public: Pub; secret: Secret } | Promise<{ public: Pub; secret: Secret }>;
   /** Corrige a resposta e devolve a nota de 0 a 100. Lança DomainError para resposta malformada. */
   grade(secret: Secret, submission: unknown): Graded;
@@ -57,6 +57,22 @@ export interface ActivityDefinition<Pub = unknown, Secret = unknown> {
   rewardCents?(tx: Tx, graded: Graded): number | Promise<number>;
   /** Aceleradores ganhos pela partida (parcelas). Padrão: nenhum. */
   accelerators?(graded: Graded): { kind: AcceleratorKind; units: number } | null;
+  /**
+   * Efeitos próprios da atividade, na mesma transação que fecha a partida (ex.: XP da carreira,
+   * resultado de exame). Roda uma vez, junto com o pagamento.
+   */
+  onFinish?(
+    tx: Tx,
+    info: {
+      userId: string;
+      sessionId: string;
+      day: string;
+      now: Date;
+      graded: Graded & { score: number };
+      passed: boolean;
+      practice: boolean;
+    },
+  ): Promise<void>;
 }
 
 export interface Graded {
@@ -108,7 +124,7 @@ export async function startSession(
   const def = registry.get(code);
   const now = opts.now ?? new Date();
   const seed = randomBytes(16).toString('hex');
-  const built = await def.start(rngFromSeed(seed), { db });
+  const built = await def.start(rngFromSeed(seed), { db, userId, now });
 
   return db.transaction(async (tx) => {
     await tx
@@ -270,6 +286,16 @@ export async function finishSession(
       .update(activitySessions)
       .set({ status: 'completed', finishedAt: now, score, rewardCents: reward.grantedCents, practice })
       .where(eq(activitySessions.id, s.id));
+    if (def.onFinish)
+      await def.onFinish(tx, {
+        userId,
+        sessionId: s.id,
+        day: s.day,
+        now,
+        graded: { ...graded, score },
+        passed,
+        practice,
+      });
     return {
       result: { sessionId: s.id, score, passed, feedback: graded.feedback, reward, practice, accelerators },
     };

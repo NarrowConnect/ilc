@@ -162,6 +162,13 @@
       "when": 1797701159316,
       "tag": "0022_pesquisa",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797711270515,
+      "tag": "0023_carreiras_xp",
+      "breakpoints": true
     }
   ]
 }

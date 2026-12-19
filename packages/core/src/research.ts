@@ -22,6 +22,7 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { useAccelerator } from './accelerators.js';
 import { finishSession, type ActivityRegistry } from './activities.js';
 import { ministryAccountId } from './budget.js';
+import { grantWorkXp } from './careers.js';
 import { DomainError } from './errors.js';
 import { systemAccountId, transfer, type Tx } from './ledger.js';
 import { getNumber, getSettings } from './settings.js';
@@ -618,7 +619,13 @@ export async function contributeResearch(
       return gained;
     });
   }
-  return { ...result, ppGranted: Math.floor(ppMilli / 1000), projectId };
+  // Trabalho científico rende XP a quem está na carreira de cientista (teto diário próprio).
+  let xpGranted = 0;
+  if (!result.practice && result.score > 0)
+    xpGranted = await db.transaction((tx) =>
+      grantWorkXp(tx, userId, 'cientista', day, `xp:trabalho:${sessionId}`, 'Análise de Dados'),
+    );
+  return { ...result, ppGranted: Math.floor(ppMilli / 1000), projectId, xpGranted };
 }
 
 /** PP ativo do cidadão no dia, para a tela mostrar o que ainda cabe. */

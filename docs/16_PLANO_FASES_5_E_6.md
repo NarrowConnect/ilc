@@ -161,7 +161,7 @@ F5-4 Mercado entre jogadores ─> F5-5 NPC recuando
 F5-7 Outros setores ─> F5-8 Melhorias do terreno
 F5-9 IPI e isenções
 F5-10 SNOP ─> F5-11 SNEE ─> F5-12 Simulador (fecha a fase)
-F5-13 Aceleradores de área     (depende de quizzes/missões da Fase 4)
+F5-13 Aceleradores de área     (Quiz Profissional entregue na Fase 4c, doc 21; missões pendentes)
 F5-14 Login Google no APK      (independente)
 ```
 

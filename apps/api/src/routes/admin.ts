@@ -1,5 +1,8 @@
 import {
   cancelResearch,
+  createCareerQuestion,
+  listCareerQuestions,
+  setCareerQuestionActive,
   checkLedger,
   createFacility,
   listFacilities,
@@ -25,6 +28,7 @@ import {
 import {
   CONTENT_GAMES,
   ECON_EVENT_KIND_IDS,
+  CAREER_IDS,
   EFFECT_KIND_IDS,
   RESEARCH_AREA_IDS,
   RESEARCH_REGIMES,
@@ -157,6 +161,29 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
   app.post('/snee/events/:id/end', async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     return endEconEvent(ctx.db, req.user!.id, id);
+  });
+
+  // Banco de perguntas das carreiras (doc 21).
+  app.get('/careers/:career/questions', async (req) => {
+    const { career } = z.object({ career: z.enum(CAREER_IDS) }).parse(req.params);
+    return { items: await listCareerQuestions(ctx.db, career) };
+  });
+  app.post('/careers/questions', async (req) => {
+    const body = z
+      .object({
+        career: z.enum(CAREER_IDS),
+        question: z.string(),
+        options: z.array(z.string()).length(4),
+        correct: z.number().int(),
+        explanation: z.string().default(''),
+      })
+      .parse(req.body);
+    return createCareerQuestion(ctx.db, req.user!.id, body);
+  });
+  app.patch('/careers/questions/:id', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { active } = z.object({ active: z.boolean() }).parse(req.body);
+    return setCareerQuestionActive(ctx.db, req.user!.id, id, active);
   });
 
   // Pesquisa e desenvolvimento (doc 20).

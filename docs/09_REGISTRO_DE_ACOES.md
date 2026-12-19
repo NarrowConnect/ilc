@@ -549,6 +549,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** docs `19` (5b) e `20` (1c); doc `16` (F6-11 ✅).
 - **Pendente (dono):** aprovar o ritmo e os valores `research.*`. F6-9 (SNPP) segue dependendo da Fase 4.
 
+## 2026-12-19 — Fase 4c (primeira fatia): carreiras e XP
+
+- **Pedido do dono:** seguir para a Fase 4 (carreiras e XP) e, depois, publicar na `main`.
+- **Decisão (escopo):** a fatia entrega o ciclo escolha → admissão → XP → exame → promoção para 5 carreiras civis; missões, Biblioteca, Copa, homologação (4a), SARC/SIFT/SRR/SRMC (4b) e SNPP (4d) ficam para as próximas fatias. Promoção automática quando os critérios fecham (o admin só edita regras e perguntas).
+- **Feito:** shared `careers.ts` e banco de 60 perguntas, 11 settings novos, migration 0023, `packages/core/src/careers.ts`, gancho `onFinish` no motor de atividades, XP de trabalho na Análise de Dados, rotas `/careers`, tela `/carreiras`, 7 testes novos (core 71).
+- **Onde:** doc `21`; docs `03`, `16` (F5-13 parcial), `CLAUDE.md`, README.
+- **Pendente:** ver doc 21, seção 4. Aprovação dos valores `careers.*` e `xp.*` pelo dono.
+- **Deploy:** reimplantar API, worker e site (migration 0023).
+
 ---
 
 ## Próximos passos (em ordem)

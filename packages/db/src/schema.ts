@@ -1060,3 +1060,92 @@ export const unlockedTechnologies = pgTable('unlocked_technologies', {
     .notNull()
     .default(sql`now()`),
 });
+
+// ───────────── Carreiras e XP (Fase 4c, doc 21) ─────────────
+
+/** Banco de perguntas das carreiras: Quiz Profissional, admissão e promoção. */
+export const careerQuestions = pgTable(
+  'career_questions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    career: text('career').notNull(),
+    question: text('question').notNull(),
+    options: jsonb('options').$type<string[]>().notNull(),
+    /** Índice da alternativa correta (0–3) na ordem gravada. */
+    correct: integer('correct').notNull().default(0),
+    explanation: text('explanation').notNull().default(''),
+    active: boolean('active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('career_questions_career_idx').on(t.career, t.active)],
+);
+
+/** Quem está em cada carreira. Uma linha por cidadão e carreira. */
+export const careerMembers = pgTable(
+  'career_members',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    career: text('career').notNull(),
+    /** Índice da patente (0–4). */
+    rank: integer('rank').notNull().default(0),
+    status: text('status', { enum: ['ativo', 'licenca', 'saiu'] })
+      .notNull()
+      .default('ativo'),
+    joinedAt: timestamp('joined_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    rankSince: timestamp('rank_since', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [uniqueIndex('career_members_user_career_uq').on(t.userId, t.career)],
+);
+
+/** Tentativas de prova de admissão e exame de promoção. Só inserção. */
+export const careerExamAttempts = pgTable(
+  'career_exam_attempts',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    career: text('career').notNull(),
+    kind: text('kind', { enum: ['admissao', 'promocao'] }).notNull(),
+    score: integer('score').notNull(),
+    passed: boolean('passed').notNull(),
+    sessionId: uuid('session_id'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('career_exam_attempts_idx').on(t.userId, t.career, t.kind, t.createdAt)],
+);
+
+/** Todo XP ganho. Só inserção; XP não se compra nem sai. */
+export const xpEvents = pgTable(
+  'xp_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    career: text('career').notNull(),
+    source: text('source', { enum: ['quiz', 'trabalho', 'biblioteca'] }).notNull(),
+    xp: integer('xp').notNull(),
+    day: date('day').notNull(),
+    description: text('description').notNull().default(''),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('xp_events_user_idx').on(t.userId, t.career, t.day)],
+);

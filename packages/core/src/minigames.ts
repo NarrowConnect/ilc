@@ -1,3 +1,4 @@
+import { registerCareerActivities } from './careers.js';
 import { analiseActivity } from './research-activity.js';
 import { auditLog, minigameItems, type Db } from '@nd/db';
 import {
@@ -219,12 +220,13 @@ export const memoriaActivity: ActivityDefinition<MemoriaPublic, MemoriaSecret> =
 };
 
 export function registerMinigames(registry: ActivityRegistry): ActivityRegistry {
-  return registry
+  registry
     .register(dailyQuizActivity)
     .register(quizActivity)
     .register(despachoActivity)
     .register(memoriaActivity)
     .register(analiseActivity);
+  return registerCareerActivities(registry);
 }
 
 // ──────────────────────── Conteúdo (admin) ──────────────────────

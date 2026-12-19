@@ -21,3 +21,4 @@ export * from './snee.js';
 export * from './research.js';
 export * from './market.js';
 export * from './research-activity.js';
+export * from './careers.js';

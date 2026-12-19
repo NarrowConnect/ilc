@@ -667,6 +667,88 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 16, Q6.4',
   },
 
+  // Carreiras e XP (doc 21)
+  {
+    key: 'careers.ranks',
+    value: { xp: [0, 150, 400, 800, 1500], minDays: [0, 3, 7, 14, 30], vacancies: [0, 0, 0, 10, 3] },
+    description:
+      'Patentes (iguais em todas as carreiras): XP mínimo, dias mínimos na patente anterior e vagas por patente (0 = sem limite)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §8.2',
+  },
+  {
+    key: 'careers.admission_pass_pct',
+    value: 60,
+    unit: 'pct',
+    description: 'Nota mínima da prova de admissão (10 questões)',
+    status: 'aprovado',
+    ref: 'doc 01 §8',
+  },
+  {
+    key: 'careers.promotion_pass_pct',
+    value: 80,
+    unit: 'pct',
+    description: 'Nota mínima do exame de promoção (doc 12)',
+    status: 'aprovado',
+    ref: 'doc 12',
+  },
+  {
+    key: 'careers.exam_questions',
+    value: 10,
+    description: 'Questões da prova de admissão e do exame de promoção',
+    status: 'aprovado',
+    ref: 'doc 01 §8',
+  },
+  {
+    key: 'careers.exam_retry_hours',
+    value: 12,
+    description: 'Intervalo mínimo entre duas tentativas do mesmo exame, em horas',
+    status: 'ilustrativo',
+    ref: 'doc 12',
+  },
+  {
+    key: 'careers.exam_valid_days',
+    value: 30,
+    description: 'Dias em que uma aprovação (admissão ou promoção) ainda vale para ingressar ou promover',
+    status: 'ilustrativo',
+    ref: 'doc 21',
+  },
+  {
+    key: 'xp.quiz_per_hit',
+    value: 10,
+    description: 'XP por acerto no Quiz Profissional (doc 12)',
+    status: 'aprovado',
+    ref: 'doc 12',
+  },
+  {
+    key: 'xp.daily_cap_quiz',
+    value: 50,
+    description: 'Teto diário de XP vindo do Quiz Profissional (por carreira)',
+    status: 'ilustrativo',
+    ref: 'doc 12',
+  },
+  {
+    key: 'xp.work_per_task',
+    value: 20,
+    description: 'XP por tarefa de trabalho (ex.: Análise de Dados paga, para o cientista)',
+    status: 'aprovado',
+    ref: 'doc 12',
+  },
+  {
+    key: 'xp.daily_cap_work',
+    value: 100,
+    description: 'Teto diário de XP vindo de trabalho (por carreira)',
+    status: 'ilustrativo',
+    ref: 'doc 12',
+  },
+  {
+    key: 'limits.career_quiz_per_day',
+    value: 2,
+    description: 'Partidas recompensadas do Quiz Profissional por dia; as seguintes são treino',
+    status: 'ilustrativo',
+    ref: 'doc 12',
+  },
+
   // Estabilidade
   {
     key: 'econ.inflation_bands_bps',

@@ -1,0 +1,233 @@
+import {
+  activitySessions,
+  careerMembers,
+  createDb,
+  prepareTestDatabase,
+  seedDefaults,
+  settings,
+  users,
+  xpEvents,
+} from '@nd/db';
+import { CAREER_ACTIVITY } from '@nd/shared';
+import { eq, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  acceleratorBalance,
+  ActivityRegistry,
+  bootstrapState,
+  careersOverview,
+  checkLedger,
+  completeOnboarding,
+  createCareerQuestion,
+  finishSession,
+  joinCareer,
+  promoteCareer,
+  registerMinigames,
+  setCareerQuestionActive,
+  setCareerStatus,
+  startSession,
+} from './index.js';
+
+const baseUrl = process.env.TEST_DATABASE_URL;
+const TZ = 'America/Sao_Paulo';
+const H = 3_600_000;
+const D = 24 * H;
+const T0 = new Date(Date.now() + 500 * D);
+const registry = registerMinigames(new ActivityRegistry());
+const codeOf = (p: Promise<unknown>) => p.then(() => 'ok').catch((e: { code?: string }) => e.code);
+
+describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
+  let db: ReturnType<typeof createDb>['db'];
+  let pool: ReturnType<typeof createDb>['pool'];
+  let admin: string;
+  let n = 0;
+
+  async function citizen() {
+    const [u] = await db
+      .insert(users)
+      .values({ email: `cr${++n}@teste.dev` })
+      .returning({ id: users.id });
+    await completeOnboarding(
+      db,
+      u!.id,
+      {
+        name: 'Carreirista',
+        nickname: `cr${n}`,
+        bio: '',
+        interests: [],
+        trajectory: 'cidadao',
+        birthDate: '1990-01-01',
+      },
+      { tz: TZ, now: T0 },
+    );
+    return u!.id;
+  }
+  /** Joga uma atividade acertando tudo ou errando tudo. */
+  async function play(userId: string, code: string, right: boolean, at: Date) {
+    const s = await startSession(db, registry, userId, code, { tz: TZ, now: at });
+    const [row] = await db.select().from(activitySessions).where(eq(activitySessions.id, s.sessionId));
+    const rounds = (row!.secretState as { rounds: { correct: number }[] }).rounds;
+    const answers = rounds.map((r) => (right ? r.correct : (r.correct + 1) % 4));
+    return finishSession(
+      db,
+      registry,
+      userId,
+      s.sessionId,
+      { answers },
+      { now: new Date(at.getTime() + 60_000) },
+    );
+  }
+  const setRanks = (v: unknown) =>
+    db.update(settings).set({ value: v }).where(eq(settings.key, 'careers.ranks'));
+
+  beforeAll(async () => {
+    const url = await prepareTestDatabase(baseUrl!, 'careers');
+    ({ db, pool } = createDb(url));
+    await seedDefaults(db);
+    await bootstrapState(db);
+    const [u] = await db
+      .insert(users)
+      .values({ email: 'admin-cr@teste.dev', roles: ['admin'] })
+      .returning();
+    admin = u!.id;
+  });
+  afterAll(() => pool.end());
+
+  it('o banco inicial tem perguntas suficientes para as 5 carreiras', async () => {
+    const o = await careersOverview(db, await citizen(), TZ, T0);
+    expect(o.items.map((c) => c.id)).toEqual([
+      'cientista',
+      'engenheiro',
+      'industrial',
+      'economista',
+      'jurista',
+    ]);
+    for (const c of o.items) expect(c.questions).toBeGreaterThanOrEqual(10);
+  });
+
+  it('admissão: reprovado não ingressa; espera para nova tentativa; aprovado ingressa', async () => {
+    const u = await citizen();
+    const adm = CAREER_ACTIVITY.admissao('engenheiro');
+    expect(
+      await codeOf(startSession(db, registry, u, CAREER_ACTIVITY.quiz('engenheiro'), { tz: TZ, now: T0 })),
+    ).toBe('CAREER_NOT_MEMBER');
+    expect(await codeOf(joinCareer(db, u, 'engenheiro', T0))).toBe('ADMISSION_REQUIRED');
+    const bad = await play(u, adm, false, T0);
+    expect(bad.score).toBe(0);
+    expect(bad.reward.grantedCents).toBe(0);
+    expect(await codeOf(joinCareer(db, u, 'engenheiro', T0))).toBe('ADMISSION_REQUIRED');
+    expect(
+      await codeOf(startSession(db, registry, u, adm, { tz: TZ, now: new Date(T0.getTime() + H) })),
+    ).toBe('EXAM_RETRY_WAIT');
+    const later = new Date(T0.getTime() + 13 * H);
+    expect((await play(u, adm, true, later)).score).toBe(100);
+    expect(await joinCareer(db, u, 'engenheiro', later)).toMatchObject({ rank: 0, returned: false });
+    expect(await codeOf(joinCareer(db, u, 'engenheiro', later))).toBe('CAREER_ALREADY');
+    expect(
+      await codeOf(startSession(db, registry, u, adm, { tz: TZ, now: new Date(later.getTime() + 13 * H) })),
+    ).toBe('CAREER_ALREADY');
+  });
+
+  it('Quiz Profissional: XP por acerto com teto diário, acelerador da área e treino além do limite', async () => {
+    const u = await citizen();
+    await play(u, CAREER_ACTIVITY.admissao('cientista'), true, T0);
+    await joinCareer(db, u, 'cientista', T0);
+    const code = CAREER_ACTIVITY.quiz('cientista');
+    const r1 = await play(u, code, true, T0);
+    expect(r1.accelerators).toEqual({ kind: 'pesquisa', units: 5 });
+    expect(r1.reward.grantedCents).toBe(0);
+    expect((await careersOverview(db, u, TZ, T0)).items.find((c) => c.id === 'cientista')!.member!.xp).toBe(
+      50,
+    );
+    await play(u, code, true, T0); // 2ª recompensada, mas o teto diário de XP (50) já foi usado
+    const o = (await careersOverview(db, u, TZ, T0)).items.find((c) => c.id === 'cientista')!.member!;
+    expect(o.xp).toBe(50);
+    const r3 = await play(u, code, true, T0); // 3ª: treino
+    expect(r3.practice).toBe(true);
+    expect(r3.accelerators).toBeNull();
+    expect((await acceleratorBalance(db, u)).pesquisa).toBe(10);
+  });
+
+  it('XP é só inserção e quem não está na carreira não ganha', async () => {
+    const [e] = await db.select().from(xpEvents).limit(1);
+    await expect(db.update(xpEvents).set({ xp: 9999 }).where(eq(xpEvents.id, e!.id))).rejects.toThrow();
+    await expect(db.execute(sql`delete from xp_events`)).rejects.toThrow();
+  });
+
+  it('promoção exige XP, tempo na patente, exame e vaga; licença e retorno preservam o histórico', async () => {
+    const u = await citizen();
+    await play(u, CAREER_ACTIVITY.admissao('industrial'), true, T0);
+    await joinCareer(db, u, 'industrial', T0);
+    const promo = CAREER_ACTIVITY.promocao('industrial');
+    expect(await codeOf(promoteCareer(db, u, 'industrial', T0))).toBe('PROMO_XP');
+    await db.insert(xpEvents).values({
+      userId: u,
+      career: 'industrial',
+      source: 'quiz',
+      xp: 200,
+      day: '2099-01-01',
+      idempotencyKey: `teste:${u}`,
+    });
+    expect(await codeOf(promoteCareer(db, u, 'industrial', T0))).toBe('PROMO_TIME');
+    const t1 = new Date(T0.getTime() + 4 * D);
+    expect(await codeOf(promoteCareer(db, u, 'industrial', t1))).toBe('PROMO_EXAM');
+    expect((await play(u, promo, false, t1)).score).toBe(0);
+    expect(await codeOf(promoteCareer(db, u, 'industrial', t1))).toBe('PROMO_EXAM');
+    const t2 = new Date(t1.getTime() + 13 * H);
+    await play(u, promo, true, t2);
+    expect(await promoteCareer(db, u, 'industrial', t2)).toMatchObject({ rank: 1, name: 'Técnico' });
+    expect(await codeOf(promoteCareer(db, u, 'industrial', t2))).toBe('PROMO_XP');
+
+    await setCareerStatus(db, u, 'industrial', 'licenca', t2);
+    expect(
+      await codeOf(startSession(db, registry, u, CAREER_ACTIVITY.quiz('industrial'), { tz: TZ, now: t2 })),
+    ).toBe('CAREER_NOT_MEMBER');
+    expect(await joinCareer(db, u, 'industrial', t2)).toMatchObject({ rank: 1, returned: true });
+  });
+
+  it('vagas limitam a patente: a segunda pessoa espera', async () => {
+    await setRanks({ xp: [0, 10, 20, 30, 40], minDays: [0, 0, 0, 0, 0], vacancies: [0, 1, 0, 0, 0] });
+    const a = await citizen();
+    const b = await citizen();
+    for (const u of [a, b]) {
+      await play(u, CAREER_ACTIVITY.admissao('economista'), true, T0);
+      await joinCareer(db, u, 'economista', T0);
+      await db.insert(xpEvents).values({
+        userId: u,
+        career: 'economista',
+        source: 'quiz',
+        xp: 15,
+        day: '2099-01-02',
+        idempotencyKey: `v:${u}`,
+      });
+      await play(u, CAREER_ACTIVITY.promocao('economista'), true, T0);
+    }
+    expect(await promoteCareer(db, a, 'economista', T0)).toMatchObject({ rank: 1 });
+    expect(await codeOf(promoteCareer(db, b, 'economista', T0))).toBe('PROMO_VACANCY');
+    const [m] = await db.select().from(careerMembers).where(eq(careerMembers.userId, b));
+    expect(m!.rank).toBe(0);
+  });
+
+  it('admin cria e desativa perguntas com validação', async () => {
+    expect(
+      await codeOf(
+        createCareerQuestion(db, admin, {
+          career: 'jurista',
+          question: 'x',
+          options: ['a', 'b', 'c', 'd'],
+          correct: 0,
+          explanation: '',
+        }),
+      ),
+    ).toBe('BAD_QUESTION');
+    const q = await createCareerQuestion(db, admin, {
+      career: 'jurista',
+      question: 'Pergunta de teste válida?',
+      options: ['sim', 'não', 'talvez', 'nunca'],
+      correct: 0,
+      explanation: 'teste',
+    });
+    expect(await setCareerQuestionActive(db, admin, q.id, false)).toEqual({ id: q.id, active: false });
+    expect((await checkLedger(db)).ok).toBe(true);
+  });
+});

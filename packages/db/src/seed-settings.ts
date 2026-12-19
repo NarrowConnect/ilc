@@ -1,7 +1,7 @@
-import { DEFAULT_SETTINGS, SEED_TECHS } from '@nd/shared';
+import { CAREER_BANK, DEFAULT_SETTINGS, SEED_TECHS } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import type { Db } from './client.js';
-import { featureFlags, settings, technologies } from './schema.js';
+import { careerQuestions, featureFlags, settings, technologies } from './schema.js';
 
 export const DEFAULT_FLAGS = [
   {
@@ -42,6 +42,20 @@ export async function seedDefaults(db: Db): Promise<{ settings: number; flags: n
     .values([...DEFAULT_FLAGS])
     .onConflictDoNothing()
     .returning({ key: featureFlags.key });
+  // Banco de perguntas das carreiras: só entra se a tabela está vazia (o admin passa a editar).
+  const [{ n } = { n: 0 }] = (
+    await db.execute<{ n: number }>(sql`select count(*)::int as n from career_questions`)
+  ).rows;
+  if (n === 0)
+    await db.insert(careerQuestions).values(
+      CAREER_BANK.map((q) => ({
+        career: q.career,
+        question: q.question,
+        options: q.options,
+        correct: 0,
+        explanation: q.explanation,
+      })),
+    );
   // Árvore de tecnologias: só insere as que faltam; o que o admin editou não é sobrescrito.
   await db
     .insert(technologies)

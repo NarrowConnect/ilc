@@ -2,6 +2,7 @@ import {
   BarChart3,
   Camera,
   ChevronRight,
+  GraduationCap,
   Info,
   LogOut,
   MessageCircle,
@@ -252,6 +253,19 @@ export function Profile() {
               <Toggle label={label} checked={p.privacy[k]} onChange={(v) => setPrivacy({ [k]: v })} />
             </div>
           ))}
+        </Card>
+
+        <div className="sec">Carreira</div>
+        <Card className="list">
+          <button className="it" style={{ width: '100%' }} onClick={() => navigate('/carreiras')}>
+            <div className="ico g">
+              <GraduationCap size={20} />
+            </div>
+            <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
+              Carreiras e XP
+            </div>
+            <ChevronRight size={18} color="var(--muted)" />
+          </button>
         </Card>
 
         {me.user.roles.includes('admin') ? (

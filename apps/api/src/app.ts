@@ -13,6 +13,7 @@ import { meRoutes } from './routes/me.js';
 import { activityRoutes } from './routes/activities.js';
 import { buildRoutes } from './routes/builds.js';
 import { companyRoutes } from './routes/companies.js';
+import { careerRoutes } from './routes/careers.js';
 import { researchRoutes } from './routes/research.js';
 import { walletRoutes } from './routes/wallet.js';
 import { worldRoutes } from './routes/world.js';
@@ -44,6 +45,7 @@ export async function buildApp(deps: AppDeps) {
         await v1.register(buildRoutes, ctx);
         await v1.register(companyRoutes, ctx);
         await v1.register(researchRoutes, ctx);
+        await v1.register(careerRoutes, ctx);
         await v1.register(adminRoutes, { ...ctx, prefix: '/admin' });
       },
       { prefix: '/api/v1' },
