@@ -394,7 +394,7 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-10 — Orçamento público (SNOP) ⬜
+### F5-10 — Orçamento público (SNOP) ✅ (19/12/2026, sem licitações)
 
 **Fonte.** Doc 01 §16, §14.4; doc 02 §5.9.
 

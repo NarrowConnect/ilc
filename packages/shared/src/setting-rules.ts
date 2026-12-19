@@ -6,6 +6,7 @@ import {
   staffByLevelSchema,
   wagesSchema,
 } from './companies.js';
+import { allocationSchema } from './budget.js';
 import { buildLevelsSchema } from './construction.js';
 import { DEFAULT_SETTINGS, type SettingDef } from './settings.js';
 
@@ -20,6 +21,7 @@ const bySchema =
     return r.success ? null : (r.error?.issues[0]?.message ?? 'Valor inválido');
   };
 const STRUCTURED: Record<string, (v: unknown) => string | null> = {
+  'budget.allocation_bps': bySchema(allocationSchema),
   'cnp.build_levels': bySchema(buildLevelsSchema),
   'cne.levels': bySchema(companyLevelsSchema),
   'cne.activities': bySchema(recipesSchema),

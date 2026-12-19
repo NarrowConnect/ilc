@@ -1,4 +1,4 @@
-import { myPropertyTax, statement, walletSummary } from '@nd/core';
+import { budgetPortal, myPropertyTax, statement, walletSummary } from '@nd/core';
 import { announcements } from '@nd/db';
 import { desc } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -31,6 +31,9 @@ export async function walletRoutes(app: FastifyInstance, ctx: DomainContext & { 
   app.get('/wallet/property-tax', { preHandler: ctx.guards.citizen }, async (req) =>
     myPropertyTax(ctx.db, req.user!.id, ctx.tz),
   );
+
+  /** Portal da Transparência: orçamento por ministério e despesas pagas, sem dados pessoais. */
+  app.get('/budget', { preHandler: ctx.guards.authenticate }, async () => budgetPortal(ctx.db));
 
   app.get('/announcements', { preHandler: ctx.guards.authenticate }, async () => {
     const rows = await ctx.db.select().from(announcements).orderBy(desc(announcements.publishedAt)).limit(10);

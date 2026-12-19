@@ -1,5 +1,9 @@
 import {
   checkLedger,
+  decideExpense,
+  distributeBudget,
+  pendingExpenses,
+  requestExpense,
   createMinigameItem,
   economyReport,
   populationReport,
@@ -8,8 +12,8 @@ import {
   loadMinigameBank,
   updateMinigameItem,
 } from '@nd/core';
-import { CONTENT_GAMES, validateSettingValue } from '@nd/shared';
-import { announcements, auditLog, settings, users } from '@nd/db';
+import { CONTENT_GAMES, MINISTRY_IDS, validateSettingValue } from '@nd/shared';
+import { announcements, auditLog, companies, settings, users } from '@nd/db';
 import { asc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -70,6 +74,44 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
       ...(await economyReport(ctx.db, { days, tz: ctx.tz })),
       population: await populationReport(ctx.db),
     };
+  });
+
+  // Orçamento público (doc 16, F5-10). O erro de domínio vira resposta pelo handler global.
+  app.post('/budget/distribute', async (req) => {
+    const key = req.headers['idempotency-key'];
+    if (typeof key !== 'string' || key.length < 8)
+      throw new ApiError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Cabeçalho Idempotency-Key obrigatório');
+    const body = z
+      .object({ amountCents: z.number().int().positive(), note: z.string().trim().max(300).optional() })
+      .parse(req.body);
+    return distributeBudget(ctx.db, req.user!.id, { ...body, key });
+  });
+
+  app.post('/budget/expenses', async (req) => {
+    const body = z
+      .object({
+        ministry: z.enum(MINISTRY_IDS),
+        /** Código da empresa contratada (CNE-000001). */
+        supplierCne: z.string().trim().min(5).max(20),
+        amountCents: z.number().int().positive(),
+        category: z.string().trim().min(2).max(60),
+        description: z.string().trim().min(3).max(300),
+      })
+      .parse(req.body);
+    const [co] = await ctx.db
+      .select({ id: companies.id })
+      .from(companies)
+      .where(eq(companies.cne, body.supplierCne.toUpperCase()));
+    if (!co) throw new ApiError(404, 'SUPPLIER_NOT_FOUND', 'Empresa contratada não encontrada');
+    return requestExpense(ctx.db, req.user!.id, { ...body, supplierCompanyId: co.id });
+  });
+
+  app.get('/budget/pending', async () => ({ items: await pendingExpenses(ctx.db) }));
+
+  app.post('/budget/expenses/:id/decision', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { approve } = z.object({ approve: z.boolean() }).parse(req.body);
+    return decideExpense(ctx.db, req.user!.id, id, approve);
   });
 
   app.post('/issuance', async (req) => {

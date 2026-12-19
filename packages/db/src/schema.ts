@@ -245,6 +245,9 @@ export const LEDGER_REASONS = [
   'company_upgrade',
   'market_sale',
   'market_purchase',
+  // Orçamento público (doc 16, F5-10)
+  'budget_allocation',
+  'public_expense',
 ] as const;
 export type LedgerReason = (typeof LEDGER_REASONS)[number];
 
@@ -858,5 +861,58 @@ export const propertyTaxStatements = pgTable(
   (t) => [
     uniqueIndex('property_tax_plot_month_uq').on(t.plotId, t.month),
     index('property_tax_user_idx').on(t.userId, t.month),
+  ],
+);
+
+/** Distribuições do orçamento (Tesouro → conta de cada ministério): só inserção (doc 16, F5-10). */
+export const budgetAllocations = pgTable(
+  'budget_allocations',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    /** Agrupa as parcelas de uma mesma distribuição. */
+    batchId: uuid('batch_id').notNull(),
+    ministry: text('ministry').notNull(),
+    amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
+    bps: integer('bps').notNull(),
+    ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
+    note: text('note').notNull().default(''),
+    actorId: uuid('actor_id').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('budget_allocations_ministry_idx').on(t.ministry, t.createdAt)],
+);
+
+/**
+ * Despesas públicas (doc 16, F5-10). O dinheiro sai da conta do ministério para uma empresa
+ * contratada, nunca para conta pessoal. Acima do limite, outro administrador precisa aprovar.
+ * Cada mudança de estado vai para `audit_log`.
+ */
+export const publicExpenses = pgTable(
+  'public_expenses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ministry: text('ministry').notNull(),
+    supplierCompanyId: uuid('supplier_company_id')
+      .notNull()
+      .references(() => companies.id),
+    amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
+    category: text('category').notNull(),
+    description: text('description').notNull(),
+    status: text('status', { enum: ['pendente', 'paga', 'rejeitada'] }).notNull(),
+    requestedBy: uuid('requested_by')
+      .notNull()
+      .references(() => users.id),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('public_expenses_ministry_idx').on(t.ministry, t.createdAt),
+    check('public_expenses_positive', sql`${t.amountCents} > 0`),
   ],
 );

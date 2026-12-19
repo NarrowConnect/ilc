@@ -29,7 +29,8 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Quizzes, Academia, Biblioteca, exames e Copa           | `docs/12_QUIZZES_E_ACADEMIA.md`                                          |
 | Obras no terreno e aceleradores                        | `docs/13_OBRAS_E_ACELERADORES.md`                                        |
 | Empresas (CNE), produção e Mercado Nacional            | `docs/14_EMPRESAS_E_MERCADO.md`                                          |
-| Tributos das empresas (IC e ILE)                       | `docs/15_TRIBUTOS.md`                                                    |
+| Tributos das empresas (IC e ILE) e IPI                 | `docs/15_TRIBUTOS.md`                                                    |
+| Orçamento público e Portal da Transparência            | `docs/17_ORCAMENTO_PUBLICO.md`                                           |
 | **Plano do que falta da Fase 5 e a Fase 6 completa**   | `docs/16_PLANO_FASES_5_E_6.md`                                           |
 | Histórico de ações e decisões                          | `docs/09_REGISTRO_DE_ACOES.md`                                           |
 | App antigo e keystore (sem segredos)                   | `docs/00_ILC_APP_ANTIGO.md`                                              |
@@ -146,6 +147,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - oferta do Mercado Nacional que recua conforme os jogadores produzem (doc 14, seção 8);
   - população virtual que cresce por dia e limita os empregos (doc 14, seção 9);
   - 2ª leva de setores: madeireira, serraria, mineradora e siderúrgica (doc 14, seção 10);
+  - orçamento público: ministérios, dotação, despesas e Portal da Transparência na aba Governo (doc 17);
   - IPI mensal sobre imóveis, primeira residência isenta, sem confisco (doc 15, seção 4);
   - obras do terreno que consomem tábua e aço das empresas do dono (doc 14, seção 11);
   - guia militar documentado.

@@ -497,6 +497,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** doc `15` seção 4; doc `16` (F5-9 ✅).
 - **Deploy:** reimplantar API, worker e site (migrations 0018 e 0019).
 
+## 2026-12-19 — Fase 5, F5-10: orçamento público e Portal da Transparência
+
+- **Decisão (recomendada):** 10 ministérios com saúde e educação incluídas; distribuição manual do saldo do Tesouro; despesa paga a empresa contratada; despesa grande exige outro administrador; licitações ficam para a Fase 6.
+- **Feito:** contas institucionais por ministério, `budget.allocation_bps` e `budget.large_expense_cents`, migration 0020, `packages/core/src/budget.ts`, rotas `/budget` e `/admin/budget/*`, tela Governo (Ministérios, Despesas, Administração).
+- **Como foi conferido:** shared 33, core 53 testes; tela vista no navegador.
+- **Onde:** doc `17`; doc `16` (F5-10 ✅).
+- **Deploy:** reimplantar API, worker e site (migrations 0018, 0019 e 0020).
+
 ---
 
 ## Próximos passos (em ordem)

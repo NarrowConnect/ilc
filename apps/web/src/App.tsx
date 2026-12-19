@@ -8,7 +8,7 @@ import { Login } from './screens/Login';
 import { Onboarding } from './screens/Onboarding';
 import { Profile } from './screens/Profile';
 import { Settings } from './screens/Settings';
-import { Soon } from './screens/Soon';
+import { Government } from './screens/Government';
 import { Wallet } from './screens/Wallet';
 
 // O 3D (three.js) só é baixado quando o cidadão abre o Mundo.
@@ -69,13 +69,7 @@ export function App() {
       screen = me.user.roles.includes('admin') ? <MinigameAdmin /> : <Home />;
       break;
     case '/governo':
-      screen = (
-        <Soon
-          title="Governo"
-          phase="Fase 4"
-          text="Ministérios, carreiras, ILC 2.0 e participação popular chegam na Fase 4."
-        />
-      );
+      screen = <Government />;
       break;
     default:
       screen = <Home />;

@@ -553,6 +553,35 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: '14.1',
   },
 
+  // Orçamento público (SNOP) — doc 16, F5-10
+  {
+    key: 'budget.allocation_bps',
+    value: {
+      defesa: 1500,
+      renda: 1500,
+      salarios: 1500,
+      infraestrutura: 1200,
+      desenvolvimento: 800,
+      ciencia: 500,
+      esportes_cultura: 300,
+      saude: 1000,
+      educacao: 1000,
+      reserva: 700,
+    },
+    description:
+      'Dotação do orçamento por ministério, em pontos-base (soma 10.000 = 100%). A sobra de centavos vai para a reserva',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-10',
+  },
+  {
+    key: 'budget.large_expense_cents',
+    value: 5_000_00,
+    unit: 'money',
+    description: 'Despesa pública acima deste valor precisa da aprovação de outro administrador',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-10',
+  },
+
   // Estabilidade
   {
     key: 'econ.inflation_bands_bps',
