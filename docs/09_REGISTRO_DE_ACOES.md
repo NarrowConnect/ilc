@@ -455,6 +455,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-19 — Fase 5, F5-6: população virtual
+
+- **Feito:** `population_days` só inserção (migration 0016), job `pop.daily`, `populationDaily` e `populationReport`; settings `pop.growth_bps_per_year` (200), `pop.days_per_year` (4) e `pop.active_share_pct` (60), todos `ilustrativo`; a demanda do Mercado usa a população do dia; contratar respeita a mão de obra (`NO_LABOR`); painel de população na Economia.
+- **Como foi conferido:** shared 30 e core 44 testes (4 dias = +2%, idempotência, recuperação de dias, demanda proporcional, teto de empregos, imutabilidade); navegador no painel do admin.
+- **Onde:** doc `14` seção 9.
+- **Deploy:** reimplantar API, worker e site; a migration 0016 roda ao subir a API e o worker grava o primeiro dia ao iniciar.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

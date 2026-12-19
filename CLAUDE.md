@@ -42,7 +42,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 
 ```
 apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, builds+accelerators, companies+market, admin, config, health)
-apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), fechamento diário com ILE (cne.close_days), backup
+apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), fechamento diário com ILE (cne.close_days), população (pop.daily), backup
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
   src/screens    Telas (Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
@@ -144,6 +144,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - falência e recuperação das empresas, com liquidação e lote devolvido (doc 14, seção 6);
   - mercado entre jogadores: ordens com preço limite, casamento, IC e faixa regulada (doc 14, seção 7);
   - oferta do Mercado Nacional que recua conforme os jogadores produzem (doc 14, seção 8);
+  - população virtual que cresce por dia e limita os empregos (doc 14, seção 9);
   - guia militar documentado.
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele).

@@ -2,6 +2,7 @@ import {
   bootstrapState,
   completeDueBuilds,
   closeCompanyDays,
+  populationDaily,
   completeDueRuns,
   expireStaleSessions,
   gameDate,
@@ -20,6 +21,7 @@ export const QUEUES = {
   builds: 'cnp.complete_builds',
   runs: 'cne.complete_runs',
   closeDays: 'cne.close_days',
+  population: 'pop.daily',
 } as const;
 
 try {
@@ -87,6 +89,15 @@ try {
     const n = await closeCompanyDays(db, { tz: env.TZ_GAME });
     if (n > 0) console.log(`[empresas] ${n} demonstrativos diários fechados`);
   });
+
+  // População virtual (doc 16, F5-6): cresce uma vez por dia de jogo; roda de hora em hora e recupera atrasos.
+  await boss.createQueue(QUEUES.population);
+  await boss.schedule(QUEUES.population, '10 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.population, async () => {
+    const n = await populationDaily(db, { tz: env.TZ_GAME });
+    if (n > 0) console.log(`[populacao] ${n} dia(s) gravado(s)`);
+  });
+  await populationDaily(db, { tz: env.TZ_GAME });
 
   if (env.BACKUP_ENABLED && r2 && env.BACKUP_PASSPHRASE) {
     const passphrase = env.BACKUP_PASSPHRASE;

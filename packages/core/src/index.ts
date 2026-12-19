@@ -13,4 +13,5 @@ export * from './minigames.js';
 export * from './accelerators.js';
 export * from './builds.js';
 export * from './companies.js';
+export * from './population.js';
 export * from './market.js';

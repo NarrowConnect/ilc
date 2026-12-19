@@ -192,3 +192,12 @@ Critério de saída da Fase 5 (doc 03). **Nada punitivo:** sem advertência, sem
 - **Sem tabela nova:** é cálculo sobre `production_runs`.
 - **Pendente:** a compra NPC recuar quando houver ordens de jogadores melhores; painel do admin com a oferta base e a efetiva.
 
+## 9. População virtual: crescimento e mão de obra (F5-6, 19/12/2026)
+
+- **Crescimento:** `population_days` (migration `0016_populacao`, só inserção) guarda total, parte ativa e empregados por dia de jogo. O job `pop.daily` (de hora em hora, minuto 10) grava os dias que faltam; é idempotente (chave = dia) e recupera atrasos. O primeiro dia fixa a base (`pop.size`); depois `total = base × (1 + taxa)^(dias / pop.days_per_year)`, calculado desde o dia 0 (sem acumular arredondamento). Função pura `populationAt`.
+- **Settings (`ilustrativo`):** `pop.growth_bps_per_year` (200 = 2% ao ano simulado), `pop.days_per_year` (4 dias reais = 1 ano) e `pop.active_share_pct` (60% em idade ativa).
+- **Mão de obra:** a parte ativa é o teto de empregos. `hireStaff` recusa com `NO_LABOR` quando os funcionários ativos de todas as empresas já igualam a mão de obra; dispensar libera a vaga.
+- **Demanda:** `companyConfig` passa a ler a população do último dia gravado (sem registro, vale `pop.size`), então a demanda do Mercado Nacional cresce na mesma proporção.
+- **Painel do admin (Economia):** habitantes, mão de obra, empregados e sem emprego (capturas em `docs/assets/populacao/`).
+- **Pendente:** faixas estudante, reserva e inativa; saúde e empregos como fatores do crescimento (Fase 6, Medicina avançada).
+

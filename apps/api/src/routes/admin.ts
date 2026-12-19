@@ -2,6 +2,7 @@ import {
   checkLedger,
   createMinigameItem,
   economyReport,
+  populationReport,
   issue,
   listMinigameItems,
   loadMinigameBank,
@@ -65,7 +66,10 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
   /** Painel de economia: emissões do Tesouro por dia e por fonte, e quanto o teto segurou. */
   app.get('/economy', async (req) => {
     const { days } = z.object({ days: z.coerce.number().int().min(1).max(90).default(14) }).parse(req.query);
-    return economyReport(ctx.db, { days, tz: ctx.tz });
+    return {
+      ...(await economyReport(ctx.db, { days, tz: ctx.tz })),
+      population: await populationReport(ctx.db),
+    };
   });
 
   app.post('/issuance', async (req) => {

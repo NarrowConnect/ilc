@@ -187,6 +187,13 @@ export interface EconomyReport {
   today: string;
   treasuryBalanceCents: number;
   issuedCents: number;
+  population: {
+    total: number;
+    active: number;
+    employed: number;
+    unemployed: number;
+    history: { day: string; total: number; employed: number }[];
+  };
   days: {
     day: string;
     treasuryOutByReason: Record<string, number>;

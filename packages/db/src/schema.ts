@@ -809,3 +809,14 @@ export const marketTrades = pgTable(
     check('market_trades_qty', sql`${t.qty} > 0`),
   ],
 );
+
+/** População virtual por dia (job `pop.daily`): só inserção. O primeiro dia fixa a base do crescimento. */
+export const populationDays = pgTable('population_days', {
+  day: date('day').primaryKey(),
+  total: integer('total').notNull(),
+  active: integer('active').notNull(),
+  employed: integer('employed').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});

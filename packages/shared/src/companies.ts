@@ -192,3 +192,23 @@ export function npcSupply(
   const floor = Math.floor((baseSupply * Math.min(100, Math.max(0, floorPct))) / 100);
   return Math.max(floor, baseSupply - decay);
 }
+
+/**
+ * Crescimento da população virtual (doc 16, F5-6): composto por dia de jogo. `daysPerYear` dias
+ * reais valem um ano simulado. Calculado desde o dia 0 (sem acumular arredondamento).
+ */
+export function populationAt(
+  baseTotal: number,
+  dayIndex: number,
+  growthBpsPerYear: number,
+  daysPerYear: number,
+): number {
+  if (dayIndex <= 0 || daysPerYear <= 0) return baseTotal;
+  const yearly = 1 + growthBpsPerYear / 10_000;
+  return Math.floor(baseTotal * Math.pow(yearly, dayIndex / daysPerYear) + 1e-9);
+}
+
+/** Mão de obra: a parte ativa da população, e quantos postos ainda cabem nela. */
+export function laborPool(total: number, activeSharePct: number): number {
+  return Math.floor((total * Math.min(100, Math.max(0, activeSharePct))) / 100);
+}

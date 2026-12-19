@@ -4,7 +4,9 @@ import {
   dayIle,
   dayResult,
   maxStaff,
+  laborPool,
   npcSupply,
+  populationAt,
   runInput,
   runOutput,
   staffBonus,
@@ -92,5 +94,19 @@ describe('oferta do Mercado Nacional que recua (F5-5)', () => {
     expect(npcSupply(2000, 2000, 500, 20)).toBe(1000);
     expect(npcSupply(2000, 1_000_000, 500, 20)).toBe(400); // piso de 20%
     expect(npcSupply(0, 5000, 500, 20)).toBe(0);
+  });
+});
+
+describe('população virtual (F5-6)', () => {
+  it('4 dias valem 1 ano de crescimento composto', () => {
+    expect(populationAt(100_000, 0, 200, 4)).toBe(100_000);
+    expect(populationAt(100_000, 4, 200, 4)).toBe(102_000);
+    expect(populationAt(100_000, 8, 200, 4)).toBe(104_040);
+    expect(populationAt(100_000, 1, 200, 4)).toBeGreaterThan(100_000);
+    expect(populationAt(100_000, 3, 0, 4)).toBe(100_000);
+  });
+  it('mão de obra é a fatia ativa', () => {
+    expect(laborPool(100_000, 60)).toBe(60_000);
+    expect(laborPool(99, 50)).toBe(49);
   });
 });

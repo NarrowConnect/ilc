@@ -311,7 +311,9 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-6 — População virtual: crescimento e mão de obra ⬜
+### F5-6 — População virtual: crescimento e mão de obra ✅ (19/12/2026, só `ativa` e `total`)
+
+> **Entregue** como no doc 14, seção 9.
 
 **Fonte.** Doc 03 (Fase 5), doc 01 §23.1; guia militar: reserva militar depende dela (doc 08 §4).
 

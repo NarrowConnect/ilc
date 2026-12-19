@@ -35,6 +35,7 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
 const MIN: Record<string, number> = {
   'accelerators.parcel_divisor': 1,
   'bankruptcy.grace_days': 1,
+  'pop.days_per_year': 1,
   'market.ref_window_trades': 1,
   'market.max_open_orders': 1,
   'bankruptcy.recovery_days': 1,
@@ -62,6 +63,7 @@ export function validateSettingValue(key: string, value: unknown, current: unkno
     if (value < (MIN[key] ?? 0)) return `O mínimo é ${MIN[key] ?? 0}`;
     if (Number.isInteger(current) && !Number.isInteger(value)) return 'Use um número inteiro';
     if (key === 'academy.admission_pass_pct' && value > 100) return 'O máximo é 100%';
+    if (key === 'pop.active_share_pct' && value > 100) return 'O máximo é 100%';
     if (key === 'market.npc_supply_floor_pct' && value > 100) return 'O máximo é 100%';
     if (key === 'market.price_band_pct' && value > 100) return 'O máximo é 100%';
     if (key === 'bankruptcy.liquidation_discount_pct' && value > 100) return 'O máximo é 100%';

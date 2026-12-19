@@ -8,6 +8,7 @@ import {
   marketTrades,
   npcMarketTrades,
   plots,
+  populationDays,
   productionRuns,
   rewardGrants,
   stockEntries,
@@ -23,6 +24,7 @@ import {
   dailyDemand,
   dayIle,
   dayResult,
+  laborPool,
   maxStaff,
   npcSupply,
   staffBonus,
@@ -71,6 +73,7 @@ export interface CompanyConfig {
   recipes: Record<ActivityId, Recipe>;
   activeBonusPct: number;
   population: number;
+  activeSharePct: number;
   prices: PerProduct;
   demandPer1000: PerProduct;
   supplyPerDay: PerProduct;
@@ -105,6 +108,25 @@ function parsed<T>(
   return r.data as T;
 }
 
+/** População de hoje: a do último dia gravado pelo job `pop.daily`; sem registro, a base `pop.size`. */
+async function latestPopulation(db: Conn, fallback: number): Promise<number> {
+  const [r] = await db
+    .select({ total: populationDays.total })
+    .from(populationDays)
+    .orderBy(desc(populationDays.day))
+    .limit(1);
+  return r?.total ?? fallback;
+}
+
+/** Funcionários NPC empregados agora (ativos) em todas as empresas. */
+export async function employedNow(db: Conn): Promise<number> {
+  const [r] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(companyStaff)
+    .where(eq(companyStaff.status, 'ativo'));
+  return r?.n ?? 0;
+}
+
 export async function companyConfig(db: Conn): Promise<CompanyConfig> {
   const s = await getSettings(db, [
     'cne.lot_price',
@@ -113,6 +135,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'cne.activities',
     'cne.active_bonus_pct',
     'pop.size',
+    'pop.active_share_pct',
     'market.reference_prices',
     'market.npc_demand_per_1000',
     'market.npc_supply_per_day',
@@ -140,7 +163,8 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     levels: parsed(companyLevelsSchema, s['cne.levels'], 'cne.levels'),
     recipes: parsed(recipesSchema, s['cne.activities'], 'cne.activities') as Record<ActivityId, Recipe>,
     activeBonusPct: s['cne.active_bonus_pct'] as number,
-    population: s['pop.size'] as number,
+    population: await latestPopulation(db, s['pop.size'] as number),
+    activeSharePct: s['pop.active_share_pct'] as number,
     prices: parsed(perProductSchema, s['market.reference_prices'], 'market.reference_prices') as PerProduct,
     demandPer1000: parsed(
       perProductSchema,
@@ -934,6 +958,12 @@ export async function hireStaff(
       throw new DomainError(
         'STAFF_FULL',
         `Sem vagas: o nível ${c.level} permite ${cap} funcionário(s).`,
+        409,
+      );
+    if ((await employedNow(tx)) >= laborPool(cfg.population, cfg.activeSharePct))
+      throw new DomainError(
+        'NO_LABOR',
+        'Não há mão de obra livre na população agora. Tente de novo quando ela crescer.',
         409,
       );
     const wage = cfg.wages[c.activity];

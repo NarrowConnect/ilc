@@ -68,6 +68,25 @@ export function Economy() {
                 </div>
               </Card>
             </div>
+            <div className="sec">População virtual</div>
+            <Card className="list">
+              <div className="it">
+                <div className="grow sm">Habitantes</div>
+                <span className="num">{data.population.total.toLocaleString('pt-BR')}</span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Em idade ativa (mão de obra)</div>
+                <span className="num">{data.population.active.toLocaleString('pt-BR')}</span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Empregados (funcionários das empresas)</div>
+                <span className="num">{data.population.employed.toLocaleString('pt-BR')}</span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Sem emprego</div>
+                <span className="num">{data.population.unemployed.toLocaleString('pt-BR')}</span>
+              </div>
+            </Card>
             <div className="sec">Saídas e entradas do Tesouro por dia (14 dias)</div>
             {data.days.length === 0 ? (
               <Card>
