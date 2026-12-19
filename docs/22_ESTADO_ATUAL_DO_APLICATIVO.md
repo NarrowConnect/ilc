@@ -1,0 +1,109 @@
+# 22 — Estado atual do aplicativo Nação Digital (ILC)
+
+Retrato geral em **19/12/2026**: o que o aplicativo faz hoje, em detalhe, e o que falta, em resumo. Para o histórico e as decisões, veja o registro (`09`); para cada área, o doc indicado.
+
+## 1. Visão geral
+
+A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** em que o cidadão vive num mundo 3D, trabalha, produz, negocia, pesquisa e faz carreira. O universo é fictício e os **Democratas (Đ) são moeda só virtual**. O **Mundo 3D é o jogo principal**; os jogos antigos são mini jogos dentro dos prédios.
+
+- **Plataformas:** site/PWA (React 19 + Vite) e app Android (Capacitor, APK 2.1.0 com login nativo do Google preparado). Deploy manual no Easypanel (API, worker, site, Postgres, R2, Resend, WAHA, Google OAuth). Doc 11.
+- **Código:** monorepo pnpm com `apps/api` (Fastify), `apps/worker` (pg-boss), `apps/web`, `packages/core` (domínio), `packages/db` (Drizzle, 25 migrations, 0000 a 0024), `packages/shared` (regras puras e catálogos) e `scripts/sim` (simulador).
+- **Números:** cerca de 47 tabelas, 94 rotas de API, 90 parâmetros editáveis, 29 tipos de elemento no Mundo, 147 testes automatizados (shared 38, db 4, core 73, worker 2, api 26, web 4).
+
+## 2. Princípios que o código garante
+
+1. **Ledger de partidas dobradas, só inserção:** `transfer()` idempotente, nunca saldo negativo, nenhum Đ nasce fora do BCD. `ledger_entries`, `audit_log`, `reward_grants`, PP, XP, tentativas de exame e missões são protegidos por trigger contra alteração e exclusão.
+2. **O servidor manda:** o cliente nunca envia valor de recompensa; atividades usam sessão com seed e gabarito no servidor, tempo mínimo, prazo e finalização única.
+3. **Nada de número de economia fixo no código:** tudo em `settings` (status aprovado, ilustrativo ou pendente), editável em Perfil → Configuração, com validação e auditoria.
+4. **Teto diário de recompensas** com trava por usuário; fontes com teto próprio (Quiz Diário, pesquisa).
+5. **Toda edição de admin vai para a auditoria**, com antes e depois.
+6. **Privacidade:** campos novos nascem privados; OTP e tokens nunca vão para log.
+7. **Cidadania livre, carreira opcional:** sem penalidade por inatividade; mérito (PMC, XP, ILC, ICF) separado da moeda.
+
+## 3. O que o aplicativo contempla
+
+### 3.1 Identidade, cidadania e Carteira (Fases 0 e 1; docs 04, 05)
+- Login por **Google** ou **OTP** (WhatsApp via WAHA quando há telefone; e-mail via Resend quando não há), JWT com refresh em cookie, idade mínima de 18 anos.
+- Onboarding com Carteira Nacional (número, foto, perfil, interesses, trajetória), **capital inicial de Đ500** e um terreno inicial, **renda cidadã diária** e renda complementar (PRBC).
+- Carteira: saldo, extrato, abas de receitas e despesas, comprovantes (IPI, tributos).
+- Perfil com privacidade por campo e instalação do app (banner de PWA/APK).
+
+### 3.2 Motor de recompensas e Configuração (Fase 2; doc 06)
+- Recompensas por mini jogos, quizzes, missões e contratos, com teto diário global, tetos próprios e partidas de treino além do limite.
+- Painel de economia (admin): emissão por dia e por fonte, quanto o teto segurou.
+- Tela de Configuração: todos os valores do jogo, com unidades (Đ, %, bps, segundos), validação estruturada e auditoria.
+
+### 3.3 Mundo 3D (doc 07)
+- Bairro piloto 40×40 lotes em isométrico (three.js), estilo cartoon flat, **29 tipos de elemento com modelos feitos em código**: instituições (Palácio, Congresso, Ministério, Escola, Museu, Banco Central, Tribunal, Academia, Diário Oficial, **Universidade e Laboratório**), casas, comércio, fábrica, praças, lagos, árvores, ruas que se conectam sozinhas.
+- Giro de 90°, zoom por botões, pinça e roda; padrão **popup → tela completa**.
+- **Editor para admins:** colocar, mover, girar, renomear e remover, pincéis, bairro inicial carregável, tudo auditado (trava 727002).
+- **Terrenos dos cidadãos** no mapa, com o nome opcional e a casa conforme o nível.
+
+### 3.4 Mini jogos e quizzes (docs 10, 12)
+- **Quiz Diário** (Escola; conhecimentos gerais; Đ10 por acerto; teto próprio de Đ50), **Quiz Constitucional** (Escola; paga aceleradores universais), **Despacho de Processos** (Ministério) e **Memória dos Emblemas** (Museu).
+- Banco de conteúdo editável pelo admin; um prédio pode abrir vários jogos.
+
+### 3.5 Aceleradores e obras (doc 13)
+- Inventário **append-only** de aceleradores proporcionais (universal, construção, produção, pesquisa; produção militar reservada). Cada parcela tira 1/15 da duração, com teto de 5 por projeto.
+- **Obras no terreno com duração real**, níveis 1 a 3, andaime e casa no mapa, aceleradas por parcelas; os níveis 2 e 3 **consomem tábua e aço** do estoque das empresas do dono.
+
+### 3.6 Empresas, produção e Mercado (doc 14)
+- Abrir uma **empresa (CNE)** num lote comprado do Estado; **7 setores**: fazenda, moinho, padaria, madeireira, serraria, mineradora e siderúrgica, com receitas e cadeia (trigo → farinha → pão; madeira → tábua; minério → aço).
+- **Ciclos de produção em tempo real**, aceleráveis; níveis da empresa; caixa próprio (aportar e retirar).
+- **Mercado Nacional** da população virtual, com demanda por mil habitantes, oferta que recua conforme os jogadores produzem e preços de referência.
+- **Mercado entre jogadores:** ordens com preço limite, casamento automático, IC retido e faixa regulada.
+- **Funcionários NPC** (bônus de produção, folha no fechamento diário), **falência e recuperação** (prazo, liquidação, lote devolvido, sem punição).
+- **População virtual** que cresce por dia (4 dias = 1 ano), limita os empregos e move a demanda.
+
+### 3.7 Tributos, orçamento e estabilidade (docs 15, 17, 18)
+- **IC** retido em cada venda, **ILE** sobre o lucro no fechamento diário, com demonstrativo; **IPI** mensal de 0,5% sobre imóveis (primeira residência isenta, sem confisco).
+- **Orçamento público:** 10 ministérios com conta e dotação, despesas a empresas (CNE) com aprovação de grandes valores, **Portal da Transparência** na aba Governo.
+- **SNEE:** retrato diário da economia, inflação por cesta de referência, faixas de alerta (deflação, estável, atenção, alta) e **eventos econômicos** que modificam o jogo.
+
+### 3.8 Simulador (doc 19)
+- `pnpm sim` roda N dias com bots que usam as funções reais de domínio e confere o ledger todo dia. Última execução: 60 dias, 200 bots, nenhuma invariante violada; economia estável. Inclui a pesquisa.
+
+### 3.9 Pesquisa e Desenvolvimento (Fase 6, fatia A e D; doc 20)
+- **Árvore de 36 tecnologias** em 9 áreas, com pré-requisitos e efeitos tipados; a Defesa é sempre abstrata.
+- **Instalações** (universidade e laboratório, com prédios 3D) dão vagas e **PP passivo** por hora (job horário); **PP ativo** pela atividade **Análise de Dados** (Đ com teto próprio, teto de PP por cidadão e por projeto).
+- Financiamento pelo Tesouro via Ministério de Ciência e Tecnologia; fila nacional; **aceleradores de pesquisa** (menos para militar e estratégica); prazo mínimo real.
+- **Efeitos reais já ligados:** produção por setor, redução do ciclo, margem do Mercado, velocidade e vagas de pesquisa, índice de saúde. Tela: aba **Ciência** em Governo.
+
+### 3.10 Carreiras, XP, Biblioteca e Missões (Fase 4c; doc 21)
+- **5 carreiras** (Cientista, Engenheiro, Industrial, Economista, Jurista) com 5 patentes; ingresso por **prova de admissão** (10 questões, 60%).
+- **XP** (só inserção, não se compra, não vira Đ) por três fontes com teto diário próprio: **Quiz Profissional** (10 XP por acerto + aceleradores da área), **trabalho/missões** (20 XP) e **Biblioteca** (XP uma vez por conteúdo, só pela conclusão).
+- **Missões diárias** conferidas no banco (quiz, Análise de Dados, obra, ciclo de produção, negociação no Mercado, Quiz Constitucional).
+- **Promoção:** XP, missões, tempo na patente, **exame de promoção (80%)** e vaga; licença e retorno preservam o histórico. Tela `/carreiras` (Perfil → Carreiras e XP).
+
+### 3.11 Operação
+- **Worker (11 jobs):** heartbeat, renda diária (PRBC), expiração de sessões, conclusão de obras e de ciclos, fechamento diário com ILE, população, retrato da economia, pesquisa, IPI mensal e backup.
+- **CI:** jobs `check` (testes e imagens Docker) e `apk` (Gradle).
+- **Responsividade:** revisada em 320 e 360 px, sem rolagem lateral (abas com rolagem própria).
+
+## 4. O que falta (resumo)
+
+| Área | Falta |
+| --- | --- |
+| **Fase 3 — Feed e comunidade** | Tudo: posts, comentários, denúncias, moderação. |
+| **Fase 4a — Administração** | Homologação como fila única, menu de Pontuação, catálogo de infrações. |
+| **Fase 4b — ILC 2.0** | SARC (advertências), SIFT (ICF e classes), SRR (recursos), SRMC (PMC, certificados, Ordem Nacional). |
+| **Fase 4c — restante** | Copa Nacional, projetos nacionais (100 XP), admin visual de perguntas e conteúdos, folha dos servidores com IR na fonte, revisão do conteúdo por especialistas. |
+| **Fase 4d — SNPP** | Ciclos de votação, voto secreto, resultados e fila de execução. |
+| **Fase 5 — restante** | IR (F5-3, espera renda de cidadão empregado) e aceleradores de área para mais fontes. |
+| **Fase 6 — restante** | Projetos civis votados (F6-9, depende do SNPP), reserva militar e estratégica, indicação ao SRMC. |
+| **Fase 7 — Defesa e diplomacia** | Sistema militar e carreira militar (doc 08), produção militar, diplomacia. |
+| **Fase 8 — Vida própria** | NPCs/assistentes, economia avançada. |
+| **Mundo** | Mais setores e tipos de prédio, popup dos prédios de pesquisa, vínculo prédio↔instalação na tela do admin. |
+| **Produto** | Aprovar os valores ilustrativos da economia, da pesquisa e das carreiras (docs 19, 20, 21); criar o Client ID Android do Google e gerar o APK 2.1.0; confirmar o domínio e o HTTPS do serviço `ilc` (erro `ERR_CONNECTION_ABORTED`); revisão jurídica e de conteúdo dos bancos de perguntas. |
+
+## 5. Pendências do dono (ações fora do código)
+
+1. Aprovar ou ajustar os valores ilustrativos (economia: doc 19 §5; pesquisa: doc 20; carreiras: doc 21).
+2. Definir o teto diário global de recompensas (Đ120 é provisório).
+3. Criar o Client ID Android (SHA-1 da keystore existente, alias `ilc`) e disparar o workflow `android-apk.yml`.
+4. Reimplantar `ilc-api`, `ilc-worker` e `ilc` no Easypanel (as migrations 0011 a 0024 rodam quando a API sobe).
+5. Corrigir o serviço, o domínio ou o HTTPS do `ilc` se o `ERR_CONNECTION_ABORTED` persistir.
+
+## 6. Onde está cada coisa
+
+Veja a tabela de documentos no `CLAUDE.md` (seção 2) e no `README.md`. Histórico completo e decisões: `docs/09_REGISTRO_DE_ACOES.md`. Plano das fases 5 e 6: `docs/16_PLANO_FASES_5_E_6.md`.

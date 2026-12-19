@@ -8,34 +8,35 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 
 > **Para quem vai desenvolver:** comece por [`CLAUDE.md`](CLAUDE.md), o guia de trabalho, e por [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md), o histórico de tudo o que foi feito e decidido.
 
-| Arquivo                                                                        | Conteúdo                                                                                            |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| [`CLAUDE.md`](CLAUDE.md)                                                       | Guia de trabalho: regras, mapa do código, invariantes, padrões de interface, Git, CI e documentação |
-| [`docs/00_ILC_APP_ANTIGO.md`](docs/00_ILC_APP_ANTIGO.md)                       | Registro do app antigo: dados, regras, integrações, CI, backups e **keystore** (sem migração)       |
-| [`docs/01_PROJETO_NACAO_DIGITAL.md`](docs/01_PROJETO_NACAO_DIGITAL.md)         | Tudo o que foi decidido no planejamento (regras de negócio)                                         |
-| [`docs/02_CONTEXTO_DESENVOLVIMENTO.md`](docs/02_CONTEXTO_DESENVOLVIMENTO.md)   | Stack, arquitetura, invariantes, modelo de dados e segurança                                        |
-| [`docs/03_ROADMAP_DESENVOLVIMENTO.md`](docs/03_ROADMAP_DESENVOLVIMENTO.md)     | Fases de construção, entregas e critérios de saída                                                  |
-| [`docs/04_FASE0_SETUP.md`](docs/04_FASE0_SETUP.md)                             | Setup local, Easypanel, variáveis, OAuth, backup e CI                                               |
-| [`docs/05_FASE1_IDENTIDADE_CARTEIRA.md`](docs/05_FASE1_IDENTIDADE_CARTEIRA.md) | Fase 1: login, cidadania, Carteira, renda diária e APK                                              |
-| [`docs/06_FASE2_MOTOR_RECOMPENSAS.md`](docs/06_FASE2_MOTOR_RECOMPENSAS.md)     | Fase 2: sessões validadas no servidor, teto diário e renda complementar                             |
-| [`docs/07_MUNDO_PILOTO.md`](docs/07_MUNDO_PILOTO.md)                           | Mundo 3D isométrico, editor de admin e padrão popup → tela completa                                 |
-| [`docs/08_DEFESA_SISTEMA_MILITAR.md`](docs/08_DEFESA_SISTEMA_MILITAR.md)       | Guia do sistema militar e combate (Fase 7) e decisões                                               |
-| [`docs/11_DEPLOY_EASYPANEL.md`](docs/11_DEPLOY_EASYPANEL.md)                   | Guia de deploy no Easypanel: passo a passo, variáveis, primeiro acesso e operação                   |
-| [`docs/12_QUIZZES_E_ACADEMIA.md`](docs/12_QUIZZES_E_ACADEMIA.md)               | Sistema Nacional de Quizzes, Academia, Biblioteca, exames de promoção e Copa                        |
-| [`docs/13_OBRAS_E_ACELERADORES.md`](docs/13_OBRAS_E_ACELERADORES.md)           | Obras com duração real no terreno e aceleradores proporcionais                                      |
-| [`docs/14_EMPRESAS_E_MERCADO.md`](docs/14_EMPRESAS_E_MERCADO.md)               | Empresas (CNE), produção em ciclos e Mercado Nacional                                               |
-| [`docs/15_TRIBUTOS.md`](docs/15_TRIBUTOS.md)                                   | Tributos das empresas: IC na venda, ILE no fechamento diário e demonstrativo                        |
-| [`docs/21_CARREIRAS_E_XP.md`](docs/21_CARREIRAS_E_XP.md)                       | Carreiras, XP, Academia (admissão, Quiz Profissional, promoção)                                     |
-| [`docs/20_PESQUISA.md`](docs/20_PESQUISA.md)                                   | Pesquisa e Desenvolvimento (Fase 6, fatia A)                                                        |
-| [`docs/19_SIMULADOR_ECONOMIA.md`](docs/19_SIMULADOR_ECONOMIA.md)               | Simulador de economia offline e relatório da primeira execução                                      |
-| [`docs/18_ESTABILIDADE_ECONOMICA.md`](docs/18_ESTABILIDADE_ECONOMICA.md)       | Estabilidade econômica: inflação por cesta, faixas, alertas e eventos                               |
-| [`docs/17_ORCAMENTO_PUBLICO.md`](docs/17_ORCAMENTO_PUBLICO.md)                 | Orçamento público: ministérios, dotação, despesas e Portal da Transparência                         |
-| [`docs/16_PLANO_FASES_5_E_6.md`](docs/16_PLANO_FASES_5_E_6.md)                 | Guia para qualquer agente: o que falta da Fase 5 e a Fase 6 (Pesquisa) completa                     |
-| [`docs/10_MINI_JOGOS.md`](docs/10_MINI_JOGOS.md)                               | Mini jogos dos prédios: Quiz, Despacho e Memória; conteúdo e admin                                  |
-| [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md)                 | Registro em ordem de ações, decisões, incidentes e pendências                                       |
-| [`docs/referencias/`](docs/referencias/)                                       | PDFs de origem: compilação completa, reformulação e sistema militar                                 |
-| [`docs/prototipo/`](docs/prototipo/)                                           | Protótipo de telas (19 telas, 6 jornadas)                                                           |
-| [`docs/assets/`](docs/assets/)                                                 | Logo, imagens dos ministérios e capturas de cada fase                                               |
+| Arquivo                                                                          | Conteúdo                                                                                            |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [`CLAUDE.md`](CLAUDE.md)                                                         | Guia de trabalho: regras, mapa do código, invariantes, padrões de interface, Git, CI e documentação |
+| [`docs/00_ILC_APP_ANTIGO.md`](docs/00_ILC_APP_ANTIGO.md)                         | Registro do app antigo: dados, regras, integrações, CI, backups e **keystore** (sem migração)       |
+| [`docs/01_PROJETO_NACAO_DIGITAL.md`](docs/01_PROJETO_NACAO_DIGITAL.md)           | Tudo o que foi decidido no planejamento (regras de negócio)                                         |
+| [`docs/02_CONTEXTO_DESENVOLVIMENTO.md`](docs/02_CONTEXTO_DESENVOLVIMENTO.md)     | Stack, arquitetura, invariantes, modelo de dados e segurança                                        |
+| [`docs/03_ROADMAP_DESENVOLVIMENTO.md`](docs/03_ROADMAP_DESENVOLVIMENTO.md)       | Fases de construção, entregas e critérios de saída                                                  |
+| [`docs/04_FASE0_SETUP.md`](docs/04_FASE0_SETUP.md)                               | Setup local, Easypanel, variáveis, OAuth, backup e CI                                               |
+| [`docs/05_FASE1_IDENTIDADE_CARTEIRA.md`](docs/05_FASE1_IDENTIDADE_CARTEIRA.md)   | Fase 1: login, cidadania, Carteira, renda diária e APK                                              |
+| [`docs/06_FASE2_MOTOR_RECOMPENSAS.md`](docs/06_FASE2_MOTOR_RECOMPENSAS.md)       | Fase 2: sessões validadas no servidor, teto diário e renda complementar                             |
+| [`docs/07_MUNDO_PILOTO.md`](docs/07_MUNDO_PILOTO.md)                             | Mundo 3D isométrico, editor de admin e padrão popup → tela completa                                 |
+| [`docs/08_DEFESA_SISTEMA_MILITAR.md`](docs/08_DEFESA_SISTEMA_MILITAR.md)         | Guia do sistema militar e combate (Fase 7) e decisões                                               |
+| [`docs/11_DEPLOY_EASYPANEL.md`](docs/11_DEPLOY_EASYPANEL.md)                     | Guia de deploy no Easypanel: passo a passo, variáveis, primeiro acesso e operação                   |
+| [`docs/12_QUIZZES_E_ACADEMIA.md`](docs/12_QUIZZES_E_ACADEMIA.md)                 | Sistema Nacional de Quizzes, Academia, Biblioteca, exames de promoção e Copa                        |
+| [`docs/13_OBRAS_E_ACELERADORES.md`](docs/13_OBRAS_E_ACELERADORES.md)             | Obras com duração real no terreno e aceleradores proporcionais                                      |
+| [`docs/14_EMPRESAS_E_MERCADO.md`](docs/14_EMPRESAS_E_MERCADO.md)                 | Empresas (CNE), produção em ciclos e Mercado Nacional                                               |
+| [`docs/15_TRIBUTOS.md`](docs/15_TRIBUTOS.md)                                     | Tributos das empresas: IC na venda, ILE no fechamento diário e demonstrativo                        |
+| [`docs/22_ESTADO_ATUAL_DO_APLICATIVO.md`](docs/22_ESTADO_ATUAL_DO_APLICATIVO.md) | Retrato geral: tudo que o app contempla e o que falta (há também um .docx)                          |
+| [`docs/21_CARREIRAS_E_XP.md`](docs/21_CARREIRAS_E_XP.md)                         | Carreiras, XP, Academia (admissão, Quiz Profissional, promoção)                                     |
+| [`docs/20_PESQUISA.md`](docs/20_PESQUISA.md)                                     | Pesquisa e Desenvolvimento (Fase 6, fatia A)                                                        |
+| [`docs/19_SIMULADOR_ECONOMIA.md`](docs/19_SIMULADOR_ECONOMIA.md)                 | Simulador de economia offline e relatório da primeira execução                                      |
+| [`docs/18_ESTABILIDADE_ECONOMICA.md`](docs/18_ESTABILIDADE_ECONOMICA.md)         | Estabilidade econômica: inflação por cesta, faixas, alertas e eventos                               |
+| [`docs/17_ORCAMENTO_PUBLICO.md`](docs/17_ORCAMENTO_PUBLICO.md)                   | Orçamento público: ministérios, dotação, despesas e Portal da Transparência                         |
+| [`docs/16_PLANO_FASES_5_E_6.md`](docs/16_PLANO_FASES_5_E_6.md)                   | Guia para qualquer agente: o que falta da Fase 5 e a Fase 6 (Pesquisa) completa                     |
+| [`docs/10_MINI_JOGOS.md`](docs/10_MINI_JOGOS.md)                                 | Mini jogos dos prédios: Quiz, Despacho e Memória; conteúdo e admin                                  |
+| [`docs/09_REGISTRO_DE_ACOES.md`](docs/09_REGISTRO_DE_ACOES.md)                   | Registro em ordem de ações, decisões, incidentes e pendências                                       |
+| [`docs/referencias/`](docs/referencias/)                                         | PDFs de origem: compilação completa, reformulação e sistema militar                                 |
+| [`docs/prototipo/`](docs/prototipo/)                                             | Protótipo de telas (19 telas, 6 jornadas)                                                           |
+| [`docs/assets/`](docs/assets/)                                                   | Logo, imagens dos ministérios e capturas de cada fase                                               |
 
 ## Código
 
@@ -62,7 +63,7 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 5 (começo):** aceleradores proporcionais e obras com duração real no terreno, com andaime e casa no mapa ([detalhes](docs/13_OBRAS_E_ACELERADORES.md)).
 - **Fase 5 (empresas):** abrir empresa num lote do Estado (fazenda, moinho, padaria), ciclos de produção em tempo real e venda ao Mercado Nacional da população virtual ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (tributos):** IC retido em cada venda e ILE sobre o lucro no fechamento diário, com demonstrativo na aba Contas ([detalhes](docs/15_TRIBUTOS.md)).
-- **Fase 4c (carreiras e XP, 1ª fatia):** 5 carreiras, prova de admissão, Quiz Profissional com XP e aceleradores de área, exame e promoção ([detalhes](docs/21_CARREIRAS_E_XP.md)).
+- **Fase 4c (carreiras e XP):** 5 carreiras, admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção ([detalhes](docs/21_CARREIRAS_E_XP.md)).
 - **Fase 6 (pesquisa, fatia A):** árvore, projetos, PP passivo, aceleradores e efeitos reais nas empresas ([detalhes](docs/20_PESQUISA.md)).
 - **Fase 5 (simulador):** `pnpm sim` roda dias simulados com bots e confere as invariantes do ledger ([detalhes](docs/19_SIMULADOR_ECONOMIA.md)).
 - **Fase 5 (estabilidade):** retrato diário da economia, inflação por cesta, faixas de alerta e eventos econômicos ([detalhes](docs/18_ESTABILIDADE_ECONOMICA.md)).

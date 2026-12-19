@@ -32,6 +32,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Tributos das empresas (IC e ILE) e IPI                 | `docs/15_TRIBUTOS.md`                                                    |
 | Orçamento público e Portal da Transparência            | `docs/17_ORCAMENTO_PUBLICO.md`                                           |
 | Estabilidade econômica (inflação, faixas, eventos)     | `docs/18_ESTABILIDADE_ECONOMICA.md`                                      |
+| **Retrato geral do app (o que tem e o que falta)**     | `docs/22_ESTADO_ATUAL_DO_APLICATIVO.md` (e `.docx`)                      |
 | Carreiras, XP, Academia e promoção                     | `docs/21_CARREIRAS_E_XP.md`                                              |
 | Pesquisa e Desenvolvimento (árvore, PP, efeitos)       | `docs/20_PESQUISA.md`                                                    |
 | Simulador de economia e relatório dos 30 dias          | `docs/19_SIMULADOR_ECONOMIA.md`                                          |
@@ -157,7 +158,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - IPI mensal sobre imóveis, primeira residência isenta, sem confisco (doc 15, seção 4);
   - obras do terreno que consomem tábua e aço das empresas do dono (doc 14, seção 11);
   - pesquisa (Fase 6, fatia A): árvore, projetos, PP passivo (job `research.tick`), aceleradores e efeitos nas empresas, aba Ciência em Governo (doc 20);
-  - carreiras e XP (Fase 4c, 1ª fatia): 5 carreiras, admissão, Quiz Profissional (XP + aceleradores de área), exame e promoção, tela `/carreiras` (doc 21);
+  - carreiras e XP (Fase 4c): 5 carreiras, admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção, tela `/carreiras` (doc 21);
   - guia militar documentado.
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele);
@@ -165,6 +166,6 @@ Para o detalhe, veja a última entrada de `docs/09`.
 - **Valores ilustrativos** ficam para o admin ajustar em Perfil → Configuração (`/admin/config`). Todo parâmetro novo entra no catálogo `packages/shared/src/settings.ts` com `unit` (quando for Đ, %, bps ou segundos) e, se precisar, uma regra em `setting-rules.ts`.
 - **Próximos passos:**
   1. Login nativo com Google no APK: código pronto; falta o dono criar o Client ID Android (SHA-1 da keystore) e gerar o APK 2.1.0 (doc 11, seção 9).
-  2. **Fase 4c (1ª fatia) entregue**; faltam missões, Biblioteca, Copa, homologação, SARC/SIFT/SRR/SRMC e SNPP (doc 21, seção 4).
+  2. **Fase 4c entregue** (menos Copa e projetos nacionais); faltam homologação, SARC/SIFT/SRR/SRMC e SNPP (doc 21, seção 4).
   3. **Fase 5 entregue** (F5-1 a F5-12, exceto o IR, F5-3, que espera renda de cidadão empregado, e os aceleradores de área, F5-13, que dependem da Fase 4). Falta o dono aprovar os valores à luz do relatório do simulador (doc 19). **A Fase 6 completa está em `docs/16_PLANO_FASES_5_E_6.md`.**
   4. Depois da economia da Fase 5: a carreira militar proposta pelo dono (doc 08).
