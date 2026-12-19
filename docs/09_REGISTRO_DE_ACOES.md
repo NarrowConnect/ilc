@@ -558,6 +558,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pendente:** ver doc 21, seção 4. Aprovação dos valores `careers.*` e `xp.*` pelo dono.
 - **Deploy:** reimplantar API, worker e site (migration 0023).
 
+## 2026-12-19 — Fase 4c (2ª fatia): Biblioteca e missões profissionais
+
+- **Pedido do dono:** seguir com a Biblioteca, as missões e as próximas etapas; ao final, um .md geral e um .docx do estado do aplicativo.
+- **Feito:** Biblioteca (XP uma vez por conteúdo, só pela conclusão, com tempo mínimo e teto diário próprio), 6 tipos de missão diária conferidas no banco, missões como critério de promoção (`PROMO_MISSIONS`), migration 0024, rotas, telas Biblioteca e Missões, 2 testes novos (core 73).
+- **Onde:** doc `21`.
+- **Pendente:** projetos nacionais (SNPP), Copa, admin visual do conteúdo, revisão do conteúdo. Fases 4a/4b/4d e Fase 7 seguem não iniciadas.
+
 ---
 
 ## Próximos passos (em ordem)

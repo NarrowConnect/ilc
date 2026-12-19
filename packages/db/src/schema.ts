@@ -1149,3 +1149,63 @@ export const xpEvents = pgTable(
   },
   (t) => [index('xp_events_user_idx').on(t.userId, t.career, t.day)],
 );
+
+/** Acervo da Biblioteca: leitura ou artigo com uma pergunta de compreensão (a alternativa 0 é a certa). */
+export const libraryItems = pgTable(
+  'library_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    career: text('career').notNull(),
+    kind: text('kind', { enum: ['leitura', 'artigo', 'exercicio', 'material', 'modulo'] }).notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    question: text('question').notNull(),
+    options: jsonb('options').$type<string[]>().notNull(),
+    correct: integer('correct').notNull().default(0),
+    explanation: text('explanation').notNull().default(''),
+    active: boolean('active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('library_items_career_idx').on(t.career, t.active)],
+);
+
+/** Progresso de cada cidadão em cada conteúdo: abrir marca o relógio; concluir dá XP uma vez só. */
+export const libraryProgress = pgTable(
+  'library_progress',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => libraryItems.id),
+    openedAt: timestamp('opened_at', { withTimezone: true }).notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('library_progress_user_item_uq').on(t.userId, t.itemId)],
+);
+
+/** Missões profissionais cumpridas (uma por missão e por dia). Só inserção. */
+export const missionClaims = pgTable(
+  'mission_claims',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    career: text('career').notNull(),
+    missionId: text('mission_id').notNull(),
+    day: date('day').notNull(),
+    xpGranted: integer('xp_granted').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('mission_claims_uq').on(t.userId, t.missionId, t.day),
+    index('mission_claims_user_idx').on(t.userId, t.career, t.createdAt),
+  ],
+);

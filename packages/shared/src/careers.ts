@@ -98,7 +98,87 @@ export const rankRulesSchema = z
     xp: z.array(z.number().int().min(0)).length(5),
     minDays: z.array(z.number().int().min(0)).length(5),
     vacancies: z.array(z.number().int().min(0)).length(5),
+    /** Missões concluídas na patente atual exigidas para chegar a cada patente. */
+    missions: z.array(z.number().int().min(0)).length(5).default([0, 2, 4, 8, 12]),
   })
   .refine((r) => r.xp[0] === 0, 'A primeira patente começa com 0 XP')
   .refine((r) => r.xp.every((v, i) => i === 0 || v > r.xp[i - 1]!), 'O XP precisa crescer a cada patente');
 export type RankRules = z.infer<typeof rankRulesSchema>;
+
+// ───────────── Biblioteca (XP por conteúdo, uma vez só) ─────────────
+
+export const LIBRARY_KINDS = {
+  leitura: 'Leitura curta',
+  artigo: 'Artigo',
+  exercicio: 'Exercício',
+  material: 'Material completo',
+  modulo: 'Módulo',
+} as const;
+export type LibraryKind = keyof typeof LIBRARY_KINDS;
+export const LIBRARY_KIND_IDS = Object.keys(LIBRARY_KINDS) as [LibraryKind, ...LibraryKind[]];
+
+// ───────────── Missões profissionais (diárias) ─────────────
+
+/** O que o servidor confere no banco para dar a missão como cumprida no dia. */
+export type MissionMetric =
+  'career_quiz' | 'builds_done' | 'runs_done' | 'market_trades' | { activity: string };
+
+export interface MissionDef {
+  id: string;
+  career: string;
+  title: string;
+  description: string;
+  metric: MissionMetric;
+  target: number;
+}
+
+export const MISSIONS: MissionDef[] = [
+  ...CAREERS.map((c): MissionDef => ({
+    id: `${c.id}.quiz`,
+    career: c.id,
+    title: 'Estudar com o Quiz Profissional',
+    description: 'Conclua uma partida recompensada do Quiz Profissional da sua carreira hoje.',
+    metric: 'career_quiz',
+    target: 1,
+  })),
+  {
+    id: 'cientista.analise',
+    career: 'cientista',
+    title: 'Analisar dados de pesquisa',
+    description: 'Conclua uma Análise de Dados paga hoje (aba Ciência, em Governo).',
+    metric: { activity: 'pesquisa.analise' },
+    target: 1,
+  },
+  {
+    id: 'engenheiro.obra',
+    career: 'engenheiro',
+    title: 'Concluir uma obra',
+    description: 'Termine uma obra no seu terreno hoje.',
+    metric: 'builds_done',
+    target: 1,
+  },
+  {
+    id: 'industrial.ciclo',
+    career: 'industrial',
+    title: 'Concluir um ciclo de produção',
+    description: 'Termine um ciclo de produção em uma das suas empresas hoje.',
+    metric: 'runs_done',
+    target: 1,
+  },
+  {
+    id: 'economista.mercado',
+    career: 'economista',
+    title: 'Negociar com o Mercado Nacional',
+    description: 'Faça uma compra ou venda no Mercado Nacional hoje.',
+    metric: 'market_trades',
+    target: 1,
+  },
+  {
+    id: 'jurista.constituicao',
+    career: 'jurista',
+    title: 'Revisar a Constituição',
+    description: 'Jogue o Quiz Constitucional na Escola hoje.',
+    metric: { activity: 'minigame.quiz' },
+    target: 1,
+  },
+];

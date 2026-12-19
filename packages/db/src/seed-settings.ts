@@ -1,7 +1,7 @@
-import { CAREER_BANK, DEFAULT_SETTINGS, SEED_TECHS } from '@nd/shared';
+import { CAREER_BANK, DEFAULT_SETTINGS, LIBRARY_BANK, SEED_TECHS } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import type { Db } from './client.js';
-import { careerQuestions, featureFlags, settings, technologies } from './schema.js';
+import { careerQuestions, featureFlags, libraryItems, settings, technologies } from './schema.js';
 
 export const DEFAULT_FLAGS = [
   {
@@ -56,6 +56,10 @@ export async function seedDefaults(db: Db): Promise<{ settings: number; flags: n
         explanation: q.explanation,
       })),
     );
+  const [{ n: lib } = { n: 0 }] = (
+    await db.execute<{ n: number }>(sql`select count(*)::int as n from library_items`)
+  ).rows;
+  if (lib === 0) await db.insert(libraryItems).values(LIBRARY_BANK.map((i) => ({ ...i, correct: 0 })));
   // Árvore de tecnologias: só insere as que faltam; o que o admin editou não é sobrescrito.
   await db
     .insert(technologies)

@@ -1,4 +1,14 @@
-import { careersOverview, joinCareer, promoteCareer, setCareerStatus } from '@nd/core';
+import {
+  careersOverview,
+  claimMission,
+  joinCareer,
+  libraryComplete,
+  libraryList,
+  libraryOpen,
+  missionsToday,
+  promoteCareer,
+  setCareerStatus,
+} from '@nd/core';
 import { CAREER_IDS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -19,5 +29,26 @@ export async function careerRoutes(app: FastifyInstance, ctx: DomainContext & { 
   app.post('/careers/:id/status', citizen, async (req) => {
     const { status } = z.object({ status: z.enum(['licenca', 'saiu']) }).parse(req.body);
     return setCareerStatus(ctx.db, req.user!.id, idOf(req), status);
+  });
+
+  // Biblioteca: abrir marca o relógio; concluir exige o tempo mínimo e a resposta certa.
+  app.get('/careers/:id/library', citizen, async (req) => libraryList(ctx.db, req.user!.id, idOf(req)));
+  app.get('/library/:itemId', citizen, async (req) => {
+    const { itemId } = z.object({ itemId: z.uuid() }).parse(req.params);
+    return libraryOpen(ctx.db, req.user!.id, itemId);
+  });
+  app.post('/library/:itemId/complete', citizen, async (req) => {
+    const { itemId } = z.object({ itemId: z.uuid() }).parse(req.params);
+    const { answer } = z.object({ answer: z.string().max(200) }).parse(req.body);
+    return libraryComplete(ctx.db, req.user!.id, itemId, answer, ctx.tz);
+  });
+
+  // Missões diárias: o servidor confere o progresso no banco.
+  app.get('/careers/:id/missions', citizen, async (req) =>
+    missionsToday(ctx.db, req.user!.id, idOf(req), ctx.tz),
+  );
+  app.post('/missions/:missionId/claim', citizen, async (req) => {
+    const { missionId } = z.object({ missionId: z.string().max(60) }).parse(req.params);
+    return claimMission(ctx.db, req.user!.id, missionId, ctx.tz);
   });
 }

@@ -1,6 +1,7 @@
 import {
   activitySessions,
   careerMembers,
+  libraryItems,
   createDb,
   prepareTestDatabase,
   seedDefaults,
@@ -16,6 +17,11 @@ import {
   ActivityRegistry,
   bootstrapState,
   careersOverview,
+  claimMission,
+  libraryComplete,
+  libraryList,
+  libraryOpen,
+  missionsToday,
   checkLedger,
   completeOnboarding,
   createCareerQuestion,
@@ -168,6 +174,16 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
       day: '2099-01-01',
       idempotencyKey: `teste:${u}`,
     });
+    expect(await codeOf(promoteCareer(db, u, 'industrial', T0))).toBe('PROMO_MISSIONS');
+    // Duas missões em dias diferentes (a missão de qualquer carreira: o Quiz Profissional).
+    const quiz = CAREER_ACTIVITY.quiz('industrial');
+    expect(await codeOf(claimMission(db, u, 'industrial.quiz', TZ, T0))).toBe('MISSION_NOT_READY');
+    await play(u, quiz, true, T0);
+    expect(await claimMission(db, u, 'industrial.quiz', TZ, T0)).toMatchObject({ xpGranted: 20 });
+    expect(await codeOf(claimMission(db, u, 'industrial.quiz', TZ, T0))).toBe('MISSION_DONE');
+    const t01 = new Date(T0.getTime() + D);
+    await play(u, quiz, true, t01);
+    await claimMission(db, u, 'industrial.quiz', TZ, t01);
     expect(await codeOf(promoteCareer(db, u, 'industrial', T0))).toBe('PROMO_TIME');
     const t1 = new Date(T0.getTime() + 4 * D);
     expect(await codeOf(promoteCareer(db, u, 'industrial', t1))).toBe('PROMO_EXAM');
@@ -186,7 +202,12 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
   });
 
   it('vagas limitam a patente: a segunda pessoa espera', async () => {
-    await setRanks({ xp: [0, 10, 20, 30, 40], minDays: [0, 0, 0, 0, 0], vacancies: [0, 1, 0, 0, 0] });
+    await setRanks({
+      xp: [0, 10, 20, 30, 40],
+      minDays: [0, 0, 0, 0, 0],
+      vacancies: [0, 1, 0, 0, 0],
+      missions: [0, 0, 0, 0, 0],
+    });
     const a = await citizen();
     const b = await citizen();
     for (const u of [a, b]) {
@@ -206,6 +227,73 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
     expect(await codeOf(promoteCareer(db, b, 'economista', T0))).toBe('PROMO_VACANCY');
     const [m] = await db.select().from(careerMembers).where(eq(careerMembers.userId, b));
     expect(m!.rank).toBe(0);
+  });
+
+  it('Biblioteca: XP uma vez por conteúdo, só pela conclusão, com tempo mínimo e teto diário', async () => {
+    const u = await citizen();
+    await play(u, CAREER_ACTIVITY.admissao('jurista'), true, T0);
+    await joinCareer(db, u, 'jurista', T0);
+    const { items } = await libraryList(db, u, 'jurista');
+    expect(items.length).toBeGreaterThanOrEqual(2);
+    const leitura = items.find((i) => i.kind === 'leitura')!;
+    const artigo = items.find((i) => i.kind === 'artigo')!;
+    expect(leitura.xp).toBe(5);
+    const opened = await libraryOpen(db, u, leitura.id, T0);
+    expect(JSON.stringify(opened)).not.toContain('correct');
+    const [row] = await db.select().from(libraryItems).where(eq(libraryItems.id, leitura.id));
+    const right = row!.options[row!.correct]!;
+    const wrong = row!.options.find((o) => o !== right)!;
+    expect(await codeOf(libraryComplete(db, u, leitura.id, right, TZ, new Date(T0.getTime() + 1000)))).toBe(
+      'TOO_FAST',
+    );
+    const later = new Date(T0.getTime() + 60_000);
+    expect(await libraryComplete(db, u, leitura.id, wrong, TZ, later)).toMatchObject({
+      right: false,
+      xpGranted: 0,
+    });
+    expect(await libraryComplete(db, u, leitura.id, right, TZ, later)).toMatchObject({
+      right: true,
+      xpGranted: 5,
+      done: true,
+    });
+    expect(await codeOf(libraryComplete(db, u, leitura.id, right, TZ, later))).toBe('ALREADY_DONE');
+    expect(await codeOf(libraryComplete(db, u, artigo.id, 'x', TZ, later))).toBe('NOT_OPENED');
+    // Teto diário da Biblioteca usado: o conteúdo não é dado como concluído (o XP ainda é devido).
+    await db.update(settings).set({ value: 5 }).where(eq(settings.key, 'xp.daily_cap_library'));
+    await libraryOpen(db, u, artigo.id, T0);
+    const capped = await libraryComplete(
+      db,
+      u,
+      artigo.id,
+      (await db.select().from(libraryItems).where(eq(libraryItems.id, artigo.id)))[0]!.options[0]!,
+      TZ,
+      later,
+    );
+    expect(capped).toMatchObject({ right: true, xpGranted: 0, capped: true, done: false });
+    await db.update(settings).set({ value: 60 }).where(eq(settings.key, 'xp.daily_cap_library'));
+    expect(
+      await libraryComplete(
+        db,
+        u,
+        artigo.id,
+        (await db.select().from(libraryItems).where(eq(libraryItems.id, artigo.id)))[0]!.options[0]!,
+        TZ,
+        later,
+      ),
+    ).toMatchObject({ xpGranted: 10, done: true });
+  });
+
+  it('Missões: só para quem está na carreira e conferidas pelo servidor', async () => {
+    const u = await citizen();
+    expect(await codeOf(claimMission(db, u, 'jurista.quiz', TZ, T0))).toBe('CAREER_NOT_MEMBER');
+    expect(await codeOf(claimMission(db, u, 'nao.existe', TZ, T0))).toBe('NOT_FOUND');
+    await play(u, CAREER_ACTIVITY.admissao('jurista'), true, T0);
+    await joinCareer(db, u, 'jurista', T0);
+    expect((await missionsToday(db, u, 'jurista', TZ, T0)).items.map((m) => m.id)).toEqual([
+      'jurista.quiz',
+      'jurista.constituicao',
+    ]);
+    expect(await codeOf(claimMission(db, u, 'jurista.constituicao', TZ, T0))).toBe('MISSION_NOT_READY');
   });
 
   it('admin cria e desativa perguntas com validação', async () => {

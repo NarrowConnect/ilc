@@ -9,6 +9,7 @@ interface Promotion {
   nextRank: number | null;
   xp: { have: number; need: number; ok: boolean };
   days: { have: number; need: number; ok: boolean };
+  missions: { have: number; need: number; ok: boolean };
   exam: { ok: boolean; needPct: number; lastScore: number | null };
   vacancy: { ok: boolean; taken: number; slots: number };
   eligible: boolean;
@@ -54,6 +55,7 @@ export function Careers() {
   const toast = useToast();
   const [data, setData] = useState<{ items: Career[] } | null>(null);
   const [play, setPlay] = useState<{ career: Career; mode: Mode } | null>(null);
+  const [sub, setSub] = useState<{ career: Career; view: 'library' | 'missions' } | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
     api<{ items: Career[] }>('/careers').then(setData);
@@ -73,6 +75,18 @@ export function Careers() {
     }
   };
 
+  if (sub)
+    return sub.view === 'library' ? (
+      <Library career={sub.career} onClose={() => setSub(null)} />
+    ) : (
+      <Missions
+        career={sub.career}
+        onClose={() => {
+          setSub(null);
+          load();
+        }}
+      />
+    );
   if (play)
     return (
       <Exam
@@ -127,6 +141,14 @@ export function Careers() {
                       onClick={() => setPlay({ career: c, mode: 'promocao' })}
                     >
                       <GraduationCap size={16} /> Exame
+                    </Button>
+                  </div>
+                  <div className="grid2" style={{ marginTop: 8 }}>
+                    <Button variant="ghost" onClick={() => setSub({ career: c, view: 'library' })}>
+                      Biblioteca
+                    </Button>
+                    <Button variant="ghost" onClick={() => setSub({ career: c, view: 'missions' })}>
+                      Missões
                     </Button>
                   </div>
                   <Button
@@ -215,6 +237,7 @@ function PromotionList({ p }: { p: Promotion }) {
     <div style={{ marginTop: 8 }}>
       <div className="lbl">Para a próxima patente</div>
       {row(p.xp.ok, `XP ${p.xp.have}/${p.xp.need}`)}
+      {row(p.missions.ok, `Missões na patente ${p.missions.have}/${p.missions.need}`)}
       {row(p.days.ok, `Tempo na patente ${p.days.have}/${p.days.need} dia(s)`)}
       {row(p.exam.ok, `Exame de promoção (mínimo ${p.exam.needPct}%)`)}
       {row(p.vacancy.ok, p.vacancy.slots ? `Vaga ${p.vacancy.taken}/${p.vacancy.slots}` : 'Vagas sem limite')}
@@ -313,6 +336,186 @@ function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: 
             </div>
           </Card>
         ) : null}
+      </main>
+    </>
+  );
+}
+
+interface LibItem {
+  id: string;
+  kind: string;
+  title: string;
+  done: boolean;
+  xp: number;
+}
+interface LibOpen {
+  id: string;
+  title: string;
+  body: string;
+  question: string;
+  options: string[];
+  done: boolean;
+}
+
+/** Biblioteca: leia, responda a pergunta de compreensão e ganhe XP uma vez por conteúdo. */
+function Library({ career, onClose }: { career: Career; onClose: () => void }) {
+  const toast = useToast();
+  const [items, setItems] = useState<LibItem[] | null>(null);
+  const [open, setOpen] = useState<LibOpen | null>(null);
+  const [msg, setMsg] = useState('');
+  const load = useCallback(() => {
+    api<{ items: LibItem[] }>(`/careers/${career.id}/library`).then((r) => setItems(r.items));
+  }, [career.id]);
+  useEffect(load, [load]);
+
+  const choose = async (o: string) => {
+    if (!open) return;
+    try {
+      const r = await api<{ right: boolean; xpGranted: number; capped: boolean; explanation: string }>(
+        `/library/${open.id}/complete`,
+        { method: 'POST', body: { answer: o } },
+      );
+      if (!r.right) setMsg('Resposta incorreta. Releia o texto e tente de novo.');
+      else if (r.capped)
+        setMsg('Certo! O teto de XP da Biblioteca de hoje acabou: conclua amanhã para receber o XP.');
+      else {
+        toast(`+${r.xpGranted} XP`, 'ok');
+        setOpen(null);
+        setMsg('');
+        load();
+      }
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'Não foi possível concluir');
+    }
+  };
+
+  return (
+    <>
+      <TopBar title="Biblioteca" subtitle={career.name} />
+      <main className="page">
+        {open ? (
+          <Card title={open.title}>
+            <p style={{ whiteSpace: 'pre-line' }}>{open.body}</p>
+            <p className="lbl" style={{ marginTop: 12 }}>
+              {open.question}
+            </p>
+            {msg ? <p className="sm">{msg}</p> : null}
+            <div className="stack">
+              {open.options.map((o) => (
+                <Button key={o} variant="ghost" onClick={() => choose(o)} style={{ textAlign: 'left' }}>
+                  {o}
+                </Button>
+              ))}
+            </div>
+            <Button
+              block
+              variant="ghost"
+              style={{ marginTop: 8 }}
+              onClick={() => {
+                setOpen(null);
+                setMsg('');
+                load();
+              }}
+            >
+              Voltar
+            </Button>
+          </Card>
+        ) : !items ? (
+          <Spinner />
+        ) : (
+          <>
+            <Card className="list">
+              {items.map((i) => (
+                <button
+                  key={i.id}
+                  className="it"
+                  style={{ width: '100%' }}
+                  onClick={() => api<LibOpen>(`/library/${i.id}`).then(setOpen)}
+                >
+                  <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
+                    {i.title}
+                    <div className="sm">{i.kind}</div>
+                  </div>
+                  {i.done ? <Pill tone="ok">Concluído</Pill> : <Pill tone="gold">+{i.xp} XP</Pill>}
+                </button>
+              ))}
+            </Card>
+            <Button block variant="ghost" onClick={onClose}>
+              Voltar às carreiras
+            </Button>
+          </>
+        )}
+      </main>
+    </>
+  );
+}
+
+interface MissionItem {
+  id: string;
+  title: string;
+  description: string;
+  target: number;
+  have: number;
+  ready: boolean;
+  claimed: boolean;
+  xp: number;
+}
+
+/** Missões profissionais do dia: o servidor confere o que você fez no jogo. */
+function Missions({ career, onClose }: { career: Career; onClose: () => void }) {
+  const toast = useToast();
+  const [items, setItems] = useState<MissionItem[] | null>(null);
+  const load = useCallback(() => {
+    api<{ items: MissionItem[] }>(`/careers/${career.id}/missions`).then((r) => setItems(r.items));
+  }, [career.id]);
+  useEffect(load, [load]);
+  const claim = async (id: string) => {
+    try {
+      const r = await api<{ xpGranted: number; capped: boolean }>(`/missions/${id}/claim`, {
+        method: 'POST',
+      });
+      toast(r.capped ? 'Missão cumprida (teto de XP do dia atingido)' : `+${r.xpGranted} XP`, 'ok');
+      load();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
+    }
+  };
+  return (
+    <>
+      <TopBar title="Missões" subtitle={career.name} />
+      <main className="page">
+        {!items ? (
+          <Spinner />
+        ) : (
+          <Card className="list">
+            {items.map((m) => (
+              <div className="it" key={m.id} style={{ alignItems: 'flex-start' }}>
+                <div className="grow">
+                  <div className="h" style={{ fontSize: 15 }}>
+                    {m.title}
+                  </div>
+                  <div className="sm">{m.description}</div>
+                  <ProgressBar
+                    value={m.have}
+                    max={m.target}
+                    label="Progresso"
+                    right={`${m.have}/${m.target}`}
+                  />
+                </div>
+                {m.claimed ? (
+                  <Pill tone="ok">Cumprida</Pill>
+                ) : (
+                  <Button disabled={!m.ready} onClick={() => claim(m.id)}>
+                    +{m.xp} XP
+                  </Button>
+                )}
+              </div>
+            ))}
+          </Card>
+        )}
+        <Button block variant="ghost" onClick={onClose}>
+          Voltar às carreiras
+        </Button>
       </main>
     </>
   );

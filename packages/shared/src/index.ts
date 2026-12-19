@@ -16,3 +16,4 @@ export * from './snee.js';
 export * from './research.js';
 export * from './careers.js';
 export * from './career-bank.js';
+export * from './library-bank.js';

@@ -670,9 +670,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   // Carreiras e XP (doc 21)
   {
     key: 'careers.ranks',
-    value: { xp: [0, 150, 400, 800, 1500], minDays: [0, 3, 7, 14, 30], vacancies: [0, 0, 0, 10, 3] },
+    value: {
+      xp: [0, 150, 400, 800, 1500],
+      minDays: [0, 3, 7, 14, 30],
+      vacancies: [0, 0, 0, 10, 3],
+      missions: [0, 2, 4, 8, 12],
+    },
     description:
-      'Patentes (iguais em todas as carreiras): XP mínimo, dias mínimos na patente anterior e vagas por patente (0 = sem limite)',
+      'Patentes (iguais em todas as carreiras): XP mínimo, dias mínimos na patente anterior, vagas por patente (0 = sem limite) e missões exigidas na patente anterior',
     status: 'ilustrativo',
     ref: 'doc 01 §8.2',
   },
@@ -738,6 +743,29 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'xp.daily_cap_work',
     value: 100,
     description: 'Teto diário de XP vindo de trabalho (por carreira)',
+    status: 'ilustrativo',
+    ref: 'doc 12',
+  },
+  {
+    key: 'library.xp_by_kind',
+    value: { leitura: 5, artigo: 10, exercicio: 15, material: 25, modulo: 50 },
+    description: 'XP por tipo de conteúdo da Biblioteca, uma vez por conteúdo e só pela conclusão (doc 12)',
+    status: 'aprovado',
+    ref: 'doc 12',
+  },
+  {
+    key: 'library.min_read_seconds',
+    value: 20,
+    unit: 'seconds',
+    description: 'Tempo mínimo entre abrir um conteúdo da Biblioteca e concluí-lo',
+    status: 'ilustrativo',
+    ref: 'doc 21',
+  },
+  {
+    key: 'xp.daily_cap_library',
+    value: 60,
+    description:
+      'Teto diário de XP vindo da Biblioteca (por carreira); passado o teto, o conteúdo fica para outro dia',
     status: 'ilustrativo',
     ref: 'doc 12',
   },

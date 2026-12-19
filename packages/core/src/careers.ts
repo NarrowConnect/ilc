@@ -1,7 +1,18 @@
-import { auditLog, careerExamAttempts, careerMembers, careerQuestions, xpEvents, type Db } from '@nd/db';
+import {
+  auditLog,
+  careerExamAttempts,
+  careerMembers,
+  careerQuestions,
+  libraryItems,
+  libraryProgress,
+  missionClaims,
+  xpEvents,
+  type Db,
+} from '@nd/db';
 import {
   CAREER_ACTIVITY,
   CAREERS,
+  MISSIONS,
   careerById,
   rankRulesSchema,
   type CareerDef,
@@ -61,7 +72,7 @@ export async function xpTotal(db: Conn, userId: string, career: string): Promise
 const CAP_SETTING: Record<XpSource, string | null> = {
   quiz: 'xp.daily_cap_quiz',
   trabalho: 'xp.daily_cap_work',
-  biblioteca: null,
+  biblioteca: 'xp.daily_cap_library',
 };
 
 /**
@@ -377,6 +388,7 @@ export interface PromotionCheck {
   nextRank: number | null;
   xp: { have: number; need: number; ok: boolean };
   days: { have: number; need: number; ok: boolean };
+  missions: { have: number; need: number; ok: boolean };
   exam: { ok: boolean; needPct: number; lastScore: number | null };
   vacancy: { ok: boolean; taken: number; slots: number };
   eligible: boolean;
@@ -390,11 +402,10 @@ async function promotionCheck(
 ): Promise<PromotionCheck> {
   const m = await memberOf(db, userId, career.id);
   const empty = { have: 0, need: 0, ok: false };
+  const none = { nextRank: null, xp: empty, days: empty, missions: empty };
   if (!m || m.status !== 'ativo' || m.rank >= career.ranks.length - 1)
     return {
-      nextRank: null,
-      xp: empty,
-      days: empty,
+      ...none,
       exam: { ok: false, needPct: 0, lastScore: null },
       vacancy: { ok: false, taken: 0, slots: 0 },
       eligible: false,
@@ -402,6 +413,17 @@ async function promotionCheck(
   const rules = await rankRules(db);
   const next = m.rank + 1;
   const xp = await xpTotal(db, userId, career.id);
+  const [md] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(missionClaims)
+    .where(
+      and(
+        eq(missionClaims.userId, userId),
+        eq(missionClaims.career, career.id),
+        gte(missionClaims.createdAt, m.rankSince),
+      ),
+    );
+  const missionsDone = md?.n ?? 0;
   const days = Math.floor((now.getTime() - m.rankSince.getTime()) / D);
   const pct = await getNumber(db, 'careers.promotion_pass_pct');
   const validDays = await getNumber(db, 'careers.exam_valid_days');
@@ -438,11 +460,12 @@ async function promotionCheck(
     nextRank: next,
     xp: { have: xp, need: rules.xp[next]!, ok: xp >= rules.xp[next]! },
     days: { have: days, need: rules.minDays[next]!, ok: days >= rules.minDays[next]! },
+    missions: { have: missionsDone, need: rules.missions[next]!, ok: missionsDone >= rules.missions[next]! },
     exam: { ok: !!pass, needPct: pct, lastScore: pass?.score ?? null },
     vacancy: { ok: slots === 0 || takenN < slots, taken: takenN, slots },
     eligible: false,
   };
-  out.eligible = out.xp.ok && out.days.ok && out.exam.ok && out.vacancy.ok;
+  out.eligible = out.xp.ok && out.missions.ok && out.days.ok && out.exam.ok && out.vacancy.ok;
   return out;
 }
 
@@ -459,6 +482,12 @@ export async function promoteCareer(db: Db, userId: string, careerId: string, no
     if (chk.nextRank === null)
       throw new DomainError('CAREER_TOP_RANK', 'Você já está na patente mais alta', 409);
     if (!chk.xp.ok) throw new DomainError('PROMO_XP', `Faltam ${chk.xp.need - chk.xp.have} XP`, 409);
+    if (!chk.missions.ok)
+      throw new DomainError(
+        'PROMO_MISSIONS',
+        `Faltam ${chk.missions.need - chk.missions.have} missão(ões) nesta patente`,
+        409,
+      );
     if (!chk.days.ok)
       throw new DomainError(
         'PROMO_TIME',
@@ -567,5 +596,258 @@ export async function setCareerQuestionActive(db: Db, actorId: string, id: strin
     await tx.update(careerQuestions).set({ active }).where(eq(careerQuestions.id, id));
     await audit(tx, actorId, 'career.question_toggled', id, { active: row.active }, { active });
     return { id, active };
+  });
+}
+
+// ───────────── Biblioteca ─────────────
+
+type LibItem = typeof libraryItems.$inferSelect;
+
+const publicItem = (i: LibItem, p: { openedAt: Date; completedAt: Date | null } | null) => ({
+  id: i.id,
+  career: i.career,
+  kind: i.kind,
+  title: i.title,
+  done: !!p?.completedAt,
+});
+
+/** Acervo da carreira, com o que o cidadão já concluiu e quanto XP cada conteúdo vale. */
+export async function libraryList(db: Db, userId: string, career: string) {
+  requireCareer(career);
+  const [items, progress, xpByKind] = await Promise.all([
+    db
+      .select()
+      .from(libraryItems)
+      .where(and(eq(libraryItems.career, career), eq(libraryItems.active, true))),
+    db.select().from(libraryProgress).where(eq(libraryProgress.userId, userId)),
+    getSettings(db, ['library.xp_by_kind']),
+  ]);
+  const byItem = new Map(progress.map((p) => [p.itemId, p]));
+  const xp = xpByKind['library.xp_by_kind'] as Record<string, number>;
+  return {
+    items: items.map((i) => ({ ...publicItem(i, byItem.get(i.id) ?? null), xp: xp[i.kind] ?? 0 })),
+  };
+}
+
+/** Abre um conteúdo (marca o relógio na primeira abertura). A resposta certa nunca sai daqui. */
+export async function libraryOpen(db: Db, userId: string, itemId: string, now = new Date()) {
+  const [i] = await db.select().from(libraryItems).where(eq(libraryItems.id, itemId));
+  if (!i || !i.active) throw new DomainError('NOT_FOUND', 'Conteúdo não encontrado', 404);
+  await db.insert(libraryProgress).values({ userId, itemId, openedAt: now }).onConflictDoNothing();
+  const [p] = await db
+    .select()
+    .from(libraryProgress)
+    .where(and(eq(libraryProgress.userId, userId), eq(libraryProgress.itemId, itemId)));
+  // Alternativas embaralhadas de forma estável por cidadão e conteúdo.
+  const order = shuffle(
+    rngFromText(`${userId}:${itemId}`),
+    i.options.map((_, k) => k),
+  );
+  return {
+    ...publicItem(i, p ?? null),
+    body: i.body,
+    question: i.question,
+    options: order.map((k) => i.options[k]!),
+  };
+}
+
+function rngFromText(text: string): Rng {
+  let h = 1779033703;
+  for (let k = 0; k < text.length; k++) {
+    h = Math.imul(h ^ text.charCodeAt(k), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return () => {
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Conclui um conteúdo: tempo mínimo desde a abertura e resposta certa. O XP vem uma vez por
+ * conteúdo, só para quem está na carreira; se o teto diário da Biblioteca já foi usado, o
+ * conteúdo continua aberto para outro dia (nada se perde).
+ */
+export async function libraryComplete(
+  db: Db,
+  userId: string,
+  itemId: string,
+  answer: string,
+  tz: string,
+  now = new Date(),
+) {
+  return db.transaction(async (tx) => {
+    const [i] = await tx.select().from(libraryItems).where(eq(libraryItems.id, itemId));
+    if (!i || !i.active) throw new DomainError('NOT_FOUND', 'Conteúdo não encontrado', 404);
+    const [p] = await tx
+      .select()
+      .from(libraryProgress)
+      .where(and(eq(libraryProgress.userId, userId), eq(libraryProgress.itemId, itemId)))
+      .for('update');
+    if (!p) throw new DomainError('NOT_OPENED', 'Abra o conteúdo antes de concluir', 409);
+    if (p.completedAt) throw new DomainError('ALREADY_DONE', 'Você já concluiu este conteúdo', 409);
+    const minSec = await getNumber(tx, 'library.min_read_seconds');
+    if (now.getTime() < p.openedAt.getTime() + minSec * 1000)
+      throw new DomainError('TOO_FAST', 'Leia o conteúdo com calma antes de responder', 422);
+    const right = i.options[i.correct] === answer;
+    if (!right) return { right: false, explanation: i.explanation, xpGranted: 0, capped: false, done: false };
+    const xpTable = (await getSettings(tx, ['library.xp_by_kind']))['library.xp_by_kind'] as Record<
+      string,
+      number
+    >;
+    const day = gameDate(now, tz);
+    const granted = await grantXp(tx, {
+      userId,
+      career: i.career,
+      source: 'biblioteca',
+      xp: xpTable[i.kind] ?? 0,
+      day,
+      key: `xp:biblioteca:${itemId}:${userId}`,
+      description: `Biblioteca: ${i.title}`,
+    });
+    const [m] = await tx
+      .select()
+      .from(careerMembers)
+      .where(and(eq(careerMembers.userId, userId), eq(careerMembers.career, i.career)));
+    const member = !!m && m.status === 'ativo';
+    // Com o teto do dia usado, não marca como concluído: o XP ainda é devido.
+    const capped = member && granted === 0 && (xpTable[i.kind] ?? 0) > 0;
+    if (!capped)
+      await tx.update(libraryProgress).set({ completedAt: now }).where(eq(libraryProgress.id, p.id));
+    return { right: true, explanation: i.explanation, xpGranted: granted, capped, done: !capped };
+  });
+}
+
+export async function createLibraryItem(
+  db: Db,
+  actorId: string,
+  input: {
+    career: string;
+    kind: LibItem['kind'];
+    title: string;
+    body: string;
+    question: string;
+    options: string[];
+    correct: number;
+    explanation: string;
+  },
+) {
+  requireCareer(input.career);
+  if (input.title.trim().length < 3 || input.body.trim().length < 20 || input.question.trim().length < 5)
+    throw new DomainError('BAD_ITEM', 'Título, texto e pergunta são obrigatórios', 400);
+  if (input.options.length !== 4 || input.options.some((o) => !o.trim()))
+    throw new DomainError('BAD_ITEM', 'Informe 4 alternativas', 400);
+  if (!Number.isInteger(input.correct) || input.correct < 0 || input.correct > 3)
+    throw new DomainError('BAD_ITEM', 'Indique a alternativa correta (0 a 3)', 400);
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(libraryItems)
+      .values({ ...input, title: input.title.trim(), options: input.options.map((o) => o.trim()) })
+      .returning();
+    await audit(tx, actorId, 'career.library_created', row!.id, null, {
+      career: input.career,
+      title: row!.title,
+    });
+    return row!;
+  });
+}
+
+// ───────────── Missões profissionais ─────────────
+
+async function missionProgress(
+  db: Conn,
+  userId: string,
+  m: (typeof MISSIONS)[number],
+  day: string,
+  tz: string,
+) {
+  const metric = m.metric;
+  const one = async (q: ReturnType<typeof sql>) =>
+    Number((await db.execute<{ n: string }>(q)).rows[0]?.n ?? 0);
+  if (metric === 'career_quiz' || typeof metric === 'object') {
+    const code = metric === 'career_quiz' ? CAREER_ACTIVITY.quiz(m.career) : metric.activity;
+    return one(sql`select count(*) as n from activity_sessions
+      where user_id = ${userId} and activity = ${code} and day = ${day}::date
+        and status = 'completed' and practice = false`);
+  }
+  if (metric === 'builds_done')
+    return one(sql`select count(*) as n from plot_builds
+      where user_id = ${userId} and status = 'concluida'
+        and to_char(completed_at at time zone ${tz}, 'YYYY-MM-DD') = ${day}`);
+  if (metric === 'runs_done')
+    return one(sql`select count(*) as n from production_runs r join companies c on c.id = r.company_id
+      where c.owner_user_id = ${userId} and r.status = 'concluida'
+        and to_char(r.completed_at at time zone ${tz}, 'YYYY-MM-DD') = ${day}`);
+  return one(sql`select count(*) as n from npc_market_trades t join companies c on c.id = t.company_id
+      where c.owner_user_id = ${userId} and t.day = ${day}::date`);
+}
+
+/** Missões da carreira hoje: progresso real (conferido no banco) e se já foram cumpridas. */
+export async function missionsToday(db: Db, userId: string, careerId: string, tz: string, now = new Date()) {
+  requireCareer(careerId);
+  const day = gameDate(now, tz);
+  const claimed = await db
+    .select()
+    .from(missionClaims)
+    .where(and(eq(missionClaims.userId, userId), eq(missionClaims.day, day)));
+  const done = new Set(claimed.map((c) => c.missionId));
+  const xp = await getNumber(db, 'xp.work_per_task');
+  const items = [];
+  for (const m of MISSIONS.filter((x) => x.career === careerId)) {
+    const have = await missionProgress(db, userId, m, day, tz);
+    items.push({
+      id: m.id,
+      title: m.title,
+      description: m.description,
+      target: m.target,
+      have: Math.min(have, m.target),
+      ready: have >= m.target,
+      claimed: done.has(m.id),
+      xp,
+    });
+  }
+  return { day, items };
+}
+
+/** Cumpre a missão do dia: o servidor confere o progresso e dá o XP de trabalho (com teto diário). */
+export async function claimMission(db: Db, userId: string, missionId: string, tz: string, now = new Date()) {
+  const m = MISSIONS.find((x) => x.id === missionId);
+  if (!m) throw new DomainError('NOT_FOUND', 'Missão não encontrada', 404);
+  const day = gameDate(now, tz);
+  return db.transaction(async (tx) => {
+    const [mem] = await tx
+      .select()
+      .from(careerMembers)
+      .where(and(eq(careerMembers.userId, userId), eq(careerMembers.career, m.career)));
+    if (!mem || mem.status !== 'ativo')
+      throw new DomainError('CAREER_NOT_MEMBER', 'Entre na carreira para cumprir suas missões', 403);
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'mission:' + userId}))`);
+    const [dup] = await tx
+      .select()
+      .from(missionClaims)
+      .where(
+        and(
+          eq(missionClaims.userId, userId),
+          eq(missionClaims.missionId, missionId),
+          eq(missionClaims.day, day),
+        ),
+      );
+    if (dup) throw new DomainError('MISSION_DONE', 'Esta missão já foi cumprida hoje', 409);
+    if ((await missionProgress(tx, userId, m, day, tz)) < m.target)
+      throw new DomainError('MISSION_NOT_READY', 'Ainda falta cumprir o que a missão pede', 409);
+    const xp = await grantWorkXp(
+      tx,
+      userId,
+      m.career,
+      day,
+      `xp:missao:${missionId}:${userId}:${day}`,
+      `Missão: ${m.title}`,
+    );
+    await tx
+      .insert(missionClaims)
+      .values({ userId, career: m.career, missionId, day, xpGranted: xp, createdAt: now });
+    return { missionId, xpGranted: xp, capped: xp === 0 };
   });
 }

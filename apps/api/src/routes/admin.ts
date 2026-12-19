@@ -1,6 +1,7 @@
 import {
   cancelResearch,
   createCareerQuestion,
+  createLibraryItem,
   listCareerQuestions,
   setCareerQuestionActive,
   checkLedger,
@@ -29,6 +30,7 @@ import {
   CONTENT_GAMES,
   ECON_EVENT_KIND_IDS,
   CAREER_IDS,
+  LIBRARY_KIND_IDS,
   EFFECT_KIND_IDS,
   RESEARCH_AREA_IDS,
   RESEARCH_REGIMES,
@@ -184,6 +186,22 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     const { active } = z.object({ active: z.boolean() }).parse(req.body);
     return setCareerQuestionActive(ctx.db, req.user!.id, id, active);
+  });
+
+  app.post('/library', async (req) => {
+    const body = z
+      .object({
+        career: z.enum(CAREER_IDS),
+        kind: z.enum(LIBRARY_KIND_IDS),
+        title: z.string(),
+        body: z.string(),
+        question: z.string(),
+        options: z.array(z.string()).length(4),
+        correct: z.number().int(),
+        explanation: z.string().default(''),
+      })
+      .parse(req.body);
+    return createLibraryItem(ctx.db, req.user!.id, body);
   });
 
   // Pesquisa e desenvolvimento (doc 20).
