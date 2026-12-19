@@ -418,6 +418,46 @@ function museu() {
   return m;
 }
 
+function universidade() {
+  const m = new Mb()
+    .box(2.94, 0.04, 1.94, C.grassDark, 1.5, 0, 1)
+    .box(2.7, 0.1, 1.4, C.stone, 1.5, 0.04, 0.85)
+    // Alas laterais de tijolo
+    .box(0.9, 0.6, 1.0, C.wallYellow, 0.65, 0.14, 0.8)
+    .box(0.9, 0.6, 1.0, C.wallYellow, 2.35, 0.14, 0.8)
+    .windows(0.65, 0.8, 0.9, 1.0, 0.14, 1, 0.42, C.window, 0.28)
+    .windows(2.35, 0.8, 0.9, 1.0, 0.14, 1, 0.42, C.window, 0.28)
+    .gable(1.0, 0.26, 1.1, C.roofRed, 0.65, 0.74, 0.8)
+    .gable(1.0, 0.26, 1.1, C.roofRed, 2.35, 0.74, 0.8)
+    // Biblioteca central com cúpula
+    .box(1.1, 0.75, 1.1, C.cream, 1.5, 0.14, 0.8)
+    .columns(1.0, 2.0, 1.4, 0.14, 0.62, 4, C.white, 0.05)
+    .box(1.2, 0.06, 0.3, C.white, 1.5, 0.76, 1.38)
+    .box(0.24, 0.34, 0.03, C.door, 1.5, 0.14, 1.36)
+    .cyl(0.4, 0.46, 0.14, C.white, 1.5, 0.89, 0.8, 16)
+    .dome(0.38, C.glassDark, 1.5, 1.03, 0.8);
+  return m.tree(0.2, 1.75, 0.6).tree(2.8, 1.75, 0.6);
+}
+
+function laboratorio() {
+  const m = new Mb()
+    .box(1.94, 0.04, 1.94, C.stone, 1, 0, 1)
+    .box(1.5, 0.7, 1.2, C.white, 1, 0.04, 0.85)
+    .box(1.56, 0.06, 1.26, C.glassDark, 1, 0.5, 0.85)
+    .windows(1, 0.85, 1.5, 1.2, 0.04, 2, 0.4, C.glass, 0.3)
+    .box(1.6, 0.08, 1.3, C.navy, 1, 0.74, 0.85)
+    .box(0.34, 0.4, 0.03, C.door, 1, 0.04, 1.46)
+    // Tubo de ensaio e antena no telhado
+    .cyl(0.05, 0.05, 0.5, C.glass, 0.55, 0.82, 0.85, 10)
+    .cyl(0.02, 0.02, 0.6, C.dark, 1.5, 0.82, 0.55, 8)
+    .dome(0.08, C.gold, 1.5, 1.42, 0.55);
+  // Símbolo do átomo: anel dourado com núcleo
+  const ring = new THREE.TorusGeometry(0.22, 0.025, 8, 24);
+  ring.translate(0, 0.28, 0);
+  m.add(ring, C.gold, 1, 0.9, 0.85);
+  return m.cyl(0.07, 0.07, 0.07, C.goldDark, 1, 1.12, 0.85, 12);
+}
+
 function bancoCentral() {
   const m = new Mb()
     .box(1.94, 0.04, 1.94, C.stone, 1, 0, 1)
@@ -797,6 +837,8 @@ const BUILDERS: Record<string, () => Mb> = {
   escola,
   museu,
   banco_central: bancoCentral,
+  universidade,
+  laboratorio,
   tribunal,
   academia,
   diario,

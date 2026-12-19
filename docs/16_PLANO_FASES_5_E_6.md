@@ -607,7 +607,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-2 — Instalações de pesquisa (universidades e laboratórios) 🟡 (tabela e admin; sem 3D)
+#### F6-2 — Instalações de pesquisa (universidades e laboratórios) ✅
 
 **Objetivo.** Dar **capacidade** (vagas) e **PP passivo**.
 

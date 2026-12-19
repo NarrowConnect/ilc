@@ -112,8 +112,14 @@
   border-radius: var(--r-sm);
   padding: 4px;
 }
+.tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
 .tabs button {
-  flex: 1;
+  flex: 1 0 auto;
+  padding-inline: 10px;
+  white-space: nowrap;
   min-height: 36px;
   border: 0;
   background: transparent;
@@ -243,7 +249,8 @@
 }
 .big {
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: clamp(28px, 10vw, 40px);
+  overflow-wrap: anywhere;
   letter-spacing: 0.03em;
   line-height: 1;
 }
@@ -290,8 +297,13 @@
 }
 .grid3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s2);
+}
+.grid2 > *,
+.grid3 > *,
+.between > * {
+  min-width: 0;
 }
 .stack {
   display: grid;
@@ -587,6 +599,7 @@ textarea.input {
   cursor: pointer;
 }
 .page {
+  grid-template-columns: minmax(0, 1fr);
   max-width: 520px;
   margin: 0 auto;
   padding: var(--s4) var(--s4) calc(96px + var(--safe-bottom));
@@ -638,4 +651,15 @@ button.card.choice.on {
   box-shadow:
     0 0 0 1px var(--gold),
     var(--shadow);
+}
+
+/* Nunca rolar a página na horizontal (APK e celulares estreitos). */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.card,
+.it .grow {
+  min-width: 0;
 }

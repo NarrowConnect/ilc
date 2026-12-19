@@ -104,6 +104,22 @@ export const WORLD_KINDS = [
     description: 'Formação e carreiras, com torre de biblioteca.',
   },
   {
+    kind: 'universidade',
+    name: 'Universidade Nacional',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    description: 'Campus com cúpula e biblioteca. Cada universidade ativa dá vagas e PP por hora à pesquisa.',
+  },
+  {
+    kind: 'laboratorio',
+    name: 'Laboratório de Pesquisa',
+    category: 'instituicao',
+    w: 2,
+    h: 2,
+    description: 'Laboratório com antena e átomo no topo. Cada laboratório ativo soma vagas e PP à pesquisa.',
+  },
+  {
     kind: 'diario',
     name: 'Diário Oficial',
     category: 'instituicao',

@@ -528,6 +528,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pendente:** F6-7, F6-2, F6-9, F6-11; o dono precisa distribuir orçamento ao ministério de C&T.
 - **Deploy:** reimplantar API, worker e site (migration 0022).
 
+## 2026-12-19 — Prédios 3D da pesquisa e revisão de responsividade
+
+- **Pedido do dono:** criar o prédio 3D e revisar a rolagem lateral no APK e no celular.
+- **Feito:** tipos `universidade` e `laboratorio` no catálogo do Mundo e modelos 3D em código (F6-2 ✅). Rolagem lateral corrigida: Carteira e Governo estouravam a 320 px (grades sem `min-width:0`, valor grande sem limite, 4 abas); agora a página não rola na horizontal e as abas rolam sozinhas.
+- **Como foi conferido:** script Playwright mede `scrollWidth` de 9 telas a 320 e 360 px; capturas do Mundo.
+- **Onde:** doc `20` (seções 1 e 5); `ui.css`, `models.ts`, `world.ts`.
+
 ---
 
 ## Próximos passos (em ordem)

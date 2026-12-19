@@ -5,7 +5,7 @@ Plano completo: `docs/16_PLANO_FASES_5_E_6.md`. Esta é a fatia A (núcleo + ace
 ## 1. Como funciona
 
 - **Árvore** em `technologies` (9 áreas, pré-requisitos e efeitos em `jsonb`; desvio do plano, que previa tabelas separadas). `validateTree` (shared) recusa ciclo, pré-requisito inexistente/próprio e alvo de efeito desconhecido. Semente: 11 tecnologias (`SEED_TECHS`), inseridas sem sobrescrever edição do admin.
-- **Instalações** (`research_facilities`, universidade e laboratório): do Estado, criadas pelo admin. Cada ativa soma vagas (`research.facility_slots`) e PP/hora (`research.pp_per_hour`). Sem modelos 3D ainda.
+- **Instalações** (`research_facilities`, universidade e laboratório): do Estado, criadas pelo admin. Cada ativa soma vagas (`research.facility_slots`) e PP/hora (`research.pp_per_hour`). Prédios 3D: tipos de mundo `universidade` (3×2) e `laboratorio` (2×2), modelos em código (`models.ts`), colocados pelo admin no editor do Mundo (captura `docs/assets/pesquisa/predios-3d.png`). O vínculo prédio↔instalação é opcional (`worldObjectId`).
 - **Projetos** (`research_projects`): só o admin inicia. O custo sai de `ministry:ciencia` para o Tesouro (motivo `research_funding`); sem saldo, `RESEARCH_FUNDS` e nada é cobrado. Um projeto aberto por tecnologia. Fila por `fundedAt`; vagas = `research.slots_base` + instalações + efeitos.
 - **PP passivo:** job horário `research.tick`. PP proporcional ao tempo decorrido, dividido igualmente entre projetos ativos, em milli-PP, idempotente por `tick:<projeto>:<último tick>`. Recupera atraso sem jogadores conectados. **PP nunca vira Đ.**
 - **Desbloqueio:** PP ≥ meta e agora ≥ `finishNotBefore`; grava `unlocked_technologies` (append-only) e auditoria.
@@ -28,4 +28,8 @@ Governo → aba **Ciência**: índice de saúde, vagas, PP/h, aceleradores, árv
 ## 4. Pendente
 
 - Dono: rodar a distribuição de orçamento (o ministério de C&T precisa de saldo) e aprovar os valores `ilustrativo` de `research.*`.
-- F6-7 PP ativo (minigame), F6-2 prédios 3D, F6-9 SNPP (Fase 4), F6-11 conteúdo e simulação.
+- F6-7 PP ativo (minigame), F6-9 SNPP (Fase 4), F6-11 conteúdo e simulação.
+
+## 5. Responsividade (mobile e APK)
+
+Revisão de rolagem horizontal em 320 e 360 px: `.page` com coluna `minmax(0,1fr)`, `grid2/grid3` e `between` com `min-width:0`, `.big` com `clamp`, abas com rolagem própria e `overflow-x: clip` em `html/body`. Conferido em Início, Carteira, Jogos, Governo, Perfil, Economia e Mundo (sem rolagem lateral da página).
