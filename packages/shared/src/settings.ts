@@ -808,6 +808,65 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 16, F6-9',
   },
 
+  // Justiça cívica (SARC e SRR, doc 24)
+  {
+    key: 'civic.base_score',
+    value: 100,
+    description: 'ILC inicial de todo cidadão (escala 0 a 100)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §2.3',
+  },
+  {
+    key: 'civic.points_by_category',
+    value: [2, 5, 10, 20, 40],
+    description: 'Pontos de ILC perdidos por penalidade confirmada, categorias I a V',
+    status: 'ilustrativo',
+    ref: 'doc 01 §4.1',
+  },
+  {
+    key: 'civic.warning_valid_days',
+    value: [30, 60, 90, 180, 0],
+    description: 'Dias de validade da advertência, categorias I a V (0 = vai direto a processo)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §4.1',
+  },
+  {
+    key: 'civic.warnings_before_penalty',
+    value: 3,
+    description:
+      'Advertências válidas da mesma infração antes de a penalidade ser possível (categoria V dispensa)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §4.2',
+  },
+  {
+    key: 'civic.defense_days',
+    value: 7,
+    description: 'Dias que o cidadão tem para apresentar defesa depois da notificação',
+    status: 'ilustrativo',
+    ref: 'doc 01 §2.1',
+  },
+  {
+    key: 'civic.appeal_days_warning',
+    value: 15,
+    description: 'Prazo, em dias, para contestar uma advertência',
+    status: 'ilustrativo',
+    ref: 'doc 01 §6.1',
+  },
+  {
+    key: 'civic.appeal_days_penalty',
+    value: 30,
+    description: 'Prazo, em dias, para contestar uma perda de pontos',
+    status: 'ilustrativo',
+    ref: 'doc 01 §6.1',
+  },
+  {
+    key: 'civic.pnr_days',
+    value: [30, 60, 90, 180, 365],
+    description: 'PNR: dias limpos, depois da regularização, para recuperar os pontos (categorias I a V)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §6.2',
+  },
+
   // Estabilidade
   {
     key: 'econ.inflation_bands_bps',

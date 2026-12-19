@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { navigate, usePath } from './router';
 import { Careers } from './screens/Careers';
+import { Justice } from './screens/Justice';
 import { Economy } from './screens/Economy';
 import { Games } from './screens/Games';
 import { MinigameAdmin } from './screens/MinigameAdmin';
@@ -71,6 +72,9 @@ export function App() {
       break;
     case '/carreiras':
       screen = <Careers />;
+      break;
+    case '/justica':
+      screen = <Justice />;
       break;
     case '/governo':
       screen = <Government />;

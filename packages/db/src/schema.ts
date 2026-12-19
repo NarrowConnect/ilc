@@ -1314,3 +1314,110 @@ export const snppBallots = pgTable(
   },
   (t) => [index('snpp_ballots_cycle_idx').on(t.cycleId, t.stage, t.proposalId)],
 );
+
+// ───────────── Justiça cívica: SARC e SRR (Fase 4b, doc 24) ─────────────
+
+/** Catálogo de infrações tipificadas. Só se pune conduta que está aqui (legalidade). */
+export const infractionTypes = pgTable('infraction_types', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  /** Categoria I a V (1 a 5). */
+  category: integer('category').notNull(),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+/** Caso do SARC: notificação, defesa, decisão fundamentada e, se for o caso, regularização. */
+export const civicCases = pgTable(
+  'civic_cases',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    typeId: text('type_id')
+      .notNull()
+      .references(() => infractionTypes.id),
+    category: integer('category').notNull(),
+    status: text('status', { enum: ['aberto', 'defendido', 'decidido', 'revertido', 'arquivado'] }).notNull(),
+    evidence: text('evidence').notNull(),
+    openedBy: uuid('opened_by')
+      .notNull()
+      .references(() => users.id),
+    openedAt: timestamp('opened_at', { withTimezone: true }).notNull(),
+    defenseDeadline: timestamp('defense_deadline', { withTimezone: true }).notNull(),
+    defense: text('defense'),
+    defendedAt: timestamp('defended_at', { withTimezone: true }),
+    outcome: text('outcome', { enum: ['advertencia', 'penalidade'] }),
+    decision: text('decision'),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    /** 1ª (orientação), 2ª (reincidência) ou 3ª (final) advertência equivalente. */
+    warningNumber: integer('warning_number'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    /** Pontos de ILC hoje retirados por este caso (cai com restituição parcial). */
+    pointsApplied: integer('points_applied').notNull().default(0),
+    regularizedAt: timestamp('regularized_at', { withTimezone: true }),
+    regularizationNote: text('regularization_note'),
+    rehabilitatedAt: timestamp('rehabilitated_at', { withTimezone: true }),
+  },
+  (t) => [index('civic_cases_user_idx').on(t.userId, t.status), index('civic_cases_status_idx').on(t.status)],
+);
+
+/** Movimentos de ILC: perda, restituição e reabilitação. Só inserção; o ILC é 100 + a soma. */
+export const civicEvents = pgTable(
+  'civic_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => civicCases.id),
+    kind: text('kind', { enum: ['penalidade', 'restituicao', 'reabilitacao'] }).notNull(),
+    /** Com sinal: penalidade negativa, restituição e reabilitação positivas. */
+    points: integer('points').notNull(),
+    note: text('note').notNull().default(''),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('civic_events_user_idx').on(t.userId)],
+);
+
+/** Recurso ao SRR. O julgador nunca é quem abriu nem quem decidiu o caso. */
+export const civicAppeals = pgTable(
+  'civic_appeals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => civicCases.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    kind: text('kind', { enum: ['advertencia', 'perda_pontos', 'novas_provas'] }).notNull(),
+    text: text('text').notNull(),
+    status: text('status', { enum: ['aberto', 'decidido'] }).notNull(),
+    outcome: text('outcome', { enum: ['deferido', 'parcial', 'indeferido', 'reaberto'] }),
+    decision: text('decision'),
+    partialPoints: integer('partial_points'),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (t) => [
+    // Um recurso aberto por caso: o efeito suspensivo vale enquanto ele existir.
+    uniqueIndex('civic_appeals_open_uq')
+      .on(t.caseId)
+      .where(sql`${t.status} = 'aberto'`),
+    index('civic_appeals_status_idx').on(t.status),
+  ],
+);

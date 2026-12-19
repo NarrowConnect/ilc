@@ -1,0 +1,83 @@
+import { z } from 'zod';
+
+/**
+ * Justiça cívica: SARC (advertências e responsabilidade) e SRR (recursos e reabilitação). Doc 24.
+ * O ILC vai de 0 a 100 e começa em 100. É um indicador administrativo, não valor pessoal.
+ */
+export const CIVIC_CATEGORIES = [
+  { id: 1, label: 'I · Leve' },
+  { id: 2, label: 'II · Moderada' },
+  { id: 3, label: 'III · Grave' },
+  { id: 4, label: 'IV · Muito grave' },
+  { id: 5, label: 'V · Gravíssima' },
+] as const;
+export const categoryLabel = (c: number) => CIVIC_CATEGORIES.find((x) => x.id === c)?.label ?? String(c);
+
+export type IlcClass = 'A' | 'B' | 'C' | 'D' | 'E';
+/** Escala geral de conformidade (doc 01 §2.3). */
+export function ilcClass(score: number): IlcClass {
+  if (score >= 90) return 'A';
+  if (score >= 75) return 'B';
+  if (score >= 50) return 'C';
+  if (score >= 25) return 'D';
+  return 'E';
+}
+export const ILC_CLASS_LABEL: Record<IlcClass, string> = {
+  A: 'Excelência',
+  B: 'Regularidade',
+  C: 'Atenção',
+  D: 'Irregularidade',
+  E: 'Situação crítica',
+};
+
+/** Cinco valores, um por categoria (I a V). */
+export const perCategorySchema = z
+  .array(z.number().int().min(0, 'Use valores a partir de 0'))
+  .length(5, 'Informe 5 valores, um por categoria (I a V)');
+
+export const CASE_STATUS = ['aberto', 'defendido', 'decidido', 'revertido', 'arquivado'] as const;
+export type CaseStatus = (typeof CASE_STATUS)[number];
+export const APPEAL_KINDS = ['advertencia', 'perda_pontos', 'novas_provas'] as const;
+export type AppealKind = (typeof APPEAL_KINDS)[number];
+export const APPEAL_OUTCOMES = ['deferido', 'parcial', 'indeferido', 'reaberto'] as const;
+export type AppealOutcome = (typeof APPEAL_OUTCOMES)[number];
+
+/** Catálogo inicial de infrações (admin edita em Justiça → Catálogo). Só condutas dentro do jogo. */
+export const SEED_INFRACTIONS: { id: string; name: string; description: string; category: number }[] = [
+  {
+    id: 'norma_administrativa',
+    name: 'Descumprimento de norma administrativa',
+    description: 'Descumprir uma norma administrativa simples da plataforma.',
+    category: 1,
+  },
+  {
+    id: 'descarte_irregular',
+    name: 'Descarte irregular virtual',
+    description: 'Descartar de forma irregular itens ou resíduos no universo simulado.',
+    category: 2,
+  },
+  {
+    id: 'perturbacao_ilicita',
+    name: 'Perturbação ilícita',
+    description: 'Perturbar de forma ilícita outros participantes dentro da simulação.',
+    category: 2,
+  },
+  {
+    id: 'vandalismo',
+    name: 'Vandalismo ao patrimônio virtual',
+    description: 'Danificar o patrimônio virtual público ou de outros participantes.',
+    category: 3,
+  },
+  {
+    id: 'dano_intencional',
+    name: 'Dano intencional grave',
+    description: 'Dano intencional grave ou agressão representada na simulação.',
+    category: 4,
+  },
+  {
+    id: 'sabotagem_grave',
+    name: 'Sabotagem, corrupção ou crime grave',
+    description: 'Sabotagem grave, corrupção ou crimes graves no universo fictício.',
+    category: 5,
+  },
+];

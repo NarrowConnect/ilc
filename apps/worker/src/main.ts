@@ -7,6 +7,7 @@ import {
   economySnapshot,
   researchTick,
   closeDueCycles,
+  civicRehabilitate,
   completeDueRuns,
   expireStaleSessions,
   gameDate,
@@ -30,6 +31,7 @@ export const QUEUES = {
   snapshot: 'econ.snapshot',
   research: 'research.tick',
   snpp: 'snpp.close',
+  civic: 'civic.rehab',
 } as const;
 
 try {
@@ -129,6 +131,14 @@ try {
   await boss.work(QUEUES.snpp, async () => {
     const n = await closeDueCycles(db);
     if (n > 0) console.log(`[snpp] ${n} etapa(s) de votação encerrada(s)`);
+  });
+
+  // PNR (doc 24): devolve os pontos de ILC de penalidades regularizadas que cumpriram o período limpo.
+  await boss.createQueue(QUEUES.civic);
+  await boss.schedule(QUEUES.civic, '10 0 * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.civic, async () => {
+    const n = await civicRehabilitate(db);
+    if (n > 0) console.log(`[pnr] ${n} caso(s) reabilitado(s)`);
   });
 
   await boss.createQueue(QUEUES.ipi);

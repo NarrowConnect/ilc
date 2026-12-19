@@ -573,6 +573,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pendente:** ver doc 23, seção 6. Valores `snpp.*` são ilustrativos; o dono decide se liga a trava da pesquisa civil.
 - **Deploy:** reimplantar API, worker e site (migration 0025).
 
+## 2026-12-19 — Fase 4b (1ª fatia): SARC e SRR, justiça cívica
+
+- **Pedido do dono:** seguir a ordem oferecida; depois do SNPP, a 4b (advertências e recursos).
+- **Feito:** ILC de 0 a 100 calculado de movimentos imutáveis; casos do SARC com catálogo de infrações, prova, notificação, defesa e decisão fundamentada de um admin; três advertências equivalentes antes da penalidade (categoria V direta); recursos do SRR com prazos 15/30 dias, novas provas a qualquer tempo, efeito suspensivo, julgador diferente de quem abriu e decidiu, resultados (deferido, parcial, indeferido, reaberto); PNR no job `civic.rehab`; tela `/justica`. Migration 0026, 8 settings `civic.*`, 8 testes novos (core 87).
+- **Decisão (escopo):** SIFT (ICF) e SRMC (PMC) ficam para as próximas fatias da 4b. O ILC não afeta nenhuma outra regra (decisão de manter os indicadores independentes, como no doc 01).
+- **Onde:** doc `24`; docs `03`, `22`, `CLAUDE.md`, README.
+- **Pendente:** ver doc 24, seção 7. O dono aprova os valores `civic.*`. Para julgar recurso são necessários pelo menos 2 admins além de quem abre e decide.
+- **Deploy:** reimplantar API, worker e site (migration 0026).
+
 ---
 
 ## Próximos passos (em ordem)

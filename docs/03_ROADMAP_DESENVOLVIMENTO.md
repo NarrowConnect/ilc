@@ -143,11 +143,11 @@
 
 ### 4b. ILC 2.0
 
-- [ ] **SARC:** tipos I–V, casos, três advertências por infração equivalente, validade, notificação (tela 17).
+- [x] **SARC:** tipos I–V, casos, três advertências por infração equivalente, validade, notificação (tela 17). *(19/12/2026, [doc 24](24_JUSTICA_CIVICA.md))*
 - [ ] **SIFT:** casos fiscais, ICF, classes A–E, regularização.
-- [ ] **SRR:** recurso com prazos (15/30/30 dias, novas provas), efeito suspensivo, julgador diferente do autor, resultados (tela 18); **PNR** (job de reabilitação).
+- [x] **SRR:** recurso com prazos (15/30/30 dias, novas provas), efeito suspensivo, julgador diferente do autor, resultados (tela 18); **PNR** (job de reabilitação). *(19/12/2026, doc 24)*
 - [ ] **SRMC:** indicação → homologação → PMC → certificado; graus I–VI; Ordem Nacional (tela 19).
-- [ ] Garantias implementadas: sem sanção sem defesa; sem decisão punitiva só automática; recorrer não penaliza.
+- [~] Garantias implementadas: sem sanção sem defesa; sem decisão punitiva só automática; recorrer não penaliza. *(valem para SARC e SRR; SIFT e SRMC pendentes)*
 
 ### 4c. Carreiras e Academia
 

@@ -3,6 +3,7 @@ import {
   Camera,
   ChevronRight,
   GraduationCap,
+  Scale,
   Info,
   LogOut,
   MessageCircle,
@@ -263,6 +264,15 @@ export function Profile() {
             </div>
             <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
               Carreiras e XP
+            </div>
+            <ChevronRight size={18} color="var(--muted)" />
+          </button>
+          <button className="it" style={{ width: '100%' }} onClick={() => navigate('/justica')}>
+            <div className="ico g">
+              <Scale size={20} />
+            </div>
+            <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
+              Justiça cívica (ILC)
             </div>
             <ChevronRight size={18} color="var(--muted)" />
           </button>

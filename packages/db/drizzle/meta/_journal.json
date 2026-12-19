@@ -183,6 +183,13 @@
       "when": 1797713081050,
       "tag": "0025_snpp",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797713563064,
+      "tag": "0026_justica_civica",
+      "breakpoints": true
     }
   ]
 }
