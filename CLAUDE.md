@@ -172,6 +172,6 @@ Para o detalhe, veja a última entrada de `docs/09`.
 - **Valores ilustrativos** ficam para o admin ajustar em Perfil → Configuração (`/admin/config`). Todo parâmetro novo entra no catálogo `packages/shared/src/settings.ts` com `unit` (quando for Đ, %, bps ou segundos) e, se precisar, uma regra em `setting-rules.ts`.
 - **Próximos passos:**
   1. Login nativo com Google no APK: código pronto; falta o dono criar o Client ID Android (SHA-1 da keystore) e gerar o APK 2.1.0 (doc 11, seção 9).
-  2. **Fase 4c entregue** (menos Copa e projetos nacionais); faltam SIFT e SRMC (doc 21, seção 4); a homologação (doc 25); SNPP (doc 23), SARC/SRR (doc 24) e a homologação estão prontos.
+  2. **Fase 4c entregue** (menos Copa e projetos nacionais); faltam SIFT e SRMC (doc 21, seção 4); SNPP (doc 23), SARC/SRR (doc 24) e a homologação (doc 25) estão prontos.
   3. **Fase 5 entregue** (F5-1 a F5-12, exceto o IR, F5-3, que espera renda de cidadão empregado, e os aceleradores de área, F5-13, que dependem da Fase 4). Falta o dono aprovar os valores à luz do relatório do simulador (doc 19). **A Fase 6 completa está em `docs/16_PLANO_FASES_5_E_6.md`.**
   4. Depois da economia da Fase 5: a carreira militar proposta pelo dono (doc 08).
