@@ -397,10 +397,23 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'cnp.build_levels',
     value: [
       { level: 1, name: 'Casa simples', costCents: 500_00, seconds: 6 * 3600 },
-      { level: 2, name: 'Casa média', costCents: 1500_00, seconds: 24 * 3600 },
-      { level: 3, name: 'Casa grande', costCents: 4000_00, seconds: 72 * 3600 },
+      {
+        level: 2,
+        name: 'Casa média',
+        costCents: 1500_00,
+        seconds: 24 * 3600,
+        materials: { tabua: 100 },
+      },
+      {
+        level: 3,
+        name: 'Casa grande',
+        costCents: 4000_00,
+        seconds: 72 * 3600,
+        materials: { tabua: 200, aco: 40 },
+      },
     ],
-    description: 'Níveis da construção no terreno: custo (pago ao Tesouro) e duração real de cada obra',
+    description:
+      'Níveis da construção no terreno: custo em Đ (pago ao Tesouro), materiais do estoque das empresas do dono e duração real de cada obra',
     status: 'ilustrativo',
     ref: '13.2 / doc 12, cap. 04',
   },

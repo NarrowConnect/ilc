@@ -330,6 +330,16 @@ function Editor({ row, onDone }: { row: SettingRow; onDone: () => void }) {
                   />
                 </Field>
               </div>
+              <Field label="Materiais (produto:quantidade, separados por vírgula)">
+                <input
+                  className="input"
+                  placeholder="Ex.: tabua:100, aco:40"
+                  defaultValue={Object.entries(l.materials ?? {})
+                    .map(([k, v]) => `${k}:${v}`)
+                    .join(', ')}
+                  onChange={(e) => setLevel(i, { materials: parseMaterials(e.target.value) })}
+                />
+              </Field>
             </Card>
           ))}
           <Button
@@ -337,7 +347,13 @@ function Editor({ row, onDone }: { row: SettingRow; onDone: () => void }) {
             onClick={() =>
               setLevels((ls) => [
                 ...ls,
-                { level: ls.length + 1, name: `Nível ${ls.length + 1}`, costCents: 0, seconds: 3600 },
+                {
+                  level: ls.length + 1,
+                  name: `Nível ${ls.length + 1}`,
+                  costCents: 0,
+                  seconds: 3600,
+                  materials: {},
+                },
               ])
             }
           >
@@ -360,4 +376,15 @@ function Editor({ row, onDone }: { row: SettingRow; onDone: () => void }) {
       </Button>
     </div>
   );
+}
+
+/** "tabua:100, aco:40" → { tabua: 100, aco: 40 }. Entradas inválidas ficam de fora; o servidor valida o produto. */
+function parseMaterials(text: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const part of text.split(',')) {
+    const [k, v] = part.split(':').map((x) => x.trim());
+    const n = Number(v);
+    if (k && Number.isInteger(n) && n > 0) out[k] = n;
+  }
+  return out;
 }

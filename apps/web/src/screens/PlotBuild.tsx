@@ -1,4 +1,11 @@
-import { ACCELERATOR_LABEL, formatDuration, type AcceleratorKind, type BuildLevel } from '@nd/shared';
+import {
+  ACCELERATOR_LABEL,
+  formatDuration,
+  PRODUCTS,
+  type AcceleratorKind,
+  type BuildLevel,
+  type ProductId,
+} from '@nd/shared';
 import { Gauge, Hammer, Home } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
@@ -26,6 +33,7 @@ interface PlotState {
   placed: boolean;
   current: BuildView | null;
   next: BuildLevel | null;
+  materialsOwned: Record<ProductId, number>;
 }
 interface BuildsData {
   levels: BuildLevel[];
@@ -240,12 +248,31 @@ export function PlotBuild({
               <div className="sm">
                 Custa {money(plot.next.costCents)} · leva {formatDuration(plot.next.seconds)} de tempo real
               </div>
+              {Object.entries(plot.next.materials ?? {}).map(([p, need]) => {
+                const have = plot.materialsOwned?.[p as ProductId] ?? 0;
+                return (
+                  <div
+                    key={p}
+                    className="sm"
+                    style={{ color: have >= need ? undefined : 'var(--danger, #f08a8a)' }}
+                  >
+                    Material: {need.toLocaleString('pt-BR')} {PRODUCTS[p as ProductId].unit} de{' '}
+                    {PRODUCTS[p as ProductId].name.toLowerCase()} (você tem {have.toLocaleString('pt-BR')} nas
+                    suas empresas)
+                  </div>
+                );
+              })}
             </div>
           </div>
           <Button
             block
             style={{ marginTop: 12 }}
-            disabled={busy}
+            disabled={
+              busy ||
+              Object.entries(plot.next.materials ?? {}).some(
+                ([p, need]) => (plot.materialsOwned?.[p as ProductId] ?? 0) < need,
+              )
+            }
             onClick={() => {
               if (!confirm(`Começar a obra "${plot.next!.name}" por ${money(plot.next!.costCents)}?`)) return;
               void run(() => api('/builds', { body: { plotId: plot.plotId } }), 'Obra iniciada');
@@ -254,7 +281,8 @@ export function PlotBuild({
             Começar obra
           </Button>
           <p className="sm" style={{ marginTop: 8 }}>
-            O valor vai para o Tesouro. Aceleradores de construção ou universais encurtam a obra.
+            O valor vai para o Tesouro e os materiais saem do estoque das suas empresas (produza ou compre no
+            Mercado). Aceleradores de construção ou universais encurtam a obra.
           </p>
         </Card>
       ) : (

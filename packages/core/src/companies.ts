@@ -226,7 +226,7 @@ export async function moveStock(
     companyId: string;
     product: ProductId;
     qty: number;
-    reason: 'producao' | 'insumo' | 'venda' | 'compra' | 'reserva';
+    reason: 'producao' | 'insumo' | 'venda' | 'compra' | 'reserva' | 'obra';
     key: string;
     refType?: string;
     refId?: string;

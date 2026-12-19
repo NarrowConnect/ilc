@@ -1,4 +1,12 @@
-import { acceleratorEntries, createDb, plotBuilds, prepareTestDatabase, seedDefaults, users } from '@nd/db';
+import {
+  acceleratorEntries,
+  createDb,
+  plotBuilds,
+  prepareTestDatabase,
+  seedDefaults,
+  stockEntries,
+  users,
+} from '@nd/db';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -14,6 +22,9 @@ import {
   grantAccelerator,
   mapPlots,
   myBuilds,
+  openCompany,
+  systemAccountId,
+  transfer,
   placeObject,
   startBuild,
 } from './index.js';
@@ -132,10 +143,55 @@ describe.skipIf(!baseUrl)('aceleradores e obras no terreno (integração)', () =
       status: 'construido',
     });
 
-    // Sem saldo para o nível 2: nada é criado.
-    expect(await codeOf(startBuild(db, u, state!.plotId, at(5 * H)))).toBe('INSUFFICIENT_FUNDS');
+    // O nível 2 exige tábua das empresas do dono: sem estoque nada é criado (F5-8).
+    expect(await codeOf(startBuild(db, u, state!.plotId, at(5 * H)))).toBe('MATERIALS_MISSING');
     const open = await db.select().from(plotBuilds).where(eq(plotBuilds.status, 'em_obra'));
     expect(open).toHaveLength(0);
+    expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('materiais: a obra consome o estoque das empresas do dono (F5-8)', async () => {
+    const u = await citizen();
+    const lote = await placeObject(db, admin, { kind: 'lote', x: 6, y: 3 });
+    await claimLot(db, u, lote.id);
+    const [state] = await myBuilds(db, u, T0);
+    await startBuild(db, u, state!.plotId, T0);
+    expect(await completeDueBuilds(db, at(6 * H))).toBeGreaterThan(0);
+
+    // Sem empresa: o nível 2 pede 100 de tábua e o estado mostra o que falta.
+    const [st] = await myBuilds(db, u, at(7 * H));
+    expect(st!.next).toMatchObject({ level: 2, materials: { tabua: 100 } });
+    expect(st!.materialsOwned.tabua).toBe(0);
+    expect(await codeOf(startBuild(db, u, st!.plotId, at(7 * H)))).toBe('MATERIALS_MISSING');
+
+    // Com empresa e estoque, a obra consome a tábua (motivo `obra`) e cobra o Đ.
+    await db.transaction(async (tx) =>
+      transfer(tx, {
+        from: await systemAccountId(tx, 'treasury'),
+        to: (await citizenAccountId(tx, u))!,
+        amountCents: 20000_00,
+        reason: 'adjustment',
+        description: 'teste',
+        idempotencyKey: 'fund-f58',
+      }),
+    );
+    const lote2 = await placeObject(db, admin, { kind: 'lote', x: 7, y: 3 });
+    const co = await openCompany(db, u, { name: 'Serraria Teste', activity: 'serraria', objectId: lote2.id });
+    await db.insert(stockEntries).values({
+      companyId: co.id,
+      product: 'tabua',
+      qty: 150,
+      reason: 'ajuste',
+      idempotencyKey: 'seed-tabua-f58',
+    });
+    expect((await myBuilds(db, u, at(7 * H)))[0]!.materialsOwned.tabua).toBe(150);
+    const before = await balanceOf(db, (await citizenAccountId(db, u))!);
+    const b = await startBuild(db, u, st!.plotId, at(7 * H));
+    expect(b.toLevel).toBe(2);
+    expect((await myBuilds(db, u, at(7 * H)))[0]!.materialsOwned.tabua).toBe(50);
+    expect(await balanceOf(db, (await citizenAccountId(db, u))!)).toBeLessThan(before);
+    const rows = await db.select().from(stockEntries).where(eq(stockEntries.reason, 'obra'));
+    expect(rows.some((r) => r.companyId === co.id && r.qty === -100)).toBe(true);
     expect((await checkLedger(db)).ok).toBe(true);
   });
 

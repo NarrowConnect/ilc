@@ -1,13 +1,17 @@
-import { auditLog, plotBuilds, plots, type Db } from '@nd/db';
+import { auditLog, companies, plotBuilds, plots, type Db } from '@nd/db';
 import {
   buildLevelsSchema,
   parcelsRoom,
+  PRODUCT_IDS,
+  PRODUCTS,
   reductionSeconds,
   type AcceleratorKind,
   type BuildLevel,
+  type ProductId,
 } from '@nd/shared';
-import { and, asc, desc, eq, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, lte, ne } from 'drizzle-orm';
 import { useAccelerator } from './accelerators.js';
+import { lockCompany, moveStock, stockOf } from './companies.js';
 import { DomainError } from './errors.js';
 import { citizenAccountId, systemAccountId, transfer, type Tx } from './ledger.js';
 import { getNumber, getSettings } from './settings.js';
@@ -107,6 +111,71 @@ export interface PlotBuildState {
   /** Próximo nível que dá para construir (null = nível máximo). */
   next: BuildLevel | null;
   history: BuildView[];
+  /** Materiais que o dono tem hoje nas empresas (para a tela mostrar se basta). */
+  materialsOwned: Record<ProductId, number>;
+}
+
+/** Estoque somado das empresas do cidadão (o que uma obra pode consumir). */
+export async function materialsOwned(db: Conn, userId: string): Promise<Record<ProductId, number>> {
+  const total = Object.fromEntries(PRODUCT_IDS.map((p) => [p, 0])) as Record<ProductId, number>;
+  const mine = await db
+    .select({ id: companies.id })
+    .from(companies)
+    .where(and(eq(companies.ownerUserId, userId), ne(companies.status, 'encerrada')));
+  for (const c of mine) {
+    const s = await stockOf(db, c.id);
+    for (const p of PRODUCT_IDS) total[p] += s[p];
+  }
+  return total;
+}
+
+/** Retira os materiais do estoque das empresas do dono (na ordem de abertura) ou recusa a obra. */
+async function consumeMaterials(
+  tx: Tx,
+  userId: string,
+  buildId: string,
+  materials: Partial<Record<ProductId, number>>,
+) {
+  const needed = PRODUCT_IDS.filter((p) => (materials[p] ?? 0) > 0);
+  if (!needed.length) return;
+  const mine = await tx
+    .select({ id: companies.id })
+    .from(companies)
+    .where(and(eq(companies.ownerUserId, userId), ne(companies.status, 'encerrada')))
+    .orderBy(asc(companies.createdAt));
+  for (const c of [...mine].sort((a, b) => a.id.localeCompare(b.id))) await lockCompany(tx, c.id);
+  const stocks = new Map<string, Record<ProductId, number>>();
+  for (const c of mine) stocks.set(c.id, await stockOf(tx, c.id));
+  const missing: string[] = [];
+  for (const p of needed) {
+    let left = materials[p]!;
+    const have = mine.reduce((a, c) => a + stocks.get(c.id)![p], 0);
+    if (have < left) {
+      missing.push(`${left - have} ${PRODUCTS[p].unit} de ${PRODUCTS[p].name.toLowerCase()}`);
+      continue;
+    }
+    for (const c of mine) {
+      if (left <= 0) break;
+      const take = Math.min(left, stocks.get(c.id)![p]);
+      if (take <= 0) continue;
+      await moveStock(tx, {
+        companyId: c.id,
+        product: p,
+        qty: -take,
+        reason: 'obra',
+        key: `build:${buildId}:${p}:${c.id}`,
+        refType: 'plot_build',
+        refId: buildId,
+      });
+      left -= take;
+    }
+  }
+  if (missing.length)
+    throw new DomainError(
+      'MATERIALS_MISSING',
+      `Faltam materiais no estoque das suas empresas: ${missing.join(', ')}.`,
+      422,
+    );
 }
 
 /** Situação das obras de cada terreno do cidadão. */
@@ -122,6 +191,7 @@ export async function myBuilds(db: Db, userId: string, now = new Date()): Promis
     .where(and(eq(plots.ownerUserId, userId), eq(plots.purpose, 'residencial')))
     .orderBy(asc(plots.createdAt));
   const out: PlotBuildState[] = [];
+  const owned = await materialsOwned(db, userId);
   for (const p of mine) {
     const builds = await db
       .select()
@@ -138,6 +208,7 @@ export async function myBuilds(db: Db, userId: string, now = new Date()): Promis
       current: views.find((v) => v.status === 'em_obra') ?? null,
       next: levels.find((l) => l.level === p.level + 1) ?? null,
       history: views.filter((v) => v.status === 'concluida'),
+      materialsOwned: owned,
     });
   }
   return out;
@@ -181,6 +252,8 @@ export async function startBuild(
         finishAt: new Date(now.getTime() + next.seconds * 1000),
       })
       .returning();
+    // Primeiro os materiais: se faltarem, nada foi cobrado em Đ (e a transação inteira desfaz).
+    await consumeMaterials(tx, userId, row!.id, next.materials);
     if (next.costCents > 0) {
       const account = await citizenAccountId(tx, userId);
       if (!account) throw new DomainError('NO_ACCOUNT', 'Conta cidadã não encontrada', 404);
@@ -202,7 +275,13 @@ export async function startBuild(
       action: 'plot.build_started',
       entity: 'plot',
       entityId: p.id,
-      newData: { buildId: row!.id, toLevel: next.level, costCents: next.costCents, seconds: next.seconds },
+      newData: {
+        buildId: row!.id,
+        toLevel: next.level,
+        costCents: next.costCents,
+        seconds: next.seconds,
+        materials: next.materials,
+      },
     });
     return view(row!, levels, maxParcels);
   });

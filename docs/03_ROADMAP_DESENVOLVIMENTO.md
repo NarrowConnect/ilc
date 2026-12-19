@@ -187,7 +187,7 @@
 - [ ] **CNP:** titularidade única, construção por níveis (casa simples Đ500…), melhorias que consomem recursos.
   - [x] **Construção por níveis com duração real** (18/12/2026): Casa simples, média e grande, com custo para o Tesouro, obra em tempo real, aceleradores, andaime e casa no mapa ([doc 13](13_OBRAS_E_ACELERADORES.md)). Valores ilustrativos, editáveis pelo admin (decisão de 18/12/2026).
 - [x] **Tela de Configuração (admin)** (18/12/2026): todos os parâmetros de `settings`, com unidade (Đ, %, duração), validação no cliente e no servidor, motivo obrigatório e auditoria.
-  - [ ] Melhorias que consomem recursos.
+  - [x] **Melhorias que consomem recursos (19/12/2026)** ([doc 14, seção 11](14_EMPRESAS_E_MERCADO.md)): níveis 2 e 3 do terreno pedem tábua e aço do estoque das empresas.
 - [ ] **CNE:** abrir empresa (níveis I–V), setores iniciais, **produção híbrida** (automática + turno ativo + funcionários), demonstrativo diário, ILE 10% (tela 13).
   - [x] **1ª entrega (18/12/2026)** ([doc 14](14_EMPRESAS_E_MERCADO.md)): lote novo comprado do Estado, cadeia agrícola (fazenda → moinho → padaria), níveis I–V com multiplicador, ciclo de produção em tempo real com bônus de atividade e aceleradores de produção, estoque append-only, conta própria da empresa (aportar e retirar), modelos 3D no mapa. Decisões do dono de 18/12/2026; valores ilustrativos.
   - [x] **Funcionários NPC e folha (19/12/2026)** ([doc 14, seção 5](14_EMPRESAS_E_MERCADO.md)): vagas por nível, bônus de produção, salário do caixa pago no fechamento diário, suspensão sem caixa. Demonstrativo e ILE já entregues (doc 15).

@@ -57,6 +57,7 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 5 (começo):** aceleradores proporcionais e obras com duração real no terreno, com andaime e casa no mapa ([detalhes](docs/13_OBRAS_E_ACELERADORES.md)).
 - **Fase 5 (empresas):** abrir empresa num lote do Estado (fazenda, moinho, padaria), ciclos de produção em tempo real e venda ao Mercado Nacional da população virtual ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (tributos):** IC retido em cada venda e ILE sobre o lucro no fechamento diário, com demonstrativo na aba Contas ([detalhes](docs/15_TRIBUTOS.md)).
+- **Fase 5 (obras com materiais):** os níveis 2 e 3 do terreno consomem tábua e aço do estoque das empresas ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Configuração (admin):** todos os valores do jogo editáveis, com validação e auditoria ([detalhes](docs/06_FASE2_MOTOR_RECOMPENSAS.md#tela-de-configuração-admin)).
 - **Fase 5 (funcionários):** contratar funcionários NPC, bônus de produção e folha paga no fechamento diário ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (falência):** empresa sem caixa para a folha entra em recuperação e, vencido o prazo, é encerrada com o lote devolvido ao Estado, sem punição ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).

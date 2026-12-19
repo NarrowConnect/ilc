@@ -362,7 +362,7 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-8 — Melhorias do terreno que consomem recursos ⬜
+### F5-8 — Melhorias do terreno que consomem recursos ✅ (19/12/2026)
 
 **Fonte.** Doc 03 ("Melhorias que consomem recursos"); doc 01 §13.2: "as melhorias exigem Đ e recursos produzidos por empresas".
 

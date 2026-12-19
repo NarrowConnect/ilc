@@ -481,6 +481,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** doc `14` seção 10; captura em `docs/assets/setores/`.
 - **Deploy:** reimplantar API, worker e site; a migration 0017 roda ao subir a API.
 
+## 2026-12-19 — Fase 5, F5-8: obras que consomem materiais
+
+- **Decisão (recomendada):** o nível 1 continua só em Đ; níveis 2 e 3 pedem tábua e aço do estoque das empresas do dono, consumo automático.
+- **Feito:** `materials` em `cnp.build_levels`, motivo de estoque `obra`, `consumeMaterials` em `startBuild`, `MATERIALS_MISSING`, tela do terreno com o custo em produtos, campo de materiais no admin, migration 0018.
+- **Como foi conferido:** core 46 testes, api 26; typecheck, lint, prettier e build limpos; tela vista no navegador.
+- **Onde:** doc `14` seção 11, doc `16` (F5-8 ✅).
+- **Pendente:** deploy (a migration 0018 roda ao subir a API).
+
 ---
 
 ## Próximos passos (em ordem)

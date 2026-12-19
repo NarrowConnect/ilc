@@ -597,7 +597,7 @@ export const stockEntries = pgTable(
     product: text('product', { enum: PRODUCT_VALUES }).notNull(),
     qty: integer('qty').notNull(),
     reason: text('reason', {
-      enum: ['producao', 'insumo', 'venda', 'compra', 'ajuste', 'reserva'],
+      enum: ['producao', 'insumo', 'venda', 'compra', 'ajuste', 'reserva', 'obra'],
     }).notNull(),
     refType: text('ref_type'),
     refId: text('ref_id'),

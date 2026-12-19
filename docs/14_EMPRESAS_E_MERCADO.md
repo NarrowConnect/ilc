@@ -218,3 +218,13 @@ Resposta recomendada da Q5.3: **Extrativista** (madeira e ferro) e **Industrial*
 - **Não entrou:** a marcenaria (móveis) e as máquinas. A cadeia de 3 elos do plano fica para uma próxima leva; hoje há duas cadeias de 2 elos.
 - **Como acrescentar outro setor:** receita do doc 16, seção F5-7, mais uma migration que mescle as chaves nas configurações existentes.
 
+
+---
+
+## 11. Obras que consomem materiais (F5-8, 19/12/2026)
+
+- `cnp.build_levels` ganhou `materials: { produto: qty }` por nível (vazio = só Đ). Padrões `ilustrativo`: nível 1 só Đ (a primeira casa não exige empresa); nível 2 pede 100 un. de tábua; nível 3 pede 200 de tábua e 40 kg de aço. A migration `0018` aplica isso aos bancos que já têm a lista gravada, sem mexer em nível que o admin já editou.
+- `startBuild` consome o material **antes** de cobrar o Đ, na mesma transação: sai do estoque das empresas do dono, na ordem de criação (a escolha de empresa só importa quando o limite de empresas subir), com `stock_entries` negativas de motivo `obra` e chave `build:<obra>:<produto>:<empresa>`. Falta de estoque: `MATERIALS_MISSING` (422) e nada é cobrado.
+- `GET /builds` devolve `materialsOwned` (estoque somado do dono). `PlotBuild.tsx` mostra cada material com o que o cidadão tem e bloqueia "Começar obra" sem estoque.
+- Admin: Configuração → Obras tem o campo "Materiais" (`tabua:100, aco:40`) em cada nível.
+- Teste: `builds.integration.test.ts` (sem estoque → `MATERIALS_MISSING`; com empresa e estoque → consome 100 de tábua e cobra o Đ).
