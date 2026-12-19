@@ -1,5 +1,12 @@
 import {
+  cancelResearch,
   checkLedger,
+  createFacility,
+  listFacilities,
+  researchTick,
+  setFacilityActive,
+  startResearch,
+  updateTech,
   createEconEvent,
   economyPanel,
   endEconEvent,
@@ -18,6 +25,9 @@ import {
 import {
   CONTENT_GAMES,
   ECON_EVENT_KIND_IDS,
+  EFFECT_KIND_IDS,
+  RESEARCH_AREA_IDS,
+  RESEARCH_REGIMES,
   EVENT_EFFECT_MAX_BPS,
   EVENT_EFFECT_MIN_BPS,
   MINISTRY_IDS,
@@ -148,6 +158,56 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     return endEconEvent(ctx.db, req.user!.id, id);
   });
+
+  // Pesquisa e desenvolvimento (doc 20).
+  app.post('/research/projects', async (req) => {
+    const { techId } = z.object({ techId: z.string().min(2).max(41) }).parse(req.body);
+    return startResearch(ctx.db, req.user!.id, techId);
+  });
+  app.delete('/research/projects/:id', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return cancelResearch(ctx.db, req.user!.id, id);
+  });
+  app.patch('/research/technologies/:id', async (req) => {
+    const { id } = z.object({ id: z.string().min(2).max(41) }).parse(req.params);
+    const body = z
+      .object({
+        area: z.enum(RESEARCH_AREA_IDS),
+        name: z.string(),
+        description: z.string(),
+        tier: z.number().int(),
+        ppGoal: z.number().int(),
+        costCents: z.number().int(),
+        baseSeconds: z.number().int(),
+        regime: z.enum(RESEARCH_REGIMES),
+        active: z.boolean(),
+        prereqs: z.array(z.string()),
+        effects: z.array(
+          z.object({
+            kind: z.enum(EFFECT_KIND_IDS),
+            target: z.string().default(''),
+            value: z.number().int(),
+          }),
+        ),
+      })
+      .partial()
+      .parse(req.body);
+    return updateTech(ctx.db, req.user!.id, id, body);
+  });
+  app.get('/research/facilities', async () => ({ items: await listFacilities(ctx.db) }));
+  app.post('/research/facilities', async (req) => {
+    const body = z
+      .object({ kind: z.enum(['universidade', 'laboratorio']), name: z.string().trim().min(3).max(60) })
+      .parse(req.body);
+    return createFacility(ctx.db, req.user!.id, body);
+  });
+  app.patch('/research/facilities/:id', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { active } = z.object({ active: z.boolean() }).parse(req.body);
+    return setFacilityActive(ctx.db, req.user!.id, id, active);
+  });
+  /** Força um tick agora (o job horário faz o mesmo). */
+  app.post('/research/tick', async () => ({ unlocked: await researchTick(ctx.db) }));
 
   app.post('/issuance', async (req) => {
     const key = req.headers['idempotency-key'];

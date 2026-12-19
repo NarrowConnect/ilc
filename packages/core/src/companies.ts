@@ -55,6 +55,7 @@ import { and, asc, desc, eq, isNull, lte, ne, sql } from 'drizzle-orm';
 import { useAccelerator } from './accelerators.js';
 import { activeEventEffects } from './econ-events.js';
 import { DomainError } from './errors.js';
+import { techEffect } from './research.js';
 import { balanceOf, citizenAccountId, openAccount, systemAccountId, transfer, type Tx } from './ledger.js';
 import { getSettings } from './settings.js';
 import { gameDate } from './time.js';
@@ -188,7 +189,11 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
       s['market.npc_supply_per_day'],
       'market.npc_supply_per_day',
     ) as PerProduct,
-    supplyMarginBps: s['market.supply_margin_bps'] as number,
+    supplyMarginBps: Math.round(
+      ((s['market.supply_margin_bps'] as number) *
+        (100 - Math.min(100, await techEffect(db, 'market_supply_cost_pct')))) /
+        100,
+    ),
     supplyDecayPer1000: s['market.npc_supply_decay_per_1000'] as number,
     supplyFloorPct: s['market.npc_supply_floor_pct'] as number,
     icBps: s['tax.ic_bps'] as number,
@@ -499,9 +504,14 @@ export async function startRun(
     if (open) throw new DomainError('RUN_IN_PROGRESS', 'Já há um ciclo de produção em andamento.', 409);
     const recipe = cfg.recipes[c.activity];
     const mult = cfg.levels.find((l) => l.level === c.level)?.multiplier ?? 1;
+    // Tecnologias desbloqueadas (doc 20): o ciclo guarda o efeito vigente no início.
+    const techBonus = await techEffect(tx, 'production_multiplier_pct', c.activity);
+    const timeCut = Math.min(90, await techEffect(tx, 'run_time_reduction_pct', c.activity));
+    const seconds = Math.max(1, Math.floor((recipe.seconds * (100 - timeCut)) / 100));
     const bonus =
       ((await activeToday(tx, userId, gameDate(now, opts.tz))) ? cfg.activeBonusPct : 0) +
-      staffBonus(await activeStaffCount(tx, c.id), cfg.staffBonusPct);
+      staffBonus(await activeStaffCount(tx, c.id), cfg.staffBonusPct) +
+      techBonus;
     const inputQty = recipe.input ? runInput(recipe.input.qty, mult) : 0;
     const [row] = await tx
       .insert(productionRuns)
@@ -512,9 +522,9 @@ export async function startRun(
         outputProduct: recipe.output.product,
         outputQty: runOutput(recipe.output.qty, mult, bonus),
         bonusPct: bonus,
-        baseSeconds: recipe.seconds,
+        baseSeconds: seconds,
         startedAt: now,
-        finishAt: new Date(now.getTime() + recipe.seconds * 1000),
+        finishAt: new Date(now.getTime() + seconds * 1000),
       })
       .returning();
     if (recipe.input)

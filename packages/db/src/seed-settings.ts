@@ -1,7 +1,7 @@
-import { DEFAULT_SETTINGS } from '@nd/shared';
+import { DEFAULT_SETTINGS, SEED_TECHS } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import type { Db } from './client.js';
-import { featureFlags, settings } from './schema.js';
+import { featureFlags, settings, technologies } from './schema.js';
 
 export const DEFAULT_FLAGS = [
   {
@@ -42,6 +42,26 @@ export async function seedDefaults(db: Db): Promise<{ settings: number; flags: n
     .values([...DEFAULT_FLAGS])
     .onConflictDoNothing()
     .returning({ key: featureFlags.key });
+  // Árvore de tecnologias: só insere as que faltam; o que o admin editou não é sobrescrito.
+  await db
+    .insert(technologies)
+    .values(
+      SEED_TECHS.map((t) => ({
+        id: t.id,
+        area: t.area,
+        name: t.name,
+        description: t.description,
+        tier: t.tier,
+        ppGoal: t.ppGoal,
+        costCents: t.costCents,
+        baseSeconds: t.baseSeconds,
+        regime: t.regime,
+        active: t.active,
+        prereqs: t.prereqs,
+        effects: t.effects,
+      })),
+    )
+    .onConflictDoNothing();
   await db.execute(sql`select 1`);
   return { settings: s.length, flags: f.length };
 }

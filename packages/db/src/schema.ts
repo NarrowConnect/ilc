@@ -248,6 +248,8 @@ export const LEDGER_REASONS = [
   // Orçamento público (doc 16, F5-10)
   'budget_allocation',
   'public_expense',
+  // Pesquisa (doc 20)
+  'research_funding',
 ] as const;
 export type LedgerReason = (typeof LEDGER_REASONS)[number];
 
@@ -957,3 +959,104 @@ export const econEvents = pgTable(
     check('econ_events_period', sql`${t.endsAt} > ${t.startsAt}`),
   ],
 );
+
+// ───────────── Pesquisa e Desenvolvimento (Fase 6, doc 20) ─────────────
+
+/** Catálogo da árvore nacional. Pré-requisitos e efeitos ficam em jsonb, validados por `techSchema`. */
+export const technologies = pgTable('technologies', {
+  id: text('id').primaryKey(),
+  area: text('area').notNull(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  tier: integer('tier').notNull().default(1),
+  ppGoal: integer('pp_goal').notNull(),
+  costCents: bigint('cost_cents', { mode: 'number' }).notNull(),
+  baseSeconds: integer('base_seconds').notNull(),
+  regime: text('regime', { enum: ['civil', 'rotina', 'militar', 'estrategica'] }).notNull(),
+  active: boolean('active').notNull().default(true),
+  prereqs: jsonb('prereqs').$type<string[]>().notNull().default([]),
+  effects: jsonb('effects').$type<{ kind: string; target: string; value: number }[]>().notNull().default([]),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+/** Universidades e laboratórios: dão vagas e PP passivo. A ligação com o Mundo 3D é opcional. */
+export const researchFacilities = pgTable('research_facilities', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind', { enum: ['universidade', 'laboratorio'] }).notNull(),
+  name: text('name').notNull(),
+  worldObjectId: uuid('world_object_id').references((): AnyPgColumn => worldObjects.id, {
+    onDelete: 'set null',
+  }),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+export const researchProjects = pgTable(
+  'research_projects',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    technologyId: text('technology_id')
+      .notNull()
+      .references(() => technologies.id),
+    status: text('status', { enum: ['fila', 'ativo', 'concluido', 'cancelado'] }).notNull(),
+    fundedBy: uuid('funded_by').references(() => users.id),
+    costCents: bigint('cost_cents', { mode: 'number' }).notNull(),
+    ppGoal: integer('pp_goal').notNull(),
+    baseSeconds: integer('base_seconds').notNull(),
+    fundedAt: timestamp('funded_at', { withTimezone: true }).notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    /** Prazo mínimo: mesmo com o PP completo, só desbloqueia depois dele. */
+    finishNotBefore: timestamp('finish_not_before', { withTimezone: true }),
+    lastTickAt: timestamp('last_tick_at', { withTimezone: true }),
+    parcelsUsed: integer('parcels_used').notNull().default(0),
+    reducedSeconds: integer('reduced_seconds').notNull().default(0),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    // Um projeto não encerrado por tecnologia.
+    uniqueIndex('research_projects_open_uq')
+      .on(t.technologyId)
+      .where(sql`${t.status} in ('fila','ativo')`),
+    index('research_projects_status_idx').on(t.status, t.fundedAt),
+  ],
+);
+
+/** Todo PP que entra, em milésimos de PP. Só inserção. Nunca sai do projeto. */
+export const researchPpEvents = pgTable(
+  'research_pp_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => researchProjects.id),
+    source: text('source', { enum: ['passivo', 'ativo'] }).notNull(),
+    facilityId: uuid('facility_id').references(() => researchFacilities.id),
+    userId: uuid('user_id').references(() => users.id),
+    ppMilli: bigint('pp_milli', { mode: 'number' }).notNull(),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('research_pp_events_project_idx').on(t.projectId)],
+);
+
+/** Tecnologias desbloqueadas: só inserção. */
+export const unlockedTechnologies = pgTable('unlocked_technologies', {
+  technologyId: text('technology_id')
+    .primaryKey()
+    .references(() => technologies.id),
+  projectId: uuid('project_id')
+    .notNull()
+    .references(() => researchProjects.id),
+  unlockedAt: timestamp('unlocked_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});

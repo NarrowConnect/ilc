@@ -582,6 +582,45 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 16, F5-10',
   },
 
+  // Pesquisa e desenvolvimento — doc 16 §4 e doc 20
+  {
+    key: 'research.slots_base',
+    value: 1,
+    description: 'Vagas de pesquisa simultâneas sem nenhuma instalação',
+    status: 'ilustrativo',
+    ref: 'doc 16, F6-2',
+  },
+  {
+    key: 'research.facility_slots',
+    value: { universidade: 1, laboratorio: 1 },
+    description: 'Vagas de pesquisa que cada instalação ativa abre, por tipo',
+    status: 'ilustrativo',
+    ref: 'doc 16, F6-2',
+  },
+  {
+    key: 'research.pp_per_hour',
+    value: { universidade: 60, laboratorio: 40 },
+    description:
+      'Pontos de Pesquisa (PP) por hora de cada instalação ativa, divididos entre os projetos ativos',
+    status: 'ilustrativo',
+    ref: 'doc 16, F6-4',
+  },
+  {
+    key: 'research.health_base',
+    value: 50,
+    description: 'Indicador nacional de saúde sem nenhuma tecnologia (0 a 100)',
+    status: 'ilustrativo',
+    ref: 'doc 16 §4.6',
+  },
+  {
+    key: 'research.cancel_refund_pct',
+    value: 100,
+    unit: 'pct',
+    description: 'Parte do custo devolvida ao cancelar um projeto que ainda está na fila',
+    status: 'ilustrativo',
+    ref: 'doc 16, Q6.4',
+  },
+
   // Estabilidade
   {
     key: 'econ.inflation_bands_bps',

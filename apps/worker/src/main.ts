@@ -5,6 +5,7 @@ import {
   populationDaily,
   closePropertyTaxMonths,
   economySnapshot,
+  researchTick,
   completeDueRuns,
   expireStaleSessions,
   gameDate,
@@ -26,6 +27,7 @@ export const QUEUES = {
   population: 'pop.daily',
   ipi: 'tax.monthly_ipi',
   snapshot: 'econ.snapshot',
+  research: 'research.tick',
 } as const;
 
 try {
@@ -109,6 +111,14 @@ try {
   await boss.schedule(QUEUES.snapshot, '30 * * * *', null, { tz: env.TZ_GAME });
   await boss.work(QUEUES.snapshot, async () => {
     if (await economySnapshot(db, { tz: env.TZ_GAME })) console.log('[snee] retrato diário gravado');
+  });
+
+  // Pesquisa (doc 20): PP passivo proporcional ao tempo, desbloqueios e fila. Avança sem ninguém conectado.
+  await boss.createQueue(QUEUES.research);
+  await boss.schedule(QUEUES.research, '0 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.research, async () => {
+    const n = await researchTick(db);
+    if (n > 0) console.log(`[pesquisa] ${n} tecnologia(s) desbloqueada(s)`);
   });
 
   await boss.createQueue(QUEUES.ipi);

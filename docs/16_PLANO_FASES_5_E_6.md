@@ -572,7 +572,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-1 — Catálogo da árvore e efeitos (dados) ⬜
+#### F6-1 — Catálogo da árvore e efeitos (dados) ✅
 
 **Objetivo.** Ter a árvore como **dados**, editável pelo admin, com validação de pré-requisitos (sem ciclo).
 
@@ -704,7 +704,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-6 — Aceleradores de pesquisa ⬜
+#### F6-6 — Aceleradores de pesquisa ✅
 
 **Molde:** `accelerateBuild` / `accelerateRun`.
 
@@ -739,7 +739,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-8 — Telas da Pesquisa (tela 15) ⬜
+#### F6-8 — Telas da Pesquisa (tela 15) ✅
 
 **Padrão:** popup → tela completa (CLAUDE.md §5).
 

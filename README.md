@@ -25,6 +25,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/13_OBRAS_E_ACELERADORES.md`](docs/13_OBRAS_E_ACELERADORES.md)           | Obras com duração real no terreno e aceleradores proporcionais                                      |
 | [`docs/14_EMPRESAS_E_MERCADO.md`](docs/14_EMPRESAS_E_MERCADO.md)               | Empresas (CNE), produção em ciclos e Mercado Nacional                                               |
 | [`docs/15_TRIBUTOS.md`](docs/15_TRIBUTOS.md)                                   | Tributos das empresas: IC na venda, ILE no fechamento diário e demonstrativo                        |
+| [`docs/20_PESQUISA.md`](docs/20_PESQUISA.md)                                   | Pesquisa e Desenvolvimento (Fase 6, fatia A)                                                        |
 | [`docs/19_SIMULADOR_ECONOMIA.md`](docs/19_SIMULADOR_ECONOMIA.md)               | Simulador de economia offline e relatório da primeira execução                                      |
 | [`docs/18_ESTABILIDADE_ECONOMICA.md`](docs/18_ESTABILIDADE_ECONOMICA.md)       | Estabilidade econômica: inflação por cesta, faixas, alertas e eventos                               |
 | [`docs/17_ORCAMENTO_PUBLICO.md`](docs/17_ORCAMENTO_PUBLICO.md)                 | Orçamento público: ministérios, dotação, despesas e Portal da Transparência                         |
@@ -60,6 +61,7 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 5 (começo):** aceleradores proporcionais e obras com duração real no terreno, com andaime e casa no mapa ([detalhes](docs/13_OBRAS_E_ACELERADORES.md)).
 - **Fase 5 (empresas):** abrir empresa num lote do Estado (fazenda, moinho, padaria), ciclos de produção em tempo real e venda ao Mercado Nacional da população virtual ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (tributos):** IC retido em cada venda e ILE sobre o lucro no fechamento diário, com demonstrativo na aba Contas ([detalhes](docs/15_TRIBUTOS.md)).
+- **Fase 6 (pesquisa, fatia A):** árvore, projetos, PP passivo, aceleradores e efeitos reais nas empresas ([detalhes](docs/20_PESQUISA.md)).
 - **Fase 5 (simulador):** `pnpm sim` roda dias simulados com bots e confere as invariantes do ledger ([detalhes](docs/19_SIMULADOR_ECONOMIA.md)).
 - **Fase 5 (estabilidade):** retrato diário da economia, inflação por cesta, faixas de alerta e eventos econômicos ([detalhes](docs/18_ESTABILIDADE_ECONOMICA.md)).
 - **Fase 5 (orçamento público):** ministérios com conta e dotação, despesas com aprovação e Portal da Transparência na aba Governo ([detalhes](docs/17_ORCAMENTO_PUBLICO.md)).

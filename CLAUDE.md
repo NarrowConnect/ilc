@@ -32,6 +32,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Tributos das empresas (IC e ILE) e IPI                 | `docs/15_TRIBUTOS.md`                                                    |
 | Orçamento público e Portal da Transparência            | `docs/17_ORCAMENTO_PUBLICO.md`                                           |
 | Estabilidade econômica (inflação, faixas, eventos)     | `docs/18_ESTABILIDADE_ECONOMICA.md`                                      |
+| Pesquisa e Desenvolvimento (árvore, PP, efeitos)       | `docs/20_PESQUISA.md`                                                    |
 | Simulador de economia e relatório dos 30 dias          | `docs/19_SIMULADOR_ECONOMIA.md`                                          |
 | **Plano do que falta da Fase 5 e a Fase 6 completa**   | `docs/16_PLANO_FASES_5_E_6.md`                                           |
 | Histórico de ações e decisões                          | `docs/09_REGISTRO_DE_ACOES.md`                                           |
@@ -154,6 +155,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - orçamento público: ministérios, dotação, despesas e Portal da Transparência na aba Governo (doc 17);
   - IPI mensal sobre imóveis, primeira residência isenta, sem confisco (doc 15, seção 4);
   - obras do terreno que consomem tábua e aço das empresas do dono (doc 14, seção 11);
+  - pesquisa (Fase 6, fatia A): árvore, projetos, PP passivo (job `research.tick`), aceleradores e efeitos nas empresas, aba Ciência em Governo (doc 20);
   - guia militar documentado.
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele);

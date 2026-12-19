@@ -1,0 +1,31 @@
+# 20 — Pesquisa e Desenvolvimento (Fase 6, Fatia A)
+
+Plano completo: `docs/16_PLANO_FASES_5_E_6.md`. Esta é a fatia A (núcleo + aceleradores + tela). PP ativo (F6-7), mundo 3D das instalações (F6-2), SNPP (F6-9) e conteúdo completo (F6-11) ficam para as próximas fatias.
+
+## 1. Como funciona
+
+- **Árvore** em `technologies` (9 áreas, pré-requisitos e efeitos em `jsonb`; desvio do plano, que previa tabelas separadas). `validateTree` (shared) recusa ciclo, pré-requisito inexistente/próprio e alvo de efeito desconhecido. Semente: 11 tecnologias (`SEED_TECHS`), inseridas sem sobrescrever edição do admin.
+- **Instalações** (`research_facilities`, universidade e laboratório): do Estado, criadas pelo admin. Cada ativa soma vagas (`research.facility_slots`) e PP/hora (`research.pp_per_hour`). Sem modelos 3D ainda.
+- **Projetos** (`research_projects`): só o admin inicia. O custo sai de `ministry:ciencia` para o Tesouro (motivo `research_funding`); sem saldo, `RESEARCH_FUNDS` e nada é cobrado. Um projeto aberto por tecnologia. Fila por `fundedAt`; vagas = `research.slots_base` + instalações + efeitos.
+- **PP passivo:** job horário `research.tick`. PP proporcional ao tempo decorrido, dividido igualmente entre projetos ativos, em milli-PP, idempotente por `tick:<projeto>:<último tick>`. Recupera atraso sem jogadores conectados. **PP nunca vira Đ.**
+- **Desbloqueio:** PP ≥ meta e agora ≥ `finishNotBefore`; grava `unlocked_technologies` (append-only) e auditoria.
+- **Cancelar:** só na fila; devolve `research.cancel_refund_pct` (100%).
+- **Aceleradores:** tipo `pesquisa` ou `universal`, respeitando teto e divisor de `accelerators.*`. Pesquisa militar e estratégica recusa (`NO_ACCELERATORS`).
+- **Efeitos** lidos por `techEffect(db, kind, alvo)` (única porta). Já ligados: `production_multiplier_pct` e `run_time_reduction_pct` em `startRun`; `market_supply_cost_pct` em `companyConfig`; `research_speed_pct`, `research_slots`, `health_index_pts` na própria pesquisa. `unlock_*` reservados.
+- **Critério de saída:** Mecanização agrícola (+10% fazenda) aumenta a produção no ciclo seguinte (testado).
+
+## 2. API e jobs
+
+- Cidadão: `GET /research`, `POST /research/projects/:id/accelerate`.
+- Admin: `POST /admin/research/projects`, `DELETE /admin/research/projects/:id`, `PATCH /admin/research/technologies/:id` (revalida a árvore; não muda efeitos de tecnologia já desbloqueada; audita antes/depois), `GET/POST/PATCH /admin/research/facilities`, `POST /admin/research/tick`.
+- Worker: `research.tick` (hora cheia).
+- Migration `0022_pesquisa` (gatilhos append-only em `research_pp_events` e `unlocked_technologies`).
+
+## 3. Tela
+
+Governo → aba **Ciência**: índice de saúde, vagas, PP/h, aceleradores, árvore por área com estado, barra de PP e botão Acelerar; admin inicia/cancela pesquisas e gerencia instalações. Captura: `docs/assets/pesquisa/ciencia.png`.
+
+## 4. Pendente
+
+- Dono: rodar a distribuição de orçamento (o ministério de C&T precisa de saldo) e aprovar os valores `ilustrativo` de `research.*`.
+- F6-7 PP ativo (minigame), F6-2 prédios 3D, F6-9 SNPP (Fase 4), F6-11 conteúdo e simulação.

@@ -18,4 +18,5 @@ export * from './property-tax.js';
 export * from './budget.js';
 export * from './econ-events.js';
 export * from './snee.js';
+export * from './research.js';
 export * from './market.js';

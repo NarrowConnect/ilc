@@ -26,7 +26,7 @@ import { getSettings } from './settings.js';
 
 const isMinistry = (id: string): id is MinistryId => (MINISTRY_IDS as string[]).includes(id);
 
-async function ministryAccountId(db: Db | Tx, id: MinistryId): Promise<string> {
+export async function ministryAccountId(db: Db | Tx, id: MinistryId): Promise<string> {
   const code = `ministry:${id}`;
   const [row] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.code, code));
   if (row) return row.id;

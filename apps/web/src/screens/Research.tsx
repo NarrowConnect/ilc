@@ -1,0 +1,264 @@
+import {
+  ACCELERATOR_LABEL,
+  EFFECT_KINDS,
+  RESEARCH_AREAS,
+  type AcceleratorKind,
+  type ResearchArea,
+} from '@nd/shared';
+import { FlaskConical, Lock, Zap } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { api, ApiError } from '../api';
+import { money, when } from '../format';
+import { Button, Card, Field, Pill, ProgressBar, Spinner, useToast } from '../ui';
+
+interface Effect {
+  kind: keyof typeof EFFECT_KINDS;
+  target: string;
+  value: number;
+}
+interface Project {
+  id: string;
+  status: 'fila' | 'ativo';
+  ppProgress: number;
+  ppGoal: number;
+  passiveShare: number;
+  finishNotBefore: string | null;
+  parcelsRoom: number;
+  position: number | null;
+}
+interface Tech {
+  id: string;
+  area: ResearchArea;
+  name: string;
+  description: string;
+  tier: number;
+  ppGoal: number;
+  costCents: number;
+  regime: 'civil' | 'rotina' | 'militar' | 'estrategica';
+  prereqs: string[];
+  effects: Effect[];
+  state: 'desbloqueada' | 'ativa' | 'fila' | 'disponivel' | 'bloqueada';
+  project: Project | null;
+}
+interface Overview {
+  slots: number;
+  slotsUsed: number;
+  ppPerHour: number;
+  healthIndex: number;
+  unlockedCount: number;
+  facilities: unknown[];
+  tree: Tech[];
+  accelerators: Record<AcceleratorKind, number>;
+}
+
+const STATE: Record<Tech['state'], { label: string; tone: 'ok' | 'gold' | 'info' | 'muted' | 'warn' }> = {
+  desbloqueada: { label: 'Desbloqueada', tone: 'ok' },
+  ativa: { label: 'Em pesquisa', tone: 'gold' },
+  fila: { label: 'Na fila', tone: 'info' },
+  disponivel: { label: 'Disponível', tone: 'warn' },
+  bloqueada: { label: 'Bloqueada', tone: 'muted' },
+};
+
+/** Pesquisa e Desenvolvimento: árvore, projetos e aceleradores. Doc 20. */
+export function Research({ isAdmin }: { isAdmin: boolean }) {
+  const toast = useToast();
+  const [data, setData] = useState<Overview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => {
+    api<Overview>('/research').then(setData);
+  }, []);
+  useEffect(load, [load]);
+  if (!data) return <Spinner />;
+
+  const names = new Map(data.tree.map((t) => [t.id, t.name]));
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    try {
+      await fn();
+      toast(ok, 'ok');
+      load();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const areas = [...new Set(data.tree.map((t) => t.area))];
+  const accKind: AcceleratorKind = (data.accelerators.pesquisa ?? 0) > 0 ? 'pesquisa' : 'universal';
+
+  return (
+    <>
+      <Card>
+        <div className="between">
+          <div>
+            <div className="lbl">Pesquisa nacional</div>
+            <div className="sm">
+              Vagas: {data.slotsUsed}/{data.slots} · {data.ppPerHour} PP/h · {data.unlockedCount} tecnologias
+            </div>
+          </div>
+          <FlaskConical size={28} color="var(--gold)" />
+        </div>
+        <ProgressBar value={data.healthIndex} label="Índice de saúde" right={`${data.healthIndex}/100`} />
+        <div className="sm" style={{ marginTop: 6 }}>
+          Aceleradores: {ACCELERATOR_LABEL.pesquisa} {data.accelerators.pesquisa ?? 0} ·{' '}
+          {ACCELERATOR_LABEL.universal} {data.accelerators.universal ?? 0}
+        </div>
+      </Card>
+      {areas.map((area) => (
+        <Card key={area} title={RESEARCH_AREAS[area]} className="list">
+          {data.tree
+            .filter((t) => t.area === area)
+            .map((t) => (
+              <div className="it" key={t.id} style={{ alignItems: 'flex-start' }}>
+                <div className="ico r">
+                  {t.state === 'bloqueada' ? <Lock size={18} /> : <FlaskConical size={18} />}
+                </div>
+                <div className="grow">
+                  <div className="h" style={{ fontSize: 15 }}>
+                    {t.name} <Pill tone={STATE[t.state].tone}>{STATE[t.state].label}</Pill>
+                  </div>
+                  <div className="sm">{t.description}</div>
+                  <div className="sm">
+                    {t.effects.map((e) => `${EFFECT_KINDS[e.kind]} ${e.value}`).join(' · ')}
+                  </div>
+                  {t.prereqs.length > 0 && t.state === 'bloqueada' ? (
+                    <div className="sm">Exige: {t.prereqs.map((p) => names.get(p) ?? p).join(', ')}</div>
+                  ) : null}
+                  <div className="sm">
+                    Meta {t.ppGoal} PP · custo {money(t.costCents)}
+                  </div>
+                  {t.project ? (
+                    <>
+                      <ProgressBar
+                        value={t.project.ppProgress}
+                        max={t.project.ppGoal}
+                        label={t.project.status === 'fila' ? `Fila nº ${t.project.position}` : 'Progresso'}
+                        right={`${t.project.ppProgress}/${t.project.ppGoal} PP`}
+                      />
+                      {t.project.finishNotBefore ? (
+                        <div className="sm">Não conclui antes de {when(t.project.finishNotBefore)}</div>
+                      ) : null}
+                      {t.regime !== 'militar' && t.regime !== 'estrategica' && t.project.parcelsRoom > 0 ? (
+                        <Button
+                          disabled={busy || (data.accelerators[accKind] ?? 0) < 1}
+                          onClick={() =>
+                            run(
+                              () =>
+                                api(`/research/projects/${t.project!.id}/accelerate`, {
+                                  method: 'POST',
+                                  body: { kind: accKind, units: 1 },
+                                }),
+                              'Acelerador aplicado',
+                            )
+                          }
+                        >
+                          <Zap size={14} /> Acelerar
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {isAdmin && t.state === 'disponivel' ? (
+                    <Button
+                      disabled={busy}
+                      onClick={() =>
+                        run(
+                          () => api('/admin/research/projects', { method: 'POST', body: { techId: t.id } }),
+                          'Pesquisa iniciada',
+                        )
+                      }
+                    >
+                      Iniciar pesquisa
+                    </Button>
+                  ) : null}
+                  {isAdmin && t.project?.status === 'fila' ? (
+                    <Button
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() =>
+                        run(
+                          () => api(`/admin/research/projects/${t.project!.id}`, { method: 'DELETE' }),
+                          'Projeto cancelado',
+                        )
+                      }
+                    >
+                      Cancelar
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+        </Card>
+      ))}
+      {isAdmin && <Facilities onChange={load} count={data.facilities.length} />}
+    </>
+  );
+}
+
+interface Facility {
+  id: string;
+  kind: 'universidade' | 'laboratorio';
+  name: string;
+  active: boolean;
+}
+
+function Facilities({ onChange, count }: { onChange: () => void; count: number }) {
+  const toast = useToast();
+  const [items, setItems] = useState<Facility[]>([]);
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<Facility['kind']>('universidade');
+  const refresh = useCallback(() => {
+    api<{ items: Facility[] }>('/admin/research/facilities').then((r) => setItems(r.items));
+  }, []);
+  useEffect(refresh, [refresh, count]);
+  const act = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      refresh();
+      onChange();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
+    }
+  };
+  return (
+    <Card title="Instalações de pesquisa (admin)">
+      <p className="sm">Cada instalação ativa soma vagas e PP por hora (Perfil → Configuração).</p>
+      {items.map((f) => (
+        <div className="between" key={f.id} style={{ margin: '6px 0' }}>
+          <span>
+            {f.name} · {f.kind}
+          </span>
+          <Button
+            variant="ghost"
+            onClick={() =>
+              act(() =>
+                api(`/admin/research/facilities/${f.id}`, { method: 'PATCH', body: { active: !f.active } }),
+              )
+            }
+          >
+            {f.active ? 'Desativar' : 'Ativar'}
+          </Button>
+        </div>
+      ))}
+      <Field label="Nome">
+        <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label="Tipo">
+        <select className="input" value={kind} onChange={(e) => setKind(e.target.value as Facility['kind'])}>
+          <option value="universidade">Universidade</option>
+          <option value="laboratorio">Laboratório</option>
+        </select>
+      </Field>
+      <Button
+        block
+        disabled={name.trim().length < 3}
+        onClick={() =>
+          act(() => api('/admin/research/facilities', { method: 'POST', body: { kind, name } })).then(() =>
+            setName(''),
+          )
+        }
+      >
+        Criar instalação
+      </Button>
+    </Card>
+  );
+}

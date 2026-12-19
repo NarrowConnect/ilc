@@ -520,6 +520,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Resultado:** 30 dias com 200 bots sem violar invariante; a inflação da cesta fica em 0% enquanto a circulação sobe 268% e o PIB é limitado pela cota do Mercado. Detalhes e recomendações no doc `19`.
 - **Pendente (dono):** aprovar ou ajustar os valores (Q5.5), à luz do relatório.
 
+## 2026-12-19 — Fase 6, Fatia A: núcleo da pesquisa (F6-1 a F6-6, F6-8)
+
+- **Decisão (recomendadas do doc 16):** admin inicia os projetos; financiamento pelo Tesouro via `ministry:ciencia`; instalações do Estado criadas pelo admin (sem 3D ainda); só Đ no custo; cancelamento na fila devolve 100%; PP passivo dividido igualmente; sem aceleradores em pesquisa militar/estratégica.
+- **Feito:** shared `research.ts` (árvore, validação, 11 tecnologias), settings `research.*`, tabelas e migration 0022, `packages/core/src/research.ts`, efeitos ligados às empresas, rotas, job `research.tick`, aba Ciência em Governo, testes (shared 37, core 61, api 26).
+- **Onde:** doc `20`; doc `16` (F6-1…F6-6, F6-8 ✅).
+- **Pendente:** F6-7, F6-2, F6-9, F6-11; o dono precisa distribuir orçamento ao ministério de C&T.
+- **Deploy:** reimplantar API, worker e site (migration 0022).
+
 ---
 
 ## Próximos passos (em ordem)

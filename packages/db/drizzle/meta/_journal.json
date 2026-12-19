@@ -155,6 +155,13 @@
       "when": 1797689675258,
       "tag": "0021_estabilidade_economica",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797701159316,
+      "tag": "0022_pesquisa",
+      "breakpoints": true
     }
   ]
 }
