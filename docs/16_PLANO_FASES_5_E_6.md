@@ -291,7 +291,9 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-5 — Empresas NPC de abastecimento que recuam ⬜
+### F5-5 — Empresas NPC de abastecimento que recuam ✅ (19/12/2026)
+
+> **Entregue** como no doc 14, seção 8 (só o recuo da oferta de insumo).
 
 **Fonte.** Doc 01 §12.1, §15.2: empresas automatizadas garantem o abastecimento inicial e **recuam conforme as empresas de jogadores crescem**.
 

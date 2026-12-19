@@ -592,4 +592,21 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     await expect(db.delete(marketTrades)).rejects.toThrow();
     expect((await checkLedger(db)).ok).toBe(true);
   });
+
+  it('oferta do Mercado Nacional recua com a produção dos jogadores (F5-5)', async () => {
+    const day = '2026-12-30';
+    const before = (await marketToday(db, { tz: TZ, now: new Date('2026-12-30T15:00:00Z') })).find(
+      (m) => m.product === 'trigo',
+    )!;
+    expect(before.supply).toBeLessThanOrEqual(before.supplyBase);
+    const { playerProduction7d } = await import('./companies.js');
+    const made = (await playerProduction7d(db, day, TZ)).trigo;
+    // A produção concluída em 18/12 já saiu da janela de 7 dias de 30/12; a oferta é a base menos o recuo.
+    expect(made).toBeGreaterThanOrEqual(0);
+    const mid = (await marketToday(db, { tz: TZ, now: new Date('2026-12-19T15:00:00Z') })).find(
+      (m) => m.product === 'trigo',
+    )!;
+    expect(mid.supply).toBeLessThan(mid.supplyBase); // havia produção de jogadores em 18/12
+    expect(mid.supply).toBeGreaterThanOrEqual(Math.floor(mid.supplyBase * 0.2)); // piso de 20%
+  });
 });

@@ -447,8 +447,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-19 — Fase 5, F5-5: oferta do Mercado Nacional que recua
+
+- **Feito:** a oferta diária NPC passa a ser `max(piso, base − produção dos jogadores nos 7 dias × recuo/1000)`; settings `market.npc_supply_decay_per_1000` (500) e `market.npc_supply_floor_pct` (20), `ilustrativo`; função pura `npcSupply`, `playerProduction7d`, `npcSupplyToday`.
+- **Como foi conferido:** shared 28 testes (curva e piso) e core 42 (a oferta de 19/12 já recua pela produção de 18/12 e respeita o piso).
+- **Onde:** doc `14` seção 8.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
-2. Fase 5, continuação (plano em `docs/16_PLANO_FASES_5_E_6.md`): recuo do Mercado Nacional (F5-5) e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
+2. Fase 5, continuação (plano em `docs/16_PLANO_FASES_5_E_6.md`): crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
 3. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

@@ -316,6 +316,23 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 14',
   },
   {
+    key: 'market.npc_supply_decay_per_1000',
+    value: 500,
+    description:
+      'Quanto a oferta diária do Mercado Nacional recua a cada 1.000 unidades produzidas por jogadores nos últimos 7 dias',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-5',
+  },
+  {
+    key: 'market.npc_supply_floor_pct',
+    value: 20,
+    unit: 'pct',
+    description:
+      'Piso da oferta do Mercado Nacional, em % da oferta base, mesmo com muita produção de jogadores',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-5',
+  },
+  {
     key: 'market.supply_margin_bps',
     value: 2000,
     unit: 'bps',

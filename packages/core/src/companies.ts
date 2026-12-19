@@ -24,6 +24,7 @@ import {
   dayIle,
   dayResult,
   maxStaff,
+  npcSupply,
   staffBonus,
   staffByLevelSchema,
   taxOn,
@@ -73,6 +74,8 @@ export interface CompanyConfig {
   prices: PerProduct;
   demandPer1000: PerProduct;
   supplyPerDay: PerProduct;
+  supplyDecayPer1000: number;
+  supplyFloorPct: number;
   supplyMarginBps: number;
   /** IC sobre cada venda (doc 15). */
   icBps: number;
@@ -114,6 +117,8 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'market.npc_demand_per_1000',
     'market.npc_supply_per_day',
     'market.supply_margin_bps',
+    'market.npc_supply_decay_per_1000',
+    'market.npc_supply_floor_pct',
     'tax.ic_bps',
     'tax.ile_bps',
     'bankruptcy.grace_days',
@@ -148,6 +153,8 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
       'market.npc_supply_per_day',
     ) as PerProduct,
     supplyMarginBps: s['market.supply_margin_bps'] as number,
+    supplyDecayPer1000: s['market.npc_supply_decay_per_1000'] as number,
+    supplyFloorPct: s['market.npc_supply_floor_pct'] as number,
     icBps: s['tax.ic_bps'] as number,
     ileBps: s['tax.ile_bps'] as number,
     graceDays: s['bankruptcy.grace_days'] as number,
@@ -592,7 +599,42 @@ export interface MarketProductView {
   demand: number;
   demandLeft: number;
   supply: number;
+  /** Oferta base, antes do recuo causado pela produção dos jogadores. */
+  supplyBase: number;
   supplyLeft: number;
+}
+
+/** Produção dos jogadores nos 7 dias de jogo antes de hoje, por produto (base do recuo da oferta NPC). */
+export async function playerProduction7d(
+  db: Conn,
+  day: string,
+  tz: string,
+): Promise<Record<ProductId, number>> {
+  const rows = await db.execute<{ product: ProductId; qty: string }>(sql`
+    select output_product as product, sum(output_qty)::bigint as qty from production_runs
+    where status = 'concluida'
+      and (completed_at at time zone ${tz})::date < ${day}::date
+      and (completed_at at time zone ${tz})::date >= ${day}::date - 7
+    group by output_product`);
+  const out = Object.fromEntries(PRODUCT_IDS.map((p) => [p, 0])) as Record<ProductId, number>;
+  for (const r of rows.rows) out[r.product] = Number(r.qty);
+  return out;
+}
+
+/** Oferta efetiva de hoje do Mercado Nacional por produto (já com o recuo). */
+export async function npcSupplyToday(
+  db: Conn,
+  cfg: CompanyConfig,
+  day: string,
+  tz: string,
+): Promise<PerProduct> {
+  const made = await playerProduction7d(db, day, tz);
+  return Object.fromEntries(
+    PRODUCT_IDS.map((p) => [
+      p,
+      npcSupply(cfg.supplyPerDay[p], made[p], cfg.supplyDecayPer1000, cfg.supplyFloorPct),
+    ]),
+  ) as PerProduct;
 }
 
 async function tradedToday(
@@ -614,10 +656,11 @@ async function tradedToday(
 export async function marketToday(db: Conn, opts: { tz: string; now?: Date }): Promise<MarketProductView[]> {
   const cfg = await companyConfig(db);
   const day = gameDate(opts.now ?? new Date(), opts.tz);
+  const supplyToday = await npcSupplyToday(db, cfg, day, opts.tz);
   return Promise.all(
     PRODUCT_IDS.map(async (p) => {
       const demand = dailyDemand(cfg.population, cfg.demandPer1000[p]);
-      const supply = cfg.supplyPerDay[p];
+      const supply = supplyToday[p];
       return {
         product: p,
         priceCents: cfg.prices[p],
@@ -625,6 +668,7 @@ export async function marketToday(db: Conn, opts: { tz: string; now?: Date }): P
         demand,
         demandLeft: Math.max(0, demand - (await tradedToday(db, day, p, 'venda'))),
         supply,
+        supplyBase: cfg.supplyPerDay[p],
         supplyLeft: Math.max(0, supply - (await tradedToday(db, day, p, 'compra'))),
       };
     }),
@@ -663,7 +707,7 @@ export async function tradeWithMarket(
     const sell = input.side === 'venda';
     const cap = sell
       ? dailyDemand(cfg.population, cfg.demandPer1000[input.product])
-      : cfg.supplyPerDay[input.product];
+      : (await npcSupplyToday(tx, cfg, day, opts.tz))[input.product];
     const left = Math.max(0, cap - (await tradedToday(tx, day, input.product, input.side)));
     if (left <= 0)
       throw new DomainError(

@@ -4,6 +4,7 @@ import {
   dayIle,
   dayResult,
   maxStaff,
+  npcSupply,
   runInput,
   runOutput,
   staffBonus,
@@ -81,5 +82,15 @@ describe('funcionários (F5-1)', () => {
     expect(maxStaff([2, 4, 8], 9)).toBe(8);
     expect(staffBonus(3, 5)).toBe(15);
     expect(staffBonus(-1, 5)).toBe(0);
+  });
+});
+
+describe('oferta do Mercado Nacional que recua (F5-5)', () => {
+  it('cai com a produção dos jogadores e respeita o piso', () => {
+    expect(npcSupply(2000, 0, 500, 20)).toBe(2000);
+    expect(npcSupply(2000, 1000, 500, 20)).toBe(1500);
+    expect(npcSupply(2000, 2000, 500, 20)).toBe(1000);
+    expect(npcSupply(2000, 1_000_000, 500, 20)).toBe(400); // piso de 20%
+    expect(npcSupply(0, 5000, 500, 20)).toBe(0);
   });
 });

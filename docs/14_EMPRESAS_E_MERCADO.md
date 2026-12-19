@@ -184,3 +184,11 @@ Critério de saída da Fase 5 (doc 03). **Nada punitivo:** sem advertência, sem
 - **Tela:** seção "Mercado entre jogadores" na aba Mercado (livro, referência, faixa, enviar e cancelar ordem). Capturas em `docs/assets/mercado-jogadores/`.
 - **Pendente:** ordens com validade, tela 12 completa do protótipo, histórico de negociações na tela, e o recuo do Mercado Nacional (F5-5).
 
+## 8. Oferta do Mercado Nacional que recua (F5-5, 19/12/2026)
+
+- **Regra:** `oferta de hoje = max(piso, base − produção_jogadores_7d × recuo/1000)`. A **base** é `market.npc_supply_per_day`; o **recuo** é `market.npc_supply_decay_per_1000` (500: cada 1.000 unidades produzidas por jogadores tiram 500 da oferta); o **piso** é `market.npc_supply_floor_pct` (20% da base). Função pura `npcSupply` em `packages/shared/src/companies.ts`.
+- **Produção dos jogadores:** soma de `production_runs` concluídos nos 7 dias de jogo **anteriores a hoje** (`playerProduction7d`), por produto. Só conta até ontem, então a oferta fica estável no dia e muda no dia seguinte.
+- **O que não muda:** a demanda da população e os preços. Só recua a oferta NPC de insumo (`marketToday` e `tradeWithMarket` usam `npcSupplyToday`). `MarketProductView` ganhou `supplyBase`.
+- **Sem tabela nova:** é cálculo sobre `production_runs`.
+- **Pendente:** a compra NPC recuar quando houver ordens de jogadores melhores; painel do admin com a oferta base e a efetiva.
+

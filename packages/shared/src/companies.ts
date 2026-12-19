@@ -177,3 +177,18 @@ export function referencePrice(trades: { qty: number; totalCents: number }[], se
   if (qty <= 0) return seedCents;
   return Math.max(1, Math.round(trades.reduce((a, t) => a + t.totalCents, 0) / qty));
 }
+
+/**
+ * Oferta diária do Mercado Nacional, que recua quando os jogadores produzem (doc 16, F5-5):
+ * `base − produção × decay/1000`, nunca abaixo de `floorPct` % da base.
+ */
+export function npcSupply(
+  baseSupply: number,
+  playerProduction: number,
+  decayPer1000: number,
+  floorPct: number,
+): number {
+  const decay = Math.floor((Math.max(0, playerProduction) * Math.max(0, decayPer1000)) / 1000);
+  const floor = Math.floor((baseSupply * Math.min(100, Math.max(0, floorPct))) / 100);
+  return Math.max(floor, baseSupply - decay);
+}

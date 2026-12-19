@@ -198,7 +198,7 @@
 - [x] **Mercado (SMG)** (19/12/2026, [doc 14, seção 7](14_EMPRESAS_E_MERCADO.md); falta a tela 12 completa): produtos com categoria (estratégico, essencial, comum), ordens de compra e venda, IC 5%, preço de referência pelas transações (tela 12).
 - [ ] Empresas NPC de abastecimento, com redução automática conforme cresce a produção dos jogadores.
   - [x] **Mercado Nacional (18/12/2026):** a população virtual compra a preço de referência até a demanda do dia e vende insumo com margem; o Tesouro paga e recebe; negociações append-only ([doc 14](14_EMPRESAS_E_MERCADO.md)).
-  - [ ] Redução automática conforme cresce a produção dos jogadores.
+  - [x] Redução automática conforme cresce a produção dos jogadores (19/12/2026, [doc 14, seção 8](14_EMPRESAS_E_MERCADO.md)).
 - [ ] **Tributos:** IR progressivo mensal, IPI 0,5% ao mês, isenções.
   - [x] **IC e ILE das empresas (18/12/2026)** ([doc 15](15_TRIBUTOS.md)): IC 5% retido em toda venda, inclusive ao Mercado Nacional; ILE 10% sobre o lucro no fechamento diário, com demonstrativo append-only e reserva do imposto no caixa; entradas do Tesouro no painel de economia. Decisões do dono de 18/12/2026; alíquotas ilustrativas.
   - [ ] IR (chega com salários e funcionários), IPI e isenções.
