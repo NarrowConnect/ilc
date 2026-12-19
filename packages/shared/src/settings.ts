@@ -808,6 +808,30 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 16, F6-9',
   },
 
+  // SIFT e SRMC (doc 26)
+  {
+    key: 'sift.warnings_before_penalty',
+    value: 0,
+    description:
+      'Advertências fiscais válidas antes de uma penalidade do SIFT (0 = a penalidade não exige advertência)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §3',
+  },
+  {
+    key: 'merit.grade_thresholds',
+    value: [25, 50, 100, 200, 350, 500],
+    description: 'PMC mínimo de cada grau da Hierarquia Nacional de Mérito (I a VI)',
+    status: 'ilustrativo',
+    ref: 'doc 01 §5.3',
+  },
+  {
+    key: 'merit.max_pending_nominations',
+    value: 3,
+    description: 'Indicações de mérito pendentes que um mesmo cidadão pode ter ao mesmo tempo',
+    status: 'ilustrativo',
+    ref: 'doc 26',
+  },
+
   // Homologação (doc 25)
   {
     key: 'research.nominees',

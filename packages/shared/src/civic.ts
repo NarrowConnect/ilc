@@ -43,41 +43,100 @@ export const APPEAL_OUTCOMES = ['deferido', 'parcial', 'indeferido', 'reaberto']
 export type AppealOutcome = (typeof APPEAL_OUTCOMES)[number];
 
 /** Catálogo inicial de infrações (admin edita em Justiça → Catálogo). Só condutas dentro do jogo. */
-export const SEED_INFRACTIONS: { id: string; name: string; description: string; category: number }[] = [
+export const SEED_INFRACTIONS: {
+  id: string;
+  name: string;
+  description: string;
+  category: number;
+  system: 'sarc' | 'sift';
+}[] = [
   {
     id: 'norma_administrativa',
     name: 'Descumprimento de norma administrativa',
     description: 'Descumprir uma norma administrativa simples da plataforma.',
     category: 1,
+    system: 'sarc',
   },
   {
     id: 'descarte_irregular',
     name: 'Descarte irregular virtual',
     description: 'Descartar de forma irregular itens ou resíduos no universo simulado.',
     category: 2,
+    system: 'sarc',
   },
   {
     id: 'perturbacao_ilicita',
     name: 'Perturbação ilícita',
     description: 'Perturbar de forma ilícita outros participantes dentro da simulação.',
     category: 2,
+    system: 'sarc',
   },
   {
     id: 'vandalismo',
     name: 'Vandalismo ao patrimônio virtual',
     description: 'Danificar o patrimônio virtual público ou de outros participantes.',
     category: 3,
+    system: 'sarc',
   },
   {
     id: 'dano_intencional',
     name: 'Dano intencional grave',
     description: 'Dano intencional grave ou agressão representada na simulação.',
     category: 4,
+    system: 'sarc',
   },
   {
     id: 'sabotagem_grave',
     name: 'Sabotagem, corrupção ou crime grave',
     description: 'Sabotagem grave, corrupção ou crimes graves no universo fictício.',
     category: 5,
+    system: 'sarc',
+  },
+  {
+    id: 'fiscal_atraso',
+    name: 'Atraso administrativo ou erro formal não corrigido',
+    description: 'Atraso administrativo ou erro formal fiscal que não foi corrigido no prazo.',
+    category: 1,
+    system: 'sift',
+  },
+  {
+    id: 'fiscal_declaratoria',
+    name: 'Descumprimento de obrigação declaratória',
+    description: 'Não cumprir uma obrigação declaratória fiscal no universo simulado.',
+    category: 2,
+    system: 'sift',
+  },
+  {
+    id: 'fiscal_omissao',
+    name: 'Omissão relevante de informação fiscal',
+    description: 'Omitir informação fiscal relevante nos registros virtuais.',
+    category: 3,
+    system: 'sift',
+  },
+  {
+    id: 'fiscal_sonegacao',
+    name: 'Sonegação virtual intencional comprovada',
+    description: 'Sonegação de tributo virtual, de forma intencional e comprovada.',
+    category: 4,
+    system: 'sift',
+  },
+  {
+    id: 'fiscal_fraude',
+    name: 'Fraude organizada, corrupção ou desvio de recursos públicos virtuais',
+    description: 'Fraude organizada, corrupção ou desvio de recursos públicos virtuais.',
+    category: 5,
+    system: 'sift',
   },
 ];
+
+export const CIVIC_SYSTEMS = ['sarc', 'sift'] as const;
+export type CivicSystem = (typeof CIVIC_SYSTEMS)[number];
+
+/** Tratamento por classe do ICF (doc 01 §3.2). */
+export const ICF_TREATMENT: Record<IlcClass, string> = {
+  A: 'Certificado de excelência fiscal e procedimentos simplificados',
+  B: 'Procedimentos regulares',
+  C: 'Orientação e oportunidade de regularização',
+  D: 'Auditoria direcionada a indícios concretos',
+  E: 'Análise especializada e eventual responsabilização fundamentada',
+};

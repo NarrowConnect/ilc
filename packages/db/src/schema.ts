@@ -1324,6 +1324,10 @@ export const infractionTypes = pgTable('infraction_types', {
   description: text('description').notNull().default(''),
   /** Categoria I a V (1 a 5). */
   category: integer('category').notNull(),
+  /** 'sarc' (conduta cívica, indicador ILC) ou 'sift' (conformidade fiscal, indicador ICF). */
+  system: text('system', { enum: ['sarc', 'sift'] })
+    .notNull()
+    .default('sarc'),
   active: boolean('active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
@@ -1342,6 +1346,9 @@ export const civicCases = pgTable(
       .notNull()
       .references(() => infractionTypes.id),
     category: integer('category').notNull(),
+    system: text('system', { enum: ['sarc', 'sift'] })
+      .notNull()
+      .default('sarc'),
     status: text('status', { enum: ['aberto', 'defendido', 'decidido', 'revertido', 'arquivado'] }).notNull(),
     evidence: text('evidence').notNull(),
     openedBy: uuid('opened_by')
@@ -1456,4 +1463,70 @@ export const researchNominations = pgTable(
     uniqueIndex('research_nominations_uq').on(t.projectId, t.userId),
     index('research_nominations_status_idx').on(t.status),
   ],
+);
+
+// ───────────── SRMC: mérito cívico e PMC (Fase 4b, doc 26) ─────────────
+
+export const MERIT_AREAS = [
+  'social',
+  'bravura',
+  'cientifico',
+  'educacional',
+  'profissional',
+  'ambiental',
+  'desportivo',
+] as const;
+
+/** Indicação de mérito feita por um cidadão (para si ou para outro). Vai para a Homologação. */
+export const meritNominations = pgTable(
+  'merit_nominations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nomineeId: uuid('nominee_id')
+      .notNull()
+      .references(() => users.id),
+    nominatorId: uuid('nominator_id')
+      .notNull()
+      .references(() => users.id),
+    area: text('area', { enum: MERIT_AREAS }).notNull(),
+    suggestedCategory: integer('suggested_category').notNull(),
+    justification: text('justification').notNull(),
+    status: text('status', { enum: ['pendente', 'homologada', 'rejeitada'] }).notNull(),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('merit_nominations_status_idx').on(t.status),
+    index('merit_nominations_nominee_idx').on(t.nomineeId),
+  ],
+);
+
+/**
+ * Méritos concedidos. Só inserção. O PMC do cidadão é a soma de `pmc`; nunca diminui, não se
+ * compra, vende, transfere nem converte em Đ. `source_key` evita conceder duas vezes a mesma indicação.
+ */
+export const meritAwards = pgTable(
+  'merit_awards',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    area: text('area', { enum: MERIT_AREAS }).notNull(),
+    category: integer('category').notNull(),
+    pmc: integer('pmc').notNull(),
+    title: text('title').notNull(),
+    sourceKey: text('source_key').notNull().unique(),
+    grantedBy: uuid('granted_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('merit_awards_user_idx').on(t.userId)],
 );

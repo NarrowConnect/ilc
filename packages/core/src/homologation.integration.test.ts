@@ -94,6 +94,9 @@ describe.skipIf(!baseUrl)('homologação e indicações ao SRMC (integração)',
     expect(await codeOf(decideHomologation(db, admin, 'indicacao', nomIds[0]!, true, ''))).toBe(
       'NOTE_REQUIRED',
     );
+    expect(
+      await codeOf(decideHomologation(db, admin, 'indicacao', nomIds[0]!, true, 'Mérito evidente.')),
+    ).toBe('BAD_CATEGORY');
     // O indicado não homologa o próprio mérito.
     expect(
       await codeOf(decideHomologation(db, cits[0]!, 'indicacao', nomIds[0]!, true, 'Mérito evidente.')),
@@ -106,6 +109,7 @@ describe.skipIf(!baseUrl)('homologação e indicações ao SRMC (integração)',
         nomIds[0]!,
         true,
         'Contribuição relevante e contínua.',
+        3,
       ),
     ).toEqual({
       status: 'homologada',

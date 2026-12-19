@@ -1,9 +1,9 @@
 import { auditLog, civicAppeals, civicCases, civicEvents, infractionTypes, users, type Db } from '@nd/db';
-import { ilcClass, type AppealKind, type AppealOutcome } from '@nd/shared';
+import { ilcClass, type AppealKind, type AppealOutcome, type CivicSystem } from '@nd/shared';
 import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
-import { getSettings } from './settings.js';
+import { getNumber, getSettings } from './settings.js';
 
 /**
  * Justiça cívica (Fase 4b, doc 24): SARC (advertências e responsabilidade) e SRR (recursos e reabilitação).
@@ -67,7 +67,7 @@ async function cfg(db: Conn) {
 }
 
 /** ILC do cidadão. Os pontos de casos com recurso aberto não contam (efeito suspensivo). */
-export async function civicScore(db: Conn, userId: string) {
+export async function civicScore(db: Conn, userId: string, system: CivicSystem = 'sarc') {
   const c = await cfg(db);
   const [row] = await db
     .select({ total: sql<number>`coalesce(sum(${civicEvents.points}), 0)::int` })
@@ -75,6 +75,7 @@ export async function civicScore(db: Conn, userId: string) {
     .where(
       and(
         eq(civicEvents.userId, userId),
+        sql`${civicEvents.caseId} in (select id from civic_cases where system = ${system})`,
         sql`${civicEvents.caseId} not in (select case_id from civic_appeals where status = 'aberto')`,
       ),
     );
@@ -84,6 +85,7 @@ export async function civicScore(db: Conn, userId: string) {
     .where(
       and(
         eq(civicEvents.userId, userId),
+        sql`${civicEvents.caseId} in (select id from civic_cases where system = ${system})`,
         sql`${civicEvents.caseId} in (select case_id from civic_appeals where status = 'aberto')`,
       ),
     );
@@ -117,7 +119,14 @@ export async function listInfractionTypes(db: Db) {
 export async function saveInfractionType(
   db: Db,
   actorId: string,
-  input: { id: string; name: string; description?: string; category: number; active?: boolean },
+  input: {
+    id: string;
+    name: string;
+    description?: string;
+    category: number;
+    system?: CivicSystem;
+    active?: boolean;
+  },
 ) {
   return db.transaction(async (tx) => {
     const [old] = await tx.select().from(infractionTypes).where(eq(infractionTypes.id, input.id));
@@ -125,6 +134,7 @@ export async function saveInfractionType(
       name: input.name,
       description: input.description ?? old?.description ?? '',
       category: input.category,
+      system: input.system ?? old?.system ?? 'sarc',
       active: input.active ?? old?.active ?? true,
     };
     if (old) await tx.update(infractionTypes).set(vals).where(eq(infractionTypes.id, input.id));
@@ -162,6 +172,7 @@ export async function openCase(
         userId: accused.id,
         typeId: type.id,
         category: type.category,
+        system: type.system,
         status: 'aberto',
         evidence,
         openedBy: actorId,
@@ -248,10 +259,11 @@ export async function decideCase(
       return { status: 'decidido' as const, outcome: 'advertencia' as const, warningNumber: number };
     }
     // penalizar
-    if (k.category !== 5 && prior.length < c.warningsBefore)
+    const need = k.system === 'sift' ? await getNumber(tx, 'sift.warnings_before_penalty') : c.warningsBefore;
+    if (k.category !== 5 && prior.length < need)
       throw new DomainError(
         'WARNINGS_FIRST',
-        `Esta infração só admite penalidade depois de ${c.warningsBefore} advertências válidas (há ${prior.length}). Aplique uma advertência.`,
+        `Esta infração só admite penalidade depois de ${need} advertências válidas (há ${prior.length}). Aplique uma advertência.`,
         422,
       );
     const pts = c.points[k.category - 1] ?? 0;
@@ -513,6 +525,7 @@ const caseView = (k: typeof civicCases.$inferSelect, typeName: string) => ({
   id: k.id,
   type: typeName,
   category: k.category,
+  system: k.system,
   status: k.status,
   evidence: k.evidence,
   openedAt: k.openedAt,
@@ -531,6 +544,7 @@ const caseView = (k: typeof civicCases.$inferSelect, typeName: string) => ({
 /** O registro cívico do próprio cidadão (privado: só ele e a administração veem). */
 export async function myCivic(db: Db, userId: string, now = new Date()) {
   const score = await civicScore(db, userId);
+  const icf = await civicScore(db, userId, 'sift');
   const c = await cfg(db);
   const rows = await db
     .select({ k: civicCases, typeName: infractionTypes.name })
@@ -552,6 +566,7 @@ export async function myCivic(db: Db, userId: string, now = new Date()) {
     : [];
   return {
     ...score,
+    icf,
     pending: rows.filter((r) => r.k.status === 'aberto' && now <= r.k.defenseDeadline).length,
     appealDays: { advertencia: c.appealWarning, perda_pontos: c.appealPenalty },
     cases: rows.map(({ k, typeName }) => ({

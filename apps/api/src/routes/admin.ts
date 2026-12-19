@@ -275,7 +275,7 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
   // Homologação: fila única de decisões humanas (doc 25).
   app.get('/homologation', async () => ({ items: await homologationQueue(ctx.db) }));
   app.post('/homologation/:kind/:id/decide', async (req) => {
-    const p = z.object({ kind: z.enum(['despesa', 'indicacao']), id: z.uuid() }).parse(req.params);
+    const p = z.object({ kind: z.enum(['despesa', 'indicacao', 'merito']), id: z.uuid() }).parse(req.params);
     const body = z
       .object({ approve: z.boolean(), note: z.string().trim().max(500).default('') })
       .parse(req.body);
@@ -291,6 +291,7 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
         name: z.string().trim().min(3).max(120),
         description: z.string().trim().max(500).optional(),
         category: z.number().int().min(1).max(5),
+        system: z.enum(['sarc', 'sift']).optional(),
         active: z.boolean().optional(),
       })
       .parse(req.body);

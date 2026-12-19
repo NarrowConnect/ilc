@@ -16,6 +16,7 @@ import { companyRoutes } from './routes/companies.js';
 import { careerRoutes } from './routes/careers.js';
 import { researchRoutes } from './routes/research.js';
 import { civicRoutes } from './routes/civic.js';
+import { meritRoutes } from './routes/merit.js';
 import { snppRoutes } from './routes/snpp.js';
 import { walletRoutes } from './routes/wallet.js';
 import { worldRoutes } from './routes/world.js';
@@ -49,6 +50,7 @@ export async function buildApp(deps: AppDeps) {
         await v1.register(researchRoutes, ctx);
         await v1.register(snppRoutes, ctx);
         await v1.register(civicRoutes, ctx);
+        await v1.register(meritRoutes, ctx);
         await v1.register(careerRoutes, ctx);
         await v1.register(adminRoutes, { ...ctx, prefix: '/admin' });
       },

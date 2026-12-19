@@ -1,18 +1,28 @@
-import { auditLog, civicAppeals, researchNominations, technologies, users, type Db } from '@nd/db';
+import {
+  auditLog,
+  civicAppeals,
+  meritNominations,
+  researchNominations,
+  technologies,
+  users,
+  type Db,
+} from '@nd/db';
+import { MERIT_AREA_LABEL } from '@nd/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import { decideExpense, pendingExpenses } from './budget.js';
 import { DomainError } from './errors.js';
+import { decideMeritNomination, grantAward } from './merit.js';
 
 /**
  * Homologação (Fase 4a, doc 25): a fila única do que precisa de uma decisão humana.
  * Hoje reúne: grandes despesas públicas, indicações de mérito (SRMC) e o aviso dos recursos da
  * justiça cívica (que continuam sendo julgados em /justica). Promoções são automáticas por regra
- * e não passam por aqui. Homologar não concede PMC: o SRMC (ainda não construído) é quem concede.
+ * e não passam por aqui. Homologar uma indicação de mérito é o que concede o PMC (SRMC, doc 26).
  */
-export type HomologationKind = 'despesa' | 'indicacao';
+export type HomologationKind = 'despesa' | 'indicacao' | 'merito';
 
 export interface HomologationItem {
-  kind: 'despesa' | 'indicacao' | 'recurso';
+  kind: 'despesa' | 'indicacao' | 'merito' | 'recurso';
   id: string;
   title: string;
   detail: string;
@@ -48,6 +58,21 @@ export async function homologationQueue(db: Db): Promise<HomologationItem[]> {
       createdAt: n.createdAt.toISOString(),
       link: null,
     });
+  const merits = await db
+    .select({ n: meritNominations, email: users.email })
+    .from(meritNominations)
+    .innerJoin(users, eq(users.id, meritNominations.nomineeId))
+    .where(eq(meritNominations.status, 'pendente'))
+    .orderBy(asc(meritNominations.createdAt));
+  for (const { n, email } of merits)
+    items.push({
+      kind: 'merito',
+      id: n.id,
+      title: `Mérito ${MERIT_AREA_LABEL[n.area]}: ${email}`,
+      detail: `Categoria sugerida ${n.suggestedCategory}. ${n.justification}`,
+      createdAt: n.createdAt.toISOString(),
+      link: null,
+    });
   const appeals = await db
     .select({ id: civicAppeals.id, createdAt: civicAppeals.createdAt })
     .from(civicAppeals)
@@ -72,6 +97,7 @@ export async function decideNomination(
   id: string,
   approve: boolean,
   note: string,
+  category?: number,
   now = new Date(),
 ) {
   const n = note.trim();
@@ -87,11 +113,22 @@ export async function decideNomination(
       throw new DomainError('NOMINATION_DECIDED', 'Esta indicação já foi decidida', 409);
     if (row.userId === actorId)
       throw new DomainError('SELF_NOMINATION', 'Você não pode homologar o seu próprio mérito', 403);
+    if (approve && !category)
+      throw new DomainError('BAD_CATEGORY', 'Escolha a categoria do mérito (I a V) para homologar', 422);
     const status = approve ? 'homologada' : 'rejeitada';
     await tx
       .update(researchNominations)
       .set({ status, decidedBy: actorId, decidedAt: now, note: n })
       .where(and(eq(researchNominations.id, id), eq(researchNominations.status, 'pendente')));
+    if (approve)
+      await grantAward(tx, {
+        userId: row.userId,
+        area: 'cientifico',
+        category: category!,
+        title: 'Contribuição científica a uma pesquisa nacional',
+        sourceKey: `research-nomination:${id}`,
+        grantedBy: actorId,
+      });
     await tx.insert(auditLog).values({
       actorId,
       actorKind: 'user',
@@ -112,7 +149,9 @@ export async function decideHomologation(
   id: string,
   approve: boolean,
   note = '',
+  category?: number,
 ) {
   if (kind === 'despesa') return decideExpense(db, actorId, id, approve);
-  return decideNomination(db, actorId, id, approve, note);
+  if (kind === 'merito') return decideMeritNomination(db, actorId, id, approve, note, category);
+  return decideNomination(db, actorId, id, approve, note, category);
 }
