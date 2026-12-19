@@ -465,7 +465,9 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-14 — Login nativo com Google no APK ⬜
+### F5-14 — Login nativo com Google no APK ✅ no código (19/12/2026)
+
+> **Entregue no código.** A API não mudou: o token sai com a audiência do cliente Web. Falta o dono criar o cliente Android no Google Cloud e gerar o APK (doc 11, seção 9). A premissa do plano de que a API deveria aceitar a audiência Android não se confirmou: o plugin pede o token ao cliente Web.
 
 **Fonte.** Doc 03; `apps/web/capacitor.config.ts`; workflow do APK.
 

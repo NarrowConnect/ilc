@@ -464,6 +464,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-19 — Fase 5, F5-14: login nativo com Google no APK e erro de conexão do APK
+
+- **Pedido do dono:** os comandos para gerar o APK do F5-14; o APK mostrou `net::ERR_CONNECTION_ABORTED` em `https://ilc.narrowconnect.com.br/`.
+- **Diagnóstico do erro:** o APK é uma janela para o site (`server.url`). A conexão foi derrubada pelo servidor do domínio (serviço `ilc` parado ou sem implantar, DNS ou HTTPS fora do ar). Não foi possível testar o domínio daqui (a rede da sessão não permite o host). Orientação adicionada à tabela de problemas do doc 11.
+- **Feito:** plugin `@capgo/capacitor-social-login` (Capacitor 8), botão nativo "Continuar com Google" no APK, `cap sync android` e `version` 2.1.0 (versionCode 21000). A API não mudou.
+- **Pendente (dono):** criar o cliente OAuth Android (pacote `com.ilc.cidadao` e SHA-1), disparar o workflow *Android APK*, fazer deploy do `ilc` e testar no aparelho. Passo a passo e comandos no doc 11, seção 9. Não testado em aparelho: o build do Gradle será conferido pelo próprio workflow.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

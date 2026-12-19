@@ -206,7 +206,7 @@
 - [ ] **Orçamento (SNOP):** contas por ministério, despesas ordinárias e grandes (Homologação), licitações simples, Portal da Transparência.
 - [ ] **Estabilidade (SNEE):** cesta de preços, inflação, painel do BCD, alertas por faixa e medidas pré-autorizadas.
 - [x] **Mini jogos dentro do Mundo**, usando o motor da Fase 2, abertos pelos prédios: Despacho de Processos no Ministério, Quiz da Constituição na Escola Nacional, Memória dos Emblemas no Museu Nacional. Entregue em 17/12/2026: banco inicial + admin, tabela atual de recompensas, partidas de cerca de 1 min ([`10_MINI_JOGOS.md`](10_MINI_JOGOS.md)).
-- [ ] **Login com Google no APK** (plugin nativo; exige Client ID Android com o SHA-1 da keystore). Combinado para depois do Mundo.
+- [x] **Login com Google no APK** (19/12/2026, [doc 11, seção 9](11_DEPLOY_EASYPANEL.md)): plugin nativo no código e APK 2.1.0 a gerar. **Falta o dono** criar o cliente OAuth Android (pacote + SHA-1) e disparar o workflow; testar no aparelho.
 - [ ] **Tarefas com duração real e aceleradores** (decisão de 17/12/2026, vinda do guia militar):
   - construir e melhorar no terreno (CNP) e na empresa (CNE) leva tempo real;
   - mini jogos e missões pagam **aceleradores** (construção, produção, pesquisa e universal) além de Đ;

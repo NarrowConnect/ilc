@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { SocialLogin } from '@capgo/capacitor-social-login';
 import { ArrowLeft, Mail, MessageCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Session } from '../api';
@@ -21,6 +22,35 @@ declare global {
       };
     };
   }
+}
+
+/** Login nativo no APK (Credential Manager): o Google bloqueia o login web dentro de WebView. */
+function NativeGoogleButton({ clientId, onToken }: { clientId: string; onToken: (t: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const go = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await SocialLogin.initialize({ google: { webClientId: clientId } });
+      const r = await SocialLogin.login({ provider: 'google', options: {} });
+      const token = r.result.responseType === 'online' ? r.result.idToken : null;
+      if (!token) throw new Error('sem token');
+      onToken(token);
+    } catch {
+      setErr('Não foi possível entrar com o Google. Use o código por e-mail.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Button block variant="secondary" disabled={busy} onClick={() => void go()}>
+        {busy ? 'Abrindo o Google…' : 'Continuar com Google'}
+      </Button>
+      {err ? <div className="sm">{err}</div> : null}
+    </>
+  );
 }
 
 function GoogleButton({ clientId, onToken }: { clientId: string; onToken: (t: string) => void }) {
@@ -136,13 +166,17 @@ export function Login() {
               seus códigos chegam pelo WhatsApp.
             </p>
           </form>
-          {/* O Google bloqueia login dentro de WebView: no APK, só código por e-mail/WhatsApp. */}
-          {config?.googleClientId && !Capacitor.isNativePlatform() ? (
+          {/* No navegador: botão do Google. No APK: login nativo (o Google bloqueia WebView). */}
+          {config?.googleClientId ? (
             <div className="stack" style={{ marginTop: 16 }}>
               <div className="sm" style={{ textAlign: 'center' }}>
                 ou
               </div>
-              <GoogleButton clientId={config.googleClientId} onToken={google} />
+              {Capacitor.isNativePlatform() ? (
+                <NativeGoogleButton clientId={config.googleClientId} onToken={google} />
+              ) : (
+                <GoogleButton clientId={config.googleClientId} onToken={google} />
+              )}
             </div>
           ) : null}
         </Card>

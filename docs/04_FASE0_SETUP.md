@@ -85,7 +85,7 @@ Crie um **cliente OAuth novo** (as credenciais do app antigo serão descartadas)
 - **Origens JavaScript autorizadas:** `https://ilc.narrowconnect.com.br` e `http://localhost:5173`
 - **URIs de redirecionamento:** nenhuma é necessária (o botão do Google entrega um *ID token* que a API valida).
 - Cadastre o client ID em `GOOGLE_CLIENT_ID` da `api`; o app lê em `/api/v1/config` (sem rebuild).
-- No APK o login Google fica desligado (o Google bloqueia login em WebView). Para ligar no futuro: cliente **Android** com pacote `com.ilc.cidadao` e o SHA-1 da keystore.
+- No APK o login Google é nativo (F5-14). Precisa também de um cliente **Android** com pacote `com.ilc.cidadao` e o SHA-1 da keystore, no mesmo projeto (doc 11, seção 9).
 - Depois de configurar o novo, exclua o cliente antigo.
 
 ## 5. Teste de fumaça das integrações

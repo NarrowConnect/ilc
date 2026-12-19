@@ -150,6 +150,6 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele).
 - **Valores ilustrativos** ficam para o admin ajustar em Perfil → Configuração (`/admin/config`). Todo parâmetro novo entra no catálogo `packages/shared/src/settings.ts` com `unit` (quando for Đ, %, bps ou segundos) e, se precisar, uma regra em `setting-rules.ts`.
 - **Próximos passos:**
-  1. Colocar o login nativo com Google no APK (Client ID Android com o SHA-1 da keystore).
+  1. Login nativo com Google no APK: código pronto; falta o dono criar o Client ID Android (SHA-1 da keystore) e gerar o APK 2.1.0 (doc 11, seção 9).
   2. Na Fase 5: IR (com cidadão empregado), crescimento da população virtual e aceleradores de área. **O plano detalhado, e a Fase 6 completa, estão em `docs/16_PLANO_FASES_5_E_6.md`.**
   3. Depois da economia da Fase 5: a carreira militar proposta pelo dono (doc 08).

@@ -252,7 +252,17 @@ O APK abre o site de produção, então atualizações da web chegam sem novo AP
 
 - Com o domínio novo, gere o APK com `CAP_SERVER_URL=https://<DOMINIO>`. O workflow `.github/workflows/android-apk.yml` **ainda não define essa variável**: inclua `CAP_SERVER_URL` no `env` do passo "Build web e sync Android" (é o `cap sync` que lê o endereço) antes de gerar o próximo APK.
 - A `CORS_ORIGINS` da `ilc-api` já deve incluir `https://localhost` e `capacitor://localhost`.
-- O login com Google no APK continua desligado (o Google bloqueia WebView). Ele entra depois, com um cliente OAuth **Android** (pacote `com.ilc.cidadao` e o SHA-1 da keystore). A keystore nunca vai para o repositório.
+- **Login com Google no APK (F5-14, 19/12/2026):** o APK usa o login **nativo** (plugin `@capgo/capacitor-social-login`, Credential Manager). O servidor não muda: o ID token sai com a audiência do **cliente Web** (`GOOGLE_CLIENT_ID`) e a API já o valida em `POST /auth/google`. Para funcionar, o Google Cloud precisa de um segundo cliente, do tipo **Android**:
+
+  1. Pegue o SHA-1 da keystore de produção (na sua máquina, nunca no repositório):
+     `keytool -list -v -keystore <caminho-da-keystore>.jks -alias <ALIAS>` e copie a linha `SHA1`.
+  2. Em **Google Cloud → APIs e serviços → Credenciais → Criar credenciais → ID do cliente OAuth → Android**: pacote `com.ilc.cidadao` e o SHA-1 acima. É no **mesmo projeto** do cliente Web.
+  3. Se o app for distribuído pela Play Store, cadastre também o SHA-1 de assinatura do Google Play.
+  4. Não é preciso colocar o ID Android em variável nenhuma: o Google casa pacote e SHA-1.
+  5. Gere o APK: *Actions → Android APK → Run workflow* na `main`, ou `gh workflow run android-apk.yml --ref main` e acompanhe com `gh run watch`. O workflow sobe `versionCode` a partir da `version` do `package.json` (2.1.0 → 21000), compila, assina, publica `apps/web/public/downloads/nacao-digital.apk` e faz commit na `main`.
+  6. Faça o deploy do serviço `ilc` (web) para servir o APK novo e instale no aparelho. O aviso "Nova versão do app" aparece sozinho para quem já tem o app.
+
+  Se o botão do Google falhar no aparelho, filtre o Logcat por `GoogleProvider`: ele mostra o pacote, o SHA-1 e o `webClientId` mascarado. O erro `28444 Developer console is not set up correctly` quase sempre é SHA-1 ou pacote diferente no cliente Android.
 
 ## 10. Problemas comuns
 
@@ -268,6 +278,7 @@ O APK abre o site de produção, então atualizações da web chegam sem novo AP
 | `health` mostra `"worker":"parado"` | O worker não subiu, ou está sem o banco | Veja o log do `ilc-worker`. O batimento é a cada 1 min; "parado" é acima de 3 min. |
 | O backup não aparece no R2 | `BACKUP_ENABLED` falso, ou `R2_*` faltando | O worker recusa subir com backup ligado e sem `R2_*`. Confira o log de subida. |
 | 429 ao jogar ou entrar | Limite de requisições | `RATE_LIMIT_PER_MINUTE` (por IP) e limites próprios de login e partidas. |
+| O APK mostra "Página da Web não disponível" com `net::ERR_CONNECTION_ABORTED` | O APK é só uma janela para o site (`https://ilc.narrowconnect.com.br`, definido em `CAP_SERVER_URL` no build). O servidor do domínio derrubou a conexão: serviço `ilc` parado ou nunca implantado, DNS ou HTTPS do domínio sem apontar para o Easypanel, ou domínio sem certificado | Abra o domínio no navegador do celular. Se não abrir lá também, o problema é do servidor: confira, no Easypanel, se o serviço `ilc` está de pé, o domínio e o HTTPS dele (e `/api/health`). Não é erro do APK. Só gere outro APK se o domínio mudar. |
 | O Mundo abre vazio | Bairro inicial não carregado | Seção 6, passo 4. |
 | O mini jogo diz "sem conteúdo" | Menos de 5 itens ativos | **Jogos → ajustes → Banco inicial**, ou ative itens. |
 

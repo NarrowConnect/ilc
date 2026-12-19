@@ -92,7 +92,7 @@ Com Đ10.000.000 no Tesouro, cabem por exemplo 1.000 cidadãos por ~950 dias de 
   - **Limites:** a detecção do APK só funciona a partir do APK que já traz o `asset_statements` (o próximo publicado); no iPhone o Safari não enxerga o PWA instalado, então a instrução volta depois de 7 dias.
   - Dentro do APK continua o aviso "Nova versão" quando `version.json` for maior que o instalado.
   - Capturas: `docs/assets/instalacao/`.
-- **Login com Google no APK:** desativado. O Google bloqueia login dentro de WebView. No APK o acesso é por código (e-mail/WhatsApp). Login Google nativo exige um cliente OAuth **Android** com o SHA-1 da keystore e um plugin; fica como melhoria.
+- **Login com Google no APK:** nativo desde 19/12/2026 (F5-14), com o plugin `@capgo/capacitor-social-login`. O Google bloqueia login dentro de WebView, então o APK não usa o botão web. Exige um cliente OAuth **Android** (pacote `com.ilc.cidadao` e SHA-1 da keystore); passo a passo no doc 11, seção 9.
 
 ## 6. Operação
 

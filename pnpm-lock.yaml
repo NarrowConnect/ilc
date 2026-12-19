@@ -93,6 +93,9 @@ importers:
       '@capacitor/core':
         specifier: ^8.7.1
         version: 8.7.1
+      '@capgo/capacitor-social-login':
+        specifier: ^8.7.13
+        version: 8.7.13(@capacitor/core@8.7.1)
       '@fontsource/barlow-condensed':
         specifier: ^5.3.1
         version: 5.3.1
@@ -813,6 +816,11 @@ packages:
 
   '@capacitor/core@8.7.1':
     resolution: {integrity: sha512-ysrJo4CG4ympkKotvSWLR1y/mDdJArUcIApVQcULGHWAc06fWwXK66kSFght9q/6Nmcdfr8yTzVn/tu2U9iMZQ==}
+
+  '@capgo/capacitor-social-login@8.7.13':
+    resolution: {integrity: sha512-0feJa4ceCeJVkUOj6/ke3bfjeqyrg/eV6NrJd6foGO7kF6sV2q/M3yQPUoJZB1roK7rD+zrVIgey2qYHQp85hQ==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
 
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
@@ -4851,6 +4859,11 @@ snapshots:
 
   '@capacitor/core@8.7.1':
     dependencies:
+      tslib: 2.9.1
+
+  '@capgo/capacitor-social-login@8.7.13(@capacitor/core@8.7.1)':
+    dependencies:
+      '@capacitor/core': 8.7.1
       tslib: 2.9.1
 
   '@dimforge/rapier3d-compat@0.12.0': {}
