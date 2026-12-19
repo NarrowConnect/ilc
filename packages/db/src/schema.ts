@@ -563,9 +563,14 @@ export const companies = pgTable(
       .notNull()
       .unique()
       .references(() => plots.id),
-    status: text('status', { enum: ['ativa', 'encerrada'] })
+    /** `recuperacao`: insolvente, produz mas não contrata nem retira (doc 16, F5-2). */
+    status: text('status', { enum: ['ativa', 'recuperacao', 'encerrada'] })
       .notNull()
       .default('ativa'),
+    /** Dias seguidos fechados com funcionário suspenso por falta de caixa. */
+    insolventDays: integer('insolvent_days').notNull().default(0),
+    /** Fim do prazo de recuperação; vencido sem sair da insolvência, a empresa é encerrada. */
+    recoveryUntil: date('recovery_until'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .default(sql`now()`),
@@ -722,4 +727,22 @@ export const companyStaff = pgTable(
     index('company_staff_company_idx').on(t.companyId, t.status),
     check('company_staff_wage', sql`${t.dailyWageCents} >= 0`),
   ],
+);
+
+/** Histórico de falência e recuperação das empresas (só inserção) — doc 16, F5-2. */
+export const companyEvents = pgTable(
+  'company_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    day: date('day').notNull(),
+    kind: text('kind', { enum: ['recuperacao', 'recuperada', 'encerrada'] }).notNull(),
+    detail: text('detail').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('company_events_company_idx').on(t.companyId, t.day)],
 );

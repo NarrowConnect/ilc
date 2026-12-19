@@ -32,6 +32,8 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
 /** Mínimos que, se violados, quebram uma regra do jogo (ex.: dividir por zero). */
 const MIN: Record<string, number> = {
   'accelerators.parcel_divisor': 1,
+  'bankruptcy.grace_days': 1,
+  'bankruptcy.recovery_days': 1,
   'accelerators.max_parcels_per_project': 0,
   'auth.min_age': 18,
   'auth.otp_ttl_seconds': 60,
@@ -56,6 +58,7 @@ export function validateSettingValue(key: string, value: unknown, current: unkno
     if (value < (MIN[key] ?? 0)) return `O mínimo é ${MIN[key] ?? 0}`;
     if (Number.isInteger(current) && !Number.isInteger(value)) return 'Use um número inteiro';
     if (key === 'academy.admission_pass_pct' && value > 100) return 'O máximo é 100%';
+    if (key === 'bankruptcy.liquidation_discount_pct' && value > 100) return 'O máximo é 100%';
     if (key.startsWith('tax.') && key.endsWith('_bps') && value > 10_000) return 'O máximo é 100%';
   }
   if (typeof value === 'string' && !value.trim()) return 'O texto não pode ficar vazio';

@@ -99,6 +99,13 @@
       "when": 1797685499299,
       "tag": "0013_funcionarios",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797686063961,
+      "tag": "0014_falencia",
+      "breakpoints": true
     }
   ]
 }

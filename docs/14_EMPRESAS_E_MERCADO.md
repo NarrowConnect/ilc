@@ -160,3 +160,15 @@ Primeira fatia dos empregos (doc 16, F5-1), nas respostas recomendadas: só **fu
 - **Mudança de assinatura:** `upgradeCompany` e `moveCompanyMoney` recebem `{ tz, now }`, porque a reserva depende do dia de jogo.
 - **Pendente:** cidadão empregado e IR na fonte (F5-3), Central de Empregos, salário variável, manutenção diária (Q5.6), falência (F5-2).
 
+## 6. Falência e recuperação (F5-2, 19/12/2026)
+
+Critério de saída da Fase 5 (doc 03). **Nada punitivo:** sem advertência, sem perda de PMC, XP ou ILC; o histórico fica preservado.
+
+- **Insolvência:** ao fechar cada dia, a empresa com funcionário `suspenso` (sem caixa para o salário) soma um dia de insolvência; sem suspensos, o contador zera. O fechamento diário também passa pelos dias seguintes à suspensão, para o contador andar sem depender de venda.
+- **Recuperação:** com `bankruptcy.grace_days` (7) dias seguidos, a empresa vira `recuperacao` e ganha prazo de `bankruptcy.recovery_days` (14). Nela, produz, vende e aporta, mas **não contrata, não sobe de nível e não retira** (`IN_RECOVERY`). Regularizar a folha (aportar e reativar a equipe, ou dispensar) leva a `recuperada` no próximo fechamento.
+- **Encerramento:** vencido o prazo ainda insolvente, o fechamento conclui o ciclo em andamento, dispensa a equipe, vende o estoque ao Tesouro pelo preço de referência menos `bankruptcy.liquidation_discount_pct` (30%, sem IC e sem cota do Mercado), devolve o caixa ao dono e **libera o lote** (`plots.world_object_id` fica nulo e o lote reaparece livre no mapa; o terreno antigo fica só como histórico). Empresa encerrada não conta em `cne.max_per_citizen`.
+- **Dívida:** não existe; o ledger não permite saldo negativo.
+- **Dados:** `companies.status` ganhou `recuperacao`, mais `insolvent_days` e `recovery_until`; tabela `company_events` (só inserção) com `recuperacao`, `recuperada` e `encerrada` (migration `0014_falencia`).
+- **Telas:** faixa "Em recuperação" na empresa, aviso de dias de insolvência, histórico em Contas e selo "Em recuperação" no popup do mapa (capturas em `docs/assets/falencia/`).
+- **Pendente:** a escolha do dono por **encerrar voluntariamente**; notificação ao dono (feed, Fase 3).
+

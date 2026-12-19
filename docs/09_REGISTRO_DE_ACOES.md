@@ -426,8 +426,19 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-19 — Fase 5, F5-2: falência e recuperação
+
+- **Pedido do dono:** "pode ir seguindo até chegar na próxima fase".
+- **Feito:** `companies.status = 'recuperacao'`, contador de insolvência e prazo; `company_events` só inserção (migration 0014); settings `bankruptcy.grace_days` (7), `bankruptcy.recovery_days` (14) e `bankruptcy.liquidation_discount_pct` (30), todos `ilustrativo`; transições no `cne.close_days`; liquidação (estoque com deságio, caixa ao dono, lote livre); bloqueio de contratar, subir de nível e retirar em recuperação; faixa e histórico nas telas.
+- **Por quê:** é parte do critério de saída da Fase 5 e dá custo real à folha, sem punição cívica.
+- **Como foi conferido:** core 40 testes (transição completa, liquidação, lote reaberto, limite, regularização, evento imutável, ledger); navegador com a faixa e o histórico.
+- **Onde:** doc `14` seção 6; capturas em `docs/assets/falencia/`.
+- **Deploy:** reimplantar API, worker e site; a migration 0014 roda ao subir a API.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
-2. Fase 5, continuação (plano em `docs/16_PLANO_FASES_5_E_6.md`): falência (F5-2), mercado entre jogadores e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
+2. Fase 5, continuação (plano em `docs/16_PLANO_FASES_5_E_6.md`): mercado entre jogadores e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
 3. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

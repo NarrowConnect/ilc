@@ -206,7 +206,9 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-2 — Falência e recuperação ⬜
+### F5-2 — Falência e recuperação ✅ (19/12/2026)
+
+> **Entregue** como no doc 14, seção 6. A insolvência é medida por funcionário suspenso (e não por "caixa sem cobrir a folha"). Encerramento voluntário e aviso ao dono ficaram para depois.
 
 **Fonte.** Doc 01 §12.6; doc 02 §5.9: "falência não gera infração cívica", não causa perda de PMC.
 **Critério de saída da fase** (obrigatório).

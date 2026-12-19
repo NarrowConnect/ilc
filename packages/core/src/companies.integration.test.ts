@@ -3,7 +3,9 @@ import {
   companyStatements,
   createDb,
   prepareTestDatabase,
+  plots,
   rewardGrants,
+  settings,
   seedDefaults,
   stockEntries,
   users,
@@ -398,5 +400,77 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     expect(end!.staff.map((x) => x.status)).toEqual(['ativo']);
     expect(end!.bonusNowPct).toBe(5);
     expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('falência: insolvência, recuperação, encerramento com liquidação e lote devolvido (F5-2)', async () => {
+    const set = (key: string, value: number) =>
+      db.update(settings).set({ value }).where(eq(settings.key, key));
+    await set('bankruptcy.grace_days', 2);
+    await set('bankruptcy.recovery_days', 3);
+    const lot = await placeObject(db, admin, { kind: 'lote', x: 19, y: 5 });
+    const u = await citizen();
+    await fund(u, 1000_00, 'f8');
+    const { id } = await openCompany(db, u, { name: 'Roça Falida', activity: 'fazenda', objectId: lot.id });
+    await startRun(db, u, id, opts());
+    await completeDueRuns(db, at(8 * H)); // 100 kg de trigo em estoque
+    await hireStaff(db, u, id, opts());
+    await moveCompanyMoney(db, u, id, 'retirar', 500_00, opts(at(9 * H))); // caixa zerado
+    const walletBefore = await wallet(u);
+
+    await closeCompanyDays(db, opts(at(30 * H))); // fecha 18/12: funcionário suspenso, 1º dia
+    let [v] = await myCompanies(db, u, opts(at(30 * H)));
+    expect(v).toMatchObject({ status: 'ativa', insolventDays: 1 });
+    expect(v!.staff[0]!.status).toBe('suspenso');
+
+    await closeCompanyDays(db, opts(at(54 * H))); // fecha 19/12: 2º dia → recuperação até 22/12
+    [v] = await myCompanies(db, u, opts(at(54 * H)));
+    expect(v).toMatchObject({ status: 'recuperacao', recoveryUntil: '2026-12-22' });
+    expect(v!.events[0]).toMatchObject({ kind: 'recuperacao' });
+    expect(await codeOf(hireStaff(db, u, id, opts(at(54 * H))))).toBe('IN_RECOVERY');
+    expect(await codeOf(moveCompanyMoney(db, u, id, 'retirar', 1, opts(at(54 * H))))).toBe('IN_RECOVERY');
+    expect(await codeOf(upgradeCompany(db, u, id, opts(at(54 * H))))).toBe('IN_RECOVERY');
+    expect((await mapCompanies(db, u)).find((m) => m.companyId === id)).toMatchObject({ recovering: true });
+
+    // Vencido o prazo sem regularizar: encerra, vende o estoque com 30% de deságio e devolve o lote.
+    await closeCompanyDays(db, opts(at(200 * H)));
+    const [co] = await db.select().from(companies).where(eq(companies.id, id));
+    expect(co!.status).toBe('encerrada');
+    expect(await wallet(u)).toBe(walletBefore + 14_00); // 100 kg × Đ0,20 × 70%
+    const [pl] = await db.select().from(plots).where(eq(plots.id, co!.plotId));
+    expect(pl).toMatchObject({ worldObjectId: null, status: 'livre' });
+    expect((await mapCompanies(db, u)).some((m) => m.companyId === id)).toBe(false);
+    await closeCompanyDays(db, opts(at(300 * H)));
+    expect((await myCompanies(db, u, opts(at(300 * H)))).length).toBe(0);
+
+    // Encerrada não conta no limite: o mesmo dono abre outra empresa no mesmo lote, sem sanção.
+    const again = await openCompany(db, u, { name: 'Roça Nova', activity: 'fazenda', objectId: lot.id });
+    expect(again.id).not.toBe(id);
+    await expect(db.execute(sql`delete from company_events`)).rejects.toThrow();
+    expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('recuperação: regularizar a folha tira a empresa da recuperação (F5-2)', async () => {
+    const lot = await placeObject(db, admin, { kind: 'lote', x: 21, y: 5 });
+    const u = await citizen();
+    await fund(u, 1000_00, 'f9');
+    const { id } = await openCompany(db, u, { name: 'Horta Firme', activity: 'fazenda', objectId: lot.id });
+    const w = await hireStaff(db, u, id, opts());
+    await moveCompanyMoney(db, u, id, 'retirar', 500_00, opts());
+    await closeCompanyDays(db, opts(at(54 * H))); // 18 e 19/12: 2 dias seguidos → recuperação
+    let [v] = await myCompanies(db, u, opts(at(54 * H)));
+    expect(v!.status).toBe('recuperacao');
+    await moveCompanyMoney(db, u, id, 'aportar', 100_00, opts(at(54 * H)));
+    await reactivateStaff(db, u, w.id, opts(at(54 * H)));
+    await closeCompanyDays(db, opts(at(78 * H))); // fecha 20/12 com a folha paga
+    [v] = await myCompanies(db, u, opts(at(78 * H)));
+    expect(v).toMatchObject({ status: 'ativa', insolventDays: 0, recoveryUntil: null });
+    expect(v!.events.map((e) => e.kind)).toEqual(['recuperada', 'recuperacao']);
+    await set0();
+    expect((await checkLedger(db)).ok).toBe(true);
+
+    async function set0() {
+      await db.update(settings).set({ value: 7 }).where(eq(settings.key, 'bankruptcy.grace_days'));
+      await db.update(settings).set({ value: 14 }).where(eq(settings.key, 'bankruptcy.recovery_days'));
+    }
   });
 });

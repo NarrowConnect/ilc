@@ -1,6 +1,7 @@
 import {
   auditLog,
   companies,
+  companyEvents,
   companyStaff,
   companyStatements,
   npcMarketTrades,
@@ -42,7 +43,7 @@ import {
   type Recipe,
 } from '@nd/shared';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lte, ne, sql } from 'drizzle-orm';
 import { useAccelerator } from './accelerators.js';
 import { DomainError } from './errors.js';
 import { balanceOf, citizenAccountId, openAccount, systemAccountId, transfer, type Tx } from './ledger.js';
@@ -73,6 +74,9 @@ export interface CompanyConfig {
   icBps: number;
   /** ILE sobre o lucro do dia (doc 15). */
   ileBps: number;
+  graceDays: number;
+  recoveryDays: number;
+  liquidationDiscountPct: number;
   maxStaffByLevel: number[];
   staffBonusPct: number;
   wages: Record<ActivityId, number>;
@@ -104,6 +108,9 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'market.supply_margin_bps',
     'tax.ic_bps',
     'tax.ile_bps',
+    'bankruptcy.grace_days',
+    'bankruptcy.recovery_days',
+    'bankruptcy.liquidation_discount_pct',
     'cne.max_staff_by_level',
     'cne.staff_bonus_pct',
     'jobs.reference_wages',
@@ -131,6 +138,9 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     supplyMarginBps: s['market.supply_margin_bps'] as number,
     icBps: s['tax.ic_bps'] as number,
     ileBps: s['tax.ile_bps'] as number,
+    graceDays: s['bankruptcy.grace_days'] as number,
+    recoveryDays: s['bankruptcy.recovery_days'] as number,
+    liquidationDiscountPct: s['bankruptcy.liquidation_discount_pct'] as number,
     maxStaffByLevel: parsed(staffByLevelSchema, s['cne.max_staff_by_level'], 'cne.max_staff_by_level'),
     staffBonusPct: s['cne.staff_bonus_pct'] as number,
     wages: parsed(wagesSchema, s['jobs.reference_wages'], 'jobs.reference_wages') as Record<
@@ -215,7 +225,7 @@ export async function openCompany(
     const [owned] = (await tx
       .select({ n: sql<number>`count(*)::int` })
       .from(companies)
-      .where(and(eq(companies.ownerUserId, userId), eq(companies.status, 'ativa')))) as [{ n: number }];
+      .where(and(eq(companies.ownerUserId, userId), ne(companies.status, 'encerrada')))) as [{ n: number }];
     if (owned.n >= cfg.maxPerCitizen)
       throw new DomainError(
         'COMPANY_LIMIT',
@@ -309,9 +319,19 @@ export async function openCompany(
 
 async function ownCompany(tx: Conn, userId: string, companyId: string) {
   const [c] = await tx.select().from(companies).where(eq(companies.id, companyId));
-  if (!c || c.ownerUserId !== userId || c.status !== 'ativa')
+  if (!c || c.ownerUserId !== userId || c.status === 'encerrada')
     throw new DomainError('COMPANY_NOT_FOUND', 'Empresa não encontrada', 404);
   return c;
+}
+
+/** Empresa em recuperação produz e vende, mas não contrata, não sobe de nível nem retira (F5-2). */
+function notInRecovery(c: { status: string }) {
+  if (c.status === 'recuperacao')
+    throw new DomainError(
+      'IN_RECOVERY',
+      'A empresa está em recuperação: regularize a folha (aporte e reative a equipe) para voltar a contratar, subir de nível ou retirar dinheiro.',
+      409,
+    );
 }
 
 // ───────────── produção ─────────────
@@ -513,6 +533,7 @@ export async function upgradeCompany(
   return db.transaction(async (tx) => {
     const c = await ownCompany(tx, userId, companyId);
     await lockCompany(tx, c.id);
+    notInRecovery(c);
     const [fresh] = await tx.select().from(companies).where(eq(companies.id, c.id)).for('update');
     const next = cfg.levels.find((l) => l.level === fresh!.level + 1);
     if (!next) throw new DomainError('MAX_LEVEL', 'A empresa já está no nível máximo.', 409);
@@ -717,6 +738,7 @@ export async function moveCompanyMoney(
   await db.transaction(async (tx) => {
     const c = await ownCompany(tx, userId, companyId);
     await lockCompany(tx, c.id);
+    if (direction === 'retirar') notInRecovery(c);
     if (direction === 'retirar')
       await ensureFreeCash(
         tx,
@@ -834,6 +856,7 @@ export async function hireStaff(
   return db.transaction(async (tx) => {
     const c = await ownCompany(tx, userId, companyId);
     await lockCompany(tx, c.id);
+    notInRecovery(c);
     const [count] = await tx
       .select({ n: sql<number>`count(*)::int` })
       .from(companyStaff)
@@ -929,6 +952,147 @@ export async function reactivateStaff(
       .set({ status: 'ativo', hiredDay: today, endedDay: null })
       .where(eq(companyStaff.id, staff.id));
   });
+}
+
+// ───────────── falência e recuperação (doc 16, F5-2) ─────────────
+
+async function addEvent(
+  tx: Tx,
+  companyId: string,
+  day: string,
+  kind: 'recuperacao' | 'recuperada' | 'encerrada',
+  detail: string,
+) {
+  await tx.insert(companyEvents).values({ companyId, day, kind, detail });
+}
+
+/**
+ * Chamada ao fechar cada dia: empresa com funcionário suspenso por falta de caixa soma um dia de
+ * insolvência; passado `grace_days` entra em recuperação; sair da insolvência a recupera; vencido o
+ * prazo sem sair, é encerrada. Nada disso gera sanção cívica.
+ */
+async function advanceSolvency(tx: Tx, companyId: string, day: string, cfg: CompanyConfig) {
+  const [c] = await tx.select().from(companies).where(eq(companies.id, companyId));
+  if (!c || c.status === 'encerrada') return;
+  const [susp] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(companyStaff)
+    .where(and(eq(companyStaff.companyId, c.id), eq(companyStaff.status, 'suspenso')));
+  const insolvent = (susp?.n ?? 0) > 0;
+  const days = insolvent ? c.insolventDays + 1 : 0;
+  if (c.status === 'ativa') {
+    if (insolvent && days >= cfg.graceDays) {
+      const until = (
+        await tx.execute<{ d: string }>(sql`select (${day}::date + ${cfg.recoveryDays}::int)::text as d`)
+      ).rows[0]!.d;
+      await tx
+        .update(companies)
+        .set({ status: 'recuperacao', insolventDays: days, recoveryUntil: until })
+        .where(eq(companies.id, c.id));
+      await addEvent(
+        tx,
+        c.id,
+        day,
+        'recuperacao',
+        `Caixa sem cobrir a folha por ${days} dias seguidos. Prazo de recuperação até ${until}.`,
+      );
+    } else await tx.update(companies).set({ insolventDays: days }).where(eq(companies.id, c.id));
+    return;
+  }
+  // recuperacao
+  if (!insolvent) {
+    await tx
+      .update(companies)
+      .set({ status: 'ativa', insolventDays: 0, recoveryUntil: null })
+      .where(eq(companies.id, c.id));
+    await addEvent(tx, c.id, day, 'recuperada', 'Folha regularizada: a empresa voltou ao normal.');
+  } else if (c.recoveryUntil && day >= c.recoveryUntil) await liquidateCompany(tx, c, day, cfg);
+  else await tx.update(companies).set({ insolventDays: days }).where(eq(companies.id, c.id));
+}
+
+/** Encerra a empresa: conclui o ciclo, dispensa a equipe, vende o estoque com deságio, devolve o caixa e o lote. */
+async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: string, cfg: CompanyConfig) {
+  await lockWorld(tx);
+  const now = new Date();
+  const runs = await tx
+    .select()
+    .from(productionRuns)
+    .where(and(eq(productionRuns.companyId, c.id), eq(productionRuns.status, 'em_producao')))
+    .for('update');
+  for (const r of runs) await completeRun(tx, r, now);
+  await tx
+    .update(companyStaff)
+    .set({ status: 'dispensado', endedDay: day })
+    .where(and(eq(companyStaff.companyId, c.id), sql`${companyStaff.status} <> 'dispensado'`));
+
+  const treasury = await systemAccountId(tx, 'treasury');
+  const stock = await stockOf(tx, c.id);
+  let proceeds = 0;
+  for (const product of PRODUCT_IDS) {
+    const qty = stock[product];
+    if (qty <= 0) continue;
+    proceeds += Math.floor((cfg.prices[product] * qty * (100 - cfg.liquidationDiscountPct)) / 100);
+    await moveStock(tx, {
+      companyId: c.id,
+      product,
+      qty: -qty,
+      reason: 'venda',
+      key: `liq:${c.id}:${product}`,
+      refType: 'company',
+      refId: c.id,
+    });
+  }
+  if (proceeds > 0)
+    await transfer(tx, {
+      from: treasury,
+      to: c.accountId,
+      amountCents: proceeds,
+      reason: 'market_sale',
+      description: `Liquidação do estoque: ${c.name}`,
+      idempotencyKey: `liq:${c.id}:stock`,
+      refType: 'company',
+      refId: c.id,
+      meta: { discountPct: cfg.liquidationDiscountPct },
+    });
+  const cash = await balanceOf(tx, c.accountId);
+  const owner = await citizenAccountId(tx, c.ownerUserId);
+  if (cash > 0 && owner)
+    await transfer(tx, {
+      from: c.accountId,
+      to: owner,
+      amountCents: cash,
+      reason: 'company_withdrawal',
+      description: `Caixa devolvido no encerramento de ${c.name}`,
+      idempotencyKey: `liq:${c.id}:cash`,
+      refType: 'company',
+      refId: c.id,
+    });
+  // O lote volta ao Estado: fica livre no mapa para outro cidadão. O terreno antigo fica só como histórico.
+  await tx.update(plots).set({ worldObjectId: null, status: 'livre' }).where(eq(plots.id, c.plotId));
+  await tx.update(companies).set({ status: 'encerrada', recoveryUntil: null }).where(eq(companies.id, c.id));
+  await addEvent(
+    tx,
+    c.id,
+    day,
+    'encerrada',
+    `Prazo de recuperação vencido. Estoque vendido com ${cfg.liquidationDiscountPct}% de deságio (Đ ${(proceeds / 100).toFixed(2).replace('.', ',')}), caixa devolvido ao dono e lote devolvido ao Estado.`,
+  );
+}
+
+export interface CompanyEventView {
+  day: string;
+  kind: 'recuperacao' | 'recuperada' | 'encerrada';
+  detail: string;
+}
+
+async function eventViews(db: Conn, companyId: string): Promise<CompanyEventView[]> {
+  const rows = await db
+    .select()
+    .from(companyEvents)
+    .where(eq(companyEvents.companyId, companyId))
+    .orderBy(desc(companyEvents.id))
+    .limit(10);
+  return rows.map((r) => ({ day: r.day, kind: r.kind, detail: r.detail }));
 }
 
 // ───────────── tributos (doc 15) ─────────────
@@ -1032,6 +1196,10 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
       union
       select s.company_id, d::date::text as day from company_staff s,
         generate_series(s.hired_day, least(coalesce(s.ended_day - 1, ${today}::date - 1), ${today}::date - 1), interval '1 day') d
+      union
+      select s.company_id, d::date::text as day from company_staff s,
+        generate_series(s.ended_day, ${today}::date - 1, interval '1 day') d
+      where s.status = 'suspenso'
     ) x
     where not exists (select 1 from company_statements st where st.company_id = x.company_id and st.day::text = x.day)
     order by day
@@ -1046,7 +1214,7 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
         .where(and(eq(companyStatements.companyId, p.company_id), eq(companyStatements.day, p.day)));
       if (exists) return false;
       const [c] = await tx.select().from(companies).where(eq(companies.id, p.company_id));
-      if (!c) return false;
+      if (!c || c.status === 'encerrada') return false;
       const projected = await dayFigures(tx, c.id, p.day);
       // Folha: paga na ordem de contratação enquanto o caixa cobrir; quem não couber fica suspenso.
       let salaries = 0;
@@ -1109,6 +1277,7 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
         ilePaidCents: paid,
         ledgerEntryId: entryId,
       });
+      await advanceSolvency(tx, c.id, p.day, cfg);
       return true;
     });
     if (done) closed++;
@@ -1173,6 +1342,11 @@ export interface CompanyView {
   staffCap: number;
   staffWageCents: number;
   staffBonusEachPct: number;
+  /** `recuperacao`: insolvente; veja `recoveryUntil` e o histórico em `events`. */
+  status: 'ativa' | 'recuperacao';
+  insolventDays: number;
+  recoveryUntil: string | null;
+  events: CompanyEventView[];
 }
 
 export async function myCompanies(
@@ -1186,7 +1360,7 @@ export async function myCompanies(
     .select({ c: companies, cnp: plots.cnp, objectId: plots.worldObjectId })
     .from(companies)
     .innerJoin(plots, eq(plots.id, companies.plotId))
-    .where(and(eq(companies.ownerUserId, userId), eq(companies.status, 'ativa')))
+    .where(and(eq(companies.ownerUserId, userId), ne(companies.status, 'encerrada')))
     .orderBy(asc(companies.createdAt));
   const today = gameDate(now, opts.tz);
   const active = await activeToday(db, userId, today);
@@ -1231,6 +1405,10 @@ export async function myCompanies(
       staffCap: maxStaff(cfg.maxStaffByLevel, c.level),
       staffWageCents: cfg.wages[c.activity],
       staffBonusEachPct: cfg.staffBonusPct,
+      status: c.status as 'ativa' | 'recuperacao',
+      insolventDays: c.insolventDays,
+      recoveryUntil: c.recoveryUntil,
+      events: await eventViews(db, c.id),
     });
   }
   return out;
@@ -1246,6 +1424,7 @@ export interface MapCompany {
   activityName: string;
   level: number;
   producing: boolean;
+  recovering: boolean;
   mine: boolean;
 }
 
@@ -1259,11 +1438,12 @@ export async function mapCompanies(db: Db, viewerId: string): Promise<MapCompany
       activity: companies.activity,
       level: companies.level,
       owner: companies.ownerUserId,
+      status: companies.status,
       producing: sql<boolean>`exists(select 1 from production_runs pr where pr.company_id = ${companies.id} and pr.status = 'em_producao')`,
     })
     .from(companies)
     .innerJoin(plots, eq(plots.id, companies.plotId))
-    .where(eq(companies.status, 'ativa'));
+    .where(ne(companies.status, 'encerrada'));
   return rows
     .filter((r) => r.objectId)
     .map((r) => ({
@@ -1275,6 +1455,7 @@ export async function mapCompanies(db: Db, viewerId: string): Promise<MapCompany
       activityName: COMPANY_ACTIVITIES[r.activity].name,
       level: r.level,
       producing: r.producing,
+      recovering: r.status === 'recuperacao',
       mine: r.owner === viewerId,
     }));
 }

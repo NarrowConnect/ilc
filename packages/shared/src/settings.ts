@@ -235,6 +235,29 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: '11.3',
   },
   {
+    key: 'bankruptcy.grace_days',
+    value: 7,
+    description:
+      'Dias seguidos com funcionário suspenso por falta de caixa até a empresa entrar em recuperação',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-2',
+  },
+  {
+    key: 'bankruptcy.recovery_days',
+    value: 14,
+    description: 'Prazo da recuperação; vencido sem sair da insolvência, a empresa é encerrada',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-2',
+  },
+  {
+    key: 'bankruptcy.liquidation_discount_pct',
+    value: 30,
+    unit: 'pct',
+    description: 'Deságio sobre o preço de referência na venda do estoque ao encerrar a empresa',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-2',
+  },
+  {
     key: 'pop.size',
     value: 100_000,
     description: 'População virtual da DG (base da demanda do Mercado Nacional)',

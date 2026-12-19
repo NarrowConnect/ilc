@@ -191,6 +191,7 @@
 - [ ] **CNE:** abrir empresa (níveis I–V), setores iniciais, **produção híbrida** (automática + turno ativo + funcionários), demonstrativo diário, ILE 10% (tela 13).
   - [x] **1ª entrega (18/12/2026)** ([doc 14](14_EMPRESAS_E_MERCADO.md)): lote novo comprado do Estado, cadeia agrícola (fazenda → moinho → padaria), níveis I–V com multiplicador, ciclo de produção em tempo real com bônus de atividade e aceleradores de produção, estoque append-only, conta própria da empresa (aportar e retirar), modelos 3D no mapa. Decisões do dono de 18/12/2026; valores ilustrativos.
   - [x] **Funcionários NPC e folha (19/12/2026)** ([doc 14, seção 5](14_EMPRESAS_E_MERCADO.md)): vagas por nível, bônus de produção, salário do caixa pago no fechamento diário, suspensão sem caixa. Demonstrativo e ILE já entregues (doc 15).
+  - [x] **Falência e recuperação (19/12/2026)** ([doc 14, seção 6](14_EMPRESAS_E_MERCADO.md)): insolvência, recuperação com prazo, encerramento com liquidação e lote devolvido ao Estado.
   - [ ] Outros setores.
 - [ ] **Empregos:** Central Nacional de Empregos, salários do caixa da empresa; contratos de autônomos.
   - [x] Salários do caixa da empresa para funcionário NPC (19/12/2026). Falta cidadão empregado, Central de Empregos e contratos de autônomos.

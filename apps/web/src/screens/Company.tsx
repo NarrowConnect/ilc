@@ -12,6 +12,7 @@ import {
 } from '@nd/shared';
 import {
   ArrowDownToLine,
+  AlertTriangle,
   ArrowUpFromLine,
   Factory,
   Gauge,
@@ -43,6 +44,7 @@ export interface MapCompany {
   activityName: string;
   level: number;
   producing: boolean;
+  recovering: boolean;
   mine: boolean;
 }
 
@@ -85,6 +87,10 @@ interface CompanyView {
   staffCap: number;
   staffWageCents: number;
   staffBonusEachPct: number;
+  status: 'ativa' | 'recuperacao';
+  insolventDays: number;
+  recoveryUntil: string | null;
+  events: { day: string; kind: 'recuperacao' | 'recuperada' | 'encerrada'; detail: string }[];
 }
 interface StaffView {
   id: string;
@@ -352,6 +358,31 @@ export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: (
           </div>
         </div>
       </Card>
+      {company.status === 'recuperacao' ? (
+        <Card>
+          <div className="row">
+            <div className="ico g">
+              <AlertTriangle size={20} />
+            </div>
+            <div className="grow">
+              <div className="h" style={{ fontSize: 15 }}>
+                Em recuperação
+              </div>
+              <div className="sm">
+                Prazo até {company.recoveryUntil ? dayLabel(company.recoveryUntil) : '—'}. Aporte dinheiro e
+                reative a equipe (aba Equipe) para sair; senão a empresa é encerrada, o estoque é vendido com
+                deságio, o caixa volta para você e o lote volta ao Estado. Não há multa nem perda de pontos.
+              </div>
+            </div>
+          </div>
+        </Card>
+      ) : company.insolventDays > 0 ? (
+        <Card>
+          <div className="sm">
+            Atenção: há {company.insolventDays} dia(s) seguido(s) com funcionário suspenso por falta de caixa.
+          </div>
+        </Card>
+      ) : null}
       <Tabs<Tab>
         value={tab}
         onChange={setTab}
@@ -389,7 +420,9 @@ function PublicCompany({ map }: { map: MapCompany }) {
       </div>
       <div className="it">
         <div className="grow sm">Agora</div>
-        <Pill tone={map.producing ? 'ok' : 'muted'}>{map.producing ? 'Produzindo' : 'Parada'}</Pill>
+        <Pill tone={map.recovering ? 'warn' : map.producing ? 'ok' : 'muted'}>
+          {map.recovering ? 'Em recuperação' : map.producing ? 'Produzindo' : 'Parada'}
+        </Pill>
       </div>
     </Card>
   );
@@ -869,6 +902,25 @@ function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
           Fecha depois da meia-noite. O ILE estimado fica reservado no caixa até lá.
         </div>
       </Card>
+      {c.events.length ? (
+        <Card title="Histórico da empresa" className="list">
+          {c.events.map((e, i) => (
+            <div className="it" key={i}>
+              <div className="grow">
+                <div style={{ fontSize: 14 }}>
+                  {e.kind === 'recuperacao'
+                    ? 'Entrou em recuperação'
+                    : e.kind === 'recuperada'
+                      ? 'Recuperada'
+                      : 'Encerrada'}{' '}
+                  · {dayLabel(e.day)}
+                </div>
+                <div className="sm">{e.detail}</div>
+              </div>
+            </div>
+          ))}
+        </Card>
+      ) : null}
       <Card title="Dias fechados">
         {c.statements.length ? (
           <div className="list" style={{ padding: 0 }}>
