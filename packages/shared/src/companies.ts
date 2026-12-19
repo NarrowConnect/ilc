@@ -140,3 +140,40 @@ export const companyNameSchema = z
   .trim()
   .min(3, 'O nome precisa de 3 letras ou mais')
   .max(40, 'Nome longo demais');
+
+/** Categoria do produto no Mercado entre jogadores (doc 01 §15): decide a regulação do preço. */
+export const PRODUCT_CATEGORIES = ['strategic', 'essential', 'common'] as const;
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+export const CATEGORY_NAMES: Record<ProductCategory, string> = {
+  strategic: 'Estratégico',
+  essential: 'Essencial',
+  common: 'Comum',
+};
+export const categoriesSchema = z
+  .record(z.string(), z.enum(PRODUCT_CATEGORIES, { error: 'Categoria inválida' }))
+  .refine((r) => PRODUCT_IDS.every((p) => p in r), 'Falta a categoria de algum produto');
+
+/**
+ * Faixa de preço aceita numa ordem: estratégico e essencial só aceitam ± `bandPct` da referência;
+ * comum é livre. Devolve a mensagem de erro, ou null se o preço vale.
+ */
+export function priceBandError(
+  category: ProductCategory,
+  limitCents: number,
+  refCents: number,
+  bandPct: number,
+): string | null {
+  if (category === 'common') return null;
+  const lo = Math.ceil((refCents * (100 - bandPct)) / 100);
+  const hi = Math.floor((refCents * (100 + bandPct)) / 100);
+  if (limitCents < lo || limitCents > hi)
+    return `Preço fora da faixa regulada (${CATEGORY_NAMES[category].toLowerCase()}): entre ${lo} e ${hi} centavos por unidade.`;
+  return null;
+}
+
+/** Preço de referência: média ponderada pelo volume das últimas negociações; sem negócio, a semente. */
+export function referencePrice(trades: { qty: number; totalCents: number }[], seedCents: number): number {
+  const qty = trades.reduce((a, t) => a + t.qty, 0);
+  if (qty <= 0) return seedCents;
+  return Math.max(1, Math.round(trades.reduce((a, t) => a + t.totalCents, 0) / qty));
+}

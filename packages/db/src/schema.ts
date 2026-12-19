@@ -588,7 +588,9 @@ export const stockEntries = pgTable(
       .references(() => companies.id),
     product: text('product', { enum: PRODUCT_VALUES }).notNull(),
     qty: integer('qty').notNull(),
-    reason: text('reason', { enum: ['producao', 'insumo', 'venda', 'compra', 'ajuste'] }).notNull(),
+    reason: text('reason', {
+      enum: ['producao', 'insumo', 'venda', 'compra', 'ajuste', 'reserva'],
+    }).notNull(),
     refType: text('ref_type'),
     refId: text('ref_id'),
     idempotencyKey: text('idempotency_key').notNull().unique(),
@@ -745,4 +747,65 @@ export const companyEvents = pgTable(
       .default(sql`now()`),
   },
   (t) => [index('company_events_company_idx').on(t.companyId, t.day)],
+);
+
+/** Ordens do Mercado entre jogadores (SMG) — doc 16, F5-4. Venda trava o estoque; compra compromete o caixa. */
+export const marketOrders = pgTable(
+  'market_orders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    side: text('side', { enum: ['venda', 'compra'] }).notNull(),
+    product: text('product', { enum: PRODUCT_VALUES }).notNull(),
+    qty: integer('qty').notNull(),
+    qtyLeft: integer('qty_left').notNull(),
+    limitPriceCents: integer('limit_price_cents').notNull(),
+    status: text('status', { enum: ['aberta', 'executada', 'cancelada'] })
+      .notNull()
+      .default('aberta'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('market_orders_book_idx').on(t.product, t.side, t.status, t.limitPriceCents, t.createdAt),
+    index('market_orders_company_idx').on(t.companyId, t.status),
+    check('market_orders_qty', sql`${t.qty} > 0 and ${t.qtyLeft} >= 0 and ${t.qtyLeft} <= ${t.qty}`),
+    check('market_orders_price', sql`${t.limitPriceCents} > 0`),
+  ],
+);
+
+/** Negociações entre empresas de jogadores: só inserção. O preço de referência sai daqui. */
+export const marketTrades = pgTable(
+  'market_trades',
+  {
+    id: uuid('id').primaryKey(),
+    day: date('day').notNull(),
+    product: text('product', { enum: PRODUCT_VALUES }).notNull(),
+    qty: integer('qty').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    totalCents: bigint('total_cents', { mode: 'number' }).notNull(),
+    /** IC retido do vendedor. */
+    taxCents: bigint('tax_cents', { mode: 'number' }).notNull(),
+    buyerCompanyId: uuid('buyer_company_id')
+      .notNull()
+      .references(() => companies.id),
+    sellerCompanyId: uuid('seller_company_id')
+      .notNull()
+      .references(() => companies.id),
+    buyOrderId: uuid('buy_order_id').references(() => marketOrders.id),
+    sellOrderId: uuid('sell_order_id').references(() => marketOrders.id),
+    ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('market_trades_product_idx').on(t.product, t.createdAt),
+    index('market_trades_buyer_idx').on(t.buyerCompanyId, t.day),
+    index('market_trades_seller_idx').on(t.sellerCompanyId, t.day),
+    check('market_trades_qty', sql`${t.qty} > 0`),
+  ],
 );

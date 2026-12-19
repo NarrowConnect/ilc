@@ -4,6 +4,8 @@ import {
   companyEvents,
   companyStaff,
   companyStatements,
+  marketOrders,
+  marketTrades,
   npcMarketTrades,
   plots,
   productionRuns,
@@ -15,6 +17,7 @@ import {
 import {
   ACTIVITY_IDS,
   COMPANY_ACTIVITIES,
+  categoriesSchema,
   companyLevelsSchema,
   companyNameSchema,
   dailyDemand,
@@ -39,6 +42,7 @@ import {
   type ActivityId,
   type CompanyLevel,
   type PerProduct,
+  type ProductCategory,
   type ProductId,
   type Recipe,
 } from '@nd/shared';
@@ -77,6 +81,10 @@ export interface CompanyConfig {
   graceDays: number;
   recoveryDays: number;
   liquidationDiscountPct: number;
+  categories: Record<ProductId, ProductCategory>;
+  bandPct: number;
+  maxOpenOrders: number;
+  refWindowTrades: number;
   maxStaffByLevel: number[];
   staffBonusPct: number;
   wages: Record<ActivityId, number>;
@@ -111,6 +119,10 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'bankruptcy.grace_days',
     'bankruptcy.recovery_days',
     'bankruptcy.liquidation_discount_pct',
+    'market.product_categories',
+    'market.price_band_pct',
+    'market.max_open_orders',
+    'market.ref_window_trades',
     'cne.max_staff_by_level',
     'cne.staff_bonus_pct',
     'jobs.reference_wages',
@@ -141,6 +153,14 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     graceDays: s['bankruptcy.grace_days'] as number,
     recoveryDays: s['bankruptcy.recovery_days'] as number,
     liquidationDiscountPct: s['bankruptcy.liquidation_discount_pct'] as number,
+    categories: parsed(
+      categoriesSchema,
+      s['market.product_categories'],
+      'market.product_categories',
+    ) as Record<ProductId, ProductCategory>,
+    bandPct: s['market.price_band_pct'] as number,
+    maxOpenOrders: s['market.max_open_orders'] as number,
+    refWindowTrades: s['market.ref_window_trades'] as number,
     maxStaffByLevel: parsed(staffByLevelSchema, s['cne.max_staff_by_level'], 'cne.max_staff_by_level'),
     staffBonusPct: s['cne.staff_bonus_pct'] as number,
     wages: parsed(wagesSchema, s['jobs.reference_wages'], 'jobs.reference_wages') as Record<
@@ -154,7 +174,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
 
 // ───────────── estoque ─────────────
 
-async function lockCompany(tx: Tx, companyId: string) {
+export async function lockCompany(tx: Tx, companyId: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'company:' + companyId}))`);
 }
 
@@ -169,13 +189,13 @@ export async function stockOf(db: Conn, companyId: string): Promise<PerProduct> 
   return out;
 }
 
-async function moveStock(
+export async function moveStock(
   tx: Tx,
   input: {
     companyId: string;
     product: ProductId;
     qty: number;
-    reason: 'producao' | 'insumo' | 'venda' | 'compra';
+    reason: 'producao' | 'insumo' | 'venda' | 'compra' | 'reserva';
     key: string;
     refType?: string;
     refId?: string;
@@ -317,7 +337,7 @@ export async function openCompany(
   });
 }
 
-async function ownCompany(tx: Conn, userId: string, companyId: string) {
+export async function ownCompany(tx: Conn, userId: string, companyId: string) {
   const [c] = await tx.select().from(companies).where(eq(companies.id, companyId));
   if (!c || c.ownerUserId !== userId || c.status === 'encerrada')
     throw new DomainError('COMPANY_NOT_FOUND', 'Empresa não encontrada', 404);
@@ -835,7 +855,10 @@ async function ensurePayrollCash(
     .from(companyStaff)
     .where(and(eq(companyStaff.companyId, c.id), eq(companyStaff.status, 'ativo')));
   const need = Number(r?.total ?? 0) + extraWageCents;
-  const free = (await balanceOf(tx, c.accountId)) - (await taxReserve(tx, c.id, ileBps, today));
+  const free =
+    (await balanceOf(tx, c.accountId)) -
+    (await taxReserve(tx, c.id, ileBps, today)) -
+    (await committedBuys(tx, c.id));
   if (need > free)
     throw new DomainError(
       'NO_PAYROLL_CASH',
@@ -1121,11 +1144,24 @@ export async function dayFigures(db: Conn, companyId: string, day: string): Prom
     })
     .from(npcMarketTrades)
     .where(and(eq(npcMarketTrades.companyId, companyId), eq(npcMarketTrades.day, day)));
+  const [m] = await db
+    .select({
+      revenue: sql<number>`coalesce(sum(${marketTrades.totalCents}) filter (where ${marketTrades.sellerCompanyId} = ${companyId}), 0)::bigint`,
+      tax: sql<number>`coalesce(sum(${marketTrades.taxCents}) filter (where ${marketTrades.sellerCompanyId} = ${companyId}), 0)::bigint`,
+      inputs: sql<number>`coalesce(sum(${marketTrades.totalCents}) filter (where ${marketTrades.buyerCompanyId} = ${companyId}), 0)::bigint`,
+    })
+    .from(marketTrades)
+    .where(
+      and(
+        eq(marketTrades.day, day),
+        sql`(${marketTrades.sellerCompanyId} = ${companyId} or ${marketTrades.buyerCompanyId} = ${companyId})`,
+      ),
+    );
   const payroll = await payrollFor(db, companyId, day);
   return {
-    revenueCents: Number(r?.revenue ?? 0),
-    salesTaxCents: Number(r?.tax ?? 0),
-    inputsCents: Number(r?.inputs ?? 0),
+    revenueCents: Number(r?.revenue ?? 0) + Number(m?.revenue ?? 0),
+    salesTaxCents: Number(r?.tax ?? 0) + Number(m?.tax ?? 0),
+    inputsCents: Number(r?.inputs ?? 0) + Number(m?.inputs ?? 0),
     salariesCents: payroll.reduce((a, w) => a + w.dailyWageCents, 0),
   };
 }
@@ -1140,6 +1176,8 @@ async function openDays(db: Conn, companyId: string, today: string): Promise<str
   const rows = await db.execute<{ day: string }>(sql`
     select day from (
       select t.day::text as day from npc_market_trades t where t.company_id = ${companyId}
+      union
+      select t.day::text as day from market_trades t where t.buyer_company_id = ${companyId} or t.seller_company_id = ${companyId}
       union
       select d::date::text as day from company_staff s,
         generate_series(s.hired_day, least(coalesce(s.ended_day - 1, ${today}::date), ${today}::date), interval '1 day') d
@@ -1163,6 +1201,23 @@ export async function taxReserve(
   return total;
 }
 
+/** Caixa comprometido em ordens de compra abertas no Mercado entre jogadores (F5-4). */
+export async function committedBuys(db: Conn, companyId: string): Promise<number> {
+  const [r] = await db
+    .select({
+      total: sql<number>`coalesce(sum(${marketOrders.qtyLeft}::bigint * ${marketOrders.limitPriceCents}), 0)::bigint`,
+    })
+    .from(marketOrders)
+    .where(
+      and(
+        eq(marketOrders.companyId, companyId),
+        eq(marketOrders.side, 'compra'),
+        eq(marketOrders.status, 'aberta'),
+      ),
+    );
+  return Number(r?.total ?? 0);
+}
+
 /** Recusa saída de caixa (retirada, nível) que deixaria o ILE devido sem cobertura. */
 async function ensureFreeCash(
   tx: Tx,
@@ -1171,13 +1226,13 @@ async function ensureFreeCash(
   ileBps: number,
   today: string,
 ) {
-  const reserve = await taxReserve(tx, c.id, ileBps, today);
+  const reserve = (await taxReserve(tx, c.id, ileBps, today)) + (await committedBuys(tx, c.id));
   if (reserve <= 0) return;
   const free = (await balanceOf(tx, c.accountId)) - reserve;
   if (amountCents > free)
     throw new DomainError(
       'TAX_RESERVE',
-      `Đ ${(reserve / 100).toFixed(2).replace('.', ',')} do caixa estão reservados para o ILE do dia. Disponível agora: Đ ${(Math.max(0, free) / 100).toFixed(2).replace('.', ',')}.`,
+      `Đ ${(reserve / 100).toFixed(2).replace('.', ',')} do caixa estão reservados (ILE do dia e ordens de compra abertas). Disponível agora: Đ ${(Math.max(0, free) / 100).toFixed(2).replace('.', ',')}.`,
       409,
     );
 }
@@ -1193,6 +1248,10 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
   const pending = await db.execute<{ company_id: string; day: string }>(sql`
     select company_id, day from (
       select t.company_id, t.day::text as day from npc_market_trades t where t.day < ${today}::date
+      union
+      select t.buyer_company_id as company_id, t.day::text as day from market_trades t where t.day < ${today}::date
+      union
+      select t.seller_company_id as company_id, t.day::text as day from market_trades t where t.day < ${today}::date
       union
       select s.company_id, d::date::text as day from company_staff s,
         generate_series(s.hired_day, least(coalesce(s.ended_day - 1, ${today}::date - 1), ${today}::date - 1), interval '1 day') d
@@ -1342,6 +1401,8 @@ export interface CompanyView {
   staffCap: number;
   staffWageCents: number;
   staffBonusEachPct: number;
+  /** Caixa comprometido em ordens de compra abertas. */
+  committedCents: number;
   /** `recuperacao`: insolvente; veja `recoveryUntil` e o histórico em `events`. */
   status: 'ativa' | 'recuperacao';
   insolventDays: number;
@@ -1405,6 +1466,7 @@ export async function myCompanies(
       staffCap: maxStaff(cfg.maxStaffByLevel, c.level),
       staffWageCents: cfg.wages[c.activity],
       staffBonusEachPct: cfg.staffBonusPct,
+      committedCents: await committedBuys(db, c.id),
       status: c.status as 'ativa' | 'recuperacao',
       insolventDays: c.insolventDays,
       recoveryUntil: c.recoveryUntil,

@@ -272,6 +272,35 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 14',
   },
   {
+    key: 'market.product_categories',
+    value: { trigo: 'common', farinha: 'essential', pao: 'essential' },
+    description: 'Categoria de cada produto no Mercado entre jogadores: strategic, essential ou common',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-4',
+  },
+  {
+    key: 'market.price_band_pct',
+    value: 30,
+    unit: 'pct',
+    description: 'Faixa de preço das ordens de produto essencial ou estratégico, em torno da referência',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-4',
+  },
+  {
+    key: 'market.max_open_orders',
+    value: 10,
+    description: 'Máximo de ordens abertas por empresa no Mercado entre jogadores',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-4',
+  },
+  {
+    key: 'market.ref_window_trades',
+    value: 20,
+    description: 'Quantas negociações recentes entram no preço de referência de um produto',
+    status: 'ilustrativo',
+    ref: 'doc 16, F5-4',
+  },
+  {
     key: 'market.npc_demand_per_1000',
     value: { trigo: 10, farinha: 10, pao: 20 },
     description:

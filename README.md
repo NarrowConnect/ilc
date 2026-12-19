@@ -60,4 +60,5 @@ pnpm install && pnpm -r build && pnpm test
 - **Configuração (admin):** todos os valores do jogo editáveis, com validação e auditoria ([detalhes](docs/06_FASE2_MOTOR_RECOMPENSAS.md#tela-de-configuração-admin)).
 - **Fase 5 (funcionários):** contratar funcionários NPC, bônus de produção e folha paga no fechamento diário ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (falência):** empresa sem caixa para a folha entra em recuperação e, vencido o prazo, é encerrada com o lote devolvido ao Estado, sem punição ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
+- **Fase 5 (mercado entre jogadores):** livro de ofertas com preço limite, casamento automático, IC retido e faixa regulada ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - Próximo: login com Google no APK e o resto da Fase 5. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).

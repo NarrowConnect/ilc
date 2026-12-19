@@ -195,7 +195,7 @@
   - [ ] Outros setores.
 - [ ] **Empregos:** Central Nacional de Empregos, salários do caixa da empresa; contratos de autônomos.
   - [x] Salários do caixa da empresa para funcionário NPC (19/12/2026). Falta cidadão empregado, Central de Empregos e contratos de autônomos.
-- [ ] **Mercado (SMG):** produtos com categoria (estratégico, essencial, comum), ordens de compra e venda, IC 5%, preço de referência pelas transações (tela 12).
+- [x] **Mercado (SMG)** (19/12/2026, [doc 14, seção 7](14_EMPRESAS_E_MERCADO.md); falta a tela 12 completa): produtos com categoria (estratégico, essencial, comum), ordens de compra e venda, IC 5%, preço de referência pelas transações (tela 12).
 - [ ] Empresas NPC de abastecimento, com redução automática conforme cresce a produção dos jogadores.
   - [x] **Mercado Nacional (18/12/2026):** a população virtual compra a preço de referência até a demanda do dia e vende insumo com margem; o Tesouro paga e recebe; negociações append-only ([doc 14](14_EMPRESAS_E_MERCADO.md)).
   - [ ] Redução automática conforme cresce a produção dos jogadores.

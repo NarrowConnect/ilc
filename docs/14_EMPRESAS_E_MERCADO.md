@@ -172,3 +172,15 @@ Critério de saída da Fase 5 (doc 03). **Nada punitivo:** sem advertência, sem
 - **Telas:** faixa "Em recuperação" na empresa, aviso de dias de insolvência, histórico em Contas e selo "Em recuperação" no popup do mapa (capturas em `docs/assets/falencia/`).
 - **Pendente:** a escolha do dono por **encerrar voluntariamente**; notificação ao dono (feed, Fase 3).
 
+## 7. Mercado entre jogadores (F5-4, 19/12/2026)
+
+- **Ordens** (`market_orders`, migration `0015_mercado_jogadores`): compra ou venda de uma empresa, com produto, quantidade e **preço limite** (centavos por unidade). Máximo `market.max_open_orders` (10) abertas por empresa.
+- **Casamento** na própria chamada, sob trava `market:<produto>`: melhor preço, depois a mais antiga; o preço da negociação é o da ordem que já estava no livro. **Nunca casa com o próprio dono** (a ordem fica na fila).
+- **Estoque e caixa:** a venda trava o estoque (`stock_entries` com `reason 'reserva'`; cancelar devolve o restante). A compra **compromete o caixa** (`qtd restante × limite`): o valor não pode ser retirado nem usado em nível ou contratação (`committedCents`).
+- **IC** retido do vendedor (mesmo `tax.ic_bps`), para o Tesouro. As duas pontas entram no demonstrativo do dia (vendas e IC do vendedor, insumos do comprador) e na reserva do ILE.
+- **Categorias** (`market.product_categories`): comum (preço livre), essencial e estratégico (`PRICE_BAND`: só preço dentro de `market.price_band_pct` (30%) da referência). Padrão: trigo comum, farinha e pão essenciais.
+- **Preço de referência:** média ponderada das últimas `market.ref_window_trades` (20) negociações; sem negócio, vale a semente `market.reference_prices`. É calculado na leitura (sem job nem tabela de preços): as negociações são só inserção (`market_trades`), então o cálculo é reproduzível. **Desvio do plano:** o doc 16 previa o job `market.price_refs`.
+- **API:** `GET /market/book/:produto`, `POST /companies/:id/orders`, `DELETE /orders/:id`; `GET /companies` traz as ordens abertas de cada empresa.
+- **Tela:** seção "Mercado entre jogadores" na aba Mercado (livro, referência, faixa, enviar e cancelar ordem). Capturas em `docs/assets/mercado-jogadores/`.
+- **Pendente:** ordens com validade, tela 12 completa do protótipo, histórico de negociações na tela, e o recuo do Mercado Nacional (F5-5).
+

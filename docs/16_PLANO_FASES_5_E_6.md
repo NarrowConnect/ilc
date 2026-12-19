@@ -262,7 +262,9 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-4 — Mercado entre jogadores (SMG) ⬜
+### F5-4 — Mercado entre jogadores (SMG) ✅ (19/12/2026)
+
+> **Entregue** como no doc 14, seção 7. Diferença: o preço de referência é calculado na leitura, sem o job `market.price_refs`.
 
 **Fonte.** Doc 01 §15 (SMG aprovado, três categorias); doc 02 §5.9 (Mercado).
 

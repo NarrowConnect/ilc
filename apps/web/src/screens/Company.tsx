@@ -2,6 +2,7 @@ import {
   ACCELERATOR_LABEL,
   COMPANY_ACTIVITIES,
   formatDuration,
+  PRODUCT_IDS,
   PRODUCTS,
   type AcceleratorKind,
   type ActivityId,
@@ -87,10 +88,28 @@ interface CompanyView {
   staffCap: number;
   staffWageCents: number;
   staffBonusEachPct: number;
+  committedCents: number;
+  orders: OrderView[];
   status: 'ativa' | 'recuperacao';
   insolventDays: number;
   recoveryUntil: string | null;
   events: { day: string; kind: 'recuperacao' | 'recuperada' | 'encerrada'; detail: string }[];
+}
+interface OrderView {
+  id: string;
+  side: 'venda' | 'compra';
+  product: ProductId;
+  qty: number;
+  qtyLeft: number;
+  limitPriceCents: number;
+}
+interface BookData {
+  product: ProductId;
+  category: 'strategic' | 'essential' | 'common';
+  referenceCents: number;
+  bandPct: number;
+  asks: { priceCents: number; qty: number }[];
+  bids: { priceCents: number; qty: number }[];
 }
 interface StaffView {
   id: string;
@@ -726,7 +745,139 @@ function Market({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDo
           </Card>
         );
       })}
+      <OrderBook c={c} icBps={data.config.icBps} onDone={onDone} />
     </>
+  );
+}
+
+/** Livro de ofertas do Mercado entre jogadores (F5-4): preço limite, casamento automático e IC retido do vendedor. */
+function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone: () => void }) {
+  const { busy, run } = useAction(onDone);
+  const [product, setProduct] = useState<ProductId>(c.recipe.output.product);
+  const [book, setBook] = useState<BookData | null>(null);
+  const [side, setSide] = useState<'venda' | 'compra'>('venda');
+  const [qty, setQty] = useState('');
+  const [price, setPrice] = useState('');
+  const loadBook = () => {
+    api<BookData>(`/market/book/${product}`)
+      .then(setBook)
+      .catch(() => setBook(null));
+  };
+  useEffect(loadBook, [product, c.orders.length, c.stock[product]]);
+  const n = Number(qty);
+  const cents = Math.round(Number(price.replace(',', '.')) * 100);
+  const valid = Number.isInteger(n) && n > 0 && Number.isFinite(cents) && cents > 0;
+  const category = { strategic: 'Estratégico', essential: 'Essencial', common: 'Comum' } as const;
+  return (
+    <Card title="Mercado entre jogadores">
+      <p className="sm">
+        Ordens com preço limite. Quem já estava no livro define o preço; a venda retém o IC ({pct(icBps)}) e
+        trava o estoque até executar ou cancelar.
+      </p>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+        {PRODUCT_IDS.map((p) => (
+          <Button key={p} variant={p === product ? 'primary' : 'secondary'} onClick={() => setProduct(p)}>
+            {PRODUCTS[p].name}
+          </Button>
+        ))}
+      </div>
+      {book ? (
+        <>
+          <div className="sm">
+            {category[book.category]} · referência {money(book.referenceCents)}/{PRODUCTS[product].unit}
+            {book.category !== 'common' ? ` · faixa ±${book.bandPct}%` : ' · preço livre'}
+          </div>
+          <div className="row" style={{ gap: 12, margin: '8px 0' }}>
+            <div className="grow">
+              <div className="sm">Vendem</div>
+              {book.asks.length ? (
+                book.asks.map((l) => (
+                  <div key={l.priceCents} className="num sm">
+                    {l.qty} a {money(l.priceCents)}
+                  </div>
+                ))
+              ) : (
+                <div className="sm">—</div>
+              )}
+            </div>
+            <div className="grow">
+              <div className="sm">Compram</div>
+              {book.bids.length ? (
+                book.bids.map((l) => (
+                  <div key={l.priceCents} className="num sm">
+                    {l.qty} a {money(l.priceCents)}
+                  </div>
+                ))
+              ) : (
+                <div className="sm">—</div>
+              )}
+            </div>
+          </div>
+        </>
+      ) : null}
+      <div className="row" style={{ gap: 6 }}>
+        <Button variant={side === 'venda' ? 'primary' : 'secondary'} onClick={() => setSide('venda')}>
+          Vender
+        </Button>
+        <Button variant={side === 'compra' ? 'primary' : 'secondary'} onClick={() => setSide('compra')}>
+          Comprar
+        </Button>
+      </div>
+      <div className="row" style={{ gap: 8, marginTop: 8 }}>
+        <Field label="Quantidade">
+          <input className="input" inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} />
+        </Field>
+        <Field label="Preço limite (Đ)">
+          <input
+            className="input"
+            inputMode="decimal"
+            placeholder="0,20"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+        </Field>
+      </div>
+      <Button
+        block
+        disabled={busy || !valid}
+        onClick={() =>
+          void run(
+            async () => {
+              const r = await api<{ filledQty: number }>(`/companies/${c.id}/orders`, {
+                body: { side, product, qty: n, limitPriceCents: cents },
+              });
+              setQty('');
+              return r;
+            },
+            side === 'venda' ? 'Ordem de venda enviada' : 'Ordem de compra enviada',
+          )
+        }
+      >
+        Enviar ordem de {side === 'venda' ? 'venda' : 'compra'}
+      </Button>
+      {c.orders.length ? (
+        <div className="list" style={{ padding: 0, marginTop: 10 }}>
+          <div className="sm">Minhas ordens abertas</div>
+          {c.orders.map((o) => (
+            <div className="it" key={o.id}>
+              <div className="grow sm">
+                {o.side === 'venda' ? 'Venda' : 'Compra'} · {o.qtyLeft}/{o.qty} {PRODUCTS[o.product].name} a{' '}
+                {money(o.limitPriceCents)}
+              </div>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() =>
+                  void run(() => api(`/orders/${o.id}`, { method: 'DELETE' }), 'Ordem cancelada')
+                }
+              >
+                Cancelar
+              </Button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </Card>
   );
 }
 
@@ -864,7 +1015,7 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
 const gross = (qty: number, m: MarketProduct) => qty * m.priceCents;
 const pct = (bps: number) => `${(bps / 100).toLocaleString('pt-BR')}%`;
 /** Caixa livre: o saldo menos o ILE reservado dos dias ainda não fechados. */
-const freeCash = (c: CompanyView) => Math.max(0, c.balanceCents - c.taxReserveCents);
+const freeCash = (c: CompanyView) => Math.max(0, c.balanceCents - c.taxReserveCents - c.committedCents);
 const dayLabel = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR', {
     weekday: 'short',

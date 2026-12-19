@@ -437,8 +437,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-19 — Fase 5, F5-4: mercado entre jogadores
+
+- **Feito:** tabelas `market_orders` e `market_trades` (só inserção), migration 0015; `reserva` no estoque; settings `market.product_categories`, `market.price_band_pct`, `market.max_open_orders`, `market.ref_window_trades`; `placeOrder`, `cancelOrder`, `marketBook` e `productReference` em `packages/core/src/market.ts`; rotas do livro; seção na aba Mercado. As negociações entram no demonstrativo e no ILE.
+- **Decisão técnica:** preço de referência calculado na leitura, a partir das negociações (sem job), por ser reproduzível e mais simples.
+- **Como foi conferido:** core 41 testes (casamento parcial e total, auto-negociação, IC, trava de estoque e de caixa, faixa regulada, fechamento com as duas pontas, imutabilidade, ledger); navegador com o livro e o envio de ordem.
+- **Onde:** doc `14` seção 7; capturas em `docs/assets/mercado-jogadores/`.
+- **Deploy:** reimplantar API, worker e site; a migration 0015 roda ao subir a API.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
-2. Fase 5, continuação (plano em `docs/16_PLANO_FASES_5_E_6.md`): mercado entre jogadores e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
+2. Fase 5, continuação (plano em `docs/16_PLANO_FASES_5_E_6.md`): recuo do Mercado Nacional (F5-5) e crescimento da população virtual. Já entregues: quizzes da Escola, aceleradores, obras no terreno, empresas (cadeia agrícola), Mercado Nacional e tributos IC/ILE.
 3. Fases 3 e 4 conforme o roadmap: Feed; Governo, ILC 2.0 e carreiras.

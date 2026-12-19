@@ -5,6 +5,7 @@ import {
   prepareTestDatabase,
   plots,
   rewardGrants,
+  marketTrades,
   settings,
   seedDefaults,
   stockEntries,
@@ -22,7 +23,11 @@ import {
   companyStatementViews,
   completeDueRuns,
   completeOnboarding,
+  cancelOrder,
   fireStaff,
+  marketBook,
+  myOrders,
+  placeOrder,
   grantAccelerator,
   hireStaff,
   mapCompanies,
@@ -472,5 +477,119 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
       await db.update(settings).set({ value: 7 }).where(eq(settings.key, 'bankruptcy.grace_days'));
       await db.update(settings).set({ value: 14 }).where(eq(settings.key, 'bankruptcy.recovery_days'));
     }
+  });
+
+  it('mercado entre jogadores: casamento, IC, faixa, trava de estoque e referência (F5-4)', async () => {
+    const lotA = await placeObject(db, admin, { kind: 'lote', x: 23, y: 5 });
+    const lotB = await placeObject(db, admin, { kind: 'lote', x: 25, y: 5 });
+    const seller = await citizen();
+    const buyer = await citizen();
+    await fund(seller, 1000_00, 'f10');
+    await fund(buyer, 1000_00, 'f11');
+    const a = await openCompany(db, seller, { name: 'Vendedora SA', activity: 'fazenda', objectId: lotA.id });
+    const b = await openCompany(db, buyer, { name: 'Compradora SA', activity: 'moinho', objectId: lotB.id });
+    await startRun(db, seller, a.id, opts());
+    await completeDueRuns(db, at(8 * H)); // 100 kg de trigo
+    const treasury = await db.transaction((tx) => systemAccountId(tx, 'treasury'));
+    const T = opts(at(9 * H));
+
+    // Venda de 60 kg a Đ0,22 trava o estoque; faixa livre (trigo é "comum").
+    const ask = await placeOrder(
+      db,
+      seller,
+      { companyId: a.id, side: 'venda', product: 'trigo', qty: 60, limitPriceCents: 22 },
+      T,
+    );
+    expect(ask).toMatchObject({ filledQty: 0, order: { status: 'aberta', qtyLeft: 60 } });
+    expect((await myCompanies(db, seller, T))[0]!.stock.trigo).toBe(40);
+    expect(
+      await codeOf(
+        placeOrder(
+          db,
+          seller,
+          { companyId: a.id, side: 'venda', product: 'trigo', qty: 50, limitPriceCents: 22 },
+          T,
+        ),
+      ),
+    ).toBe('STOCK_INSUFFICIENT');
+    // Auto-negociação não casa: o próprio dono comprando fica na fila.
+    const own = await placeOrder(
+      db,
+      seller,
+      { companyId: a.id, side: 'compra', product: 'trigo', qty: 10, limitPriceCents: 30 },
+      T,
+    );
+    expect(own.filledQty).toBe(0);
+    await cancelOrder(db, seller, own.order.id);
+
+    // Compra de 100 kg a até Đ0,25: leva 60 kg a Đ0,22 (preço de quem já estava no livro) e sobra na fila.
+    const treasuryBefore = await balanceOf(db, treasury);
+    const bid = await placeOrder(
+      db,
+      buyer,
+      { companyId: b.id, side: 'compra', product: 'trigo', qty: 100, limitPriceCents: 25 },
+      T,
+    );
+    expect(bid).toMatchObject({ filledQty: 60, order: { status: 'aberta', qtyLeft: 40 } });
+    const [bv] = await myCompanies(db, buyer, T);
+    expect(bv!.stock.trigo).toBe(60);
+    expect(bv!.balanceCents).toBe(500_00 - 13_20); // 60 × Đ0,22
+    expect(bv!.committedCents).toBe(40 * 25);
+    expect(await balanceOf(db, treasury)).toBe(treasuryBefore + 66); // IC 5% de Đ13,20
+    const [sv] = await myCompanies(db, seller, T);
+    expect(sv!.balanceCents).toBe(500_00 + 13_20 - 66);
+    expect(sv!.today).toMatchObject({ revenueCents: 13_20, salesTaxCents: 66 });
+    expect(bv!.today.inputsCents).toBe(13_20);
+    // O dinheiro comprometido não pode ser retirado.
+    expect(await codeOf(moveCompanyMoney(db, buyer, b.id, 'retirar', 500_00 - 13_20, T))).toBe('TAX_RESERVE');
+
+    // Referência passa a vir das negociações; cancelar devolve o que sobrou.
+    expect((await marketBook(db, 'trigo')).referenceCents).toBe(22);
+    expect((await myOrders(db, b.id)).length).toBe(1);
+    await cancelOrder(db, buyer, bid.order.id);
+    expect(await codeOf(cancelOrder(db, buyer, bid.order.id))).toBe('ORDER_CLOSED');
+    expect(await codeOf(cancelOrder(db, seller, bid.order.id))).toBe('ORDER_NOT_FOUND');
+    expect(await myOrders(db, a.id)).toHaveLength(0); // a venda executou por inteiro
+    expect((await myCompanies(db, seller, T))[0]!.stock.trigo).toBe(40); // 100 − 60 vendidos
+
+    // Faixa regulada: farinha é essencial (ref. Đ0,50, ±30%).
+    await db.insert(stockEntries).values({
+      companyId: a.id,
+      product: 'farinha',
+      qty: 10,
+      reason: 'ajuste',
+      idempotencyKey: 'seed-farinha-f5-4',
+    });
+    expect(
+      await codeOf(
+        placeOrder(
+          db,
+          seller,
+          { companyId: a.id, side: 'venda', product: 'farinha', qty: 5, limitPriceCents: 80 },
+          T,
+        ),
+      ),
+    ).toBe('PRICE_BAND');
+    // Caixa insuficiente.
+    expect(
+      await codeOf(
+        placeOrder(
+          db,
+          buyer,
+          { companyId: b.id, side: 'compra', product: 'trigo', qty: 1_000_000, limitPriceCents: 25 },
+          T,
+        ),
+      ),
+    ).toBe('INSUFFICIENT_FUNDS');
+
+    // O fechamento do dia inclui as duas pontas, e as negociações são imutáveis.
+    await closeCompanyDays(db, opts(at(30 * H)));
+    expect((await companyStatementViews(db, a.id, 3))[0]).toMatchObject({
+      revenueCents: 13_20,
+      salesTaxCents: 66,
+    });
+    expect((await companyStatementViews(db, b.id, 3))[0]).toMatchObject({ inputsCents: 13_20 });
+    await expect(db.delete(marketTrades)).rejects.toThrow();
+    expect((await checkLedger(db)).ok).toBe(true);
   });
 });

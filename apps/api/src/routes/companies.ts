@@ -1,5 +1,9 @@
 import {
   accelerateRun,
+  cancelOrder,
+  marketBook,
+  myOrders,
+  placeOrder,
   acceleratorBalance,
   companyConfig,
   fireStaff,
@@ -33,7 +37,12 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
   app.get('/companies', citizen, async (req) => {
     const cfg = await companyConfig(ctx.db);
     return {
-      companies: await myCompanies(ctx.db, req.user!.id, opts()),
+      companies: await Promise.all(
+        (await myCompanies(ctx.db, req.user!.id, opts())).map(async (c) => ({
+          ...c,
+          orders: await myOrders(ctx.db, c.id),
+        })),
+      ),
       market: await marketToday(ctx.db, opts()),
       accelerators: await acceleratorBalance(ctx.db, req.user!.id),
       config: {
@@ -114,6 +123,31 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
     const { id } = idParam.parse(req.params);
     await reactivateStaff(ctx.db, req.user!.id, id, opts());
     return { ok: true };
+  });
+
+  app.get('/market/book/:product', citizen, async (req) => {
+    const { product } = z
+      .object({ product: z.enum(PRODUCT_IDS as [ProductId, ...ProductId[]]) })
+      .parse(req.params);
+    return marketBook(ctx.db, product);
+  });
+
+  app.post('/companies/:id/orders', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const body = z
+      .object({
+        side: z.enum(['venda', 'compra']),
+        product: z.enum(PRODUCT_IDS as [ProductId, ...ProductId[]]),
+        qty: z.number().int().min(1).max(1_000_000),
+        limitPriceCents: z.number().int().min(1).max(100_000_00),
+      })
+      .parse(req.body ?? {});
+    return placeOrder(ctx.db, req.user!.id, { companyId: id, ...body }, opts());
+  });
+
+  app.delete('/orders/:id', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    return cancelOrder(ctx.db, req.user!.id, id);
   });
 
   app.get('/market', citizen, async () => ({ products: await marketToday(ctx.db, opts()) }));
