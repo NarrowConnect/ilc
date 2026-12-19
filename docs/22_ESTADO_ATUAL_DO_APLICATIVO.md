@@ -88,6 +88,11 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - **SARC:** catálogo de infrações (I a V), caso com prova, notificação e prazo de defesa, decisão fundamentada de um admin, **três advertências equivalentes antes da penalidade** (categoria V direta). Sem sanção sem defesa e nunca só automática.
 - **SRR:** recurso com prazos (15 e 30 dias; novas provas a qualquer tempo), efeito suspensivo, julgador diferente de quem abriu e decidiu, resultados deferido/parcial/indeferido/reaberto. **PNR** devolve os pontos depois da regularização e do período limpo. Tela `/justica`.
 
+### 3.10d Homologação (Fase 4a; doc 25)
+
+- Fila única para admins em `/homologacao`: despesas públicas, **indicações de mérito** e aviso dos recursos do SRR. Decisão motivada e auditada.
+- Ao desbloquear uma tecnologia, os 3 maiores contribuintes de PP ativo (mínimo 20 PP) são indicados ao SRMC como `pendente`. Homologar não concede PMC; o SRMC ainda não existe. Promoções de carreira seguem automáticas.
+
 ### 3.11 Operação
 - **Worker (11 jobs):** heartbeat, renda diária (PRBC), expiração de sessões, conclusão de obras e de ciclos, fechamento diário com ILE, população, retrato da economia, pesquisa, IPI mensal e backup.
 - **CI:** jobs `check` (testes e imagens Docker) e `apk` (Gradle).
@@ -98,11 +103,11 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 | Área | Falta |
 | --- | --- |
 | **Fase 3 — Feed e comunidade** | Tudo: posts, comentários, denúncias, moderação. |
-| **Fase 4a — Administração** | Homologação como fila única, menu de Pontuação, catálogo de infrações. |
+| **Fase 4a — restante** | Mais origens na fila de homologação (certificados, conteúdo), catálogo de tipos de evento de pontuação, contador de pendências. |
 | **Fase 4b — ILC 2.0 (restante)** | SIFT (ICF e classes fiscais), SRMC (PMC, certificados, Ordem Nacional), CIA e papéis de admin separados. |
 | **Fase 4c — restante** | Copa Nacional, projetos nacionais (100 XP), admin visual de perguntas e conteúdos, folha dos servidores com IR na fonte, revisão do conteúdo por especialistas. |
 | **Fase 5 — restante** | IR (F5-3, espera renda de cidadão empregado) e aceleradores de área para mais fontes. |
-| **Fase 6 — restante** | Indicação dos maiores contribuintes ao SRMC (F6-9, depende da homologação 4a). |
+| **Fase 6 — restante** | O SRMC conceder o PMC às indicações homologadas (F6-9). |
 | **Fase 7 — Defesa e diplomacia** | Sistema militar e carreira militar (doc 08), produção militar, diplomacia. |
 | **Fase 8 — Vida própria** | NPCs/assistentes, economia avançada. |
 | **Mundo** | Mais setores e tipos de prédio, popup dos prédios de pesquisa, vínculo prédio↔instalação na tela do admin. |

@@ -2,6 +2,7 @@ import {
   auditLog,
   researchFacilities,
   researchPpEvents,
+  researchNominations,
   researchProjects,
   snppProposals,
   technologies,
@@ -303,7 +304,50 @@ async function unlockIfReady(tx: Tx, p: typeof researchProjects.$inferSelect, no
     .values({ technologyId: p.technologyId, projectId: p.id, unlockedAt: now })
     .onConflictDoNothing();
   await audit(tx, null, 'research.unlocked', p.id, null, { tech: p.technologyId });
+  await nominateContributors(tx, p);
   return true;
+}
+
+/**
+ * Indica ao SRMC os maiores contribuintes de PP ativo do projeto. Só cria a indicação `pendente`:
+ * a Homologação decide e o PMC nunca sai automaticamente. Idempotente (índice único).
+ */
+export async function nominateContributors(tx: Tx, p: { id: string; technologyId: string }) {
+  const top = await getNumber(tx, 'research.nominees');
+  const minMilli = (await getNumber(tx, 'research.nominee_min_pp')) * 1000;
+  const rows = await tx
+    .select({
+      userId: researchPpEvents.userId,
+      milli: sql<number>`sum(${researchPpEvents.ppMilli})::bigint`,
+    })
+    .from(researchPpEvents)
+    .where(
+      and(
+        eq(researchPpEvents.projectId, p.id),
+        eq(researchPpEvents.source, 'ativo'),
+        sql`${researchPpEvents.userId} is not null`,
+      ),
+    )
+    .groupBy(researchPpEvents.userId)
+    .orderBy(sql`sum(${researchPpEvents.ppMilli}) desc`, researchPpEvents.userId)
+    .limit(top);
+  let rank = 0;
+  for (const r of rows) {
+    if (Number(r.milli) < minMilli) continue;
+    rank += 1;
+    await tx
+      .insert(researchNominations)
+      .values({
+        projectId: p.id,
+        technologyId: p.technologyId,
+        userId: r.userId!,
+        contributionPpMilli: Number(r.milli),
+        rank,
+        status: 'pendente',
+      })
+      .onConflictDoNothing();
+  }
+  return rank;
 }
 
 /**

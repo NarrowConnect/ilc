@@ -582,6 +582,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pendente:** ver doc 24, seção 7. O dono aprova os valores `civic.*`. Para julgar recurso são necessários pelo menos 2 admins além de quem abre e decide.
 - **Deploy:** reimplantar API, worker e site (migration 0026).
 
+## 2026-12-19 — Fase 4a: Homologação e indicações ao SRMC
+
+- **Pedido do dono:** seguir a ordem oferecida: SNPP, 4b e, por fim, a homologação.
+- **Feito:** fila única `/homologacao` (despesas, indicações de mérito e aviso dos recursos do SRR); indicação automática dos maiores contribuintes de PP ativo quando uma tecnologia desbloqueia (F6-9, 2ª parte), sempre `pendente`, com decisão motivada, auditoria e impedimento de homologar o próprio mérito. Migration 0027, 2 settings `research.nominee*`, 2 testes novos (core 89).
+- **Decisão (escopo):** homologar **não concede PMC** (o SRMC ainda não existe); promoções de carreira continuam automáticas por regra, fora da fila. Escolha minha, registrada para o dono revisar.
+- **Onde:** doc `25`; docs `03`, `16` (F6-9), `22`, `CLAUDE.md`, README.
+- **Pendente:** ver doc 25, seção 4 (SRMC, mais origens na fila, contador de pendências).
+- **Deploy:** reimplantar API, worker e site (migration 0027).
+
 ---
 
 ## Próximos passos (em ordem)

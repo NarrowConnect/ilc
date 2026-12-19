@@ -26,6 +26,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/14_EMPRESAS_E_MERCADO.md`](docs/14_EMPRESAS_E_MERCADO.md)                 | Empresas (CNE), produção em ciclos e Mercado Nacional                                               |
 | [`docs/15_TRIBUTOS.md`](docs/15_TRIBUTOS.md)                                     | Tributos das empresas: IC na venda, ILE no fechamento diário e demonstrativo                        |
 | [`docs/22_ESTADO_ATUAL_DO_APLICATIVO.md`](docs/22_ESTADO_ATUAL_DO_APLICATIVO.md) | Retrato geral: tudo que o app contempla e o que falta (há também um .docx)                          |
+| [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                               | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                         | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |
 | [`docs/23_SNPP_PARTICIPACAO_POPULAR.md`](docs/23_SNPP_PARTICIPACAO_POPULAR.md)   | SNPP: votação popular, voto secreto e fila de execução                                              |
 | [`docs/21_CARREIRAS_E_XP.md`](docs/21_CARREIRAS_E_XP.md)                         | Carreiras, XP, Academia (admissão, Quiz Profissional, promoção)                                     |
@@ -68,6 +69,7 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 4c (carreiras e XP):** 5 carreiras, admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção ([detalhes](docs/21_CARREIRAS_E_XP.md)).
 - **Fase 4d (SNPP):** votação popular em duas etapas, voto secreto, resultados e fila de pesquisas ([detalhes](docs/23_SNPP_PARTICIPACAO_POPULAR.md)).
 - **Fase 4b (SARC e SRR):** ILC, casos, advertências, recursos e reabilitação ([detalhes](docs/24_JUSTICA_CIVICA.md)).
+- **Fase 4a (Homologação):** fila única de decisões e indicações de mérito ao SRMC ([detalhes](docs/25_HOMOLOGACAO.md)).
 - **Fase 6 (pesquisa, fatia A):** árvore, projetos, PP passivo, aceleradores e efeitos reais nas empresas ([detalhes](docs/20_PESQUISA.md)).
 - **Fase 5 (simulador):** `pnpm sim` roda dias simulados com bots e confere as invariantes do ledger ([detalhes](docs/19_SIMULADOR_ECONOMIA.md)).
 - **Fase 5 (estabilidade):** retrato diário da economia, inflação por cesta, faixas de alerta e eventos econômicos ([detalhes](docs/18_ESTABILIDADE_ECONOMICA.md)).

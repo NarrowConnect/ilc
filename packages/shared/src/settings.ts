@@ -808,6 +808,23 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 16, F6-9',
   },
 
+  // Homologação (doc 25)
+  {
+    key: 'research.nominees',
+    value: 3,
+    description:
+      'Quantos maiores contribuintes de PP ativo são indicados ao SRMC quando uma tecnologia desbloqueia',
+    status: 'ilustrativo',
+    ref: 'doc 16, F6-9',
+  },
+  {
+    key: 'research.nominee_min_pp',
+    value: 20,
+    description: 'PP ativo mínimo que o cidadão precisa ter dado ao projeto para ser indicado',
+    status: 'ilustrativo',
+    ref: 'doc 16, F6-9',
+  },
+
   // Justiça cívica (SARC e SRR, doc 24)
   {
     key: 'civic.base_score',

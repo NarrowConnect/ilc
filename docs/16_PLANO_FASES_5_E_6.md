@@ -757,7 +757,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-9 — Projetos civis (SNPP), reservas e indicação ao SRMC 🟡 (SNPP e reserva entregues em 19/12/2026, doc 23; falta a indicação ao SRMC, que depende da homologação 4a)
+#### F6-9 — Projetos civis (SNPP), reservas e indicação ao SRMC 🟡 (SNPP e reserva entregues em 19/12/2026, doc 23; a indicação ao SRMC com homologação foi entregue em 19/12/2026, doc 25; falta o SRMC conceder o PMC)
 
 **Regimes (decididos, doc 01 §22):**
 

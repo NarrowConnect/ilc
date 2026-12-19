@@ -2,6 +2,7 @@ import {
   BarChart3,
   Camera,
   ChevronRight,
+  ClipboardCheck,
   GraduationCap,
   Scale,
   Info,
@@ -272,7 +273,7 @@ export function Profile() {
               <Scale size={20} />
             </div>
             <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
-              Justiça cívica (ILC)
+              Pontuação e justiça (ILC)
             </div>
             <ChevronRight size={18} color="var(--muted)" />
           </button>
@@ -288,6 +289,15 @@ export function Profile() {
                 </div>
                 <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
                   Painel de economia
+                </div>
+                <ChevronRight size={18} color="var(--muted)" />
+              </button>
+              <button className="it" style={{ width: '100%' }} onClick={() => navigate('/homologacao')}>
+                <div className="ico g">
+                  <ClipboardCheck size={20} />
+                </div>
+                <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
+                  Homologação (fila de decisões)
                 </div>
                 <ChevronRight size={18} color="var(--muted)" />
               </button>

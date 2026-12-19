@@ -1,4 +1,6 @@
 import {
+  decideHomologation,
+  homologationQueue,
   civicAdminOverview,
   decideAppeal,
   decideCase,
@@ -269,6 +271,16 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
   });
   /** Força um tick agora (o job horário faz o mesmo). */
   app.post('/research/tick', async () => ({ unlocked: await researchTick(ctx.db) }));
+
+  // Homologação: fila única de decisões humanas (doc 25).
+  app.get('/homologation', async () => ({ items: await homologationQueue(ctx.db) }));
+  app.post('/homologation/:kind/:id/decide', async (req) => {
+    const p = z.object({ kind: z.enum(['despesa', 'indicacao']), id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({ approve: z.boolean(), note: z.string().trim().max(500).default('') })
+      .parse(req.body);
+    return decideHomologation(ctx.db, req.user!.id, p.kind, p.id, body.approve, body.note);
+  });
 
   // Justiça cívica: SARC e SRR (doc 24).
   app.get('/civic', async () => civicAdminOverview(ctx.db));

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { navigate, usePath } from './router';
 import { Careers } from './screens/Careers';
+import { Homologation } from './screens/Homologation';
 import { Justice } from './screens/Justice';
 import { Economy } from './screens/Economy';
 import { Games } from './screens/Games';
@@ -72,6 +73,9 @@ export function App() {
       break;
     case '/carreiras':
       screen = <Careers />;
+      break;
+    case '/homologacao':
+      screen = me.user.roles.includes('admin') ? <Homologation /> : <Home />;
       break;
     case '/justica':
       screen = <Justice />;

@@ -136,10 +136,10 @@
 
 ### 4a. Administração
 
-- [ ] Menu inferior: **Pontuação** (todos), **Homologação** e **Configuração** (admins).
-- [ ] Homologação como fila única: eventos de pontuação, admissões, promoções, certificados, conteúdo, grandes despesas.
-- [ ] Configuração: catálogo de tipos de infração e de eventos, parâmetros econômicos, regras de carreira, flags.
-- [ ] `audit_log` em toda ação administrativa.
+- [~] Menu inferior: **Pontuação** (todos), **Homologação** e **Configuração** (admins). *(19/12/2026: entram pelo Perfil, sem mexer no menu de 5 itens; doc 25)*
+- [~] Homologação como fila única: eventos de pontuação, admissões, promoções, certificados, conteúdo, grandes despesas. *(19/12/2026, [doc 25](25_HOMOLOGACAO.md): despesas, indicações de mérito e aviso dos recursos; promoções seguem automáticas)*
+- [~] Configuração: catálogo de tipos de infração (feito, doc 24) e de eventos, parâmetros econômicos, regras de carreira, flags.
+- [x] `audit_log` em toda ação administrativa.
 
 ### 4b. ILC 2.0
 

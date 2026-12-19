@@ -1421,3 +1421,39 @@ export const civicAppeals = pgTable(
     index('civic_appeals_status_idx').on(t.status),
   ],
 );
+
+// ───────────── Homologação: indicações ao SRMC (Fase 4a, doc 25) ─────────────
+
+/**
+ * Indicação automática dos maiores contribuintes de uma pesquisa concluída. Sempre depende de
+ * homologação humana; o PMC nunca é concedido por aqui (o SRMC, ainda não construído, é quem concede).
+ */
+export const researchNominations = pgTable(
+  'research_nominations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => researchProjects.id),
+    technologyId: text('technology_id')
+      .notNull()
+      .references(() => technologies.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    /** PP ativo que o cidadão deu ao projeto, em milésimos. */
+    contributionPpMilli: bigint('contribution_pp_milli', { mode: 'number' }).notNull(),
+    rank: integer('rank').notNull(),
+    status: text('status', { enum: ['pendente', 'homologada', 'rejeitada'] }).notNull(),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('research_nominations_uq').on(t.projectId, t.userId),
+    index('research_nominations_status_idx').on(t.status),
+  ],
+);
