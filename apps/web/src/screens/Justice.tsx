@@ -1,4 +1,14 @@
-import { CIVIC_CATEGORIES, ILC_CLASS_LABEL, categoryLabel, type IlcClass } from '@nd/shared';
+import {
+  CIVIC_CATEGORIES,
+  ICF_TREATMENT,
+  ILC_CLASS_LABEL,
+  MERIT_AREA_IDS,
+  MERIT_AREA_LABEL,
+  MERIT_GRADES,
+  categoryLabel,
+  type IlcClass,
+  type MeritArea,
+} from '@nd/shared';
 import { Scale, ShieldAlert } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
@@ -18,6 +28,7 @@ interface Appeal {
 }
 interface CaseView {
   id: string;
+  system: 'sarc' | 'sift';
   type: string;
   category: number;
   status: 'aberto' | 'defendido' | 'decidido' | 'revertido' | 'arquivado';
@@ -38,6 +49,7 @@ interface Mine {
   score: number;
   class: IlcClass;
   suspendedPoints: number;
+  icf: { score: number; class: IlcClass; suspendedPoints: number };
   pending: number;
   appealDays: { advertencia: number; perda_pontos: number };
   cases: (CaseView & { appeals: Appeal[] })[];
@@ -60,6 +72,7 @@ interface TypeRow {
   id: string;
   name: string;
   category: number;
+  system: 'sarc' | 'sift';
   active: boolean;
 }
 interface Admin {
@@ -143,6 +156,23 @@ export function Justice() {
               : ''}
           </p>
         </Card>
+        <Card>
+          <div className="between">
+            <div>
+              <div className="lbl">Seu ICF (conformidade fiscal)</div>
+              <div className="big">{mine.icf.score}</div>
+            </div>
+            <Pill tone={CLASS_TONE[mine.icf.class]}>
+              Classe {mine.icf.class} · {ILC_CLASS_LABEL[mine.icf.class]}
+            </Pill>
+          </div>
+          <ProgressBar value={mine.icf.score} max={100} />
+          <p className="sm">
+            Tratamento: {ICF_TREATMENT[mine.icf.class]}. Erro corrigido no prazo não gera perda, e falta de
+            dinheiro, por si só, não é fraude. O ICF não altera o ILC nem o mérito.
+          </p>
+        </Card>
+        <MeritCard act={act} />
         {isAdmin && (
           <Tabs
             tabs={[
@@ -209,7 +239,8 @@ function MyCase({
       }
     >
       <div className="sm">
-        {categoryLabel(k.category)} · notificado em {when(k.openedAt)}
+        {k.system === 'sift' ? 'Fiscal' : 'Cívica'} · {categoryLabel(k.category)} · notificado em{' '}
+        {when(k.openedAt)}
       </div>
       <p className="sm">
         <b>Prova apresentada:</b> {k.evidence}
@@ -350,7 +381,7 @@ function Cases({ admin, act, me }: { admin: Admin; act: Act; me: string }) {
               .filter((t) => t.active)
               .map((t) => (
                 <option key={t.id} value={t.id}>
-                  {categoryLabel(t.category)} · {t.name}
+                  {t.system === 'sift' ? 'Fiscal' : 'Cívica'} · {categoryLabel(t.category)} · {t.name}
                 </option>
               ))}
           </select>
@@ -594,7 +625,7 @@ function AppealCard({ a, act, me }: { a: AdminAppeal; act: Act; me: string }) {
 }
 
 function Catalog({ admin, act }: { admin: Admin; act: Act }) {
-  const [f, setF] = useState({ id: '', name: '', category: 1 });
+  const [f, setF] = useState({ id: '', name: '', category: 1, system: 'sarc' as 'sarc' | 'sift' });
   return (
     <>
       <Card title="Catálogo de infrações">
@@ -605,7 +636,7 @@ function Catalog({ admin, act }: { admin: Admin; act: Act }) {
         {admin.types.map((t) => (
           <div className="between" key={t.id} style={{ margin: '6px 0' }}>
             <span>
-              {categoryLabel(t.category)} · {t.name}
+              {t.system === 'sift' ? 'Fiscal' : 'Cívica'} · {categoryLabel(t.category)} · {t.name}
             </span>
             <Button
               variant="ghost"
@@ -613,7 +644,7 @@ function Catalog({ admin, act }: { admin: Admin; act: Act }) {
                 act(() =>
                   api(`/admin/civic/types/${t.id}`, {
                     method: 'PUT',
-                    body: { name: t.name, category: t.category, active: !t.active },
+                    body: { name: t.name, category: t.category, system: t.system, active: !t.active },
                   }),
                 )
               }
@@ -661,15 +692,136 @@ function Catalog({ admin, act }: { admin: Admin; act: Act }) {
               () =>
                 api(`/admin/civic/types/${f.id}`, {
                   method: 'PUT',
-                  body: { name: f.name, category: f.category },
+                  body: { name: f.name, category: f.category, system: f.system },
                 }),
               'Infração salva',
-            ).then(() => setF({ id: '', name: '', category: 1 }))
+            ).then(() => setF({ id: '', name: '', category: 1, system: 'sarc' }))
           }
         >
           Salvar infração
         </Button>
       </Card>
     </>
+  );
+}
+
+interface MeritData {
+  pmc: number;
+  grade: number;
+  nextGrade: { grade: number; pmc: number } | null;
+  awards: {
+    id: number;
+    certificate: string;
+    area: MeritArea;
+    category: number;
+    pmc: number;
+    title: string;
+    createdAt: string;
+  }[];
+  nominations: { id: string; area: MeritArea; status: 'pendente' | 'homologada' | 'rejeitada' }[];
+}
+
+/** SRMC: PMC, grau, certificados e indicação de mérito (doc 26). */
+function MeritCard({ act }: { act: Act }) {
+  const [m, setM] = useState<MeritData | null>(null);
+  const [f, setF] = useState({
+    nomineeEmail: '',
+    area: 'social' as MeritArea,
+    category: 1,
+    justification: '',
+  });
+  const load = useCallback(() => {
+    api<MeritData>('/merit').then(setM);
+  }, []);
+  useEffect(load, [load]);
+  if (!m) return null;
+  return (
+    <Card title="Mérito cívico (PMC)">
+      <div className="between">
+        <div>
+          <div className="lbl">Seu PMC</div>
+          <div className="big">{m.pmc}</div>
+        </div>
+        <Pill tone={m.grade ? 'gold' : 'muted'}>
+          {m.grade ? `Grau ${m.grade} · ${MERIT_GRADES[m.grade - 1]}` : 'Sem grau ainda'}
+        </Pill>
+      </div>
+      <p className="sm">
+        O PMC é raro: só vem de um mérito homologado. Não se compra, não se transfere, não vira Đ, não se
+        perde e não dá privilégio.
+        {m.nextGrade ? ` Próximo grau (${m.nextGrade.grade}): ${m.nextGrade.pmc} PMC.` : ''}
+      </p>
+      {m.awards.map((a) => (
+        <div className="between sm" key={a.id} style={{ margin: '4px 0' }}>
+          <span>
+            {a.certificate} · {a.title} ({MERIT_AREA_LABEL[a.area]})
+          </span>
+          <b>+{a.pmc}</b>
+        </div>
+      ))}
+      {m.nominations.length > 0 && (
+        <p className="sm">
+          Suas indicações: {m.nominations.map((n) => `${MERIT_AREA_LABEL[n.area]} (${n.status})`).join(', ')}.
+        </p>
+      )}
+      <div className="sec">Indicar um mérito</div>
+      <Field label="E-mail do cidadão (vazio = você mesmo)">
+        <input
+          className="input"
+          value={f.nomineeEmail}
+          onChange={(e) => setF({ ...f, nomineeEmail: e.target.value })}
+        />
+      </Field>
+      <Field label="Área">
+        <select
+          className="input"
+          value={f.area}
+          onChange={(e) => setF({ ...f, area: e.target.value as MeritArea })}
+        >
+          {MERIT_AREA_IDS.map((a) => (
+            <option key={a} value={a}>
+              {MERIT_AREA_LABEL[a]}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Categoria sugerida">
+        <select
+          className="input"
+          value={f.category}
+          onChange={(e) => setF({ ...f, category: Number(e.target.value) })}
+        >
+          {CIVIC_CATEGORIES.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Contribuição e comprovação">
+        <textarea
+          className="input"
+          rows={3}
+          maxLength={2000}
+          value={f.justification}
+          onChange={(e) => setF({ ...f, justification: e.target.value })}
+        />
+      </Field>
+      <Button
+        block
+        disabled={f.justification.trim().length < 30}
+        onClick={() =>
+          act(
+            () => api('/merit/nominate', { method: 'POST', body: f }),
+            'Indicação enviada para homologação',
+          ).then(() => {
+            setF({ ...f, justification: '' });
+            load();
+          })
+        }
+      >
+        Enviar indicação
+      </Button>
+    </Card>
   );
 }

@@ -91,7 +91,12 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 ### 3.10d Homologação (Fase 4a; doc 25)
 
 - Fila única para admins em `/homologacao`: despesas públicas, **indicações de mérito** e aviso dos recursos do SRR. Decisão motivada e auditada.
-- Ao desbloquear uma tecnologia, os 3 maiores contribuintes de PP ativo (mínimo 20 PP) são indicados ao SRMC como `pendente`. Homologar não concede PMC; o SRMC ainda não existe. Promoções de carreira seguem automáticas.
+- Ao desbloquear uma tecnologia, os 3 maiores contribuintes de PP ativo (mínimo 20 PP) são indicados ao SRMC como `pendente`. Homologar concede o PMC (SRMC, doc 26). Promoções de carreira seguem automáticas.
+
+### 3.10e SIFT e SRMC (Fase 4b, fechamento; doc 26)
+
+- **ICF** (conformidade fiscal) de 0 a 100, classes A–E com tratamento por classe, sobre a mesma máquina de casos, defesa e recursos do SARC. Independente do ILC.
+- **PMC** (mérito): só por indicação **homologada** (pesquisa ou cidadão), com categoria I–V (5/10/25/50/100), graus I–VI, certificado `MC-000001` e concessões imutáveis. Não vira Đ e não dá privilégio. Indicar e ver o PMC em `/justica`; homologar em `/homologacao`.
 
 ### 3.11 Operação
 - **Worker (11 jobs):** heartbeat, renda diária (PRBC), expiração de sessões, conclusão de obras e de ciclos, fechamento diário com ILE, população, retrato da economia, pesquisa, IPI mensal e backup.
@@ -104,10 +109,9 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 | --- | --- |
 | **Fase 3 — Feed e comunidade** | Tudo: posts, comentários, denúncias, moderação. |
 | **Fase 4a — restante** | Mais origens na fila de homologação (certificados, conteúdo), catálogo de tipos de evento de pontuação, contador de pendências. |
-| **Fase 4b — ILC 2.0 (restante)** | SIFT (ICF e classes fiscais), SRMC (PMC, certificados, Ordem Nacional), CIA e papéis de admin separados. |
+| **Fase 4b — restante** | Detecção automática de inconsistências fiscais, ICF por empresa, Ordem Nacional do Mérito, CIA e papéis de admin separados. |
 | **Fase 4c — restante** | Copa Nacional, projetos nacionais (100 XP), admin visual de perguntas e conteúdos, folha dos servidores com IR na fonte, revisão do conteúdo por especialistas. |
 | **Fase 5 — restante** | IR (F5-3, espera renda de cidadão empregado) e aceleradores de área para mais fontes. |
-| **Fase 6 — restante** | O SRMC conceder o PMC às indicações homologadas (F6-9). |
 | **Fase 7 — Defesa e diplomacia** | Sistema militar e carreira militar (doc 08), produção militar, diplomacia. |
 | **Fase 8 — Vida própria** | NPCs/assistentes, economia avançada. |
 | **Mundo** | Mais setores e tipos de prédio, popup dos prédios de pesquisa, vínculo prédio↔instalação na tela do admin. |

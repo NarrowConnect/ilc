@@ -1,3 +1,4 @@
+import { CIVIC_CATEGORIES } from '@nd/shared';
 import { Check, ExternalLink, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
@@ -7,7 +8,7 @@ import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Spinner, useToast } from '../ui';
 
 interface Item {
-  kind: 'despesa' | 'indicacao' | 'recurso';
+  kind: 'despesa' | 'indicacao' | 'merito' | 'recurso';
   id: string;
   title: string;
   detail: string;
@@ -16,7 +17,8 @@ interface Item {
 }
 const KIND = {
   despesa: { label: 'Despesa', tone: 'gold' },
-  indicacao: { label: 'Mérito (SRMC)', tone: 'info' },
+  indicacao: { label: 'Pesquisa (SRMC)', tone: 'info' },
+  merito: { label: 'Mérito (SRMC)', tone: 'info' },
   recurso: { label: 'Recurso (SRR)', tone: 'warn' },
 } as const;
 
@@ -25,6 +27,7 @@ export function Homologation() {
   const toast = useToast();
   const [items, setItems] = useState<Item[] | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [cats, setCats] = useState<Record<string, number>>({});
   const load = useCallback(() => {
     api<{ items: Item[] }>('/admin/homologation').then((r) => setItems(r.items));
   }, []);
@@ -34,7 +37,11 @@ export function Homologation() {
     try {
       await api(`/admin/homologation/${it.kind}/${it.id}/decide`, {
         method: 'POST',
-        body: { approve, note: notes[it.id] ?? '' },
+        body: {
+          approve,
+          note: notes[it.id] ?? '',
+          category: it.kind === 'despesa' ? undefined : (cats[it.id] ?? 1),
+        },
       });
       toast(approve ? 'Homologado' : 'Rejeitado', 'ok');
       load();
@@ -75,7 +82,22 @@ export function Homologation() {
               </Button>
             ) : (
               <>
-                {it.kind === 'indicacao' && (
+                {it.kind !== 'despesa' && (
+                  <Field label="Categoria do mérito (define o PMC)">
+                    <select
+                      className="input"
+                      value={cats[it.id] ?? 1}
+                      onChange={(e) => setCats({ ...cats, [it.id]: Number(e.target.value) })}
+                    >
+                      {CIVIC_CATEGORIES.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+                {it.kind !== 'despesa' && (
                   <Field label="Motivo da decisão">
                     <input
                       className="input"
@@ -87,14 +109,14 @@ export function Homologation() {
                 )}
                 <div className="row" style={{ gap: 6 }}>
                   <Button
-                    disabled={it.kind === 'indicacao' && (notes[it.id] ?? '').trim().length < 5}
+                    disabled={it.kind !== 'despesa' && (notes[it.id] ?? '').trim().length < 5}
                     onClick={() => decide(it, true)}
                   >
-                    <Check size={16} /> {it.kind === 'indicacao' ? 'Homologar' : 'Aprovar'}
+                    <Check size={16} /> {it.kind === 'despesa' ? 'Aprovar' : 'Homologar'}
                   </Button>
                   <Button
                     variant="ghost"
-                    disabled={it.kind === 'indicacao' && (notes[it.id] ?? '').trim().length < 5}
+                    disabled={it.kind !== 'despesa' && (notes[it.id] ?? '').trim().length < 5}
                     onClick={() => decide(it, false)}
                   >
                     <X size={16} /> Rejeitar

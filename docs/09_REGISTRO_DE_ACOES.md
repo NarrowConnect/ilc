@@ -591,6 +591,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pendente:** ver doc 25, seção 4 (SRMC, mais origens na fila, contador de pendências).
 - **Deploy:** reimplantar API, worker e site (migration 0027).
 
+## 2026-12-19 — Fase 4b (fechamento): SIFT (ICF) e SRMC (PMC)
+
+- **Pedido do dono:** fechar a 4b, abrir o PR com testes e validação para ele mesclar depois.
+- **Feito:** ICF como segundo indicador sobre a máquina de casos do SARC (classes A–E, tratamento por classe, catálogo fiscal, penalidade sem advertência prévia); SRMC com PMC por indicação homologada (pesquisa e cidadãos), categorias, graus I–VI, certificado e tabela imutável; Homologação passa a escolher a categoria; telas `/justica` e `/homologacao` atualizadas. Migration 0028, 3 settings novos, 3 testes novos (core 92).
+- **Decisão (escopo):** casos fiscais continuam abertos por admin (sem detecção automática); ICF por pessoa, não por empresa. Registrado para o dono revisar. Mudança de rumo: a Homologação agora concede o PMC (antes só registrava).
+- **Onde:** doc `26`; docs `03`, `24`, `25`, `22`, `CLAUDE.md`, README.
+- **Deploy:** reimplantar API, worker e site (migrations 0025 a 0028).
+
 ---
 
 ## Próximos passos (em ordem)

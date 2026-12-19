@@ -9,7 +9,8 @@ Tela `/homologacao` (Perfil → Administração → Homologação; só admins). 
 | Item | Origem | Como decide |
 | --- | --- | --- |
 | **Despesa** | Despesas públicas de ministérios acima da regra (doc 17) | Aprovar ou rejeitar na fila; usa `decideExpense` (quem pediu não aprova) |
-| **Mérito (SRMC)** | Indicação automática dos maiores contribuintes de uma pesquisa concluída (seção 2) | Homologar ou rejeitar, **com motivo** (mínimo de 5 caracteres) |
+| **Pesquisa (SRMC)** | Indicação automática dos maiores contribuintes de uma pesquisa concluída (seção 2) | Homologar (**escolhendo a categoria**, que define o PMC) ou rejeitar, **com motivo** |
+| **Mérito (SRMC)** | Indicação de um cidadão (doc 26) | Igual à anterior |
 | **Recurso (SRR)** | Recursos abertos da justiça cívica (doc 24) | Só aparece como aviso com link: o julgamento fica em `/justica`, por um admin que não abriu nem decidiu o caso |
 
 Toda decisão vai para a auditoria (`entity = 'homologation'` para indicações; a despesa mantém a auditoria própria). Cidadão comum não vê a fila.
@@ -23,7 +24,7 @@ Quando uma tecnologia **desbloqueia** (`unlockIfReady`), o sistema indica os mai
 - até `research.nominees` (3) pessoas, ordenadas pelo PP ativo dado, com mínimo de `research.nominee_min_pp` (20 PP);
 - cada indicação nasce `pendente` (`research_nominations`), uma por projeto e pessoa (índice único, idempotente);
 - o **PP passivo** das instalações não conta (não é de ninguém);
-- **o PMC jamais é concedido aqui.** Homologar muda o status para `homologada` e registra quem decidiu, quando e por quê. Quando o **SRMC** (doc 01 §5, ainda não construído) existir, ele passa a converter as indicações homologadas em PMC e certificados.
+- **o PMC nunca sai sem homologação.** Ao homologar, o admin escolhe a categoria I–V e o sistema concede o PMC e o certificado (SRMC, doc 26), registrando quem decidiu, quando e por quê.
 - Quem foi indicado **não pode homologar o próprio mérito** (`SELF_NOMINATION`).
 
 ## 3. Onde está
@@ -41,7 +42,7 @@ Captura em `docs/assets/homologacao/`.
 
 ## 4. O que ainda falta
 
-- **SRMC:** converter indicações homologadas em PMC (5/10/25/50/100), graus I–VI, certificados e a Ordem Nacional.
+- ~~SRMC converter indicações em PMC~~ (entregue, doc 26). Falta a Ordem Nacional do Mérito Democrático.
 - Outras origens na fila: certificados, conteúdo (perguntas e itens da Biblioteca enviados por terceiros) e grandes despesas além das de ministérios, quando existirem.
 - **Menu Pontuação** como item próprio: hoje é o link "Pontuação e justiça (ILC)" no Perfil; entra o PMC e o ICF quando o SRMC e o SIFT existirem.
 - Catálogo de tipos de evento de pontuação (só há o catálogo de infrações, em Justiça → Catálogo).

@@ -51,8 +51,7 @@ Capturas em `docs/assets/justica/`.
 
 ## 7. O que ainda falta
 
-- **SIFT:** casos fiscais, ICF, classes A–E das empresas e regularização (4b, próxima fatia). Hoje o ILC não depende do ICF, como manda o doc 01.
-- **SRMC:** indicação → homologação → PMC → certificado; graus I–VI; Ordem Nacional.
+- ~~SIFT e SRMC~~: entregues, doc 26 (o ICF reaproveita esta máquina de casos).
 - **CIA** (apuração de abusos dos próprios agentes) e instância externa (Justiça Nacional).
 - Notificação ativa (push/Feed): hoje a notificação é o caso no Perfil; o cidadão não é avisado fora do app.
 - Papéis de admin separados (DRA, DRC, SARC): hoje qualquer admin faz todos os papéis, só com a regra de julgador diferente.
