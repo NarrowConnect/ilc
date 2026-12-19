@@ -14,6 +14,14 @@ Plano completo: `docs/16_PLANO_FASES_5_E_6.md`. Esta é a fatia A (núcleo + ace
 - **Efeitos** lidos por `techEffect(db, kind, alvo)` (única porta). Já ligados: `production_multiplier_pct` e `run_time_reduction_pct` em `startRun`; `market_supply_cost_pct` em `companyConfig`; `research_speed_pct`, `research_slots`, `health_index_pts` na própria pesquisa. `unlock_*` reservados.
 - **Critério de saída:** Mecanização agrícola (+10% fazenda) aumenta a produção no ciclo seguinte (testado).
 
+## 1b. PP ativo: Análise de Dados (F6-7)
+
+- Atividade `pesquisa.analise` no motor de atividades (sessão com seed e gabarito no servidor, tempo mínimo 8 s, prazo 125 s, finalizada uma vez só): 5 sequências numéricas, escolher o próximo termo.
+- O cidadão escolhe um projeto **ativo** e finaliza por `POST /research/sessions/:id/finish` (`submission` + `projectId`); o projeto é validado antes de encerrar a partida. PP = `research.pp_per_activity` × nota, limitado pelo teto diário por cidadão (`research.active_pp_daily_cap`) e pela meta do projeto; evento `research_pp_events` (`source=ativo`, `user_id`, chave `ativo:<sessão>:<dia>:<user>`).
+- Đ ao cientista: fonte `research` em `REWARD_SOURCES`, com **teto próprio** `research.reward_cap` (fora do teto global, Q6.3) e valor `research.reward_per_activity` × nota. Partidas além de `limits.research_per_day` são treino: sem PP e sem Đ. PP nunca vira Đ nem vai à carteira.
+- XP da carreira fica como gancho para a Fase 4. Tela: card "Contribuir" na aba Ciência (`docs/assets/pesquisa/analise-de-dados.png`).
+- Limitação conhecida: a rota genérica `/sessions/:id/finish` ainda encerra essa partida pagando só o Đ (sem PP), dentro dos mesmos limites.
+
 ## 2. API e jobs
 
 - Cidadão: `GET /research`, `POST /research/projects/:id/accelerate`.

@@ -20,6 +20,7 @@ import {
 } from '@nd/shared';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { useAccelerator } from './accelerators.js';
+import { finishSession, type ActivityRegistry } from './activities.js';
 import { ministryAccountId } from './budget.js';
 import { DomainError } from './errors.js';
 import { systemAccountId, transfer, type Tx } from './ledger.js';
@@ -542,4 +543,86 @@ export async function updateTech(db: Db, actorId: string, id: string, patch: Par
     await audit(tx, actorId, 'research.tech_updated', id, before, next);
     return next;
   });
+}
+
+// ───────────── PP ativo (F6-7) ─────────────
+
+/**
+ * Encerra uma partida de Análise de Dados e leva o PP ao projeto escolhido. O valor do PP e do Đ
+ * é decidido aqui, pela nota; o cliente só envia respostas e o projeto. O PP vai só para o
+ * projeto (nunca vira Đ nem carteira) e respeita o teto diário por cidadão.
+ */
+export async function contributeResearch(
+  db: Db,
+  registry: ActivityRegistry,
+  userId: string,
+  sessionId: string,
+  submission: unknown,
+  projectId: string,
+  day: string,
+  now = new Date(),
+) {
+  const [p] = await db.select().from(researchProjects).where(eq(researchProjects.id, projectId));
+  if (!p || p.status !== 'ativo')
+    throw new DomainError('PROJECT_NOT_ACTIVE', 'Escolha um projeto em pesquisa (ativo)', 409);
+  const result = await finishSession(db, registry, userId, sessionId, submission, { now });
+  const [perActivity, dailyCap] = await Promise.all([
+    getNumber(db, 'research.pp_per_activity'),
+    getNumber(db, 'research.active_pp_daily_cap'),
+  ]);
+  let ppMilli = 0;
+  if (!result.practice && result.score > 0) {
+    ppMilli = await db.transaction(async (tx) => {
+      await lockQueue(tx);
+      const [open] = await tx.select().from(researchProjects).where(eq(researchProjects.id, projectId));
+      if (!open || open.status !== 'ativo') return 0;
+      const [used] = await tx
+        .select({ m: sql<number>`coalesce(sum(${researchPpEvents.ppMilli}), 0)::bigint` })
+        .from(researchPpEvents)
+        .where(
+          and(
+            eq(researchPpEvents.userId, userId),
+            eq(researchPpEvents.source, 'ativo'),
+            sql`${researchPpEvents.idempotencyKey} like ${'ativo:%:' + day + ':%'}`,
+          ),
+        );
+      const roomDay = Math.max(0, dailyCap * 1000 - Number(used?.m ?? 0));
+      const roomProject = Math.max(0, open.ppGoal * 1000 - (await ppOf(tx, open.id)));
+      const gained = Math.min(roomDay, roomProject, Math.round((perActivity * result.score * 1000) / 100));
+      if (gained <= 0) return 0;
+      await tx
+        .insert(researchPpEvents)
+        .values({
+          projectId,
+          source: 'ativo',
+          userId,
+          ppMilli: gained,
+          idempotencyKey: `ativo:${sessionId}:${day}:${userId}`,
+        })
+        .onConflictDoNothing();
+      await unlockIfReady(tx, open, now);
+      return gained;
+    });
+  }
+  return { ...result, ppGranted: Math.floor(ppMilli / 1000), projectId };
+}
+
+/** PP ativo do cidadão no dia, para a tela mostrar o que ainda cabe. */
+export async function activePpToday(db: Db, userId: string, day: string) {
+  const [dailyCap, perActivity] = await Promise.all([
+    getNumber(db, 'research.active_pp_daily_cap'),
+    getNumber(db, 'research.pp_per_activity'),
+  ]);
+  const [used] = await db
+    .select({ m: sql<number>`coalesce(sum(${researchPpEvents.ppMilli}), 0)::bigint` })
+    .from(researchPpEvents)
+    .where(
+      and(
+        eq(researchPpEvents.userId, userId),
+        eq(researchPpEvents.source, 'ativo'),
+        sql`${researchPpEvents.idempotencyKey} like ${'ativo:%:' + day + ':%'}`,
+      ),
+    );
+  const usedPp = Math.floor(Number(used?.m ?? 0) / 1000);
+  return { dailyCap, usedPp, remainingPp: Math.max(0, dailyCap - usedPp), perActivity };
 }

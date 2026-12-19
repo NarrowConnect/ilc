@@ -37,6 +37,7 @@ const SOURCE: Record<string, string> = {
   quiz_diario: 'Quiz Diário',
   mission: 'Missões',
   contract: 'Contratos',
+  research: 'Pesquisa',
 };
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
 const dayLabel = (d: string) =>

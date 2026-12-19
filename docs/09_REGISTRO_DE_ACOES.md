@@ -535,6 +535,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Como foi conferido:** script Playwright mede `scrollWidth` de 9 telas a 320 e 360 px; capturas do Mundo.
 - **Onde:** doc `20` (seções 1 e 5); `ui.css`, `models.ts`, `world.ts`.
 
+## 2026-12-19 — Fase 6, F6-7: PP ativo (Análise de Dados)
+
+- **Decisão (recomendada, Q6.3):** Đ do cientista com teto próprio (`research.reward_cap`); XP fica como gancho.
+- **Feito:** atividade `pesquisa.analise`, `contributeResearch`, `activePpToday`, rotas `GET /research/active` e `POST /research/sessions/:id/finish`, fonte `research`, 5 settings novos (`ilustrativo`), card Contribuir na aba Ciência, 3 testes novos (core 64).
+- **Onde:** doc `20` (seção 1b); doc `16` (F6-7 ✅).
+- **Pendente:** F6-9 (SNPP, Fase 4), F6-11 (conteúdo e simulação); aprovar os valores `research.*`.
+
 ---
 
 ## Próximos passos (em ordem)

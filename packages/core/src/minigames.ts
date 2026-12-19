@@ -1,3 +1,4 @@
+import { analiseActivity } from './research-activity.js';
 import { auditLog, minigameItems, type Db } from '@nd/db';
 import {
   CONTENT_GAMES,
@@ -222,7 +223,8 @@ export function registerMinigames(registry: ActivityRegistry): ActivityRegistry 
     .register(dailyQuizActivity)
     .register(quizActivity)
     .register(despachoActivity)
-    .register(memoriaActivity);
+    .register(memoriaActivity)
+    .register(analiseActivity);
 }
 
 // ──────────────────────── Conteúdo (admin) ──────────────────────

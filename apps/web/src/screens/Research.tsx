@@ -104,6 +104,7 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
           {ACCELERATOR_LABEL.universal} {data.accelerators.universal ?? 0}
         </div>
       </Card>
+      <Analysis tree={data.tree} onDone={load} />
       {areas.map((area) => (
         <Card key={area} title={RESEARCH_AREAS[area]} className="list">
           {data.tree
@@ -259,6 +260,128 @@ function Facilities({ onChange, count }: { onChange: () => void; count: number }
       >
         Criar instalação
       </Button>
+    </Card>
+  );
+}
+
+interface Round {
+  sequence: number[];
+  options: number[];
+}
+interface Played {
+  score: number;
+  ppGranted: number;
+  practice: boolean;
+  reward: { grantedCents: number };
+}
+
+/** Análise de Dados (F6-7): PP ativo. O servidor decide PP e Đ pela nota. */
+function Analysis({ tree, onDone }: { tree: Tech[]; onDone: () => void }) {
+  const toast = useToast();
+  const active = tree.filter((t) => t.project?.status === 'ativo');
+  const [pid, setPid] = useState('');
+  const [today, setToday] = useState<{ remainingPp: number; dailyCap: number } | null>(null);
+  const [game, setGame] = useState<{ id: string; rounds: Round[] } | null>(null);
+  const [answers, setAnswers] = useState<(number | null)[]>([]);
+  const [result, setResult] = useState<Played | null>(null);
+  const [busy, setBusy] = useState(false);
+  const refresh = useCallback(() => {
+    api<{ remainingPp: number; dailyCap: number }>('/research/active').then(setToday);
+  }, []);
+  useEffect(refresh, [refresh]);
+  const projectId = pid || active[0]?.project?.id || '';
+
+  const start = async () => {
+    setBusy(true);
+    setResult(null);
+    try {
+      const s = await api<{ sessionId: string; public: { rounds: Round[] } }>(
+        '/activities/pesquisa.analise/sessions',
+        { method: 'POST' },
+      );
+      setGame({ id: s.sessionId, rounds: s.public.rounds });
+      setAnswers([]);
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível começar', 'danger');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const answer = async (i: number) => {
+    if (!game) return;
+    const next = [...answers, i];
+    setAnswers(next);
+    if (next.length < game.rounds.length) return;
+    setBusy(true);
+    try {
+      const r = await api<Played>(`/research/sessions/${game.id}/finish`, {
+        method: 'POST',
+        body: { submission: { answers: next }, projectId },
+      });
+      setResult(r);
+      setGame(null);
+      refresh();
+      onDone();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
+      setGame(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const round = game ? game.rounds[answers.length] : null;
+  return (
+    <Card title="Contribuir: Análise de Dados">
+      {active.length === 0 ? (
+        <p className="sm">Nenhuma pesquisa em andamento agora. Volte quando o governo iniciar uma.</p>
+      ) : game && round ? (
+        <>
+          <ProgressBar
+            value={answers.length}
+            max={game.rounds.length}
+            label={`Rodada ${answers.length + 1}`}
+          />
+          <p className="sm">Qual é o próximo termo?</p>
+          <div className="num" style={{ fontSize: 22, margin: '8px 0', overflowWrap: 'anywhere' }}>
+            {round.sequence.join(' · ')} · ?
+          </div>
+          <div className="grid2">
+            {round.options.map((o, i) => (
+              <Button key={i} variant="ghost" disabled={busy} onClick={() => answer(i)}>
+                {o}
+              </Button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="sm">
+            Cinco sequências. Acertar leva PP ao projeto escolhido e rende Đ pelo trabalho. Hoje ainda cabem{' '}
+            {today?.remainingPp ?? '—'} de {today?.dailyCap ?? '—'} PP.
+          </p>
+          {result ? (
+            <p className="sm">
+              Nota {result.score}.{' '}
+              {result.practice
+                ? 'Partida de treino: sem PP e sem Đ.'
+                : `+${result.ppGranted} PP ao projeto e ${money(result.reward.grantedCents)} para você.`}
+            </p>
+          ) : null}
+          <Field label="Projeto">
+            <select className="input" value={projectId} onChange={(e) => setPid(e.target.value)}>
+              {active.map((t) => (
+                <option key={t.project!.id} value={t.project!.id}>
+                  {t.name} ({t.project!.ppProgress}/{t.project!.ppGoal} PP)
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Button block disabled={busy || !projectId} onClick={start}>
+            Começar análise
+          </Button>
+        </>
+      )}
     </Card>
   );
 }

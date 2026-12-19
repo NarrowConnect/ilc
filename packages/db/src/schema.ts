@@ -339,7 +339,7 @@ export const announcements = pgTable('announcements', {
 
 /** Origem de uma recompensa. Cada uma tem o valor-base em `rewards.<fonte>` na Configuração. */
 /** `quiz_diario` tem teto próprio (decisão de 18/12/2026) e fica fora do teto global. */
-export const REWARD_SOURCES = ['minigame', 'quiz', 'quiz_diario', 'mission', 'contract'] as const;
+export const REWARD_SOURCES = ['minigame', 'quiz', 'quiz_diario', 'mission', 'contract', 'research'] as const;
 export type RewardSource = (typeof REWARD_SOURCES)[number];
 
 /**

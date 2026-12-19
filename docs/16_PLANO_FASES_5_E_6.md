@@ -716,7 +716,7 @@ civil_project_votes / ballots         -- Fatia C (SNPP), ver doc 02 §5.11
 
 ---
 
-#### F6-7 — PP ativo: atividades de cientistas ⬜
+#### F6-7 — PP ativo: atividades de cientistas ✅
 
 **Objetivo.** Quem joga também faz a pesquisa avançar.
 

@@ -13,6 +13,7 @@ export const REWARD_SETTING: Record<RewardSource, string> = {
   quiz_diario: 'rewards.quiz_daily_per_hit',
   mission: 'rewards.mission_professional',
   contract: 'rewards.contract',
+  research: 'research.reward_per_activity',
 };
 
 const SOURCE_LABEL: Record<RewardSource, string> = {
@@ -21,6 +22,7 @@ const SOURCE_LABEL: Record<RewardSource, string> = {
   quiz_diario: 'Quiz Diário',
   mission: 'Missão',
   contract: 'Contrato',
+  research: 'Pesquisa',
 };
 
 /**
@@ -29,6 +31,7 @@ const SOURCE_LABEL: Record<RewardSource, string> = {
  */
 export const OWN_CAP_SETTING: Partial<Record<RewardSource, string>> = {
   quiz_diario: 'rewards.quiz_daily_cap',
+  research: 'research.reward_cap',
 };
 const OWN_CAP_SOURCES = Object.keys(OWN_CAP_SETTING) as RewardSource[];
 

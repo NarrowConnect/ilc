@@ -20,3 +20,4 @@ export * from './econ-events.js';
 export * from './snee.js';
 export * from './research.js';
 export * from './market.js';
+export * from './research-activity.js';
