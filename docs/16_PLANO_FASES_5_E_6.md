@@ -443,7 +443,7 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-12 — Simulador de economia offline ⬜ (fecha a fase)
+### F5-12 — Simulador de economia offline ✅ (19/12/2026; fecha a fase)
 
 **Objetivo.** Script que roda **30 a 90 dias simulados** com bots e mede a inflação, para **balancear e aprovar** os valores ilustrativos. É o critério de saída nº 1.
 

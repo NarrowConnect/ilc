@@ -32,6 +32,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Tributos das empresas (IC e ILE) e IPI                 | `docs/15_TRIBUTOS.md`                                                    |
 | Orçamento público e Portal da Transparência            | `docs/17_ORCAMENTO_PUBLICO.md`                                           |
 | Estabilidade econômica (inflação, faixas, eventos)     | `docs/18_ESTABILIDADE_ECONOMICA.md`                                      |
+| Simulador de economia e relatório dos 30 dias          | `docs/19_SIMULADOR_ECONOMIA.md`                                          |
 | **Plano do que falta da Fase 5 e a Fase 6 completa**   | `docs/16_PLANO_FASES_5_E_6.md`                                           |
 | Histórico de ações e decisões                          | `docs/09_REGISTRO_DE_ACOES.md`                                           |
 | App antigo e keystore (sem segredos)                   | `docs/00_ILC_APP_ANTIGO.md`                                              |
@@ -51,6 +52,7 @@ apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/androi
   src/ui         Componentes base (Sheet, Tabs, Field, toast…)
 packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras, empresas e Mercado Nacional
 packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
+scripts/sim      Simulador de economia offline (`pnpm sim`, doc 19)
 packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo, mini jogos e banco inicial
 ```
 

@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "db:generate": "pnpm --filter @nd/db generate",
     "db:migrate": "pnpm --filter @nd/db migrate",
-    "db:seed": "pnpm --filter @nd/db seed"
+    "db:seed": "pnpm --filter @nd/db seed",
+    "sim": "pnpm --filter @nd/sim start"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

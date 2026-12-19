@@ -1,0 +1,19 @@
+{
+  "name": "@nd/sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@nd/core": "workspace:*",
+    "@nd/db": "workspace:*",
+    "@nd/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}

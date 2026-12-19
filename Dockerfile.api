@@ -14,6 +14,7 @@ COPY packages/core/package.json packages/core/
 COPY apps/api/package.json apps/api/
 COPY apps/worker/package.json apps/worker/
 COPY apps/web/package.json apps/web/
+COPY scripts/sim/package.json scripts/sim/
 RUN pnpm install --frozen-lockfile
 COPY packages packages
 COPY apps apps

@@ -513,6 +513,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** doc `18`; doc `16` (F5-11 ✅).
 - **Deploy:** reimplantar API, worker e site (migrations 0018 a 0021).
 
+## 2026-12-19 — Fase 5, F5-12: simulador de economia offline
+
+- **Decisão (recomendada):** pacote `scripts/sim` no workspace, banco temporário, funções de domínio reais, bots por perfil, relógio simulado; renda de atividades modelada como recompensa diária.
+- **Feito:** `pnpm sim --days N --bots N [--seed N] [--out pasta]`, CSV e JSON por execução, verificação diária do ledger, do Tesouro e dos saldos.
+- **Resultado:** 30 dias com 200 bots sem violar invariante; a inflação da cesta fica em 0% enquanto a circulação sobe 268% e o PIB é limitado pela cota do Mercado. Detalhes e recomendações no doc `19`.
+- **Pendente (dono):** aprovar ou ajustar os valores (Q5.5), à luz do relatório.
+
 ---
 
 ## Próximos passos (em ordem)
