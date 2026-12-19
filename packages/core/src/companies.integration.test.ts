@@ -124,7 +124,15 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
 
     const [view] = await myCompanies(db, u, opts());
     expect(view).toMatchObject({ name: 'Fazenda Sol', level: 1, balanceCents: 500_00, objectId: lote.id });
-    expect(view!.stock).toEqual({ trigo: 0, farinha: 0, pao: 0 });
+    expect(view!.stock).toEqual({
+      trigo: 0,
+      farinha: 0,
+      pao: 0,
+      madeira: 0,
+      tabua: 0,
+      minerio: 0,
+      aco: 0,
+    });
     // No mapa aparece como empresa, não como terreno residencial; e não entra nas obras da casa.
     expect((await mapCompanies(db, u)).find((c) => c.objectId === lote.id)).toMatchObject({
       name: 'Fazenda Sol',
@@ -608,5 +616,73 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     )!;
     expect(mid.supply).toBeLessThan(mid.supplyBase); // havia produção de jogadores em 18/12
     expect(mid.supply).toBeGreaterThanOrEqual(Math.floor(mid.supplyBase * 0.2)); // piso de 20%
+  });
+
+  it('2ª leva de setores: madeireira → serraria → tábua vendida ao Mercado (F5-7)', async () => {
+    const lotA = await placeObject(db, admin, { kind: 'lote', x: 27, y: 5 });
+    const lotB = await placeObject(db, admin, { kind: 'lote', x: 29, y: 5 });
+    const lenhador = await citizen();
+    const serrador = await citizen();
+    await fund(lenhador, 1000_00, 'f12');
+    await fund(serrador, 1000_00, 'f13');
+    const a = await openCompany(db, lenhador, {
+      name: 'Madeireira Norte',
+      activity: 'madeireira',
+      objectId: lotA.id,
+    });
+    const b = await openCompany(db, serrador, {
+      name: 'Serraria Sul',
+      activity: 'serraria',
+      objectId: lotB.id,
+    });
+    await startRun(db, lenhador, a.id, opts());
+    await completeDueRuns(db, at(8 * H));
+    expect((await myCompanies(db, lenhador, opts(at(9 * H))))[0]!.stock.madeira).toBe(100);
+
+    // Madeira é "comum": negocia no livro a Đ0,30; a serraria transforma 100 kg em 70 tábuas.
+    const T = opts(at(9 * H));
+    await placeOrder(
+      db,
+      lenhador,
+      { companyId: a.id, side: 'venda', product: 'madeira', qty: 100, limitPriceCents: 30 },
+      T,
+    );
+    const buy = await placeOrder(
+      db,
+      serrador,
+      { companyId: b.id, side: 'compra', product: 'madeira', qty: 100, limitPriceCents: 30 },
+      T,
+    );
+    expect(buy.filledQty).toBe(100);
+    const run = await startRun(db, serrador, b.id, T);
+    expect(run).toMatchObject({
+      inputProduct: 'madeira',
+      inputQty: 100,
+      outputProduct: 'tabua',
+      outputQty: 70,
+    });
+    await completeDueRuns(db, at(16 * H));
+    const sale = await tradeWithMarket(
+      db,
+      serrador,
+      { companyId: b.id, product: 'tabua', qty: 70, side: 'venda' },
+      opts(at(16 * H)),
+    );
+    expect(sale.totalCents).toBe(70 * 80);
+    // Aço (estratégico) exige preço dentro da faixa de ±30% da referência de Đ1,50.
+    await db
+      .insert(stockEntries)
+      .values({ companyId: b.id, product: 'aco', qty: 5, reason: 'ajuste', idempotencyKey: 'seed-aco-f5-7' });
+    expect(
+      await codeOf(
+        placeOrder(
+          db,
+          serrador,
+          { companyId: b.id, side: 'venda', product: 'aco', qty: 5, limitPriceCents: 400 },
+          opts(at(16 * H)),
+        ),
+      ),
+    ).toBe('PRICE_BAND');
+    expect((await checkLedger(db)).ok).toBe(true);
   });
 });

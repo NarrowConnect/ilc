@@ -120,6 +120,13 @@
       "when": 1797686683400,
       "tag": "0016_populacao",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797688247083,
+      "tag": "0017_segunda_leva_setores",
+      "breakpoints": true
     }
   ]
 }

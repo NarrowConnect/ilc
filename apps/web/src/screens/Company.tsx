@@ -16,10 +16,14 @@ import {
   AlertTriangle,
   ArrowUpFromLine,
   Factory,
+  Flame,
   Gauge,
+  Hammer,
   Package,
+  Pickaxe,
   Receipt,
   Store,
+  TreePine,
   TrendingUp,
   UserPlus,
   Users,
@@ -217,6 +221,10 @@ const ICON: Record<ActivityId, ReactNode> = {
   fazenda: <Wheat size={20} />,
   moinho: <Factory size={20} />,
   padaria: <Store size={20} />,
+  madeireira: <TreePine size={20} />,
+  serraria: <Hammer size={20} />,
+  mineradora: <Pickaxe size={20} />,
+  siderurgica: <Flame size={20} />,
 };
 
 // ───────────────────────────── Abrir empresa ─────────────────────────────

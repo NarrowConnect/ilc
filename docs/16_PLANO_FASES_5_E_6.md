@@ -337,7 +337,9 @@ F5-14 Login Google no APK      (independente)
 
 ---
 
-### F5-7 — Outros setores e cadeias produtivas ⬜
+### F5-7 — Outros setores e cadeias produtivas ✅ (19/12/2026, 2 cadeias de 2 elos)
+
+> **Entregue** como no doc 14, seção 10. **Armadilha nova:** ao acrescentar produto ou atividade, é preciso uma migration que mescle as chaves nas configurações já gravadas; o seed não altera valores existentes.
 
 **Fonte.** Doc 01 §12.1–12.2.
 

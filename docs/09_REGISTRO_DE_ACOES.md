@@ -473,6 +473,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-19 — Fase 5, F5-7: segunda leva de setores
+
+- **Decisão (recomendada, Q5.3):** Extrativista (madeira, minério de ferro) e Industrial (tábua, aço).
+- **Feito:** 4 atividades e 4 produtos novos; defaults de receita, preço, demanda, oferta, categoria e salário; migration 0017 que mescla as chaves nas configurações já gravadas (sem sobrescrever o que o admin editou); 4 modelos 3D e ícones.
+- **Como foi conferido:** core 45 testes (madeireira → livro → serraria → tábua vendida ao Mercado; aço recusa preço fora da faixa), api 26; navegador na tela da siderúrgica.
+- **Onde:** doc `14` seção 10; captura em `docs/assets/setores/`.
+- **Deploy:** reimplantar API, worker e site; a migration 0017 roda ao subir a API.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

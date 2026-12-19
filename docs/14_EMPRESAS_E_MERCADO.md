@@ -201,3 +201,20 @@ Critério de saída da Fase 5 (doc 03). **Nada punitivo:** sem advertência, sem
 - **Painel do admin (Economia):** habitantes, mão de obra, empregados e sem emprego (capturas em `docs/assets/populacao/`).
 - **Pendente:** faixas estudante, reserva e inativa; saúde e empregos como fatores do crescimento (Fase 6, Medicina avançada).
 
+## 10. Segunda leva de setores (F5-7, 19/12/2026)
+
+Resposta recomendada da Q5.3: **Extrativista** (madeira e ferro) e **Industrial** (tábua e aço). A tábua e o aço alimentam as melhorias do terreno (F5-8).
+
+| Atividade | Setor | Entra | Sai (por ciclo) | Duração |
+|---|---|---|---|---|
+| Madeireira | Extrativista | — | 100 kg de madeira | 8 h |
+| Serraria | Industrial | 100 kg de madeira | 70 un. de tábua | 6 h |
+| Mineradora | Extrativista | — | 100 kg de minério de ferro | 8 h |
+| Siderúrgica | Industrial | 100 kg de minério | 60 kg de aço | 6 h |
+
+- **Parâmetros** (todos `ilustrativo`, ajustáveis na Configuração): receitas em `cne.activities`; preços de referência (madeira Đ0,30, tábua Đ0,80, minério Đ0,40, aço Đ1,50); demanda da população por mil habitantes (tábua 10, aço 8; matéria-prima 0); oferta NPC (madeira e minério 1.500/dia); categorias (tábua essencial, aço **estratégico**, demais comuns); salários (Đ50, Đ80, Đ60 e Đ100 por dia).
+- **Migration `0017_segunda_leva_setores`:** o seed nunca sobrescreve valor, e os validadores exigem todos os produtos e atividades. Por isso a migration acrescenta as chaves novas às configurações **já gravadas** (`novo || atual`: o que o admin editou vence). Sem ela, um banco em produção daria `BAD_SETTING` em toda empresa.
+- **Telas:** quatro modelos 3D novos (madeireira, serraria, mineradora, siderúrgica) e ícones na tela da empresa.
+- **Não entrou:** a marcenaria (móveis) e as máquinas. A cadeia de 3 elos do plano fica para uma próxima leva; hoje há duas cadeias de 2 elos.
+- **Como acrescentar outro setor:** receita do doc 16, seção F5-7, mais uma migration que mescle as chaves nas configurações existentes.
+

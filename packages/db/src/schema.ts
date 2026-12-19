@@ -540,8 +540,16 @@ export const plotBuilds = pgTable(
 
 // ───────────────────────────── Fase 5: empresas (CNE) e Mercado Nacional — doc 14 ─────────────────────────────
 
-export const COMPANY_ACTIVITY_VALUES = ['fazenda', 'moinho', 'padaria'] as const;
-export const PRODUCT_VALUES = ['trigo', 'farinha', 'pao'] as const;
+export const COMPANY_ACTIVITY_VALUES = [
+  'fazenda',
+  'moinho',
+  'padaria',
+  'madeireira',
+  'serraria',
+  'mineradora',
+  'siderurgica',
+] as const;
+export const PRODUCT_VALUES = ['trigo', 'farinha', 'pao', 'madeira', 'tabua', 'minerio', 'aco'] as const;
 
 /** Empresa registrada no CNE. O dinheiro fica na conta `business` própria; o lote é um terreno com finalidade `empresa`. */
 export const companies = pgTable(

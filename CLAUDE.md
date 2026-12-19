@@ -145,6 +145,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - mercado entre jogadores: ordens com preço limite, casamento, IC e faixa regulada (doc 14, seção 7);
   - oferta do Mercado Nacional que recua conforme os jogadores produzem (doc 14, seção 8);
   - população virtual que cresce por dia e limita os empregos (doc 14, seção 9);
+  - 2ª leva de setores: madeireira, serraria, mineradora e siderúrgica (doc 14, seção 10);
   - guia militar documentado.
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele).

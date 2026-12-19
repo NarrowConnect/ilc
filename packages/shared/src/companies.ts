@@ -9,6 +9,10 @@ export const PRODUCTS = {
   trigo: { name: 'Trigo', unit: 'kg' },
   farinha: { name: 'Farinha', unit: 'kg' },
   pao: { name: 'Pão', unit: 'un.' },
+  madeira: { name: 'Madeira', unit: 'kg' },
+  tabua: { name: 'Tábua', unit: 'un.' },
+  minerio: { name: 'Minério de ferro', unit: 'kg' },
+  aco: { name: 'Aço', unit: 'kg' },
 } as const;
 export type ProductId = keyof typeof PRODUCTS;
 export const PRODUCT_IDS = Object.keys(PRODUCTS) as ProductId[];
@@ -17,6 +21,15 @@ export const COMPANY_ACTIVITIES = {
   fazenda: { name: 'Fazenda', sector: 'Agropecuário', model: 'fazenda', jobTitle: 'Trabalhador agrícola' },
   moinho: { name: 'Moinho', sector: 'Industrial', model: 'moinho', jobTitle: 'Operador industrial' },
   padaria: { name: 'Padaria', sector: 'Comercial', model: 'padaria', jobTitle: 'Operador de padaria' },
+  madeireira: { name: 'Madeireira', sector: 'Extrativista', model: 'madeireira', jobTitle: 'Lenhador' },
+  serraria: { name: 'Serraria', sector: 'Industrial', model: 'serraria', jobTitle: 'Operador de serraria' },
+  mineradora: { name: 'Mineradora', sector: 'Extrativista', model: 'mineradora', jobTitle: 'Mineiro' },
+  siderurgica: {
+    name: 'Siderúrgica',
+    sector: 'Industrial',
+    model: 'siderurgica',
+    jobTitle: 'Operador siderúrgico',
+  },
 } as const;
 export type ActivityId = keyof typeof COMPANY_ACTIVITIES;
 export const ACTIVITY_IDS = Object.keys(COMPANY_ACTIVITIES) as ActivityId[];

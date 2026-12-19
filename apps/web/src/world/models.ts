@@ -684,6 +684,61 @@ function padaria() {
   return m.box(0.18, 0.1, 0.12, C.wood, 0.2, 0.04, 0.88);
 }
 
+/** Madeireira: clareira com troncos empilhados, serra e cabana do lenhador. */
+function madeireira() {
+  const m = new Mb().box(0.94, 0.03, 0.94, C.grassDark, 0.5, 0, 0.5);
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j <= i; j++)
+      m.cyl(0.06, 0.06, 0.4, C.wood, 0.2 + j * 0.13 - i * 0.065, 0.03 + i * 0.1, 0.78, 8);
+  return m
+    .box(0.34, 0.24, 0.28, C.wood, 0.7, 0.03, 0.34)
+    .gable(0.38, 0.13, 0.32, C.roofDark, 0.7, 0.27, 0.34)
+    .box(0.1, 0.14, 0.02, C.door, 0.7, 0.03, 0.49)
+    .cyl(0.035, 0.05, 0.3, C.wood, 0.22, 0.03, 0.3, 6)
+    .ball(0.15, C.leaf, 0.22, 0.4, 0.3);
+}
+
+/** Serraria: galpão aberto com a esteira de tábuas e pilhas de madeira cortada. */
+function serraria() {
+  const m = new Mb()
+    .box(0.94, 0.04, 0.94, C.sidewalk, 0.5, 0, 0.5)
+    .box(0.6, 0.3, 0.44, C.stone, 0.42, 0.04, 0.4)
+    .box(0.66, 0.05, 0.5, C.roofDark, 0.42, 0.34, 0.4)
+    .box(0.46, 0.18, 0.02, C.dark, 0.42, 0.06, 0.63)
+    .cyl(0.1, 0.1, 0.03, C.metal, 0.42, 0.14, 0.65, 14)
+    .box(0.1, 0.22, 0.1, C.stoneDark, 0.8, 0.04, 0.3);
+  for (let i = 0; i < 4; i++) m.box(0.3, 0.03, 0.1, C.wood, 0.72, 0.04 + i * 0.04, 0.8);
+  return m;
+}
+
+/** Mineradora: morro de rocha com a boca da mina, trilho e vagonete de minério. */
+function mineradora() {
+  return new Mb()
+    .box(0.94, 0.03, 0.94, C.dirtDark, 0.5, 0, 0.5)
+    .gable(0.8, 0.4, 0.5, C.stoneDark, 0.42, 0.03, 0.36)
+    .box(0.22, 0.2, 0.04, C.dark, 0.42, 0.03, 0.62)
+    .box(0.28, 0.04, 0.04, C.wood, 0.42, 0.23, 0.62)
+    .box(0.03, 0.02, 0.4, C.metal, 0.36, 0.03, 0.8)
+    .box(0.03, 0.02, 0.4, C.metal, 0.48, 0.03, 0.8)
+    .box(0.18, 0.1, 0.14, C.red, 0.42, 0.06, 0.86)
+    .ball(0.07, C.stone, 0.42, 0.17, 0.86)
+    .ball(0.08, C.metal, 0.8, 0.1, 0.78);
+}
+
+/** Siderúrgica: alto-forno com chaminé, brasa e lingotes de aço. */
+function siderurgica() {
+  const m = new Mb()
+    .box(0.94, 0.04, 0.94, C.asphalt, 0.5, 0, 0.5)
+    .box(0.34, 0.2, 0.3, C.stoneDark, 0.4, 0.04, 0.4)
+    .cyl(0.12, 0.16, 0.5, C.metal, 0.4, 0.24, 0.4, 10)
+    .cyl(0.06, 0.09, 0.22, C.dark, 0.4, 0.74, 0.4, 8)
+    .ball(0.06, C.gold, 0.4, 0.98, 0.4)
+    .box(0.14, 0.12, 0.02, C.red, 0.4, 0.06, 0.56)
+    .box(0.18, 0.2, 0.2, C.metal, 0.78, 0.04, 0.3);
+  for (let i = 0; i < 3; i++) m.box(0.2, 0.04, 0.07, C.metal, 0.7, 0.04 + i * 0.04, 0.8);
+  return m;
+}
+
 function poste() {
   return new Mb()
     .cyl(0.06, 0.07, 0.04, C.dark, 0.5, 0, 0.5, 8)
@@ -757,6 +812,10 @@ const BUILDERS: Record<string, () => Mb> = {
   fazenda,
   moinho,
   padaria,
+  madeireira,
+  serraria,
+  mineradora,
+  siderurgica,
   poste,
   arvore: () => new Mb().box(0.5, 0.02, 0.5, C.grassDark, 0.5, 0, 0.5).tree(0.5, 0.5, 1.4),
   pinheiro: () => new Mb().pine(0.5, 0.5, 1.5),

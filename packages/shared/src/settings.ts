@@ -199,6 +199,18 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
         output: { product: 'pao', qty: 100 },
         seconds: 4 * 3600,
       },
+      madeireira: { input: null, output: { product: 'madeira', qty: 100 }, seconds: 8 * 3600 },
+      serraria: {
+        input: { product: 'madeira', qty: 100 },
+        output: { product: 'tabua', qty: 70 },
+        seconds: 6 * 3600,
+      },
+      mineradora: { input: null, output: { product: 'minerio', qty: 100 }, seconds: 8 * 3600 },
+      siderurgica: {
+        input: { product: 'minerio', qty: 100 },
+        output: { product: 'aco', qty: 60 },
+        seconds: 6 * 3600,
+      },
     },
     description: 'Receita de um ciclo de produção por atividade (insumo, produto e duração em segundos)',
     status: 'ilustrativo',
@@ -229,7 +241,15 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'jobs.reference_wages',
-    value: { fazenda: 45_00, moinho: 75_00, padaria: 90_00 },
+    value: {
+      fazenda: 45_00,
+      moinho: 75_00,
+      padaria: 90_00,
+      madeireira: 50_00,
+      serraria: 80_00,
+      mineradora: 60_00,
+      siderurgica: 100_00,
+    },
     description: 'Salário diário de um funcionário por atividade (pago do caixa da empresa)',
     status: 'ilustrativo',
     ref: '11.3',
@@ -289,14 +309,22 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'market.reference_prices',
-    value: { trigo: 20, farinha: 50, pao: 40 },
+    value: { trigo: 20, farinha: 50, pao: 40, madeira: 30, tabua: 80, minerio: 40, aco: 150 },
     description: 'Preço de referência por unidade, em centavos (o Mercado Nacional paga esse valor)',
     status: 'ilustrativo',
     ref: 'doc 14',
   },
   {
     key: 'market.product_categories',
-    value: { trigo: 'common', farinha: 'essential', pao: 'essential' },
+    value: {
+      trigo: 'common',
+      farinha: 'essential',
+      pao: 'essential',
+      madeira: 'common',
+      tabua: 'essential',
+      minerio: 'common',
+      aco: 'strategic',
+    },
     description: 'Categoria de cada produto no Mercado entre jogadores: strategic, essential ou common',
     status: 'ilustrativo',
     ref: 'doc 16, F5-4',
@@ -325,7 +353,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'market.npc_demand_per_1000',
-    value: { trigo: 10, farinha: 10, pao: 20 },
+    value: { trigo: 10, farinha: 10, pao: 20, madeira: 0, tabua: 10, minerio: 0, aco: 8 },
     description:
       'Consumo diário por mil habitantes: quanto o Mercado Nacional compra por dia (somando todos)',
     status: 'ilustrativo',
@@ -333,7 +361,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'market.npc_supply_per_day',
-    value: { trigo: 2000, farinha: 1000, pao: 0 },
+    value: { trigo: 2000, farinha: 1000, pao: 0, madeira: 1500, tabua: 0, minerio: 1500, aco: 0 },
     description: 'Quanto o Mercado Nacional vende por dia a empresas que precisam de insumo',
     status: 'ilustrativo',
     ref: 'doc 14',

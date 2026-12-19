@@ -1,5 +1,6 @@
 import { ActivityRegistry, bootstrapState, DomainError, registerMinigames } from '@nd/core';
 import { createDb, otpCodes, prepareTestDatabase, seedDefaults } from '@nd/db';
+import { PRODUCT_IDS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
@@ -460,7 +461,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     const cos = (await get('/api/v1/companies', u.token)).json();
     expect(cos.companies).toEqual([]);
     expect(cos.config).toMatchObject({ lotPriceCents: 100_00, maxPerCitizen: 1, icBps: 500, ileBps: 1000 });
-    expect(cos.market.map((m: { product: string }) => m.product)).toEqual(['trigo', 'farinha', 'pao']);
+    expect(cos.market.map((m: { product: string }) => m.product)).toEqual(PRODUCT_IDS);
     expect((await post('/api/v1/companies', { name: 'X', activity: 'fazenda' }, u.token)).json().code).toBe(
       'BAD_NAME',
     );
