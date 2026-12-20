@@ -1,20 +1,7 @@
-import {
-  BarChart3,
-  Camera,
-  ChevronRight,
-  ClipboardCheck,
-  GraduationCap,
-  Scale,
-  Info,
-  LogOut,
-  MessageCircle,
-  SlidersHorizontal,
-  User,
-} from 'lucide-react';
+import { Camera, Info, LogOut, MessageCircle, User } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, ApiError, type Privacy } from '../api';
 import { date, OCCUPATION } from '../format';
-import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Avatar, Button, Card, ClassBadge, Field, Pill, ProgressBar, Sheet, Toggle, useToast } from '../ui';
@@ -256,63 +243,6 @@ export function Profile() {
             </div>
           ))}
         </Card>
-
-        <div className="sec">Carreira</div>
-        <Card className="list">
-          <button className="it" style={{ width: '100%' }} onClick={() => navigate('/carreiras')}>
-            <div className="ico g">
-              <GraduationCap size={20} />
-            </div>
-            <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
-              Carreiras e XP
-            </div>
-            <ChevronRight size={18} color="var(--muted)" />
-          </button>
-          <button className="it" style={{ width: '100%' }} onClick={() => navigate('/justica')}>
-            <div className="ico g">
-              <Scale size={20} />
-            </div>
-            <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
-              Pontuação e justiça (ILC)
-            </div>
-            <ChevronRight size={18} color="var(--muted)" />
-          </button>
-        </Card>
-
-        {me.user.roles.includes('admin') ? (
-          <>
-            <div className="sec">Administração</div>
-            <Card className="list">
-              <button className="it" style={{ width: '100%' }} onClick={() => navigate('/admin/economia')}>
-                <div className="ico g">
-                  <BarChart3 size={20} />
-                </div>
-                <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
-                  Painel de economia
-                </div>
-                <ChevronRight size={18} color="var(--muted)" />
-              </button>
-              <button className="it" style={{ width: '100%' }} onClick={() => navigate('/homologacao')}>
-                <div className="ico g">
-                  <ClipboardCheck size={20} />
-                </div>
-                <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
-                  Homologação (fila de decisões)
-                </div>
-                <ChevronRight size={18} color="var(--muted)" />
-              </button>
-              <button className="it" style={{ width: '100%' }} onClick={() => navigate('/admin/config')}>
-                <div className="ico g">
-                  <SlidersHorizontal size={20} />
-                </div>
-                <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
-                  Configuração (valores do jogo)
-                </div>
-                <ChevronRight size={18} color="var(--muted)" />
-              </button>
-            </Card>
-          </>
-        ) : null}
 
         <div className="sec">Acesso</div>
         <Card className="list">

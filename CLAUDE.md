@@ -34,6 +34,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Estabilidade econômica (inflação, faixas, eventos)     | `docs/18_ESTABILIDADE_ECONOMICA.md`                                      |
 | **Retrato geral do app (o que tem e o que falta)**     | `docs/22_ESTADO_ATUAL_DO_APLICATIVO.md` (e `.docx`)                      |
 | SIFT (ICF) e SRMC (PMC)                                | `docs/26_SIFT_E_SRMC.md`                                                 |
+| Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
 | SNPP (votação popular, voto secreto)                   | `docs/23_SNPP_PARTICIPACAO_POPULAR.md`                                   |
@@ -96,6 +97,7 @@ pnpm dev                             # api :3000, web :5173, worker
 
 ## 5. Interface (padrões já aprovados)
 
+- **Menu de baixo:** Início · Mundo · Conflito · Governo · Cidadão · Mais (doc 27). Tela nova entra numa dessas áreas; o que sobra vai para a folha **Mais**. Pendências aparecem como contador (`GET /today`) e no bloco "Para você hoje" do Início.
 - Tema escuro com dourado, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
 - **Mundo:**
   - mapa em tela cheia, com o header translúcido por cima e o menu de baixo;

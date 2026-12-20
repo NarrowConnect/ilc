@@ -132,6 +132,8 @@
 
 ## Fase 4 — Governo, ILC 2.0 e carreiras
 
+- [x] 2026-12-20: navegação nova (Início, Mundo, Conflito, Governo, Cidadão, Mais) e "Para você hoje" com contadores (doc 27).
+
 **Objetivo.** Instituições funcionando com garantias: justiça cívica, mérito, carreiras e participação popular.
 
 ### 4a. Administração

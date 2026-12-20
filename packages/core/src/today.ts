@@ -1,0 +1,123 @@
+import { careerMembers, civicCases, snppCycles, snppParticipation, type Db } from '@nd/db';
+import { and, eq, gt, inArray } from 'drizzle-orm';
+import { missionsToday } from './careers.js';
+import { homologationQueue } from './homologation.js';
+
+/**
+ * "Para você hoje" (central do dia): só o que está pendente e que a pessoa pode resolver agora.
+ * Alimenta o bloco do Início e os contadores do menu. É só leitura: nada aqui decide, paga ou muda estado.
+ */
+export type TodayKind = 'votacao' | 'defesa' | 'missao' | 'homologacao';
+
+export interface TodayItem {
+  id: string;
+  kind: TodayKind;
+  title: string;
+  detail: string;
+  /** Rota do app onde o item se resolve. */
+  route: string;
+  /** Prazo, quando houver (ISO). */
+  deadline: string | null;
+}
+
+export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: string, now = new Date()) {
+  const items: TodayItem[] = [];
+
+  // Votações abertas em que a pessoa ainda não votou na etapa em andamento.
+  const cycles = await db
+    .select()
+    .from(snppCycles)
+    .where(inArray(snppCycles.status, ['etapa1', 'etapa2']));
+  const voted = cycles.length
+    ? await db
+        .select({ cycleId: snppParticipation.cycleId, stage: snppParticipation.stage })
+        .from(snppParticipation)
+        .where(
+          and(
+            eq(snppParticipation.userId, userId),
+            inArray(
+              snppParticipation.cycleId,
+              cycles.map((c) => c.id),
+            ),
+          ),
+        )
+    : [];
+  for (const c of cycles) {
+    const stage = c.status === 'etapa1' ? 1 : 2;
+    const ends = stage === 1 ? c.stage1EndsAt : c.stage2EndsAt;
+    if (!ends || now >= ends) continue;
+    if (voted.some((v) => v.cycleId === c.id && v.stage === stage)) continue;
+    items.push({
+      id: `snpp:${c.id}:${stage}`,
+      kind: 'votacao',
+      title: `Votação aberta: ${c.title}`,
+      detail: stage === 1 ? 'Etapa 1: aprovar ou rejeitar' : 'Etapa 2: ordenar as prioridades',
+      route: '/governo#votacao',
+      deadline: ends.toISOString(),
+    });
+  }
+
+  // Defesa pendente (casos notificados dentro do prazo e ainda sem defesa).
+  const cases = await db
+    .select({ id: civicCases.id, deadline: civicCases.defenseDeadline })
+    .from(civicCases)
+    .where(
+      and(
+        eq(civicCases.userId, userId),
+        eq(civicCases.status, 'aberto'),
+        gt(civicCases.defenseDeadline, now),
+      ),
+    );
+  for (const k of cases)
+    items.push({
+      id: `defesa:${k.id}`,
+      kind: 'defesa',
+      title: 'Você tem uma notificação com prazo de defesa',
+      detail: 'Nenhuma sanção sai sem a sua defesa ou o fim do prazo',
+      route: '/justica',
+      deadline: k.deadline.toISOString(),
+    });
+
+  // Missões profissionais prontas para resgatar.
+  const careers = await db
+    .select({ career: careerMembers.career })
+    .from(careerMembers)
+    .where(and(eq(careerMembers.userId, userId), eq(careerMembers.status, 'ativo')));
+  for (const { career } of careers) {
+    const m = await missionsToday(db, userId, career, tz, now);
+    for (const it of m.items)
+      if (it.ready && !it.claimed)
+        items.push({
+          id: `missao:${it.id}`,
+          kind: 'missao',
+          title: `Missão pronta: ${it.title}`,
+          detail: `Resgate ${it.xp} XP de trabalho`,
+          route: '/carreiras',
+          deadline: null,
+        });
+  }
+
+  // Administração: decisões esperando na Homologação.
+  if (isAdmin) {
+    const adminPending = (await homologationQueue(db)).length;
+    if (adminPending > 0)
+      items.push({
+        id: 'homologacao',
+        kind: 'homologacao',
+        title: `${adminPending} na fila da Homologação`,
+        detail: 'Despesas, méritos e recursos aguardando um administrador',
+        route: '/homologacao',
+        deadline: null,
+      });
+  }
+
+  const count = (...k: TodayKind[]) => items.filter((i) => k.includes(i.kind)).length;
+  return {
+    items,
+    /** Contadores do menu de baixo, por aba. Início não tem: ele mostra a lista inteira. */
+    badges: {
+      governo: count('votacao'),
+      cidadao: count('defesa', 'missao', 'homologacao'),
+    },
+  };
+}

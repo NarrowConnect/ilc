@@ -599,6 +599,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** doc `26`; docs `03`, `24`, `25`, `22`, `CLAUDE.md`, README.
 - **Deploy:** reimplantar API, worker e site (migrations 0025 a 0028).
 
+## 2026-12-20 — Navegação nova e "Para você hoje"
+
+- **Pedido do dono:** reduzir a dificuldade de achar informação. Menu escolhido: Início, Mundo, Conflito, Governo, Cidadão, mais um botão **Mais** para Carteira, Jogos etc.
+- **Feito:** `GET /today` (votação, defesa, missão, homologação) com contadores no menu; bloco "Para você hoje" no Início; telas Cidadão e Conflito (em breve); folha Mais; Governo abre a aba Votação por `#votacao`; Perfil enxugado.
+- **Onde:** doc `27`; `CLAUDE.md`, README, docs `03` e `22`.
+- **Pendente:** Feed (Fase 3), Conflito real (Fase 7), notificações ativas.
+- **Deploy:** reimplantar API e site (sem migration).
+
 ---
 
 ## Próximos passos (em ordem)

@@ -13,6 +13,8 @@ import { Profile } from './screens/Profile';
 import { Settings } from './screens/Settings';
 import { Government } from './screens/Government';
 import { Wallet } from './screens/Wallet';
+import { Citizen } from './screens/Citizen';
+import { Conflict } from './screens/Conflict';
 
 // O 3D (three.js) só é baixado quando o cidadão abre o Mundo.
 const World = lazy(() => import('./screens/World'));
@@ -79,6 +81,12 @@ export function App() {
       break;
     case '/justica':
       screen = <Justice />;
+      break;
+    case '/cidadao':
+      screen = <Citizen />;
+      break;
+    case '/conflito':
+      screen = <Conflict />;
       break;
     case '/governo':
       screen = <Government />;

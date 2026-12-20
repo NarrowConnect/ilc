@@ -6,6 +6,7 @@ import { navigate } from '../router';
 import { AppUpdateBanner, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
+import { useToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner } from '../ui';
 
 export function Home() {
@@ -13,6 +14,7 @@ export function Home() {
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [news, setNews] = useState<Announcement[] | null>(null);
   const [today, setToday] = useState<RewardsToday | null>(null);
+  const agenda = useToday('/');
 
   useEffect(() => {
     api<Wallet>('/wallet')
@@ -49,6 +51,23 @@ export function Home() {
       <main className="page">
         <AppUpdateBanner />
         <InstallPrompt />
+        {agenda && agenda.items.length ? (
+          <Card title="Para você hoje">
+            <div className="list">
+              {agenda.items.map((i) => (
+                <button key={i.id} className="it" style={{ width: '100%' }} onClick={() => navigate(i.route)}>
+                  <div className="grow" style={{ textAlign: 'left' }}>
+                    <div className="h" style={{ fontSize: 15 }}>
+                      {i.title}
+                    </div>
+                    <div className="sm">{i.detail}</div>
+                  </div>
+                  <ChevronRight size={18} color="var(--muted)" />
+                </button>
+              ))}
+            </div>
+          </Card>
+        ) : null}
         <Card className="card-gold">
           {wallet ? (
             <>

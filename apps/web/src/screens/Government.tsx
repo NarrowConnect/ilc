@@ -50,7 +50,9 @@ const toCents = (t: string) => Math.round(Number(t.replace(/\./g, '').replace(',
 export function Government() {
   const { me } = useSession();
   const isAdmin = !!me?.user.roles.includes('admin');
-  const [tab, setTab] = useState<'portal' | 'despesas' | 'ciencia' | 'votacao' | 'admin'>('portal');
+  const [tab, setTab] = useState<'portal' | 'despesas' | 'ciencia' | 'votacao' | 'admin'>(
+    location.hash === '#votacao' ? 'votacao' : 'portal',
+  );
   const [portal, setPortal] = useState<Portal | null>(null);
   const [eco, setEco] = useState<{ band: InflationBand | null; inflationBps: number | null } | null>(null);
   const load = useCallback(() => {

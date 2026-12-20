@@ -1,0 +1,35 @@
+# 27 — Navegação e "Para você hoje"
+
+Entrega de 2026-12-20. Motivo: o dono sentiu que havia informação demais difícil de achar (Perfil virou gaveta, Governo misturava assuntos, nada dizia "o que fazer agora").
+
+## 1. Menu de baixo
+
+**Início · Mundo · Conflito · Governo · Cidadão · Mais** (decisão do dono).
+
+| Aba | Rotas que a acendem | Conteúdo |
+| --- | --- | --- |
+| Início | `/`, `/jogos` | central do dia ("Para você hoje"), saldo, meta, comunicados (futuro Feed) |
+| Mundo | `/mundo` | mapa 3D |
+| Conflito | `/conflito` | reservada à Fase 7 (tela "Em breve") |
+| Governo | `/governo` | transparência, despesas, ciência, votação |
+| Cidadão | `/cidadao`, `/carteira`, `/perfil`, `/carreiras`, `/justica`, `/homologacao`, `/admin/*` | saldo, indicadores ILC/ICF/PMC/XP, atalhos |
+| Mais | (folha) | Carteira, Jogos, Carreiras, Justiça, Perfil e, para admin, Homologação, Painel de economia, Configuração |
+
+O Perfil perdeu as seções Carreira e Administração (agora na aba Cidadão e no Mais). Cabe em 320 px (fonte 10,5 px).
+
+## 2. Para você hoje (`GET /today`)
+
+`todayForYou` (`packages/core/src/today.ts`) devolve `items` e `badges`:
+
+- `votacao`: ciclo SNPP aberto em que a pessoa ainda não votou na etapa atual (`/governo#votacao`);
+- `defesa`: caso cívico aberto com prazo de defesa vigente (`/justica`);
+- `missao`: missão pronta e não resgatada de carreira ativa (`/carreiras`);
+- `homologacao`: só admin, quantidade na fila (`/homologacao`).
+
+Contadores: Governo = votações; Cidadão = defesas + missões + homologações. O app atualiza a cada 60 s e ao trocar de tela (`apps/web/src/today.ts`). Sem parâmetro novo de economia.
+
+## 3. Pendente
+
+Feed no Início (Fase 3); tela Conflito real (Fase 7); notificações ativas (push); dividir o Governo em duas áreas se crescer.
+
+Capturas: `docs/assets/navegacao/`.

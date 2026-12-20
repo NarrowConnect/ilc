@@ -212,7 +212,7 @@
   left: 0;
   right: 0;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   background: rgba(5, 11, 20, 0.96);
   border-top: 1px solid var(--line);
   padding-bottom: var(--safe-bottom);
@@ -227,9 +227,29 @@
   background: none;
   border: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10.5px;
   cursor: pointer;
   min-height: 56px;
+  min-width: 0;
+}
+.nav-ico {
+  position: relative;
+  display: inline-flex;
+}
+.nav-badge {
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--gold);
+  color: #0b0b0b;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
 }
 .bottom-nav button[aria-current='page'] {
   color: var(--gold);
