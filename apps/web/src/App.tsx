@@ -15,6 +15,7 @@ import { Government } from './screens/Government';
 import { Wallet } from './screens/Wallet';
 import { Citizen } from './screens/Citizen';
 import { Moderation } from './screens/Moderation';
+import { PublicProfile } from './screens/PublicProfile';
 import { Conflict } from './screens/Conflict';
 
 // O 3D (three.js) só é baixado quando o cidadão abre o Mundo.
@@ -42,62 +43,64 @@ export function App() {
   if (!me?.onboarded || path === '/cadastro') return <Onboarding />;
 
   let screen;
-  switch (path) {
-    case '/carteira':
-      screen = <Wallet />;
-      break;
-    case '/perfil':
-      screen = <Profile />;
-      break;
-    case '/admin/economia':
-      screen = me.user.roles.includes('admin') ? <Economy /> : <Home />;
-      break;
-    case '/admin/config':
-      screen = me.user.roles.includes('admin') ? <Settings /> : <Home />;
-      break;
-    case '/mundo':
-      screen = (
-        <Suspense
-          fallback={
-            <main className="center-page">
-              <Spinner />
-            </main>
-          }
-        >
-          <World />
-        </Suspense>
-      );
-      break;
-    case '/jogos':
-      screen = <Games />;
-      break;
-    case '/admin/jogos':
-      screen = me.user.roles.includes('admin') ? <MinigameAdmin /> : <Home />;
-      break;
-    case '/carreiras':
-      screen = <Careers />;
-      break;
-    case '/homologacao':
-      screen = me.user.roles.includes('admin') ? <Homologation /> : <Home />;
-      break;
-    case '/justica':
-      screen = <Justice />;
-      break;
-    case '/moderacao':
-      screen = me.user.roles.includes('admin') ? <Moderation /> : <Home />;
-      break;
-    case '/cidadao':
-      screen = <Citizen />;
-      break;
-    case '/conflito':
-      screen = <Conflict />;
-      break;
-    case '/governo':
-      screen = <Government />;
-      break;
-    default:
-      screen = <Home />;
-  }
+  if (path.startsWith('/c/')) screen = <PublicProfile userId={path.slice(3)} />;
+  else
+    switch (path) {
+      case '/carteira':
+        screen = <Wallet />;
+        break;
+      case '/perfil':
+        screen = <Profile />;
+        break;
+      case '/admin/economia':
+        screen = me.user.roles.includes('admin') ? <Economy /> : <Home />;
+        break;
+      case '/admin/config':
+        screen = me.user.roles.includes('admin') ? <Settings /> : <Home />;
+        break;
+      case '/mundo':
+        screen = (
+          <Suspense
+            fallback={
+              <main className="center-page">
+                <Spinner />
+              </main>
+            }
+          >
+            <World />
+          </Suspense>
+        );
+        break;
+      case '/jogos':
+        screen = <Games />;
+        break;
+      case '/admin/jogos':
+        screen = me.user.roles.includes('admin') ? <MinigameAdmin /> : <Home />;
+        break;
+      case '/carreiras':
+        screen = <Careers />;
+        break;
+      case '/homologacao':
+        screen = me.user.roles.includes('admin') ? <Homologation /> : <Home />;
+        break;
+      case '/justica':
+        screen = <Justice />;
+        break;
+      case '/moderacao':
+        screen = me.user.roles.includes('admin') ? <Moderation /> : <Home />;
+        break;
+      case '/cidadao':
+        screen = <Citizen />;
+        break;
+      case '/conflito':
+        screen = <Conflict />;
+        break;
+      case '/governo':
+        screen = <Government />;
+        break;
+      default:
+        screen = <Home />;
+    }
   return (
     <>
       {screen}

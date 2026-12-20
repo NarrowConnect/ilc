@@ -1,4 +1,4 @@
-# 28 — Feed dos cidadãos (Fase 3, 1ª fatia)
+# 28 — Feed dos cidadãos (Fase 3, 1ª e 2ª fatias)
 
 Entrega de 2026-12-20. Decisão do dono: o Início vira um "Instagram do governo" e os **cidadãos podem postar**.
 
@@ -19,7 +19,7 @@ Entrega de 2026-12-20. Decisão do dono: o Início vira um "Instagram do governo
 
 **Layout (estilo rede social):** cada publicação tem cabeçalho com avatar redondo (inicial quando não há foto), imagem em largura total (4:5), curtir com **duplo toque**, contagem de curtidas, legenda com o apelido e "Ver todos os comentários". Publicação só de texto usa fonte maior. O "Para você hoje" virou uma **faixa horizontal de círculos** no topo (como stories), um por pendência.
 
-- **Início** = "Para você hoje" + saldo e atalho + comunicados oficiais (só se houver, no máximo 2) + Feed (`screens/Feed.tsx`).
+- **Início** = "Para você hoje" + comunicados oficiais (só se houver, no máximo 2) + Feed (`screens/Feed.tsx`).
 - **Cidadão** passou a abrir com o painel "Hoje" (saldo, renda e meta da semana, `DailyPanel.tsx`) e ganhou, para admin, "Moderação do Feed" (com contador em "Para você hoje").
 - Capturas em `docs/assets/feed/`.
 
@@ -30,6 +30,15 @@ Entrega de 2026-12-20. Decisão do dono: o Início vira um "Instagram do governo
 - Settings (todos `ilustrativo`): `feed.max_posts_per_day` 5, `feed.max_comments_per_day` 30, `feed.reports_to_hide` 3.
 - A imagem é servida por `/api/v1/media/feed/:id` (URL pública do R2, ou assinada de 5 min).
 
-## 4. Pendente
+## 4. 2ª fatia (2026-12-20)
 
-Stories de 24 h; publicações oficiais por ministério no mesmo fluxo (hoje os comunicados ficam num bloco à parte); seguir pessoas e perfil público com os posts do autor (`GET /feed?author=` já existe); filtro automático de conteúdo; notificações (curtida, comentário) e push; denúncia por imagem com revisão visual mais rica.
+- **Stories de 24 h:** texto (até 150 caracteres) e/ou imagem; faixa no topo do Feed (o seu primeiro, com "+"); visualizador com Anterior/Próximo; o autor apaga; qualquer um denuncia (o story entra na mesma fila de moderação). Expira por `feed.story_hours`; limite diário `feed.max_stories_per_day`. A linha não é apagada ao expirar.
+- **Publicações oficiais por ministério:** o admin publica em `/moderacao` ("Publicar como ministério"); o post entra no mesmo Feed com o selo **Oficial · ministério**, não conta no limite diário e fica na auditoria (`feed.official_post`). Os comunicados antigos (Diário Oficial) continuam no bloco acima do Feed (até 2).
+- **Perfil público** (`/c/<id>`): apelido, número de cidadão, desde quando é cidadão, quantidade de publicações e as publicações da pessoa. Nada além disso (campos novos nascem privados). Toque no nome ou avatar de um post abre o perfil.
+- **Avisos (sino do Início):** curtida (uma por pessoa e post) e comentário nas suas publicações, com contador; abrir marca como lido. Não há push ainda (precisa de canal nativo).
+- **Filtro automático:** `feed.blocked_words` (lista editável em Configuração, vazia = desligado). Compara palavra inteira, sem acento e sem diferença de maiúsculas, em publicações, comentários e stories; erro `CONTENT_BLOCKED`.
+- Migration `0030_feed_stories_oficial` (`feed_stories`, `feed_notifications`, coluna `ministry`). Testes: 13 casos em `feed.integration.test.ts`.
+
+## 5. Pendente
+
+Push nativo/WhatsApp para os avisos; fotos e vídeos curtos nos stories com música ou figurinhas; seguir pessoas e feed só de quem se segue; revisão visual de imagens denunciadas (pré-visualização borrada); lista inicial de termos do filtro (o dono define).

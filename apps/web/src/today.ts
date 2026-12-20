@@ -13,6 +13,7 @@ export interface TodayItem {
 export interface TodayData {
   items: TodayItem[];
   badges: { governo: number; cidadao: number };
+  notifications: number;
 }
 
 let data: TodayData | null = null;

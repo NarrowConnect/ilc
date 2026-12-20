@@ -3,10 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { when } from '../format';
 import { TopBar } from '../shell';
+import { MINISTRIES } from '@nd/shared';
 import { Button, Card, Field, Pill, Spinner, useToast } from '../ui';
 
 interface Item {
-  targetType: 'post' | 'comment';
+  targetType: 'post' | 'comment' | 'story';
   targetId: string;
   content: { body: string; hasImage: boolean; status: string };
   author: { nickname: string; citizenNo: string; email: string } | null;
@@ -62,6 +63,7 @@ export function Moderation() {
     <>
       <TopBar title="Moderação" subtitle="Denúncias do Feed" back />
       <main className="page">
+        <Official />
         {items === null ? (
           <Spinner />
         ) : items.length === 0 ? (
@@ -74,7 +76,13 @@ export function Moderation() {
             return (
               <Card key={k}>
                 <div className="between">
-                  <Pill tone="warn">{it.targetType === 'post' ? 'Publicação' : 'Comentário'}</Pill>
+                  <Pill tone="warn">
+                    {it.targetType === 'post'
+                      ? 'Publicação'
+                      : it.targetType === 'story'
+                        ? 'Story'
+                        : 'Comentário'}
+                  </Pill>
                   <span className="sm">
                     {it.reports.length} denúncia(s) · desde {when(it.since)}
                   </span>
@@ -82,7 +90,7 @@ export function Moderation() {
                 <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{it.content.body}</p>
                 {it.content.hasImage ? (
                   <img
-                    src={`/api/v1/media/feed/${it.targetId}`}
+                    src={`/api/v1/media/${it.targetType === 'story' ? 'story' : 'feed'}/${it.targetId}`}
                     alt=""
                     style={{ width: '100%', borderRadius: 12, maxHeight: 280, objectFit: 'cover' }}
                   />
@@ -141,5 +149,46 @@ export function Moderation() {
         )}
       </main>
     </>
+  );
+}
+
+/** Publicação oficial em nome de um ministério (aparece no Feed com o selo "Oficial"). */
+function Official() {
+  const toast = useToast();
+  const [ministry, setMinistry] = useState<string>(MINISTRIES[0].id);
+  const [body, setBody] = useState('');
+  async function send() {
+    try {
+      await api('/admin/feed/official', { body: { ministry, body } });
+      setBody('');
+      toast('Publicação oficial enviada ao Feed', 'ok');
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível publicar', 'danger');
+    }
+  }
+  return (
+    <Card title="Publicar como ministério">
+      <Field label="Ministério">
+        <select className="input" value={ministry} onChange={(e) => setMinistry(e.target.value)}>
+          {MINISTRIES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Comunicado">
+        <textarea
+          className="input"
+          rows={3}
+          maxLength={500}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+      </Field>
+      <Button block disabled={!body.trim()} onClick={send}>
+        Publicar no Feed
+      </Button>
+    </Card>
   );
 }

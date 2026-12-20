@@ -105,7 +105,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 
 ### Feed dos cidadãos (doc 28)
 
-O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denunciam. A moderação (admin) decide as denúncias e pode abrir caso no SARC. Curtidas não afetam ILC, PMC, XP nem Đ. Faltam stories, posts oficiais por ministério, perfil público e notificações.
+O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denunciam. A moderação (admin) decide as denúncias e pode abrir caso no SARC. Curtidas não afetam ILC, PMC, XP nem Đ. Também há stories de 24 h, publicações oficiais por ministério, perfil público, avisos de curtida e comentário e filtro de termos. Faltam push nativo e seguir pessoas.
 
 ### Navegação (doc 27)
 

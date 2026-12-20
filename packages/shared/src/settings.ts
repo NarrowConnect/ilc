@@ -979,4 +979,26 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     status: 'ilustrativo',
     ref: 'doc 28',
   },
+  {
+    key: 'feed.story_hours',
+    value: 24,
+    description: 'Duração de um story, em horas',
+    status: 'ilustrativo',
+    ref: 'doc 28',
+  },
+  {
+    key: 'feed.max_stories_per_day',
+    value: 10,
+    description: 'Máximo de stories por cidadão por dia',
+    status: 'ilustrativo',
+    ref: 'doc 28',
+  },
+  {
+    key: 'feed.blocked_words',
+    value: [] as string[],
+    description:
+      'Termos proibidos no Feed (publicações, comentários e stories). Sem acento e sem diferença de maiúsculas; lista vazia desliga o filtro',
+    status: 'ilustrativo',
+    ref: 'doc 28',
+  },
 ];

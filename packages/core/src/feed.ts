@@ -1,8 +1,20 @@
-import { auditLog, feedComments, feedLikes, feedPosts, feedReports, profiles, users, type Db } from '@nd/db';
-import { and, asc, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import {
+  auditLog,
+  feedComments,
+  feedLikes,
+  feedNotifications,
+  feedPosts,
+  feedReports,
+  feedStories,
+  profiles,
+  users,
+  type Db,
+} from '@nd/db';
+import { MINISTRIES } from '@nd/shared';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { openCase } from './civic.js';
 import { DomainError } from './errors.js';
-import { getNumber } from './settings.js';
+import { getNumber, getSettings } from './settings.js';
 
 /**
  * Feed dos cidadãos (Fase 3, doc 28).
@@ -31,11 +43,36 @@ async function requireProfile(db: Db, userId: string) {
   if (!p) throw new DomainError('PROFILE_REQUIRED', 'Conclua o cadastro para participar do Feed', 403);
 }
 
+const fold = (v: string) =>
+  v
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** Filtro automático: recusa textos com termo da lista `feed.blocked_words` (palavra inteira, sem acento). */
+export async function assertAllowedText(db: Db, text: string) {
+  const list = (await getSettings(db, ['feed.blocked_words']))['feed.blocked_words'];
+  if (!Array.isArray(list) || !list.length) return;
+  const words = fold(text)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  const joined = ' ' + words.join(' ') + ' ';
+  for (const raw of list) {
+    const t = fold(String(raw))
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .join(' ');
+    if (t && joined.includes(' ' + t + ' '))
+      throw new DomainError('CONTENT_BLOCKED', 'O texto contém um termo que não é permitido no Feed', 422);
+  }
+}
+
 const startOfDay = (now: Date) => new Date(now.getTime() - DAY);
 
 export async function createPost(db: Db, userId: string, body: string, now = new Date()) {
   const text = clean(body, POST_MAX, 'da publicação');
   await requireProfile(db, userId);
+  await assertAllowedText(db, text);
   const max = await getNumber(db, 'feed.max_posts_per_day');
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'feed:' + userId}))`);
@@ -85,6 +122,8 @@ export interface FeedPost {
   hasImage: boolean;
   createdAt: string;
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
+  /** Nome do ministério quando é publicação oficial. */
+  ministry: string | null;
   likes: number;
   comments: number;
   likedByMe: boolean;
@@ -154,6 +193,7 @@ export async function listFeed(
     hasImage: !!r.p.imageKey,
     createdAt: r.p.createdAt.toISOString(),
     author: { userId: r.p.authorId, nickname: r.nickname, citizenNo: r.citizenNo, hasAvatar: !!r.avatarKey },
+    ministry: r.p.ministry ? (MINISTRIES.find((m) => m.id === r.p.ministry)?.name ?? r.p.ministry) : null,
     likes: likes.get(r.p.id)?.n ?? 0,
     comments: coms.get(r.p.id) ?? 0,
     likedByMe: (likes.get(r.p.id)?.mine ?? 0) > 0,
@@ -174,7 +214,7 @@ async function visiblePost(db: Db, postId: string) {
 
 /** Curtir/descurtir (alterna). Só dá em publicação visível. */
 export async function toggleLike(db: Db, userId: string, postId: string) {
-  await visiblePost(db, postId);
+  const post = await visiblePost(db, postId);
   const del = await db
     .delete(feedLikes)
     .where(and(eq(feedLikes.postId, postId), eq(feedLikes.userId, userId)))
@@ -183,6 +223,11 @@ export async function toggleLike(db: Db, userId: string, postId: string) {
   if (!del.length) {
     await db.insert(feedLikes).values({ postId, userId }).onConflictDoNothing();
     liked = true;
+    if (post.authorId !== userId)
+      await db
+        .insert(feedNotifications)
+        .values({ userId: post.authorId, kind: 'curtida', postId, actorId: userId })
+        .onConflictDoNothing();
   }
   const [{ n } = { n: 0 }] = await db
     .select({ n: sql<number>`count(*)::int` })
@@ -194,7 +239,8 @@ export async function toggleLike(db: Db, userId: string, postId: string) {
 export async function addComment(db: Db, userId: string, postId: string, body: string, now = new Date()) {
   const text = clean(body, COMMENT_MAX, 'do comentário');
   await requireProfile(db, userId);
-  await visiblePost(db, postId);
+  await assertAllowedText(db, text);
+  const post = await visiblePost(db, postId);
   const max = await getNumber(db, 'feed.max_comments_per_day');
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'feedc:' + userId}))`);
@@ -208,6 +254,10 @@ export async function addComment(db: Db, userId: string, postId: string, body: s
       .insert(feedComments)
       .values({ postId, authorId: userId, body: text, createdAt: now })
       .returning({ id: feedComments.id });
+    if (post.authorId !== userId)
+      await tx
+        .insert(feedNotifications)
+        .values({ userId: post.authorId, kind: 'comentario', postId, actorId: userId });
     return { id: row!.id };
   });
 }
@@ -249,12 +299,16 @@ export async function removeOwnComment(db: Db, userId: string, commentId: string
 export async function reportContent(
   db: Db,
   userId: string,
-  input: { targetType: 'post' | 'comment'; targetId: string; reason: string },
+  input: { targetType: 'post' | 'comment' | 'story'; targetId: string; reason: string },
 ) {
   const reason = clean(input.reason, 300, 'do motivo');
   let authorId: string;
   if (input.targetType === 'post') authorId = (await visiblePost(db, input.targetId)).authorId;
-  else {
+  else if (input.targetType === 'story') {
+    const [st] = await db.select().from(feedStories).where(eq(feedStories.id, input.targetId));
+    if (!st || st.status !== 'publicado') throw new DomainError('NOT_FOUND', 'Story não encontrado', 404);
+    authorId = st.authorId;
+  } else {
     const [c] = await db.select().from(feedComments).where(eq(feedComments.id, input.targetId));
     if (!c || c.status !== 'publicado') throw new DomainError('NOT_FOUND', 'Comentário não encontrado', 404);
     authorId = c.authorId;
@@ -289,6 +343,9 @@ export async function moderationQueue(db: Db) {
     if (first.targetType === 'post') {
       const [p] = await db.select().from(feedPosts).where(eq(feedPosts.id, first.targetId));
       if (p) content = { body: p.body, authorId: p.authorId, hasImage: !!p.imageKey, status: p.status };
+    } else if (first.targetType === 'story') {
+      const [st] = await db.select().from(feedStories).where(eq(feedStories.id, first.targetId));
+      if (st) content = { body: st.body, authorId: st.authorId, hasImage: !!st.imageKey, status: st.status };
     } else {
       const [c] = await db.select().from(feedComments).where(eq(feedComments.id, first.targetId));
       if (c) content = { body: c.body, authorId: c.authorId, hasImage: false, status: c.status };
@@ -320,7 +377,7 @@ export async function decideReports(
   db: Db,
   adminId: string,
   input: {
-    targetType: 'post' | 'comment';
+    targetType: 'post' | 'comment' | 'story';
     targetId: string;
     decision: 'procedente' | 'improcedente';
     note: string;
@@ -348,6 +405,10 @@ export async function decideReports(
       const [p] = await tx.select().from(feedPosts).where(eq(feedPosts.id, input.targetId));
       authorId = p!.authorId;
       body = p!.body;
+    } else if (input.targetType === 'story') {
+      const [st] = await tx.select().from(feedStories).where(eq(feedStories.id, input.targetId));
+      authorId = st!.authorId;
+      body = st!.body;
     } else {
       const [c] = await tx.select().from(feedComments).where(eq(feedComments.id, input.targetId));
       authorId = c!.authorId;
@@ -376,6 +437,8 @@ export async function decideReports(
           .update(feedPosts)
           .set({ status: 'removido', removedReason: note })
           .where(eq(feedPosts.id, input.targetId));
+      else if (input.targetType === 'story')
+        await tx.update(feedStories).set({ status: 'removido' }).where(eq(feedStories.id, input.targetId));
       else
         await tx.update(feedComments).set({ status: 'removido' }).where(eq(feedComments.id, input.targetId));
     }
@@ -408,4 +471,196 @@ export async function decideReports(
     await db.update(feedReports).set({ caseId }).where(inArray(feedReports.id, decided.reportIds));
   }
   return { ok: true, caseId };
+}
+
+// ───────────────────────────── Publicações oficiais ─────────────────────────────
+
+/** Administrador publica em nome de um ministério (aparece com selo "Oficial" e não conta no limite diário). */
+export async function createOfficialPost(db: Db, adminId: string, ministryId: string, body: string) {
+  const ministry = MINISTRIES.find((m) => m.id === ministryId);
+  if (!ministry) throw new DomainError('MINISTRY_NOT_FOUND', 'Ministério não encontrado', 404);
+  const text = clean(body, POST_MAX, 'da publicação');
+  await requireProfile(db, adminId);
+  const [row] = await db
+    .insert(feedPosts)
+    .values({ authorId: adminId, body: text, ministry: ministry.id })
+    .returning({ id: feedPosts.id });
+  await db.insert(auditLog).values({
+    actorId: adminId,
+    actorKind: 'user',
+    action: 'feed.official_post',
+    entity: 'feed',
+    entityId: row!.id,
+    oldData: null,
+    newData: { ministry: ministry.id },
+  });
+  return { id: row!.id };
+}
+
+// ───────────────────────────── Stories (24 h) ─────────────────────────────
+
+export async function createStory(db: Db, userId: string, body: string, now = new Date()) {
+  const text = body.trim();
+  if (text.length > 150)
+    throw new DomainError('TEXT_TOO_LONG', 'O texto do story passa de 150 caracteres', 422);
+  await requireProfile(db, userId);
+  if (text) await assertAllowedText(db, text);
+  const [hours, max] = await Promise.all([
+    getNumber(db, 'feed.story_hours'),
+    getNumber(db, 'feed.max_stories_per_day'),
+  ]);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'feeds:' + userId}))`);
+    const [{ n } = { n: 0 }] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(feedStories)
+      .where(and(eq(feedStories.authorId, userId), sql`${feedStories.createdAt} > ${startOfDay(now)}`));
+    if (n >= max) throw new DomainError('STORY_LIMIT', `Limite de ${max} stories por dia atingido`, 429);
+    const [row] = await tx
+      .insert(feedStories)
+      .values({
+        authorId: userId,
+        body: text,
+        createdAt: now,
+        expiresAt: new Date(now.getTime() + hours * 3_600_000),
+      })
+      .returning({ id: feedStories.id });
+    return { id: row!.id };
+  });
+}
+
+/** Anexa a imagem; um story precisa de texto ou imagem (checado ao listar: vazios não aparecem). */
+export async function setStoryImage(db: Db, userId: string, storyId: string, key: string) {
+  const [st] = await db.select().from(feedStories).where(eq(feedStories.id, storyId));
+  if (!st || st.authorId !== userId) throw new DomainError('NOT_FOUND', 'Story não encontrado', 404);
+  if (st.imageKey) throw new DomainError('IMAGE_EXISTS', 'O story já tem imagem', 409);
+  await db.update(feedStories).set({ imageKey: key }).where(eq(feedStories.id, storyId));
+}
+
+export async function storyImageKey(db: Db, storyId: string, now = new Date()): Promise<string | null> {
+  const [st] = await db.select().from(feedStories).where(eq(feedStories.id, storyId));
+  return st && st.status === 'publicado' && st.expiresAt > now ? st.imageKey : null;
+}
+
+export async function removeOwnStory(db: Db, userId: string, storyId: string) {
+  const r = await db
+    .update(feedStories)
+    .set({ status: 'removido' })
+    .where(
+      and(eq(feedStories.id, storyId), eq(feedStories.authorId, userId), eq(feedStories.status, 'publicado')),
+    )
+    .returning({ id: feedStories.id });
+  if (!r.length) throw new DomainError('NOT_FOUND', 'Story não encontrado', 404);
+  return { ok: true };
+}
+
+/** Stories ativos agrupados por autor (o próprio viewer primeiro). Sem story vazio. */
+export async function listStories(db: Db, viewerId: string, now = new Date()) {
+  const hideAt = await getNumber(db, 'feed.reports_to_hide');
+  const rows = await db
+    .select({ s: feedStories, nickname: profiles.nickname, avatarKey: profiles.avatarKey })
+    .from(feedStories)
+    .innerJoin(profiles, eq(profiles.userId, feedStories.authorId))
+    .where(
+      and(
+        eq(feedStories.status, 'publicado'),
+        gt(feedStories.expiresAt, now),
+        or(
+          eq(feedStories.authorId, viewerId),
+          sql`(select count(*) from ${feedReports} r where r.target_type = 'story' and r.target_id = ${feedStories.id} and r.status = 'aberta') < ${hideAt}`,
+        ),
+      ),
+    )
+    .orderBy(asc(feedStories.createdAt));
+  const groups = new Map<
+    string,
+    {
+      userId: string;
+      nickname: string;
+      hasAvatar: boolean;
+      mine: boolean;
+      items: { id: string; body: string; hasImage: boolean; createdAt: string; mine: boolean }[];
+    }
+  >();
+  for (const r of rows) {
+    if (!r.s.body && !r.s.imageKey) continue;
+    const g = groups.get(r.s.authorId) ?? {
+      userId: r.s.authorId,
+      nickname: r.nickname,
+      hasAvatar: !!r.avatarKey,
+      mine: r.s.authorId === viewerId,
+      items: [],
+    };
+    g.items.push({
+      id: r.s.id,
+      body: r.s.body,
+      hasImage: !!r.s.imageKey,
+      createdAt: r.s.createdAt.toISOString(),
+      mine: r.s.authorId === viewerId,
+    });
+    groups.set(r.s.authorId, g);
+  }
+  return [...groups.values()].sort((a, b) => Number(b.mine) - Number(a.mine));
+}
+
+// ───────────────────────────── Notificações ─────────────────────────────
+
+export async function feedNotificationCount(db: Db, userId: string) {
+  const [{ n } = { n: 0 }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(feedNotifications)
+    .where(and(eq(feedNotifications.userId, userId), isNull(feedNotifications.readAt)));
+  return n;
+}
+
+export async function listFeedNotifications(db: Db, userId: string) {
+  const rows = await db
+    .select({
+      n: feedNotifications,
+      nickname: profiles.nickname,
+      body: feedPosts.body,
+    })
+    .from(feedNotifications)
+    .innerJoin(profiles, eq(profiles.userId, feedNotifications.actorId))
+    .innerJoin(feedPosts, eq(feedPosts.id, feedNotifications.postId))
+    .where(eq(feedNotifications.userId, userId))
+    .orderBy(desc(feedNotifications.createdAt))
+    .limit(50);
+  return rows.map((r) => ({
+    id: r.n.id,
+    kind: r.n.kind,
+    postId: r.n.postId,
+    actor: r.nickname,
+    excerpt: r.body.slice(0, 80),
+    createdAt: r.n.createdAt.toISOString(),
+    read: !!r.n.readAt,
+  }));
+}
+
+export async function markFeedNotificationsRead(db: Db, userId: string) {
+  await db
+    .update(feedNotifications)
+    .set({ readAt: sql`now()` })
+    .where(and(eq(feedNotifications.userId, userId), isNull(feedNotifications.readAt)));
+  return { ok: true };
+}
+
+// ───────────────────────────── Perfil público ─────────────────────────────
+
+/** Perfil público mínimo: apelido, número de cidadão e quantas publicações. O resto segue a privacidade do perfil. */
+export async function publicProfile(db: Db, userId: string) {
+  const [p] = await db.select().from(profiles).where(eq(profiles.userId, userId));
+  if (!p) throw new DomainError('NOT_FOUND', 'Cidadão não encontrado', 404);
+  const [{ n } = { n: 0 }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(feedPosts)
+    .where(and(eq(feedPosts.authorId, userId), eq(feedPosts.status, 'publicado')));
+  return {
+    userId,
+    nickname: p.nickname,
+    citizenNo: p.citizenNo,
+    hasAvatar: !!p.avatarKey,
+    posts: n,
+    since: p.createdAt.toISOString(),
+  };
 }

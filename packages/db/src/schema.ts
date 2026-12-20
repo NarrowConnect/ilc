@@ -1543,6 +1543,8 @@ export const feedPosts = pgTable(
       .references(() => users.id),
     body: text('body').notNull(),
     imageKey: text('image_key'),
+    /** Publicação oficial: id do ministério (autor é o admin que publicou). */
+    ministry: text('ministry'),
     status: text('status', { enum: ['publicado', 'removido'] })
       .notNull()
       .default('publicado'),
@@ -1599,7 +1601,7 @@ export const feedReports = pgTable(
   'feed_reports',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    targetType: text('target_type', { enum: ['post', 'comment'] }).notNull(),
+    targetType: text('target_type', { enum: ['post', 'comment', 'story'] }).notNull(),
     targetId: uuid('target_id').notNull(),
     reporterId: uuid('reporter_id')
       .notNull()
@@ -1619,5 +1621,54 @@ export const feedReports = pgTable(
   (t) => [
     uniqueIndex('feed_reports_uq').on(t.targetType, t.targetId, t.reporterId),
     index('feed_reports_status_idx').on(t.status, t.targetType, t.targetId),
+  ],
+);
+
+/** Story de 24 h: some do feed ao expirar, mas a linha fica (moderação e auditoria). */
+export const feedStories = pgTable(
+  'feed_stories',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id),
+    body: text('body').notNull().default(''),
+    imageKey: text('image_key'),
+    status: text('status', { enum: ['publicado', 'removido'] })
+      .notNull()
+      .default('publicado'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('feed_stories_exp_idx').on(t.expiresAt, t.authorId)],
+);
+
+/** Avisos de curtida e comentário nas publicações da pessoa. */
+export const feedNotifications = pgTable(
+  'feed_notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    kind: text('kind', { enum: ['curtida', 'comentario'] }).notNull(),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => feedPosts.id),
+    actorId: uuid('actor_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    readAt: timestamp('read_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('feed_notif_user_idx').on(t.userId, t.readAt, t.createdAt),
+    uniqueIndex('feed_notif_like_uq')
+      .on(t.userId, t.postId, t.actorId)
+      .where(sql`${t.kind} = 'curtida'`),
   ],
 );

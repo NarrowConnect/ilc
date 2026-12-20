@@ -18,26 +18,24 @@ const KIND_ICON = {
   moderacao: Flag,
 } as const;
 import { useEffect, useState } from 'react';
-import { api, type Announcement, type Wallet } from '../api';
-import { money, when } from '../format';
+import { api, type Announcement } from '../api';
+import { when } from '../format';
 import { navigate } from '../router';
 import { AppUpdateBanner, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Feed } from './Feed';
+import { Notifications } from './Notifications';
 import { useToday } from '../today';
-import { Button, Card } from '../ui';
+import { Card } from '../ui';
 
 export function Home() {
   const { me } = useSession();
-  const [wallet, setWallet] = useState<Wallet | null>(null);
   const [news, setNews] = useState<Announcement[] | null>(null);
   const agenda = useToday('/');
+  const [bell, setBell] = useState(false);
 
   useEffect(() => {
-    api<Wallet>('/wallet')
-      .then(setWallet)
-      .catch(() => {});
     api<{ items: Announcement[] }>('/announcements')
       .then((r) => setNews(r.items))
       .catch(() => setNews([]));
@@ -50,8 +48,14 @@ export function Home() {
         subtitle={me?.profile ? `Olá, ${me.profile.nickname}` : 'Feed Nacional'}
         right={
           <>
-            <button className="iconbtn" aria-label="Comunicados">
+            <button
+              className="iconbtn"
+              style={{ position: 'relative' }}
+              aria-label={agenda?.notifications ? `Avisos (${agenda.notifications} novos)` : 'Avisos'}
+              onClick={() => setBell(true)}
+            >
               <Bell size={18} />
+              {agenda?.notifications ? <span className="nav-badge">{agenda.notifications}</span> : null}
             </button>
             <button className="iconbtn" aria-label="Meu perfil" onClick={() => navigate('/perfil')}>
               <UserRound size={18} />
@@ -77,28 +81,6 @@ export function Home() {
             ))}
           </div>
         ) : null}
-        <Card>
-          <div className="between">
-            <button
-              className="linkbtn"
-              style={{
-                textAlign: 'left',
-                background: 'none',
-                border: 0,
-                color: 'inherit',
-                cursor: 'pointer',
-              }}
-              onClick={() => navigate('/carteira')}
-            >
-              <div className="sm">Saldo (ver extrato)</div>
-              <div className="h num" style={{ fontSize: 18 }}>
-                {wallet ? money(wallet.balanceCents) : '…'}
-              </div>
-            </button>
-            <Button onClick={() => navigate('/jogos')}>Fazer atividade</Button>
-          </div>
-        </Card>
-
         {news && news.length > 0 ? (
           <>
             <div className="sec">Comunicados e eventos</div>
@@ -127,6 +109,7 @@ export function Home() {
           </>
         ) : null}
         <Feed />
+        <Notifications open={bell} onClose={() => setBell(false)} />
       </main>
     </>
   );

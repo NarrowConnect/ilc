@@ -1,5 +1,14 @@
 import {
   addComment,
+  createOfficialPost,
+  createStory,
+  listFeedNotifications,
+  listStories,
+  markFeedNotificationsRead,
+  publicProfile,
+  removeOwnStory,
+  setStoryImage,
+  storyImageKey,
   decideReports,
   listComments,
   listFeed,
@@ -94,12 +103,66 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
         ctx.db,
         req.user!.id,
         z
-          .object({ targetType: z.enum(['post', 'comment']), targetId: z.uuid(), reason: z.string() })
+          .object({
+            targetType: z.enum(['post', 'comment', 'story']),
+            targetId: z.uuid(),
+            reason: z.string(),
+          })
           .parse(req.body),
       ),
   );
 
+  // Stories de 24 h
+  app.get('/feed/stories', citizen, async (req) => ({ items: await listStories(ctx.db, req.user!.id) }));
+  app.post(
+    '/feed/stories',
+    { ...citizen, config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (req) => {
+      const { body } = z.object({ body: z.string().max(400).default('') }).parse(req.body ?? {});
+      return createStory(ctx.db, req.user!.id, body);
+    },
+  );
+  app.post(
+    '/feed/stories/:id/image',
+    { ...citizen, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (req) => {
+      if (!ctx.r2) throw new ApiError(503, 'STORAGE_UNAVAILABLE', 'Envio de imagens indisponível');
+      const storyId = id(req);
+      const file = await req.file();
+      if (!file) throw new ApiError(400, 'FILE_REQUIRED', 'Envie uma imagem');
+      const buf = await file.toBuffer();
+      try {
+        const img = await ctx.r2.putImage(`stories/${req.user!.id}`, buf);
+        await setStoryImage(ctx.db, req.user!.id, storyId, img.key);
+        return { ok: true };
+      } catch (e) {
+        if (e instanceof ImageRejected) throw new ApiError(400, 'IMAGE_REJECTED', e.message);
+        throw e;
+      }
+    },
+  );
+  app.get('/media/story/:id', async (req, reply) => {
+    const key = await storyImageKey(ctx.db, id(req));
+    if (!key || !ctx.r2) throw new ApiError(404, 'NOT_FOUND', 'Sem imagem');
+    reply.header('Cache-Control', 'private, max-age=240');
+    return reply.redirect(ctx.r2.publicUrl(key) ?? (await ctx.r2.signedGetUrl(key, 300)));
+  });
+  app.delete('/feed/stories/:id', citizen, async (req) => removeOwnStory(ctx.db, req.user!.id, id(req)));
+
+  // Notificações e perfil público
+  app.get('/feed/notifications', citizen, async (req) => ({
+    items: await listFeedNotifications(ctx.db, req.user!.id),
+  }));
+  app.post('/feed/notifications/read', citizen, async (req) =>
+    markFeedNotificationsRead(ctx.db, req.user!.id),
+  );
+  app.get('/feed/profile/:id', citizen, async (req) => publicProfile(ctx.db, id(req)));
+
   // Moderação (admin)
+  app.post('/admin/feed/official', { preHandler: ctx.guards.admin }, async (req) => {
+    const b = z.object({ ministry: z.string().max(40), body: z.string() }).parse(req.body);
+    return createOfficialPost(ctx.db, req.user!.id, b.ministry, b.body);
+  });
   app.get('/admin/feed/reports', { preHandler: ctx.guards.admin }, async () => ({
     items: await moderationQueue(ctx.db),
   }));
@@ -109,7 +172,7 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
       req.user!.id,
       z
         .object({
-          targetType: z.enum(['post', 'comment']),
+          targetType: z.enum(['post', 'comment', 'story']),
           targetId: z.uuid(),
           decision: z.enum(['procedente', 'improcedente']),
           note: z.string(),

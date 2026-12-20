@@ -24,7 +24,14 @@ const bySchema =
     const r = schema.safeParse(v);
     return r.success ? null : (r.error?.issues[0]?.message ?? 'Valor inválido');
   };
+const blockedWords = (v: unknown) =>
+  Array.isArray(v) && v.every((x) => typeof x === 'string' && x.trim().length >= 2 && x.length <= 40)
+    ? v.length > 200
+      ? 'No máximo 200 termos'
+      : null
+    : 'Use termos de 2 a 40 caracteres';
 const STRUCTURED: Record<string, (v: unknown) => string | null> = {
+  'feed.blocked_words': blockedWords,
   'budget.allocation_bps': bySchema(allocationSchema),
   'careers.ranks': bySchema(rankRulesSchema),
   'civic.points_by_category': bySchema(perCategorySchema),

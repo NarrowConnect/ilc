@@ -621,6 +621,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pendente:** stories, posts oficiais por ministério no mesmo fluxo, perfil público, notificações (doc 28, seção 4). O dono aprova os valores `feed.*`.
 - **Deploy:** reimplantar API e site (migration 0029 roda na subida da API).
 
+## 2026-12-20 — Feed, 2ª fatia: stories, oficiais, perfil, avisos e filtro
+
+- **Pedido do dono:** terminar o que faltava do Feed (stories, posts oficiais por ministério, perfil público, notificações e filtro de conteúdo).
+- **Feito:** stories de 24 h; publicação oficial por ministério com selo; perfil público `/c/<id>`; sino de avisos (curtida e comentário); filtro `feed.blocked_words`; story denunciável na mesma fila; migration 0030; 3 settings novos.
+- **Onde:** doc `28` (seções 4 e 5), `03`, `22`, `CLAUDE.md`, README.
+- **Pendente:** push nativo, seguir pessoas, lista inicial de termos (o dono define), aprovar valores `feed.*`.
+- **Deploy:** reimplantar API e site (migration 0030).
+
 ---
 
 ## Próximos passos (em ordem)

@@ -1,8 +1,17 @@
-import { createDb, feedPosts, prepareTestDatabase, profiles, seedDefaults, users } from '@nd/db';
+import { createDb, feedPosts, settings, prepareTestDatabase, profiles, seedDefaults, users } from '@nd/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   addComment,
+  createOfficialPost,
+  createStory,
+  feedNotificationCount,
+  listFeedNotifications,
+  listStories,
+  markFeedNotificationsRead,
+  publicProfile,
+  removeOwnStory,
+  setStoryImage,
   bootstrapState,
   civicScore,
   createPost,
@@ -168,5 +177,80 @@ describe.skipIf(!baseUrl)('Feed dos cidadãos (integração)', () => {
     await removeOwnPost(db, ids.eli!, p.id);
     expect((await listFeed(db, ids.ana!)).items.some((i) => i.id === p.id)).toBe(false);
     await expect(removeOwnPost(db, ids.ana!, p.id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('filtro automático: palavra inteira, sem acento e sem diferença de maiúsculas', async () => {
+    await db
+      .insert(settings)
+      .values({ key: 'feed.blocked_words', value: ['golpe', 'ação ilegal'], status: 'ilustrativo' })
+      .onConflictDoUpdate({ target: settings.key, set: { value: ['golpe', 'ação ilegal'] } });
+    await expect(createPost(db, ids.dora!, 'Isso é um GOLPE!')).rejects.toMatchObject({
+      code: 'CONTENT_BLOCKED',
+    });
+    await expect(createPost(db, ids.dora!, 'Uma acao ilegal aqui')).rejects.toMatchObject({
+      code: 'CONTENT_BLOCKED',
+    });
+    await createPost(db, ids.dora!, 'Golpeado pela chuva, mas bem'); // não é a palavra inteira
+    const [post] = (await listFeed(db, ids.bia!)).items;
+    await expect(addComment(db, ids.bia!, post!.id, 'golpe')).rejects.toMatchObject({
+      code: 'CONTENT_BLOCKED',
+    });
+    await db.update(settings).set({ value: [] }).where(eq(settings.key, 'feed.blocked_words'));
+  });
+
+  it('publicação oficial de ministério leva o nome do ministério', async () => {
+    await expect(createOfficialPost(db, ids.eli!, 'nao-existe', 'x')).rejects.toMatchObject({ status: 404 });
+    await createOfficialPost(db, ids.eli!, 'educacao', 'Novo relatório da Educação publicado.');
+    const [post] = (await listFeed(db, ids.bia!)).items;
+    expect(post!.ministry).toBeTruthy();
+    expect(post!.body).toContain('relatório');
+  });
+
+  it('stories duram 24 h, agrupam por autor e podem ser retirados e denunciados', async () => {
+    const t0 = new Date();
+    const a = await createStory(db, ids.ana!, 'Bom dia, nação!', t0);
+    await createStory(db, ids.ana!, 'Segundo story', t0);
+    const b = await createStory(db, ids.bia!, 'Story da Bia', t0);
+    await setStoryImage(db, ids.bia!, b.id, 'feed/s.webp');
+    const groups = await listStories(db, ids.bia!, t0);
+    expect(groups.map((g) => g.nickname)).toEqual(['bia', 'ana']); // o próprio primeiro
+    expect(groups[1]!.items).toHaveLength(2);
+    expect(groups[0]!.items[0]!.hasImage).toBe(true);
+    expect(await listStories(db, ids.bia!, new Date(t0.getTime() + 25 * 3_600_000))).toEqual([]);
+    await removeOwnStory(db, ids.ana!, a.id);
+    expect((await listStories(db, ids.bia!, t0)).find((g) => g.nickname === 'ana')!.items).toHaveLength(1);
+    await reportContent(db, ids.caio!, { targetType: 'story', targetId: b.id, reason: 'Story impróprio' });
+    const q = await moderationQueue(db);
+    expect(q.find((i) => i.targetType === 'story')).toBeTruthy();
+    await decideReports(db, ids.eli!, {
+      targetType: 'story',
+      targetId: b.id,
+      decision: 'procedente',
+      note: 'Removido pela moderação',
+    });
+    expect((await listStories(db, ids.ana!, t0)).some((g) => g.nickname === 'bia')).toBe(false);
+  });
+
+  it('notificações: curtida (uma por pessoa) e comentário avisam o autor; ler zera o contador', async () => {
+    const p = await createPost(db, ids.eli!, 'Post para notificar');
+    await toggleLike(db, ids.ana!, p.id);
+    await toggleLike(db, ids.ana!, p.id); // descurtir
+    await toggleLike(db, ids.ana!, p.id); // curtir de novo: não duplica o aviso
+    await addComment(db, ids.bia!, p.id, 'Ótimo!');
+    await toggleLike(db, ids.eli!, p.id); // o próprio autor não se avisa
+    expect(await feedNotificationCount(db, ids.eli!)).toBe(2);
+    const list = await listFeedNotifications(db, ids.eli!);
+    expect(list.map((n) => n.kind).sort()).toEqual(['comentario', 'curtida']);
+    await markFeedNotificationsRead(db, ids.eli!);
+    expect(await feedNotificationCount(db, ids.eli!)).toBe(0);
+  });
+
+  it('perfil público mostra apelido e quantidade de publicações', async () => {
+    const r = await publicProfile(db, ids.ana!);
+    expect(r).toMatchObject({ nickname: 'ana', citizenNo: 'DG-F1' });
+    expect(r.posts).toBeGreaterThanOrEqual(5);
+    await expect(publicProfile(db, '00000000-0000-4000-8000-000000000000')).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });

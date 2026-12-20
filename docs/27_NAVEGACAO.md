@@ -8,7 +8,7 @@ Entrega de 2026-12-20. Motivo: o dono sentiu que havia informação demais difí
 
 | Aba | Rotas que a acendem | Conteúdo |
 | --- | --- | --- |
-| Início | `/`, `/jogos` | central do dia ("Para você hoje"), saldo, meta, comunicados (futuro Feed) |
+| Início | `/`, `/jogos` | Feed dos cidadãos, "Para você hoje", comunicados oficiais e stories (sem saldo: ele fica no Cidadão) |
 | Mundo | `/mundo` | mapa 3D |
 | Conflito | `/conflito` | reservada à Fase 7 (tela "Em breve") |
 | Governo | `/governo` | transparência, despesas, ciência, votação |

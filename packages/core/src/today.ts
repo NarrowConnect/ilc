@@ -1,7 +1,7 @@
 import { careerMembers, civicCases, snppCycles, snppParticipation, type Db } from '@nd/db';
 import { and, eq, gt, inArray } from 'drizzle-orm';
 import { missionsToday } from './careers.js';
-import { moderationQueue } from './feed.js';
+import { feedNotificationCount, moderationQueue } from './feed.js';
 import { homologationQueue } from './homologation.js';
 
 /**
@@ -126,8 +126,11 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
   }
 
   const count = (...k: TodayKind[]) => items.filter((i) => k.includes(i.kind)).length;
+  const notifications = await feedNotificationCount(db, userId);
   return {
     items,
+    /** Avisos de curtida e comentário ainda não lidos (sino do Início). */
+    notifications,
     /** Contadores do menu de baixo, por aba. Início não tem: ele mostra a lista inteira. */
     badges: {
       governo: count('votacao'),
