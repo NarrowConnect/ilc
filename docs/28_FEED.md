@@ -1,4 +1,4 @@
-# 28 — Feed dos cidadãos (Fase 3, 1ª e 2ª fatias)
+# 28 — Feed dos cidadãos (Fase 3, 1ª a 3ª fatias)
 
 Entrega de 2026-12-20. Decisão do dono: o Início vira um "Instagram do governo" e os **cidadãos podem postar**.
 
@@ -39,6 +39,18 @@ Entrega de 2026-12-20. Decisão do dono: o Início vira um "Instagram do governo
 - **Filtro automático:** `feed.blocked_words` (lista editável em Configuração, vazia = desligado). Compara palavra inteira, sem acento e sem diferença de maiúsculas, em publicações, comentários e stories; erro `CONTENT_BLOCKED`.
 - Migration `0030_feed_stories_oficial` (`feed_stories`, `feed_notifications`, coluna `ministry`). Testes: 13 casos em `feed.integration.test.ts`.
 
-## 5. Pendente
+## 5. 3ª fatia: criar e ver mídia como no Instagram (2026-12-20)
 
-Push nativo/WhatsApp para os avisos; fotos e vídeos curtos nos stories com música ou figurinhas; seguir pessoas e feed só de quem se segue; revisão visual de imagens denunciadas (pré-visualização borrada); lista inicial de termos do filtro (o dono define).
+Pedido do dono: publicar e pré-visualizar posts e stories muito próximos do Instagram, imagens sem corte nas proporções 4:3, 1:1 ou 16:9 (stories em 16:9) e, no lugar do bloco de digitar, um **+** que abre popover/modal.
+
+- **Botão +** no topo do Início abre um **popover** com "Publicação" e "Story". O círculo "Seu story" também abre a criação de story (ou o seu story, se já houver).
+- **Criar em tela cheia** (`Composer.tsx`): cabeçalho com X e **Compartilhar**; moldura de pré-visualização igual à do Feed (com avatar e apelido no post); "Escolher foto"/"Trocar foto"; legenda com contador. Foto é opcional (post só de texto ou story só de texto continuam valendo); com foto a **legenda é opcional**.
+- **Proporção:** post escolhe **1:1, 4:3 ou 16:9** (a moldura mais próxima da foto vem sugerida); story é sempre **16:9**. A escolha é gravada (`feed_posts.aspect`, `feed_stories.aspect`; migration 0031).
+- **Sem corte:** a imagem é encaixada inteira (`contain`) na moldura e o espaço que sobra é preenchido com ela mesma desfocada (`ui/Media.tsx`, `Framed`). O servidor só reduz (até 1600 px) e converte para WebP, sem recortar.
+- **Visualizador de stories** em tela cheia: barras de progresso, avanço automático (5 s), toque na lateral esquerda/direita para voltar/avançar, apagar/adicionar (seu) ou denunciar (de outros).
+- Se o envio da foto falhar, a publicação/story é desfeita no servidor para você tentar de novo (nada de item vazio). Item sem legenda e sem foto nunca aparece.
+- Capturas: `docs/assets/feed/ig-*.png`.
+
+## 6. Pendente
+
+Push nativo/WhatsApp para os avisos; seguir pessoas; recorte opcional (zoom/arrastar) antes de publicar; carrossel de várias fotos; revisão visual de imagens denunciadas (pré-visualização borrada); lista inicial de termos do filtro (o dono define).

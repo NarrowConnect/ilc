@@ -20,3 +20,4 @@ export * from './library-bank.js';
 export * from './snpp.js';
 export * from './civic.js';
 export * from './merit.js';
+export * from './feed.js';

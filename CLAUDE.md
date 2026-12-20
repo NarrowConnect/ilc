@@ -99,6 +99,7 @@ pnpm dev                             # api :3000, web :5173, worker
 ## 5. Interface (padrões já aprovados)
 
 - **Menu de baixo:** Início · Mundo · Conflito · Governo · Cidadão · Mais (doc 27). Tela nova entra numa dessas áreas; o que sobra vai para a folha **Mais**. Pendências aparecem como contador (`GET /today`) e no bloco "Para você hoje" do Início.
+- **Criar conteúdo no Feed:** botão **+** (popover Publicação/Story) abre a criação em tela cheia, com pré-visualização. Mídia sempre sem corte (`Framed`): posts em 1:1, 4:3 ou 16:9; stories em 16:9 (doc 28).
 - Tema escuro com dourado, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
 - **Mundo:**
   - mapa em tela cheia, com o header translúcido por cima e o menu de baixo;

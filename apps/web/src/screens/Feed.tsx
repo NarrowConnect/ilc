@@ -1,14 +1,17 @@
-import { Flag, Heart, ImagePlus, MessageCircle, Trash2 } from 'lucide-react';
+import type { FeedAspect } from '@nd/shared';
+import { Flag, Heart, MessageCircle, Plus, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { navigate } from '../router';
 import { when } from '../format';
 import { Button, Card, Field, Sheet, Spinner, useToast } from '../ui';
+import { Framed } from '../ui/Media';
 
 interface Post {
   id: string;
   body: string;
   hasImage: boolean;
+  aspect: FeedAspect;
   createdAt: string;
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
   ministry: string | null;
@@ -28,16 +31,16 @@ interface Comment {
 const err = (e: unknown) => (e instanceof ApiError ? e.message : 'Não foi possível concluir');
 
 /** Feed dos cidadãos (Fase 3, doc 28): publicar, curtir, comentar e denunciar. */
-export function Feed({ authorId }: { authorId?: string } = {}) {
+export function Feed({
+  authorId,
+  version = 0,
+  onNewStory,
+}: { authorId?: string; version?: number; onNewStory?: () => void } = {}) {
   const toast = useToast();
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [text, setText] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<Post | null>(null);
   const [report, setReport] = useState<{ type: 'post' | 'comment' | 'story'; id: string } | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(
     async (after?: string | null) => {
@@ -52,29 +55,7 @@ export function Feed({ authorId }: { authorId?: string } = {}) {
   );
   useEffect(() => {
     load().catch(() => setPosts([]));
-  }, [load]);
-
-  async function publish() {
-    setBusy(true);
-    try {
-      const { id } = await api<{ id: string }>('/feed/posts', { body: { body: text } });
-      if (file) {
-        const fd = new FormData();
-        fd.append('file', file);
-        await api(`/feed/posts/${id}/image`, { form: fd }).catch((e) =>
-          toast(`Publicado, mas a imagem falhou: ${err(e)}`, 'danger'),
-        );
-      }
-      setText('');
-      setFile(null);
-      await load();
-      toast('Publicado', 'ok');
-    } catch (e) {
-      toast(err(e), 'danger');
-    } finally {
-      setBusy(false);
-    }
-  }
+  }, [load, version]);
 
   async function like(p: Post) {
     try {
@@ -99,37 +80,7 @@ export function Feed({ authorId }: { authorId?: string } = {}) {
   return (
     <>
       {authorId ? null : (
-        <>
-          <Stories onReport={(id) => setReport({ type: 'story', id })} />
-          <div className="sec">Feed da nação</div>
-          <Card>
-            <textarea
-              className="input"
-              rows={2}
-              maxLength={500}
-              placeholder="O que está acontecendo na nação?"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
-            {file ? <div className="sm">Imagem: {file.name}</div> : null}
-            <div className="between" style={{ marginTop: 8 }}>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                hidden
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
-              <button className="iconbtn" aria-label="Anexar imagem" onClick={() => fileRef.current?.click()}>
-                <ImagePlus size={18} />
-              </button>
-              <span className="sm">{text.length}/500</span>
-              <Button disabled={busy || !text.trim()} onClick={publish}>
-                Publicar
-              </Button>
-            </div>
-          </Card>
-        </>
+        <Stories version={version} onNew={onNewStory} onReport={(id) => setReport({ type: 'story', id })} />
       )}
 
       {posts === null ? (
@@ -366,9 +317,10 @@ function PostCard({
         )}
       </header>
       {p.hasImage ? (
-        <div className="ig-media" onClick={tap}>
-          <img src={`/api/v1/media/feed/${p.id}`} alt="" loading="lazy" draggable={false} />
-          {burst ? <Heart className="ig-burst" size={84} fill="currentColor" /> : null}
+        <div onClick={tap}>
+          <Framed src={`/api/v1/media/feed/${p.id}`} aspect={p.aspect}>
+            {burst ? <Heart className="ig-burst" size={84} fill="currentColor" /> : null}
+          </Framed>
         </div>
       ) : null}
       <div className="ig-actions">
@@ -406,151 +358,163 @@ interface StoryGroup {
   nickname: string;
   hasAvatar: boolean;
   mine: boolean;
-  items: { id: string; body: string; hasImage: boolean; createdAt: string; mine: boolean }[];
+  items: {
+    id: string;
+    body: string;
+    hasImage: boolean;
+    aspect: FeedAspect;
+    createdAt: string;
+    mine: boolean;
+  }[];
 }
 
-/** Faixa de stories (24 h): o seu primeiro, com "+" para criar; toque abre o visualizador. */
-function Stories({ onReport }: { onReport: (id: string) => void }) {
-  const toast = useToast();
+/** Faixa de stories (24 h): o seu primeiro, com "+" para criar; toque abre o visualizador em tela cheia. */
+function Stories({
+  version,
+  onNew,
+  onReport,
+}: {
+  version: number;
+  onNew?: (() => void) | undefined;
+  onReport: (id: string) => void;
+}) {
   const [groups, setGroups] = useState<StoryGroup[] | null>(null);
-  const [view, setView] = useState<{ g: StoryGroup; i: number } | null>(null);
-  const [make, setMake] = useState(false);
-  const [text, setText] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [view, setView] = useState<StoryGroup | null>(null);
 
   const load = useCallback(() => {
     api<{ items: StoryGroup[] }>('/feed/stories')
       .then((r) => setGroups(r.items))
       .catch(() => setGroups([]));
   }, []);
-  useEffect(load, [load]);
+  useEffect(load, [load, version]);
 
-  async function publish() {
-    try {
-      const { id } = await api<{ id: string }>('/feed/stories', { body: { body: text } });
-      if (file) {
-        const fd = new FormData();
-        fd.append('file', file);
-        await api(`/feed/stories/${id}/image`, { form: fd }).catch((e) => toast(err(e), 'danger'));
-      }
-      setMake(false);
-      setText('');
-      setFile(null);
-      load();
-      toast('Story publicado por 24 h', 'ok');
-    } catch (e) {
-      toast(err(e), 'danger');
-    }
-  }
-  async function del(id: string) {
-    await api(`/feed/stories/${id}`, { method: 'DELETE' }).catch(() => {});
-    setView(null);
-    load();
-  }
-
-  const cur = view ? view.g.items[view.i] : null;
+  const mine = groups?.find((g) => g.mine);
   return (
     <>
       <div className="strip" aria-label="Stories">
-        <button className="strip-item" onClick={() => setMake(true)}>
-          <span className="strip-ring plus">+</span>
+        <button className="strip-item" onClick={() => (mine ? setView(mine) : onNew?.())}>
+          <span className={`strip-ring ${mine ? '' : 'plus'}`}>
+            {mine ? <Round p={{ ...mine, citizenNo: '' }} size={52} /> : <Plus size={26} />}
+          </span>
           <span className="strip-t">Seu story</span>
         </button>
-        {(groups ?? []).map((g) => (
-          <button key={g.userId} className="strip-item" onClick={() => setView({ g, i: 0 })}>
-            <span className="strip-ring">
-              <Round p={{ ...g, citizenNo: '' }} size={52} />
-            </span>
-            <span className="strip-t">{g.mine ? 'Você' : g.nickname}</span>
-          </button>
+        {(groups ?? [])
+          .filter((g) => !g.mine)
+          .map((g) => (
+            <button key={g.userId} className="strip-item" onClick={() => setView(g)}>
+              <span className="strip-ring">
+                <Round p={{ ...g, citizenNo: '' }} size={52} />
+              </span>
+              <span className="strip-t">{g.nickname}</span>
+            </button>
+          ))}
+      </div>
+      {view ? (
+        <StoryViewer
+          group={view}
+          onClose={() => setView(null)}
+          onChanged={() => {
+            setView(null);
+            load();
+          }}
+          onNew={onNew}
+          onReport={(id) => {
+            setView(null);
+            onReport(id);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+const STORY_MS = 5000;
+
+/** Visualizador em tela cheia: barras de progresso, avanço automático e toque nas laterais. */
+function StoryViewer({
+  group,
+  onClose,
+  onChanged,
+  onNew,
+  onReport,
+}: {
+  group: StoryGroup;
+  onClose: () => void;
+  onChanged: () => void;
+  onNew?: (() => void) | undefined;
+  onReport: (id: string) => void;
+}) {
+  const [i, setI] = useState(0);
+  const cur = group.items[i]!;
+  const next = useCallback(() => (i + 1 < group.items.length ? setI(i + 1) : onClose()), [i, group, onClose]);
+  useEffect(() => {
+    const t = setTimeout(next, STORY_MS);
+    return () => clearTimeout(t);
+  }, [next]);
+
+  async function del() {
+    await api(`/feed/stories/${cur.id}`, { method: 'DELETE' }).catch(() => {});
+    onChanged();
+  }
+  return (
+    <div className="story-view" role="dialog" aria-modal="true" aria-label={`Story de ${group.nickname}`}>
+      <div className="story-bars">
+        {group.items.map((s, k) => (
+          <span key={s.id} className="story-bar">
+            <span
+              className={k < i ? 'full' : k === i ? 'run' : ''}
+              style={k === i ? { animationDuration: `${STORY_MS}ms` } : undefined}
+            />
+          </span>
         ))}
       </div>
-
-      <Sheet open={make} onClose={() => setMake(false)}>
-        <div className="h" style={{ fontSize: 17 }}>
-          Novo story
-        </div>
-        <p className="sm">Some em 24 horas. Texto de até 150 caracteres e/ou uma imagem.</p>
-        <textarea
-          className="input"
-          rows={3}
-          maxLength={150}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-          hidden
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        />
-        <div className="row" style={{ gap: 8, marginTop: 10 }}>
-          <button
-            className="iconbtn"
-            aria-label="Anexar imagem ao story"
-            onClick={() => fileRef.current?.click()}
-          >
-            <ImagePlus size={18} />
-          </button>
-          <span className="sm grow">{file ? file.name : ''}</span>
-          <Button disabled={!text.trim() && !file} onClick={publish}>
-            Publicar story
-          </Button>
-        </div>
-      </Sheet>
-
-      <Sheet open={!!view} onClose={() => setView(null)}>
-        {view && cur ? (
+      <div className="story-top">
+        <Round p={{ ...group, citizenNo: '' }} size={32} />
+        <b>{group.mine ? 'Você' : group.nickname}</b>
+        <span className="sm">{when(cur.createdAt)}</span>
+        <span className="grow" />
+        {group.mine ? (
           <>
-            <div className="between">
-              <b>{view.g.nickname}</b>
-              <span className="sm">
-                {when(cur.createdAt)} · {view.i + 1}/{view.g.items.length}
-              </span>
-            </div>
-            <div className="story-card">
-              {cur.hasImage ? <img src={`/api/v1/media/story/${cur.id}`} alt="" /> : null}
-              {cur.body ? <p>{cur.body}</p> : null}
-            </div>
-            <div className="row" style={{ gap: 8 }}>
-              <Button
-                variant="ghost"
-                disabled={view.i === 0}
-                onClick={() => setView({ ...view, i: view.i - 1 })}
+            {onNew ? (
+              <button
+                className="iconbtn"
+                aria-label="Adicionar outro story"
+                onClick={() => {
+                  onClose();
+                  onNew();
+                }}
               >
-                Anterior
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  view.i + 1 < view.g.items.length ? setView({ ...view, i: view.i + 1 }) : setView(null)
-                }
-              >
-                {view.i + 1 < view.g.items.length ? 'Próximo' : 'Fechar'}
-              </Button>
-              <span className="grow" />
-              {cur.mine ? (
-                <button className="iconbtn" aria-label="Apagar story" onClick={() => del(cur.id)}>
-                  <Trash2 size={16} />
-                </button>
-              ) : (
-                <button
-                  className="iconbtn"
-                  aria-label="Denunciar story"
-                  onClick={() => {
-                    setView(null);
-                    onReport(cur.id);
-                  }}
-                >
-                  <Flag size={16} />
-                </button>
-              )}
-            </div>
+                <Plus size={18} />
+              </button>
+            ) : null}
+            <button className="iconbtn" aria-label="Apagar story" onClick={del}>
+              <Trash2 size={16} />
+            </button>
           </>
-        ) : null}
-      </Sheet>
-    </>
+        ) : (
+          <button className="iconbtn" aria-label="Denunciar story" onClick={() => onReport(cur.id)}>
+            <Flag size={16} />
+          </button>
+        )}
+        <button className="iconbtn" aria-label="Fechar" onClick={onClose}>
+          <X size={18} />
+        </button>
+      </div>
+      <div className="story-stage">
+        <Framed
+          src={cur.hasImage ? `/api/v1/media/story/${cur.id}` : null}
+          aspect="16:9"
+          className={cur.hasImage ? '' : 'frame-text-bg'}
+        >
+          {cur.body ? <div className={`frame-text ${cur.hasImage ? 'over' : ''}`}>{cur.body}</div> : null}
+        </Framed>
+        <button
+          className="story-hit left"
+          aria-label="Story anterior"
+          onClick={() => setI(Math.max(0, i - 1))}
+        />
+        <button className="story-hit right" aria-label="Próximo story" onClick={next} />
+      </div>
+    </div>
   );
 }

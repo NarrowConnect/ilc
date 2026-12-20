@@ -3,6 +3,9 @@ import {
   ChevronRight,
   ClipboardCheck,
   FileText,
+  Film,
+  ImagePlus,
+  Plus,
   Flag,
   Scale,
   Target,
@@ -24,6 +27,7 @@ import { navigate } from '../router';
 import { AppUpdateBanner, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
+import { Composer } from './Composer';
 import { Feed } from './Feed';
 import { Notifications } from './Notifications';
 import { useToday } from '../today';
@@ -34,6 +38,9 @@ export function Home() {
   const [news, setNews] = useState<Announcement[] | null>(null);
   const agenda = useToday('/');
   const [bell, setBell] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [compose, setCompose] = useState<'post' | 'story' | null>(null);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     api<{ items: Announcement[] }>('/announcements')
@@ -48,6 +55,42 @@ export function Home() {
         subtitle={me?.profile ? `Olá, ${me.profile.nickname}` : 'Feed Nacional'}
         right={
           <>
+            <div style={{ position: 'relative' }}>
+              <button
+                className="iconbtn"
+                aria-label="Criar"
+                aria-haspopup="menu"
+                aria-expanded={menu}
+                onClick={() => setMenu((m) => !m)}
+              >
+                <Plus size={20} />
+              </button>
+              {menu ? (
+                <>
+                  <div className="popover-backdrop" onClick={() => setMenu(false)} />
+                  <div className="popover" role="menu">
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        setMenu(false);
+                        setCompose('post');
+                      }}
+                    >
+                      <ImagePlus size={18} /> Publicação
+                    </button>
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        setMenu(false);
+                        setCompose('story');
+                      }}
+                    >
+                      <Film size={18} /> Story
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </div>
             <button
               className="iconbtn"
               style={{ position: 'relative' }}
@@ -108,7 +151,10 @@ export function Home() {
             </Card>
           </>
         ) : null}
-        <Feed />
+        <Feed version={version} onNewStory={() => setCompose('story')} />
+        {compose ? (
+          <Composer kind={compose} onClose={() => setCompose(null)} onDone={() => setVersion((v) => v + 1)} />
+        ) : null}
         <Notifications open={bell} onClose={() => setBell(false)} />
       </main>
     </>

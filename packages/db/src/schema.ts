@@ -1543,6 +1543,8 @@ export const feedPosts = pgTable(
       .references(() => users.id),
     body: text('body').notNull(),
     imageKey: text('image_key'),
+    /** Moldura da mídia: 1:1, 4:3 ou 16:9 (a imagem é encaixada, sem corte). */
+    aspect: text('aspect').notNull().default('1:1'),
     /** Publicação oficial: id do ministério (autor é o admin que publicou). */
     ministry: text('ministry'),
     status: text('status', { enum: ['publicado', 'removido'] })
@@ -1634,6 +1636,7 @@ export const feedStories = pgTable(
       .references(() => users.id),
     body: text('body').notNull().default(''),
     imageKey: text('image_key'),
+    aspect: text('aspect').notNull().default('16:9'),
     status: text('status', { enum: ['publicado', 'removido'] })
       .notNull()
       .default('publicado'),

@@ -21,6 +21,7 @@ import {
   setPostImage,
   toggleLike,
 } from '@nd/core';
+import { FEED_ASPECTS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -48,8 +49,14 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
     '/feed/posts',
     { ...citizen, config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
     async (req) => {
-      const { body } = z.object({ body: z.string() }).parse(req.body);
-      return createPost(ctx.db, req.user!.id, body);
+      const b = z
+        .object({
+          body: z.string().max(2000),
+          aspect: z.enum(FEED_ASPECTS).default('1:1'),
+          withImage: z.boolean().default(false),
+        })
+        .parse(req.body);
+      return createPost(ctx.db, req.user!.id, b.body, new Date(), b.aspect, b.withImage);
     },
   );
 

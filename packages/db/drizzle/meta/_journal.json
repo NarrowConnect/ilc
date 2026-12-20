@@ -218,6 +218,13 @@
       "when": 1797728200569,
       "tag": "0030_feed_stories_oficial",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797730238380,
+      "tag": "0031_feed_aspect",
+      "breakpoints": true
     }
   ]
 }

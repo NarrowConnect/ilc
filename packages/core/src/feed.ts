@@ -10,8 +10,8 @@ import {
   users,
   type Db,
 } from '@nd/db';
-import { MINISTRIES } from '@nd/shared';
-import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { FEED_ASPECTS, MINISTRIES, type FeedAspect } from '@nd/shared';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { openCase } from './civic.js';
 import { DomainError } from './errors.js';
 import { getNumber, getSettings } from './settings.js';
@@ -69,10 +69,19 @@ export async function assertAllowedText(db: Db, text: string) {
 
 const startOfDay = (now: Date) => new Date(now.getTime() - DAY);
 
-export async function createPost(db: Db, userId: string, body: string, now = new Date()) {
-  const text = clean(body, POST_MAX, 'da publicação');
+export async function createPost(
+  db: Db,
+  userId: string,
+  body: string,
+  now = new Date(),
+  aspect: FeedAspect = '1:1',
+  /** A foto virá logo depois: a legenda passa a ser opcional (estilo Instagram). */
+  withImage = false,
+) {
+  if (!FEED_ASPECTS.includes(aspect)) throw new DomainError('BAD_ASPECT', 'Proporção inválida', 422);
+  const text = withImage && !body.trim() ? '' : clean(body, POST_MAX, 'da publicação');
   await requireProfile(db, userId);
-  await assertAllowedText(db, text);
+  if (text) await assertAllowedText(db, text);
   const max = await getNumber(db, 'feed.max_posts_per_day');
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'feed:' + userId}))`);
@@ -83,7 +92,7 @@ export async function createPost(db: Db, userId: string, body: string, now = new
     if (n >= max) throw new DomainError('POST_LIMIT', `Limite de ${max} publicações por dia atingido`, 429);
     const [row] = await tx
       .insert(feedPosts)
-      .values({ authorId: userId, body: text, createdAt: now })
+      .values({ authorId: userId, body: text, createdAt: now, aspect })
       .returning();
     return { id: row!.id };
   });
@@ -120,6 +129,7 @@ export interface FeedPost {
   id: string;
   body: string;
   hasImage: boolean;
+  aspect: FeedAspect;
   createdAt: string;
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
   /** Nome do ministério quando é publicação oficial. */
@@ -138,7 +148,11 @@ export async function listFeed(
 ): Promise<{ items: FeedPost[]; nextCursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 15, 1), 50);
   const hideAt = await getNumber(db, 'feed.reports_to_hide');
-  const conds = [eq(feedPosts.status, 'publicado')];
+  // Publicação sem legenda e sem imagem (foto que falhou no envio) não aparece.
+  const conds = [
+    eq(feedPosts.status, 'publicado'),
+    or(ne(feedPosts.body, ''), isNotNull(feedPosts.imageKey))!,
+  ];
   if (opts.authorId) conds.push(eq(feedPosts.authorId, opts.authorId));
   if (opts.cursor) {
     const [ts, id] = opts.cursor.split('|');
@@ -191,6 +205,7 @@ export async function listFeed(
     id: r.p.id,
     body: r.p.body,
     hasImage: !!r.p.imageKey,
+    aspect: r.p.aspect as FeedAspect,
     createdAt: r.p.createdAt.toISOString(),
     author: { userId: r.p.authorId, nickname: r.nickname, citizenNo: r.citizenNo, hasAvatar: !!r.avatarKey },
     ministry: r.p.ministry ? (MINISTRIES.find((m) => m.id === r.p.ministry)?.name ?? r.p.ministry) : null,
@@ -579,7 +594,14 @@ export async function listStories(db: Db, viewerId: string, now = new Date()) {
       nickname: string;
       hasAvatar: boolean;
       mine: boolean;
-      items: { id: string; body: string; hasImage: boolean; createdAt: string; mine: boolean }[];
+      items: {
+        id: string;
+        body: string;
+        hasImage: boolean;
+        aspect: string;
+        createdAt: string;
+        mine: boolean;
+      }[];
     }
   >();
   for (const r of rows) {
@@ -595,6 +617,7 @@ export async function listStories(db: Db, viewerId: string, now = new Date()) {
       id: r.s.id,
       body: r.s.body,
       hasImage: !!r.s.imageKey,
+      aspect: r.s.aspect,
       createdAt: r.s.createdAt.toISOString(),
       mine: r.s.authorId === viewerId,
     });

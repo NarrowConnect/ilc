@@ -253,4 +253,19 @@ describe.skipIf(!baseUrl)('Feed dos cidadãos (integração)', () => {
       status: 404,
     });
   });
+
+  it('mídia: proporção por publicação, legenda opcional com foto e post vazio some', async () => {
+    await expect(createPost(db, ids.caio!, 'x', new Date(), '3:2' as never)).rejects.toMatchObject({
+      code: 'BAD_ASPECT',
+    });
+    const a = await createPost(db, ids.caio!, '', new Date(), '16:9', true);
+    // ainda sem a foto: não aparece
+    expect((await listFeed(db, ids.ana!)).items.some((i) => i.id === a.id)).toBe(false);
+    await setPostImage(db, ids.caio!, a.id, 'feed/c.webp');
+    const item = (await listFeed(db, ids.ana!)).items.find((i) => i.id === a.id);
+    expect(item).toMatchObject({ aspect: '16:9', hasImage: true, body: '' });
+    await expect(createPost(db, ids.caio!, '  ', new Date(), '1:1', false)).rejects.toMatchObject({
+      code: 'TEXT_REQUIRED',
+    });
+  });
 });

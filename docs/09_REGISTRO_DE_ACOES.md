@@ -629,6 +629,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pendente:** push nativo, seguir pessoas, lista inicial de termos (o dono define), aprovar valores `feed.*`.
 - **Deploy:** reimplantar API e site (migration 0030).
 
+## 2026-12-20 — Feed no estilo Instagram: botão +, modal de criação e molduras sem corte
+
+- **Pedido do dono:** publicar e pré-visualizar posts e stories bem próximos do Instagram; imagem em 4:3, 1:1 ou 16:9 (stories 16:9) sem cortar; trocar o bloco de digitar por um botão **+** (popover/modal).
+- **Feito:** popover + (Publicação/Story); compositor em tela cheia com pré-visualização; moldura sem corte com fundo desfocado; proporção gravada por item (migration 0031); visualizador de stories em tela cheia com progresso e toque lateral; legenda opcional com foto.
+- **Onde:** doc `28` (seção 5), `CLAUDE.md`.
+- **Pendente:** recorte opcional, carrossel, push nativo (doc 28, seção 6).
+- **Deploy:** reimplantar API e site (migration 0031).
+
 ---
 
 ## Próximos passos (em ordem)
