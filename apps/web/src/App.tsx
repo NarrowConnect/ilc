@@ -14,6 +14,7 @@ import { Settings } from './screens/Settings';
 import { Government } from './screens/Government';
 import { Wallet } from './screens/Wallet';
 import { Citizen } from './screens/Citizen';
+import { Moderation } from './screens/Moderation';
 import { Conflict } from './screens/Conflict';
 
 // O 3D (three.js) só é baixado quando o cidadão abre o Mundo.
@@ -81,6 +82,9 @@ export function App() {
       break;
     case '/justica':
       screen = <Justice />;
+      break;
+    case '/moderacao':
+      screen = me.user.roles.includes('admin') ? <Moderation /> : <Home />;
       break;
     case '/cidadao':
       screen = <Citizen />;

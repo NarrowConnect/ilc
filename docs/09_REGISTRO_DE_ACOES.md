@@ -613,6 +613,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** só documentação (roadmap Fase 3 e doc 27). Nenhum código.
 - **Pendente:** política de moderação, limites e se postar conta como atividade (doc 03, Fase 3).
 
+## 2026-12-20 — Fase 3, 1ª fatia: Feed dos cidadãos
+
+- **Pedido do dono:** liberar posts de cidadãos no Início, no estilo Instagram, com as sugestões de moderação aprovadas (denúncia pode virar caso no SARC; postar não conta como atividade; limite diário configurável; stories ficam para depois).
+- **Feito:** posts com imagem, curtidas, comentários, denúncia, ocultação preventiva e fila de moderação (`/moderacao`); Início reorganizado (saldo e meta foram para o Cidadão); migration 0029; 3 settings `feed.*`.
+- **Onde:** doc `28`; docs `03`, `22`, `27`, `CLAUDE.md`, README.
+- **Pendente:** stories, posts oficiais por ministério no mesmo fluxo, perfil público, notificações (doc 28, seção 4). O dono aprova os valores `feed.*`.
+- **Deploy:** reimplantar API e site (migration 0029 roda na subida da API).
+
 ---
 
 ## Próximos passos (em ordem)

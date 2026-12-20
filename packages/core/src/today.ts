@@ -1,13 +1,14 @@
 import { careerMembers, civicCases, snppCycles, snppParticipation, type Db } from '@nd/db';
 import { and, eq, gt, inArray } from 'drizzle-orm';
 import { missionsToday } from './careers.js';
+import { moderationQueue } from './feed.js';
 import { homologationQueue } from './homologation.js';
 
 /**
  * "Para você hoje" (central do dia): só o que está pendente e que a pessoa pode resolver agora.
  * Alimenta o bloco do Início e os contadores do menu. É só leitura: nada aqui decide, paga ou muda estado.
  */
-export type TodayKind = 'votacao' | 'defesa' | 'missao' | 'homologacao';
+export type TodayKind = 'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao';
 
 export interface TodayItem {
   id: string;
@@ -111,13 +112,26 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       });
   }
 
+  if (isAdmin) {
+    const reports = (await moderationQueue(db)).length;
+    if (reports > 0)
+      items.push({
+        id: 'moderacao',
+        kind: 'moderacao',
+        title: `${reports} denúncia(s) no Feed`,
+        detail: 'Publicações e comentários esperando a moderação',
+        route: '/moderacao',
+        deadline: null,
+      });
+  }
+
   const count = (...k: TodayKind[]) => items.filter((i) => k.includes(i.kind)).length;
   return {
     items,
     /** Contadores do menu de baixo, por aba. Início não tem: ele mostra a lista inteira. */
     badges: {
       governo: count('votacao'),
-      cidadao: count('defesa', 'missao', 'homologacao'),
+      cidadao: count('defesa', 'missao', 'homologacao', 'moderacao'),
     },
   };
 }

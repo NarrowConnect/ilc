@@ -1,0 +1,121 @@
+import {
+  addComment,
+  decideReports,
+  listComments,
+  listFeed,
+  moderationQueue,
+  postImageKey,
+  createPost,
+  removeOwnComment,
+  removeOwnPost,
+  reportContent,
+  setPostImage,
+  toggleLike,
+} from '@nd/core';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { DomainContext } from '../context.js';
+import { ApiError } from '../errors.js';
+import { ImageRejected } from '../integrations/r2.js';
+import type { AuthGuards } from '../plugins/auth.js';
+
+/** Feed dos cidadãos (doc 28). */
+export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { guards: AuthGuards }) {
+  const citizen = { preHandler: ctx.guards.citizen };
+  const id = (req: { params: unknown }) => z.object({ id: z.uuid() }).parse(req.params).id;
+
+  app.get('/feed', citizen, async (req) => {
+    const q = z
+      .object({
+        cursor: z.string().max(80).optional(),
+        author: z.uuid().optional(),
+        limit: z.coerce.number().int().min(1).max(50).optional(),
+      })
+      .parse(req.query);
+    return listFeed(ctx.db, req.user!.id, { cursor: q.cursor, authorId: q.author, limit: q.limit ?? 15 });
+  });
+
+  app.post(
+    '/feed/posts',
+    { ...citizen, config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (req) => {
+      const { body } = z.object({ body: z.string() }).parse(req.body);
+      return createPost(ctx.db, req.user!.id, body);
+    },
+  );
+
+  app.post(
+    '/feed/posts/:id/image',
+    { ...citizen, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (req) => {
+      if (!ctx.r2) throw new ApiError(503, 'STORAGE_UNAVAILABLE', 'Envio de imagens indisponível');
+      const postId = id(req);
+      const file = await req.file();
+      if (!file) throw new ApiError(400, 'FILE_REQUIRED', 'Envie uma imagem');
+      const buf = await file.toBuffer();
+      try {
+        const img = await ctx.r2.putImage(`feed/${req.user!.id}`, buf);
+        await setPostImage(ctx.db, req.user!.id, postId, img.key);
+        return { ok: true };
+      } catch (e) {
+        if (e instanceof ImageRejected) throw new ApiError(400, 'IMAGE_REJECTED', e.message);
+        throw e;
+      }
+    },
+  );
+
+  app.get('/media/feed/:id', async (req, reply) => {
+    const key = await postImageKey(ctx.db, id(req));
+    if (!key || !ctx.r2) throw new ApiError(404, 'NOT_FOUND', 'Sem imagem');
+    reply.header('Cache-Control', 'private, max-age=240');
+    return reply.redirect(ctx.r2.publicUrl(key) ?? (await ctx.r2.signedGetUrl(key, 300)));
+  });
+
+  app.delete('/feed/posts/:id', citizen, async (req) => removeOwnPost(ctx.db, req.user!.id, id(req)));
+  app.post('/feed/posts/:id/like', citizen, async (req) => toggleLike(ctx.db, req.user!.id, id(req)));
+  app.get('/feed/posts/:id/comments', citizen, async (req) => ({
+    items: await listComments(ctx.db, req.user!.id, id(req)),
+  }));
+  app.post(
+    '/feed/posts/:id/comments',
+    { ...citizen, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
+    async (req) => {
+      const { body } = z.object({ body: z.string() }).parse(req.body);
+      return addComment(ctx.db, req.user!.id, id(req), body);
+    },
+  );
+  app.delete('/feed/comments/:id', citizen, async (req) => removeOwnComment(ctx.db, req.user!.id, id(req)));
+
+  app.post(
+    '/feed/report',
+    { ...citizen, config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (req) =>
+      reportContent(
+        ctx.db,
+        req.user!.id,
+        z
+          .object({ targetType: z.enum(['post', 'comment']), targetId: z.uuid(), reason: z.string() })
+          .parse(req.body),
+      ),
+  );
+
+  // Moderação (admin)
+  app.get('/admin/feed/reports', { preHandler: ctx.guards.admin }, async () => ({
+    items: await moderationQueue(ctx.db),
+  }));
+  app.post('/admin/feed/reports/decide', { preHandler: ctx.guards.admin }, async (req) =>
+    decideReports(
+      ctx.db,
+      req.user!.id,
+      z
+        .object({
+          targetType: z.enum(['post', 'comment']),
+          targetId: z.uuid(),
+          decision: z.enum(['procedente', 'improcedente']),
+          note: z.string(),
+          infractionTypeId: z.string().max(80).optional(),
+        })
+        .parse(req.body),
+    ),
+  );
+}

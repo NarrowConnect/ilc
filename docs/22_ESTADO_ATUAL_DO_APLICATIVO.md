@@ -103,6 +103,10 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - **CI:** jobs `check` (testes e imagens Docker) e `apk` (Gradle).
 - **Responsividade:** revisada em 320 e 360 px, sem rolagem lateral (abas com rolagem própria).
 
+### Feed dos cidadãos (doc 28)
+
+O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denunciam. A moderação (admin) decide as denúncias e pode abrir caso no SARC. Curtidas não afetam ILC, PMC, XP nem Đ. Faltam stories, posts oficiais por ministério, perfil público e notificações.
+
 ### Navegação (doc 27)
 
 Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (indicadores e atalhos); bloco "Para você hoje" e contadores no menu.

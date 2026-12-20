@@ -956,4 +956,27 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     status: 'aprovado',
     ref: 'Plano técnico',
   },
+  // Feed dos cidadãos (Fase 3, doc 28)
+  {
+    key: 'feed.max_posts_per_day',
+    value: 5,
+    description: 'Máximo de publicações por cidadão por dia',
+    status: 'ilustrativo',
+    ref: 'doc 28',
+  },
+  {
+    key: 'feed.max_comments_per_day',
+    value: 30,
+    description: 'Máximo de comentários por cidadão por dia',
+    status: 'ilustrativo',
+    ref: 'doc 28',
+  },
+  {
+    key: 'feed.reports_to_hide',
+    value: 3,
+    description:
+      'Denúncias abertas (de pessoas diferentes) que ocultam uma publicação até a decisão da moderação',
+    status: 'ilustrativo',
+    ref: 'doc 28',
+  },
 ];

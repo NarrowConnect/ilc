@@ -1530,3 +1530,94 @@ export const meritAwards = pgTable(
   },
   (t) => [index('merit_awards_user_idx').on(t.userId)],
 );
+
+// ───────────────────────────── Fase 3: Feed dos cidadãos (doc 28) ─────────────────────────────
+
+/** Publicação do cidadão. Nunca é apagada: a moderação só muda o status. */
+export const feedPosts = pgTable(
+  'feed_posts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id),
+    body: text('body').notNull(),
+    imageKey: text('image_key'),
+    status: text('status', { enum: ['publicado', 'removido'] })
+      .notNull()
+      .default('publicado'),
+    removedReason: text('removed_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('feed_posts_created_idx').on(t.createdAt, t.id),
+    index('feed_posts_author_idx').on(t.authorId, t.createdAt),
+  ],
+);
+
+export const feedLikes = pgTable(
+  'feed_likes',
+  {
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => feedPosts.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [uniqueIndex('feed_likes_uq').on(t.postId, t.userId)],
+);
+
+export const feedComments = pgTable(
+  'feed_comments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => feedPosts.id),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id),
+    body: text('body').notNull(),
+    status: text('status', { enum: ['publicado', 'removido'] })
+      .notNull()
+      .default('publicado'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('feed_comments_post_idx').on(t.postId, t.createdAt)],
+);
+
+/** Denúncia de publicação ou comentário. Uma por pessoa e alvo. */
+export const feedReports = pgTable(
+  'feed_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    targetType: text('target_type', { enum: ['post', 'comment'] }).notNull(),
+    targetId: uuid('target_id').notNull(),
+    reporterId: uuid('reporter_id')
+      .notNull()
+      .references(() => users.id),
+    reason: text('reason').notNull(),
+    status: text('status', { enum: ['aberta', 'procedente', 'improcedente'] })
+      .notNull()
+      .default('aberta'),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    note: text('note'),
+    caseId: uuid('case_id').references(() => civicCases.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('feed_reports_uq').on(t.targetType, t.targetId, t.reporterId),
+    index('feed_reports_status_idx').on(t.status, t.targetType, t.targetId),
+  ],
+);

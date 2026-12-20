@@ -117,10 +117,10 @@
 **Objetivo.** Dar vida social à nação e substituir o Diário Oficial atual.
 
 **Entregas**
-- [ ] Feed com paginação por cursor, posts com imagem (WebP/R2), curtidas, comentários.
+- [x] Feed com paginação por cursor, posts com imagem (WebP/R2), curtidas, comentários (2026-12-20, doc 28).
 - [ ] Stories de 24 h.
 - [ ] Publicações oficiais por ministério (herdeiras do Diário Oficial) e comunicados.
-- [ ] Denúncia, fila de moderação (Homologação) e filtro de conteúdo.
+- [x] Denúncia e fila de moderação (`/moderacao`, abre caso no SARC); falta o filtro automático de conteúdo (doc 28).
 - [ ] Notificações em tempo real (WebSocket/SSE) e push (Android; iOS com PWA ≥ 16.4).
 - [ ] **Regra:** curtidas e popularidade **não** alteram ILC nem PMC. Postar pode contar como atividade só se a regra for aprovada.
 
@@ -128,7 +128,7 @@
 
 **Decisão do dono (2026-12-20):** o Início vira o Feed, um "Instagram do governo". Os **cidadãos podem postar**, além de ministérios e instituições. O "Para você hoje" continua no topo, compacto; saldo e meta da semana migram para a aba Cidadão.
 
-**Decisões a tomar:** política de moderação (denúncia vira caso no SARC? fila na Homologação?); se postar conta como atividade da renda complementar; limites (posts por dia, idade mínima 18 já vale); se há stories no início.
+**Decisões tomadas (2026-12-20):** denúncia procedente pode abrir caso no SARC; fila de moderação própria; postar **não** conta como atividade; limite diário em `settings`; stories ficam para a 2ª fatia.
 
 ---
 

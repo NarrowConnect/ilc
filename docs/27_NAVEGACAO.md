@@ -30,7 +30,7 @@ Contadores: Governo = votações; Cidadão = defesas + missões + homologações
 
 ## 3. Visão do Início (decisão do dono, 2026-12-20)
 
-O Início vira o Feed (Fase 3), um "Instagram do governo". Cidadãos podem postar, além de ministérios e instituições. O "Para você hoje" fica no topo, compacto. Saldo e meta migram para o Cidadão. Regras em `docs/03`, Fase 3.
+O Início vira o Feed (Fase 3), um "Instagram do governo". Cidadãos podem postar, além de ministérios e instituições. O "Para você hoje" fica no topo, compacto. Saldo e meta migram para o Cidadão. O Feed foi entregue na 1ª fatia (doc 28); saldo e meta da semana foram para a aba Cidadão.
 
 ## 4. Pendente
 

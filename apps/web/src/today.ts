@@ -4,7 +4,7 @@ import { api } from './api';
 /** "Para você hoje": resumo do que pede ação, com os contadores do menu (doc 27). */
 export interface TodayItem {
   id: string;
-  kind: 'votacao' | 'defesa' | 'missao' | 'homologacao';
+  kind: 'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao';
   title: string;
   detail: string;
   route: string;

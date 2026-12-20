@@ -1,4 +1,4 @@
-import { ChevronRight, ClipboardCheck, GraduationCap, Scale, UserRound, Wallet } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, Flag, GraduationCap, Scale, UserRound, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, type Wallet as WalletT } from '../api';
 import { money } from '../format';
@@ -7,6 +7,7 @@ import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { useToday } from '../today';
 import { Avatar, Card, Pill } from '../ui';
+import { DailyPanel } from './DailyPanel';
 
 /** Cidadão: tudo que é da pessoa (carteira, indicadores, carreira, justiça). Doc 27. */
 export function Citizen() {
@@ -81,6 +82,9 @@ export function Citizen() {
           </div>
         </Card>
 
+        <div className="sec">Hoje</div>
+        <DailyPanel />
+
         <div className="sec">Minha vida</div>
         <Card className="list">
           <Row to="/carteira" Icon={Wallet} label="Carteira e extrato" />
@@ -94,6 +98,7 @@ export function Citizen() {
             <div className="sec">Administração</div>
             <Card className="list">
               <Row to="/homologacao" Icon={ClipboardCheck} label="Homologação" n={pend('homologacao')} />
+              <Row to="/moderacao" Icon={Flag} label="Moderação do Feed" n={pend('moderacao')} />
               <Row to="/admin/economia" Icon={Scale} label="Painel de economia" />
               <Row to="/admin/config" Icon={Scale} label="Configuração (valores do jogo)" />
             </Card>

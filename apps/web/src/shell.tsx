@@ -1,6 +1,7 @@
 import {
   BarChart3,
   ClipboardCheck,
+  Flag,
   Gamepad2,
   Globe2,
   GraduationCap,
@@ -30,7 +31,16 @@ export const NAV = [
     path: '/cidadao',
     label: 'Cidadão',
     Icon: User,
-    match: ['/cidadao', '/carteira', '/perfil', '/carreiras', '/justica', '/homologacao', '/admin'],
+    match: [
+      '/cidadao',
+      '/carteira',
+      '/perfil',
+      '/carreiras',
+      '/justica',
+      '/homologacao',
+      '/moderacao',
+      '/admin',
+    ],
   },
 ] as const;
 
@@ -43,6 +53,7 @@ const MORE = [
 ];
 const MORE_ADMIN = [
   { path: '/homologacao', label: 'Homologação', Icon: ClipboardCheck },
+  { path: '/moderacao', label: 'Moderação do Feed', Icon: Flag },
   { path: '/admin/economia', label: 'Painel de economia', Icon: BarChart3 },
   { path: '/admin/config', label: 'Configuração', Icon: SlidersHorizontal },
 ];
