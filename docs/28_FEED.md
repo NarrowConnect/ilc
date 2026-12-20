@@ -17,6 +17,8 @@ Entrega de 2026-12-20. Decisão do dono: o Início vira um "Instagram do governo
 
 ## 2. Telas
 
+**Layout (estilo rede social):** cada publicação tem cabeçalho com avatar redondo (inicial quando não há foto), imagem em largura total (4:5), curtir com **duplo toque**, contagem de curtidas, legenda com o apelido e "Ver todos os comentários". Publicação só de texto usa fonte maior. O "Para você hoje" virou uma **faixa horizontal de círculos** no topo (como stories), um por pendência.
+
 - **Início** = "Para você hoje" + saldo e atalho + comunicados oficiais (só se houver, no máximo 2) + Feed (`screens/Feed.tsx`).
 - **Cidadão** passou a abrir com o painel "Hoje" (saldo, renda e meta da semana, `DailyPanel.tsx`) e ganhou, para admin, "Moderação do Feed" (com contador em "Para você hoje").
 - Capturas em `docs/assets/feed/`.

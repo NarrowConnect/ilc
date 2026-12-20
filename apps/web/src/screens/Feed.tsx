@@ -2,7 +2,7 @@ import { Flag, Heart, ImagePlus, MessageCircle, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { when } from '../format';
-import { Avatar, Button, Card, Field, Sheet, Spinner, useToast } from '../ui';
+import { Button, Card, Field, Sheet, Spinner, useToast } from '../ui';
 
 interface Post {
   id: string;
@@ -129,65 +129,14 @@ export function Feed() {
         </Card>
       ) : (
         posts.map((p) => (
-          <Card key={p.id}>
-            <div className="row" style={{ gap: 10, alignItems: 'center' }}>
-              <Avatar src={p.author.hasAvatar ? `/api/v1/media/avatar/${p.author.userId}` : null} size={36} />
-              <div className="grow">
-                <div className="h" style={{ fontSize: 15 }}>
-                  {p.author.nickname}
-                </div>
-                <div className="sm">
-                  {p.author.citizenNo} · {when(p.createdAt)}
-                </div>
-              </div>
-              {p.mine ? (
-                <button className="iconbtn" aria-label="Apagar publicação" onClick={() => remove(p)}>
-                  <Trash2 size={16} />
-                </button>
-              ) : (
-                <button
-                  className="iconbtn"
-                  aria-label="Denunciar publicação"
-                  onClick={() => setReport({ type: 'post', id: p.id })}
-                >
-                  <Flag size={16} />
-                </button>
-              )}
-            </div>
-            <p style={{ margin: '10px 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{p.body}</p>
-            {p.hasImage ? (
-              <img
-                src={`/api/v1/media/feed/${p.id}`}
-                alt=""
-                loading="lazy"
-                style={{ width: '100%', borderRadius: 12, maxHeight: 420, objectFit: 'cover' }}
-              />
-            ) : null}
-            <div className="row" style={{ gap: 16, marginTop: 10 }}>
-              <button
-                className="iconbtn"
-                style={{
-                  width: 'auto',
-                  gap: 6,
-                  padding: '0 8px',
-                  color: p.likedByMe ? 'var(--gold)' : undefined,
-                }}
-                aria-label={p.likedByMe ? 'Descurtir' : 'Curtir'}
-                aria-pressed={p.likedByMe}
-                onClick={() => like(p)}
-              >
-                <Heart size={18} fill={p.likedByMe ? 'currentColor' : 'none'} /> {p.likes}
-              </button>
-              <button
-                className="iconbtn"
-                style={{ width: 'auto', gap: 6, padding: '0 8px' }}
-                aria-label="Comentários"
-                onClick={() => setOpen(p)}
-              >
-                <MessageCircle size={18} /> {p.comments}
-              </button>
-            </div>
-          </Card>
+          <PostCard
+            key={p.id}
+            p={p}
+            onLike={like}
+            onRemove={remove}
+            onComments={setOpen}
+            onReport={(id) => setReport({ type: 'post', id })}
+          />
         ))
       )}
       {cursor ? (
@@ -342,5 +291,94 @@ function ReportSheet({
         Enviar denúncia
       </Button>
     </Sheet>
+  );
+}
+
+const initial = (n: string) => n.trim().charAt(0).toUpperCase();
+
+function Round({ p, size = 36 }: { p: Post['author']; size?: number }) {
+  return (
+    <div className="ig-avatar" style={{ width: size, height: size }}>
+      {p.hasAvatar ? <img src={`/api/v1/media/avatar/${p.userId}`} alt="" /> : initial(p.nickname)}
+    </div>
+  );
+}
+
+/** Publicação no estilo de rede social: cabeçalho, imagem em largura total, ações e legenda. */
+function PostCard({
+  p,
+  onLike,
+  onRemove,
+  onComments,
+  onReport,
+}: {
+  p: Post;
+  onLike: (p: Post) => void;
+  onRemove: (p: Post) => void;
+  onComments: (p: Post) => void;
+  onReport: (id: string) => void;
+}) {
+  const [burst, setBurst] = useState(false);
+  const last = useRef(0);
+  function tap() {
+    const now = Date.now();
+    if (now - last.current < 320) {
+      if (!p.likedByMe) onLike(p);
+      setBurst(true);
+      setTimeout(() => setBurst(false), 650);
+    }
+    last.current = now;
+  }
+  return (
+    <article className="ig-post">
+      <header className="ig-head">
+        <Round p={p.author} />
+        <div className="grow">
+          <div className="ig-name">{p.author.nickname}</div>
+          <div className="sm">{when(p.createdAt)}</div>
+        </div>
+        {p.mine ? (
+          <button className="iconbtn" aria-label="Apagar publicação" onClick={() => onRemove(p)}>
+            <Trash2 size={16} />
+          </button>
+        ) : (
+          <button className="iconbtn" aria-label="Denunciar publicação" onClick={() => onReport(p.id)}>
+            <Flag size={16} />
+          </button>
+        )}
+      </header>
+      {p.hasImage ? (
+        <div className="ig-media" onClick={tap}>
+          <img src={`/api/v1/media/feed/${p.id}`} alt="" loading="lazy" draggable={false} />
+          {burst ? <Heart className="ig-burst" size={84} fill="currentColor" /> : null}
+        </div>
+      ) : null}
+      <div className="ig-actions">
+        <button
+          className={p.likedByMe ? 'on' : ''}
+          aria-label={p.likedByMe ? 'Descurtir' : 'Curtir'}
+          aria-pressed={p.likedByMe}
+          onClick={() => onLike(p)}
+        >
+          <Heart size={24} fill={p.likedByMe ? 'currentColor' : 'none'} />
+        </button>
+        <button aria-label="Comentários" onClick={() => onComments(p)}>
+          <MessageCircle size={24} />
+        </button>
+      </div>
+      <div className="ig-body">
+        <div className="ig-likes">
+          {p.likes} {p.likes === 1 ? 'curtida' : 'curtidas'}
+        </div>
+        <p className={p.hasImage ? 'ig-cap' : 'ig-cap ig-text'}>
+          <b>{p.author.nickname}</b> {p.body}
+        </p>
+        {p.comments > 0 ? (
+          <button className="ig-more" onClick={() => onComments(p)}>
+            Ver {p.comments === 1 ? '1 comentário' : `todos os ${p.comments} comentários`}
+          </button>
+        ) : null}
+      </div>
+    </article>
   );
 }

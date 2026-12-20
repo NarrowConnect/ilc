@@ -1,4 +1,22 @@
-import { Bell, ChevronRight, FileText, UserRound } from 'lucide-react';
+import {
+  Bell,
+  ChevronRight,
+  ClipboardCheck,
+  FileText,
+  Flag,
+  Scale,
+  Target,
+  UserRound,
+  Vote,
+} from 'lucide-react';
+
+const KIND_ICON = {
+  votacao: Vote,
+  defesa: Scale,
+  missao: Target,
+  homologacao: ClipboardCheck,
+  moderacao: Flag,
+} as const;
 import { useEffect, useState } from 'react';
 import { api, type Announcement, type Wallet } from '../api';
 import { money, when } from '../format';
@@ -45,21 +63,19 @@ export function Home() {
         <AppUpdateBanner />
         <InstallPrompt />
         {agenda && agenda.items.length ? (
-          <Card title="Para você hoje">
-            <div className="list">
-              {agenda.items.map((i) => (
-                <button key={i.id} className="it" style={{ width: '100%' }} onClick={() => navigate(i.route)}>
-                  <div className="grow" style={{ textAlign: 'left' }}>
-                    <div className="h" style={{ fontSize: 15 }}>
-                      {i.title}
-                    </div>
-                    <div className="sm">{i.detail}</div>
-                  </div>
-                  <ChevronRight size={18} color="var(--muted)" />
-                </button>
-              ))}
-            </div>
-          </Card>
+          <div className="strip" aria-label="Para você hoje">
+            {agenda.items.map((i) => (
+              <button key={i.id} className="strip-item" onClick={() => navigate(i.route)}>
+                <span className="strip-ring">
+                  {(() => {
+                    const I = KIND_ICON[i.kind];
+                    return <I size={24} />;
+                  })()}
+                </span>
+                <span className="strip-t">{i.title}</span>
+              </button>
+            ))}
+          </div>
         ) : null}
         <Card>
           <div className="between">
