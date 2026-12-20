@@ -28,7 +28,11 @@ O Perfil perdeu as seções Carreira e Administração (agora na aba Cidadão e 
 
 Contadores: Governo = votações; Cidadão = defesas + missões + homologações. O app atualiza a cada 60 s e ao trocar de tela (`apps/web/src/today.ts`). Sem parâmetro novo de economia.
 
-## 3. Pendente
+## 3. Visão do Início (decisão do dono, 2026-12-20)
+
+O Início vira o Feed (Fase 3), um "Instagram do governo". Cidadãos podem postar, além de ministérios e instituições. O "Para você hoje" fica no topo, compacto. Saldo e meta migram para o Cidadão. Regras em `docs/03`, Fase 3.
+
+## 4. Pendente
 
 Feed no Início (Fase 3); tela Conflito real (Fase 7); notificações ativas (push); dividir o Governo em duas áreas se crescer.
 

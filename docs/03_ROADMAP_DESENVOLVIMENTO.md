@@ -126,7 +126,9 @@
 
 **Critério de saída:** postar, comentar, denunciar e moderar de ponta a ponta; feed fluido em celular fraco.
 
-**Decisões a tomar:** política de moderação; se postar conta como atividade da renda complementar.
+**Decisão do dono (2026-12-20):** o Início vira o Feed, um "Instagram do governo". Os **cidadãos podem postar**, além de ministérios e instituições. O "Para você hoje" continua no topo, compacto; saldo e meta da semana migram para a aba Cidadão.
+
+**Decisões a tomar:** política de moderação (denúncia vira caso no SARC? fila na Homologação?); se postar conta como atividade da renda complementar; limites (posts por dia, idade mínima 18 já vale); se há stories no início.
 
 ---
 

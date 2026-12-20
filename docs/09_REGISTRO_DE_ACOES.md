@@ -607,6 +607,12 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pendente:** Feed (Fase 3), Conflito real (Fase 7), notificações ativas.
 - **Deploy:** reimplantar API e site (sem migration).
 
+## 2026-12-20 — Decisão: Início vira Feed e cidadãos postam
+
+- **Decisão do dono:** o Início será um pseudo Instagram do governo; a postagem dos cidadãos está liberada.
+- **Feito:** só documentação (roadmap Fase 3 e doc 27). Nenhum código.
+- **Pendente:** política de moderação, limites e se postar conta como atividade (doc 03, Fase 3).
+
 ---
 
 ## Próximos passos (em ordem)
