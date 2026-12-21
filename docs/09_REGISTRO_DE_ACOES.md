@@ -639,6 +639,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-21 — Guia de modelos 3D (glTF) e otimização
+
+- **Pedido do dono:** um `.md` de como os arquivos 3D podem ser adicionados no código para otimizar.
+- **Feito:** `docs/29_MODELOS_3D.md`: como o Mundo desenha hoje (cor por vértice, um material, merge por bloco), orçamento de triângulos, exportação do Blender (escala, origem, `.glb` com meshopt), carregador sugerido e roteiro de entrada.
+- **Pendente:** o carregador de glTF ainda não existe no código (esboço na seção 5); escolher o prédio piloto.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

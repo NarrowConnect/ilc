@@ -28,6 +28,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/22_ESTADO_ATUAL_DO_APLICATIVO.md`](docs/22_ESTADO_ATUAL_DO_APLICATIVO.md) | Retrato geral: tudo que o app contempla e o que falta (há também um .docx)                          |
 | [`docs/26_SIFT_E_SRMC.md`](docs/26_SIFT_E_SRMC.md)                               | SIFT (ICF) e SRMC (PMC, graus, certificados)                                                        |
 | [`docs/28_FEED.md`](docs/28_FEED.md)                                             | Feed dos cidadãos (posts, curtidas, comentários, denúncia e moderação)                              |
+| [`docs/29_MODELOS_3D.md`](docs/29_MODELOS_3D.md)                                 | Como adicionar modelos 3D de artista (glTF) com otimização                                          |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                   | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                               | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                         | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

@@ -35,6 +35,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | **Retrato geral do app (o que tem e o que falta)**     | `docs/22_ESTADO_ATUAL_DO_APLICATIVO.md` (e `.docx`)                      |
 | SIFT (ICF) e SRMC (PMC)                                | `docs/26_SIFT_E_SRMC.md`                                                 |
 | Feed dos cidadãos (posts, moderação)                   | `docs/28_FEED.md`                                                        |
+| Modelos 3D de artista (glTF, otimização)               | `docs/29_MODELOS_3D.md`                                                  |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
