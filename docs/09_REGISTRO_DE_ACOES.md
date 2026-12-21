@@ -647,6 +647,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-21 — Guia para integrar o modelo 3D dos guardinhas no Conflito
+
+- **Pedido do dono:** um `.md` para integrar um modelo 3D que ele criou, para usar como guardinhas no modo de jogo Conflito (ainda não implementado).
+- **Feito:** `docs/30_MODELO_GUARDA_CONFLITO.md`: o guardinha como miniatura de infantaria do mapa de guerra (doc 08), requisitos do arquivo, cor da nação por instância, `InstancedMesh`, movimento decidido pelo servidor, nível de detalhe e roteiro de entrada.
+- **Pendente:** o dono enviar o modelo e responder às perguntas da seção 9; o código (carregador, página de teste, mapa de guerra) não existe e depende da Fase 7.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

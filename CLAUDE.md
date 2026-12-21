@@ -36,6 +36,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | SIFT (ICF) e SRMC (PMC)                                | `docs/26_SIFT_E_SRMC.md`                                                 |
 | Feed dos cidadãos (posts, moderação)                   | `docs/28_FEED.md`                                                        |
 | Modelos 3D de artista (glTF, otimização)               | `docs/29_MODELOS_3D.md`                                                  |
+| Modelo 3D dos guardinhas no modo Conflito              | `docs/30_MODELO_GUARDA_CONFLITO.md`                                      |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
