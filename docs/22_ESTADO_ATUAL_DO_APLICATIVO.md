@@ -111,6 +111,10 @@ O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denun
 
 Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (indicadores e atalhos); bloco "Para você hoje" e contadores no menu.
 
+### Seguir pessoas no Feed
+
+- Botão Seguir no perfil público, contadores e abas **Para todos** e **Seguindo** no Início (doc 28, seção 6).
+
 ### Copa, projetos nacionais e conteúdo das carreiras
 
 - **Copa Nacional de Inteligência** (`/copa`): prova única por edição, classificação por acertos e tempo, prêmio em Đ e PMC após homologação e Hall permanente (doc 31).

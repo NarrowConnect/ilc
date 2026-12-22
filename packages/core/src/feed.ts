@@ -1,6 +1,7 @@
 import {
   auditLog,
   feedComments,
+  feedFollows,
   feedLikes,
   feedNotifications,
   feedPosts,
@@ -144,7 +145,12 @@ export interface FeedPost {
 export async function listFeed(
   db: Db,
   viewerId: string,
-  opts: { cursor?: string | undefined; limit?: number; authorId?: string | undefined } = {},
+  opts: {
+    cursor?: string | undefined;
+    limit?: number;
+    authorId?: string | undefined;
+    following?: boolean;
+  } = {},
 ): Promise<{ items: FeedPost[]; nextCursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 15, 1), 50);
   const hideAt = await getNumber(db, 'feed.reports_to_hide');
@@ -154,6 +160,15 @@ export async function listFeed(
     or(ne(feedPosts.body, ''), isNotNull(feedPosts.imageKey))!,
   ];
   if (opts.authorId) conds.push(eq(feedPosts.authorId, opts.authorId));
+  // Aba Seguindo: quem a pessoa segue e ela mesma. Post oficial é do ministério, não do admin que o publicou.
+  if (opts.following)
+    conds.push(
+      isNull(feedPosts.ministry),
+      or(
+        eq(feedPosts.authorId, viewerId),
+        sql`exists (select 1 from ${feedFollows} f where f.follower_id = ${viewerId} and f.followed_id = ${feedPosts.authorId})`,
+      )!,
+    );
   if (opts.cursor) {
     const [ts, id] = opts.cursor.split('|');
     const d = new Date(ts ?? '');
@@ -645,7 +660,7 @@ export async function listFeedNotifications(db: Db, userId: string) {
     })
     .from(feedNotifications)
     .innerJoin(profiles, eq(profiles.userId, feedNotifications.actorId))
-    .innerJoin(feedPosts, eq(feedPosts.id, feedNotifications.postId))
+    .leftJoin(feedPosts, eq(feedPosts.id, feedNotifications.postId))
     .where(eq(feedNotifications.userId, userId))
     .orderBy(desc(feedNotifications.createdAt))
     .limit(50);
@@ -653,8 +668,9 @@ export async function listFeedNotifications(db: Db, userId: string) {
     id: r.n.id,
     kind: r.n.kind,
     postId: r.n.postId,
+    actorId: r.n.actorId,
     actor: r.nickname,
-    excerpt: r.body.slice(0, 80),
+    excerpt: (r.body ?? '').slice(0, 80),
     createdAt: r.n.createdAt.toISOString(),
     read: !!r.n.readAt,
   }));
@@ -668,17 +684,62 @@ export async function markFeedNotificationsRead(db: Db, userId: string) {
   return { ok: true };
 }
 
+// ───────────────────────────── Seguir ─────────────────────────────
+
+/** Segue ou deixa de seguir. Repetir não muda nada, e o aviso de novo seguidor sai uma vez só por pessoa. */
+export async function setFollow(db: Db, userId: string, targetId: string, follow: boolean) {
+  if (userId === targetId) throw new DomainError('SELF_FOLLOW', 'Você não pode seguir a si mesmo', 422);
+  await requireProfile(db, userId);
+  const [target] = await db
+    .select({ id: profiles.userId })
+    .from(profiles)
+    .where(eq(profiles.userId, targetId));
+  if (!target) throw new DomainError('NOT_FOUND', 'Cidadão não encontrado', 404);
+  await db.transaction(async (tx) => {
+    if (!follow) {
+      await tx
+        .delete(feedFollows)
+        .where(and(eq(feedFollows.followerId, userId), eq(feedFollows.followedId, targetId)));
+      return;
+    }
+    const r = await tx
+      .insert(feedFollows)
+      .values({ followerId: userId, followedId: targetId })
+      .onConflictDoNothing()
+      .returning({ id: feedFollows.followedId });
+    if (r.length)
+      await tx
+        .insert(feedNotifications)
+        .values({ userId: targetId, kind: 'seguidor', actorId: userId })
+        .onConflictDoNothing();
+  });
+  return { following: follow };
+}
+
 // ───────────────────────────── Perfil público ─────────────────────────────
 
-/** Perfil público mínimo: apelido, número de cidadão e quantas publicações. O resto segue a privacidade do perfil. */
-export async function publicProfile(db: Db, userId: string) {
+/** Perfil público mínimo: apelido, número de cidadão quantas publicações e seguidores. O resto segue a privacidade do perfil. */
+export async function publicProfile(db: Db, viewerId: string, userId: string) {
   const [p] = await db.select().from(profiles).where(eq(profiles.userId, userId));
   if (!p) throw new DomainError('NOT_FOUND', 'Cidadão não encontrado', 404);
   const [{ n } = { n: 0 }] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(feedPosts)
     .where(and(eq(feedPosts.authorId, userId), eq(feedPosts.status, 'publicado')));
+  const [f] = await db
+    .select({
+      followers: sql<number>`count(*) filter (where ${feedFollows.followedId} = ${userId})::int`,
+      following: sql<number>`count(*) filter (where ${feedFollows.followerId} = ${userId})::int`,
+      mine: sql<number>`count(*) filter (where ${feedFollows.followerId} = ${viewerId} and ${feedFollows.followedId} = ${userId})::int`,
+    })
+    .from(feedFollows)
+    .where(or(eq(feedFollows.followedId, userId), eq(feedFollows.followerId, userId)));
   return {
+    /** Só os números: a lista de quem segue quem não é pública. */
+    followers: f?.followers ?? 0,
+    following: f?.following ?? 0,
+    followedByMe: (f?.mine ?? 0) > 0,
+    me: viewerId === userId,
     userId,
     nickname: p.nickname,
     citizenNo: p.citizenNo,

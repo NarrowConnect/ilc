@@ -10,6 +10,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -1658,10 +1659,9 @@ export const feedNotifications = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id),
-    kind: text('kind', { enum: ['curtida', 'comentario'] }).notNull(),
-    postId: uuid('post_id')
-      .notNull()
-      .references(() => feedPosts.id),
+    kind: text('kind', { enum: ['curtida', 'comentario', 'seguidor'] }).notNull(),
+    /** Nulo no aviso de novo seguidor. */
+    postId: uuid('post_id').references(() => feedPosts.id),
     actorId: uuid('actor_id')
       .notNull()
       .references(() => users.id),
@@ -1675,6 +1675,30 @@ export const feedNotifications = pgTable(
     uniqueIndex('feed_notif_like_uq')
       .on(t.userId, t.postId, t.actorId)
       .where(sql`${t.kind} = 'curtida'`),
+    uniqueIndex('feed_notif_follow_uq')
+      .on(t.userId, t.actorId)
+      .where(sql`${t.kind} = 'seguidor'`),
+  ],
+);
+
+/** Quem segue quem no Feed. Só muda o que aparece na aba Seguindo; não pontua nada. */
+export const feedFollows = pgTable(
+  'feed_follows',
+  {
+    followerId: uuid('follower_id')
+      .notNull()
+      .references(() => users.id),
+    followedId: uuid('followed_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followedId] }),
+    index('feed_follows_followed_idx').on(t.followedId),
+    check('feed_follows_self', sql`${t.followerId} <> ${t.followedId}`),
   ],
 );
 

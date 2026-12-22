@@ -33,12 +33,13 @@ import { Composer } from './Composer';
 import { Feed } from './Feed';
 import { Notifications } from './Notifications';
 import { useToday } from '../today';
-import { Card } from '../ui';
+import { Card, Tabs } from '../ui';
 
 export function Home() {
   const { me } = useSession();
   const [news, setNews] = useState<Announcement[] | null>(null);
   const agenda = useToday('/');
+  const [tab, setTab] = useState<'todos' | 'seguindo'>('todos');
   const [bell, setBell] = useState(false);
   const [menu, setMenu] = useState(false);
   const [compose, setCompose] = useState<'post' | 'story' | null>(null);
@@ -153,7 +154,21 @@ export function Home() {
             </Card>
           </>
         ) : null}
-        <Feed version={version} onNewStory={() => setCompose('story')} />
+        <Feed
+          version={version}
+          following={tab === 'seguindo'}
+          onNewStory={() => setCompose('story')}
+          tabs={
+            <Tabs
+              tabs={[
+                { id: 'todos', label: 'Para todos' },
+                { id: 'seguindo', label: 'Seguindo' },
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
+          }
+        />
         {compose ? (
           <Composer kind={compose} onClose={() => setCompose(null)} onDone={() => setVersion((v) => v + 1)} />
         ) : null}

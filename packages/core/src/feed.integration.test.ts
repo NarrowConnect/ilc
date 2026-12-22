@@ -10,6 +10,7 @@ import {
   listStories,
   markFeedNotificationsRead,
   publicProfile,
+  setFollow,
   removeOwnStory,
   setStoryImage,
   bootstrapState,
@@ -246,10 +247,10 @@ describe.skipIf(!baseUrl)('Feed dos cidadãos (integração)', () => {
   });
 
   it('perfil público mostra apelido e quantidade de publicações', async () => {
-    const r = await publicProfile(db, ids.ana!);
+    const r = await publicProfile(db, ids.ana!, ids.ana!);
     expect(r).toMatchObject({ nickname: 'ana', citizenNo: 'DG-F1' });
     expect(r.posts).toBeGreaterThanOrEqual(5);
-    await expect(publicProfile(db, '00000000-0000-4000-8000-000000000000')).rejects.toMatchObject({
+    await expect(publicProfile(db, ids.ana!, '00000000-0000-4000-8000-000000000000')).rejects.toMatchObject({
       status: 404,
     });
   });
@@ -267,5 +268,25 @@ describe.skipIf(!baseUrl)('Feed dos cidadãos (integração)', () => {
     await expect(createPost(db, ids.caio!, '  ', new Date(), '1:1', false)).rejects.toMatchObject({
       code: 'TEXT_REQUIRED',
     });
+  });
+
+  it('seguir: aba Seguindo, contadores e aviso uma vez só; não segue a si mesmo', async () => {
+    const p = await createPost(db, ids.dora!, 'Publicação da Dora');
+    const tab = async () => (await listFeed(db, ids.eli!, { following: true })).items;
+    expect((await tab()).some((i) => i.id === p.id)).toBe(false);
+    const unread = await feedNotificationCount(db, ids.dora!);
+    await setFollow(db, ids.eli!, ids.dora!, true);
+    await setFollow(db, ids.eli!, ids.dora!, true);
+    expect((await tab()).some((i) => i.id === p.id)).toBe(true);
+    expect((await tab()).every((i) => ['dora', 'eli'].includes(i.author.nickname) && !i.ministry)).toBe(true);
+    expect(await publicProfile(db, ids.eli!, ids.dora!)).toMatchObject({ followers: 1, followedByMe: true });
+    expect(await publicProfile(db, ids.eli!, ids.eli!)).toMatchObject({ following: 1, me: true });
+    await setFollow(db, ids.eli!, ids.dora!, false);
+    await setFollow(db, ids.eli!, ids.dora!, true);
+    expect(await feedNotificationCount(db, ids.dora!)).toBe(unread + 1);
+    expect((await listFeedNotifications(db, ids.dora!))[0]).toMatchObject({ kind: 'seguidor', actor: 'eli' });
+    await setFollow(db, ids.eli!, ids.dora!, false);
+    expect((await tab()).some((i) => i.id === p.id)).toBe(false);
+    await expect(setFollow(db, ids.eli!, ids.eli!, true)).rejects.toMatchObject({ code: 'SELF_FOLLOW' });
   });
 });

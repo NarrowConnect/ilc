@@ -176,7 +176,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - justiça cívica (Fase 4b, 1ª fatia): ILC, SARC com três advertências e SRR com recursos e reabilitação, tela `/justica` (doc 24);
   - Homologação (Fase 4a): fila única `/homologacao` (doc 25);
   - SIFT e SRMC (Fase 4b completa): ICF fiscal e PMC por indicação homologada, graus e certificados (doc 26);
-  - Feed dos cidadãos (Fase 3, 1ª fatia): posts com imagem, curtidas, comentários, denúncia e moderação em `/moderacao`; stories, posts oficiais, perfil público `/c/<id>`, avisos e filtro de termos; o Início é o Feed (doc 28);
+  - Feed dos cidadãos (Fase 3, 1ª fatia): posts com imagem, curtidas, comentários, denúncia e moderação em `/moderacao`; stories, posts oficiais, perfil público `/c/<id>` com Seguir, aba Seguindo, avisos e filtro de termos; o Início é o Feed (doc 28);
   - guia militar documentado.
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele);

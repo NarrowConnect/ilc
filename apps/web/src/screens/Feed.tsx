@@ -1,6 +1,6 @@
 import type { FeedAspect } from '@nd/shared';
 import { Flag, Heart, MessageCircle, Plus, Trash2, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { navigate } from '../router';
 import { when } from '../format';
@@ -33,27 +33,45 @@ const err = (e: unknown) => (e instanceof ApiError ? e.message : 'Não foi poss�
 /** Feed dos cidadãos (Fase 3, doc 28): publicar, curtir, comentar e denunciar. */
 export function Feed({
   authorId,
+  following = false,
   version = 0,
   onNewStory,
-}: { authorId?: string; version?: number; onNewStory?: () => void } = {}) {
+  tabs,
+}: {
+  authorId?: string;
+  following?: boolean;
+  version?: number;
+  onNewStory?: () => void;
+  tabs?: ReactNode;
+} = {}) {
   const toast = useToast();
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [open, setOpen] = useState<Post | null>(null);
   const [report, setReport] = useState<{ type: 'post' | 'comment' | 'story'; id: string } | null>(null);
 
+  // Cada aba/perfil é uma leva: a resposta atrasada de outra não entra na lista atual.
+  const batch = useRef(0);
+
   const load = useCallback(
     async (after?: string | null) => {
-      const qs = [after ? `cursor=${encodeURIComponent(after)}` : '', authorId ? `author=${authorId}` : '']
+      const mine = after ? batch.current : ++batch.current;
+      const qs = [
+        after ? `cursor=${encodeURIComponent(after)}` : '',
+        authorId ? `author=${authorId}` : '',
+        following ? 'following=1' : '',
+      ]
         .filter(Boolean)
         .join('&');
       const r = await api<{ items: Post[]; nextCursor: string | null }>(`/feed${qs ? `?${qs}` : ''}`);
+      if (mine !== batch.current) return;
       setPosts((cur) => (after && cur ? [...cur, ...r.items] : r.items));
       setCursor(r.nextCursor);
     },
-    [authorId],
+    [authorId, following],
   );
   useEffect(() => {
+    setPosts(null);
     load().catch(() => setPosts([]));
   }, [load, version]);
 
@@ -83,11 +101,16 @@ export function Feed({
         <Stories version={version} onNew={onNewStory} onReport={(id) => setReport({ type: 'story', id })} />
       )}
 
+      {tabs}
       {posts === null ? (
         <Spinner />
       ) : posts.length === 0 ? (
         <Card>
-          <div className="empty">Ainda não há publicações. Seja o primeiro a postar.</div>
+          <div className="empty">
+            {following
+              ? 'As publicações de quem você segue aparecem aqui. Toque no nome de alguém para seguir.'
+              : 'Ainda não há publicações. Seja o primeiro a postar.'}
+          </div>
         </Card>
       ) : (
         posts.map((p) => (

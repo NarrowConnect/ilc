@@ -51,6 +51,15 @@ Pedido do dono: publicar e pré-visualizar posts e stories muito próximos do In
 - Se o envio da foto falhar, a publicação/story é desfeita no servidor para você tentar de novo (nada de item vazio). Item sem legenda e sem foto nunca aparece.
 - Capturas: `docs/assets/feed/ig-*.png`.
 
-## 6. Pendente
+## 6. Seguir pessoas (2026-12-22)
 
-Push nativo/WhatsApp para os avisos; seguir pessoas; recorte opcional (zoom/arrastar) antes de publicar; carrossel de várias fotos; revisão visual de imagens denunciadas (pré-visualização borrada); lista inicial de termos do filtro (o dono define).
+- **Seguir** fica no perfil público (`/c/<id>`), que mostra publicações, seguidores e seguindo. Só os números são públicos: a lista de quem segue quem não aparece.
+- O Início tem as abas **Para todos** e **Seguindo**. Seguindo mostra as publicações de quem você segue e as suas. Post oficial de ministério fica só em Para todos.
+- Novo seguidor gera um aviso no sino, uma vez por pessoa, mesmo que ela deixe de seguir e volte. Tocar num aviso abre o perfil de quem o gerou.
+- Seguidores não mexem em ILC, PMC, XP nem Đ.
+- `PUT` e `DELETE /feed/follow/:id`, `GET /feed?following=1`. Tabela `feed_follows` (migration 0033).
+- Capturas: `docs/assets/feed/seguir-*.png`.
+
+## 7. Pendente
+
+Push nativo/WhatsApp para os avisos; recorte opcional (zoom/arrastar) antes de publicar; carrossel de várias fotos; revisão visual de imagens denunciadas (pré-visualização borrada); lista inicial de termos do filtro (o dono define).

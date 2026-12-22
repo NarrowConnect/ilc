@@ -232,6 +232,13 @@
       "when": 1797964092460,
       "tag": "0032_copa_e_projetos",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797964804922,
+      "tag": "0033_seguir",
+      "breakpoints": true
     }
   ]
 }

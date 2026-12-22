@@ -6,6 +6,7 @@ import {
   listStories,
   markFeedNotificationsRead,
   publicProfile,
+  setFollow,
   removeOwnStory,
   setStoryImage,
   storyImageKey,
@@ -39,10 +40,16 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
       .object({
         cursor: z.string().max(80).optional(),
         author: z.uuid().optional(),
+        following: z.literal('1').optional(),
         limit: z.coerce.number().int().min(1).max(50).optional(),
       })
       .parse(req.query);
-    return listFeed(ctx.db, req.user!.id, { cursor: q.cursor, authorId: q.author, limit: q.limit ?? 15 });
+    return listFeed(ctx.db, req.user!.id, {
+      cursor: q.cursor,
+      authorId: q.author,
+      following: q.following === '1',
+      limit: q.limit ?? 15,
+    });
   });
 
   app.post(
@@ -163,7 +170,9 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
   app.post('/feed/notifications/read', citizen, async (req) =>
     markFeedNotificationsRead(ctx.db, req.user!.id),
   );
-  app.get('/feed/profile/:id', citizen, async (req) => publicProfile(ctx.db, id(req)));
+  app.get('/feed/profile/:id', citizen, async (req) => publicProfile(ctx.db, req.user!.id, id(req)));
+  app.put('/feed/follow/:id', citizen, async (req) => setFollow(ctx.db, req.user!.id, id(req), true));
+  app.delete('/feed/follow/:id', citizen, async (req) => setFollow(ctx.db, req.user!.id, id(req), false));
 
   // Moderação (admin)
   app.post('/admin/feed/official', { preHandler: ctx.guards.admin }, async (req) => {

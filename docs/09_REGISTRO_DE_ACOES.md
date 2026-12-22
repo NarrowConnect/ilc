@@ -669,6 +669,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Seguir pessoas no Feed
+
+- **Pedido do dono:** continuar o que falta dentro do aplicativo.
+- **Feito:** botão Seguir no perfil público, contadores, abas Para todos e Seguindo no Início e aviso de novo seguidor (doc 28, seção 6).
+- **Decisão tomada na entrega:** a lista de quem segue quem não é pública, só os números.
+- **Pendente:** push nativo, recorte e carrossel de fotos.
+- **Deploy:** reimplantar API e site (migration 0033).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

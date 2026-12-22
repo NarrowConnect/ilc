@@ -79,7 +79,7 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 4b (SARC e SRR):** ILC, casos, advertências, recursos e reabilitação ([detalhes](docs/24_JUSTICA_CIVICA.md)).
 - **Fase 4a (Homologação):** fila única de decisões e indicações de mérito ao SRMC ([detalhes](docs/25_HOMOLOGACAO.md)).
 - **Fase 4b (SIFT e SRMC):** ICF fiscal e mérito (PMC) com graus e certificados ([detalhes](docs/26_SIFT_E_SRMC.md)). **4b completa.**
-- **Fase 3 (Feed, 1ª fatia):** cidadãos postam, curtem, comentam e denunciam; moderação com caso no SARC, stories, posts oficiais, perfil público, avisos e filtro ([detalhes](docs/28_FEED.md)).
+- **Fase 3 (Feed, 1ª fatia):** cidadãos postam, curtem, comentam e denunciam; moderação com caso no SARC, stories, posts oficiais, perfil público, seguir pessoas, avisos e filtro ([detalhes](docs/28_FEED.md)).
 - **Navegação:** menu novo, aba Cidadão e "Para você hoje" com contadores ([detalhes](docs/27_NAVEGACAO.md)).
 - **Fase 6 (pesquisa, fatia A):** árvore, projetos, PP passivo, aceleradores e efeitos reais nas empresas ([detalhes](docs/20_PESQUISA.md)).
 - **Fase 5 (simulador):** `pnpm sim` roda dias simulados com bots e confere as invariantes do ledger ([detalhes](docs/19_SIMULADOR_ECONOMIA.md)).
