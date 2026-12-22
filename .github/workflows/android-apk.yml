@@ -56,6 +56,8 @@ jobs:
         run: |
           pnpm --filter @nd/shared build
           pnpm --filter @nd/web build
+          # O site serve o APK anterior em /downloads: sem isto, cada APK levaria o antigo dentro e só cresceria.
+          rm -rf apps/web/dist/downloads
           cd apps/web && npx cap sync android
 
       - name: Chave de assinatura

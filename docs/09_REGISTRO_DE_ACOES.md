@@ -767,6 +767,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 - **Pedido do dono:** push na `main` (feito, até `4fc36bb`), subir a versão e gerar o APK novo.
 - **Feito:** versão 2.1.3. O APK novo declara o uso da câmera no `AndroidManifest.xml`, para "Câmera" abrir direto em Android 11 ou mais recente (doc 28, seção 7).
+- **APK 2.1.3 gerado e publicado** na `main` (`482eae7`), com a mesma assinatura do anterior.
+- **Problema achado:** cada APK levava o anterior dentro, por isso foi de 28 para 35 MB. Corrigido no `android-apk.yml`; o próximo deve ficar perto de 8 MB. O 2.1.3 funciona normalmente, só é maior.
 - **Pendente:** reimplantar API, worker e site; testar a câmera num celular de verdade.
 
 ---
