@@ -4,6 +4,7 @@ import {
   Flag,
   GraduationCap,
   Hammer,
+  Medal,
   Scale,
   UserRound,
   Wallet,
@@ -98,6 +99,7 @@ export function Citizen() {
         <Card className="list">
           <Row to="/carteira" Icon={Wallet} label="Carteira e extrato" />
           <Row to="/carreiras" Icon={GraduationCap} label="Carreiras e XP" n={pend('missao')} />
+          <Row to="/medalhas" Icon={Medal} label="Medalhas" />
           <Row to="/projetos" Icon={Hammer} label="Projetos nacionais" />
           <Row to="/justica" Icon={Scale} label="Pontuação e justiça (ILC)" n={pend('defesa')} />
           <Row to="/perfil" Icon={UserRound} label="Perfil, privacidade e acesso" />

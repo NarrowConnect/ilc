@@ -102,3 +102,25 @@
 .skill-tree.two {
   grid-template-columns: repeat(2, 1fr);
 }
+.medal-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.medal-row .medal {
+  flex: 0 0 96px;
+}
+.ig-medal {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 20px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.2), transparent 70%);
+}
+.ig-medal b {
+  font: 700 22px var(--font-title);
+}
+.ig-medal .hint-ico {
+  animation: none;
+}

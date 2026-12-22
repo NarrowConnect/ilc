@@ -267,6 +267,13 @@
       "when": 1797968242155,
       "tag": "0037_habilidades_civis",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797968754791,
+      "tag": "0038_medalhas_feed",
+      "breakpoints": true
     }
   ]
 }

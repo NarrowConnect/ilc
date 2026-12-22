@@ -2,6 +2,8 @@
 
 Entrega de 2026-12-20. Decisão do dono: o Início vira um "Instagram do governo" e os **cidadãos podem postar**.
 
+> **Medalha no Feed:** uma publicação pode mostrar uma conquista (coluna `medal`), criada só por `POST /medals/share`. Veja o [doc 34, seção 9](34_PLANO_FIDELIZACAO.md).
+
 ## 1. O que existe
 
 - **Publicar:** texto de até 500 caracteres e uma imagem opcional (WebP, sem EXIF, até 1600 px, no R2). Exige cadastro completo. Limite diário (`feed.max_posts_per_day`).

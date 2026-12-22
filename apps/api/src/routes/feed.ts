@@ -5,7 +5,10 @@ import {
   listFeedNotifications,
   listStories,
   markFeedNotificationsRead,
+  achievements,
+  publicMedals,
   publicProfile,
+  shareMedal,
   setFollow,
   removeOwnStory,
   setStoryImage,
@@ -22,7 +25,7 @@ import {
   setPostImage,
   toggleLike,
 } from '@nd/core';
-import { FEED_ASPECTS } from '@nd/shared';
+import { ACHIEVEMENT_IDS, FEED_ASPECTS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -170,7 +173,19 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
   app.post('/feed/notifications/read', citizen, async (req) =>
     markFeedNotificationsRead(ctx.db, req.user!.id),
   );
-  app.get('/feed/profile/:id', citizen, async (req) => publicProfile(ctx.db, req.user!.id, id(req)));
+  app.get('/feed/profile/:id', citizen, async (req) => {
+    const { showMedals, ...p } = await publicProfile(ctx.db, req.user!.id, id(req));
+    return { ...p, medals: showMedals ? await publicMedals(ctx.db, p.userId) : null };
+  });
+  app.get('/medals', citizen, async (req) => ({ items: await achievements(ctx.db, req.user!.id) }));
+  app.post(
+    '/medals/share',
+    { ...citizen, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (req) => {
+      const { medal } = z.object({ medal: z.enum(ACHIEVEMENT_IDS) }).parse(req.body);
+      return shareMedal(ctx.db, req.user!.id, medal);
+    },
+  );
   app.put('/feed/follow/:id', citizen, async (req) => setFollow(ctx.db, req.user!.id, id(req), true));
   app.delete('/feed/follow/:id', citizen, async (req) => setFollow(ctx.db, req.user!.id, id(req), false));
 

@@ -1,6 +1,6 @@
 # 34 — Plano para fidelizar: evolução constante e gratificante
 
-Plano aprovado pelo dono em 22/12/2026, com as recomendações da seção 6. **Prontas: etapas 0 a 4** (detalhes nas seções 7 e 8). As etapas 5 a 8 vêm na ordem da seção 3.
+Plano aprovado pelo dono em 22/12/2026, com as recomendações da seção 6. **Prontas: etapas 0 a 5** (detalhes nas seções 7, 8 e 9). As etapas 6 a 8 vêm na ordem da seção 3.
 
 ## 1. O problema
 
@@ -117,3 +117,23 @@ Cinco carreiras, dois ramos em cada, três degraus por ramo: 30 habilidades, cad
 | Migration | `0037_habilidades_civis.sql`                                                                                      |
 
 **Decisões tomadas na entrega (o dono pode mudar):** dois ramos por carreira, e não três; o jurista não ganha nada ligado a voto, pontuação ou justiça; quem está em mais de uma carreira soma os efeitos.
+
+## 9. Medalhas no perfil e no Feed (etapa 5)
+
+![Árvore civil, medalhas, Feed e perfil](assets/plano/habilidades-e-medalhas.png)
+
+- **24 medalhas** em quatro áreas: Cidadania, Saber, Construção e empresas, Militar. As nove militares são as mesmas do Conflito.
+- **São calculadas do histórico:** quem já jogava recebe na hora o que já fez. Não pagam Đ, XP nem acelerador.
+- **Tela `/medalhas`,** em Cidadão: o que foi conquistado e quanto falta para o resto.
+- **Mostrar no Feed:** a pessoa escolhe a medalha e confirma. O servidor confere a conquista. Cada medalha tem no máximo uma publicação no ar e conta no limite diário de publicações.
+- **Perfil público:** as medalhas só aparecem para os outros se a pessoa ligar "Condecorações e títulos" no Perfil, que nasce desligado. Os outros veem só as conquistadas, sem progresso.
+
+| Parte     | Onde                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------- |
+| Catálogo  | `packages/shared/src/achievements.ts`                                                                   |
+| Domínio   | `packages/core/src/achievements.ts`                                                                     |
+| API       | `GET /medals`, `POST /medals/share`; `GET /feed/profile/:id` devolve `medals` (nulo sem permissão)      |
+| Tela      | `apps/web/src/screens/Medals.tsx`, `ui/MedalIcon.tsx`                                                   |
+| Migration | `0038_medalhas_feed.sql`: coluna `medal` em `feed_posts`                                                |
+
+**Decisões tomadas na entrega (o dono pode mudar):** nenhuma medalha por seguidores ou curtidas, para não premiar popularidade; nenhuma por votar, porque o voto é secreto.

@@ -184,6 +184,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Conflito (Fase 7, 1ª fatia, job `war.tick`): mapa de guerra 3D, combate em ciclos, bots, comando por patente, carreira militar, serviços, árvore de habilidades e medalhas; o soldado é provisório e se troca em `apps/web/src/conflict/soldier.ts` (doc 33).
   - plano do dia (`/plano`), primeiros passos, próximo passo no Início, comemorações e painel de retorno (doc 34);
   - habilidades das carreiras civis, com efeito em empresas, obras, pesquisa e estudo (doc 34, seção 8); efeito novo se lê por `perksOf()`;
+  - medalhas (`/medalhas`), publicadas no Feed e no perfil público com permissão (doc 34, seção 9);
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele);
   - aprovar ou ajustar os valores ilustrativos da economia (doc 19, seção 5: demanda e preços do Mercado Nacional, indicador de inflação complementar).
@@ -192,5 +193,5 @@ Para o detalhe, veja a última entrada de `docs/09`.
   1. Login nativo com Google no APK: código pronto; falta o dono criar o Client ID Android (SHA-1 da keystore) e gerar o APK 2.1.0 (doc 11, seção 9).
   2. **Fase 4 completa:** 4a (doc 25), 4b (docs 24 e 26), 4c com Copa e projetos nacionais (docs 21, 31 e 32) e 4d (doc 23).
   3. **Fase 5 entregue** (F5-1 a F5-12, exceto o IR, F5-3, que espera renda de cidadão empregado, e os aceleradores de área, F5-13, que dependem da Fase 4). Falta o dono aprovar os valores à luz do relatório do simulador (doc 19). **A Fase 6 completa está em `docs/16_PLANO_FASES_5_E_6.md`.**
-  4. **Doc 34, etapas 5 a 8:** medalhas no perfil, esquadrões, avisos no celular e temporadas.
+  4. **Doc 34, etapas 6 a 8:** esquadrões, avisos no celular e temporadas.
   5. **Fase 7:** trocar o soldado provisório pelo modelo do dono; depois, o que falta no doc 33, seção 8.

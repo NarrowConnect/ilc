@@ -11,7 +11,7 @@ import {
   users,
   type Db,
 } from '@nd/db';
-import { FEED_ASPECTS, MINISTRIES, type FeedAspect } from '@nd/shared';
+import { achievementById, FEED_ASPECTS, MINISTRIES, type FeedAspect } from '@nd/shared';
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { openCase } from './civic.js';
 import { DomainError } from './errors.js';
@@ -78,6 +78,8 @@ export async function createPost(
   aspect: FeedAspect = '1:1',
   /** A foto virá logo depois: a legenda passa a ser opcional (estilo Instagram). */
   withImage = false,
+  /** Medalha já conferida por `shareMedal`: nunca vem do cliente. */
+  medal: string | null = null,
 ) {
   if (!FEED_ASPECTS.includes(aspect)) throw new DomainError('BAD_ASPECT', 'Proporção inválida', 422);
   const text = withImage && !body.trim() ? '' : clean(body, POST_MAX, 'da publicação');
@@ -93,9 +95,11 @@ export async function createPost(
     if (n >= max) throw new DomainError('POST_LIMIT', `Limite de ${max} publicações por dia atingido`, 429);
     const [row] = await tx
       .insert(feedPosts)
-      .values({ authorId: userId, body: text, createdAt: now, aspect })
+      .values({ authorId: userId, body: text, createdAt: now, aspect, medal })
+      .onConflictDoNothing()
       .returning();
-    return { id: row!.id };
+    if (!row) throw new DomainError('MEDAL_SHARED', 'Você já mostrou esta medalha no Feed', 409);
+    return { id: row.id };
   });
 }
 
@@ -126,6 +130,11 @@ export async function removeOwnPost(db: Db, userId: string, postId: string) {
   return { ok: true };
 }
 
+const medalOf = (id: string | null) => {
+  const m = id ? achievementById(id) : null;
+  return m ? { id: m.id, name: m.name, icon: m.icon, description: m.description } : null;
+};
+
 export interface FeedPost {
   id: string;
   body: string;
@@ -135,6 +144,7 @@ export interface FeedPost {
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
   /** Nome do ministério quando é publicação oficial. */
   ministry: string | null;
+  medal: { id: string; name: string; icon: string; description: string } | null;
   likes: number;
   comments: number;
   likedByMe: boolean;
@@ -224,6 +234,7 @@ export async function listFeed(
     createdAt: r.p.createdAt.toISOString(),
     author: { userId: r.p.authorId, nickname: r.nickname, citizenNo: r.citizenNo, hasAvatar: !!r.avatarKey },
     ministry: r.p.ministry ? (MINISTRIES.find((m) => m.id === r.p.ministry)?.name ?? r.p.ministry) : null,
+    medal: medalOf(r.p.medal),
     likes: likes.get(r.p.id)?.n ?? 0,
     comments: coms.get(r.p.id) ?? 0,
     likedByMe: (likes.get(r.p.id)?.mine ?? 0) > 0,
@@ -746,5 +757,8 @@ export async function publicProfile(db: Db, viewerId: string, userId: string) {
     hasAvatar: !!p.avatarKey,
     posts: n,
     since: p.createdAt.toISOString(),
+    /** Só com a permissão da pessoa (Perfil → privacidade); ela mesma sempre vê. */
+    showMedals: viewerId === userId || !!(p.privacy as { showMerits?: boolean } | null)?.showMerits,
+    medalsPublic: !!(p.privacy as { showMerits?: boolean } | null)?.showMerits,
   };
 }

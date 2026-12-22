@@ -10,70 +10,30 @@ import {
   STAFF_RANK,
 } from '@nd/shared';
 import {
-  Backpack,
-  BadgePlus,
   Binoculars,
   BookOpen,
   CalendarCheck,
   Check,
-  Compass,
   Crown,
   Flame,
   Footprints,
-  HeartPulse,
   Lock,
   Medal,
-  Megaphone,
-  Package,
-  Ribbon,
   Route,
   Shield,
   Sparkles,
-  Star,
   Swords,
   Target,
-  Truck,
   Users,
-  Wrench,
-  Zap,
-  type LucideIcon,
 } from 'lucide-react';
 import { navigate } from '../router';
 import { Button, Card, ProgressBar, Sheet } from '../ui';
 import { Act, Stat } from '../ui/Hint';
 import type { Step } from '../ui/NextStep';
+import { MedalIcon as Icon } from '../ui/MedalIcon';
 import '../ui/skills.css';
 import { SERVICE_ICON } from './icons';
 import type { War } from './types';
-
-/** Um ícone para cada habilidade e medalha (chaves em `packages/shared/src/war/skills.ts`). */
-const ICONS: Record<string, LucideIcon> = {
-  passos: Footprints,
-  mochila: Backpack,
-  chave: Wrench,
-  caminhao: Truck,
-  bussola: Compass,
-  socorro: BadgePlus,
-  escudo: Shield,
-  coracao: HeartPulse,
-  estrela: Star,
-  binoculo: Binoculars,
-  rota: Route,
-  medalha: Medal,
-  fita: Ribbon,
-  calendario: CalendarCheck,
-  coroa: Crown,
-  chama: Flame,
-  raio: Zap,
-  alvo: Target,
-  caixa: Package,
-  megafone: Megaphone,
-  livro: BookOpen,
-};
-const Icon = ({ id, size = 22 }: { id: string; size?: number }) => {
-  const I = ICONS[id] ?? Star;
-  return <I size={size} aria-hidden />;
-};
 
 export const RANKS = CAREERS.find((c) => c.id === 'militar')!.ranks;
 const days = (n: number) => `${n} dia${n === 1 ? '' : 's'}`;

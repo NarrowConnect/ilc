@@ -63,6 +63,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { FINISH_GRACE_MS, rngFromSeed, type ActivityDefinition } from './activities.js';
 import { careerPromotion, grantXp, xpTotal } from './careers.js';
+import { militaryStats } from './achievements.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
 import { getSettings } from './settings.js';
@@ -400,7 +401,7 @@ async function careerView(
   tz: string,
   now: Date,
 ) {
-  const [pay, run, until, rules, xp, days, weekly, totals, orders, promotion] = await Promise.all([
+  const [pay, run, until, rules, xp, days, weekly, stats, promotion] = await Promise.all([
     payTable(db),
     openRun(db, userId),
     hospital(db, userId, now),
@@ -408,14 +409,7 @@ async function careerView(
     xpTotal(db, userId, CAREER),
     serviceDays(db, userId),
     weeklyServices(db, gameDate(now, tz)),
-    db
-      .select({ service: militaryServices.service, terms: militaryServices.terms })
-      .from(militaryServices)
-      .where(and(eq(militaryServices.userId, userId), eq(militaryServices.status, 'sucesso'))),
-    db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(warOrders)
-      .where(and(eq(warOrders.userId, userId), eq(warOrders.action, 'marchar'))),
+    militaryStats(db, userId),
     careerPromotion(db, userId, CAREER, now),
   ]);
   const streak = streakOf(days, gameDate(now, tz));
@@ -446,14 +440,7 @@ async function careerView(
       servedToday: days.includes(gameDate(now, tz)),
       weekly: { done: weekly, goal: rules.weeklyGoal, material: rules.weeklyMaterial },
       promotion: rank === null ? null : promotion,
-      medals: medalsOf({
-        services: totals.length,
-        risky: totals.filter((t) => serviceById(t.service)?.risk).length,
-        days: days.length,
-        material: Math.round(totals.reduce((a, t) => a + t.terms.material, 0)),
-        orders: orders[0]?.n ?? 0,
-        skills: skills.length,
-      }),
+      medals: medalsOf(stats),
     },
   };
 }

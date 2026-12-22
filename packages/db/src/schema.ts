@@ -1551,6 +1551,8 @@ export const feedPosts = pgTable(
     aspect: text('aspect').notNull().default('1:1'),
     /** Publicação oficial: id do ministério (autor é o admin que publicou). */
     ministry: text('ministry'),
+    /** Conquista mostrada na publicação (id da medalha), conferida pelo servidor. */
+    medal: text('medal'),
     status: text('status', { enum: ['publicado', 'removido'] })
       .notNull()
       .default('publicado'),
@@ -1562,6 +1564,10 @@ export const feedPosts = pgTable(
   (t) => [
     index('feed_posts_created_idx').on(t.createdAt, t.id),
     index('feed_posts_author_idx').on(t.authorId, t.createdAt),
+    // Uma publicação no ar por medalha.
+    uniqueIndex('feed_posts_medal_uq')
+      .on(t.authorId, t.medal)
+      .where(sql`${t.medal} is not null and ${t.status} = 'publicado'`),
   ],
 );
 

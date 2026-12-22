@@ -736,6 +736,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Medalhas no perfil e no Feed
+
+- **Feito:** etapa 5 do doc 34 (seção 9): 24 medalhas, tela `/medalhas`, publicação de uma conquista no Feed e vitrine no perfil público, com permissão da pessoa.
+- **Pendente:** etapas 6 (esquadrões), 7 (avisos no celular) e 8 (temporadas).
+- **Deploy:** reimplantar API, worker e site (migrations 0036 a 0038).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

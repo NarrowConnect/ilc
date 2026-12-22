@@ -3,6 +3,10 @@ import { api, ApiError } from '../api';
 import { date } from '../format';
 import { TopBar } from '../shell';
 import { Button, Card, Spinner, useToast } from '../ui';
+import { navigate } from '../router';
+import { Act } from '../ui/Hint';
+import { MedalIcon } from '../ui/MedalIcon';
+import '../ui/skills.css';
 import { Feed, Round } from './Feed';
 
 interface P {
@@ -16,6 +20,8 @@ interface P {
   following: number;
   followedByMe: boolean;
   me: boolean;
+  medalsPublic: boolean;
+  medals: { id: string; name: string; icon: string; description: string }[] | null;
 }
 
 /** Perfil público: só apelido, número de cidadão e as publicações da pessoa. Doc 28. */
@@ -93,6 +99,32 @@ export function PublicProfile({ userId }: { userId: string }) {
                 </Button>
               )}
             </Card>
+            {p.medals && (p.medals.length || p.me) ? (
+              <Card title={`Medalhas (${p.medals.length})`}>
+                <div className="medal-row">
+                  {p.medals.map((m) => (
+                    <Act
+                      key={m.id}
+                      className="medal on"
+                      info={{ icon: <MedalIcon id={m.icon} />, title: m.name, text: m.description }}
+                    >
+                      <MedalIcon id={m.icon} size={24} />
+                      <span>{m.name}</span>
+                    </Act>
+                  ))}
+                </div>
+                {p.me ? (
+                  <Button
+                    block
+                    variant="ghost"
+                    style={{ marginTop: 10 }}
+                    onClick={() => navigate('/medalhas')}
+                  >
+                    {p.medalsPublic ? 'Ver todas' : 'Ver todas · só você vê aqui'}
+                  </Button>
+                ) : null}
+              </Card>
+            ) : null}
             <Feed authorId={userId} />
           </>
         )}

@@ -1,0 +1,2 @@
+ALTER TABLE "feed_posts" ADD COLUMN "medal" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "feed_posts_medal_uq" ON "feed_posts" USING btree ("author_id","medal") WHERE "feed_posts"."medal" is not null and "feed_posts"."status" = 'publicado';

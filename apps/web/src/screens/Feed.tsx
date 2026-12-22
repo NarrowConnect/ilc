@@ -6,6 +6,8 @@ import { navigate } from '../router';
 import { when } from '../format';
 import { Button, Card, Field, Sheet, Spinner, useToast } from '../ui';
 import { Framed } from '../ui/Media';
+import '../ui/skills.css';
+import { MedalIcon } from '../ui/MedalIcon';
 
 interface Post {
   id: string;
@@ -15,6 +17,7 @@ interface Post {
   createdAt: string;
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
   ministry: string | null;
+  medal: { id: string; name: string; icon: string; description: string } | null;
   likes: number;
   comments: number;
   likedByMe: boolean;
@@ -346,6 +349,15 @@ function PostCard({
           </Framed>
         </div>
       ) : null}
+      {p.medal ? (
+        <div className="ig-medal" onClick={tap}>
+          <span className="hint-ico won">
+            <MedalIcon id={p.medal.icon} />
+          </span>
+          <b>{p.medal.name}</b>
+          <span className="sm">{p.medal.description}</span>
+        </div>
+      ) : null}
       <div className="ig-actions">
         <button
           className={p.likedByMe ? 'on' : ''}
@@ -363,7 +375,7 @@ function PostCard({
         <div className="ig-likes">
           {p.likes} {p.likes === 1 ? 'curtida' : 'curtidas'}
         </div>
-        <p className={p.hasImage ? 'ig-cap' : 'ig-cap ig-text'}>
+        <p className={p.hasImage || p.medal ? 'ig-cap' : 'ig-cap ig-text'}>
           <b>{p.author.nickname}</b> {p.body}
         </p>
         {p.comments > 0 ? (
