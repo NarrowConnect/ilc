@@ -12,6 +12,7 @@ import { MinigameAdmin } from './screens/MinigameAdmin';
 import { Home } from './screens/Home';
 import { Login } from './screens/Login';
 import { Onboarding } from './screens/Onboarding';
+import { Squad } from './screens/Squad';
 import { Medals } from './screens/Medals';
 import { Plan } from './screens/Plan';
 import { Profile } from './screens/Profile';
@@ -94,6 +95,9 @@ export function App() {
         break;
       case '/projetos':
         screen = <Projects />;
+        break;
+      case '/esquadrao':
+        screen = <Squad />;
         break;
       case '/medalhas':
         screen = <Medals />;

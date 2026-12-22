@@ -1949,3 +1949,55 @@ export const userDays = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] }), index('user_days_day_idx').on(t.day)],
 );
+
+/** Esquadrões (doc 34, seção 10): grupos pequenos com meta semanal em comum. */
+export const squads = pgTable(
+  'squads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    /** Aberto aparece na lista e qualquer um entra; fechado, só com o código. */
+    open: boolean('open').notNull(),
+    code: text('code').notNull().unique(),
+    leaderId: uuid('leader_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    dissolvedAt: timestamp('dissolved_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('squads_name_uq')
+      .on(sql`lower(${t.name})`)
+      .where(sql`${t.dissolvedAt} is null`),
+  ],
+);
+
+/** A chave é a pessoa: ninguém está em dois esquadrões. */
+export const squadMembers = pgTable(
+  'squad_members',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id),
+    squadId: uuid('squad_id')
+      .notNull()
+      .references(() => squads.id),
+    joinedAt: timestamp('joined_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('squad_members_squad_idx').on(t.squadId)],
+);
+
+/** Dias do plano fechados em favor de um esquadrão. Ficam com ele mesmo que a pessoa saia. */
+export const squadDays = pgTable(
+  'squad_days',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    day: date('day').notNull(),
+    squadId: uuid('squad_id')
+      .notNull()
+      .references(() => squads.id),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] }), index('squad_days_squad_idx').on(t.squadId, t.day)],
+);

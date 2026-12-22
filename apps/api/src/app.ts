@@ -15,6 +15,7 @@ import { buildRoutes } from './routes/builds.js';
 import { companyRoutes } from './routes/companies.js';
 import { careerRoutes } from './routes/careers.js';
 import { copaRoutes } from './routes/copa.js';
+import { squadRoutes } from './routes/squads.js';
 import { warRoutes } from './routes/war.js';
 import { researchRoutes } from './routes/research.js';
 import { civicRoutes } from './routes/civic.js';
@@ -60,6 +61,7 @@ export async function buildApp(deps: AppDeps) {
         await v1.register(careerRoutes, ctx);
         await v1.register(copaRoutes, ctx);
         await v1.register(warRoutes, ctx);
+        await v1.register(squadRoutes, ctx);
         await v1.register(adminRoutes, { ...ctx, prefix: '/admin' });
       },
       { prefix: '/api/v1' },

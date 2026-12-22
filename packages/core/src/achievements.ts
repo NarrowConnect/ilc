@@ -42,6 +42,8 @@ const ALL: Record<AchievementMetric, (u: SQL) => SQL> = {
     sql`(select count(*) from accelerator_entries where user_id = ${u} and idempotency_key = 'journey:' || ${u}::text)`,
   planDays: (u) =>
     sql`(select count(*) from accelerator_entries where user_id = ${u} and idempotency_key like 'plan:' || ${u}::text || ':%')`,
+  squadWeeks: (u) =>
+    sql`(select count(*) from accelerator_entries where user_id = ${u} and idempotency_key like 'squad:' || ${u}::text || ':%')`,
   projects: (u) => sql`(select count(*) from project_contributions where user_id = ${u})`,
   quizzes: (u) =>
     sql`(select count(*) from activity_sessions where user_id = ${u} and ${QUIZ} and score >= 60)`,

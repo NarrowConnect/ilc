@@ -4,13 +4,15 @@ import { missionsToday } from './careers.js';
 import { openCopaFor } from './copa.js';
 import { feedNotificationCount, moderationQueue } from './feed.js';
 import { homologationQueue } from './homologation.js';
+import { squadReward } from './squads.js';
 import { serviceWaiting } from './war.js';
 
 /**
  * "Para você hoje" (central do dia): só o que está pendente e que a pessoa pode resolver agora.
  * Alimenta o bloco do Início e os contadores do menu. É só leitura: nada aqui decide, paga ou muda estado.
  */
-export type TodayKind = 'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao' | 'copa' | 'servico';
+export type TodayKind =
+  'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao' | 'copa' | 'servico' | 'esquadrao';
 
 export interface TodayItem {
   id: string;
@@ -124,6 +126,17 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       deadline: null,
     });
 
+  const squad = await squadReward(db, userId, tz, now);
+  if (squad)
+    items.push({
+      id: `esquadrao:${squad.week}`,
+      kind: 'esquadrao',
+      title: `Meta cumprida: ${squad.squad}`,
+      detail: `${squad.units} parcela(s) de acelerador esperando`,
+      route: '/esquadrao',
+      deadline: null,
+    });
+
   // Administração: decisões esperando na Homologação.
   if (isAdmin) {
     const adminPending = (await homologationQueue(db)).length;
@@ -161,7 +174,7 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
     badges: {
       governo: count('votacao'),
       conflito: count('servico'),
-      cidadao: count('defesa', 'missao', 'homologacao', 'moderacao'),
+      cidadao: count('defesa', 'missao', 'esquadrao', 'homologacao', 'moderacao'),
     },
   };
 }

@@ -1,3 +1,4 @@
+import { DEFAULT_SQUAD_RULES } from './squads.js';
 import { DEFAULT_PLAN_RULES } from './plan.js';
 import { DEFAULT_CAREER_SKILLS } from './career-skills.js';
 import { DEFAULT_PROGRESS } from './war/skills.js';
@@ -166,6 +167,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
       'Plano do dia: áreas diferentes para fechar o dia, parcelas de acelerador universal por dia e ao concluir os primeiros passos',
     status: 'ilustrativo',
     ref: 'doc 34',
+  },
+  {
+    key: 'squads.rules',
+    value: DEFAULT_SQUAD_RULES,
+    description:
+      'Esquadrões: pessoas por grupo, meta semanal em dias completos (somando todos), dias próprios para receber e parcelas de acelerador por pessoa',
+    status: 'ilustrativo',
+    ref: 'doc 34 §10',
   },
   {
     key: 'accelerators.max_parcels_per_project',

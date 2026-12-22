@@ -35,6 +35,7 @@ import {
   Truck,
   Wrench,
   Zap,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -61,6 +62,7 @@ const ICONS: Record<string, LucideIcon> = {
   caixa: Package,
   megafone: Megaphone,
   livro: BookOpen,
+  equipe: Users,
   bandeira: Flag,
   sol: Sun,
   brilho: Sparkles,

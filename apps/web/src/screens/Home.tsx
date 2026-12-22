@@ -12,6 +12,7 @@ import {
   Target,
   Trophy,
   UserRound,
+  Users,
   Vote,
 } from 'lucide-react';
 
@@ -23,6 +24,7 @@ const KIND_ICON = {
   moderacao: Flag,
   copa: Trophy,
   servico: Shield,
+  esquadrao: Users,
 } as const;
 import { useEffect, useState } from 'react';
 import { api, type Announcement } from '../api';

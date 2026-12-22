@@ -29,4 +29,5 @@ export * from './war/engine.js';
 export * from './war/skills.js';
 export * from './achievements.js';
 export * from './plan.js';
+export * from './squads.js';
 export * from './copa-bank.js';

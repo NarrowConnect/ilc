@@ -1,3 +1,4 @@
+import { squadRulesSchema } from './squads.js';
 import {
   categoriesSchema,
   companyLevelsSchema,
@@ -48,6 +49,7 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'war.services': bySchema(servicesSchema),
   'careers.skills': bySchema(careerSkillRulesSchema),
   'plan.rules': bySchema(planRulesSchema),
+  'squads.rules': bySchema(squadRulesSchema),
   'war.progress': bySchema(progressRulesSchema),
   'war.bot_aggression': (v) =>
     typeof v === 'number' && v >= 0 && v <= 10 ? null : 'Use um número de 0 a 10',

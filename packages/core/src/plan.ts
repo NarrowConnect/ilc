@@ -16,6 +16,7 @@ import { careerSkillRules, careerSkillsOf } from './career-skills.js';
 import { careerPromotion, xpTotal } from './careers.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
+import { contributeDay } from './squads.js';
 import { getSettings } from './settings.js';
 import { gameDate } from './time.js';
 import type { TodayItem, TodayKind } from './today.js';
@@ -107,6 +108,7 @@ const ITEM_STEP: Record<TodayKind, { icon: string; label: string }> = {
   votacao: { icon: 'voto', label: 'Votar' },
   copa: { icon: 'trofeu', label: 'Participar' },
   homologacao: { icon: 'lista', label: 'Decidir' },
+  esquadrao: { icon: 'presente', label: 'Receber' },
   moderacao: { icon: 'bandeira', label: 'Analisar' },
 };
 
@@ -225,6 +227,7 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
         }
       : null) ??
     (done >= rules.areasPerDay && !daily.claimed ? claimStep('Dia completo', rules.dailyUnits) : null) ??
+    fromItem('esquadrao') ??
     (journey.complete && !journey.claimed
       ? claimStep('Primeiros passos concluídos', rules.journeyUnits)
       : null) ??
@@ -281,7 +284,9 @@ export async function claimDaily(db: Db, userId: string, tz: string, now = new D
         `Faltam áreas para fechar o dia: ${done} de ${rules.areasPerDay}`,
         409,
       );
-    return give(tx, userId, dayKey(userId, day), rules.dailyUnits, 'Plano do dia');
+    const r = await give(tx, userId, dayKey(userId, day), rules.dailyUnits, 'Plano do dia');
+    await contributeDay(tx, userId, day);
+    return r;
   });
 }
 /** Recebe o prêmio dos primeiros passos, uma vez por cidadão. */

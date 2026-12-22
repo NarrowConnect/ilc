@@ -744,6 +744,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Esquadrões
+
+- **Pedido do dono:** push na `main` (feito, até `3821553`) e seguir.
+- **Feito:** etapa 6 do doc 34 (seção 10): grupos de até 10 pessoas, meta semanal de dias completos, prêmio em acelerador, convite por código e a medalha Espírito de equipe.
+- **Pendente:** aprovar `squads.rules`; etapas 7 (avisos no celular) e 8 (temporadas).
+- **Deploy:** reimplantar API, worker e site (migration 0039).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

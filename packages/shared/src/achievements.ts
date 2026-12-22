@@ -25,6 +25,15 @@ const CIVIL = [
     5,
     'Contribua 5 vezes com projetos nacionais',
   ],
+  [
+    'equipe',
+    'cidadania',
+    'Espírito de equipe',
+    'equipe',
+    'squadWeeks',
+    4,
+    'Cumpra a meta do esquadrão em 4 semanas',
+  ],
   ['estudante', 'saber', 'Estudante', 'capelo', 'quizzes', 10, 'Acerte pelo menos 60% em 10 quizzes'],
   ['nota_maxima', 'saber', 'Nota máxima', 'cem', 'perfect', 1, 'Acerte tudo num quiz'],
   [

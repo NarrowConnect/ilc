@@ -113,7 +113,9 @@ O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denun
 
 **Habilidades civis (doc 34, seção 8):** 30 habilidades nas cinco carreiras, com efeito em obras, empresas, pesquisa e estudo.
 
-**Medalhas (doc 34, seção 9):** 24 medalhas em quatro áreas, que a pessoa pode mostrar no Feed e no perfil.
+**Esquadrões (doc 34, seção 10):** grupos de até 10 pessoas com meta semanal de dias completos.
+
+**Medalhas (doc 34, seção 9):** 25 medalhas em quatro áreas, que a pessoa pode mostrar no Feed e no perfil.
 
 **Conflito (doc 33):** mapa de guerra 3D com 27 províncias e 6 nações, combate em ciclos, bots, comando de divisões por patente, carreira militar, serviços com desafio de rota, árvore de habilidades com ícones, sequência, medalhas e operação da semana.
 

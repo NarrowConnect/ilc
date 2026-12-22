@@ -1,4 +1,4 @@
-import { Check, Gift, Zap } from 'lucide-react';
+import { Check, Gift, Users, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { api, ApiError } from '../api';
 import { PlanIcon } from '../planIcons';
@@ -120,6 +120,9 @@ export function Plan() {
                 </Button>
               </div>
             </Card>
+            <Button block variant="ghost" onClick={() => navigate('/esquadrao')}>
+              <Users size={18} /> Meu esquadrão
+            </Button>
             {!journey.claimed ? (
               <Card
                 title={`Primeiros passos: ${journey.steps.filter((s) => s.done).length} de ${journey.steps.length}`}

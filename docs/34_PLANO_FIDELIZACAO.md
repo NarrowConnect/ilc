@@ -1,6 +1,6 @@
 # 34 — Plano para fidelizar: evolução constante e gratificante
 
-Plano aprovado pelo dono em 22/12/2026, com as recomendações da seção 6. **Prontas: etapas 0 a 5** (detalhes nas seções 7, 8 e 9). As etapas 6 a 8 vêm na ordem da seção 3.
+Plano aprovado pelo dono em 22/12/2026, com as recomendações da seção 6. **Prontas: etapas 0 a 6** (detalhes nas seções 7 a 10). As etapas 7 e 8 vêm na ordem da seção 3.
 
 ## 1. O problema
 
@@ -122,7 +122,7 @@ Cinco carreiras, dois ramos em cada, três degraus por ramo: 30 habilidades, cad
 
 ![Árvore civil, medalhas, Feed e perfil](assets/plano/habilidades-e-medalhas.png)
 
-- **24 medalhas** em quatro áreas: Cidadania, Saber, Construção e empresas, Militar. As nove militares são as mesmas do Conflito.
+- **25 medalhas** em quatro áreas: Cidadania, Saber, Construção e empresas, Militar. As nove militares são as mesmas do Conflito.
 - **São calculadas do histórico:** quem já jogava recebe na hora o que já fez. Não pagam Đ, XP nem acelerador.
 - **Tela `/medalhas`,** em Cidadão: o que foi conquistado e quanto falta para o resto.
 - **Mostrar no Feed:** a pessoa escolhe a medalha e confirma. O servidor confere a conquista. Cada medalha tem no máximo uma publicação no ar e conta no limite diário de publicações.
@@ -137,3 +137,26 @@ Cinco carreiras, dois ramos em cada, três degraus por ramo: 30 habilidades, cad
 | Migration | `0038_medalhas_feed.sql`: coluna `medal` em `feed_posts`                                                |
 
 **Decisões tomadas na entrega (o dono pode mudar):** nenhuma medalha por seguidores ou curtidas, para não premiar popularidade; nenhuma por votar, porque o voto é secreto.
+
+## 10. Esquadrões (etapa 6)
+
+![Criar, entrar e acompanhar o esquadrão](assets/plano/esquadrao.png)
+
+- **Grupo de até 10 pessoas,** uma pessoa em um só. Fica em Cidadão → Esquadrão.
+- **Meta da semana (segunda a domingo):** o grupo soma 15 dias completos. Cada plano do dia que um membro fecha e recebe vale 1.
+- **Prêmio:** 2 parcelas de acelerador para cada um que fez pelo menos 2 dias. É recebido uma vez por semana, até o fim da semana seguinte. "Para você hoje" avisa.
+- **Aberto ou fechado:** o aberto aparece na lista; no fechado só se entra com o código de convite. O esquadrão aberto também aceita o código.
+- **Liderança:** quem lidera abre, fecha e retira pessoas (o código muda na hora). Se sair, passa para quem está há mais tempo. O último a sair encerra o grupo.
+- **Dias somados ficam com o grupo,** mesmo que a pessoa saia; quem saiu continua com direito ao prêmio pelo que fez.
+- **Privacidade:** só os membros veem quem está no grupo e quantos dias cada um fez. A lista mostra nome e números.
+- **Moderação:** o nome passa pelo filtro do Feed, e o admin pode trocá-lo, com registro na auditoria.
+
+| Parte     | Onde                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------ |
+| Domínio   | `packages/core/src/squads.ts`; `claimDaily` chama `contributeDay`                          |
+| API       | `apps/api/src/routes/squads.ts` (`/squads*`, `/admin/squads/:id/name`)                     |
+| Tela      | `apps/web/src/screens/Squad.tsx`                                                           |
+| Valores   | `squads.rules` (ilustrativo)                                                               |
+| Migration | `0039_esquadroes.sql`                                                                      |
+
+**Decisões tomadas na entrega (o dono pode mudar):** a meta é fixa, igual para grupo pequeno ou grande, então ninguém ganha nada retirando um membro parado; com 15 dias, são necessárias pelo menos 3 pessoas; não há ranking entre esquadrões nem conversa em grupo.
