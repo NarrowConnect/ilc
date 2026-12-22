@@ -65,7 +65,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
-import { Celebration, Evolution, NextStep, nextStep, RANKS, type Done } from '../conflict/Evolution';
+import { Celebration, Evolution, nextStep, RANKS, type Done } from '../conflict/Evolution';
 import { KIND_ABOUT, KIND_ICON, SERVICE_ICON, SUPPORT_ICON } from '../conflict/icons';
 import { RouteGame } from '../conflict/RouteGame';
 import type { War, WarDivision } from '../conflict/types';
@@ -76,6 +76,8 @@ import { TopBar } from '../shell';
 import { refreshToday } from '../today';
 import { Button, Card, Spinner, Tabs, useToast } from '../ui';
 import { Act, Stat, useExplain, useHold, type HintInfo } from '../ui/Hint';
+import { NextStep } from '../ui/NextStep';
+import { markWin } from '../Wins';
 import { PageShell, PopAction, Popover } from './World';
 import './Conflict.css';
 
@@ -261,6 +263,7 @@ export default function Conflict() {
     void run(async () => {
       await api('/careers/militar/promote', { body: {} });
       const after = await load();
+      if (after?.me.rank) markWin(`patente:militar:${after.me.rank}`);
       if (before && after) setDone({ before, after, service: null });
     }, '');
   };

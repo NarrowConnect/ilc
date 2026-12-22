@@ -3,6 +3,7 @@ import { Award, BookOpen, Check, GraduationCap, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { TopBar } from '../shell';
+import { refreshToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
 
 interface Promotion {
@@ -68,6 +69,7 @@ export function Careers() {
       await fn();
       toast(ok, 'ok');
       load();
+      void refreshToday();
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
     } finally {

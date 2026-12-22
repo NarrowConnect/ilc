@@ -38,6 +38,10 @@ Feed no Início (Fase 3); notificações ativas (push); dividir o Governo em dua
 
 Capturas: `docs/assets/navegacao/`.
 
+## Próximo passo e plano do dia
+
+O topo do Início mostra **uma** ação recomendada e o andamento do plano do dia (`/plano`, também em Mais). A faixa "Para você hoje" fica com as outras pendências ([doc 34](34_PLANO_FIDELIZACAO.md)).
+
 ## Ícones que se explicam (22/12/2026)
 
 Pedido do dono: menos texto, mais ícones, e o toque longo explica. As peças ficam em `apps/web/src/ui/Hint.tsx`.

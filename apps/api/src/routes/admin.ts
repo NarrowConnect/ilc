@@ -42,6 +42,7 @@ import {
   requestExpense,
   createMinigameItem,
   economyReport,
+  engagementReport,
   populationReport,
   issue,
   listMinigameItems,
@@ -126,6 +127,9 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
       population: await populationReport(ctx.db),
     };
   });
+
+  /** Quantos voltam e onde param nos primeiros passos (doc 34): só números somados. */
+  app.get('/engagement', async () => engagementReport(ctx.db, ctx.tz));
 
   // Orçamento público (doc 16, F5-10). O erro de domínio vira resposta pelo handler global.
   app.post('/budget/distribute', async (req) => {

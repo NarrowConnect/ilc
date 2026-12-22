@@ -1,3 +1,4 @@
+import { DEFAULT_PLAN_RULES } from './plan.js';
 import { DEFAULT_PROGRESS } from './war/skills.js';
 import { DEFAULT_DIVISION_SPECS, DEFAULT_SERVICES, DEFAULT_WAR_RULES } from './war/rules.js';
 /**
@@ -148,6 +149,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     description: 'Cada parcela tira duração ÷ 15 (5 parcelas = 1/3 da duração)',
     status: 'ilustrativo',
     ref: 'doc 12, cap. 04',
+  },
+  {
+    key: 'plan.rules',
+    value: DEFAULT_PLAN_RULES,
+    description:
+      'Plano do dia: áreas diferentes para fechar o dia, parcelas de acelerador universal por dia e ao concluir os primeiros passos',
+    status: 'ilustrativo',
+    ref: 'doc 34',
   },
   {
     key: 'accelerators.max_parcels_per_project',

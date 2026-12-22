@@ -1599,7 +1599,10 @@ export const feedComments = pgTable(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index('feed_comments_post_idx').on(t.postId, t.createdAt)],
+  (t) => [
+    index('feed_comments_post_idx').on(t.postId, t.createdAt),
+    index('feed_comments_author_idx').on(t.authorId, t.createdAt),
+  ],
 );
 
 /** Denúncia de publicação ou comentário. Uma por pessoa e alvo. */
@@ -1914,4 +1917,16 @@ export const militarySkills = pgTable(
     at: timestamp('at', { withTimezone: true }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.skill] })],
+);
+
+/** Dias em que cada cidadão usou o app (doc 34): só o dia, para medir quantos voltam. */
+export const userDays = pgTable(
+  'user_days',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    day: date('day').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] }), index('user_days_day_idx').on(t.day)],
 );

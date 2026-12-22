@@ -38,10 +38,10 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { navigate } from '../router';
 import { Button, Card, ProgressBar, Sheet } from '../ui';
 import { Act, Stat } from '../ui/Hint';
+import type { Step } from '../ui/NextStep';
 import { SERVICE_ICON } from './icons';
 import type { War } from './types';
 
@@ -92,14 +92,6 @@ export function rankPerks(war: War, i: number): string[] {
 }
 
 // ───────────── Próximo passo ─────────────
-
-export interface Step {
-  icon: ReactNode;
-  title: string;
-  detail: string;
-  label: string;
-  run: () => void;
-}
 
 /** A ação mais útil agora: a pessoa nunca precisa procurar o que fazer. */
 export function nextStep(
@@ -184,19 +176,6 @@ export function nextStep(
     run: () => navigate('/carreiras'),
   };
 }
-
-export const NextStep = ({ step, busy }: { step: Step; busy: boolean }) => (
-  <div className="war-next">
-    <span className="war-next-ico">{step.icon}</span>
-    <div className="grow">
-      <b>{step.title}</b>
-      <small>{step.detail}</small>
-    </div>
-    <button disabled={busy} onClick={step.run}>
-      {step.label}
-    </button>
-  </div>
-);
 
 // ───────────── Aba Evolução ─────────────
 

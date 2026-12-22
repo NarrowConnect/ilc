@@ -14,46 +14,6 @@
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
-.war-next {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--gold);
-  border-radius: var(--r);
-  background: rgba(10, 20, 36, 0.94);
-}
-.war-next-ico {
-  flex: none;
-  color: var(--gold);
-  line-height: 0;
-}
-.war-next .grow {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-.war-next b {
-  font-size: 14px;
-}
-.war-next small {
-  font-size: 12px;
-  color: var(--muted);
-}
-.war-next button {
-  flex: none;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--gold);
-  color: #1a1405;
-  font: 700 14px var(--font-body);
-}
-.war-next button:disabled {
-  opacity: 0.5;
-}
 .war-bar button {
   display: grid;
   justify-items: center;

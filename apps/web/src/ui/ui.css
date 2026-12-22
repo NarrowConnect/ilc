@@ -1249,3 +1249,190 @@ body {
 .act:disabled {
   opacity: 0.5;
 }
+
+/* Próximo passo (ui/NextStep.tsx) */
+.next-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold);
+  border-radius: var(--r);
+  background: rgba(10, 20, 36, 0.94);
+}
+.next-step-ico {
+  flex: none;
+  color: var(--gold);
+  line-height: 0;
+}
+.next-step .grow {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.next-step b {
+  font-size: 14px;
+}
+.next-step small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.next-step button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1a1405;
+  font: 700 14px var(--font-body);
+}
+.next-step button:disabled {
+  opacity: 0.5;
+}
+
+.hint-ico.won {
+  background: var(--gold);
+  color: #1a1405;
+  animation: won 0.45s ease-out;
+}
+@keyframes won {
+  0% {
+    transform: scale(0.4);
+  }
+  65% {
+    transform: scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hint-ico.won {
+    animation: none;
+  }
+}
+
+/* Plano do dia */
+.plan-home {
+  display: grid;
+  gap: 8px;
+}
+.plan-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px var(--font-body);
+}
+.plan-strip .grow {
+  flex: 1;
+}
+.plan-dot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+.plan-dot.on {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #1a1405;
+}
+.plan-gift {
+  margin-left: 5px;
+  color: var(--muted);
+  line-height: 0;
+}
+.plan-gift.on {
+  color: var(--gold);
+}
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 8px;
+}
+.plan-area {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 14px var(--font-body);
+}
+.plan-ico {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--gold);
+}
+.done > .plan-ico {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #1a1405;
+}
+.plan-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.plan-foot .stat {
+  min-height: 44px;
+}
+.plan-path {
+  display: grid;
+}
+.plan-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 0;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 600 15px var(--font-body);
+}
+.plan-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 51px;
+  bottom: -7px;
+  left: 20px;
+  width: 3px;
+  background: var(--line);
+}
+.plan-step.done::after {
+  background: var(--gold);
+}
+.plan-step .plan-ico {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+}
+.plan-step.done .plan-ico {
+  color: #1a1405;
+}
+.plan-step.now {
+  color: var(--text);
+}
+.plan-step.now .plan-ico {
+  border-color: var(--gold);
+  color: var(--gold);
+}

@@ -12,6 +12,7 @@ import {
   Scale,
   SlidersHorizontal,
   Swords,
+  Target,
   Trophy,
   User,
   UserRound,
@@ -31,7 +32,7 @@ export const NAV = [
     label: 'Início',
     about: 'O Feed da nação, o seu resumo e o que espera por você hoje.',
     Icon: Home,
-    match: ['/', '/jogos', '/copa'],
+    match: ['/', '/plano', '/jogos', '/copa'],
   },
   {
     path: '/mundo',
@@ -74,6 +75,12 @@ export const NAV = [
 ] as const;
 
 const MORE = [
+  {
+    path: '/plano',
+    label: 'Plano do dia',
+    about: 'Três áreas por dia valem um acelerador. Aqui também ficam os primeiros passos.',
+    Icon: Target,
+  },
   {
     path: '/carteira',
     label: 'Carteira',

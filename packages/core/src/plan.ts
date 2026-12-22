@@ -1,0 +1,349 @@
+import { acceleratorEntries, careerMembers, plotBuilds, userDays, type Db } from '@nd/db';
+import {
+  CAREERS,
+  JOURNEY,
+  PLAN_AREAS,
+  planRulesSchema,
+  type JourneyStep,
+  type PlanArea,
+  type PlanRules,
+} from '@nd/shared';
+import { and, eq, gt, gte, inArray, sql, type SQL } from 'drizzle-orm';
+import { grantAccelerator } from './accelerators.js';
+import { careerPromotion } from './careers.js';
+import { DomainError } from './errors.js';
+import type { Tx } from './ledger.js';
+import { getSettings } from './settings.js';
+import { gameDate } from './time.js';
+import type { TodayItem, TodayKind } from './today.js';
+
+type Conn = Db | Tx;
+
+/**
+ * Plano do dia, primeiros passos e próximo passo (doc 34).
+ * Cada condição é um trecho de SQL sobre um cidadão: vale para uma pessoa e para o relatório de todos.
+ */
+type Check = (user: SQL) => SQL;
+
+const JOURNEY_CHECK: Record<JourneyStep, Check> = {
+  terreno: (u) =>
+    sql`exists (select 1 from plots where owner_user_id = ${u} and purpose = 'residencial' and world_object_id is not null)`,
+  quiz: (u) =>
+    sql`exists (select 1 from activity_sessions where user_id = ${u} and status = 'completed' and activity in ('quiz', 'quiz_diario'))`,
+  obra: (u) => sql`exists (select 1 from plot_builds where user_id = ${u})`,
+  jogo: (u) =>
+    sql`exists (select 1 from activity_sessions where user_id = ${u} and status = 'completed' and activity in ('despacho', 'memoria'))`,
+  feed: (u) =>
+    sql`(exists (select 1 from feed_posts where author_id = ${u} and status = 'publicado')
+      or exists (select 1 from feed_comments where author_id = ${u} and status = 'publicado'))`,
+  carreira: (u) => sql`exists (select 1 from career_members where user_id = ${u})`,
+  militar: (u) => sql`exists (select 1 from career_members where user_id = ${u} and career = 'militar')`,
+};
+
+function areaChecks(day: string, tz: string): Record<PlanArea, Check> {
+  const today = (col: string) => sql`(${sql.raw(col)} at time zone ${tz})::date = ${day}::date`;
+  return {
+    estudo: (u) =>
+      sql`(exists (select 1 from activity_sessions where user_id = ${u} and day = ${day}::date and status = 'completed'
+          and score > 0 and (activity in ('quiz', 'quiz_diario') or activity like 'carreira.quiz.%'))
+        or exists (select 1 from library_progress where user_id = ${u} and ${today('completed_at')}))`,
+    jogo: (u) =>
+      sql`exists (select 1 from activity_sessions where user_id = ${u} and day = ${day}::date and status = 'completed'
+        and score > 0 and activity in ('despacho', 'memoria'))`,
+    economia: (u) =>
+      sql`(exists (select 1 from plot_builds where user_id = ${u} and ${today('started_at')})
+        or exists (select 1 from production_runs r join companies c on c.id = r.company_id
+          where c.owner_user_id = ${u} and ${today('r.started_at')})
+        or exists (select 1 from market_orders o join companies c on c.id = o.company_id
+          where c.owner_user_id = ${u} and ${today('o.created_at')}))`,
+    trabalho: (u) =>
+      sql`(exists (select 1 from mission_claims where user_id = ${u} and day = ${day}::date)
+        or exists (select 1 from project_contributions where user_id = ${u} and day = ${day}::date))`,
+    nacao: (u) =>
+      sql`(exists (select 1 from military_services where user_id = ${u} and day = ${day}::date and status = 'sucesso')
+        or exists (select 1 from snpp_participation where user_id = ${u} and ${today('created_at')}))`,
+    convivio: (u) =>
+      sql`(exists (select 1 from feed_posts where author_id = ${u} and status = 'publicado' and ${today('created_at')})
+        or exists (select 1 from feed_comments where author_id = ${u} and status = 'publicado' and ${today('created_at')}))`,
+  };
+}
+
+/** Avalia um conjunto de condições para uma pessoa, numa consulta só. */
+async function evaluate<K extends string>(db: Conn, userId: string, checks: Record<K, Check>) {
+  const keys = Object.keys(checks) as K[];
+  const cols = keys.map((k) => sql`${checks[k](sql`${userId}::uuid`)} as ${sql.identifier(k)}`);
+  const r = await db.execute<Record<K, boolean>>(sql`select ${sql.join(cols, sql`, `)}`);
+  return r.rows[0]!;
+}
+
+const planRules = async (db: Conn): Promise<PlanRules> =>
+  planRulesSchema.parse((await getSettings(db, ['plan.rules']))['plan.rules']);
+const dayKey = (userId: string, day: string) => `plan:${userId}:${day}`;
+const journeyKey = (userId: string) => `journey:${userId}`;
+
+export interface NextStep {
+  icon: string;
+  title: string;
+  detail: string;
+  label: string;
+  route: string;
+}
+/** Algo que terminou há pouco e merece comemoração. A tela mostra cada `id` uma vez. */
+export interface Win {
+  id: string;
+  icon: string;
+  title: string;
+  detail: string;
+  route: string;
+}
+
+const ITEM_STEP: Record<TodayKind, { icon: string; label: string }> = {
+  defesa: { icon: 'balanca', label: 'Defender' },
+  servico: { icon: 'escudo', label: 'Concluir' },
+  missao: { icon: 'capacete', label: 'Resgatar' },
+  votacao: { icon: 'voto', label: 'Votar' },
+  copa: { icon: 'trofeu', label: 'Participar' },
+  homologacao: { icon: 'lista', label: 'Decidir' },
+  moderacao: { icon: 'bandeira', label: 'Analisar' },
+};
+
+export async function planForYou(db: Db, userId: string, items: TodayItem[], tz: string, now = new Date()) {
+  const day = gameDate(now, tz);
+  const recent = new Date(now.getTime() - 3 * 86_400_000);
+  const [rules, journeyDone, areasDone, claims, careers, builds] = await Promise.all([
+    planRules(db),
+    evaluate(db, userId, JOURNEY_CHECK),
+    evaluate(db, userId, areaChecks(day, tz)),
+    db
+      .select({ key: acceleratorEntries.idempotencyKey })
+      .from(acceleratorEntries)
+      .where(inArray(acceleratorEntries.idempotencyKey, [dayKey(userId, day), journeyKey(userId)])),
+    db
+      .select()
+      .from(careerMembers)
+      .where(and(eq(careerMembers.userId, userId), eq(careerMembers.status, 'ativo'))),
+    db
+      .select({ id: plotBuilds.id, level: plotBuilds.toLevel })
+      .from(plotBuilds)
+      .where(
+        and(
+          eq(plotBuilds.userId, userId),
+          eq(plotBuilds.status, 'concluida'),
+          gt(plotBuilds.completedAt, recent),
+        ),
+      ),
+  ]);
+  const claimed = new Set(claims.map((c) => c.key));
+  const steps = JOURNEY.map((s) => ({ ...s, done: journeyDone[s.id] }));
+  const areas = PLAN_AREAS.map((a) => ({ ...a, done: areasDone[a.id] }));
+  const done = areas.filter((a) => a.done).length;
+  const daily = {
+    areas,
+    done: Math.min(done, rules.areasPerDay),
+    need: rules.areasPerDay,
+    units: rules.dailyUnits,
+    claimed: claimed.has(dayKey(userId, day)),
+  };
+  const journey = {
+    steps,
+    units: rules.journeyUnits,
+    complete: steps.every((s) => s.done),
+    claimed: claimed.has(journeyKey(userId)),
+  };
+
+  const promotions = await Promise.all(
+    careers.map(async (m) => ({ m, p: await careerPromotion(db, userId, m.career, now) })),
+  );
+  const ready = promotions.find((x) => x.p.eligible);
+  const rankName = (career: string, rank: number) => CAREERS.find((c) => c.id === career)?.ranks[rank] ?? '';
+
+  const fromItem = (...kinds: TodayKind[]): NextStep | null => {
+    const it = kinds.flatMap((k) => items.filter((i) => i.kind === k))[0];
+    return it ? { ...ITEM_STEP[it.kind], title: it.title, detail: it.detail, route: it.route } : null;
+  };
+  const fromJourney = (): NextStep | null => {
+    const i = steps.findIndex((s) => !s.done);
+    if (i < 0) return null;
+    const s = steps[i]!;
+    return {
+      icon: s.icon,
+      title: s.title,
+      detail: `Primeiros passos: ${i + 1} de ${steps.length}`,
+      label: 'Ir',
+      route: s.route,
+    };
+  };
+  const fromPlan = (): NextStep | null => {
+    if (daily.claimed || done >= rules.areasPerDay) return null;
+    const can: Record<PlanArea, boolean> = {
+      economia: journeyDone.terreno,
+      trabalho: careers.length > 0,
+      nacao: careers.some((c) => c.career === 'militar'),
+      estudo: true,
+      jogo: true,
+      convivio: true,
+    };
+    const order: PlanArea[] = ['estudo', 'economia', 'trabalho', 'nacao', 'jogo', 'convivio'];
+    const a = order.map((id) => areas.find((x) => x.id === id)!).find((x) => !x.done && can[x.id]);
+    return a
+      ? {
+          icon: a.icon,
+          title: a.title,
+          detail: `Plano do dia: ${daily.done} de ${daily.need}`,
+          label: 'Ir',
+          route: a.route,
+        }
+      : null;
+  };
+  const claimStep = (title: string, units: number): NextStep => ({
+    icon: 'presente',
+    title,
+    detail: `${units} parcela${units === 1 ? '' : 's'} de acelerador esperando`,
+    label: 'Receber',
+    route: '/plano',
+  });
+
+  /** A ação mais útil agora: prazo, algo pronto para recolher, prêmio, e só então o que começar. */
+  const next: NextStep = fromItem('defesa', 'servico', 'missao') ??
+    (ready
+      ? {
+          icon: 'coroa',
+          title: `Promoção a ${rankName(ready.m.career, ready.p.nextRank!)}`,
+          detail: 'Você cumpriu todas as exigências',
+          label: 'Promover',
+          route: ready.m.career === 'militar' ? '/conflito' : '/carreiras',
+        }
+      : null) ??
+    (done >= rules.areasPerDay && !daily.claimed ? claimStep('Dia completo', rules.dailyUnits) : null) ??
+    (journey.complete && !journey.claimed
+      ? claimStep('Primeiros passos concluídos', rules.journeyUnits)
+      : null) ??
+    fromItem('votacao') ??
+    fromJourney() ??
+    fromItem('copa') ??
+    fromPlan() ?? {
+      icon: 'sol',
+      title: 'Dia completo',
+      detail: 'Tudo feito por hoje. Um plano novo começa à meia-noite',
+      label: 'Ver',
+      route: '/plano',
+    };
+
+  const wins: Win[] = [
+    ...builds.map((b) => ({
+      id: `obra:${b.id}`,
+      icon: 'casa',
+      title: 'Sua obra ficou pronta',
+      detail: `Seu terreno chegou ao nível ${b.level}.`,
+      route: '/mundo',
+    })),
+    ...careers
+      .filter((m) => m.rank > 0 && m.rankSince > recent)
+      .map((m) => ({
+        id: `patente:${m.career}:${m.rank}`,
+        icon: 'coroa',
+        title: `Você agora é ${rankName(m.career, m.rank)}`,
+        detail: `Nova patente. Carreira: ${CAREERS.find((c) => c.id === m.career)?.name ?? m.career}.`,
+        route: '/carreiras',
+      })),
+  ];
+  return { next, daily, journey, wins };
+}
+
+/** Recebe o acelerador do dia. O servidor confere as áreas; a chave do inventário impede receber duas vezes. */
+export async function claimDaily(db: Db, userId: string, tz: string, now = new Date()) {
+  const day = gameDate(now, tz);
+  return db.transaction(async (tx) => {
+    const rules = await planRules(tx);
+    const done = Object.values(await evaluate(tx, userId, areaChecks(day, tz))).filter(Boolean).length;
+    if (done < rules.areasPerDay)
+      throw new DomainError(
+        'PLAN_INCOMPLETE',
+        `Faltam áreas para fechar o dia: ${done} de ${rules.areasPerDay}`,
+        409,
+      );
+    return give(tx, userId, dayKey(userId, day), rules.dailyUnits, 'Plano do dia');
+  });
+}
+/** Recebe o prêmio dos primeiros passos, uma vez por cidadão. */
+export async function claimJourney(db: Db, userId: string) {
+  return db.transaction(async (tx) => {
+    const rules = await planRules(tx);
+    if (!Object.values(await evaluate(tx, userId, JOURNEY_CHECK)).every(Boolean))
+      throw new DomainError('PLAN_INCOMPLETE', 'Ainda faltam passos', 409);
+    return give(tx, userId, journeyKey(userId), rules.journeyUnits, 'Primeiros passos');
+  });
+}
+async function give(tx: Tx, userId: string, key: string, units: number, description: string) {
+  const ok = await grantAccelerator(tx, {
+    userId,
+    kind: 'universal',
+    units,
+    reason: 'mission',
+    description,
+    idempotencyKey: key,
+    refType: 'plan',
+  });
+  if (!ok) throw new DomainError('ALREADY_CLAIMED', 'Este prêmio já foi recebido', 409);
+  return { units };
+}
+
+// ───────────── Medição ─────────────
+
+/** Marca que a pessoa usou o app hoje. Só o dia: nem horário, nem o que ela fez. */
+export async function markActive(db: Db, userId: string, tz: string, now = new Date()) {
+  await db
+    .insert(userDays)
+    .values({ userId, day: gameDate(now, tz) })
+    .onConflictDoNothing();
+}
+
+/** Quantos voltam e onde param (painel do admin). Só números somados, sem nome de ninguém. */
+export async function engagementReport(db: Db, tz: string, now = new Date()) {
+  const today = gameDate(now, tz);
+  const [first] = await db.select({ day: sql<string | null>`min(${userDays.day})::text` }).from(userDays);
+  const back = async (n: number) => {
+    // Só entra quem se cadastrou depois do começo da medição e já teve tempo de voltar.
+    const r = await db.execute<{ base: number; back: number }>(sql`
+      with c as (select user_id, (created_at at time zone ${tz})::date as d from profiles)
+      select count(*)::int as base,
+        count(*) filter (where exists (
+          select 1 from user_days u where u.user_id = c.user_id and u.day = c.d + ${n}::int))::int as back
+      from c where c.d >= ${first?.day ?? today}::date and c.d + ${n}::int < ${today}::date`);
+    return { days: n, ...r.rows[0]! };
+  };
+  const active = async (n: number) => {
+    const [r] = await db
+      .select({ n: sql<number>`count(distinct ${userDays.userId})::int` })
+      .from(userDays)
+      .where(gte(userDays.day, sql`${today}::date - ${n - 1}::int`));
+    return r!.n;
+  };
+  const cols = JOURNEY.map(
+    (s) =>
+      sql`count(*) filter (where ${JOURNEY_CHECK[s.id](sql`p.user_id`)})::int as ${sql.identifier(s.id)}`,
+  );
+  const [d1, d7, d30, dayN, week, month, j, plans] = await Promise.all([
+    back(1),
+    back(7),
+    back(30),
+    active(1),
+    active(7),
+    active(30),
+    db.execute<Record<JourneyStep | 'total', number>>(
+      sql`select count(*)::int as total, ${sql.join(cols, sql`, `)} from profiles p`,
+    ),
+    db.execute<{ n: number }>(
+      sql`select count(*)::int as n from accelerator_entries where ref_type = 'plan' and idempotency_key like ${'plan:%:' + today}`,
+    ),
+  ]);
+  const row = j.rows[0]!;
+  return {
+    since: first?.day ?? null,
+    retention: [d1, d7, d30],
+    active: { day: dayN, week, month },
+    plansToday: plans.rows[0]!.n,
+    citizens: row.total,
+    journey: JOURNEY.map((s) => ({ id: s.id, title: s.title, done: row[s.id] })),
+  };
+}

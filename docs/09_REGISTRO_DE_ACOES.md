@@ -714,6 +714,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Plano do dia, primeiros passos e próximo passo no app inteiro
+
+- **Pedido do dono:** push na `main` (feito, até `bbb9224`) e seguir com as recomendações do doc 34.
+- **Decisões do dono:** ordem das etapas; plano do dia paga acelerador; temporadas recomeçam o mapa e mantêm patente, habilidades e medalhas.
+- **Feito:** etapas 1 a 3 (doc 34, seção 7), com o painel de quantos cidadãos voltam.
+- **Pendente:** aprovar `plan.rules`; etapas 4 a 8; ícones que se explicam nas outras telas.
+- **Deploy:** reimplantar API, worker e site (migration 0036).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

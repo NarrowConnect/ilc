@@ -12,6 +12,7 @@ import { MinigameAdmin } from './screens/MinigameAdmin';
 import { Home } from './screens/Home';
 import { Login } from './screens/Login';
 import { Onboarding } from './screens/Onboarding';
+import { Plan } from './screens/Plan';
 import { Profile } from './screens/Profile';
 import { Settings } from './screens/Settings';
 import { Government } from './screens/Government';
@@ -26,6 +27,7 @@ const Conflict = lazy(() => import('./screens/Conflict'));
 import { useSession } from './session';
 import { BottomNav } from './shell';
 import { Spinner } from './ui';
+import { Wins } from './Wins';
 
 export function App() {
   const { status, me } = useSession();
@@ -51,6 +53,9 @@ export function App() {
     switch (path) {
       case '/carteira':
         screen = <Wallet />;
+        break;
+      case '/plano':
+        screen = <Plan />;
         break;
       case '/perfil':
         screen = <Profile />;
@@ -126,6 +131,7 @@ export function App() {
   return (
     <>
       {screen}
+      <Wins path={path} />
       <BottomNav path={path} />
     </>
   );

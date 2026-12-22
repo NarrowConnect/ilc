@@ -7,11 +7,13 @@ import {
   type InflationBand,
   type ProductId,
 } from '@nd/shared';
+import { CalendarDays, CalendarRange, Gift, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, type EconomyReport } from '../api';
 import { money } from '../format';
 import { TopBar } from '../shell';
-import { Button, Card, Field, Pill, Spinner, useToast } from '../ui';
+import { Button, Card, Field, Pill, ProgressBar, Spinner, useToast } from '../ui';
+import { Stat } from '../ui/Hint';
 
 const REASON: Record<string, string> = {
   citizen_opening: 'Aberturas de conta',
@@ -48,6 +50,64 @@ const dayLabel = (d: string) =>
     weekday: 'short',
   });
 
+interface Engagement {
+  since: string | null;
+  retention: { days: number; base: number; back: number }[];
+  active: { day: number; week: number; month: number };
+  plansToday: number;
+  citizens: number;
+  journey: { id: string; title: string; done: number }[];
+}
+
+/** Quantos cidadãos voltam e onde param nos primeiros passos (doc 34). */
+function EngagementCard({ e }: { e: Engagement }) {
+  return (
+    <Card title="Cidadãos que voltam">
+      <div className="stats">
+        <Stat
+          icon={<Users />}
+          label="Ativos hoje"
+          value={e.active.day}
+          text="Pessoas que abriram o app hoje."
+        />
+        <Stat icon={<CalendarDays />} label="Ativos em 7 dias" value={e.active.week} />
+        <Stat icon={<CalendarRange />} label="Ativos em 30 dias" value={e.active.month} />
+        <Stat
+          icon={<Gift />}
+          label="Planos do dia fechados hoje"
+          value={e.plansToday}
+          text="Quem completou as áreas e recebeu o acelerador."
+        />
+      </div>
+      <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
+        {e.retention.map((r) => (
+          <ProgressBar
+            key={r.days}
+            value={r.back}
+            max={Math.max(1, r.base)}
+            label={`Voltaram ${r.days} dia${r.days === 1 ? '' : 's'} depois`}
+            right={r.base ? `${Math.round((r.back / r.base) * 100)}% de ${r.base}` : 'Sem dados ainda'}
+          />
+        ))}
+      </div>
+      <div className="lbl" style={{ margin: '16px 0 8px' }}>
+        Primeiros passos, de {e.citizens} cidadãos
+      </div>
+      <div style={{ display: 'grid', gap: 10 }}>
+        {e.journey.map((j) => (
+          <ProgressBar
+            key={j.id}
+            value={j.done}
+            max={Math.max(1, e.citizens)}
+            label={j.title}
+            right={String(j.done)}
+          />
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 /** Painel de economia (admin): quanto o Tesouro emitiu por dia e por fonte, e quanto o teto diário segurou. */
 export function Economy() {
   const [data, setData] = useState<EconomyReport | null>(null);
@@ -59,11 +119,19 @@ export function Economy() {
       .catch((e: Error) => setError(e.message));
   }, []);
 
+  const [eng, setEng] = useState<Engagement | null>(null);
+  useEffect(() => {
+    api<Engagement>('/admin/engagement')
+      .then(setEng)
+      .catch(() => {});
+  }, []);
+
   return (
     <>
       <TopBar title="Economia" subtitle="Painel do Tesouro" back />
       <main className="page">
         {error ? <Card>{error}</Card> : null}
+        {eng ? <EngagementCard e={eng} /> : null}
         {!data && !error ? <Spinner /> : null}
         {data ? (
           <>

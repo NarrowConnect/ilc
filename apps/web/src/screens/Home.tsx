@@ -33,14 +33,18 @@ import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Composer } from './Composer';
 import { Feed } from './Feed';
+import { PlanStrip, stepOf } from './Plan';
 import { Notifications } from './Notifications';
 import { useToday } from '../today';
 import { Card, Tabs } from '../ui';
+import { NextStep } from '../ui/NextStep';
 
 export function Home() {
   const { me } = useSession();
   const [news, setNews] = useState<Announcement[] | null>(null);
   const agenda = useToday('/');
+  // O que já está no cartão de próximo passo não se repete na faixa.
+  const pending = agenda?.items.filter((i) => i.title !== agenda.plan.next.title) ?? [];
   const [tab, setTab] = useState<'todos' | 'seguindo'>('todos');
   const [bell, setBell] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -114,9 +118,15 @@ export function Home() {
       <main className="page">
         <AppUpdateBanner />
         <InstallPrompt />
-        {agenda && agenda.items.length ? (
+        {agenda ? (
+          <div className="plan-home">
+            <NextStep step={stepOf(agenda.plan)} />
+            <PlanStrip plan={agenda.plan} />
+          </div>
+        ) : null}
+        {pending.length ? (
           <div className="strip" aria-label="Para você hoje">
-            {agenda.items.map((i) => (
+            {pending.map((i) => (
               <button key={i.id} className="strip-item" onClick={() => navigate(i.route)}>
                 <span className="strip-ring">
                   {(() => {

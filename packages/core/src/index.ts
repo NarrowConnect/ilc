@@ -27,6 +27,7 @@ export * from './civic.js';
 export * from './homologation.js';
 export * from './merit.js';
 export * from './today.js';
+export * from './plan.js';
 export * from './feed.js';
 export * from './copa.js';
 export * from './projects.js';

@@ -10,7 +10,23 @@ export interface TodayItem {
   route: string;
   deadline: string | null;
 }
+interface PlanItem {
+  id: string;
+  icon: string;
+  title: string;
+  description: string;
+  route: string;
+  done: boolean;
+}
+/** Plano do dia, primeiros passos e próximo passo (doc 34). */
+export interface PlanData {
+  next: { icon: string; title: string; detail: string; label: string; route: string };
+  daily: { areas: PlanItem[]; done: number; need: number; units: number; claimed: boolean };
+  journey: { steps: PlanItem[]; units: number; complete: boolean; claimed: boolean };
+  wins: { id: string; icon: string; title: string; detail: string; route: string }[];
+}
 export interface TodayData {
+  plan: PlanData;
   items: TodayItem[];
   badges: { governo: number; conflito: number; cidadao: number };
   notifications: number;

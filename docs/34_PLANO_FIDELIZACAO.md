@@ -1,6 +1,6 @@
 # 34 — Plano para fidelizar: evolução constante e gratificante
 
-Proposta de 22/12/2026, pedida pelo dono. **Só a etapa 0 está pronta, e só no Conflito.** O resto espera a escolha do dono (seção 6).
+Plano aprovado pelo dono em 22/12/2026, com as recomendações da seção 6. **Prontas: etapas 0 a 3** (detalhes na seção 7). As etapas 4 a 8 vêm na ordem da seção 3.
 
 ## 1. O problema
 
@@ -54,10 +54,33 @@ O aplicativo tem muitos sistemas (carreiras, empresas, obras, pesquisa, votaçã
 
 ## 6. Como medir e o que falta decidir
 
-**Medir antes e depois de cada etapa**, com os dados que o servidor já grava: quantos voltam no dia seguinte, em 7 e em 30 dias; ações por dia; quantos chegam à 1ª promoção; em que passo param. Hoje não existe esse painel: ele entra junto da etapa 1.
+**Medir antes e depois de cada etapa**, com os dados que o servidor já grava: quantos voltam no dia seguinte, em 7 e em 30 dias; ações por dia; quantos chegam à 1ª promoção; em que passo param. O painel está em Mais → Painel de economia.
 
-**Decisões do dono:**
+**Decisões do dono (22/12/2026, "seguir com as recomendações"):** a ordem da seção 3; o plano do dia paga acelerador; o mapa da guerra recomeça a cada temporada, mantendo patente, habilidades e medalhas.
+
+Perguntas originais:
 
 1. Seguir a ordem da seção 3? *Recomendado: etapas 1, 2 e 3 primeiro.*
 2. O plano do dia paga acelerador ou Đ? *Recomendado: acelerador, que não pressiona a inflação.*
 3. O mapa recomeça a cada temporada? *Recomendado: sim, mantendo patente, habilidades e medalhas.*
+
+## 7. O que está pronto (etapas 1 a 3)
+
+![Comemoração, plano do dia e prêmio](assets/plano/plano-do-dia.png)
+
+- **Próximo passo:** um cartão no topo do Início e em `/plano`. Ordem: defesa com prazo, serviço ou missão pronta, promoção, prêmio a receber, votação, primeiros passos, Copa, plano do dia. Sem nada pendente, diz que o dia está completo.
+- **Plano do dia (`/plano`):** 6 áreas (Estudar, Jogar, Produzir, Trabalhar, Servir, Conviver). Três áreas diferentes, em qualquer ordem, valem 1 parcela de acelerador universal. Recomeça à meia-noite.
+- **Primeiros passos:** 7, do lote ao alistamento, sem prazo. Ao concluir todos, 3 parcelas, uma vez. Quem já jogava tem os passos feitos reconhecidos.
+- **Comemoração:** obra pronta e patente nova dos últimos 3 dias aparecem uma vez em cada aparelho, só em telas calmas (nunca no Mundo, no Conflito ou num jogo).
+- **Medição:** cidadãos ativos, quantos voltam em 1, 7 e 30 dias e em que passo param. Guarda só o dia de uso (`user_days`), sem horário nem ação, e o painel mostra só totais.
+
+| Parte     | Onde                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------ |
+| Catálogo  | `packages/shared/src/plan.ts`                                                                                |
+| Domínio   | `packages/core/src/plan.ts`: o progresso é calculado do que já foi feito, nunca guardado                     |
+| API       | `GET /today` (campo `plan`), `POST /plan/daily`, `POST /plan/journey`, `GET /admin/engagement`               |
+| Tela      | `apps/web/src/screens/Plan.tsx`, `Wins.tsx`, `ui/NextStep.tsx`                                               |
+| Valores   | `plan.rules` (ilustrativo): áreas por dia, parcelas do dia e dos primeiros passos                            |
+| Migration | `0036_plano.sql`                                                                                             |
+
+**Decisões tomadas na entrega (o dono pode mudar):** as 6 áreas e o que conta em cada uma; quiz e jogo exigem ao menos um ponto; publicação removida pela moderação não conta; os primeiros passos não têm trava por dia, para não segurar quem está animado.

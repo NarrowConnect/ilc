@@ -260,7 +260,7 @@
 
 **Objetivo.** Estratégia cooperativa num mundo persistente, sem obrigar ninguém a combater. Guia de design: [`08_DEFESA_SISTEMA_MILITAR.md`](08_DEFESA_SISTEMA_MILITAR.md).
 
-**1ª fatia entregue em 22/12/2026:** [doc 33](33_CONFLITO.md), com árvore de habilidades e medalhas. Próxima evolução em [doc 34](34_PLANO_FIDELIZACAO.md) (proposta). `[~]` = parcial.
+**1ª fatia entregue em 22/12/2026:** [doc 33](33_CONFLITO.md), com árvore de habilidades e medalhas. Fidelização no [doc 34](34_PLANO_FIDELIZACAO.md): etapas 0 a 3 prontas. `[~]` = parcial.
 
 **Entregas**
 - [x] **Tarefas persistentes** com duração real. Um job conclui as vencidas. A mesma base serve para construção, produção, pesquisa, formação e movimento.
