@@ -109,7 +109,7 @@ O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denun
 
 ### Navegação (doc 27)
 
-**Conflito (doc 33):** mapa de guerra 3D com 27 províncias e 6 nações, combate em ciclos, bots, comando de divisões por patente, carreira militar e serviços com desafio de rota.
+**Conflito (doc 33):** mapa de guerra 3D com 27 províncias e 6 nações, combate em ciclos, bots, comando de divisões por patente, carreira militar, serviços com desafio de rota, árvore de habilidades com ícones, sequência, medalhas e operação da semana.
 
 Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (indicadores e atalhos); bloco "Para você hoje" e contadores no menu.
 
@@ -132,7 +132,7 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 | **Fase 4b — restante** | Detecção automática de inconsistências fiscais, ICF por empresa, Ordem Nacional do Mérito, CIA e papéis de admin separados. |
 | **Fase 4c — restante** | Folha dos servidores com IR na fonte, revisão do conteúdo por especialistas. |
 | **Fase 5 — restante** | IR (F5-3, espera renda de cidadão empregado) e aceleradores de área para mais fontes. |
-| **Fase 7 — Defesa e diplomacia** | 1ª fatia pronta (doc 33). Faltam: produção militar das empresas, diplomacia, grupos e árvore de habilidades, força aérea e naval. |
+| **Fase 7 — Defesa e diplomacia** | 1ª fatia pronta (doc 33). Faltam: produção militar das empresas, diplomacia, grupos, força aérea e naval. |
 | **Fase 8 — Vida própria** | NPCs/assistentes, economia avançada. |
 | **Mundo** | Mais setores e tipos de prédio, popup dos prédios de pesquisa, vínculo prédio↔instalação na tela do admin. |
 | **Produto** | Aprovar os valores ilustrativos da economia, da pesquisa e das carreiras (docs 19, 20, 21); criar o Client ID Android do Google e gerar o APK 2.1.0; confirmar o domínio e o HTTPS do serviço `ilc` (erro `ERR_CONNECTION_ABORTED`); revisão jurídica e de conteúdo dos bancos de perguntas. |

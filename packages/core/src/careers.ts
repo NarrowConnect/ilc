@@ -472,6 +472,10 @@ async function promotionCheck(
   return out;
 }
 
+/** O que falta para a próxima patente, para telas fora de `/carreiras` (ex.: o Quartel). */
+export const careerPromotion = (db: Conn, userId: string, careerId: string, now = new Date()) =>
+  promotionCheck(db, userId, requireCareer(careerId), now);
+
 /** Promove quando XP, tempo na patente, exame e vaga estão em dia. O cargo de comando depende de vaga. */
 export async function promoteCareer(db: Db, userId: string, careerId: string, now = new Date()) {
   const career = requireCareer(careerId);
@@ -842,8 +846,7 @@ async function missionProgress(
         and to_char(r.completed_at at time zone ${tz}, 'YYYY-MM-DD') = ${day}`);
   if (metric === 'military_services')
     return one(sql`select count(*) as n from military_services
-      where user_id = ${userId} and status = 'sucesso'
-        and to_char(finished_at at time zone ${tz}, 'YYYY-MM-DD') = ${day}`);
+      where user_id = ${userId} and status = 'sucesso' and day = ${day}::date`);
   return one(sql`select count(*) as n from npc_market_trades t join companies c on c.id = t.company_id
       where c.owner_user_id = ${userId} and t.day = ${day}::date`);
 }

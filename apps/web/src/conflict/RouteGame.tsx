@@ -8,7 +8,7 @@ const NAMES = ['A', 'B', 'C'];
 const RISK = ['#2f7d4f', '#5f8f3f', '#9a9233', '#b9772b', '#b8492f', '#8f1f2f'];
 
 /** Desafio de rota do serviço de risco. O gabarito e a decisão ficam no servidor. */
-export function RouteGame({ onDone }: { onDone: () => void }) {
+export function RouteGame({ onDone }: { onDone: (passed: boolean) => void }) {
   const toast = useToast();
   const [game, setGame] = useState<{ id: string; seconds: number; rounds: RouteRound[] } | null>(null);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
@@ -30,7 +30,7 @@ export function RouteGame({ onDone }: { onDone: () => void }) {
       .then((s) => setGame({ id: s.sessionId, seconds: s.public.secondsPerRound, rounds: s.public.rounds }))
       .catch((e) => {
         toast(e instanceof ApiError ? e.message : 'Não foi possível começar', 'danger');
-        onDone();
+        onDone(false);
       });
   }, []);
 
@@ -48,7 +48,7 @@ export function RouteGame({ onDone }: { onDone: () => void }) {
       .then(setResult)
       .catch((e) => {
         toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
-        onDone();
+        onDone(false);
       });
   };
   const pickRef = useRef(pick);
@@ -87,7 +87,7 @@ export function RouteGame({ onDone }: { onDone: () => void }) {
                 : `Você escolheu ${NAMES[f.chosen]} (risco ${routeRisk(game!.rounds[i]!, f.chosen)}).`}
           </p>
         ))}
-        <Button block style={{ marginTop: 10 }} onClick={onDone}>
+        <Button block style={{ marginTop: 10 }} onClick={() => onDone(result.passed)}>
           Voltar ao quartel
         </Button>
       </Card>

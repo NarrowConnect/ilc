@@ -3,6 +3,8 @@ import type {
   Division,
   DivisionSpecs,
   FinishedBattle,
+  medalsOf,
+  ProgressRules,
   Relation,
   ServiceDef,
   ServicePay,
@@ -33,6 +35,7 @@ export interface War {
     rankName: string | null;
     commandSlots: number;
     commanding: number;
+    marchPct: number;
     vision: number;
     canStaff: boolean;
     highCommand: boolean;
@@ -47,6 +50,25 @@ export interface War {
       endsAt: string;
       routeStarted: boolean;
     } | null;
+  };
+  progress: {
+    rules: ProgressRules;
+    xp: number;
+    skills: string[];
+    points: { total: number; spent: number; free: number };
+    streak: number;
+    servedToday: boolean;
+    weekly: { done: number; goal: number; material: number };
+    promotion: {
+      nextRank: number | null;
+      xp: { have: number; need: number; ok: boolean };
+      days: { have: number; need: number; ok: boolean };
+      missions: { have: number; need: number; ok: boolean };
+      exam: { ok: boolean; needPct: number };
+      vacancy: { ok: boolean };
+      eligible: boolean;
+    } | null;
+    medals: ReturnType<typeof medalsOf>;
   };
   events: { id: number; kind: string; text: string; province: string | null; at: string }[];
   reports: (FinishedBattle & { endedAt: string })[];

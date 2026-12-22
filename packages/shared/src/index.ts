@@ -25,4 +25,5 @@ export * from './copa.js';
 export * from './war/map.js';
 export * from './war/rules.js';
 export * from './war/engine.js';
+export * from './war/skills.js';
 export * from './copa-bank.js';

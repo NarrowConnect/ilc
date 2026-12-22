@@ -1,5 +1,5 @@
-import { finishService, startService, warOrder, warOverview } from '@nd/core';
-import { DIVISION_KINDS, NATIONS, PROVINCES, SERVICE_IDS, SUPPORT_IDS } from '@nd/shared';
+import { finishService, learnSkill, startService, warOrder, warOverview } from '@nd/core';
+import { DIVISION_KINDS, NATIONS, PROVINCES, SERVICE_IDS, SKILL_IDS, SUPPORT_IDS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -28,13 +28,17 @@ export async function warRoutes(app: FastifyInstance, ctx: DomainContext & { gua
   const citizen = { preHandler: ctx.guards.citizen };
   const admin = (req: { user?: { roles: string[] } | null }) => !!req.user?.roles.includes('admin');
 
-  app.get('/war', citizen, async (req) => warOverview(ctx.db, req.user!.id, admin(req)));
+  app.get('/war', citizen, async (req) => warOverview(ctx.db, req.user!.id, admin(req), ctx.tz));
   app.post('/war/orders', citizen, async (req) =>
     warOrder(ctx.db, req.user!.id, admin(req), orderSchema.parse(req.body)),
   );
   app.post('/war/services', citizen, async (req) => {
     const { service } = z.object({ service: z.enum(SERVICE_IDS) }).parse(req.body);
-    return startService(ctx.db, req.user!.id, service);
+    return startService(ctx.db, req.user!.id, service, ctx.tz);
+  });
+  app.post('/war/skills', citizen, async (req) => {
+    const { skill } = z.object({ skill: z.enum(SKILL_IDS) }).parse(req.body);
+    return learnSkill(ctx.db, req.user!.id, skill);
   });
   app.post('/war/services/finish', citizen, async (req) => finishService(ctx.db, req.user!.id, ctx.tz));
 }

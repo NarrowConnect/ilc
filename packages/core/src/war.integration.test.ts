@@ -9,7 +9,13 @@ import {
   users,
   warState,
 } from '@nd/db';
-import { DEFAULT_SERVICES, DEFAULT_WAR_RULES, ROUTE_ACTIVITY, type WarState } from '@nd/shared';
+import {
+  DEFAULT_PROGRESS,
+  DEFAULT_SERVICES,
+  DEFAULT_WAR_RULES,
+  ROUTE_ACTIVITY,
+  type WarState,
+} from '@nd/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -19,6 +25,8 @@ import {
   completeOnboarding,
   finishService,
   finishSession,
+  grantXp,
+  learnSkill,
   missionsToday,
   registerMinigames,
   startService,
@@ -101,9 +109,9 @@ describe.skipIf(!baseUrl)('Conflito e carreira militar (integração)', () => {
   it('serviço suave: patente, tempo, XP uma vez, material para a nação e missão', async () => {
     const civil = await citizen(null);
     const u = await citizen(0);
-    expect(await codeOf(startService(db, civil, 'mantimentos', T0))).toBe('NOT_SOLDIER');
-    expect(await codeOf(startService(db, u, 'patrulha', T0))).toBe('RANK_TOO_LOW');
-    const both = await Promise.all([1, 2].map(() => codeOf(startService(db, u, 'mantimentos', T0))));
+    expect(await codeOf(startService(db, civil, 'mantimentos', TZ, T0))).toBe('NOT_SOLDIER');
+    expect(await codeOf(startService(db, u, 'patrulha', TZ, T0))).toBe('RANK_TOO_LOW');
+    const both = await Promise.all([1, 2].map(() => codeOf(startService(db, u, 'mantimentos', TZ, T0))));
     expect(both.sort()).toEqual(['SERVICE_OPEN', 'ok']);
     expect(await codeOf(finishService(db, u, TZ, at(MIN)))).toBe('SERVICE_RUNNING');
     const done = at(20 * MIN);
@@ -124,14 +132,14 @@ describe.skipIf(!baseUrl)('Conflito e carreira militar (integração)', () => {
     const u = await citizen(1);
     const end = at(30 * MIN);
     await chance(0);
-    await startService(db, u, 'patrulha', T0);
+    await startService(db, u, 'patrulha', TZ, T0);
     expect((await finishService(db, u, TZ, end)).result).toBe('falha');
-    expect(await codeOf(startService(db, u, 'mantimentos', at(31 * MIN)))).toBe('IN_HOSPITAL');
-    expect((await warOverview(db, u, false, at(31 * MIN))).services.hospitalUntil).toBeTruthy();
+    expect(await codeOf(startService(db, u, 'mantimentos', TZ, at(31 * MIN)))).toBe('IN_HOSPITAL');
+    expect((await warOverview(db, u, false, TZ, at(31 * MIN))).services.hospitalUntil).toBeTruthy();
 
     await chance(100);
     const play = async (start: Date, hits: number) => {
-      await startService(db, u, 'patrulha', start);
+      await startService(db, u, 'patrulha', TZ, start);
       const t = new Date(start.getTime() + 30 * MIN);
       expect((await finishService(db, u, TZ, t)).result).toBe('rota');
       const s = await startSession(db, registry, u, ROUTE_ACTIVITY, { tz: TZ, now: t });
@@ -157,10 +165,10 @@ describe.skipIf(!baseUrl)('Conflito e carreira militar (integração)', () => {
     expect(await xp(at(5 * H))).toBe(30);
     expect((await play(at(6 * H), 2)).passed).toBe(false);
     expect(await xp(at(7 * H))).toBe(30);
-    expect(await codeOf(startService(db, u, 'mantimentos', at(7 * H)))).toBe('IN_HOSPITAL');
+    expect(await codeOf(startService(db, u, 'mantimentos', TZ, at(7 * H)))).toBe('IN_HOSPITAL');
 
     // Abandonar o desafio conta como falha.
-    await startService(db, u, 'patrulha', at(10 * H));
+    await startService(db, u, 'patrulha', TZ, at(10 * H));
     await finishService(db, u, TZ, at(11 * H));
     await startSession(db, registry, u, ROUTE_ACTIVITY, { tz: TZ, now: at(11 * H) });
     await warTick(db, at(11 * H + 5 * MIN));
@@ -177,12 +185,12 @@ describe.skipIf(!baseUrl)('Conflito e carreira militar (integração)', () => {
       await citizen(4),
     ];
     const seen = async (u: string) =>
-      (await warOverview(db, u, false, t)).provinces.filter((p) => p.details).length;
+      (await warOverview(db, u, false, TZ, t)).provinces.filter((p) => p.details).length;
     const [a, b, c, d] = [await seen(civil), await seen(soldado), await seen(sargento), await seen(general)];
     expect(a).toBe(b);
     expect(c).toBeGreaterThan(b);
     expect(d).toBe(27);
-    const view = await warOverview(db, soldado, false, t);
+    const view = await warOverview(db, soldado, false, TZ, t);
     const visible = new Set(view.provinces.filter((p) => p.details).map((p) => p.id));
     for (const x of view.divisions) expect(visible.has(x.at) || visible.has(x.to ?? '')).toBe(true);
     expect(JSON.stringify(view)).not.toContain('"seed"');
@@ -242,10 +250,66 @@ describe.skipIf(!baseUrl)('Conflito e carreira militar (integração)', () => {
       (20 * 60) / DEFAULT_WAR_RULES.cycleMinutes,
     ]);
     expect((await state()).state.cycle).toBe(cycle + 40);
-    const o = await warOverview(db, general, false, end);
+    const o = await warOverview(db, general, false, TZ, end);
     expect(o.provinces.find((p) => p.id === 'N')!.owner).toBe('dg');
     expect(o.reports.find((b) => b.province === 'N')).toMatchObject({ winner: 'ataque', attacker: 'dg' });
     expect(o.events.some((e) => e.text.includes('tomou'))).toBe(true);
     await expect(db.execute(sql`delete from war_events`)).rejects.toThrow();
+  });
+
+  it('habilidades: ponto do XP, ordem do ramo, uma compra por vez e efeito no próximo serviço', async () => {
+    await chance(100);
+    const t = at(200 * H);
+    const u = await citizen(2);
+    const civil = await citizen(null);
+    expect(await codeOf(learnSkill(db, civil, 'passo_firme', t))).toBe('NOT_SOLDIER');
+    expect(await codeOf(learnSkill(db, u, 'passo_firme', t))).toBe('NO_POINTS');
+    await db.transaction((tx) =>
+      grantXp(tx, {
+        userId: u,
+        career: 'militar',
+        source: 'projeto',
+        xp: 460,
+        day: '2029-01-01',
+        key: `t:${u}`,
+        description: 't',
+      }),
+    );
+    expect(await codeOf(learnSkill(db, u, 'mochila_cheia', t))).toBe('SKILL_LOCKED');
+    // 6 pontos: o ramo Liderança inteiro custa 1+1+2+2. Dois cliques juntos contam uma vez.
+    const twice = await Promise.all([1, 2].map(() => codeOf(learnSkill(db, u, 'exemplo', t))));
+    expect(twice.sort()).toEqual(['SKILL_OWNED', 'ok']);
+    const before = await warOverview(db, u, false, TZ, t);
+    expect(before.progress.points).toEqual({ total: 6, spent: 1, free: 5 });
+    for (const k of ['binoculo', 'marcha_forcada', 'segundo_comando']) await learnSkill(db, u, k, t);
+    expect(await codeOf(learnSkill(db, u, 'passo_firme', t))).toBe('NO_POINTS');
+    const after = await warOverview(db, u, false, TZ, t);
+    expect(after.me).toMatchObject({ commandSlots: 2, vision: before.me.vision + 1, marchPct: 10 });
+    expect(after.services.items.find((s) => s.id === 'mantimentos')!.xp).toBe(11);
+  });
+
+  it('sequência dá bônus de XP e a operação da semana paga à nação uma vez só', async () => {
+    const [a, b] = [await citizen(0), await citizen(0)];
+    const start = at(24 * 30 * H);
+    const serve = async (u: string, t: Date) => {
+      await startService(db, u, 'mantimentos', TZ, t);
+      return finishService(db, u, TZ, new Date(t.getTime() + 21 * MIN));
+    };
+    const r = [];
+    for (let d = 0; d < 3; d++) r.push(await serve(a, new Date(start.getTime() + d * 24 * H)));
+    expect(r.map((x) => ('xp' in x ? x.xp : 0))).toEqual([10, 11, 11]);
+    const v = await warOverview(db, a, false, TZ, new Date(start.getTime() + 49 * H));
+    expect(v.progress).toMatchObject({ streak: 3, servedToday: true });
+    expect(v.progress.medals.find((m) => m.id === 'primeiro')!.earned).toBe(true);
+
+    const later = at(24 * 60 * H);
+    await db
+      .update(settings)
+      .set({ value: { ...DEFAULT_PROGRESS, weeklyGoal: 2, weeklyMaterial: 100 } })
+      .where(eq(settings.key, 'war.progress'));
+    const m0 = (await state()).state.nations.dg!.material;
+    await Promise.all([serve(a, later), serve(b, later)]);
+    await serve(a, new Date(later.getTime() + H));
+    expect((await state()).state.nations.dg!.material).toBeCloseTo(m0 + 3 * 4 + 100);
   });
 });

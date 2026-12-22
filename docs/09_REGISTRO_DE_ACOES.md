@@ -694,6 +694,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Evolução militar e plano de fidelização
+
+- **Pedido do dono:** árvore de habilidades com um ícone para cada item, fluxo de uso mais simples, mais coisas interessantes no Conflito e um plano para o jogo fidelizar com evoluções constantes.
+- **Feito no Conflito (doc 33, seção 5):** cartão de próximo passo, árvore com 12 habilidades e ícones próprios, sequência de dias, operação da semana, 9 medalhas, celebração com "Fazer de novo" e aba Evolução. O diário deixou de publicar treinos e obras das outras nações.
+- **Plano:** `docs/34_PLANO_FIDELIZACAO.md`, em 8 etapas. É proposta.
+- **Pendente:** o dono escolher a ordem e responder às três perguntas do doc 34, seção 6; aprovar `war.progress`.
+- **Deploy:** reimplantar API, worker e site (migration 0035).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

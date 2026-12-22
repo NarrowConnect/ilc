@@ -2,6 +2,7 @@ import {
   auditLog,
   careerMembers,
   militaryServices,
+  militarySkills,
   warBattles,
   warEvents,
   warOrders,
@@ -48,11 +49,20 @@ import {
   type WarConfig,
   type WarEvent,
   type WarState,
+  medalsOf,
+  progressRulesSchema,
+  serviceTerms,
+  SKILL_MESSAGES,
+  skillById,
+  skillEffects,
+  skillPoints,
+  skillProblem,
+  streakOf,
 } from '@nd/shared';
 import { randomBytes, randomInt } from 'node:crypto';
 import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { FINISH_GRACE_MS, rngFromSeed, type ActivityDefinition } from './activities.js';
-import { grantXp } from './careers.js';
+import { careerPromotion, grantXp, xpTotal } from './careers.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
 import { getSettings } from './settings.js';
@@ -139,17 +149,35 @@ async function soldier(db: Conn, userId: string) {
   return m ?? null;
 }
 
+async function skillsOf(db: Conn, userId: string): Promise<string[]> {
+  const rows = await db.select().from(militarySkills).where(eq(militarySkills.userId, userId));
+  return rows.map((r) => r.skill);
+}
+async function progressRules(db: Conn) {
+  return progressRulesSchema.parse((await getSettings(db, ['war.progress']))['war.progress']);
+}
+/** Alcance da visão e divisões que a pessoa pode comandar: patente mais habilidades. */
+function reachOf(cfg: WarConfig, rank: number | null, isAdmin: boolean, skills: string[]) {
+  const e = skillEffects(rank === null ? [] : skills);
+  const slots = rank === null ? 0 : cfg.rules.commandSlots[rank]!;
+  return {
+    vision: isAdmin ? 99 : cfg.rules.vision[rank === null ? 0 : rank + 1]! + e.vision,
+    // A habilidade soma a quem já comanda; não antecipa o Sargento.
+    slots: slots ? slots + e.slots : 0,
+    marchPct: e.marchPct,
+  };
+}
+
 /** O que a pessoa enxerga: a distância da patente e a vizinhança das divisões que comanda. */
-function visibleTo(s: WarState, cfg: WarConfig, userId: string, rank: number | null, isAdmin: boolean) {
-  const reach = isAdmin ? 99 : cfg.rules.vision[rank === null ? 0 : rank + 1]!;
-  const seen = provincesWithin(nationById(HOME_NATION).capital, reach);
+function visibleTo(s: WarState, userId: string, vision: number) {
+  const seen = provincesWithin(nationById(HOME_NATION).capital, vision);
   for (const d of s.divisions)
     if (d.commander === userId) for (const p of [d.at, ...neighborsOf(d.at)]) seen.add(p);
   return seen;
 }
 
 /** Visão do Conflito. O que está fora do alcance da patente nem sai do servidor. */
-export async function warOverview(db: Db, userId: string, isAdmin: boolean, now = new Date()) {
+export async function warOverview(db: Db, userId: string, isAdmin: boolean, tz: string, now = new Date()) {
   await expireRoutes(db, now, userId);
   const cfg = await warConfig(db);
   let [row] = await db.select().from(warState);
@@ -157,12 +185,14 @@ export async function warOverview(db: Db, userId: string, isAdmin: boolean, now 
   const s = row.state;
   const m = await soldier(db, userId);
   const rank = m?.rank ?? null;
-  const seen = visibleTo(s, cfg, userId, rank, isAdmin);
+  const skills = await skillsOf(db, userId);
+  const reach = reachOf(cfg, rank, isAdmin, skills);
+  const seen = visibleTo(s, userId, reach.vision);
   const fed = Object.fromEntries(NATIONS.map((n) => [n.id, suppliedProvinces(s, n.id)]));
-  const [events, reports, services] = await Promise.all([
+  const [events, reports, career] = await Promise.all([
     db.select().from(warEvents).orderBy(desc(warEvents.id)).limit(30),
     db.select().from(warBattles).orderBy(desc(warBattles.id)).limit(15),
-    serviceView(db, userId, rank, now),
+    careerView(db, userId, rank, skills, tz, now),
   ]);
   const home = s.nations[HOME_NATION]!;
   return {
@@ -209,13 +239,14 @@ export async function warOverview(db: Db, userId: string, isAdmin: boolean, now 
       soldier: !!m,
       rank,
       rankName: rank === null ? null : careerById(CAREER)!.ranks[rank]!,
-      commandSlots: rank === null ? 0 : cfg.rules.commandSlots[rank]!,
+      commandSlots: reach.slots,
+      marchPct: reach.marchPct,
       commanding: s.divisions.filter((d) => d.commander === userId).length,
-      vision: isAdmin ? 99 : cfg.rules.vision[rank === null ? 0 : rank + 1]!,
+      vision: reach.vision,
       canStaff: isAdmin || (rank !== null && rank >= STAFF_RANK),
       highCommand: isAdmin,
     },
-    services,
+    ...career,
     events: events.map((e) => ({ ...e, at: e.at.toISOString() })),
     reports: reports.map((r) => ({
       ...r.report,
@@ -250,10 +281,11 @@ export async function warOrder(db: Db, userId: string, isAdmin: boolean, order: 
     const t = now.getTime();
     const events: WarEvent[] = [];
     const finished: FinishedBattle[] = [];
-    const seen = visibleTo(s, cfg, userId, m?.rank ?? null, isAdmin);
+    const reach = reachOf(cfg, m?.rank ?? null, isAdmin, await skillsOf(tx, userId));
+    const seen = visibleTo(s, userId, reach.vision);
 
     if ('division' in order) {
-      const slots = m ? cfg.rules.commandSlots[m.rank]! : 0;
+      const { slots } = reach;
       const d = s.divisions.find((x) => x.id === order.division && x.nation === HOME_NATION);
       // Fora do alcance da patente, a divisão "não existe" para quem pergunta.
       if (!d || !seen.has(d.at))
@@ -277,6 +309,8 @@ export async function warOrder(db: Db, userId: string, isAdmin: boolean, order: 
           refuse(
             order.action === 'marchar' ? orderMarch(s, cfg, d.id, order.to, t) : orderRetreat(s, d.id, t),
           );
+          if (order.action === 'marchar')
+            d.arriveAt = Math.round(t + (d.arriveAt! - t) * (1 - reach.marchPct / 100));
         }
       }
     } else if (order.action === 'formar' || order.action === 'fortificar') {
@@ -336,24 +370,110 @@ async function hospital(db: Conn, userId: string, now: Date): Promise<Date | nul
   return r?.until ?? null;
 }
 
-async function serviceView(db: Conn, userId: string, rank: number | null, now: Date) {
-  const [pay, run, until] = await Promise.all([payTable(db), openRun(db, userId), hospital(db, userId, now)]);
+async function serviceDays(db: Conn, userId: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ day: militaryServices.day })
+    .from(militaryServices)
+    .where(and(eq(militaryServices.userId, userId), eq(militaryServices.status, 'sucesso')));
+  return rows.flatMap((r) => (r.day ? [r.day] : []));
+}
+/** Serviços cumpridos por todos na semana do dia de jogo informado (de segunda a domingo). */
+async function weeklyServices(db: Conn, day: string): Promise<number> {
+  const [r] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(militaryServices)
+    .where(
+      and(
+        eq(militaryServices.status, 'sucesso'),
+        sql`date_trunc('week', ${militaryServices.day}) = date_trunc('week', ${day}::date)`,
+      ),
+    );
+  return r?.n ?? 0;
+}
+
+/** A vida militar da pessoa: serviços, evolução, medalhas e a operação da semana. */
+async function careerView(
+  db: Conn,
+  userId: string,
+  rank: number | null,
+  skills: string[],
+  tz: string,
+  now: Date,
+) {
+  const [pay, run, until, rules, xp, days, weekly, totals, orders, promotion] = await Promise.all([
+    payTable(db),
+    openRun(db, userId),
+    hospital(db, userId, now),
+    progressRules(db),
+    xpTotal(db, userId, CAREER),
+    serviceDays(db, userId),
+    weeklyServices(db, gameDate(now, tz)),
+    db
+      .select({ service: militaryServices.service, terms: militaryServices.terms })
+      .from(militaryServices)
+      .where(and(eq(militaryServices.userId, userId), eq(militaryServices.status, 'sucesso'))),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(warOrders)
+      .where(and(eq(warOrders.userId, userId), eq(warOrders.action, 'marchar'))),
+    careerPromotion(db, userId, CAREER, now),
+  ]);
+  const streak = streakOf(days, gameDate(now, tz));
   return {
-    items: SERVICES.map((s) => ({ ...s, ...pay[s.id]!, locked: rank === null || rank < s.minRank })),
-    hospitalUntil: until?.toISOString() ?? null,
-    current: run
-      ? {
-          id: run.id,
-          service: run.service,
-          status: run.status,
-          endsAt: run.endsAt.toISOString(),
-          routeStarted: !!run.routeAt,
-        }
-      : null,
+    services: {
+      items: SERVICES.map((s) => ({
+        ...s,
+        ...serviceTerms(pay[s.id]!, s.risk, skills, streak, rules),
+        locked: rank === null || rank < s.minRank,
+      })),
+      hospitalUntil: until?.toISOString() ?? null,
+      current: run
+        ? {
+            id: run.id,
+            service: run.service,
+            status: run.status,
+            endsAt: run.endsAt.toISOString(),
+            routeStarted: !!run.routeAt,
+          }
+        : null,
+    },
+    progress: {
+      rules,
+      xp,
+      skills,
+      points: skillPoints(xp, skills, rules),
+      streak,
+      servedToday: days.includes(gameDate(now, tz)),
+      weekly: { done: weekly, goal: rules.weeklyGoal, material: rules.weeklyMaterial },
+      promotion: rank === null ? null : promotion,
+      medals: medalsOf({
+        services: totals.length,
+        risky: totals.filter((t) => serviceById(t.service)?.risk).length,
+        days: days.length,
+        material: Math.round(totals.reduce((a, t) => a + t.terms.material, 0)),
+        orders: orders[0]?.n ?? 0,
+        skills: skills.length,
+      }),
+    },
   };
 }
 
-export async function startService(db: Db, userId: string, serviceId: string, now = new Date()) {
+/** Aprende uma habilidade. O XP não é gasto: os pontos são contados a partir dele. */
+export async function learnSkill(db: Db, userId: string, skill: string, now = new Date()) {
+  if (!skillById(skill)) throw new DomainError('SKILL_NOT_FOUND', 'Habilidade não encontrada', 404);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'skill:' + userId}))`);
+    if (!(await soldier(tx, userId)))
+      throw new DomainError('NOT_SOLDIER', 'As habilidades são da carreira militar', 403);
+    const owned = await skillsOf(tx, userId);
+    const p = skillProblem(skill, owned, await xpTotal(tx, userId, CAREER), await progressRules(tx));
+    if (p) throw new DomainError(p, SKILL_MESSAGES[p], 409);
+    await tx.insert(militarySkills).values({ userId, skill, at: now });
+    return { skill };
+  });
+}
+
+export async function startService(db: Db, userId: string, serviceId: string, tz: string, now = new Date()) {
   const def = serviceById(serviceId);
   if (!def) throw new DomainError('SERVICE_NOT_FOUND', 'Serviço não encontrado', 404);
   await expireRoutes(db, now, userId);
@@ -370,7 +490,15 @@ export async function startService(db: Db, userId: string, serviceId: string, no
     if (await openRun(tx, userId)) throw new DomainError('SERVICE_OPEN', 'Você já está em um serviço', 409);
     if (await hospital(tx, userId, now))
       throw new DomainError('IN_HOSPITAL', 'Você está no hospital. Aguarde a alta', 409);
-    const terms = (await payTable(tx))[serviceId]!;
+    const streak = streakOf(await serviceDays(tx, userId), gameDate(now, tz));
+    // As condições ficam gravadas: aprender ou mudar a Configuração no meio não altera o combinado.
+    const terms = serviceTerms(
+      (await payTable(tx))[serviceId]!,
+      def.risk,
+      await skillsOf(tx, userId),
+      streak,
+      await progressRules(tx),
+    );
     const [r] = await tx
       .insert(militaryServices)
       .values({
@@ -398,12 +526,20 @@ async function succeed(tx: Tx, run: Run, day: string, now: Date) {
   });
   await tx
     .update(militaryServices)
-    .set({ status: 'sucesso', finishedAt: now, xpGranted: xp })
+    .set({ status: 'sucesso', finishedAt: now, day, xpGranted: xp })
     .where(eq(militaryServices.id, run.id));
   // O trabalho da pessoa abastece a nação.
   const row = await lockWar(tx, await warConfig(tx), now);
   const n = row.state.nations[HOME_NATION]!;
-  n.material = Math.round((n.material + run.terms.material) * 10) / 10;
+  let material = run.terms.material;
+  // Com a guerra travada, só um serviço completa a meta da semana.
+  const rules = await progressRules(tx);
+  if ((await weeklyServices(tx, day)) === rules.weeklyGoal) {
+    material += rules.weeklyMaterial;
+    const text = `Operação da semana cumprida: ${rules.weeklyGoal} serviços e +${rules.weeklyMaterial} de material para a nação.`;
+    await record(tx, [{ kind: 'obra', text, province: null }], [], now);
+  }
+  n.material = Math.round((n.material + material) * 10) / 10;
   await tx.update(warState).set({ state: row.state }).where(eq(warState.id, 1));
   return xp;
 }

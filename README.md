@@ -33,6 +33,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/31_COPA_DE_INTELIGENCIA.md`](docs/31_COPA_DE_INTELIGENCIA.md)             | Copa Nacional de Inteligência                                                                       |
 | [`docs/32_PROJETOS_NACIONAIS.md`](docs/32_PROJETOS_NACIONAIS.md)                 | Projetos nacionais (metas coletivas)                                                                |
 | [`docs/33_CONFLITO.md`](docs/33_CONFLITO.md)                                     | Conflito: mapa de guerra, comando e serviços militares                                              |
+| [`docs/34_PLANO_FIDELIZACAO.md`](docs/34_PLANO_FIDELIZACAO.md)                   | Plano de fidelização (proposta)                                                                     |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                   | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                               | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                         | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

@@ -1,3 +1,4 @@
+import { DEFAULT_PROGRESS } from './war/skills.js';
 import { DEFAULT_DIVISION_SPECS, DEFAULT_SERVICES, DEFAULT_WAR_RULES } from './war/rules.js';
 /**
  * Catálogo de parâmetros da Nação Digital, semeado na tabela `settings`.
@@ -1081,6 +1082,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: DEFAULT_SERVICES,
     description:
       'Serviços militares: duração (minutos), XP, material entregue, chance de sucesso (%) e horas de hospital se falhar',
+    status: 'ilustrativo',
+    ref: 'doc 33',
+  },
+  {
+    key: 'war.progress',
+    value: DEFAULT_PROGRESS,
+    description:
+      'Evolução militar: XP por ponto de habilidade, custo por posição na árvore, bônus de sequência (% por dia e máximo de dias) e operação da semana (serviços e material)',
     status: 'ilustrativo',
     ref: 'doc 33',
   },

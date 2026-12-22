@@ -1889,6 +1889,8 @@ export const militaryServices = pgTable(
     /** Início do desafio de rota (serviços de risco): começa uma vez só. */
     routeAt: timestamp('route_at', { withTimezone: true }),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
+    /** Dia de jogo em que foi cumprido (sequência, missão e operação da semana). */
+    day: date('day'),
     hospitalUntil: timestamp('hospital_until', { withTimezone: true }),
     xpGranted: integer('xp_granted').notNull().default(0),
   },
@@ -1897,5 +1899,19 @@ export const militaryServices = pgTable(
       .on(t.userId)
       .where(sql`${t.status} in ('andamento', 'rota')`),
     index('military_services_user_idx').on(t.userId, t.finishedAt),
+    index('military_services_day_idx').on(t.day),
   ],
+);
+
+/** Habilidades militares aprendidas. Só inserção: o que se aprende não se perde. */
+export const militarySkills = pgTable(
+  'military_skills',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    skill: text('skill').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.skill] })],
 );

@@ -40,6 +40,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Copa Nacional de Inteligência                          | `docs/31_COPA_DE_INTELIGENCIA.md`                                        |
 | Projetos nacionais                                     | `docs/32_PROJETOS_NACIONAIS.md`                                          |
 | Conflito: guerra, comando e serviços militares         | `docs/33_CONFLITO.md`                                                    |
+| Plano de fidelização (proposta, espera o dono)         | `docs/34_PLANO_FIDELIZACAO.md`                                           |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -179,7 +180,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Homologação (Fase 4a): fila única `/homologacao` (doc 25);
   - SIFT e SRMC (Fase 4b completa): ICF fiscal e PMC por indicação homologada, graus e certificados (doc 26);
   - Feed dos cidadãos (Fase 3, 1ª fatia): posts com imagem, curtidas, comentários, denúncia e moderação em `/moderacao`; stories, posts oficiais, perfil público `/c/<id>` com Seguir, aba Seguindo, avisos e filtro de termos; o Início é o Feed (doc 28);
-  - Conflito (Fase 7, 1ª fatia, job `war.tick`): mapa de guerra 3D, combate em ciclos, bots, comando por patente, carreira militar e serviços; o soldado é provisório e se troca em `apps/web/src/conflict/soldier.ts` (doc 33).
+  - Conflito (Fase 7, 1ª fatia, job `war.tick`): mapa de guerra 3D, combate em ciclos, bots, comando por patente, carreira militar, serviços, árvore de habilidades e medalhas; o soldado é provisório e se troca em `apps/web/src/conflict/soldier.ts` (doc 33).
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele);
   - aprovar ou ajustar os valores ilustrativos da economia (doc 19, seção 5: demanda e preços do Mercado Nacional, indicador de inflação complementar).

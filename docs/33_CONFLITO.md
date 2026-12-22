@@ -64,34 +64,56 @@ Ordens: assumir e entregar comando, marchar (ou atacar), recuar, formar divisão
 
 ![Desafio de rota](assets/conflito/desafio-de-rota.png)
 
-## 5. Trocar o soldado provisório
+## 5. Evolução (22/12/2026)
+
+![Próximo passo, árvore e celebração](assets/conflito/evolucao.png)
+
+- **Próximo passo:** um cartão no mapa e no Quartel mostra a ação mais útil agora, com um botão. Ordem: alistar, promover, desafio de rota, concluir serviço, gastar ponto, assumir divisão, começar serviço, estudar.
+- **Árvore de habilidades:** 3 ramos com 4 habilidades, cada uma com o próprio ícone (`ICONS` em `apps/web/src/conflict/Evolution.tsx`). Um ponto a cada 75 XP militar; o XP não é gasto. Custos por posição: 1, 1, 2 e 2.
+
+| Posição | Logística                         | Resiliência                              | Liderança                                  |
+| ------- | --------------------------------- | ---------------------------------------- | ------------------------------------------ |
+| 1       | Passo firme: serviços −10% tempo  | Orientação: +4 pontos na chance          | Dar o exemplo: +10% XP                     |
+| 2       | Mochila cheia: +25% material      | Primeiros socorros: hospital −25%        | Olhos no horizonte: +1 fronteira de visão  |
+| 3       | Mecânica de campo: −10% tempo     | Sangue-frio: +6 pontos na chance         | Marcha forçada: divisões 10% mais rápidas  |
+| 4       | Comboio: +50% material            | Recuperação: hospital −25%               | Segundo comando: +1 divisão (de Sargento)  |
+
+- **Sequência:** +5% de XP por dia seguido de serviço, até 25%. O teto diário de XP continua valendo. Perder um dia só zera o bônus.
+- **Operação da semana:** meta de todos juntos (40 serviços); cumprida, a nação recebe 150 de material, uma vez.
+- **Medalhas:** 9, calculadas do histórico. São reconhecimento: não pagam nada nem dão vantagem.
+- **Celebração:** ao concluir um serviço ou ser promovido, a tela mostra XP, ponto novo, medalha e sequência, e oferece repetir em um toque.
+- As condições do serviço (habilidades, sequência) são calculadas no servidor e gravadas no início. Regras em `packages/shared/src/war/skills.ts`; valores em `war.progress`.
+
+## 6. Trocar o soldado provisório
 
 O modelo atual é feito em código. Para usar o arquivo do dono, muda **só** `loadSoldier()` em `apps/web/src/conflict/soldier.ts`: carregar o `.glb` e devolver as geometrias `body` (cores próprias) e `team` (branca, recebe a cor da nação). Requisitos no [doc 30](30_MODELO_GUARDA_CONFLITO.md). Os veículos ficam em `pieces.ts`.
 
-## 6. Onde está
+## 7. Onde está
 
 | Parte     | Arquivo                                                                                                          |
 | --------- | ---------------------------------------------------------------------------------------------------------------- |
 | Domínio   | `packages/core/src/war.ts`                                                                                       |
-| API       | `GET /war`, `POST /war/orders`, `POST /war/services`, `POST /war/services/finish`; atividade `militar.rota`      |
+| API       | `GET /war`, `POST /war/orders`, `POST /war/services`, `POST /war/services/finish`, `POST /war/skills`; atividade `militar.rota`      |
 | Job       | `war.tick`, a cada 5 min                                                                                         |
-| Tabelas   | `war_state` (uma linha, com trava), `war_events`, `war_battles`, `war_orders` (só inserção), `military_services` |
-| Migration | `0034_conflito.sql`                                                                                              |
+| Tabelas   | `war_state` (uma linha, com trava), `war_events`, `war_battles`, `war_orders` (só inserção), `military_services`, `military_skills` (só inserção) |
+| Migration | `0034_conflito.sql`, `0035_habilidades.sql`                                                                                              |
 | Tela      | `apps/web/src/screens/Conflict.tsx`, `apps/web/src/conflict/`                                                    |
 
-## 7. Decisões tomadas na entrega (o dono pode mudar)
+## 8. Decisões tomadas na entrega (o dono pode mudar)
 
 - nomes e número de patentes; o que cada uma abre;
 - nomes das províncias e o traçado do mapa; nomes das nações seguem os provisórios do doc 01;
 - serviços não pagam Đ;
+- habilidades e medalhas: quais são, custo e efeito; medalhas não pagam nada;
+- a árvore inteira cabe no XP de um General (1.500), então ninguém precisa de reinício de pontos;
 - material bélico e efetivo são recursos da nação, ainda separados da economia dos jogadores e da população virtual;
 - o território conquistado fica com quem o controla na trégua;
 - a guerra começa sozinha entre bots, que também podem declarar guerra à DG. `war.bot_aggression` = 0 desliga as declarações.
 
-## 8. O que falta na Fase 7
+## 9. O que falta na Fase 7
 
 - ligar material e efetivo à produção das empresas (aço, combustível) e à população virtual;
 - diplomacia: alianças, tratados, comércio e embargos;
-- grupos de soldados comandados por militares e árvore de habilidades;
+- grupos de soldados comandados por militares;
 - modernização das divisões pela pesquisa; força aérea e naval; clima;
 - prédios militares no Mundo; notificações de batalha.

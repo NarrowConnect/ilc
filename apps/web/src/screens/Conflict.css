@@ -1,14 +1,58 @@
-.war-bar {
+.war-dock {
   position: absolute;
   left: 12px;
   right: 12px;
   bottom: calc(76px + env(safe-area-inset-bottom));
   z-index: 3;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 8px;
   max-width: 520px;
   margin: 0 auto;
+}
+.war-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.war-next {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold);
+  border-radius: var(--r);
+  background: rgba(10, 20, 36, 0.94);
+}
+.war-next-ico {
+  flex: none;
+  color: var(--gold);
+  line-height: 0;
+}
+.war-next .grow {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.war-next b {
+  font-size: 14px;
+}
+.war-next small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.war-next button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1a1405;
+  font: 700 14px var(--font-body);
+}
+.war-next button:disabled {
+  opacity: 0.5;
 }
 .war-bar button {
   display: grid;
@@ -138,4 +182,173 @@
   background: var(--surface);
   color: var(--text);
   font: 700 16px var(--font-body);
+}
+
+.war-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font: 700 20px var(--font-title);
+}
+.war-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.war-checks span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.war-checks .ok {
+  color: var(--ok, #43d17a);
+}
+
+/* Árvore: um ramo por coluna, ligados de cima para baixo */
+.skill-tree {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.skill-branch {
+  display: grid;
+  align-content: start;
+}
+.skill-branch h4 {
+  margin: 0 0 10px;
+  text-align: center;
+  font: 700 14px var(--font-title);
+  color: var(--gold);
+}
+.skill {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-height: 118px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 12px/1.25 var(--font-body);
+}
+.skill {
+  grid-template-rows: auto auto 1fr;
+}
+.skill:not(:last-child)::after {
+  content: '';
+  width: 3px;
+  height: 100%;
+  min-height: 14px;
+  background: var(--line);
+}
+.skill.owned::after {
+  background: var(--gold);
+}
+.skill:not(:last-child) {
+  padding-bottom: 6px;
+}
+.skill-ico {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+}
+.skill.owned .skill-ico,
+.skill-ico.gold {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #1a1405;
+}
+.skill.open .skill-ico {
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.2);
+}
+.skill.locked {
+  color: var(--muted);
+}
+.skill-ico.big {
+  width: 76px;
+  height: 76px;
+}
+.medal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.medal {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-height: 92px;
+  padding: 10px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  font: 600 12px/1.25 var(--font-body);
+}
+.medal.on {
+  border-color: var(--gold);
+  background: rgba(212, 175, 55, 0.12);
+  color: var(--text);
+}
+.medal.on svg {
+  color: var(--gold);
+}
+.war-sheet {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.war-xp {
+  margin: 0;
+  font: 700 30px var(--font-title);
+  color: var(--gold);
+}
+.war-gains {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.war-gains span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.14);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pop-once {
+  animation: pop-once 0.45s ease-out;
+}
+@keyframes pop-once {
+  0% {
+    transform: scale(0.4);
+  }
+  65% {
+    transform: scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop-once {
+    animation: none;
+  }
 }

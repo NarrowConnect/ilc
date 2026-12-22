@@ -1,5 +1,4 @@
 import {
-  CAREERS,
   DIVISION_KINDS,
   DIVISION_NAME,
   HOME_NATION,
@@ -10,9 +9,7 @@ import {
   NATIONS,
   neighborsOf,
   provinceById,
-  SERVICES,
   serviceById,
-  STAFF_RANK,
   SUPPORT_IDS,
   SUPPORTS,
   TERRAIN,
@@ -34,6 +31,7 @@ import {
   Plus,
   RotateCw,
   Shield,
+  Sparkles,
   Swords,
   Undo2,
   Users,
@@ -41,6 +39,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
+import { Celebration, Evolution, NextStep, nextStep, RANKS, type Done } from '../conflict/Evolution';
 import { RouteGame } from '../conflict/RouteGame';
 import type { War, WarDivision } from '../conflict/types';
 import { WarView } from '../conflict/war-scene';
@@ -52,7 +51,7 @@ import { Button, Card, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui'
 import { PageShell, PopAction, Popover } from './World';
 import './Conflict.css';
 
-type HqTab = 'servicos' | 'comando' | 'nacoes' | 'diario';
+type HqTab = 'servicos' | 'evolucao' | 'comando' | 'nacoes' | 'diario';
 type Page =
   | { type: 'hq'; tab: HqTab }
   | { type: 'province'; id: string; tab: 'info' | 'tropas' }
@@ -97,6 +96,8 @@ export default function Conflict() {
     location.hash === '#servicos' ? { type: 'hq', tab: 'servicos' } : null,
   );
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<Done | null>(null);
+  const beforeRoute = useRef<War | null>(null);
   const [, setFrame] = useState(0);
   const clock = useRef(0);
   const now = Date.now() + clock.current;
@@ -107,8 +108,10 @@ export default function Conflict() {
       clock.current = Date.parse(w.now) - Date.now();
       setWar(w);
       setFailed(false);
+      return w;
     } catch {
       setFailed(true);
+      return null;
     }
   }, []);
 
@@ -168,6 +171,51 @@ export default function Conflict() {
     }
   }
   const order = (body: Record<string, unknown>, ok: string) => run(() => api('/war/orders', { body }), ok);
+
+  const start = (service: string) =>
+    void run(
+      () => api('/war/services', { body: { service } }),
+      `${serviceById(service)!.name}: serviço iniciado`,
+    ).then((ok) => {
+      if (ok) setDone(null);
+    });
+  /** Conclui o serviço e mostra o que mudou, comparando o antes e o depois do servidor. */
+  const finish = () => {
+    const before = war;
+    if (!before?.services.current) return;
+    const service = before.services.current.service;
+    void run(async () => {
+      const r = await api<{ result: 'sucesso' | 'falha' | 'rota' }>('/war/services/finish', { body: {} });
+      void refreshToday();
+      if (r.result === 'falha') toast('O serviço falhou. Você foi para o hospital', 'danger');
+      else if (r.result === 'rota') toast('Caminho aberto. Falta o desafio de rota', 'info');
+      else {
+        const after = await load();
+        if (after) setDone({ before, after, service });
+      }
+    }, '');
+  };
+  const openRoute = () => {
+    beforeRoute.current = war;
+    setPage({ type: 'route' });
+  };
+  const promote = () => {
+    const before = war;
+    void run(async () => {
+      await api('/careers/militar/promote', { body: {} });
+      const after = await load();
+      if (before && after) setDone({ before, after, service: null });
+    }, '');
+  };
+  const step = war
+    ? nextStep(war, now, {
+        finish,
+        start,
+        promote,
+        route: openRoute,
+        tab: (tab) => setPage({ type: 'hq', tab }),
+      })
+    : null;
 
   function startMove(d: WarDivision) {
     setPage(null);
@@ -237,21 +285,25 @@ export default function Conflict() {
             )}
           </div>
         ) : (
-          <nav className="war-bar" aria-label="Quartel">
-            {(
-              [
-                ['servicos', 'Serviços', <Footprints key="i" size={18} />],
-                ['comando', 'Comando', <Shield key="i" size={18} />],
-                ['nacoes', 'Nações', <Flag key="i" size={18} />],
-                ['diario', 'Diário', <Newspaper key="i" size={18} />],
-              ] as [HqTab, string, ReactNode][]
-            ).map(([tab, label, icon]) => (
-              <button key={tab} onClick={() => setPage({ type: 'hq', tab })}>
-                {icon}
-                {label}
-              </button>
-            ))}
-          </nav>
+          <div className="war-dock">
+            {step && !moving && !sel ? <NextStep step={step} busy={busy} /> : null}
+            <nav className="war-bar" aria-label="Quartel">
+              {(
+                [
+                  ['servicos', 'Serviços', <Footprints key="i" size={18} />],
+                  ['evolucao', 'Evolução', <Sparkles key="i" size={18} />],
+                  ['comando', 'Comando', <Shield key="i" size={18} />],
+                  ['nacoes', 'Nações', <Flag key="i" size={18} />],
+                  ['diario', 'Diário', <Newspaper key="i" size={18} />],
+                ] as [HqTab, string, ReactNode][]
+              ).map(([tab, label, icon]) => (
+                <button key={tab} onClick={() => setPage({ type: 'hq', tab })}>
+                  {icon}
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </div>
         )}
 
         {war && sel && at && province ? (
@@ -270,7 +322,8 @@ export default function Conflict() {
                       { rules: war.config.rules, specs: war.config.specs, botAggression: 0 },
                       mover,
                       sel,
-                    ),
+                    ) *
+                      (1 - war.me.marchPct / 100),
                   )}
                   {target.hostile
                     ? province.details
@@ -328,9 +381,11 @@ export default function Conflict() {
       ) : null}
       {ctx && page?.type === 'hq' ? (
         <PageShell title="Quartel" subtitle={war!.me.rankName ?? 'Civil'} onClose={() => setPage(null)}>
+          {step ? <NextStep step={step} busy={busy} /> : null}
           <Tabs<HqTab>
             tabs={[
               { id: 'servicos', label: 'Serviços' },
+              { id: 'evolucao', label: 'Evolução' },
               { id: 'comando', label: 'Comando' },
               { id: 'nacoes', label: 'Nações' },
               { id: 'diario', label: 'Diário' },
@@ -339,7 +394,15 @@ export default function Conflict() {
             onChange={(tab) => setPage({ type: 'hq', tab })}
           />
           {page.tab === 'servicos' ? (
-            <Services {...ctx} run={run} onRoute={() => setPage({ type: 'route' })} />
+            <Services {...ctx} start={start} finish={finish} onRoute={openRoute} />
+          ) : null}
+          {page.tab === 'evolucao' ? (
+            <Evolution
+              war={war!}
+              busy={busy}
+              promote={promote}
+              learn={(skill) => run(() => api('/war/skills', { body: { skill } }), 'Habilidade aprendida')}
+            />
           ) : null}
           {page.tab === 'comando' ? <Command {...ctx} /> : null}
           {page.tab === 'nacoes' ? <Nations {...ctx} /> : null}
@@ -353,14 +416,28 @@ export default function Conflict() {
           onClose={() => setPage({ type: 'hq', tab: 'servicos' })}
         >
           <RouteGame
-            onDone={() => {
+            onDone={(passed) => {
               setPage({ type: 'hq', tab: 'servicos' });
-              void load();
               void refreshToday();
+              const before = beforeRoute.current;
+              void load().then((after) => {
+                if (passed && before?.services.current && after)
+                  setDone({ before, after, service: before.services.current.service });
+              });
             }}
           />
         </PageShell>
       ) : null}
+      <Celebration
+        done={done}
+        busy={busy}
+        onClose={() => setDone(null)}
+        onRepeat={start}
+        onSkills={() => {
+          setDone(null);
+          setPage({ type: 'hq', tab: 'evolucao' });
+        }}
+      />
     </>
   );
 }
@@ -601,13 +678,10 @@ function Services({
   war,
   now,
   busy,
-  run,
+  start,
+  finish,
   onRoute,
-}: Ctx & {
-  run: (fn: () => Promise<unknown>, ok: string) => Promise<boolean>;
-  onRoute: () => void;
-}) {
-  const toast = useToast();
+}: Ctx & { start: (service: string) => void; finish: () => void; onRoute: () => void }) {
   const { items, current, hospitalUntil } = war.services;
   if (!war.me.soldier)
     return (
@@ -621,20 +695,9 @@ function Services({
             Ver a prova de admissão
           </Button>
         </Card>
-        <Ranks war={war} />
       </>
     );
   const wait = current ? Date.parse(current.endsAt) - now : 0;
-  const finish = () =>
-    void run(async () => {
-      const r = await api<{ result: 'sucesso' | 'falha' | 'rota'; xp?: number }>('/war/services/finish', {
-        body: {},
-      });
-      if (r.result === 'sucesso') toast(`Serviço cumprido. +${r.xp ?? 0} XP`, 'ok');
-      else if (r.result === 'falha') toast('O serviço falhou. Você foi para o hospital', 'danger');
-      else toast('Caminho aberto. Falta o desafio de rota', 'info');
-      void refreshToday();
-    }, '');
   return (
     <>
       {hospitalUntil ? (
@@ -688,7 +751,8 @@ function Services({
             <Pill tone={s.risk ? 'danger' : 'ok'}>{s.risk ? 'De risco' : 'Suave'}</Pill>
           </div>
           <p className="sm" style={{ margin: '6px 0 10px' }}>
-            {left(s.minutes * 60_000)} · {s.xp} XP · {s.material} de material para a nação
+            {left(s.minutes * 60_000)} · {s.xp} XP · {s.material.toLocaleString('pt-BR')} de material para a
+            nação
             {s.risk
               ? ` · ${s.chancePct}% de passar no sorteio · ${s.hospitalHours} h de hospital se falhar`
               : ''}
@@ -697,51 +761,17 @@ function Services({
             block
             variant="ghost"
             disabled={busy || s.locked || !!current || !!hospitalUntil}
-            onClick={() =>
-              void run(() => api('/war/services', { body: { service: s.id } }), `${s.name}: serviço iniciado`)
-            }
+            onClick={() => start(s.id)}
           >
             {s.locked ? `A partir de ${rankName(s.minRank)}` : 'Começar'}
           </Button>
         </Card>
       ))}
-      <Ranks war={war} />
     </>
   );
 }
 
-const RANKS = CAREERS.find((c) => c.id === 'militar')!.ranks;
 const rankName = (i: number) => RANKS[i]!;
-
-/** O que cada patente abre: sai das mesmas regras que o servidor confere. */
-function Ranks({ war }: { war: War }) {
-  const { commandSlots, vision } = war.config.rules;
-  return (
-    <Card title="O que cada patente abre">
-      {RANKS.map((name, i) => {
-        const news = SERVICES.filter((s) => s.minRank === i).map((s) => s.name);
-        const slots = commandSlots[i]!;
-        return (
-          <div key={name} className={`war-rank ${war.me.rank === i ? 'on' : ''}`}>
-            <b>{name}</b>
-            <div className="sm">
-              {[
-                news.length ? news.join(', ') : '',
-                slots ? `Comanda ${slots} ${slots === 1 ? 'divisão' : 'divisões'}` : '',
-                i === STAFF_RANK ? 'Forma divisões e fortifica' : '',
-                vision[i + 1]! >= 99
-                  ? 'Vê o mapa inteiro'
-                  : `Vê até ${vision[i + 1]} fronteira${vision[i + 1] === 1 ? '' : 's'} da capital`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </div>
-          </div>
-        );
-      })}
-    </Card>
-  );
-}
 
 // ───────────── Comando ─────────────
 
