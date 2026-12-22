@@ -763,6 +763,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Push na `main` e versão 2.1.3 do APK
+
+- **Pedido do dono:** push na `main` (feito, até `4fc36bb`), subir a versão e gerar o APK novo.
+- **Feito:** versão 2.1.3. O APK novo declara o uso da câmera no `AndroidManifest.xml`, para "Câmera" abrir direto em Android 11 ou mais recente (doc 28, seção 7).
+- **Pendente:** reimplantar API, worker e site; testar a câmera num celular de verdade.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
