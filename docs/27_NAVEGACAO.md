@@ -37,3 +37,20 @@ O Início vira o Feed (Fase 3), um "Instagram do governo". Cidadãos podem posta
 Feed no Início (Fase 3); notificações ativas (push); dividir o Governo em duas áreas se crescer.
 
 Capturas: `docs/assets/navegacao/`.
+
+## Ícones que se explicam (22/12/2026)
+
+Pedido do dono: menos texto, mais ícones, e o toque longo explica. As peças ficam em `apps/web/src/ui/Hint.tsx`.
+
+| Gesto                                    | O que acontece                                                                    |
+| ---------------------------------------- | --------------------------------------------------------------------------------- |
+| Toque num número com ícone (`Stat`)      | Abre a janela dizendo o que é                                                     |
+| Toque numa ação com consequência (`Act`) | Abre a janela com explicação, custos e **confirmar/cancelar**                     |
+| Toque numa ação simples (`Act direct`)   | Executa na hora                                                                   |
+| Toque longo (0,45 s) em qualquer um      | Abre a mesma janela, sem executar                                                 |
+| Ação indisponível                        | Fica apagada, mas abre e diz **o motivo**                                         |
+
+- No computador, o botão direito ou Shift+F10 fazem o papel do toque longo. Rolar a tela não conta como segurar.
+- Todo ícone sem texto precisa de nome para leitor de tela; `Act` e `Stat` já cuidam disso.
+- **Onde vale hoje:** todo o Conflito, o menu de baixo e a folha Mais. **Falta levar** para Mundo, Empresa, Carreiras, Governo e Carteira, com as mesmas peças.
+

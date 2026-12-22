@@ -9,13 +9,16 @@ import { App } from './App';
 import './tokens.css';
 import { SessionProvider } from './session';
 import { ToastProvider } from './ui';
+import { HintProvider } from './ui/Hint';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ToastProvider>
-      <SessionProvider>
-        <App />
-      </SessionProvider>
+      <HintProvider>
+        <SessionProvider>
+          <App />
+        </SessionProvider>
+      </HintProvider>
     </ToastProvider>
   </StrictMode>,
 );

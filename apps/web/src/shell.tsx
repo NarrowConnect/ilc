@@ -17,21 +17,47 @@ import {
   UserRound,
   Wallet,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { navigate } from './router';
 import { useSession } from './session';
 import { useToday } from './today';
 import { Sheet } from './ui';
+import { useHold } from './ui/Hint';
 
 /** Abas do menu de baixo (doc 27). `match` lista as rotas que acendem a aba. */
 export const NAV = [
-  { path: '/', label: 'Início', Icon: Home, match: ['/', '/jogos', '/copa'] },
-  { path: '/mundo', label: 'Mundo', Icon: Globe2, match: ['/mundo'] },
-  { path: '/conflito', label: 'Conflito', Icon: Swords, match: ['/conflito'] },
-  { path: '/governo', label: 'Governo', Icon: Landmark, match: ['/governo'] },
+  {
+    path: '/',
+    label: 'Início',
+    about: 'O Feed da nação, o seu resumo e o que espera por você hoje.',
+    Icon: Home,
+    match: ['/', '/jogos', '/copa'],
+  },
+  {
+    path: '/mundo',
+    label: 'Mundo',
+    about: 'A cidade em 3D: seu terreno, obras, empresas e os prédios com mini jogos.',
+    Icon: Globe2,
+    match: ['/mundo'],
+  },
+  {
+    path: '/conflito',
+    label: 'Conflito',
+    about: 'O mapa de guerra, as divisões e a carreira militar.',
+    Icon: Swords,
+    match: ['/conflito'],
+  },
+  {
+    path: '/governo',
+    label: 'Governo',
+    about: 'Orçamento, ciência, votações e transparência.',
+    Icon: Landmark,
+    match: ['/governo'],
+  },
   {
     path: '/cidadao',
     label: 'Cidadão',
+    about: 'Seus indicadores, carreiras, pontuação e perfil.',
     Icon: User,
     match: [
       '/cidadao',
@@ -48,20 +74,70 @@ export const NAV = [
 ] as const;
 
 const MORE = [
-  { path: '/carteira', label: 'Carteira', Icon: Wallet },
-  { path: '/jogos', label: 'Jogos', Icon: Gamepad2 },
-  { path: '/copa', label: 'Copa de Inteligência', Icon: Trophy },
-  { path: '/carreiras', label: 'Carreiras e XP', Icon: GraduationCap },
-  { path: '/projetos', label: 'Projetos nacionais', Icon: Hammer },
-  { path: '/justica', label: 'Pontuação e justiça', Icon: Scale },
-  { path: '/perfil', label: 'Perfil e configurações', Icon: UserRound },
+  {
+    path: '/carteira',
+    label: 'Carteira',
+    about: 'Seu saldo em Đ, o extrato e a renda diária.',
+    Icon: Wallet,
+  },
+  { path: '/jogos', label: 'Jogos', about: 'Quiz, Despacho e Memória em um lugar só.', Icon: Gamepad2 },
+  {
+    path: '/copa',
+    label: 'Copa de Inteligência',
+    about: 'Prova nacional com classificação e Hall dos vencedores.',
+    Icon: Trophy,
+  },
+  {
+    path: '/carreiras',
+    label: 'Carreiras e XP',
+    about: 'Admissão, missões, Biblioteca, exame e promoção.',
+    Icon: GraduationCap,
+  },
+  {
+    path: '/projetos',
+    label: 'Projetos nacionais',
+    about: 'Metas que todos cumprem juntos com o trabalho das carreiras.',
+    Icon: Hammer,
+  },
+  {
+    path: '/justica',
+    label: 'Pontuação e justiça',
+    about: 'Sua pontuação cívica, advertências e recursos.',
+    Icon: Scale,
+  },
+  {
+    path: '/perfil',
+    label: 'Perfil e configurações',
+    about: 'Seus dados, privacidade e opções do aplicativo.',
+    Icon: UserRound,
+  },
 ];
 const MORE_ADMIN = [
-  { path: '/homologacao', label: 'Homologação', Icon: ClipboardCheck },
-  { path: '/moderacao', label: 'Moderação do Feed', Icon: Flag },
-  { path: '/admin/economia', label: 'Painel de economia', Icon: BarChart3 },
-  { path: '/admin/carreiras', label: 'Conteúdo das carreiras', Icon: GraduationCap },
-  { path: '/admin/config', label: 'Configuração', Icon: SlidersHorizontal },
+  {
+    path: '/homologacao',
+    label: 'Homologação',
+    about: 'Fila única do que espera decisão da administração.',
+    Icon: ClipboardCheck,
+  },
+  { path: '/moderacao', label: 'Moderação do Feed', about: 'Denúncias do Feed para analisar.', Icon: Flag },
+  {
+    path: '/admin/economia',
+    label: 'Painel de economia',
+    about: 'Emissão, circulação e inflação.',
+    Icon: BarChart3,
+  },
+  {
+    path: '/admin/carreiras',
+    label: 'Conteúdo das carreiras',
+    about: 'Perguntas das provas e textos da Biblioteca.',
+    Icon: GraduationCap,
+  },
+  {
+    path: '/admin/config',
+    label: 'Configuração',
+    about: 'Valores da economia e das regras do jogo.',
+    Icon: SlidersHorizontal,
+  },
 ];
 
 export function TopBar({
@@ -98,6 +174,29 @@ export function TopBar({
 const on = (match: readonly string[], path: string) =>
   match.some((m) => (m === '/' ? path === '/' : path === m || path.startsWith(m + '/')));
 
+/** Item de menu: tocar abre, segurar explica o que há lá. */
+function NavItem({
+  about,
+  label,
+  icon,
+  className = '',
+  onClick,
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { about: string; label: string; icon: ReactNode }) {
+  const hold = useHold({
+    icon,
+    title: label,
+    text: about,
+    action: { label: 'Abrir', run: () => onClick?.(null!) },
+  });
+  return (
+    <button className={`${className} hintable`} onClick={onClick} {...hold} {...rest}>
+      {children}
+    </button>
+  );
+}
+
 export function BottomNav({ path }: { path: string }) {
   const { me } = useSession();
   const today = useToday(path);
@@ -118,11 +217,14 @@ export function BottomNav({ path }: { path: string }) {
   return (
     <>
       <nav className="bottom-nav" aria-label="Navegação principal">
-        {NAV.map(({ path: p, label, Icon, match }) => {
+        {NAV.map(({ path: p, label, about, Icon, match }) => {
           const n = badge(p);
           return (
-            <button
+            <NavItem
               key={p}
+              about={about}
+              label={label}
+              icon={<Icon />}
               aria-current={on(match, path) ? 'page' : undefined}
               aria-label={n ? `${label} (${n} pendente${n > 1 ? 's' : ''})` : label}
               onClick={() => navigate(p)}
@@ -132,7 +234,7 @@ export function BottomNav({ path }: { path: string }) {
                 {n ? <span className="nav-badge">{n > 9 ? '9+' : n}</span> : null}
               </span>
               {label}
-            </button>
+            </NavItem>
           );
         })}
         <button aria-label="Mais opções" aria-expanded={more} onClick={() => setMore(true)}>
@@ -147,15 +249,23 @@ export function BottomNav({ path }: { path: string }) {
           Mais
         </div>
         <div className="list">
-          {[...MORE, ...(isAdmin ? MORE_ADMIN : [])].map(({ path: p, label, Icon }) => (
-            <button key={p} className="it" style={{ width: '100%' }} onClick={() => go(p)}>
+          {[...MORE, ...(isAdmin ? MORE_ADMIN : [])].map(({ path: p, label, about, Icon }) => (
+            <NavItem
+              key={p}
+              about={about}
+              label={label}
+              icon={<Icon />}
+              className="it"
+              style={{ width: '100%' }}
+              onClick={() => go(p)}
+            >
               <div className="ico g">
                 <Icon size={20} />
               </div>
               <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
                 {label}
               </div>
-            </button>
+            </NavItem>
           ))}
         </div>
       </Sheet>

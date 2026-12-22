@@ -84,6 +84,12 @@ Ordens: assumir e entregar comando, marchar (ou atacar), recuar, formar divisão
 - **Celebração:** ao concluir um serviço ou ser promovido, a tela mostra XP, ponto novo, medalha e sequência, e oferece repetir em um toque.
 - As condições do serviço (habilidades, sequência) são calculadas no servidor e gravadas no início. Regras em `packages/shared/src/war/skills.ts`; valores em `war.progress`.
 
+### Ícones e confirmação
+
+![Serviços, confirmação, evolução e formar divisão](assets/conflito/icones.png)
+
+As telas do Quartel usam ícones com número. Segurar explica; começar serviço, assumir, entregar, recuar, atacar, fortificar, formar, aprender, guerra e trégua passam por uma janela com detalhes e confirmação. Regras no [doc 27](27_NAVEGACAO.md).
+
 ## 6. Trocar o soldado provisório
 
 O modelo atual é feito em código. Para usar o arquivo do dono, muda **só** `loadSoldier()` em `apps/web/src/conflict/soldier.ts`: carregar o `.glb` e devolver as geometrias `body` (cores próprias) e `team` (branca, recebe a cor da nação). Requisitos no [doc 30](30_MODELO_GUARDA_CONFLITO.md). Os veículos ficam em `pieces.ts`.

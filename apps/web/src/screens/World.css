@@ -22,7 +22,8 @@
 .topbar.overlay .iconbtn {
   background: rgba(10, 20, 36, 0.7);
 }
-.iconbtn.on {
+.iconbtn.on,
+.topbar.overlay .iconbtn.on {
   background: var(--gold);
   color: #1a1405;
   border-color: var(--gold);

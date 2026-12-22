@@ -20,26 +20,53 @@ import {
   type Support,
 } from '@nd/shared';
 import {
+  BatteryLow,
+  Bot,
+  Castle,
+  Check,
+  ChevronRight,
   Clock,
-  Eye,
+  Dices,
+  Dumbbell,
+  EyeOff,
+  Factory,
   Flag,
   Footprints,
+  Gauge,
+  Hammer,
+  Handshake,
   HeartPulse,
   Info,
+  Link2,
+  Lock,
+  LogOut,
+  MapPin,
+  Megaphone,
   Minus,
+  Mountain,
   Newspaper,
+  Package,
+  Pause,
   Plus,
   RotateCw,
+  Route,
   Shield,
+  ShieldPlus,
   Sparkles,
+  Star,
   Swords,
   Undo2,
   Users,
+  Waypoints,
+  Wrench,
   X,
+  Map as MapIcon,
+  type LucideIcon,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { Celebration, Evolution, NextStep, nextStep, RANKS, type Done } from '../conflict/Evolution';
+import { KIND_ABOUT, KIND_ICON, SERVICE_ICON, SUPPORT_ICON } from '../conflict/icons';
 import { RouteGame } from '../conflict/RouteGame';
 import type { War, WarDivision } from '../conflict/types';
 import { WarView } from '../conflict/war-scene';
@@ -47,11 +74,39 @@ import { when } from '../format';
 import { navigate } from '../router';
 import { TopBar } from '../shell';
 import { refreshToday } from '../today';
-import { Button, Card, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
+import { Button, Card, Spinner, Tabs, useToast } from '../ui';
+import { Act, Stat, useExplain, useHold, type HintInfo } from '../ui/Hint';
 import { PageShell, PopAction, Popover } from './World';
 import './Conflict.css';
 
 type HqTab = 'servicos' | 'evolucao' | 'comando' | 'nacoes' | 'diario';
+const HQ_TABS: { id: HqTab; label: string; about: string; Icon: LucideIcon }[] = [
+  {
+    id: 'servicos',
+    label: 'Serviços',
+    about: 'Tarefas da carreira militar. Dão XP a você e material à nação.',
+    Icon: Footprints,
+  },
+  {
+    id: 'evolucao',
+    label: 'Evolução',
+    about: 'Sua patente, a árvore de habilidades, a sequência e as medalhas.',
+    Icon: Sparkles,
+  },
+  {
+    id: 'comando',
+    label: 'Comando',
+    about: 'As forças da nação e as divisões sob as suas ordens.',
+    Icon: Shield,
+  },
+  { id: 'nacoes', label: 'Nações', about: 'Quem está em paz, em guerra ou em trégua.', Icon: Flag },
+  {
+    id: 'diario',
+    label: 'Diário',
+    about: 'Relatórios de batalha e o que aconteceu no mapa.',
+    Icon: Newspaper,
+  },
+];
 type Page =
   | { type: 'hq'; tab: HqTab }
   | { type: 'province'; id: string; tab: 'info' | 'tropas' }
@@ -85,6 +140,7 @@ const relationOf = (w: War, a: string, b: string) =>
 /** Conflito (Fase 7, doc 33): mapa da guerra, comando de divisões e serviços da carreira militar. */
 export default function Conflict() {
   const toast = useToast();
+  const explain = useExplain();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<WarView | null>(null);
   const [war, setWar] = useState<War | null>(null);
@@ -173,11 +229,12 @@ export default function Conflict() {
   const order = (body: Record<string, unknown>, ok: string) => run(() => api('/war/orders', { body }), ok);
 
   const start = (service: string) =>
-    void run(
+    run(
       () => api('/war/services', { body: { service } }),
       `${serviceById(service)!.name}: serviço iniciado`,
     ).then((ok) => {
       if (ok) setDone(null);
+      return ok;
     });
   /** Conclui o serviço e mostra o que mudou, comparando o antes e o depois do servidor. */
   const finish = () => {
@@ -210,7 +267,7 @@ export default function Conflict() {
   const step = war
     ? nextStep(war, now, {
         finish,
-        start,
+        start: (id) => explain(serviceInfo(war, id, start)),
         promote,
         route: openRoute,
         tab: (tab) => setPage({ type: 'hq', tab }),
@@ -228,6 +285,42 @@ export default function Conflict() {
   const province = war?.provinces.find((p) => p.id === sel) ?? null;
   const target = targets.find((t) => t.id === sel);
   const ctx = war ? { war, now, busy, order, startMove } : null;
+
+  const arrival =
+    war && mover && sel && target
+      ? left(
+          marchMs({ rules: war.config.rules, specs: war.config.specs, botAggression: 0 }, mover, sel) *
+            (1 - war.me.marchPct / 100),
+        )
+      : '';
+  const march = () =>
+    order({ action: 'marchar', division: mover!.id, to: sel }, 'Ordem dada. A tropa está em marcha').then(
+      (ok) => {
+        if (ok) {
+          setMoving(null);
+          setSel(null);
+        }
+        return ok;
+      },
+    );
+  const attackInfo: HintInfo = {
+    icon: <Swords />,
+    title: sel ? `Atacar ${provinceById(sel).name}` : '',
+    text:
+      mover && province?.details && province.details.defense > mover.attack * 1.5
+        ? 'A defesa é bem mais forte que esta divisão: sozinha, ela deve perder. Você pode recuar depois.'
+        : 'A batalha começa na chegada e avança a cada ciclo. Você pode recuar depois.',
+    rows: [
+      { icon: <Swords />, label: 'Sua força', value: (mover?.attack ?? 0).toLocaleString('pt-BR') },
+      {
+        icon: <Shield />,
+        label: 'Defesa',
+        value: province?.details?.defense.toLocaleString('pt-BR') ?? 'Desconhecida',
+      },
+      { icon: <Clock />, label: 'Chegada em', value: arrival },
+    ],
+    action: { label: 'Atacar', danger: true, run: march },
+  };
 
   return (
     <>
@@ -288,19 +381,21 @@ export default function Conflict() {
           <div className="war-dock">
             {step && !moving && !sel ? <NextStep step={step} busy={busy} /> : null}
             <nav className="war-bar" aria-label="Quartel">
-              {(
-                [
-                  ['servicos', 'Serviços', <Footprints key="i" size={18} />],
-                  ['evolucao', 'Evolução', <Sparkles key="i" size={18} />],
-                  ['comando', 'Comando', <Shield key="i" size={18} />],
-                  ['nacoes', 'Nações', <Flag key="i" size={18} />],
-                  ['diario', 'Diário', <Newspaper key="i" size={18} />],
-                ] as [HqTab, string, ReactNode][]
-              ).map(([tab, label, icon]) => (
-                <button key={tab} onClick={() => setPage({ type: 'hq', tab })}>
-                  {icon}
+              {HQ_TABS.map(({ id, label, about, Icon }) => (
+                <Act
+                  key={id}
+                  direct
+                  className=""
+                  info={{
+                    icon: <Icon />,
+                    title: label,
+                    text: about,
+                    action: { label: 'Abrir', run: () => setPage({ type: 'hq', tab: id }) },
+                  }}
+                >
+                  <Icon size={20} />
                   {label}
-                </button>
+                </Act>
               ))}
             </nav>
           </div>
@@ -315,21 +410,33 @@ export default function Conflict() {
             </div>
             {mover && target ? (
               <>
-                <div className="pop-sub">
-                  Chegada em{' '}
-                  {left(
-                    marchMs(
-                      { rules: war.config.rules, specs: war.config.specs, botAggression: 0 },
-                      mover,
-                      sel,
-                    ) *
-                      (1 - war.me.marchPct / 100),
-                  )}
-                  {target.hostile
-                    ? province.details
-                      ? ` · sua força ${mover.attack}, defesa ${province.details.defense}`
-                      : ' · defesa desconhecida'
-                    : ''}
+                <div className="stats pop-stats">
+                  <Stat
+                    icon={<Clock />}
+                    label="Chegada em"
+                    value={arrival}
+                    text="Tempo da marcha. Pode fechar o app."
+                  />
+                  {target.hostile ? (
+                    <>
+                      <Stat
+                        icon={<Swords />}
+                        label="Sua força"
+                        value={mover.attack.toLocaleString('pt-BR')}
+                        text="Ataque da divisão agora, com veterania, apoio e estado da tropa."
+                      />
+                      <Stat
+                        icon={<Shield />}
+                        label="Defesa"
+                        value={province.details?.defense.toLocaleString('pt-BR') ?? '?'}
+                        text={
+                          province.details
+                            ? 'Força estimada de quem defende.'
+                            : 'Longe demais para a sua patente enxergar.'
+                        }
+                      />
+                    </>
+                  ) : null}
                 </div>
                 <div className="pop-actions">
                   <PopAction
@@ -337,17 +444,7 @@ export default function Conflict() {
                     label={target.hostile ? 'Atacar' : 'Marchar'}
                     primary
                     disabled={busy}
-                    onClick={() =>
-                      void order(
-                        { action: 'marchar', division: mover.id, to: sel },
-                        'Ordem dada. A tropa está em marcha',
-                      ).then((ok) => {
-                        if (ok) {
-                          setMoving(null);
-                          setSel(null);
-                        }
-                      })
-                    }
+                    onClick={() => (target.hostile ? explain(attackInfo) : void march())}
                   />
                 </div>
               </>
@@ -382,17 +479,16 @@ export default function Conflict() {
       {ctx && page?.type === 'hq' ? (
         <PageShell title="Quartel" subtitle={war!.me.rankName ?? 'Civil'} onClose={() => setPage(null)}>
           {step ? <NextStep step={step} busy={busy} /> : null}
-          <Tabs<HqTab>
-            tabs={[
-              { id: 'servicos', label: 'Serviços' },
-              { id: 'evolucao', label: 'Evolução' },
-              { id: 'comando', label: 'Comando' },
-              { id: 'nacoes', label: 'Nações' },
-              { id: 'diario', label: 'Diário' },
-            ]}
-            value={page.tab}
-            onChange={(tab) => setPage({ type: 'hq', tab })}
-          />
+          <div className="icon-tabs" role="tablist">
+            {HQ_TABS.map((t) => (
+              <IconTab
+                key={t.id}
+                {...t}
+                on={page.tab === t.id}
+                onClick={() => setPage({ type: 'hq', tab: t.id })}
+              />
+            ))}
+          </div>
           {page.tab === 'servicos' ? (
             <Services {...ctx} start={start} finish={finish} onRoute={openRoute} />
           ) : null}
@@ -432,13 +528,30 @@ export default function Conflict() {
         done={done}
         busy={busy}
         onClose={() => setDone(null)}
-        onRepeat={start}
+        onRepeat={(id) => void start(id)}
         onSkills={() => {
           setDone(null);
           setPage({ type: 'hq', tab: 'evolucao' });
         }}
       />
     </>
+  );
+}
+
+/** Aba do Quartel: só o ícone; o nome aparece na aba aberta e no toque longo. */
+function IconTab({
+  label,
+  about,
+  Icon,
+  on,
+  onClick,
+}: (typeof HQ_TABS)[number] & { on: boolean; onClick: () => void }) {
+  const hold = useHold({ icon: <Icon />, title: label, text: about });
+  return (
+    <button role="tab" aria-selected={on} aria-label={label} className="hintable" onClick={onClick} {...hold}>
+      <Icon size={20} />
+      {on ? <span>{label}</span> : null}
+    </button>
   );
 }
 
@@ -462,45 +575,38 @@ interface Ctx {
 
 // ───────────── Província ─────────────
 
+const x = (n: number) => `×${n.toLocaleString('pt-BR')}`;
+
 function ProvincePage({
-  war,
-  now,
-  busy,
-  order,
-  startMove,
   id,
   tab,
   onTab,
   onClose,
+  ...ctx
 }: Ctx & {
   id: string;
   tab: 'info' | 'tropas';
   onTab: (t: 'info' | 'tropas') => void;
   onClose: () => void;
 }) {
+  const { war, now, busy, order } = ctx;
   const def = provinceById(id);
-  const p = war.provinces.find((x) => x.id === id)!;
+  const terrain = TERRAIN[def.terrain];
+  const p = war.provinces.find((q) => q.id === id)!;
   const battle = war.battles.find((b) => b.province === id);
-  const troops = war.divisions.filter(
-    (d) => (d.at === id || d.battle === battle?.id) && (d.at === id || !!battle),
-  );
+  const troops = war.divisions.filter((d) => d.at === id || (!!battle && d.battle === battle.id));
   const { rules } = war.config;
   const hidden = (
     <Card>
       <div className="war-line">
-        <Eye size={18} color="var(--muted)" />
-        <p className="sm">
-          Fora do alcance da sua patente. Ao subir na carreira militar, você enxerga mais longe.
-        </p>
+        <EyeOff size={20} color="var(--muted)" />
+        <p className="sm">Longe demais para a sua patente enxergar.</p>
       </div>
     </Card>
   );
+  const fort = p.details;
   return (
-    <PageShell
-      title={def.name}
-      subtitle={`${TERRAIN[def.terrain].name} · ${nationById(p.owner).name}`}
-      onClose={onClose}
-    >
+    <PageShell title={def.name} subtitle={`${terrain.name} · ${nationById(p.owner).name}`} onClose={onClose}>
       <Tabs
         tabs={[
           { id: 'info', label: 'Informações' },
@@ -512,41 +618,95 @@ function ProvincePage({
       {battle ? <BattleCard war={war} b={battle} now={now} /> : null}
       {tab === 'info' ? (
         <>
-          <Card title="Terreno e produção">
-            <Row k="Efeito na defesa" v={`×${TERRAIN[def.terrain].defense.toLocaleString('pt-BR')}`} />
-            <Row k="Velocidade de marcha" v={`×${TERRAIN[def.terrain].speed.toLocaleString('pt-BR')}`} />
-            <Row k="Indústria" v={`${def.industry * rules.materialPerIndustry} de material por ciclo`} />
-            <Row k="Suprimento" v={p.supplied ? 'Ligada à capital' : 'Cortado'} />
-            <Row
-              k="Fronteiras"
-              v={neighborsOf(id)
-                .map((n) => provinceById(n).name)
-                .join(', ')}
-            />
-          </Card>
-          {p.details ? (
-            <Card title="Defesa">
-              <Row k="Força estimada" v={p.details.defense} />
-              <Row k="Guarnição local" v={`${p.details.garrison}%`} />
-              <Row
-                k="Fortificação"
-                v={`Nível ${p.details.fort} de ${rules.fortMax}${p.details.fortReadyAt ? ` · obra pronta em ${left(p.details.fortReadyAt - now)}` : ''}`}
+          <Card title="Terreno">
+            <div className="stats">
+              <Stat
+                icon={<Mountain />}
+                label="Terreno na defesa"
+                value={x(terrain.defense)}
+                text={`${terrain.name}: multiplica a força de quem defende aqui.`}
               />
-              {p.owner === HOME_NATION &&
-              war.me.canStaff &&
-              !p.details.fortReadyAt &&
-              p.details.fort < rules.fortMax ? (
-                <Button
-                  block
-                  style={{ marginTop: 10 }}
-                  disabled={busy || war.home.material < rules.fortCost}
-                  onClick={() =>
-                    void order({ action: 'fortificar', province: id }, 'Obra de fortificação iniciada')
-                  }
-                >
-                  Fortificar · {rules.fortCost} de material · {rules.fortHours} h
-                </Button>
-              ) : null}
+              <Stat
+                icon={<Footprints />}
+                label="Velocidade de marcha"
+                value={x(terrain.speed)}
+                text="Quanto mais alto, mais depressa a tropa entra nesta província."
+              />
+              <Stat
+                icon={<Factory />}
+                label="Indústria"
+                value={(def.industry * rules.materialPerIndustry).toLocaleString('pt-BR')}
+                text="Material bélico que a província dá à nação a cada ciclo."
+              />
+              <Stat
+                icon={<Link2 />}
+                label="Suprimento"
+                value={p.supplied ? 'Ligada' : 'Cortado'}
+                tone={p.supplied ? 'ok' : 'danger'}
+                text="Tropa sem ligação com a capital por terra própria luta com menos força."
+              />
+              <Stat
+                icon={<Waypoints />}
+                label="Fronteiras"
+                value={neighborsOf(id).length}
+                text={neighborsOf(id)
+                  .map((n) => provinceById(n).name)
+                  .join(', ')}
+              />
+            </div>
+          </Card>
+          {fort ? (
+            <Card title="Defesa">
+              <div className="war-head">
+                <div className="stats grow">
+                  <Stat
+                    icon={<Shield />}
+                    label="Força de defesa"
+                    value={fort.defense.toLocaleString('pt-BR')}
+                    text="Soma da guarnição, das divisões, do terreno e da fortificação."
+                  />
+                  <Stat
+                    icon={<Users />}
+                    label="Guarnição local"
+                    value={`${fort.garrison}%`}
+                    text="Defende a província mesmo sem divisões. Recompõe-se fora de batalha."
+                  />
+                  <Stat
+                    icon={<Castle />}
+                    label="Fortificação"
+                    value={`${fort.fort}/${rules.fortMax}`}
+                    text={
+                      fort.fortReadyAt
+                        ? `Próximo nível pronto em ${left(fort.fortReadyAt - now)}.`
+                        : 'Cada nível deixa a defesa mais forte.'
+                    }
+                  />
+                </div>
+                {p.owner === HOME_NATION && war.me.canStaff && fort.fort < rules.fortMax ? (
+                  <Act
+                    disabled={busy}
+                    info={{
+                      icon: <Hammer />,
+                      title: 'Fortificar',
+                      text: `Sobe ${def.name} para o nível ${fort.fort + 1} e fortalece a defesa.`,
+                      rows: [
+                        { icon: <Package />, label: 'Material', value: rules.fortCost },
+                        { icon: <Clock />, label: 'Duração', value: `${rules.fortHours} h` },
+                      ],
+                      blocked: fort.fortReadyAt
+                        ? `Já há uma obra aqui, pronta em ${left(fort.fortReadyAt - now)}.`
+                        : war.home.material < rules.fortCost
+                          ? 'Falta material bélico para esta obra.'
+                          : null,
+                      action: {
+                        label: 'Fortificar',
+                        run: () =>
+                          order({ action: 'fortificar', province: id }, 'Obra de fortificação iniciada'),
+                      },
+                    }}
+                  />
+                ) : null}
+              </div>
             </Card>
           ) : (
             hidden
@@ -554,7 +714,7 @@ function ProvincePage({
         </>
       ) : p.details ? (
         troops.length ? (
-          troops.map((d) => <DivisionCard key={d.id} d={d} {...{ war, now, busy, order, startMove }} />)
+          troops.map((d) => <DivisionCard key={d.id} d={d} {...ctx} />)
         ) : (
           <Card>
             <p className="sm">Só a guarnição local está aqui.</p>
@@ -567,29 +727,36 @@ function ProvincePage({
   );
 }
 
-const Row = ({ k, v }: { k: string; v: ReactNode }) => (
-  <div className="war-row">
-    <span>{k}</span>
-    <b>{v}</b>
-  </div>
-);
-
 function BattleCard({ war, b, now }: { war: War; b: War['battles'][number]; now: number }) {
   const last = b.rounds.at(-1);
   return (
     <Card title="Batalha em curso">
       <p className="sm">
-        {nationById(b.attacker).name} ataca {nationById(b.defender).name}. Próximo ciclo em{' '}
-        {left(Date.parse(war.nextCycleAt) - now)}.
+        {nationById(b.attacker).name} ataca {nationById(b.defender).name}
       </p>
       {last ? (
         <>
           <Balance ratio={last.ratio} a={nationById(b.attacker).color} d={nationById(b.defender).color} />
-          <Row k="Ataque" v={`${last.attack.divisions} divisão(ões) · organização ${last.attack.org}%`} />
-          <Row
-            k="Defesa"
-            v={`${last.defense.divisions} divisão(ões) · guarnição ${last.defense.garrison}%`}
-          />
+          <div className="stats">
+            <Stat
+              icon={<Swords />}
+              label="Ataque"
+              value={`${last.attack.divisions} · ${last.attack.org}%`}
+              text="Divisões que atacam e a organização média delas."
+            />
+            <Stat
+              icon={<Shield />}
+              label="Defesa"
+              value={`${last.defense.divisions} · ${last.defense.garrison}%`}
+              text="Divisões que defendem e o que resta da guarnição local."
+            />
+            <Stat
+              icon={<Clock />}
+              label="Próximo ciclo"
+              value={left(Date.parse(war.nextCycleAt) - now)}
+              text="A batalha avança um passo a cada ciclo, mesmo com o app fechado."
+            />
+          </div>
         </>
       ) : null}
     </Card>
@@ -605,74 +772,194 @@ const Balance = ({ ratio, a, d }: { ratio: number; a: string; d: string }) => (
 function DivisionCard({ war, now, busy, order, startMove, d }: Ctx & { d: WarDivision }) {
   const own = d.nation === HOME_NATION;
   const besieged = war.battles.some((b) => b.province === d.at);
+  const Kind = KIND_ICON[d.kind];
+  const vet = veterancy(d.xp);
+  const until = d.status === 'marchando' ? d.arriveAt : d.status === 'treinando' ? d.readyAt : null;
+  const [StatusIcon, about] = {
+    treinando: [Dumbbell, 'Está em formação na capital.'],
+    pronta: [Check, 'Livre para receber ordens.'],
+    marchando: [Footprints, `Vai para ${d.to ? provinceById(d.to).name : ''}.`],
+    combate: [Swords, 'Está lutando. A batalha avança a cada ciclo.'],
+  }[d.status] as [LucideIcon, string];
+  const about2 = {
+    icon: <Kind />,
+    title: d.name,
+    text: KIND_ABOUT[d.kind],
+    rows: [
+      { icon: <MapPin />, label: 'Onde está', value: provinceById(d.at).name },
+      { icon: <Star />, label: 'Veterania', value: VETERANCY[vet] },
+      ...d.supports.map((s) => {
+        const I = SUPPORT_ICON[s];
+        return { icon: <I />, label: SUPPORTS[s].name, value: SUPPORTS[s].effect };
+      }),
+      ...(own
+        ? [
+            {
+              icon: <Shield />,
+              label: 'Comando',
+              value: d.mine ? 'Você' : d.commanded ? 'Outro militar' : 'Estado-Maior',
+            },
+          ]
+        : []),
+    ],
+  };
   return (
     <Card>
       <div className="war-head">
-        <span className="war-dot" style={{ background: nationById(d.nation).color }} />
+        <Act info={about2} className="war-kind">
+          <Kind size={24} style={{ color: nationById(d.nation).color }} />
+        </Act>
         <div className="grow">
           <div className="h" style={{ fontSize: 15 }}>
             {d.name}
           </div>
-          <div className="sm">
-            {provinceById(d.at).name} · {VETERANCY[veterancy(d.xp)]}
-            {d.supports.length ? ` · ${d.supports.map((s) => SUPPORTS[s].name).join(', ')}` : ''}
+          <div className="sm war-inline">
+            {vet ? <span aria-label={VETERANCY[vet]}>{'★'.repeat(vet)}</span> : null}
+            {d.supports.map((s) => {
+              const I = SUPPORT_ICON[s];
+              return <I key={s} size={14} aria-label={SUPPORTS[s].name} />;
+            })}
+            <span>{provinceById(d.at).name}</span>
           </div>
         </div>
-        {d.mine ? <Pill>Sua</Pill> : null}
-      </div>
-      <p className="sm" style={{ margin: '6px 0' }}>
-        {STATUS[d.status]}
-        {d.status === 'marchando'
-          ? ` para ${provinceById(d.to!).name} · chega em ${left(d.arriveAt! - now)}`
-          : ''}
-        {d.status === 'treinando' ? ` · pronta em ${left(d.readyAt! - now)}` : ''}
-      </p>
-      <ProgressBar value={d.integrity} label="Integridade" right={`${Math.round(d.integrity)}%`} />
-      <ProgressBar value={d.org} label="Organização" right={`${Math.round(d.org)}%`} />
-      {d.mine ? (
-        <div className="grid2" style={{ marginTop: 10 }}>
-          {d.status === 'pronta' ? (
-            <Button disabled={busy || besieged} onClick={() => startMove(d)}>
-              <Footprints size={16} /> Marchar
-            </Button>
-          ) : (
-            <Button
-              variant="danger"
+        {d.mine ? (
+          <>
+            {d.status === 'pronta' ? (
+              <Act
+                direct
+                disabled={busy}
+                info={{
+                  icon: <Footprints />,
+                  title: 'Marchar',
+                  text: 'Escolha no mapa a província vizinha. Terra inimiga em guerra é atacada.',
+                  blocked: besieged ? 'Há uma batalha nesta província. Espere o fim dela.' : null,
+                  action: { label: 'Escolher destino', run: () => startMove(d) },
+                }}
+              />
+            ) : (
+              <Act
+                disabled={busy}
+                info={{
+                  icon: <Undo2 />,
+                  title: 'Recuar',
+                  text:
+                    d.status === 'combate'
+                      ? 'A divisão deixa a batalha e perde organização.'
+                      : 'A divisão desiste da marcha e volta.',
+                  action: {
+                    label: 'Recuar',
+                    danger: true,
+                    run: () => order({ action: 'recuar', division: d.id }, 'A divisão recuou'),
+                  },
+                }}
+              />
+            )}
+            <Act
+              className="act quiet"
               disabled={busy}
-              onClick={() => void order({ action: 'recuar', division: d.id }, 'A divisão recuou')}
-            >
-              <Undo2 size={16} /> Recuar
-            </Button>
-          )}
-          <Button
-            variant="ghost"
+              info={{
+                icon: <LogOut />,
+                title: 'Entregar comando',
+                text: `A ${d.name} volta ao Estado-Maior, que só defende.`,
+                action: {
+                  label: 'Entregar',
+                  run: () =>
+                    order({ action: 'liberar', division: d.id }, 'Comando devolvido ao Estado-Maior'),
+                },
+              }}
+            />
+          </>
+        ) : own && !d.commanded && d.status !== 'treinando' && war.me.commandSlots ? (
+          <Act
             disabled={busy}
-            onClick={() =>
-              void order({ action: 'liberar', division: d.id }, 'Comando devolvido ao Estado-Maior')
-            }
-          >
-            Entregar
-          </Button>
-        </div>
-      ) : own && !d.commanded && d.status !== 'treinando' && war.me.commanding < war.me.commandSlots ? (
-        <Button
-          block
-          style={{ marginTop: 10 }}
-          disabled={busy}
-          onClick={() => void order({ action: 'assumir', division: d.id }, `Você comanda a ${d.name}`)}
-        >
-          Assumir comando
-        </Button>
-      ) : own ? (
-        <p className="sm" style={{ marginTop: 6 }}>
-          {d.commanded ? 'No comando de outro militar.' : 'Com o Estado-Maior, que só defende.'}
-        </p>
-      ) : null}
+            info={{
+              icon: <ShieldPlus />,
+              title: 'Assumir comando',
+              text: `Você passa a dar as ordens da ${d.name}.`,
+              rows: [
+                {
+                  icon: <Shield />,
+                  label: 'Você comanda',
+                  value: `${war.me.commanding} de ${war.me.commandSlots}`,
+                },
+              ],
+              blocked:
+                war.me.commanding >= war.me.commandSlots
+                  ? 'Você já comanda o máximo da sua patente. Entregue uma divisão antes.'
+                  : null,
+              action: {
+                label: 'Assumir',
+                run: () => order({ action: 'assumir', division: d.id }, `Você comanda a ${d.name}`),
+              },
+            }}
+          />
+        ) : null}
+      </div>
+      <div className="stats" style={{ marginTop: 10 }}>
+        <Stat
+          icon={<StatusIcon />}
+          label={STATUS[d.status]}
+          value={until ? left(until - now) : STATUS[d.status]}
+          text={about}
+          tone={d.status === 'combate' ? 'danger' : d.status === 'pronta' ? 'ok' : undefined}
+        />
+        <Stat
+          icon={<HeartPulse />}
+          label="Integridade"
+          value={`${Math.round(d.integrity)}%`}
+          tone={d.integrity < 35 ? 'danger' : undefined}
+          text="Efetivo e equipamento inteiros. Perto de zero, a divisão é desfeita."
+        />
+        <Stat
+          icon={<Flag />}
+          label="Organização"
+          value={`${Math.round(d.org)}%`}
+          tone={d.org < 35 ? 'danger' : undefined}
+          text="Preparo para lutar. Cai no combate e volta com o descanso; baixa demais, a divisão recua."
+        />
+      </div>
     </Card>
   );
 }
 
 // ───────────── Serviços ─────────────
+
+/** Janela de um serviço: o que é, quanto dura e rende, e a confirmação. */
+function serviceInfo(war: War, id: string, start: (service: string) => unknown): HintInfo {
+  const s = war.services.items.find((i) => i.id === id)!;
+  const I = SERVICE_ICON[id] ?? Package;
+  const { current, hospitalUntil } = war.services;
+  return {
+    icon: <I />,
+    title: s.name,
+    text: s.risk
+      ? `${s.description} No fim há um sorteio e o desafio de rota. Se falhar, você fica um tempo no hospital, sem perder XP nem Đ.`
+      : `${s.description} Pode fechar o app enquanto o tempo corre.`,
+    rows: [
+      { icon: <Clock />, label: 'Duração', value: left(s.minutes * 60_000) },
+      { icon: <Star />, label: 'XP militar', value: `+${s.xp}` },
+      { icon: <Package />, label: 'Material para a nação', value: `+${s.material.toLocaleString('pt-BR')}` },
+      ...(s.risk
+        ? [
+            { icon: <Dices />, label: 'Chance no sorteio', value: `${s.chancePct}%` },
+            {
+              icon: <HeartPulse />,
+              label: 'Hospital se falhar',
+              value: left(s.hospitalHours * 3_600_000),
+            },
+          ]
+        : []),
+    ],
+    blocked: s.locked
+      ? `Abre na patente ${RANKS[s.minRank]}.`
+      : hospitalUntil
+        ? 'Você está no hospital.'
+        : current
+          ? 'Termine antes o serviço em andamento.'
+          : null,
+    action: { label: 'Começar', run: () => start(id) },
+  };
+}
 
 function Services({
   war,
@@ -681,21 +968,16 @@ function Services({
   start,
   finish,
   onRoute,
-}: Ctx & { start: (service: string) => void; finish: () => void; onRoute: () => void }) {
+}: Ctx & { start: (service: string) => unknown; finish: () => void; onRoute: () => void }) {
   const { items, current, hospitalUntil } = war.services;
   if (!war.me.soldier)
     return (
-      <>
-        <Card title="Carreira militar">
-          <p className="sm">
-            Aliste-se para prestar serviços, ganhar XP e subir de patente. Quem não é militar acompanha o mapa
-            daqui.
-          </p>
-          <Button block style={{ marginTop: 10 }} onClick={() => navigate('/carreiras')}>
-            Ver a prova de admissão
-          </Button>
-        </Card>
-      </>
+      <Card title="Carreira militar">
+        <p className="sm">Aliste-se para prestar serviços, ganhar XP e subir de patente.</p>
+        <Button block style={{ marginTop: 10 }} onClick={() => navigate('/carreiras')}>
+          Ver a prova de admissão
+        </Button>
+      </Card>
     );
   const wait = current ? Date.parse(current.endsAt) - now : 0;
   return (
@@ -705,8 +987,7 @@ function Services({
           <div className="war-line">
             <HeartPulse size={22} color="var(--danger)" />
             <p className="sm">
-              Você está no hospital. Alta em <b>{left(Date.parse(hospitalUntil) - now)}</b>. Seu XP e seus Đ
-              não mudam.
+              No hospital. Alta em <b>{left(Date.parse(hospitalUntil) - now)}</b>.
             </p>
           </div>
         </Card>
@@ -717,61 +998,63 @@ function Services({
             <>
               <p className="sm">
                 {current.routeStarted
-                  ? 'Desafio de rota em andamento. Se foi interrompido, ele conta como falha quando o tempo acabar.'
-                  : 'Você passou pelo trecho perigoso. Agora escolha as rotas certas: 3 acertos em 5. É uma chance só, e sair no meio conta como falha.'}
+                  ? 'Desafio de rota em andamento. Se foi interrompido, conta como falha quando o tempo acabar.'
+                  : 'Falta o desafio de rota: 3 acertos em 5. É uma chance só; sair no meio conta como falha.'}
               </p>
               {!current.routeStarted ? (
                 <Button block style={{ marginTop: 10 }} onClick={onRoute}>
-                  Começar o desafio
+                  <Route size={16} /> Começar o desafio
                 </Button>
               ) : null}
             </>
-          ) : (
-            <>
+          ) : wait > 0 ? (
+            <div className="war-line">
+              <Clock size={20} color="var(--gold)" />
               <p className="sm">
-                <Clock size={14} style={{ verticalAlign: '-2px' }} />{' '}
-                {wait > 0 ? `Termina em ${left(wait)}. Pode fechar o app.` : 'O tempo terminou.'}
+                Termina em <b>{left(wait)}</b>. Pode fechar o app.
               </p>
-              <Button block style={{ marginTop: 10 }} disabled={busy || wait > 0} onClick={finish}>
-                Concluir serviço
-              </Button>
-            </>
+            </div>
+          ) : (
+            <Button block disabled={busy} onClick={finish}>
+              <Check size={16} /> Concluir
+            </Button>
           )}
         </Card>
       ) : null}
-      {items.map((s) => (
-        <Card key={s.id}>
-          <div className="war-head">
-            <div className="grow">
-              <div className="h" style={{ fontSize: 15 }}>
-                {s.name}
-              </div>
-              <div className="sm">{s.description}</div>
-            </div>
-            <Pill tone={s.risk ? 'danger' : 'ok'}>{s.risk ? 'De risco' : 'Suave'}</Pill>
-          </div>
-          <p className="sm" style={{ margin: '6px 0 10px' }}>
-            {left(s.minutes * 60_000)} · {s.xp} XP · {s.material.toLocaleString('pt-BR')} de material para a
-            nação
-            {s.risk
-              ? ` · ${s.chancePct}% de passar no sorteio · ${s.hospitalHours} h de hospital se falhar`
-              : ''}
-          </p>
-          <Button
-            block
-            variant="ghost"
-            disabled={busy || s.locked || !!current || !!hospitalUntil}
-            onClick={() => start(s.id)}
-          >
-            {s.locked ? `A partir de ${rankName(s.minRank)}` : 'Começar'}
-          </Button>
-        </Card>
-      ))}
+      {items.map((s) => {
+        const info = serviceInfo(war, s.id, start);
+        return (
+          <Act key={s.id} info={info} className={`war-service ${s.locked ? 'locked' : ''}`} disabled={busy}>
+            <span className={`war-kind ${s.risk ? 'risk' : ''}`}>{info.icon}</span>
+            <span className="grow">
+              <b>{s.name}</b>
+              <span className="war-inline">
+                {s.locked ? (
+                  <>
+                    <Lock size={14} /> {RANKS[s.minRank]}
+                  </>
+                ) : (
+                  <>
+                    <Clock size={14} /> {left(s.minutes * 60_000)}
+                    <Star size={14} /> {s.xp}
+                    <Package size={14} /> {s.material.toLocaleString('pt-BR')}
+                    {s.risk ? (
+                      <>
+                        <Dices size={14} /> {s.chancePct}%
+                      </>
+                    ) : null}
+                  </>
+                )}
+              </span>
+            </span>
+            <ChevronRight size={20} />
+          </Act>
+        );
+      })}
+      <p className="sm war-tip">Toque para ver e confirmar. Segure qualquer ícone para saber o que é.</p>
     </>
   );
 }
-
-const rankName = (i: number) => RANKS[i]!;
 
 // ───────────── Comando ─────────────
 
@@ -787,65 +1070,144 @@ function Command(ctx: Ctx) {
   );
   const cost = trainCost({ rules, specs, botAggression: 0 }, kind, supports);
   const s = specs[kind];
+  const Kind = KIND_ICON[kind];
+  const n = (v: number) => v.toLocaleString('pt-BR');
   return (
     <>
-      <Card title="Forças da Democracia Gerenciada">
-        <Row k="Material bélico" v={Math.round(war.home.material).toLocaleString('pt-BR')} />
-        <Row
-          k="Produção e manutenção"
-          v={`+${war.home.income.toLocaleString('pt-BR')} / −${war.home.upkeep.toLocaleString('pt-BR')} por ciclo`}
-        />
-        <Row k="Efetivo na reserva" v={Math.round(war.home.reserve)} />
-        <Row k="Centros de treinamento" v={`${training.length} de ${rules.trainingSlots} em uso`} />
-        <Row k="Você comanda" v={`${war.me.commanding} de ${war.me.commandSlots}`} />
+      <Card title="Forças da nação">
+        <div className="stats">
+          <Stat
+            icon={<Package />}
+            label="Material bélico"
+            value={n(Math.round(war.home.material))}
+            text="Paga a formação, as obras e a manutenção das divisões. Os serviços militares aumentam."
+          />
+          <Stat
+            icon={<Factory />}
+            label="Produção por ciclo"
+            value={`+${n(war.home.income)}`}
+            tone="ok"
+            text="Vem da indústria das províncias ligadas à capital."
+          />
+          <Stat
+            icon={<Wrench />}
+            label="Manutenção por ciclo"
+            value={`−${n(war.home.upkeep)}`}
+            text="O que as divisões gastam. Sem material, elas perdem força."
+          />
+          <Stat
+            icon={<Users />}
+            label="Efetivo na reserva"
+            value={n(Math.round(war.home.reserve))}
+            text="Pessoas prontas para formar novas divisões."
+          />
+          <Stat
+            icon={<Dumbbell />}
+            label="Centros de treinamento"
+            value={`${training.length}/${rules.trainingSlots}`}
+            text="Quantas divisões se formam ao mesmo tempo."
+          />
+          <Stat
+            icon={<Shield />}
+            label="Divisões que você comanda"
+            value={`${war.me.commanding}/${war.me.commandSlots}`}
+            text="O limite cresce com a patente, a partir de Sargento."
+          />
+        </div>
       </Card>
       {mine.map((d) => (
         <DivisionCard key={d.id} {...ctx} d={d} />
       ))}
-      {!war.me.commandSlots ? (
-        <Card>
-          <p className="sm">O comando de divisões começa na patente Sargento.</p>
-        </Card>
-      ) : null}
       {war.me.canStaff ? (
         <Card title="Formar divisão">
-          <div className="world-cats" style={{ margin: 0, padding: 0 }}>
-            {DIVISION_KINDS.map((k) => (
-              <button key={k} aria-selected={k === kind} role="tab" onClick={() => setKind(k)}>
-                {DIVISION_NAME[k]}
-              </button>
-            ))}
+          <div className="war-picks">
+            {DIVISION_KINDS.map((k) => {
+              const I = KIND_ICON[k];
+              return (
+                <Act
+                  key={k}
+                  direct
+                  className="war-pick"
+                  pressed={k === kind}
+                  info={{
+                    icon: <I />,
+                    title: DIVISION_NAME[k],
+                    text: KIND_ABOUT[k],
+                    rows: [
+                      { icon: <Swords />, label: 'Ataque', value: specs[k].attack },
+                      { icon: <Shield />, label: 'Defesa', value: specs[k].defense },
+                      { icon: <Gauge />, label: 'Mobilidade', value: x(specs[k].mobility) },
+                      { icon: <Wrench />, label: 'Manutenção por ciclo', value: n(specs[k].upkeep) },
+                      { icon: <Users />, label: 'Efetivo', value: specs[k].manpower },
+                    ],
+                    action: { label: 'Escolher', run: () => setKind(k) },
+                  }}
+                >
+                  <I size={26} />
+                  <span>{DIVISION_NAME[k]}</span>
+                </Act>
+              );
+            })}
           </div>
-          <Row k="Ataque / defesa" v={`${s.attack} / ${s.defense}`} />
-          <Row k="Mobilidade" v={`×${s.mobility.toLocaleString('pt-BR')}`} />
-          <Row k="Manutenção" v={`${s.upkeep.toLocaleString('pt-BR')} por ciclo`} />
-          <Row k="Efetivo" v={s.manpower} />
-          <div className="lbl" style={{ marginTop: 8 }}>
-            Apoios (até 2, +{rules.supportCostPct}% cada)
+          <div className="lbl" style={{ marginTop: 12 }}>
+            Apoios: até 2
           </div>
-          <div className="war-supports">
-            {SUPPORT_IDS.map((id) => (
-              <button
-                key={id}
-                aria-pressed={supports.includes(id)}
-                disabled={!supports.includes(id) && supports.length >= 2}
-                onClick={() => setSupports((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))}
-              >
-                {SUPPORTS[id].name}
-                <small>{SUPPORTS[id].effect}</small>
-              </button>
-            ))}
+          <div className="war-picks five">
+            {SUPPORT_IDS.map((id) => {
+              const I = SUPPORT_ICON[id];
+              const on = supports.includes(id);
+              return (
+                <Act
+                  key={id}
+                  direct
+                  className="war-pick"
+                  pressed={on}
+                  info={{
+                    icon: <I />,
+                    title: SUPPORTS[id].name,
+                    text: `${SUPPORTS[id].effect}. Aumenta o custo da divisão em ${rules.supportCostPct}%.`,
+                    blocked: !on && supports.length >= 2 ? 'Uma divisão leva até 2 apoios.' : null,
+                    action: {
+                      label: on ? 'Tirar' : 'Escolher',
+                      run: () => setSupports((l) => (on ? l.filter((q) => q !== id) : [...l, id])),
+                    },
+                  }}
+                >
+                  <I size={24} />
+                </Act>
+              );
+            })}
           </div>
-          <Button
-            block
-            style={{ marginTop: 10 }}
-            disabled={busy || war.home.material < cost || training.length >= rules.trainingSlots}
-            onClick={() =>
-              void order({ action: 'formar', kind, supports }, 'Divisão em treinamento na capital')
-            }
+          <Act
+            className="btn btn-primary btn-block war-form"
+            disabled={busy}
+            info={{
+              icon: <Kind />,
+              title: `Formar ${DIVISION_NAME[kind].toLowerCase()}`,
+              text: supports.length
+                ? `Com ${supports.map((q) => SUPPORTS[q].name.toLowerCase()).join(' e ')}. Fica pronta na capital.`
+                : 'Sem apoios. Fica pronta na capital.',
+              rows: [
+                { icon: <Package />, label: 'Material', value: n(cost) },
+                { icon: <Users />, label: 'Efetivo', value: s.manpower },
+                { icon: <Clock />, label: 'Treinamento', value: `${s.trainHours} h` },
+              ],
+              blocked:
+                training.length >= rules.trainingSlots
+                  ? 'Todos os centros de treinamento estão ocupados.'
+                  : war.home.material < cost
+                    ? 'Falta material bélico.'
+                    : war.home.reserve < s.manpower
+                      ? 'Falta efetivo na reserva.'
+                      : null,
+              action: {
+                label: 'Formar',
+                run: () => order({ action: 'formar', kind, supports }, 'Divisão em treinamento na capital'),
+              },
+            }}
           >
-            Formar · {cost} de material · {s.trainHours} h
-          </Button>
+            Formar <Package size={16} /> {n(cost)} <Clock size={16} /> {s.trainHours} h
+          </Act>
         </Card>
       ) : null}
       {training.map((d) => (
@@ -861,81 +1223,123 @@ function Command(ctx: Ctx) {
 
 // ───────────── Nações e diário ─────────────
 
+const REL_ABOUT: Record<string, string> = {
+  paz: 'Sem combates entre as duas nações.',
+  mobilizacao: 'Guerra declarada. Os combates só começam no fim do prazo.',
+  guerra: 'As fronteiras entre as duas podem ser atacadas.',
+  tregua: 'Combates suspensos até o fim do prazo.',
+};
+const REL_ICON: Record<string, LucideIcon> = {
+  paz: Handshake,
+  mobilizacao: Megaphone,
+  guerra: Swords,
+  tregua: Pause,
+};
+
 function Nations({ war, now, busy, order }: Ctx) {
-  const [confirm, setConfirm] = useState<string | null>(null);
   return (
     <>
-      <Card>
-        <p className="sm">
-          As outras nações são comandadas por bots, com as mesmas regras de vocês. Guerra e trégua são
-          decisões do Alto Comando.
-        </p>
-      </Card>
-      {NATIONS.map((n) => {
-        const own = war.provinces.filter((p) => p.owner === n.id).length;
-        const rel = relationOf(war, n.id, HOME_NATION);
+      {NATIONS.map((nation) => {
+        const own = war.provinces.filter((p) => p.owner === nation.id).length;
+        const home = nation.id === HOME_NATION;
+        const rel = relationOf(war, nation.id, HOME_NATION);
         const others = war.relations.filter(
-          (r) => (r.a === n.id || r.b === n.id) && ![r.a, r.b].includes(HOME_NATION),
+          (r) => (r.a === nation.id || r.b === nation.id) && ![r.a, r.b].includes(HOME_NATION),
         );
         const st = rel?.status ?? 'paz';
         const act = st === 'paz' ? 'guerra' : st === 'tregua' ? null : 'tregua';
+        const RelIcon = REL_ICON[st]!;
         return (
-          <Card key={n.id}>
+          <Card key={nation.id}>
             <div className="war-head">
-              <span className="war-dot" style={{ background: n.color }} />
-              <div className="grow">
-                <div className="h" style={{ fontSize: 15 }}>
-                  {n.name}
-                </div>
-                <div className="sm">
-                  {own} província{own === 1 ? '' : 's'} · nação {n.profile}
-                </div>
+              <span className="war-dot" style={{ background: nation.color }} />
+              <div className="grow h" style={{ fontSize: 15 }}>
+                {nation.name}
               </div>
-              {n.id === HOME_NATION ? (
-                <Pill>Sua nação</Pill>
-              ) : (
-                <Pill tone={REL[st]!.tone}>{REL[st]!.label}</Pill>
-              )}
+              {war.me.highCommand && !home && act ? (
+                <Act
+                  disabled={busy}
+                  info={
+                    act === 'guerra'
+                      ? {
+                          icon: <Swords />,
+                          title: 'Declarar guerra',
+                          text: `A decisão vale para toda a nação e fica na auditoria. ${nation.name} será avisada.`,
+                          rows: [
+                            {
+                              icon: <Clock />,
+                              label: 'Combates começam em',
+                              value: `${war.config.rules.mobilizationHours} h`,
+                            },
+                          ],
+                          action: {
+                            label: 'Declarar guerra',
+                            danger: true,
+                            run: () => order({ action: act, nation: nation.id }, 'Guerra declarada'),
+                          },
+                        }
+                      : {
+                          icon: <Handshake />,
+                          title: 'Assinar trégua',
+                          text: `Os combates com ${nation.name} param e cada lado fica com o território que controla.`,
+                          action: {
+                            label: 'Assinar trégua',
+                            run: () => order({ action: act, nation: nation.id }, 'Trégua assinada'),
+                          },
+                        }
+                  }
+                />
+              ) : null}
             </div>
-            {rel?.until ? (
-              <p className="sm">
-                {st === 'mobilizacao' ? 'Os combates começam em' : 'Termina em'} {left(rel.until - now)}
-              </p>
-            ) : null}
-            {st === 'guerra' ? (
-              <ProgressBar
-                value={rel!.exhaustion}
-                label="Exaustão (em 100%, trégua)"
-                right={`${Math.round(rel!.exhaustion)}%`}
+            <div className="stats" style={{ marginTop: 8 }}>
+              <Stat
+                icon={<MapIcon />}
+                label="Províncias"
+                value={own}
+                text="Territórios que a nação controla."
               />
-            ) : null}
-            {others.map((r) => (
-              <p key={r.a + r.b} className="sm">
-                {REL[r.status]!.label} com {nationById(r.a === n.id ? r.b : r.a).name}
-              </p>
-            ))}
-            {war.me.highCommand && n.id !== HOME_NATION && act ? (
-              <Button
-                block
-                variant={act === 'guerra' ? 'danger' : 'ghost'}
-                style={{ marginTop: 10 }}
-                disabled={busy}
-                onClick={() => {
-                  if (confirm !== n.id) return setConfirm(n.id);
-                  setConfirm(null);
-                  void order(
-                    { action: act, nation: n.id },
-                    act === 'guerra' ? 'Guerra declarada' : 'Trégua assinada',
-                  );
-                }}
-              >
-                {confirm === n.id
-                  ? 'Toque de novo para confirmar'
-                  : act === 'guerra'
-                    ? `Declarar guerra (combates em ${war.config.rules.mobilizationHours} h)`
-                    : 'Assinar trégua'}
-              </Button>
-            ) : null}
+              {home ? (
+                <Stat icon={<Flag />} label="Nação" value="Sua" text="A nação dos cidadãos." />
+              ) : (
+                <>
+                  <Stat
+                    icon={<RelIcon />}
+                    label={`Relação com a sua nação`}
+                    value={`${REL[st]!.label}${rel?.until ? ` · ${left(rel.until - now)}` : ''}`}
+                    text={REL_ABOUT[st]}
+                    tone={st === 'guerra' ? 'danger' : st === 'paz' ? 'ok' : undefined}
+                  />
+                  <Stat
+                    icon={<Bot />}
+                    label="Perfil"
+                    value={nation.profile}
+                    text="Um bot comanda esta nação, com as mesmas regras dos jogadores."
+                  />
+                </>
+              )}
+              {st === 'guerra' ? (
+                <Stat
+                  icon={<BatteryLow />}
+                  label="Exaustão"
+                  value={`${Math.round(rel!.exhaustion)}%`}
+                  text="Cresce a cada ciclo de guerra. Em 100%, a trégua é obrigatória."
+                />
+              ) : null}
+              {others.map((r) => {
+                const I = REL_ICON[r.status]!;
+                const other = nationById(r.a === nation.id ? r.b : r.a).name;
+                return (
+                  <Stat
+                    key={r.a + r.b}
+                    icon={<I />}
+                    label={`${REL[r.status]!.label} com ${other}`}
+                    value={other}
+                    text={REL_ABOUT[r.status]}
+                    tone={r.status === 'guerra' ? 'danger' : undefined}
+                  />
+                );
+              })}
+            </div>
           </Card>
         );
       })}

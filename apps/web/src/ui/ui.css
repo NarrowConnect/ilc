@@ -1107,3 +1107,145 @@ body {
   right: 0;
   width: 60%;
 }
+
+/* Ícones que se explicam (ui/Hint.tsx) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hintable {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.hint {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.hint h2 {
+  margin: 0;
+  font: 700 21px var(--font-title);
+}
+.hint p {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.hint .hint-blocked {
+  color: var(--danger);
+  font-weight: 600;
+}
+.hint-ico {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  color: var(--gold);
+}
+.hint-ico svg {
+  width: 32px;
+  height: 32px;
+}
+.hint dl {
+  width: 100%;
+  margin: 0;
+}
+.hint dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.hint dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.hint dt svg {
+  width: 18px;
+  height: 18px;
+}
+.hint dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.hint-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: 14px var(--font-body);
+}
+.stat svg {
+  width: 16px;
+  height: 16px;
+  color: var(--gold);
+}
+.stat.ok svg,
+.stat.ok b {
+  color: var(--ok, #43d17a);
+}
+.stat.danger svg,
+.stat.danger b {
+  color: var(--danger);
+}
+.act {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #1a1405;
+}
+.act.quiet {
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+}
+.act.danger {
+  background: var(--danger);
+  color: #fff;
+}
+.act.blocked {
+  border: 1px dashed var(--line);
+  background: none;
+  color: var(--muted);
+}
+.act:disabled {
+  opacity: 0.5;
+}

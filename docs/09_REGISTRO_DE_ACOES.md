@@ -704,6 +704,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Ícones que se explicam e confirmação com detalhes
+
+- **Pedido do dono:** reduzir texto com iconografia, toque longo que explica e uma janela com detalhe e confirmação.
+- **Feito:** peças `Act`, `Stat` e `useHold` (`apps/web/src/ui/Hint.tsx`); Conflito inteiro refeito com elas; menu de baixo e folha Mais explicam ao segurar (doc 27).
+- **Decisão tomada na entrega:** ações simples continuam em um toque; só as que têm consequência pedem confirmação.
+- **Pendente:** levar o padrão para Mundo, Empresa, Carreiras, Governo e Carteira.
+- **Deploy:** só o site.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

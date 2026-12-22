@@ -4,7 +4,6 @@ import {
   SERVICES,
   serviceById,
   SKILL_BRANCHES,
-  skillById,
   SKILLS,
   skillProblem,
   SKILL_MESSAGES,
@@ -34,13 +33,16 @@ import {
   Swords,
   Target,
   Truck,
+  Users,
   Wrench,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { navigate } from '../router';
 import { Button, Card, ProgressBar, Sheet } from '../ui';
+import { Act, Stat } from '../ui/Hint';
+import { SERVICE_ICON } from './icons';
 import type { War } from './types';
 
 /** Um ícone para cada habilidade e medalha (chaves em `packages/shared/src/war/skills.ts`). */
@@ -210,11 +212,6 @@ export function Evolution({
   promote: () => void;
 }) {
   const p = war.progress;
-  const [open, setOpen] = useState<string | null>(null);
-  const [medal, setMedal] = useState<string | null>(null);
-  const skill = open ? skillById(open) : null;
-  const problem = open ? skillProblem(open, p.skills, p.xp, p.rules) : null;
-  const m = p.medals.find((x) => x.id === medal);
   const promo = p.promotion;
   return (
     <>
@@ -228,23 +225,36 @@ export function Evolution({
                 label={`XP para ${RANKS[promo.nextRank]}`}
                 right={`${promo.xp.have}/${promo.xp.need}`}
               />
-              <div className="war-checks">
-                {(
-                  [
-                    [promo.missions.ok, `Missões ${promo.missions.have}/${promo.missions.need}`],
-                    [promo.days.ok, `Dias ${promo.days.have}/${promo.days.need}`],
-                    [promo.exam.ok, `Exame ${promo.exam.needPct}%`],
-                    [promo.vacancy.ok, 'Vaga'],
-                  ] as const
-                ).map(([ok, text]) => (
-                  <span key={text} className={ok ? 'ok' : ''}>
-                    {ok ? <Check size={13} /> : <Lock size={13} />} {text}
-                  </span>
-                ))}
+              <div className="stats" style={{ margin: '12px 0' }}>
+                <Stat
+                  icon={<Target />}
+                  label="Missões cumpridas"
+                  value={`${promo.missions.have}/${promo.missions.need}`}
+                  tone={promo.missions.ok ? 'ok' : undefined}
+                  text="Missões diárias da carreira, em Carreiras e XP."
+                />
+                <Stat
+                  icon={<CalendarCheck />}
+                  label="Dias na patente"
+                  value={`${promo.days.have}/${promo.days.need}`}
+                  tone={promo.days.ok ? 'ok' : undefined}
+                  text="Tempo mínimo na patente atual."
+                />
+                <Stat
+                  icon={<BookOpen />}
+                  label="Exame de promoção"
+                  value={promo.exam.ok ? 'Feito' : `${promo.exam.needPct}%`}
+                  tone={promo.exam.ok ? 'ok' : undefined}
+                  text="Nota mínima no exame, em Carreiras e XP."
+                />
+                <Stat
+                  icon={<Users />}
+                  label="Vaga"
+                  value={promo.vacancy.ok ? 'Livre' : 'Cheia'}
+                  tone={promo.vacancy.ok ? 'ok' : 'danger'}
+                  text="Cada patente tem um número limitado de vagas."
+                />
               </div>
-              <p className="sm">
-                <b>{RANKS[promo.nextRank]} abre:</b> {rankPerks(war, promo.nextRank).join(' · ')}
-              </p>
               <Button
                 block
                 style={{ marginTop: 10 }}
@@ -261,33 +271,30 @@ export function Evolution({
         </Card>
       ) : null}
 
-      <div className="grid2">
-        <Card>
-          <div className="war-stat">
-            <Flame size={24} color={p.streak ? 'var(--gold)' : 'var(--muted)'} />
-            <b>{days(p.streak)}</b>
-          </div>
-          <p className="sm">
-            Sequência de serviço. +{p.rules.streakPct}% de XP por dia, até{' '}
-            {p.rules.streakPct * p.rules.streakMaxDays}%.
-          </p>
-        </Card>
-        <Card>
-          <div className="war-stat">
-            <Target size={24} color="var(--gold)" />
-            <b>
-              {Math.min(p.weekly.done, p.weekly.goal)}/{p.weekly.goal}
-            </b>
-          </div>
-          <p className="sm">Operação da semana, de todos juntos. Meta: +{p.weekly.material} de material.</p>
-        </Card>
+      <div className="stats war-pair">
+        <Stat
+          icon={<Flame />}
+          label="Sequência de serviço"
+          value={days(p.streak)}
+          tone={p.streak ? 'gold' : undefined}
+          text={`Cada dia seguido com serviço dá +${p.rules.streakPct}% de XP, até ${p.rules.streakPct * p.rules.streakMaxDays}%. Perder um dia só zera o bônus.`}
+        />
+        <Stat
+          icon={<Target />}
+          label="Operação da semana"
+          value={`${Math.min(p.weekly.done, p.weekly.goal)}/${p.weekly.goal}`}
+          text={`Serviços de todos juntos. Cumprida a meta, a nação recebe +${p.weekly.material} de material.`}
+        />
+        <Stat
+          icon={<Sparkles />}
+          label="Pontos de habilidade"
+          value={p.points.free}
+          tone={p.points.free ? 'gold' : undefined}
+          text={`Um ponto a cada ${p.rules.xpPerPoint} XP militar. O XP não é gasto.`}
+        />
       </div>
 
       <Card title="Habilidades">
-        <p className="sm">
-          {p.points.free} ponto{p.points.free === 1 ? '' : 's'} para usar. Um ponto a cada{' '}
-          {p.rules.xpPerPoint} XP militar; o XP não é gasto.
-        </p>
         <div className="skill-tree">
           {SKILL_BRANCHES.map((b) => (
             <div key={b.id} className="skill-branch">
@@ -295,18 +302,37 @@ export function Evolution({
               {SKILLS.filter((s) => s.branch === b.id).map((s) => {
                 const pr = skillProblem(s.id, p.skills, p.xp, p.rules);
                 const state = pr === 'SKILL_OWNED' ? 'owned' : pr ? 'locked' : 'open';
+                const cost = p.rules.tierCost[s.tier - 1]!;
                 return (
-                  <button
+                  <Act
                     key={s.id}
                     className={`skill ${state}`}
-                    aria-label={`${s.name}: ${state === 'owned' ? 'aprendida' : state === 'open' ? 'disponível' : 'bloqueada'}`}
-                    onClick={() => setOpen(s.id)}
+                    disabled={busy}
+                    info={{
+                      icon: <Icon id={s.icon} />,
+                      title: s.name,
+                      text: s.description,
+                      rows: [
+                        {
+                          icon: <Sparkles />,
+                          label: 'Custo',
+                          value: `${cost} ponto${cost === 1 ? '' : 's'}`,
+                        },
+                        { icon: <Sparkles />, label: 'Seus pontos livres', value: p.points.free },
+                      ],
+                      blocked: !war.me.soldier
+                        ? 'As habilidades são da carreira militar.'
+                        : pr
+                          ? SKILL_MESSAGES[pr]
+                          : null,
+                      action: { label: 'Aprender', run: () => learn(s.id) },
+                    }}
                   >
                     <span className="skill-ico">
                       <Icon id={s.icon} />
                     </span>
                     <span>{s.name}</span>
-                  </button>
+                  </Act>
                 );
               })}
             </div>
@@ -317,7 +343,22 @@ export function Evolution({
       <Card title={`Medalhas (${p.medals.filter((x) => x.earned).length}/${MEDALS.length})`}>
         <div className="medal-grid">
           {p.medals.map((x) => (
-            <button key={x.id} className={`medal ${x.earned ? 'on' : ''}`} onClick={() => setMedal(x.id)}>
+            <Act
+              key={x.id}
+              className={`medal ${x.earned ? 'on' : ''}`}
+              info={{
+                icon: <Icon id={x.icon} />,
+                title: x.name,
+                text: x.description,
+                rows: [
+                  {
+                    icon: <Medal />,
+                    label: x.earned ? 'Conquistada' : 'Progresso',
+                    value: `${x.have}/${x.goal}`,
+                  },
+                ],
+              }}
+            >
               <Icon id={x.icon} size={24} />
               <span>{x.name}</span>
               {!x.earned ? (
@@ -325,73 +366,44 @@ export function Evolution({
                   {x.have}/{x.goal}
                 </small>
               ) : null}
-            </button>
+            </Act>
           ))}
         </div>
       </Card>
 
-      <Card title="O que cada patente abre">
-        {RANKS.map((name, i) => (
-          <div key={name} className={`war-rank ${war.me.rank === i ? 'on' : ''}`}>
-            <b>{name}</b>
-            <div className="sm">{rankPerks(war, i).join(' · ')}</div>
-          </div>
-        ))}
-      </Card>
-
-      <Sheet open={!!skill} onClose={() => setOpen(null)}>
-        {skill ? (
-          <div className="war-sheet">
-            <span className={`skill-ico big ${problem === 'SKILL_OWNED' ? 'gold' : ''}`}>
-              <Icon id={skill.icon} size={34} />
-            </span>
-            <div className="h" style={{ fontSize: 20 }}>
-              {skill.name}
-            </div>
-            <p className="sm">{skill.description}</p>
-            {problem === 'SKILL_OWNED' ? (
-              <p className="sm">Aprendida. O efeito já vale.</p>
-            ) : (
-              <>
-                {!war.me.soldier || problem ? (
-                  <p className="sm">
-                    {!war.me.soldier ? 'As habilidades são da carreira militar.' : SKILL_MESSAGES[problem!]}
-                  </p>
+      <Card title="Patentes">
+        {RANKS.map((name, i) => {
+          const perks = rankPerks(war, i);
+          return (
+            <Act
+              key={name}
+              className={`war-rank ${war.me.rank === i ? 'on' : ''}`}
+              info={{
+                icon: <Medal />,
+                title: name,
+                text: 'O que esta patente abre:',
+                rows: perks.map((k) => ({ icon: <Check />, label: k, value: '' })),
+              }}
+            >
+              <b>{name}</b>
+              <span className="war-inline">
+                {SERVICES.filter((s) => s.minRank === i).map((s) => {
+                  const I = SERVICE_ICON[s.id]!;
+                  return <I key={s.id} size={18} aria-hidden />;
+                })}
+                {war.config.rules.commandSlots[i] ? (
+                  <>
+                    <Shield size={18} aria-hidden /> {war.config.rules.commandSlots[i]}
+                  </>
                 ) : null}
-                <Button
-                  block
-                  disabled={busy || !!problem || !war.me.soldier}
-                  onClick={() => void learn(skill.id).then((ok) => ok && setOpen(null))}
-                >
-                  Aprender · {p.rules.tierCost[skill.tier - 1]} ponto
-                  {p.rules.tierCost[skill.tier - 1] === 1 ? '' : 's'}
-                </Button>
-              </>
-            )}
-          </div>
-        ) : null}
-      </Sheet>
-      <Sheet open={!!m} onClose={() => setMedal(null)}>
-        {m ? (
-          <div className="war-sheet">
-            <span className={`skill-ico big ${m.earned ? 'gold' : ''}`}>
-              <Icon id={m.icon} size={34} />
-            </span>
-            <div className="h" style={{ fontSize: 20 }}>
-              {m.name}
-            </div>
-            <p className="sm">{m.description}</p>
-            <div style={{ width: '100%' }}>
-              <ProgressBar
-                value={m.have}
-                max={m.goal}
-                label={m.earned ? 'Conquistada' : 'Progresso'}
-                right={`${m.have}/${m.goal}`}
-              />
-            </div>
-          </div>
-        ) : null}
-      </Sheet>
+                <Binoculars size={18} aria-hidden />{' '}
+                {war.config.rules.vision[i + 1]! >= 99 ? 'Tudo' : war.config.rules.vision[i + 1]}
+              </span>
+              {war.me.rank !== null && i <= war.me.rank ? <Check size={18} /> : <Lock size={16} />}
+            </Act>
+          );
+        })}
+      </Card>
     </>
   );
 }
