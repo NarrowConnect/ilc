@@ -1,11 +1,23 @@
-import type { FeedAspect } from '@nd/shared';
-import { Flag, Heart, MessageCircle, Plus, Trash2, X } from 'lucide-react';
+import type { FeedAspect, FeedMention, FeedOverlay } from '@nd/shared';
+import {
+  EllipsisVertical,
+  Flag,
+  Heart,
+  MessageCircle,
+  Plus,
+  SendHorizontal,
+  Trash2,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { navigate } from '../router';
-import { when } from '../format';
-import { Button, Card, Field, Sheet, Spinner, useToast } from '../ui';
+import { ago } from '../format';
+import { Button, Field, Sheet, Spinner, useToast } from '../ui';
 import { Framed } from '../ui/Media';
+import { MentionField, MentionText } from '../ui/Mention';
+import { Overlays } from '../ui/Overlays';
 import '../ui/skills.css';
 import { MedalIcon } from '../ui/MedalIcon';
 
@@ -18,6 +30,8 @@ interface Post {
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
   ministry: string | null;
   medal: { id: string; name: string; icon: string; description: string } | null;
+  mentions: FeedMention[];
+  overlays: FeedOverlay[];
   likes: number;
   comments: number;
   likedByMe: boolean;
@@ -27,7 +41,8 @@ interface Comment {
   id: string;
   body: string;
   createdAt: string;
-  author: { nickname: string; citizenNo: string };
+  author: Post['author'];
+  mentions: FeedMention[];
   mine: boolean;
 }
 
@@ -51,6 +66,7 @@ export function Feed({
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [open, setOpen] = useState<Post | null>(null);
+  const [menu, setMenu] = useState<Post | null>(null);
   const [report, setReport] = useState<{ type: 'post' | 'comment' | 'story'; id: string } | null>(null);
 
   // Cada aba/perfil é uma leva: a resposta atrasada de outra não entra na lista atual.
@@ -108,24 +124,15 @@ export function Feed({
       {posts === null ? (
         <Spinner />
       ) : posts.length === 0 ? (
-        <Card>
+        <div>
           <div className="empty">
             {following
               ? 'As publicações de quem você segue aparecem aqui. Toque no nome de alguém para seguir.'
-              : 'Ainda não há publicações. Seja o primeiro a postar.'}
+              : 'Ainda não há publicações. Seja a primeira pessoa a postar.'}
           </div>
-        </Card>
+        </div>
       ) : (
-        posts.map((p) => (
-          <PostCard
-            key={p.id}
-            p={p}
-            onLike={like}
-            onRemove={remove}
-            onComments={setOpen}
-            onReport={(id) => setReport({ type: 'post', id })}
-          />
-        ))
+        posts.map((p) => <PostCard key={p.id} p={p} onLike={like} onComments={setOpen} onMenu={setMenu} />)
       )}
       {cursor ? (
         <Button block variant="ghost" onClick={() => load(cursor)}>
@@ -140,6 +147,12 @@ export function Feed({
           if (open) setPosts((cur) => cur?.map((x) => (x.id === open.id ? { ...x, comments: n } : x)) ?? cur);
         }}
         onReport={(id) => setReport({ type: 'comment', id })}
+      />
+      <PostMenu
+        post={menu}
+        onClose={() => setMenu(null)}
+        onRemove={remove}
+        onReport={(id) => setReport({ type: 'post', id })}
       />
       <ReportSheet target={report} onClose={() => setReport(null)} />
     </>
@@ -172,14 +185,22 @@ function Comments({
     load().catch(() => setItems([]));
   }, [load]);
 
+  const [busy, setBusy] = useState(false);
+  const reply = (nick: string) => {
+    setText((t) => (t.includes(`@${nick} `) ? t : `@${nick} ${t}`));
+    document.getElementById('talk-field')?.focus();
+  };
   async function send() {
     if (!post) return;
+    setBusy(true);
     try {
       await api(`/feed/posts/${post.id}/comments`, { body: { body: text } });
       setText('');
       await load();
     } catch (e) {
       toast(err(e), 'danger');
+    } finally {
+      setBusy(false);
     }
   }
   async function del(id: string) {
@@ -191,49 +212,108 @@ function Comments({
     }
   }
   return (
-    <Sheet open={!!post} onClose={onClose}>
-      <div className="h" style={{ fontSize: 17, marginBottom: 8 }}>
-        Comentários
-      </div>
-      <div style={{ maxHeight: '45vh', overflowY: 'auto' }}>
+    <Sheet open={!!post} onClose={onClose} title="Comentários" tall>
+      <div className="talk">
         {items === null ? (
           <Spinner />
         ) : items.length === 0 ? (
-          <div className="empty">Nenhum comentário ainda.</div>
+          <div className="empty">Nenhum comentário ainda. Comece a conversa.</div>
         ) : (
           items.map((c) => (
-            <div key={c.id} className="it" style={{ alignItems: 'flex-start' }}>
+            <div key={c.id} className="talk-item">
+              <button
+                aria-label={`Perfil de ${c.author.nickname}`}
+                onClick={() => navigate(`/c/${c.author.userId}`)}
+              >
+                <Round p={c.author} size={34} />
+              </button>
               <div className="grow">
-                <div className="sm">
-                  <b>{c.author.nickname}</b> · {when(c.createdAt)}
+                <div className="talk-text">
+                  <b>{c.author.nickname}</b> <span className="sm">{ago(c.createdAt)}</span>
+                  <div>
+                    <MentionText text={c.body} mentions={c.mentions} />
+                  </div>
                 </div>
-                <div style={{ overflowWrap: 'anywhere' }}>{c.body}</div>
+                <div className="talk-acts">
+                  {c.mine ? (
+                    <button onClick={() => void del(c.id)}>Apagar</button>
+                  ) : (
+                    <>
+                      <button onClick={() => reply(c.author.nickname)}>Responder</button>
+                      <button onClick={() => onReport(c.id)}>Denunciar</button>
+                    </>
+                  )}
+                </div>
               </div>
-              {c.mine ? (
-                <button className="iconbtn" aria-label="Apagar comentário" onClick={() => del(c.id)}>
-                  <Trash2 size={15} />
-                </button>
-              ) : (
-                <button className="iconbtn" aria-label="Denunciar comentário" onClick={() => onReport(c.id)}>
-                  <Flag size={15} />
-                </button>
-              )}
             </div>
           ))
         )}
       </div>
-      <div className="row" style={{ gap: 8, marginTop: 10 }}>
-        <input
-          className="input grow"
+      <form
+        className="talk-new"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim()) void send();
+        }}
+      >
+        <MentionField
+          id="talk-field"
           maxLength={300}
-          placeholder="Escreva um comentário"
+          autoComplete="off"
+          aria-label="Comentário"
+          placeholder="Adicione um comentário…"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onText={setText}
         />
-        <Button disabled={!text.trim()} onClick={send}>
-          Enviar
-        </Button>
-      </div>
+        <button
+          className="ghost-ico"
+          type="submit"
+          aria-label="Enviar comentário"
+          disabled={!text.trim() || busy}
+        >
+          <SendHorizontal size={22} />
+        </button>
+      </form>
+    </Sheet>
+  );
+}
+
+/** Opções da publicação: o que antes eram botões soltos no cabeçalho. */
+function PostMenu({
+  post,
+  onClose,
+  onRemove,
+  onReport,
+}: {
+  post: Post | null;
+  onClose: () => void;
+  onRemove: (p: Post) => Promise<void>;
+  onReport: (id: string) => void;
+}) {
+  const [sure, setSure] = useState(false);
+  useEffect(() => setSure(false), [post]);
+  const run = (f: () => void) => () => {
+    onClose();
+    f();
+  };
+  return (
+    <Sheet open={!!post} onClose={onClose}>
+      {post ? (
+        <div className="menu-list">
+          <button onClick={run(() => navigate(`/c/${post.author.userId}`))}>
+            <UserRound size={20} /> Ver perfil de {post.author.nickname}
+          </button>
+          {post.mine ? (
+            <button className="danger" onClick={sure ? run(() => void onRemove(post)) : () => setSure(true)}>
+              <Trash2 size={20} /> {sure ? 'Toque de novo para apagar' : 'Apagar publicação'}
+            </button>
+          ) : (
+            <button className="danger" onClick={run(() => onReport(post.id))}>
+              <Flag size={20} /> Denunciar
+            </button>
+          )}
+        </div>
+      ) : null}
     </Sheet>
   );
 }
@@ -259,11 +339,11 @@ function ReportSheet({
     }
   }
   return (
-    <Sheet open={!!target} onClose={onClose}>
-      <div className="h" style={{ fontSize: 17 }}>
-        Denunciar{' '}
-        {target?.type === 'comment' ? 'comentário' : target?.type === 'story' ? 'story' : 'publicação'}
-      </div>
+    <Sheet
+      open={!!target}
+      onClose={onClose}
+      title={`Denunciar ${target?.type === 'comment' ? 'comentário' : target?.type === 'story' ? 'story' : 'publicação'}`}
+    >
       <p className="sm">
         A moderação analisa. Se for procedente, o conteúdo é removido e pode haver advertência ao autor.
       </p>
@@ -287,7 +367,7 @@ const initial = (n: string) => n.trim().charAt(0).toUpperCase();
 
 export function Round({ p, size = 36 }: { p: Post['author']; size?: number }) {
   return (
-    <div className="ig-avatar" style={{ width: size, height: size }}>
+    <div className="ig-avatar" style={{ width: size, height: size, fontSize: size * 0.42 }}>
       {p.hasAvatar ? <img src={`/api/v1/media/avatar/${p.userId}`} alt="" /> : initial(p.nickname)}
     </div>
   );
@@ -297,15 +377,13 @@ export function Round({ p, size = 36 }: { p: Post['author']; size?: number }) {
 function PostCard({
   p,
   onLike,
-  onRemove,
   onComments,
-  onReport,
+  onMenu,
 }: {
   p: Post;
   onLike: (p: Post) => void;
-  onRemove: (p: Post) => void;
   onComments: (p: Post) => void;
-  onReport: (id: string) => void;
+  onMenu: (p: Post) => void;
 }) {
   const [burst, setBurst] = useState(false);
   const last = useRef(0);
@@ -326,25 +404,18 @@ function PostCard({
           <span>
             <span className="ig-name">{p.author.nickname}</span>
             {p.ministry ? <span className="ig-official">Oficial · {p.ministry}</span> : null}
-            <span className="sm" style={{ display: 'block' }}>
-              {when(p.createdAt)}
-            </span>
           </span>
+          <span className="ig-time">· {ago(p.createdAt)}</span>
         </button>
         <span className="grow" />
-        {p.mine ? (
-          <button className="iconbtn" aria-label="Apagar publicação" onClick={() => onRemove(p)}>
-            <Trash2 size={16} />
-          </button>
-        ) : (
-          <button className="iconbtn" aria-label="Denunciar publicação" onClick={() => onReport(p.id)}>
-            <Flag size={16} />
-          </button>
-        )}
+        <button className="ghost-ico" aria-label="Opções da publicação" onClick={() => onMenu(p)}>
+          <EllipsisVertical size={20} />
+        </button>
       </header>
       {p.hasImage ? (
         <div onClick={tap}>
           <Framed src={`/api/v1/media/feed/${p.id}`} aspect={p.aspect}>
+            <Overlays items={p.overlays} mentions={p.mentions} />
             {burst ? <Heart className="ig-burst" size={84} fill="currentColor" /> : null}
           </Framed>
         </div>
@@ -358,32 +429,31 @@ function PostCard({
           <span className="sm">{p.medal.description}</span>
         </div>
       ) : null}
+      {p.hasImage || p.medal ? null : (
+        <p className="ig-text" onClick={tap}>
+          <MentionText text={p.body} mentions={p.mentions} />
+        </p>
+      )}
       <div className="ig-actions">
         <button
           className={p.likedByMe ? 'on' : ''}
-          aria-label={p.likedByMe ? 'Descurtir' : 'Curtir'}
+          aria-label={`${p.likedByMe ? 'Descurtir' : 'Curtir'}: ${p.likes}`}
           aria-pressed={p.likedByMe}
           onClick={() => onLike(p)}
         >
           <Heart size={24} fill={p.likedByMe ? 'currentColor' : 'none'} />
+          {p.likes || null}
         </button>
-        <button aria-label="Comentários" onClick={() => onComments(p)}>
+        <button aria-label={`Comentários: ${p.comments}`} onClick={() => onComments(p)}>
           <MessageCircle size={24} />
+          {p.comments || null}
         </button>
       </div>
-      <div className="ig-body">
-        <div className="ig-likes">
-          {p.likes} {p.likes === 1 ? 'curtida' : 'curtidas'}
-        </div>
-        <p className={p.hasImage || p.medal ? 'ig-cap' : 'ig-cap ig-text'}>
-          <b>{p.author.nickname}</b> {p.body}
+      {(p.hasImage || p.medal) && p.body ? (
+        <p className="ig-cap">
+          <b>{p.author.nickname}</b> <MentionText text={p.body} mentions={p.mentions} />
         </p>
-        {p.comments > 0 ? (
-          <button className="ig-more" onClick={() => onComments(p)}>
-            Ver {p.comments === 1 ? '1 comentário' : `todos os ${p.comments} comentários`}
-          </button>
-        ) : null}
-      </div>
+      ) : null}
     </article>
   );
 }
@@ -398,6 +468,8 @@ interface StoryGroup {
     body: string;
     hasImage: boolean;
     aspect: FeedAspect;
+    mentions: FeedMention[];
+    overlays: FeedOverlay[];
     createdAt: string;
     mine: boolean;
   }[];
@@ -429,7 +501,7 @@ function Stories({
       <div className="strip" aria-label="Stories">
         <button className="strip-item" onClick={() => (mine ? setView(mine) : onNew?.())}>
           <span className={`strip-ring ${mine ? '' : 'plus'}`}>
-            {mine ? <Round p={{ ...mine, citizenNo: '' }} size={52} /> : <Plus size={26} />}
+            {mine ? <Round p={{ ...mine, citizenNo: '' }} size={58} /> : <Plus size={26} />}
           </span>
           <span className="strip-t">Seu story</span>
         </button>
@@ -438,7 +510,7 @@ function Stories({
           .map((g) => (
             <button key={g.userId} className="strip-item" onClick={() => setView(g)}>
               <span className="strip-ring">
-                <Round p={{ ...g, citizenNo: '' }} size={52} />
+                <Round p={{ ...g, citizenNo: '' }} size={58} />
               </span>
               <span className="strip-t">{g.nickname}</span>
             </button>
@@ -446,8 +518,15 @@ function Stories({
       </div>
       {view ? (
         <StoryViewer
+          key={view.userId}
           group={view}
           onClose={() => setView(null)}
+          onEnd={() => {
+            // Como nas redes: acabou um, abre o da próxima pessoa. O seu não emenda nos outros.
+            const list = groups ?? [];
+            const at = list.findIndex((g) => g.userId === view.userId);
+            setView(view.mine ? null : (list[at + 1] ?? null));
+          }}
           onChanged={() => {
             setView(null);
             load();
@@ -469,23 +548,37 @@ const STORY_MS = 5000;
 function StoryViewer({
   group,
   onClose,
+  onEnd,
   onChanged,
   onNew,
   onReport,
 }: {
   group: StoryGroup;
   onClose: () => void;
+  onEnd: () => void;
   onChanged: () => void;
   onNew?: (() => void) | undefined;
   onReport: (id: string) => void;
 }) {
   const [i, setI] = useState(0);
   const cur = group.items[i]!;
-  const next = useCallback(() => (i + 1 < group.items.length ? setI(i + 1) : onClose()), [i, group, onClose]);
-  useEffect(() => {
-    const t = setTimeout(next, STORY_MS);
-    return () => clearTimeout(t);
-  }, [next]);
+  const next = useCallback(() => (i + 1 < group.items.length ? setI(i + 1) : onEnd()), [i, group, onEnd]);
+  // Segurar o dedo pausa. O fim da barra é o relógio: pausada a animação, o tempo também para.
+  const [hold, setHold] = useState(false);
+  const since = useRef(0);
+  const press = {
+    onPointerDown: () => {
+      since.current = Date.now();
+      setHold(true);
+    },
+    onPointerUp: () => setHold(false),
+    onPointerLeave: () => setHold(false),
+    onPointerCancel: () => setHold(false),
+  };
+  /** Toque curto navega; soltar depois de segurar só retoma. */
+  const tapped = (go: () => void) => (e: { detail: number }) => {
+    if (e.detail === 0 || Date.now() - since.current < 350) go();
+  };
 
   async function del() {
     await api(`/feed/stories/${cur.id}`, { method: 'DELETE' }).catch(() => {});
@@ -498,7 +591,12 @@ function StoryViewer({
           <span key={s.id} className="story-bar">
             <span
               className={k < i ? 'full' : k === i ? 'run' : ''}
-              style={k === i ? { animationDuration: `${STORY_MS}ms` } : undefined}
+              style={
+                k === i
+                  ? { animationDuration: `${STORY_MS}ms`, animationPlayState: hold ? 'paused' : 'running' }
+                  : undefined
+              }
+              onAnimationEnd={next}
             />
           </span>
         ))}
@@ -506,13 +604,13 @@ function StoryViewer({
       <div className="story-top">
         <Round p={{ ...group, citizenNo: '' }} size={32} />
         <b>{group.mine ? 'Você' : group.nickname}</b>
-        <span className="sm">{when(cur.createdAt)}</span>
+        <span className="sm">{ago(cur.createdAt)}</span>
         <span className="grow" />
         {group.mine ? (
           <>
             {onNew ? (
               <button
-                className="iconbtn"
+                className="ghost-ico"
                 aria-label="Adicionar outro story"
                 onClick={() => {
                   onClose();
@@ -522,16 +620,16 @@ function StoryViewer({
                 <Plus size={18} />
               </button>
             ) : null}
-            <button className="iconbtn" aria-label="Apagar story" onClick={del}>
+            <button className="ghost-ico" aria-label="Apagar story" onClick={del}>
               <Trash2 size={16} />
             </button>
           </>
         ) : (
-          <button className="iconbtn" aria-label="Denunciar story" onClick={() => onReport(cur.id)}>
+          <button className="ghost-ico" aria-label="Denunciar story" onClick={() => onReport(cur.id)}>
             <Flag size={16} />
           </button>
         )}
-        <button className="iconbtn" aria-label="Fechar" onClick={onClose}>
+        <button className="ghost-ico" aria-label="Fechar" onClick={onClose}>
           <X size={18} />
         </button>
       </div>
@@ -542,13 +640,15 @@ function StoryViewer({
           className={cur.hasImage ? '' : 'frame-text-bg'}
         >
           {cur.body ? <div className={`frame-text ${cur.hasImage ? 'over' : ''}`}>{cur.body}</div> : null}
+          <Overlays items={cur.overlays} mentions={cur.mentions} />
         </Framed>
         <button
           className="story-hit left"
           aria-label="Story anterior"
-          onClick={() => setI(Math.max(0, i - 1))}
+          onClick={tapped(() => setI(Math.max(0, i - 1)))}
+          {...press}
         />
-        <button className="story-hit right" aria-label="Próximo story" onClick={next} />
+        <button className="story-hit right" aria-label="Próximo story" onClick={tapped(next)} {...press} />
       </div>
     </div>
   );

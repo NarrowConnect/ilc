@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { when } from '../format';
+import { ago } from '../format';
 import { navigate } from '../router';
 import { refreshToday } from '../today';
 import { Sheet, Spinner } from '../ui';
+import { Round } from './Feed';
 
 interface Item {
   id: string;
-  kind: 'curtida' | 'comentario' | 'seguidor';
+  kind: 'curtida' | 'comentario' | 'seguidor' | 'mencao';
+  story: boolean;
+  hasAvatar: boolean;
   actorId: string;
   actor: string;
   excerpt: string;
@@ -19,6 +22,7 @@ const TEXT = {
   curtida: 'curtiu sua publicação',
   comentario: 'comentou em sua publicação',
   seguidor: 'começou a seguir você',
+  mencao: 'citou você',
 } as const;
 
 /** Avisos de curtida, comentário e novo seguidor. Abrir marca tudo como lido. */
@@ -38,11 +42,8 @@ export function Notifications({ open, onClose }: { open: boolean; onClose: () =>
       .catch(() => setItems([]));
   }, [open]);
   return (
-    <Sheet open={open} onClose={onClose}>
-      <div className="h" style={{ fontSize: 17, marginBottom: 8 }}>
-        Avisos
-      </div>
-      <div className="list" style={{ maxHeight: '55vh', overflowY: 'auto', padding: 0 }}>
+    <Sheet open={open} onClose={onClose} title="Avisos" tall>
+      <div className="talk">
         {items === null ? (
           <Spinner />
         ) : items.length === 0 ? (
@@ -51,19 +52,19 @@ export function Notifications({ open, onClose }: { open: boolean; onClose: () =>
           items.map((n) => (
             <button
               key={n.id}
-              className="it"
-              style={{ width: '100%', opacity: n.read ? 0.65 : 1 }}
+              className="ig-who"
+              style={{ width: '100%', padding: '8px 0', opacity: n.read ? 0.65 : 1 }}
               onClick={() => navigate(`/c/${n.actorId}`)}
             >
-              <div className="grow">
-                <div>
-                  <b>{n.actor}</b> {TEXT[n.kind]}
-                </div>
-                <div className="sm">
-                  {n.excerpt ? `“${n.excerpt}” · ` : ''}
-                  {when(n.createdAt)}
-                </div>
-              </div>
+              <Round
+                size={42}
+                p={{ userId: n.actorId, nickname: n.actor, citizenNo: '', hasAvatar: n.hasAvatar }}
+              />
+              <span className="grow talk-text">
+                <b>{n.actor}</b> {TEXT[n.kind]}
+                {n.story ? ' num story' : ''}
+                {n.excerpt ? `: “${n.excerpt}”` : ''} <span className="sm">{ago(n.createdAt)}</span>
+              </span>
             </button>
           ))
         )}

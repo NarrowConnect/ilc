@@ -91,5 +91,5 @@ export async function shareMedal(db: Db, userId: string, medalId: string, now = 
   if (!def) throw new DomainError('MEDAL_NOT_FOUND', 'Medalha não encontrada', 404);
   const mine = (await achievements(db, userId)).find((a) => a.id === medalId)!;
   if (!mine.earned) throw new DomainError('MEDAL_NOT_EARNED', 'Você ainda não conquistou esta medalha', 409);
-  return createPost(db, userId, `Conquistei a medalha ${def.name}.`, now, '1:1', false, medalId);
+  return createPost(db, userId, `Conquistei a medalha ${def.name}.`, now, '1:1', false, { medal: medalId });
 }

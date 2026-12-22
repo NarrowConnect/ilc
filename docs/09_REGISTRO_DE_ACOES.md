@@ -753,6 +753,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Feed mais limpo, câmera, textos na foto e menções
+
+- **Pedido do dono:** Feed com mais cara de Instagram e mais limpo, janelas melhores, câmera além da galeria, edição com textos e menções.
+- **Feito:** doc 28, seção 7. As janelas melhoraram no app inteiro, porque todas usam a mesma peça.
+- **Decisões tomadas na entrega (o dono pode mudar):** a faixa de pendências e os comunicados saíram do Início e abrem na linha do plano do dia; citar quem você não segue exige o apelido completo.
+- **Pendente:** gerar APK novo para a câmera; testar a câmera num celular de verdade.
+- **Deploy:** reimplantar API, worker e site (migrations 0039 e 0040).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

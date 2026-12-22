@@ -6,8 +6,11 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type ReactNode,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import './ui.css';
+import './feed.css';
 
 export function Card({
   title,
@@ -99,26 +102,73 @@ export function Tabs<T extends string>({
   );
 }
 
+/**
+ * Janela que sobe de baixo. Puxar a alça para baixo, tocar fora ou Esc fecha. `title` cria o cabeçalho e
+ * `tall` usa quase toda a altura, com o último filho preso embaixo (ex.: campo de comentário).
+ */
 export function Sheet({
   open,
   onClose,
   children,
+  title,
+  tall,
 }: {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
+  title?: string;
+  tall?: boolean;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const from = useRef<number | null>(null);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  // Quem abriu a janela recebe o foco de volta.
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    if (!box.current?.contains(before)) box.current?.focus({ preventScroll: true });
+    return () => before?.focus?.({ preventScroll: true });
+  }, [open]);
   if (!open) return null;
+  const pull = (y: number) => Math.max(0, y - (from.current ?? y));
+  const drop = (e: ReactPointerEvent) => {
+    const far = pull(e.clientY) > 90;
+    from.current = null;
+    if (box.current) box.current.style.transform = '';
+    if (far) onClose();
+  };
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-handle" />
+      <div
+        ref={box}
+        tabIndex={-1}
+        className={`sheet ${tall ? 'tall' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="sheet-top"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            from.current = e.clientY;
+          }}
+          onPointerMove={(e) => {
+            if (from.current !== null && box.current)
+              box.current.style.transform = `translateY(${pull(e.clientY)}px)`;
+          }}
+          onPointerUp={drop}
+          onPointerCancel={drop}
+        >
+          <div className="sheet-handle" />
+          {title ? <div className="sheet-title">{title}</div> : null}
+        </div>
         {children}
       </div>
     </div>

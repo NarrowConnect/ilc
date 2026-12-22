@@ -63,34 +63,37 @@ export function PublicProfile({ userId }: { userId: string }) {
           </Card>
         ) : (
           <>
-            <Card>
-              <div className="row" style={{ gap: 14, alignItems: 'center' }}>
-                <Round p={p} size={64} />
-                <div className="grow">
-                  <div className="h">{p.nickname}</div>
-                  <div className="sm">
-                    {p.citizenNo} · cidadão desde {date(p.since)}
-                  </div>
+            <div className="ig-profile">
+              <div className="top">
+                <Round p={p} size={82} />
+                <div className="nums">
+                  {(
+                    [
+                      [p.posts, p.posts === 1 ? 'publicação' : 'publicações'],
+                      [p.followers, p.followers === 1 ? 'seguidor' : 'seguidores'],
+                      [p.following, 'seguindo'],
+                    ] as const
+                  ).map(([n, label]) => (
+                    <div key={label}>
+                      <b className="num">{n}</b>
+                      <span>{label}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
-              <div className="grid3" style={{ marginTop: 14, textAlign: 'center' }}>
-                {(
-                  [
-                    [p.posts, p.posts === 1 ? 'publicação' : 'publicações'],
-                    [p.followers, p.followers === 1 ? 'seguidor' : 'seguidores'],
-                    [p.following, 'seguindo'],
-                  ] as const
-                ).map(([n, label]) => (
-                  <div key={label}>
-                    <div className="h num">{n}</div>
-                    <div className="sm">{label}</div>
-                  </div>
-                ))}
+              <div>
+                <b>{p.nickname}</b>
+                <div className="sm">
+                  {p.citizenNo} · cidadão desde {date(p.since)}
+                </div>
               </div>
-              {p.me ? null : (
+              {p.me ? (
+                <Button block variant="secondary" onClick={() => navigate('/perfil')}>
+                  Editar perfil
+                </Button>
+              ) : (
                 <Button
                   block
-                  style={{ marginTop: 14 }}
                   variant={p.followedByMe ? 'secondary' : 'primary'}
                   disabled={busy}
                   onClick={() => void follow(p)}
@@ -98,7 +101,7 @@ export function PublicProfile({ userId }: { userId: string }) {
                   {p.followedByMe ? 'Seguindo' : 'Seguir'}
                 </Button>
               )}
-            </Card>
+            </div>
             {p.medals && (p.medals.length || p.me) ? (
               <Card title={`Medalhas (${p.medals.length})`}>
                 <div className="medal-row">

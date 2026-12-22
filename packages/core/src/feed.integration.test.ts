@@ -8,6 +8,7 @@ import {
   feedNotificationCount,
   listFeedNotifications,
   listStories,
+  mentionPeople,
   markFeedNotificationsRead,
   publicProfile,
   setFollow,
@@ -288,5 +289,87 @@ describe.skipIf(!baseUrl)('Feed dos cidadãos (integração)', () => {
     await setFollow(db, ids.eli!, ids.dora!, false);
     expect((await tab()).some((i) => i.id === p.id)).toBe(false);
     await expect(setFollow(db, ids.eli!, ids.eli!, true)).rejects.toMatchObject({ code: 'SELF_FOLLOW' });
+  });
+
+  it('menções: resolve o apelido, avisa uma vez e some com o conteúdo', async () => {
+    const [gil, gilberto] = await Promise.all(
+      ['Gil', 'Gil Braga'].map(async (nickname, i) => {
+        const [u] = await db
+          .insert(users)
+          .values({ email: `gil${i}@feed.dev`, roles: [] })
+          .returning();
+        await db.insert(profiles).values({
+          userId: u!.id,
+          citizenNo: `DG-G${i}`,
+          name: nickname,
+          nickname,
+          trajectory: 'cidadao',
+          privacy: {},
+        });
+        return u!.id;
+      }),
+    );
+    const post = await createPost(db, gil!, 'Oi @gil braga e @GIL BRAGA, viu @ninguem? @gil', new Date());
+    const item = (await listFeed(db, gil!, { authorId: gil! })).items[0]!;
+    expect(item.mentions).toEqual([
+      { userId: gilberto, name: 'gil braga' },
+      { userId: gilberto, name: 'GIL BRAGA' },
+      { userId: gil, name: 'gil' },
+    ]);
+    // Uma vez só, e quem escreveu não se avisa.
+    expect((await listFeedNotifications(db, gilberto!)).map((n) => n.kind)).toEqual(['mencao']);
+    expect(await feedNotificationCount(db, gil!)).toBe(0);
+    // Comentário citando o autor da publicação: vale o aviso de comentário, sem repetir.
+    await addComment(db, gilberto!, post.id, 'Valeu @gil');
+    expect((await listFeedNotifications(db, gil!)).map((n) => n.kind)).toEqual(['comentario']);
+    expect((await listComments(db, gil!, post.id))[0]).toMatchObject({
+      author: { userId: gilberto, hasAvatar: false },
+      mentions: [{ userId: gil, name: 'gil' }],
+    });
+    await removeOwnPost(db, gil!, post.id);
+    expect(await feedNotificationCount(db, gilberto!)).toBe(0);
+    expect(await listFeedNotifications(db, gilberto!)).toEqual([]);
+
+    // Sugestões: quem a pessoa segue pelo começo; os outros, só pelo apelido exato.
+    expect(await mentionPeople(db, gil!, 'gil b')).toEqual([]);
+    expect((await mentionPeople(db, gil!, 'gil braga')).map((p) => p.userId)).toEqual([gilberto]);
+    await setFollow(db, gil!, gilberto!, true);
+    expect((await mentionPeople(db, gil!, ''))[0]).toMatchObject({ nickname: 'Gil Braga', followed: true });
+    expect(await mentionPeople(db, gil!, 'gil b')).toHaveLength(1);
+    expect(await mentionPeople(db, gil!, '%')).toEqual([]);
+  });
+
+  it('textos por cima da mídia: passam pelo filtro, citam pessoas e chegam à moderação', async () => {
+    const ov = (text: string) => ({
+      text,
+      x: 0.5,
+      y: 0.5,
+      size: 'm' as const,
+      color: 'branco' as const,
+      box: false,
+    });
+    await db
+      .update(settings)
+      .set({ value: ['proibido'] })
+      .where(eq(settings.key, 'feed.blocked_words'));
+    await expect(createStory(db, ids.dora!, '', new Date(), [ov('termo Proibído')])).rejects.toMatchObject({
+      code: 'CONTENT_BLOCKED',
+    });
+    await db.update(settings).set({ value: [] }).where(eq(settings.key, 'feed.blocked_words'));
+    const before = await feedNotificationCount(db, ids.ana!);
+    const st = await createStory(db, ids.dora!, '', new Date(), [ov('com @ana')]);
+    const mine = (await listStories(db, ids.ana!)).find((g) => g.userId === ids.dora!)!;
+    expect(mine.items.find((i) => i.id === st.id)).toMatchObject({
+      overlays: [{ text: 'com @ana' }],
+      mentions: [{ userId: ids.ana, name: 'ana' }],
+    });
+    expect(await feedNotificationCount(db, ids.ana!)).toBe(before + 1);
+    await reportContent(db, ids.bia!, { targetType: 'story', targetId: st.id, reason: 'motivo do teste' });
+    expect((await moderationQueue(db)).find((q) => q.targetId === st.id)!.content.body).toBe('com @ana');
+    await removeOwnStory(db, ids.dora!, st.id);
+    expect(await feedNotificationCount(db, ids.ana!)).toBe(before);
+    // Sem foto, a publicação não guarda texto de imagem.
+    const p = await createPost(db, ids.dora!, 'só texto', new Date(), '1:1', false, { overlays: [ov('x')] });
+    expect((await listFeed(db, ids.dora!)).items.find((i) => i.id === p.id)!.overlays).toEqual([]);
   });
 });

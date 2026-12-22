@@ -62,6 +62,33 @@ Pedido do dono: publicar e pré-visualizar posts e stories muito próximos do In
 - `PUT` e `DELETE /feed/follow/:id`, `GET /feed?following=1`. Tabela `feed_follows` (migration 0033).
 - Capturas: `docs/assets/feed/seguir-*.png`.
 
-## 7. Pendente
+## 7. Visual limpo, câmera, textos e menções (2026-12-22)
+
+Pedido do dono: Feed mais limpo e mais parecido com o Instagram, janelas melhores, foto pela câmera além da galeria, edição com textos e menção a quem a pessoa segue ou a quem ela sabe o @.
+
+![Feed, editor, menções, comentários, avisos e story](assets/feed/feed-limpo-editor-mencoes.png)
+
+- **Início:** stories no topo; uma linha só com o próximo passo e o plano do dia; publicações sem caixas. Tocar nas bolinhas abre "Para você hoje", com pendências e comunicados.
+- **Publicação:** curtidas e comentários ao lado dos ícones, tempo curto ("5 min") e um menu **⋮** com Ver perfil, Apagar ou Denunciar.
+- **Janelas (`Sheet`, no app todo):** puxar a alça para baixo fecha; `title` cria o cabeçalho; `tall` usa quase toda a altura e prende o campo embaixo. Em tela grande, a janela fica no centro.
+- **Comentários:** foto de quem comentou, link para o perfil e **Responder**, que já escreve o @.
+- **Criar:** **Câmera** ou **Galeria**. Foto acima de 1,5 MB é reduzida no aparelho antes de enviar, porque a da câmera costuma passar do limite de 8 MB.
+- **Textos na imagem:** até 6, com 6 cores, 3 tamanhos e fundo. Arrastar move, tocar edita. Story pode ser só texto.
+- **Menções (@):** valem na legenda, no comentário e no texto da imagem. Ao digitar, aparecem as pessoas que você segue; as outras só aparecem com o apelido completo, para a busca não virar uma lista de todos os cidadãos. A pessoa citada recebe um aviso, e o @ abre o perfil. Até 10 por item.
+- **Stories:** segurar pausa; ao terminar, abre o da próxima pessoa.
+
+**Por que o texto não é queimado na foto:** ele fica guardado como dado (`overlays`). Assim passa pelo filtro de termos, a moderação lê e a menção continua clicável.
+
+| Parte     | Onde                                                                                                  |
+| --------- | ----------------------------------------------------------------------------------------------------- |
+| Regras    | `packages/shared/src/feed.ts`: `overlaySchema`, `mentionCandidates`, `splitMentions`                  |
+| Domínio   | `packages/core/src/feed.ts`: `mentionPeople` e as menções de publicação, comentário e story           |
+| API       | `GET /feed/people?q=`; `overlays` em `POST /feed/posts` e `/feed/stories`                             |
+| Telas     | `screens/Composer.tsx`, `ui/Mention.tsx`, `ui/Overlays.tsx`, `ui/feed.css`, `photo.ts`                |
+| Migration | `0040_feed_mencoes_textos.sql`                                                                        |
+
+**No APK:** a câmera precisa de um **APK novo**, porque o Android 11 ou mais recente exige a declaração feita no `AndroidManifest.xml`. No APK antigo, "Câmera" abre a galeria. No navegador do celular já funciona.
+
+## 8. Pendente
 
 Push nativo/WhatsApp para os avisos; recorte opcional (zoom/arrastar) antes de publicar; carrossel de várias fotos; revisão visual de imagens denunciadas (pré-visualização borrada); lista inicial de termos do filtro (o dono define).

@@ -1,4 +1,4 @@
-import type { FinishedBattle, ServicePay, WarState } from '@nd/shared';
+import type { FeedOverlay, FinishedBattle, ServicePay, WarState } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
@@ -1553,6 +1553,10 @@ export const feedPosts = pgTable(
     ministry: text('ministry'),
     /** Conquista mostrada na publicação (id da medalha), conferida pelo servidor. */
     medal: text('medal'),
+    /** Pessoas citadas com @ (id e nome como foi escrito). */
+    mentions: jsonb('mentions').$type<{ userId: string; name: string }[]>().notNull().default([]),
+    /** Textos por cima da mídia (`overlaySchema`). */
+    overlays: jsonb('overlays').$type<FeedOverlay[]>().notNull().default([]),
     status: text('status', { enum: ['publicado', 'removido'] })
       .notNull()
       .default('publicado'),
@@ -1598,6 +1602,8 @@ export const feedComments = pgTable(
       .notNull()
       .references(() => users.id),
     body: text('body').notNull(),
+    /** Pessoas citadas com @ (id e nome como foi escrito). */
+    mentions: jsonb('mentions').$type<{ userId: string; name: string }[]>().notNull().default([]),
     status: text('status', { enum: ['publicado', 'removido'] })
       .notNull()
       .default('publicado'),
@@ -1650,6 +1656,10 @@ export const feedStories = pgTable(
     body: text('body').notNull().default(''),
     imageKey: text('image_key'),
     aspect: text('aspect').notNull().default('16:9'),
+    /** Pessoas citadas com @ (id e nome como foi escrito). */
+    mentions: jsonb('mentions').$type<{ userId: string; name: string }[]>().notNull().default([]),
+    /** Textos por cima da mídia (`overlaySchema`). */
+    overlays: jsonb('overlays').$type<FeedOverlay[]>().notNull().default([]),
     status: text('status', { enum: ['publicado', 'removido'] })
       .notNull()
       .default('publicado'),
@@ -1669,9 +1679,11 @@ export const feedNotifications = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id),
-    kind: text('kind', { enum: ['curtida', 'comentario', 'seguidor'] }).notNull(),
+    kind: text('kind', { enum: ['curtida', 'comentario', 'seguidor', 'mencao'] }).notNull(),
     /** Nulo no aviso de novo seguidor. */
     postId: uuid('post_id').references(() => feedPosts.id),
+    /** Menção feita num story. */
+    storyId: uuid('story_id').references(() => feedStories.id),
     actorId: uuid('actor_id')
       .notNull()
       .references(() => users.id),

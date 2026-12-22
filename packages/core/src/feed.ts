@@ -11,10 +11,20 @@ import {
   users,
   type Db,
 } from '@nd/db';
-import { achievementById, FEED_ASPECTS, MINISTRIES, type FeedAspect } from '@nd/shared';
+import {
+  achievementById,
+  FEED_ASPECTS,
+  mentionCandidates,
+  MENTIONS_MAX,
+  MINISTRIES,
+  type FeedAspect,
+  type FeedMention,
+  type FeedOverlay,
+} from '@nd/shared';
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { openCase } from './civic.js';
 import { DomainError } from './errors.js';
+import type { Tx } from './ledger.js';
 import { getNumber, getSettings } from './settings.js';
 
 /**
@@ -68,6 +78,65 @@ export async function assertAllowedText(db: Db, text: string) {
   }
 }
 
+/** Acha as pessoas citadas com @. Vale o apelido mais longo que existir, sem diferença de maiúsculas. */
+async function resolveMentions(db: Db, texts: string[]): Promise<FeedMention[]> {
+  const spots = texts.flatMap(mentionCandidates).slice(0, MENTIONS_MAX * 2);
+  if (!spots.length) return [];
+  const lower = [...new Set(spots.flat().map((c) => c.toLowerCase()))];
+  const rows = await db
+    .select({ userId: profiles.userId, key: sql<string>`lower(${profiles.nickname})` })
+    .from(profiles)
+    .where(inArray(sql`lower(${profiles.nickname})`, lower));
+  const byNick = new Map(rows.map((r) => [r.key, r.userId]));
+  const out = new Map<string, FeedMention>();
+  for (const options of spots) {
+    const name = options.find((c) => byNick.has(c.toLowerCase()));
+    if (name && out.size < MENTIONS_MAX) out.set(name, { userId: byNick.get(name.toLowerCase())!, name });
+  }
+  return [...out.values()];
+}
+/** Filtro de termos em tudo que a pessoa escreveu e, depois, as menções. */
+async function checkTexts(db: Db, texts: string[]) {
+  const all = texts.filter(Boolean);
+  if (all.length) await assertAllowedText(db, all.join('\n'));
+  return resolveMentions(db, all);
+}
+/** Um aviso por pessoa citada, menos para quem escreveu e para quem já é avisado de outro jeito. */
+async function notifyMentions(
+  tx: Tx,
+  actorId: string,
+  mentions: FeedMention[],
+  where: { postId: string } | { storyId: string },
+  skip?: string,
+) {
+  const who = new Set(mentions.map((m) => m.userId));
+  who.delete(actorId);
+  if (skip) who.delete(skip);
+  if (who.size)
+    await tx
+      .insert(feedNotifications)
+      .values([...who].map((userId) => ({ userId, kind: 'mencao' as const, actorId, ...where })));
+}
+
+/** Sugestões ao digitar @: quem a pessoa segue e, para os demais, só o apelido exato. */
+export async function mentionPeople(db: Db, userId: string, query: string) {
+  const q = query.trim().toLowerCase();
+  const nick = sql`lower(${profiles.nickname})`;
+  const followed = sql<boolean>`exists (select 1 from ${feedFollows} f where f.follower_id = ${userId} and f.followed_id = ${profiles.userId})`;
+  const rows = await db
+    .select({ userId: profiles.userId, nickname: profiles.nickname, avatarKey: profiles.avatarKey, followed })
+    .from(profiles)
+    .where(
+      and(
+        ne(profiles.userId, userId),
+        or(and(followed, sql`starts_with(${nick}, ${q})`), sql`${nick} = ${q}`),
+      ),
+    )
+    .orderBy(sql`${nick} <> ${q}`, asc(nick))
+    .limit(8);
+  return rows.map(({ avatarKey, ...r }) => ({ ...r, hasAvatar: !!avatarKey }));
+}
+
 const startOfDay = (now: Date) => new Date(now.getTime() - DAY);
 
 export async function createPost(
@@ -78,13 +147,14 @@ export async function createPost(
   aspect: FeedAspect = '1:1',
   /** A foto virá logo depois: a legenda passa a ser opcional (estilo Instagram). */
   withImage = false,
-  /** Medalha já conferida por `shareMedal`: nunca vem do cliente. */
-  medal: string | null = null,
+  /** `medal` já vem conferida por `shareMedal`: nunca do cliente. */
+  extra: { medal?: string; overlays?: FeedOverlay[] } = {},
 ) {
   if (!FEED_ASPECTS.includes(aspect)) throw new DomainError('BAD_ASPECT', 'Proporção inválida', 422);
   const text = withImage && !body.trim() ? '' : clean(body, POST_MAX, 'da publicação');
   await requireProfile(db, userId);
-  if (text) await assertAllowedText(db, text);
+  const overlays = withImage ? (extra.overlays ?? []) : [];
+  const mentions = await checkTexts(db, [text, ...overlays.map((o) => o.text)]);
   const max = await getNumber(db, 'feed.max_posts_per_day');
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'feed:' + userId}))`);
@@ -95,10 +165,19 @@ export async function createPost(
     if (n >= max) throw new DomainError('POST_LIMIT', `Limite de ${max} publicações por dia atingido`, 429);
     const [row] = await tx
       .insert(feedPosts)
-      .values({ authorId: userId, body: text, createdAt: now, aspect, medal })
+      .values({
+        authorId: userId,
+        body: text,
+        createdAt: now,
+        aspect,
+        medal: extra.medal ?? null,
+        mentions,
+        overlays,
+      })
       .onConflictDoNothing()
       .returning();
     if (!row) throw new DomainError('MEDAL_SHARED', 'Você já mostrou esta medalha no Feed', 409);
+    await notifyMentions(tx, userId, mentions, { postId: row.id });
     return { id: row.id };
   });
 }
@@ -144,6 +223,8 @@ export interface FeedPost {
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
   /** Nome do ministério quando é publicação oficial. */
   ministry: string | null;
+  mentions: FeedMention[];
+  overlays: FeedOverlay[];
   medal: { id: string; name: string; icon: string; description: string } | null;
   likes: number;
   comments: number;
@@ -234,6 +315,8 @@ export async function listFeed(
     createdAt: r.p.createdAt.toISOString(),
     author: { userId: r.p.authorId, nickname: r.nickname, citizenNo: r.citizenNo, hasAvatar: !!r.avatarKey },
     ministry: r.p.ministry ? (MINISTRIES.find((m) => m.id === r.p.ministry)?.name ?? r.p.ministry) : null,
+    mentions: r.p.mentions,
+    overlays: r.p.overlays,
     medal: medalOf(r.p.medal),
     likes: likes.get(r.p.id)?.n ?? 0,
     comments: coms.get(r.p.id) ?? 0,
@@ -280,7 +363,7 @@ export async function toggleLike(db: Db, userId: string, postId: string) {
 export async function addComment(db: Db, userId: string, postId: string, body: string, now = new Date()) {
   const text = clean(body, COMMENT_MAX, 'do comentário');
   await requireProfile(db, userId);
-  await assertAllowedText(db, text);
+  const mentions = await checkTexts(db, [text]);
   const post = await visiblePost(db, postId);
   const max = await getNumber(db, 'feed.max_comments_per_day');
   return db.transaction(async (tx) => {
@@ -293,8 +376,9 @@ export async function addComment(db: Db, userId: string, postId: string, body: s
       throw new DomainError('COMMENT_LIMIT', `Limite de ${max} comentários por dia atingido`, 429);
     const [row] = await tx
       .insert(feedComments)
-      .values({ postId, authorId: userId, body: text, createdAt: now })
+      .values({ postId, authorId: userId, body: text, createdAt: now, mentions })
       .returning({ id: feedComments.id });
+    await notifyMentions(tx, userId, mentions, { postId }, post.authorId);
     if (post.authorId !== userId)
       await tx
         .insert(feedNotifications)
@@ -306,7 +390,12 @@ export async function addComment(db: Db, userId: string, postId: string, body: s
 export async function listComments(db: Db, viewerId: string, postId: string) {
   await visiblePost(db, postId);
   const rows = await db
-    .select({ c: feedComments, nickname: profiles.nickname, citizenNo: profiles.citizenNo })
+    .select({
+      c: feedComments,
+      nickname: profiles.nickname,
+      citizenNo: profiles.citizenNo,
+      avatarKey: profiles.avatarKey,
+    })
     .from(feedComments)
     .innerJoin(profiles, eq(profiles.userId, feedComments.authorId))
     .where(and(eq(feedComments.postId, postId), eq(feedComments.status, 'publicado')))
@@ -316,7 +405,13 @@ export async function listComments(db: Db, viewerId: string, postId: string) {
     id: r.c.id,
     body: r.c.body,
     createdAt: r.c.createdAt.toISOString(),
-    author: { nickname: r.nickname, citizenNo: r.citizenNo },
+    mentions: r.c.mentions,
+    author: {
+      userId: r.c.authorId,
+      nickname: r.nickname,
+      citizenNo: r.citizenNo,
+      hasAvatar: !!r.avatarKey,
+    },
     mine: r.c.authorId === viewerId,
   }));
 }
@@ -365,6 +460,10 @@ export async function reportContent(
   return { ok: true };
 }
 
+/** Tudo que foi escrito, inclusive por cima da mídia: é o que a moderação lê. */
+const written = (c: { body: string; overlays: FeedOverlay[] }) =>
+  [c.body, ...c.overlays.map((o) => o.text)].filter(Boolean).join('\n');
+
 /** Fila de moderação (admin): um item por alvo, com todas as denúncias abertas. */
 export async function moderationQueue(db: Db) {
   const open = await db
@@ -383,10 +482,11 @@ export async function moderationQueue(db: Db) {
     let content: { body: string; authorId: string; hasImage: boolean; status: string } | null = null;
     if (first.targetType === 'post') {
       const [p] = await db.select().from(feedPosts).where(eq(feedPosts.id, first.targetId));
-      if (p) content = { body: p.body, authorId: p.authorId, hasImage: !!p.imageKey, status: p.status };
+      if (p) content = { body: written(p), authorId: p.authorId, hasImage: !!p.imageKey, status: p.status };
     } else if (first.targetType === 'story') {
       const [st] = await db.select().from(feedStories).where(eq(feedStories.id, first.targetId));
-      if (st) content = { body: st.body, authorId: st.authorId, hasImage: !!st.imageKey, status: st.status };
+      if (st)
+        content = { body: written(st), authorId: st.authorId, hasImage: !!st.imageKey, status: st.status };
     } else {
       const [c] = await db.select().from(feedComments).where(eq(feedComments.id, first.targetId));
       if (c) content = { body: c.body, authorId: c.authorId, hasImage: false, status: c.status };
@@ -445,11 +545,11 @@ export async function decideReports(
     if (input.targetType === 'post') {
       const [p] = await tx.select().from(feedPosts).where(eq(feedPosts.id, input.targetId));
       authorId = p!.authorId;
-      body = p!.body;
+      body = written(p!);
     } else if (input.targetType === 'story') {
       const [st] = await tx.select().from(feedStories).where(eq(feedStories.id, input.targetId));
       authorId = st!.authorId;
-      body = st!.body;
+      body = written(st!);
     } else {
       const [c] = await tx.select().from(feedComments).where(eq(feedComments.id, input.targetId));
       authorId = c!.authorId;
@@ -522,9 +622,10 @@ export async function createOfficialPost(db: Db, adminId: string, ministryId: st
   if (!ministry) throw new DomainError('MINISTRY_NOT_FOUND', 'Ministério não encontrado', 404);
   const text = clean(body, POST_MAX, 'da publicação');
   await requireProfile(db, adminId);
+  const mentions = await resolveMentions(db, [text]);
   const [row] = await db
     .insert(feedPosts)
-    .values({ authorId: adminId, body: text, ministry: ministry.id })
+    .values({ authorId: adminId, body: text, ministry: ministry.id, mentions })
     .returning({ id: feedPosts.id });
   await db.insert(auditLog).values({
     actorId: adminId,
@@ -540,12 +641,18 @@ export async function createOfficialPost(db: Db, adminId: string, ministryId: st
 
 // ───────────────────────────── Stories (24 h) ─────────────────────────────
 
-export async function createStory(db: Db, userId: string, body: string, now = new Date()) {
+export async function createStory(
+  db: Db,
+  userId: string,
+  body: string,
+  now = new Date(),
+  overlays: FeedOverlay[] = [],
+) {
   const text = body.trim();
   if (text.length > 150)
     throw new DomainError('TEXT_TOO_LONG', 'O texto do story passa de 150 caracteres', 422);
   await requireProfile(db, userId);
-  if (text) await assertAllowedText(db, text);
+  const mentions = await checkTexts(db, [text, ...overlays.map((o) => o.text)]);
   const [hours, max] = await Promise.all([
     getNumber(db, 'feed.story_hours'),
     getNumber(db, 'feed.max_stories_per_day'),
@@ -562,10 +669,13 @@ export async function createStory(db: Db, userId: string, body: string, now = ne
       .values({
         authorId: userId,
         body: text,
+        mentions,
+        overlays,
         createdAt: now,
         expiresAt: new Date(now.getTime() + hours * 3_600_000),
       })
       .returning({ id: feedStories.id });
+    await notifyMentions(tx, userId, mentions, { storyId: row!.id });
     return { id: row!.id };
   });
 }
@@ -623,6 +733,8 @@ export async function listStories(db: Db, viewerId: string, now = new Date()) {
       items: {
         id: string;
         body: string;
+        mentions: FeedMention[];
+        overlays: FeedOverlay[];
         hasImage: boolean;
         aspect: string;
         createdAt: string;
@@ -631,7 +743,7 @@ export async function listStories(db: Db, viewerId: string, now = new Date()) {
     }
   >();
   for (const r of rows) {
-    if (!r.s.body && !r.s.imageKey) continue;
+    if (!r.s.body && !r.s.imageKey && !r.s.overlays.length) continue;
     const g = groups.get(r.s.authorId) ?? {
       userId: r.s.authorId,
       nickname: r.nickname,
@@ -642,6 +754,8 @@ export async function listStories(db: Db, viewerId: string, now = new Date()) {
     g.items.push({
       id: r.s.id,
       body: r.s.body,
+      mentions: r.s.mentions,
+      overlays: r.s.overlays,
       hasImage: !!r.s.imageKey,
       aspect: r.s.aspect,
       createdAt: r.s.createdAt.toISOString(),
@@ -654,11 +768,17 @@ export async function listStories(db: Db, viewerId: string, now = new Date()) {
 
 // ───────────────────────────── Notificações ─────────────────────────────
 
+/** Aviso de algo que saiu do ar (apagado, moderado ou foto que falhou no envio) não aparece nem conta. */
+const stillThere = sql`(${feedNotifications.postId} is null or exists (
+    select 1 from ${feedPosts} p where p.id = ${feedNotifications.postId} and p.status = 'publicado'))
+  and (${feedNotifications.storyId} is null or exists (
+    select 1 from ${feedStories} s where s.id = ${feedNotifications.storyId} and s.status = 'publicado'))`;
+
 export async function feedNotificationCount(db: Db, userId: string) {
   const [{ n } = { n: 0 }] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(feedNotifications)
-    .where(and(eq(feedNotifications.userId, userId), isNull(feedNotifications.readAt)));
+    .where(and(eq(feedNotifications.userId, userId), isNull(feedNotifications.readAt), stillThere));
   return n;
 }
 
@@ -667,20 +787,23 @@ export async function listFeedNotifications(db: Db, userId: string) {
     .select({
       n: feedNotifications,
       nickname: profiles.nickname,
+      avatarKey: profiles.avatarKey,
       body: feedPosts.body,
     })
     .from(feedNotifications)
     .innerJoin(profiles, eq(profiles.userId, feedNotifications.actorId))
     .leftJoin(feedPosts, eq(feedPosts.id, feedNotifications.postId))
-    .where(eq(feedNotifications.userId, userId))
+    .where(and(eq(feedNotifications.userId, userId), stillThere))
     .orderBy(desc(feedNotifications.createdAt))
     .limit(50);
   return rows.map((r) => ({
     id: r.n.id,
     kind: r.n.kind,
     postId: r.n.postId,
+    story: !!r.n.storyId,
     actorId: r.n.actorId,
     actor: r.nickname,
+    hasAvatar: !!r.avatarKey,
     excerpt: (r.body ?? '').slice(0, 80),
     createdAt: r.n.createdAt.toISOString(),
     read: !!r.n.readAt,

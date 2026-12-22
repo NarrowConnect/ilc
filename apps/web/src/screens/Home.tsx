@@ -1,17 +1,15 @@
 import {
-  Bell,
-  ChevronRight,
+  ChevronDown,
+  CircleFadingPlus,
   ClipboardCheck,
-  FileText,
-  Film,
-  ImagePlus,
-  Plus,
   Flag,
+  Heart,
+  LayoutGrid,
   Scale,
   Shield,
+  SquarePlus,
   Target,
   Trophy,
-  UserRound,
   Users,
   Vote,
 } from 'lucide-react';
@@ -34,11 +32,12 @@ import { AppUpdateBanner, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Composer } from './Composer';
-import { Feed } from './Feed';
+import { Feed, Round } from './Feed';
 import { PlanStrip, stepOf } from './Plan';
 import { Notifications } from './Notifications';
 import { useToday } from '../today';
-import { Card, Tabs } from '../ui';
+import { Sheet } from '../ui';
+import { PlanIcon } from '../planIcons';
 import { NextStep } from '../ui/NextStep';
 
 export function Home() {
@@ -50,6 +49,8 @@ export function Home() {
   const [tab, setTab] = useState<'todos' | 'seguindo'>('todos');
   const [bell, setBell] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [today, setToday] = useState(false);
+  const extra = pending.length + Math.min(news?.length ?? 0, 3);
   const [compose, setCompose] = useState<'post' | 'story' | null>(null);
   const [version, setVersion] = useState(0);
 
@@ -62,57 +63,35 @@ export function Home() {
   return (
     <>
       <TopBar
-        title="Início"
-        subtitle={me?.profile ? `Olá, ${me.profile.nickname}` : 'Feed Nacional'}
+        className="clean"
+        title="Nação Digital"
         right={
           <>
-            <div style={{ position: 'relative' }}>
-              <button
-                className="iconbtn"
-                aria-label="Criar"
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                onClick={() => setMenu((m) => !m)}
-              >
-                <Plus size={20} />
-              </button>
-              {menu ? (
-                <>
-                  <div className="popover-backdrop" onClick={() => setMenu(false)} />
-                  <div className="popover" role="menu">
-                    <button
-                      role="menuitem"
-                      onClick={() => {
-                        setMenu(false);
-                        setCompose('post');
-                      }}
-                    >
-                      <ImagePlus size={18} /> Publicação
-                    </button>
-                    <button
-                      role="menuitem"
-                      onClick={() => {
-                        setMenu(false);
-                        setCompose('story');
-                      }}
-                    >
-                      <Film size={18} /> Story
-                    </button>
-                  </div>
-                </>
-              ) : null}
-            </div>
+            <button className="ghost-ico" aria-label="Criar" onClick={() => setMenu(true)}>
+              <SquarePlus size={25} />
+            </button>
             <button
-              className="iconbtn"
-              style={{ position: 'relative' }}
+              className="ghost-ico"
               aria-label={agenda?.notifications ? `Avisos (${agenda.notifications} novos)` : 'Avisos'}
               onClick={() => setBell(true)}
             >
-              <Bell size={18} />
+              <Heart size={25} />
               {agenda?.notifications ? <span className="nav-badge">{agenda.notifications}</span> : null}
             </button>
-            <button className="iconbtn" aria-label="Meu perfil" onClick={() => navigate('/perfil')}>
-              <UserRound size={18} />
+            <button
+              className="ghost-ico"
+              aria-label="Meu perfil"
+              onClick={() => navigate(`/c/${me?.user.id}`)}
+            >
+              <Round
+                size={28}
+                p={{
+                  userId: me?.user.id ?? '',
+                  nickname: me?.profile?.nickname ?? '?',
+                  citizenNo: '',
+                  hasAvatar: !!me?.profile?.avatarUrl,
+                }}
+              />
             </button>
           </>
         }
@@ -120,72 +99,110 @@ export function Home() {
       <main className="page">
         <AppUpdateBanner />
         <InstallPrompt />
-        {agenda ? (
-          <div className="plan-home">
-            <NextStep step={stepOf(agenda.plan)} />
-            <PlanStrip plan={agenda.plan} />
-          </div>
-        ) : null}
-        {pending.length ? (
-          <div className="strip" aria-label="Para você hoje">
-            {pending.map((i) => (
-              <button key={i.id} className="strip-item" onClick={() => navigate(i.route)}>
-                <span className="strip-ring">
-                  {(() => {
-                    const I = KIND_ICON[i.kind];
-                    return <I size={24} />;
-                  })()}
-                </span>
-                <span className="strip-t">{i.title}</span>
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {news && news.length > 0 ? (
-          <>
-            <div className="sec">Comunicados e eventos</div>
-            <Card className="list">
-              {news.slice(0, 2).map((n) => (
-                <div className="it" key={n.id}>
-                  <div className="ico b">
-                    <FileText size={20} />
-                  </div>
-                  <div className="grow">
-                    <div className="h" style={{ fontSize: 15 }}>
-                      {n.title}
-                    </div>
-                    <div className="sm">
-                      {n.ministry ? `${n.ministry} · ` : ''}
-                      {when(n.publishedAt)}
-                    </div>
-                    <div className="sm" style={{ color: 'var(--text)', marginTop: 4 }}>
-                      {n.body}
-                    </div>
-                  </div>
-                  <ChevronRight size={18} color="var(--muted)" />
-                </div>
-              ))}
-            </Card>
-          </>
-        ) : null}
         <Feed
           version={version}
           following={tab === 'seguindo'}
           onNewStory={() => setCompose('story')}
           tabs={
-            <Tabs
-              tabs={[
-                { id: 'todos', label: 'Para todos' },
-                { id: 'seguindo', label: 'Seguindo' },
-              ]}
-              value={tab}
-              onChange={setTab}
-            />
+            <>
+              {agenda ? (
+                <div className="home-today">
+                  <button className="go" onClick={() => navigate(agenda.plan.next.route)}>
+                    <PlanIcon id={agenda.plan.next.icon} size={20} />
+                    <span>{agenda.plan.next.title}</span>
+                  </button>
+                  <button
+                    className="dots"
+                    aria-label={`Para você hoje: ${agenda.plan.daily.done} de ${agenda.plan.daily.need} áreas do plano, ${extra} item(ns) a mais`}
+                    onClick={() => setToday(true)}
+                  >
+                    {Array.from({ length: agenda.plan.daily.need }, (_, i) => (
+                      <i key={i} className={i < agenda.plan.daily.done ? 'on' : ''} />
+                    ))}
+                    <span className="more">{extra ? `+${extra}` : <ChevronDown size={14} />}</span>
+                  </button>
+                </div>
+              ) : null}
+              <div className="ig-tabs" role="tablist">
+                {(
+                  [
+                    ['todos', 'Para todos'],
+                    ['seguindo', 'Seguindo'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    role="tab"
+                    aria-selected={tab === id}
+                    className={tab === id ? 'on' : ''}
+                    onClick={() => setTab(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </>
           }
         />
         {compose ? (
           <Composer kind={compose} onClose={() => setCompose(null)} onDone={() => setVersion((v) => v + 1)} />
         ) : null}
+        <Sheet open={menu} onClose={() => setMenu(false)} title="Criar">
+          <div className="menu-list">
+            {(
+              [
+                ['post', 'Publicação', LayoutGrid],
+                ['story', 'Story', CircleFadingPlus],
+              ] as const
+            ).map(([kind, label, Icon]) => (
+              <button
+                key={kind}
+                onClick={() => {
+                  setMenu(false);
+                  setCompose(kind);
+                }}
+              >
+                <Icon size={22} /> {label}
+              </button>
+            ))}
+          </div>
+        </Sheet>
+        <Sheet open={today} onClose={() => setToday(false)} title="Para você hoje">
+          {agenda ? (
+            <div className="plan-home">
+              <NextStep step={stepOf(agenda.plan)} />
+              <PlanStrip plan={agenda.plan} />
+            </div>
+          ) : null}
+          {pending.length ? (
+            <div className="menu-list" style={{ marginTop: 8 }}>
+              {pending.map((i) => {
+                const I = KIND_ICON[i.kind];
+                return (
+                  <button key={i.id} onClick={() => navigate(i.route)}>
+                    <I size={20} color="var(--gold)" />
+                    <span>{i.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          {news?.length ? (
+            <>
+              <div className="sec">Comunicados</div>
+              {news.slice(0, 3).map((n) => (
+                <div key={n.id} style={{ padding: '8px 0' }}>
+                  <b>{n.title}</b>
+                  <div className="sm">
+                    {n.ministry ? `${n.ministry} · ` : ''}
+                    {when(n.publishedAt)}
+                  </div>
+                  <div style={{ marginTop: 4, fontSize: 14 }}>{n.body}</div>
+                </div>
+              ))}
+            </>
+          ) : null}
+        </Sheet>
         <Notifications open={bell} onClose={() => setBell(false)} />
       </main>
     </>

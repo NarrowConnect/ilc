@@ -58,3 +58,4 @@ Pedido do dono: menos texto, mais ícones, e o toque longo explica. As peças fi
 - Todo ícone sem texto precisa de nome para leitor de tela; `Act` e `Stat` já cuidam disso.
 - **Onde vale hoje:** Conflito, menu de baixo, folha Mais, Mundo, Empresa, Obra, Carreiras, Governo e Carteira. Tela nova usa as mesmas peças (`Stat`, `Act` e `ConfirmButton`).
 
+> **2026-12-22:** no Início, "Para você hoje" virou uma linha (próximo passo e plano do dia). Tocar nas bolinhas abre a lista de pendências e os comunicados. Veja o [doc 28, seção 7](28_FEED.md).

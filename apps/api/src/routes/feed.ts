@@ -6,6 +6,7 @@ import {
   listStories,
   markFeedNotificationsRead,
   achievements,
+  mentionPeople,
   publicMedals,
   publicProfile,
   shareMedal,
@@ -25,7 +26,7 @@ import {
   setPostImage,
   toggleLike,
 } from '@nd/core';
-import { ACHIEVEMENT_IDS, FEED_ASPECTS } from '@nd/shared';
+import { ACHIEVEMENT_IDS, FEED_ASPECTS, overlaysSchema } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -64,9 +65,12 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
           body: z.string().max(2000),
           aspect: z.enum(FEED_ASPECTS).default('1:1'),
           withImage: z.boolean().default(false),
+          overlays: overlaysSchema.default([]),
         })
         .parse(req.body);
-      return createPost(ctx.db, req.user!.id, b.body, new Date(), b.aspect, b.withImage);
+      return createPost(ctx.db, req.user!.id, b.body, new Date(), b.aspect, b.withImage, {
+        overlays: b.overlays,
+      });
     },
   );
 
@@ -135,8 +139,10 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
     '/feed/stories',
     { ...citizen, config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
     async (req) => {
-      const { body } = z.object({ body: z.string().max(400).default('') }).parse(req.body ?? {});
-      return createStory(ctx.db, req.user!.id, body);
+      const b = z
+        .object({ body: z.string().max(400).default(''), overlays: overlaysSchema.default([]) })
+        .parse(req.body ?? {});
+      return createStory(ctx.db, req.user!.id, b.body, new Date(), b.overlays);
     },
   );
   app.post(
@@ -165,6 +171,16 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
     return reply.redirect(ctx.r2.publicUrl(key) ?? (await ctx.r2.signedGetUrl(key, 300)));
   });
   app.delete('/feed/stories/:id', citizen, async (req) => removeOwnStory(ctx.db, req.user!.id, id(req)));
+
+  // Sugestões de @
+  app.get(
+    '/feed/people',
+    { ...citizen, config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    async (req) => {
+      const { q } = z.object({ q: z.string().max(30).default('') }).parse(req.query);
+      return { items: await mentionPeople(ctx.db, req.user!.id, q) };
+    },
+  );
 
   // Notificações e perfil público
   app.get('/feed/notifications', citizen, async (req) => ({

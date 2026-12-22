@@ -1,0 +1,908 @@
+/* Janelas que sobem de baixo */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  animation: fade 0.18s ease-out;
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  max-height: 88dvh;
+  padding: 0 var(--s4) calc(var(--s4) + var(--safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-2);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.4);
+  animation: up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet:focus-visible {
+  outline: none;
+}
+.sheet > * {
+  flex-shrink: 0;
+}
+.sheet-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 calc(var(--s4) * -1) var(--s2);
+  padding: 10px var(--s4) 4px;
+  background: var(--bg-2);
+  cursor: grab;
+  touch-action: none;
+}
+.sheet-handle {
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 6px;
+  border-radius: 4px;
+  background: var(--muted);
+  opacity: 0.5;
+}
+.sheet-title {
+  padding: 4px 0 6px;
+  font: 700 17px var(--font-title);
+  text-align: center;
+}
+.sheet.tall {
+  height: 82dvh;
+  overflow: hidden;
+}
+@media (min-width: 720px) {
+  .sheet-backdrop {
+    align-items: center;
+  }
+  .sheet {
+    border-radius: 22px;
+  }
+}
+@keyframes up {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.ghost-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.ghost-ico:disabled {
+  opacity: 0.35;
+}
+.menu-list {
+  display: grid;
+}
+.menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-list button + button {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.menu-list .danger {
+  color: var(--danger);
+}
+
+/* Início */
+.topbar.clean {
+  border-bottom: 0;
+}
+.topbar.clean .ghost-ico {
+  position: relative;
+  min-width: 40px;
+}
+.topbar.clean .r {
+  gap: 2px;
+  margin-right: -8px;
+}
+.home-today {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  margin: 0 calc(var(--s4) * -1);
+  padding: 0 var(--s4);
+  border-block: 1px solid rgba(255, 255, 255, 0.07);
+}
+.home-today button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.home-today .go {
+  flex: 1;
+  min-width: 0;
+}
+.home-today .go svg {
+  flex: none;
+  color: var(--gold);
+}
+.home-today .go span {
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-today .dots {
+  gap: 5px;
+  padding-left: 12px;
+}
+.home-today i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+.home-today i.on {
+  background: var(--gold);
+}
+.home-today .more {
+  margin-left: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+.ig-tabs {
+  display: flex;
+  margin: 0 calc(var(--s4) * -1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.ig-tabs button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ig-tabs button.on {
+  color: var(--text);
+  border-color: var(--text);
+}
+
+.topbar.clean .nav-badge {
+  top: 2px;
+  right: 0;
+  left: auto;
+  margin: 0;
+  transform: none;
+}
+
+/* Stories em círculos */
+.strip {
+  display: flex;
+  gap: 14px;
+  margin: 0 calc(var(--s4) * -1);
+  padding: 4px var(--s4) 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+.strip-item {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: 72px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.strip-ring {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    linear-gradient(45deg, #9c7a16, var(--gold), var(--gold-2)) border-box;
+  border: 2.5px solid transparent;
+}
+.strip-ring .ig-avatar {
+  border: 0;
+}
+.strip-ring.plus {
+  color: var(--text);
+  background: var(--surface-2);
+  border: 0;
+}
+.strip-t {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Publicação */
+.ig-post {
+  margin: 0 calc(var(--s4) * -1);
+  padding-bottom: 10px;
+}
+.ig-post + .ig-post {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.ig-head {
+  display: flex;
+  align-items: center;
+  padding: 6px 4px 6px var(--s4);
+}
+.ig-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ig-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--surface-2);
+  color: var(--gold);
+  font-weight: 700;
+}
+.ig-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ig-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+.ig-time {
+  margin-left: -4px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ig-official {
+  display: block;
+  color: var(--gold);
+  font-size: 12px;
+}
+.ig-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  margin: auto;
+  color: #fff;
+  filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5));
+  animation: ig-pop 0.65s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ig-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.ig-actions {
+  display: flex;
+  gap: 16px;
+  padding: 2px var(--s4);
+}
+.ig-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ig-actions button.on svg {
+  color: #ff4d6d;
+}
+.ig-cap,
+.ig-text {
+  margin: 0;
+  padding: 0 var(--s4) 4px;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ig-text {
+  padding-top: 2px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* Perfil público */
+.ig-profile {
+  display: grid;
+  gap: 14px;
+}
+.ig-profile .top {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.ig-profile .nums {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+.ig-profile .nums b {
+  display: block;
+  font-size: 18px;
+}
+.ig-profile .nums span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Menções */
+.at {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.at-field {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.at-list {
+  max-height: 176px;
+  margin-bottom: 8px;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.at-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 14px var(--font-body);
+  cursor: pointer;
+}
+.at-none {
+  padding: 0 0 6px;
+  color: var(--muted);
+  font: 400 12px var(--font-body);
+}
+
+/* Comentários */
+.talk {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sheet .talk {
+  flex-shrink: 1;
+}
+.talk-item {
+  display: flex;
+  gap: 10px;
+  padding: 8px 0;
+}
+.talk-item > button {
+  align-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.talk-text {
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.talk-acts {
+  display: flex;
+  gap: 16px;
+}
+.talk-acts button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.talk-new {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.talk-new input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 16px;
+}
+.talk-new .ghost-ico {
+  color: var(--gold);
+}
+
+/* Moldura da mídia: a imagem entra inteira, sem corte */
+.frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #000;
+  user-select: none;
+  container-type: inline-size;
+}
+.frame-bg {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(22px) brightness(0.55);
+}
+.frame-fg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.frame-empty,
+.frame-text-bg {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg, #3a2d08, #101d33 60%, #0a1424);
+}
+.frame-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.frame-text.over {
+  place-items: end center;
+  background: linear-gradient(transparent 55%, rgba(0, 0, 0, 0.7));
+  font-size: 16px;
+}
+
+/* Textos por cima da mídia: medidas em cqw, para a prévia ser igual ao resultado */
+.ov {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  max-width: 90cqw;
+  padding: 0.15em 0.4em;
+  border: 0;
+  border-radius: 0.35em;
+  background: none;
+  font-family: var(--font-body);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.ov.box {
+  text-shadow: none;
+}
+.ov .at {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  text-shadow: inherit;
+  pointer-events: auto;
+}
+.ov-p {
+  font-size: 4.4cqw;
+}
+.ov-m {
+  font-size: 6.4cqw;
+}
+.ov-g {
+  font-size: 9.6cqw;
+}
+.ov.edit {
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+
+/* Criar publicação ou story */
+.modal-full {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  animation: up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px var(--s4) 4px 4px;
+  padding-top: calc(4px + env(safe-area-inset-top, 0px));
+}
+.modal-title {
+  font-weight: 700;
+  font-size: 16px;
+}
+.modal-ok {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+.modal-ok:disabled {
+  opacity: 0.4;
+}
+.modal-body {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding-bottom: calc(var(--s4) + var(--safe-bottom));
+  overflow-y: auto;
+}
+.modal-body > :not(.compose-frame) {
+  margin-inline: var(--s4);
+}
+.compose-note {
+  margin-block: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.pick {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.pick button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  width: 116px;
+  height: 96px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sheet .pick {
+  margin-bottom: 14px;
+}
+.tools {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.tools button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ratio {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.ratio button {
+  min-width: 60px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ratio button.on {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.caption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.caption textarea:focus-visible,
+.write-area textarea:focus-visible {
+  outline: none;
+}
+.caption textarea {
+  width: 100%;
+  padding: 5px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: 400 16px/1.4 var(--font-body);
+  resize: none;
+}
+
+/* Escrever por cima da imagem */
+.write {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: rgba(3, 7, 14, 0.9);
+  backdrop-filter: blur(14px);
+}
+.write header {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+.write-box {
+  min-height: 34px;
+  margin: 0 6px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.write-box.on {
+  background: #fff;
+  color: #0b0b0b;
+}
+.write-area {
+  display: grid;
+  width: 100%;
+  max-width: 520px;
+  margin: 12vh auto 0;
+  padding: 0 20px;
+}
+.write-area textarea {
+  field-sizing: content;
+  justify-self: center;
+  min-width: 120px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  outline: none;
+  border-radius: 12px;
+  background: var(--fill, transparent);
+  color: var(--ink);
+  caret-color: var(--ink);
+  font: 700 25px/1.25 var(--font-body);
+  text-align: center;
+  resize: none;
+}
+.write-area textarea::placeholder {
+  color: var(--ink);
+  opacity: 0.45;
+}
+.ov-w-p textarea {
+  font-size: 17px;
+}
+.ov-w-g textarea {
+  font-size: 37px;
+}
+.write-colors {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px;
+}
+.write-colors button {
+  width: 34px;
+  height: 34px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.write-colors button.on {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* Ver stories */
+.story-view {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: #000;
+  color: #fff;
+}
+.story-bars {
+  display: flex;
+  gap: 4px;
+  padding: 10px 10px 0;
+}
+.story-bar {
+  flex: 1;
+  height: 2.5px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.story-bar span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #fff;
+}
+.story-bar span.full {
+  width: 100%;
+}
+.story-bar span.run {
+  animation: story-run linear forwards;
+}
+@keyframes story-run {
+  to {
+    width: 100%;
+  }
+}
+.story-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px 6px 12px;
+}
+.story-stage {
+  position: relative;
+  flex: 1;
+  display: grid;
+  align-content: center;
+  -webkit-touch-callout: none;
+}
+.story-hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 40%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.story-hit.left {
+  left: 0;
+}
+.story-hit.right {
+  right: 0;
+  width: 60%;
+}
+/* A moldura fica por cima das áreas de toque, mas deixa o toque passar: só a menção o captura. */
+.story-stage .frame {
+  z-index: 2;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-backdrop,
+  .modal-full,
+  .ig-burst {
+    animation: none;
+  }
+}

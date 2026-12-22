@@ -32,3 +32,13 @@ export const OCCUPATION: Record<string, string> = {
   empresario: 'Empresário',
   servidor: 'Servidor',
 };
+
+/** Tempo curto, no estilo de rede social: agora, 5 min, 3 h, 2 d e, depois de uma semana, a data. */
+export function ago(iso: string, now = Date.now()) {
+  const min = Math.floor((now - Date.parse(iso)) / 60_000);
+  if (min < 1) return 'agora';
+  if (min < 60) return `${min} min`;
+  if (min < 1440) return `${Math.floor(min / 60)} h`;
+  if (min < 7 * 1440) return `${Math.floor(min / 1440)} d`;
+  return date(iso);
+}

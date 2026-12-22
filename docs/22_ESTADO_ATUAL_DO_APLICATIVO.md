@@ -113,6 +113,8 @@ O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denun
 
 **Habilidades civis (doc 34, seção 8):** 30 habilidades nas cinco carreiras, com efeito em obras, empresas, pesquisa e estudo.
 
+**Feed (doc 28, seção 7):** visual limpo, câmera ou galeria, textos por cima da foto e menções com @.
+
 **Esquadrões (doc 34, seção 10):** grupos de até 10 pessoas com meta semanal de dias completos.
 
 **Medalhas (doc 34, seção 9):** 25 medalhas em quatro áreas, que a pessoa pode mostrar no Feed e no perfil.
