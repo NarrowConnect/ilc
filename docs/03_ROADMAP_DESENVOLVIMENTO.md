@@ -157,7 +157,7 @@
 
 - [x] Carreiras, patentes e níveis, **vagas** (Modelo C), licença e retorno à vida civil. *(19/12/2026: 5 carreiras civis, doc 21; a militar vem com a Fase 7.)*
 - [~] **Academia Nacional:** provas de admissão (10 questões, 60%), novas tentativas, cursos preparatórios (tela 09). Detalhe novo no [doc 12](12_QUIZZES_E_ACADEMIA.md): Biblioteca com XP por conteúdo inédito, tetos diários de XP por fonte e exame de promoção com 80%.
-- [ ] **Sistema Nacional de Quizzes** ([doc 12](12_QUIZZES_E_ACADEMIA.md)). **Quiz Diário e Quiz Constitucional prontos em 18/12/2026**; faltam o Profissional, o Exame e a Copa. Quiz Diário (conhecimentos gerais, Đ10 por acerto, teto Đ50), Quiz Constitucional (aceleração universal), Quiz Profissional (aceleração da área + XP), Exame de Promoção e Copa Nacional de Inteligência.
+- [x] **Sistema Nacional de Quizzes** ([doc 12](12_QUIZZES_E_ACADEMIA.md)). **Completo em 22/12/2026**, com a [Copa](31_COPA_DE_INTELIGENCIA.md) e os [projetos nacionais](32_PROJETOS_NACIONAIS.md). Quiz Diário (conhecimentos gerais, Đ10 por acerto, teto Đ50), Quiz Constitucional (aceleração universal), Quiz Profissional (aceleração da área + XP), Exame de Promoção e Copa Nacional de Inteligência.
 - [ ] Missões profissionais com XP; **promoção** por XP + missões + nota + tempo + vaga (tela 10).
 - [ ] Folha semanal: base 60% + variável 40% pelas metas (parametrizável), paga pelo Tesouro; IR na fonte.
 

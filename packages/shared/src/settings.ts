@@ -1001,4 +1001,54 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     status: 'ilustrativo',
     ref: 'doc 28',
   },
+  // Copa Nacional de Inteligência (Fase 4c, doc 31)
+  {
+    key: 'copa.window_days',
+    value: 3,
+    description: 'Dias em que uma edição da Copa fica aberta para a prova',
+    status: 'ilustrativo',
+    ref: 'doc 31',
+  },
+  {
+    key: 'copa.interval_days',
+    value: 16,
+    description:
+      'Dias entre o início de uma edição e o da seguinte (4 anos simulados). A primeira é aberta por um admin; 0 desliga a abertura automática',
+    status: 'ilustrativo',
+    ref: 'doc 12',
+  },
+  {
+    key: 'copa.min_hits_pct',
+    value: 50,
+    description: 'Percentual mínimo de acertos para receber prêmio na Copa',
+    status: 'ilustrativo',
+    ref: 'doc 31',
+  },
+  {
+    key: 'copa.prizes',
+    value: [
+      { cents: 100000, pmc: 100 },
+      { cents: 60000, pmc: 60 },
+      { cents: 30000, pmc: 30 },
+    ],
+    description:
+      'Prêmios da Copa, do 1º lugar em diante (cents = centavos de Đ, pagos pelo Tesouro; pmc = mérito cívico). Só saem com a homologação',
+    status: 'ilustrativo',
+    ref: 'doc 12',
+  },
+  // Projetos nacionais (Fase 4c, doc 32)
+  {
+    key: 'xp.national_project',
+    value: 100,
+    description: 'XP por projeto nacional concluído, para quem contribuiu o mínimo (fora do teto diário)',
+    status: 'aprovado',
+    ref: 'doc 12',
+  },
+  {
+    key: 'projects.min_contributions',
+    value: 3,
+    description: 'Contribuições mínimas de uma pessoa para receber o XP de um projeto nacional',
+    status: 'ilustrativo',
+    ref: 'doc 32',
+  },
 ];

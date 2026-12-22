@@ -10,6 +10,7 @@ import {
   MapPin,
   Receipt,
   Store,
+  Trophy,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, type StatementItem, type Wallet as WalletT } from '../api';
@@ -24,6 +25,7 @@ const REASON_ICON: Record<string, typeof Coins> = {
   prbc_complementary: HandCoins,
   construction: Hammer,
   lot_purchase: MapPin,
+  copa_prize: Trophy,
   company_capital: Store,
   company_withdrawal: Store,
 };

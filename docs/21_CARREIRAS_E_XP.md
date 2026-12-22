@@ -29,7 +29,8 @@ Fontes: doc 01 §8, doc 12 (Quizzes e Academia) e roadmap 03 (Fase 4c). **A cida
 
 ## 4. Fica para depois
 
-- Copa Nacional, projetos nacionais (100 XP, dependem do SNPP), tela de admin das perguntas e dos conteúdos (hoje só por API) e revisão do conteúdo por especialistas (as 60 perguntas e os 10 conteúdos iniciais são básicos).
+- **Entregues em 22/12/2026:** Copa ([doc 31](31_COPA_DE_INTELIGENCIA.md)), projetos nacionais ([doc 32](32_PROJETOS_NACIONAIS.md)) e a tela `/admin/carreiras` para as perguntas e os conteúdos.
+- Falta a revisão do conteúdo por especialistas (as 60 perguntas e os 10 conteúdos iniciais são básicos).
 - Homologação por admin (4a), SARC/SIFT/SRR/SRMC (4b) e SNPP (4d).
 - **Quiz Profissional com aceleradores de área fecha o F5-13 para as áreas que existem hoje** (pesquisa, construção, produção); `producao_militar` espera a Fase 7.
 - Aprovação do dono: números de `careers.ranks`, tetos de XP e intervalo entre provas (todos `ilustrativo`, exceto notas mínimas e XP por acerto, que vêm do doc 12).

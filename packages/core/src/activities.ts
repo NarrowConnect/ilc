@@ -80,6 +80,8 @@ export interface Graded {
   feedback?: unknown;
   /** Acertos, quando a atividade é de perguntas (quizzes pagam por acerto). */
   hits?: number;
+  /** Correção que fica no servidor (a Copa só a mostra depois que a edição fecha). */
+  review?: unknown;
 }
 
 export class ActivityRegistry {

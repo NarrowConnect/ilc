@@ -50,6 +50,8 @@ Todos os números abaixo são **provisórios** e vão para `settings`.
 
 ## 5. Copa Nacional de Inteligência
 
+> Entregue em 22/12/2026. As regras em vigor estão no [doc 31](31_COPA_DE_INTELIGENCIA.md).
+
 - Periódica, aberta a todos. Proposta: a cada 4 anos simulados = 16 dias reais (escala de 4 dias reais por ano), ampliando se perder prestígio.
 - Prêmios ilustrativos: 1º Đ1.000 + 100 PMC; 2º Đ600 + 60; 3º Đ300 + 30. Medalhas, títulos permanentes e o **Hall da Inteligência Nacional**.
 - A definir: número de perguntas, formato, desempate, intervalo e prêmios finais.
@@ -72,7 +74,7 @@ Todos os números abaixo são **provisórios** e vão para `settings`.
 | Quiz Diário | **Pronto.** Đ10 por acerto, sem nota mínima, 1 partida paga por dia, banco de 42 perguntas, editável no admin | [doc 10](10_MINI_JOGOS.md), `packages/core/src/minigames.ts` (`dailyQuizActivity`) |
 | Quiz Constitucional | **Pronto.** O quiz antigo agora paga 1 acelerador universal por acerto, 1 partida por dia | `quizActivity` em `minigames.ts` |
 | Aceleradores proporcionais | **Prontos.** Parcela = 1/15 da duração original, no máximo 5 por projeto (1/3), inventário append-only | [doc 13](13_OBRAS_E_ACELERADORES.md) |
-| Quiz Profissional, Exame de Promoção e Copa | A fazer, com a Academia e as carreiras (Fase 4c) | — |
+| Quiz Profissional, Exame de Promoção e Copa | Prontos (docs 21 e 31) | — |
 
 **Como o motor ficou:** a `ActivityDefinition` ganhou três ganchos opcionais.
 

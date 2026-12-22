@@ -40,14 +40,14 @@ export function rewardSummary(g: MinigameInfo): string {
   return `${base} · ${g.paidLeft ? `${g.paidLeft} partida que vale hoje` : 'hoje só treino'}`;
 }
 
-interface Session<P> {
+export interface Session<P> {
   sessionId: string;
   public: P;
   startedAt: string;
   deadlineAt: string;
   minSeconds: number;
 }
-interface QuizPub {
+export interface QuizPub {
   secondsPerRound: number;
   rounds: { question: string; options: string[] }[];
 }
@@ -337,7 +337,10 @@ function Timer({ left, total, label }: { left: number; total: number; label: Rea
   );
 }
 
-function QuizPlay({ session, onDone }: { session: Session<QuizPub>; onDone: (s: unknown) => void }) {
+export type QuizSession = Session<QuizPub>;
+
+/** Perguntas uma a uma, com tempo. Também é a prova da Copa. */
+export function QuizPlay({ session, onDone }: { session: Session<QuizPub>; onDone: (s: unknown) => void }) {
   const { rounds, secondsPerRound } = session.public;
   const [i, setI] = useState(0);
   const answers = useRef<(number | null)[]>([]);

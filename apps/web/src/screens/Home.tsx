@@ -9,6 +9,7 @@ import {
   Flag,
   Scale,
   Target,
+  Trophy,
   UserRound,
   Vote,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ const KIND_ICON = {
   missao: Target,
   homologacao: ClipboardCheck,
   moderacao: Flag,
+  copa: Trophy,
 } as const;
 import { useEffect, useState } from 'react';
 import { api, type Announcement } from '../api';

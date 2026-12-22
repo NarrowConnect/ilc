@@ -225,6 +225,13 @@
       "when": 1797730238380,
       "tag": "0031_feed_aspect",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797964092460,
+      "tag": "0032_copa_e_projetos",
+      "breakpoints": true
     }
   ]
 }

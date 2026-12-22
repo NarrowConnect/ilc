@@ -10,6 +10,7 @@ import {
 import { MERIT_AREA_LABEL } from '@nd/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import { decideExpense, pendingExpenses } from './budget.js';
+import { decideCopa, pendingCopas } from './copa.js';
 import { DomainError } from './errors.js';
 import { decideMeritNomination, grantAward } from './merit.js';
 
@@ -19,10 +20,10 @@ import { decideMeritNomination, grantAward } from './merit.js';
  * justiça cívica (que continuam sendo julgados em /justica). Promoções são automáticas por regra
  * e não passam por aqui. Homologar uma indicação de mérito é o que concede o PMC (SRMC, doc 26).
  */
-export type HomologationKind = 'despesa' | 'indicacao' | 'merito';
+export type HomologationKind = 'despesa' | 'indicacao' | 'merito' | 'copa';
 
 export interface HomologationItem {
-  kind: 'despesa' | 'indicacao' | 'merito' | 'recurso';
+  kind: HomologationKind | 'recurso';
   id: string;
   title: string;
   detail: string;
@@ -71,6 +72,20 @@ export async function homologationQueue(db: Db): Promise<HomologationItem[]> {
       title: `Mérito ${MERIT_AREA_LABEL[n.area]}: ${email}`,
       detail: `Categoria sugerida ${n.suggestedCategory}. ${n.justification}`,
       createdAt: n.createdAt.toISOString(),
+      link: null,
+    });
+  for (const c of await pendingCopas(db))
+    items.push({
+      kind: 'copa',
+      id: c.id,
+      title: `Resultado da ${c.number}ª Copa Nacional de Inteligência`,
+      detail: c.winners
+        .map(
+          (w) =>
+            `${w.rank}º ${w.email}: ${w.hits} acertos em ${Math.round((w.durationMs ?? 0) / 1000)} s, prêmio de ${(w.cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} Đ e ${w.pmc} PMC`,
+        )
+        .join(' · '),
+      createdAt: c.closedAt.toISOString(),
       link: null,
     });
   const appeals = await db
@@ -152,6 +167,7 @@ export async function decideHomologation(
   category?: number,
 ) {
   if (kind === 'despesa') return decideExpense(db, actorId, id, approve);
+  if (kind === 'copa') return decideCopa(db, actorId, id, approve, note);
   if (kind === 'merito') return decideMeritNomination(db, actorId, id, approve, note, category);
   return decideNomination(db, actorId, id, approve, note, category);
 }

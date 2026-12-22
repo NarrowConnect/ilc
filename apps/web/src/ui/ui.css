@@ -368,6 +368,9 @@
 .list {
   padding: 2px var(--s4);
 }
+.list > h3 {
+  margin: var(--s3) 0 0;
+}
 .list .it {
   display: flex;
   align-items: center;

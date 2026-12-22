@@ -655,6 +655,20 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Copa de Inteligência, projetos nacionais e conteúdo das carreiras (fecha a Fase 4c)
+
+- **Pedido do dono:** seguir para as etapas que faltam dentro do aplicativo. O modelo 3D dos soldados chega depois.
+- **Feito:**
+  - Copa Nacional de Inteligência: prova única, classificação, homologação, prêmio e Hall (doc 31);
+  - projetos nacionais: meta coletiva com o trabalho das carreiras, 100 XP e vínculo com o SNPP (doc 32);
+  - tela `/admin/carreiras` para criar, editar e desativar perguntas das provas e conteúdos da Biblioteca, com auditoria do antes e do depois;
+  - correção: a API da Homologação descartava a categoria escolhida pelo admin nas indicações de mérito, o que impedia homologar as de pesquisa.
+- **Decisões tomadas na entrega (o dono pode mudar):** admins jogam a Copa fora da classificação; o gabarito só aparece no fim da edição; contribuir com um projeto exige missão cumprida no dia.
+- **Pendente:** o dono aprovar os valores `copa.*` e `projects.min_contributions`; revisão do conteúdo por especialistas.
+- **Deploy:** reimplantar API, worker e site (migration 0032). Depois, carregar o banco inicial e abrir a 1ª edição (doc 31, seção 5).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

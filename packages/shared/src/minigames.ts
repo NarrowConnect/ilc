@@ -86,7 +86,7 @@ export function minigameByCode(code: string): MinigameId | null {
 }
 
 /** Jogos com banco de conteúdo editável pelo admin. */
-export const CONTENT_GAMES = ['quiz', 'quiz_diario', 'despacho'] as const;
+export const CONTENT_GAMES = ['quiz', 'quiz_diario', 'despacho', 'copa'] as const;
 export type ContentGame = (typeof CONTENT_GAMES)[number];
 
 const line = (max: number, min = 2) => z.string().trim().min(min).max(max);
@@ -123,6 +123,7 @@ export type DespachoItem = z.infer<typeof despachoItemSchema>;
 export const CONTENT_SCHEMAS = {
   quiz: quizItemSchema,
   quiz_diario: quizItemSchema,
+  copa: quizItemSchema,
   despacho: despachoItemSchema,
 } as const;
 

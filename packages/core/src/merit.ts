@@ -25,6 +25,8 @@ export async function grantAward(
     title: string;
     sourceKey: string;
     grantedBy: string;
+    /** PMC já fixado e anunciado (prêmio da Copa). Padrão: a tabela por categoria. */
+    pmc?: number;
   },
 ) {
   if (!Number.isInteger(input.category) || input.category < 1 || input.category > 5)
@@ -33,7 +35,7 @@ export async function grantAward(
     string,
     number
   >;
-  const pmc = table[['I', 'II', 'III', 'IV', 'V'][input.category - 1]!] ?? 0;
+  const pmc = input.pmc ?? table[['I', 'II', 'III', 'IV', 'V'][input.category - 1]!] ?? 0;
   const [row] = await tx
     .insert(meritAwards)
     .values({

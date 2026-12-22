@@ -8,7 +8,7 @@ import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Spinner, useToast } from '../ui';
 
 interface Item {
-  kind: 'despesa' | 'indicacao' | 'merito' | 'recurso';
+  kind: 'despesa' | 'indicacao' | 'merito' | 'copa' | 'recurso';
   id: string;
   title: string;
   detail: string;
@@ -19,6 +19,7 @@ const KIND = {
   despesa: { label: 'Despesa', tone: 'gold' },
   indicacao: { label: 'Pesquisa (SRMC)', tone: 'info' },
   merito: { label: 'Mérito (SRMC)', tone: 'info' },
+  copa: { label: 'Copa', tone: 'gold' },
   recurso: { label: 'Recurso (SRR)', tone: 'warn' },
 } as const;
 
@@ -40,7 +41,7 @@ export function Homologation() {
         body: {
           approve,
           note: notes[it.id] ?? '',
-          category: it.kind === 'despesa' ? undefined : (cats[it.id] ?? 1),
+          category: it.kind === 'despesa' || it.kind === 'copa' ? undefined : (cats[it.id] ?? 1),
         },
       });
       toast(approve ? 'Homologado' : 'Rejeitado', 'ok');
@@ -57,7 +58,7 @@ export function Homologation() {
           <p className="sm">
             Tudo o que depende de uma decisão humana fica aqui. Indicações de mérito nunca viram PMC sozinhas:
             homologar registra o reconhecimento, e quem concede o PMC é o SRMC. Toda decisão vai para a
-            auditoria.
+            auditoria. Na Copa, homologar paga os prêmios anunciados e rejeitar anula a edição.
           </p>
         </Card>
         {items.length === 0 && (
@@ -82,7 +83,7 @@ export function Homologation() {
               </Button>
             ) : (
               <>
-                {it.kind !== 'despesa' && (
+                {it.kind !== 'despesa' && it.kind !== 'copa' && (
                   <Field label="Categoria do mérito (define o PMC)">
                     <select
                       className="input"
@@ -107,7 +108,7 @@ export function Homologation() {
                     />
                   </Field>
                 )}
-                <div className="row" style={{ gap: 6 }}>
+                <div className="row" style={{ gap: 6, marginTop: 10 }}>
                   <Button
                     disabled={it.kind !== 'despesa' && (notes[it.id] ?? '').trim().length < 5}
                     onClick={() => decide(it, true)}

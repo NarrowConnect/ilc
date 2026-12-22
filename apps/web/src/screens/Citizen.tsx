@@ -1,4 +1,13 @@
-import { ChevronRight, ClipboardCheck, Flag, GraduationCap, Scale, UserRound, Wallet } from 'lucide-react';
+import {
+  ChevronRight,
+  ClipboardCheck,
+  Flag,
+  GraduationCap,
+  Hammer,
+  Scale,
+  UserRound,
+  Wallet,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, type Wallet as WalletT } from '../api';
 import { money } from '../format';
@@ -89,6 +98,7 @@ export function Citizen() {
         <Card className="list">
           <Row to="/carteira" Icon={Wallet} label="Carteira e extrato" />
           <Row to="/carreiras" Icon={GraduationCap} label="Carreiras e XP" n={pend('missao')} />
+          <Row to="/projetos" Icon={Hammer} label="Projetos nacionais" />
           <Row to="/justica" Icon={Scale} label="Pontuação e justiça (ILC)" n={pend('defesa')} />
           <Row to="/perfil" Icon={UserRound} label="Perfil, privacidade e acesso" />
         </Card>
@@ -99,6 +109,7 @@ export function Citizen() {
             <Card className="list">
               <Row to="/homologacao" Icon={ClipboardCheck} label="Homologação" n={pend('homologacao')} />
               <Row to="/moderacao" Icon={Flag} label="Moderação do Feed" n={pend('moderacao')} />
+              <Row to="/admin/carreiras" Icon={GraduationCap} label="Conteúdo das carreiras" />
               <Row to="/admin/economia" Icon={Scale} label="Painel de economia" />
               <Row to="/admin/config" Icon={Scale} label="Configuração (valores do jogo)" />
             </Card>

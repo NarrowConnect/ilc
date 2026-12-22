@@ -20,6 +20,12 @@ import {
   createLibraryItem,
   listCareerQuestions,
   setCareerQuestionActive,
+  updateCareerQuestion,
+  listLibraryAdmin,
+  updateLibraryItem,
+  openCopa,
+  createProject,
+  cancelProject,
   checkLedger,
   createFacility,
   listFacilities,
@@ -205,6 +211,54 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
     const { active } = z.object({ active: z.boolean() }).parse(req.body);
     return setCareerQuestionActive(ctx.db, req.user!.id, id, active);
   });
+  const questionBody = z.object({
+    question: z.string(),
+    options: z.array(z.string()).length(4),
+    correct: z.number().int(),
+    explanation: z.string().default(''),
+  });
+  app.put('/careers/questions/:id', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return updateCareerQuestion(ctx.db, req.user!.id, id, questionBody.parse(req.body));
+  });
+  app.get('/careers/:career/library', async (req) => {
+    const { career } = z.object({ career: z.enum(CAREER_IDS) }).parse(req.params);
+    return { items: await listLibraryAdmin(ctx.db, career) };
+  });
+  app.patch('/library/:id', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({
+        active: z.boolean().optional(),
+        content: questionBody
+          .extend({ kind: z.enum(LIBRARY_KIND_IDS), title: z.string(), body: z.string() })
+          .optional(),
+      })
+      .refine((b) => b.active !== undefined || b.content, 'Nada para alterar')
+      .parse(req.body);
+    return updateLibraryItem(ctx.db, req.user!.id, id, body);
+  });
+
+  // Copa Nacional de Inteligência (doc 31): abrir edição. O resultado passa pela Homologação.
+  app.post('/copa/editions', async (req) => openCopa(ctx.db, req.user!.id));
+
+  // Projetos nacionais (doc 32).
+  app.post('/projects', async (req) => {
+    const body = z
+      .object({
+        title: z.string().trim().min(3).max(140),
+        description: z.string().trim().max(1000).default(''),
+        career: z.enum(CAREER_IDS).nullish(),
+        goal: z.number().int().min(1).max(100_000),
+        proposalId: z.uuid().nullish(),
+      })
+      .parse(req.body);
+    return createProject(ctx.db, req.user!.id, body);
+  });
+  app.post('/projects/:id/cancel', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return cancelProject(ctx.db, req.user!.id, id);
+  });
 
   app.post('/library', async (req) => {
     const body = z
@@ -275,11 +329,17 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
   // Homologação: fila única de decisões humanas (doc 25).
   app.get('/homologation', async () => ({ items: await homologationQueue(ctx.db) }));
   app.post('/homologation/:kind/:id/decide', async (req) => {
-    const p = z.object({ kind: z.enum(['despesa', 'indicacao', 'merito']), id: z.uuid() }).parse(req.params);
+    const p = z
+      .object({ kind: z.enum(['despesa', 'indicacao', 'merito', 'copa']), id: z.uuid() })
+      .parse(req.params);
     const body = z
-      .object({ approve: z.boolean(), note: z.string().trim().max(500).default('') })
+      .object({
+        approve: z.boolean(),
+        note: z.string().trim().max(500).default(''),
+        category: z.number().int().min(1).max(5).optional(),
+      })
       .parse(req.body);
-    return decideHomologation(ctx.db, req.user!.id, p.kind, p.id, body.approve, body.note);
+    return decideHomologation(ctx.db, req.user!.id, p.kind, p.id, body.approve, body.note, body.category);
   });
 
   // Justiça cívica: SARC e SRR (doc 24).

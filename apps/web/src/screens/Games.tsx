@@ -1,4 +1,4 @@
-import { BookOpen, Building2, Gamepad2, Landmark, Settings2 } from 'lucide-react';
+import { BookOpen, Building2, ChevronRight, Gamepad2, Landmark, Settings2, Trophy } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { money } from '../format';
@@ -61,6 +61,20 @@ export function Games() {
             </div>
           </Card>
         ) : null}
+        <Card className="list">
+          <button className="it" style={{ width: '100%' }} onClick={() => navigate('/copa')}>
+            <div className="ico g">
+              <Trophy size={20} />
+            </div>
+            <div className="grow" style={{ textAlign: 'left' }}>
+              <div className="h" style={{ fontSize: 16 }}>
+                Copa Nacional de Inteligência
+              </div>
+              <div className="sm">Competição periódica, com pódio e Hall</div>
+            </div>
+            <ChevronRight size={18} color="var(--muted)" />
+          </button>
+        </Card>
         {!games ? <Spinner /> : null}
         {games?.map((g) => (
           <Card key={g.id}>

@@ -4,6 +4,7 @@ import {
   Flag,
   Gamepad2,
   Globe2,
+  Hammer,
   GraduationCap,
   Home,
   Landmark,
@@ -11,6 +12,7 @@ import {
   Scale,
   SlidersHorizontal,
   Swords,
+  Trophy,
   User,
   UserRound,
   Wallet,
@@ -23,7 +25,7 @@ import { Sheet } from './ui';
 
 /** Abas do menu de baixo (doc 27). `match` lista as rotas que acendem a aba. */
 export const NAV = [
-  { path: '/', label: 'Início', Icon: Home, match: ['/', '/jogos'] },
+  { path: '/', label: 'Início', Icon: Home, match: ['/', '/jogos', '/copa'] },
   { path: '/mundo', label: 'Mundo', Icon: Globe2, match: ['/mundo'] },
   { path: '/conflito', label: 'Conflito', Icon: Swords, match: ['/conflito'] },
   { path: '/governo', label: 'Governo', Icon: Landmark, match: ['/governo'] },
@@ -36,6 +38,7 @@ export const NAV = [
       '/carteira',
       '/perfil',
       '/carreiras',
+      '/projetos',
       '/justica',
       '/homologacao',
       '/moderacao',
@@ -47,7 +50,9 @@ export const NAV = [
 const MORE = [
   { path: '/carteira', label: 'Carteira', Icon: Wallet },
   { path: '/jogos', label: 'Jogos', Icon: Gamepad2 },
+  { path: '/copa', label: 'Copa de Inteligência', Icon: Trophy },
   { path: '/carreiras', label: 'Carreiras e XP', Icon: GraduationCap },
+  { path: '/projetos', label: 'Projetos nacionais', Icon: Hammer },
   { path: '/justica', label: 'Pontuação e justiça', Icon: Scale },
   { path: '/perfil', label: 'Perfil e configurações', Icon: UserRound },
 ];
@@ -55,6 +60,7 @@ const MORE_ADMIN = [
   { path: '/homologacao', label: 'Homologação', Icon: ClipboardCheck },
   { path: '/moderacao', label: 'Moderação do Feed', Icon: Flag },
   { path: '/admin/economia', label: 'Painel de economia', Icon: BarChart3 },
+  { path: '/admin/carreiras', label: 'Conteúdo das carreiras', Icon: GraduationCap },
   { path: '/admin/config', label: 'Configuração', Icon: SlidersHorizontal },
 ];
 

@@ -25,6 +25,7 @@ const REASON: Record<string, string> = {
   issuance: 'Emissão do BCD',
   construction: 'Obras no terreno',
   lot_purchase: 'Venda de lotes',
+  copa_prize: 'Prêmios da Copa de Inteligência',
   company_upgrade: 'Níveis de empresas',
   market_sale: 'Compras do Mercado Nacional',
   market_purchase: 'Insumos vendidos pelo Mercado',

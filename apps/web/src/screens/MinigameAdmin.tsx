@@ -1,3 +1,4 @@
+import { COPA_MIX } from '@nd/shared';
 import { Download, Pencil, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
@@ -5,13 +6,14 @@ import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Sheet, Spinner, Tabs, useToast } from '../ui';
 import './Minigame.css';
 
-type Game = 'quiz_diario' | 'quiz' | 'despacho';
+type Game = 'quiz_diario' | 'quiz' | 'despacho' | 'copa';
 const isQuizGame = (g: Game) => g !== 'despacho';
-interface QuizPayload {
+export interface QuizPayload {
   question: string;
   options: string[];
   correct: number;
   explanation: string;
+  difficulty?: 'facil' | 'media' | 'dificil';
 }
 interface DespachoPayload {
   title: string;
@@ -32,9 +34,11 @@ interface Item {
 const EMPTY: Record<Game, QuizPayload | DespachoPayload> = {
   quiz_diario: { question: '', options: ['', '', '', ''], correct: 0, explanation: '' },
   quiz: { question: '', options: ['', '', '', ''], correct: 0, explanation: '' },
+  copa: { question: '', options: ['', '', '', ''], correct: 0, explanation: '', difficulty: 'media' },
   despacho: { title: '', request: '', facts: [''], rule: '', decision: 'deferir', explanation: '' },
 };
 const MIN_ACTIVE = 5;
+const DIFFICULTY = { facil: 'Fácil', media: 'Média', dificil: 'Difícil' } as const;
 
 /** Admin: bancos de perguntas dos quizzes (Diário e Constitucional) e de processos do Despacho. Toda mudança vai para a auditoria. */
 export function MinigameAdmin() {
@@ -60,6 +64,9 @@ export function MinigameAdmin() {
   useEffect(load, [load]);
 
   const active = items?.filter((i) => i.active).length ?? 0;
+  const hard =
+    items?.filter((i) => i.active && 'difficulty' in i.payload && i.payload.difficulty === 'dificil')
+      .length ?? 0;
 
   const save = async () => {
     if (!editing) return;
@@ -103,21 +110,35 @@ export function MinigameAdmin() {
 
   return (
     <>
-      <TopBar title="Conteúdo dos mini jogos" subtitle="Quiz e Despacho" back />
+      <TopBar title="Conteúdo dos mini jogos" subtitle="Quizzes, Despacho e Copa" back />
       <main className="page">
         <Tabs
           tabs={[
             { id: 'quiz_diario', label: 'Quiz Diário' },
             { id: 'quiz', label: 'Constitucional' },
             { id: 'despacho', label: 'Despacho' },
+            { id: 'copa', label: 'Copa' },
           ]}
           value={game}
           onChange={setGame}
         />
         <Card className="list">
           <div className="it">
-            <div className="grow sm">Itens ativos (a partida usa {MIN_ACTIVE})</div>
-            <Pill tone={active >= MIN_ACTIVE ? 'ok' : 'warn'}>{active}</Pill>
+            {game === 'copa' ? (
+              <>
+                <div className="grow sm">
+                  Médias e difíceis ativas (a prova usa {COPA_MIX.media} e {COPA_MIX.dificil})
+                </div>
+                <Pill tone={active - hard >= COPA_MIX.media && hard >= COPA_MIX.dificil ? 'ok' : 'warn'}>
+                  {active - hard} + {hard}
+                </Pill>
+              </>
+            ) : (
+              <>
+                <div className="grow sm">Itens ativos (a partida usa {MIN_ACTIVE})</div>
+                <Pill tone={active >= MIN_ACTIVE ? 'ok' : 'warn'}>{active}</Pill>
+              </>
+            )}
           </div>
         </Card>
         <div className="mg-decide">
@@ -138,6 +159,9 @@ export function MinigameAdmin() {
                 </div>
                 <div className="sm" style={{ marginTop: 4 }}>
                   {it.code ?? 'Criado pelo admin'}
+                  {'difficulty' in it.payload && it.payload.difficulty
+                    ? ` · ${DIFFICULTY[it.payload.difficulty]}`
+                    : ''}
                   {'decision' in it.payload ? ` · ${it.payload.decision}` : ''}
                 </div>
               </div>
@@ -164,6 +188,26 @@ export function MinigameAdmin() {
             <div className="h" style={{ fontSize: 18 }}>
               {editing.id ? 'Editar item' : isQuizGame(game) ? 'Nova pergunta' : 'Novo processo'}
             </div>
+            {game === 'copa' ? (
+              <Field label="Dificuldade">
+                <select
+                  className="input"
+                  value={(editing.payload as QuizPayload).difficulty ?? 'media'}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      payload: {
+                        ...(editing.payload as QuizPayload),
+                        difficulty: e.target.value as QuizPayload['difficulty'],
+                      },
+                    })
+                  }
+                >
+                  <option value="media">Média</option>
+                  <option value="dificil">Difícil</option>
+                </select>
+              </Field>
+            ) : null}
             {isQuizGame(game) ? (
               <QuizForm
                 value={editing.payload as QuizPayload}
@@ -185,7 +229,7 @@ export function MinigameAdmin() {
   );
 }
 
-function QuizForm({ value, onChange }: { value: QuizPayload; onChange: (v: QuizPayload) => void }) {
+export function QuizForm({ value, onChange }: { value: QuizPayload; onChange: (v: QuizPayload) => void }) {
   return (
     <>
       <Field label="Pergunta">

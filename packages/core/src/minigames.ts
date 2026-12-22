@@ -1,9 +1,11 @@
 import { registerCareerActivities } from './careers.js';
+import { copaActivity } from './copa.js';
 import { analiseActivity } from './research-activity.js';
 import { auditLog, minigameItems, type Db } from '@nd/db';
 import {
   CONTENT_GAMES,
   CONTENT_SCHEMAS,
+  COPA_BANK,
   DAILY_QUIZ_BANK,
   DECISIONS,
   DESPACHO_BANK,
@@ -225,7 +227,8 @@ export function registerMinigames(registry: ActivityRegistry): ActivityRegistry 
     .register(quizActivity)
     .register(despachoActivity)
     .register(memoriaActivity)
-    .register(analiseActivity);
+    .register(analiseActivity)
+    .register(copaActivity);
   return registerCareerActivities(registry);
 }
 
@@ -346,6 +349,7 @@ export async function loadMinigameBank(db: Db, actorId: string | null): Promise<
         payload: p,
         createdBy: actorId,
       })),
+      ...COPA_BANK.map(({ code, ...p }) => ({ game: 'copa', code, payload: p, createdBy: actorId })),
       ...DESPACHO_BANK.map(({ code, ...p }) => ({ game: 'despacho', code, payload: p, createdBy: actorId })),
     ];
     const added = await tx

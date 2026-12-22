@@ -75,12 +75,13 @@ export const CAREER_ACTIVITY = {
   promocao: (career: string) => `carreira.promocao.${career}`,
 };
 
-export const XP_SOURCES = ['quiz', 'trabalho', 'biblioteca'] as const;
+export const XP_SOURCES = ['quiz', 'trabalho', 'biblioteca', 'projeto'] as const;
 export type XpSource = (typeof XP_SOURCES)[number];
 export const XP_SOURCE_LABEL: Record<XpSource, string> = {
   quiz: 'Quiz Profissional',
   trabalho: 'Trabalho',
   biblioteca: 'Biblioteca',
+  projeto: 'Projetos nacionais',
 };
 
 /** Patente atual (índice) para um XP, dadas as faixas mínimas. */

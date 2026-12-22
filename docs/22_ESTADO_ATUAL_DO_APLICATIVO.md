@@ -111,14 +111,20 @@ O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denun
 
 Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (indicadores e atalhos); bloco "Para você hoje" e contadores no menu.
 
+### Copa, projetos nacionais e conteúdo das carreiras
+
+- **Copa Nacional de Inteligência** (`/copa`): prova única por edição, classificação por acertos e tempo, prêmio em Đ e PMC após homologação e Hall permanente (doc 31).
+- **Projetos nacionais** (`/projetos`): metas coletivas com o trabalho diário das carreiras e 100 XP na conclusão (doc 32).
+- **Conteúdo das carreiras** (`/admin/carreiras`): o admin cria, edita e desativa perguntas e textos da Biblioteca.
+
 ## 4. O que falta (resumo)
 
 | Área | Falta |
 | --- | --- |
-| **Fase 3 — Feed e comunidade** | Tudo: posts, comentários, denúncias, moderação. |
+| **Fase 3 — Feed e comunidade** | Notificação push, carrossel e recorte de imagem, resumo semanal por ministério. |
 | **Fase 4a — restante** | Mais origens na fila de homologação (certificados, conteúdo), catálogo de tipos de evento de pontuação, contador de pendências. |
 | **Fase 4b — restante** | Detecção automática de inconsistências fiscais, ICF por empresa, Ordem Nacional do Mérito, CIA e papéis de admin separados. |
-| **Fase 4c — restante** | Copa Nacional, projetos nacionais (100 XP), admin visual de perguntas e conteúdos, folha dos servidores com IR na fonte, revisão do conteúdo por especialistas. |
+| **Fase 4c — restante** | Folha dos servidores com IR na fonte, revisão do conteúdo por especialistas. |
 | **Fase 5 — restante** | IR (F5-3, espera renda de cidadão empregado) e aceleradores de área para mais fontes. |
 | **Fase 7 — Defesa e diplomacia** | Sistema militar e carreira militar (doc 08), produção militar, diplomacia. |
 | **Fase 8 — Vida própria** | NPCs/assistentes, economia avançada. |

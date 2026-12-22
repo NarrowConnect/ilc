@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { navigate, usePath } from './router';
+import { CareerAdmin } from './screens/CareerAdmin';
 import { Careers } from './screens/Careers';
+import { Copa } from './screens/Copa';
+import { Projects } from './screens/Projects';
 import { Homologation } from './screens/Homologation';
 import { Justice } from './screens/Justice';
 import { Economy } from './screens/Economy';
@@ -76,6 +79,15 @@ export function App() {
         break;
       case '/admin/jogos':
         screen = me.user.roles.includes('admin') ? <MinigameAdmin /> : <Home />;
+        break;
+      case '/admin/carreiras':
+        screen = me.user.roles.includes('admin') ? <CareerAdmin /> : <Home />;
+        break;
+      case '/copa':
+        screen = <Copa />;
+        break;
+      case '/projetos':
+        screen = <Projects />;
         break;
       case '/carreiras':
         screen = <Careers />;

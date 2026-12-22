@@ -250,6 +250,8 @@ export const LEDGER_REASONS = [
   'public_expense',
   // Pesquisa (doc 20)
   'research_funding',
+  // Copa Nacional de Inteligência (doc 31)
+  'copa_prize',
 ] as const;
 export type LedgerReason = (typeof LEDGER_REASONS)[number];
 
@@ -463,7 +465,7 @@ export const minigameItems = pgTable(
   (t) => [
     uniqueIndex('minigame_items_code_uq').on(t.code),
     index('minigame_items_game_active_idx').on(t.game, t.active),
-    check('minigame_items_game', sql`${t.game} in ('quiz', 'quiz_diario', 'despacho')`),
+    check('minigame_items_game', sql`${t.game} in ('quiz', 'quiz_diario', 'despacho', 'copa')`),
   ],
 );
 
@@ -1138,7 +1140,7 @@ export const xpEvents = pgTable(
       .notNull()
       .references(() => users.id),
     career: text('career').notNull(),
-    source: text('source', { enum: ['quiz', 'trabalho', 'biblioteca'] }).notNull(),
+    source: text('source', { enum: ['quiz', 'trabalho', 'biblioteca', 'projeto'] }).notNull(),
     xp: integer('xp').notNull(),
     day: date('day').notNull(),
     description: text('description').notNull().default(''),
@@ -1673,5 +1675,118 @@ export const feedNotifications = pgTable(
     uniqueIndex('feed_notif_like_uq')
       .on(t.userId, t.postId, t.actorId)
       .where(sql`${t.kind} = 'curtida'`),
+  ],
+);
+
+// ───────────────────────────── Copa Nacional de Inteligência (doc 31) ─────────────────────────────
+
+/** Edição da Copa. Os prêmios são copiados da Configuração na abertura: o anunciado é o que vale. */
+export const copaEditions = pgTable(
+  'copa_editions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    number: integer('number').notNull().unique(),
+    status: text('status', { enum: ['aberta', 'apuracao', 'encerrada', 'anulada'] }).notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    prizes: jsonb('prizes').$type<{ cents: number; pmc: number }[]>().notNull(),
+    minHitsPct: integer('min_hits_pct').notNull(),
+    /** Nulo quando a edição abriu sozinha, pelo intervalo. */
+    openedBy: uuid('opened_by').references(() => users.id),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    note: text('note').notNull().default(''),
+  },
+  (t) => [
+    uniqueIndex('copa_editions_open_uq')
+      .on(t.status)
+      .where(sql`${t.status} = 'aberta'`),
+  ],
+);
+
+/** Participação: uma prova por cidadão e edição. A linha nasce quando a prova começa. */
+export const copaEntries = pgTable(
+  'copa_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    editionId: uuid('edition_id')
+      .notNull()
+      .references(() => copaEditions.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    /** Falso para admins, que têm acesso ao gabarito: jogam fora da classificação. */
+    eligible: boolean('eligible').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    hits: integer('hits'),
+    durationMs: integer('duration_ms'),
+    /** Correção comentada, mostrada só depois que a edição fecha. */
+    review: jsonb('review'),
+    rank: integer('rank'),
+    prizeCents: bigint('prize_cents', { mode: 'number' }).notNull().default(0),
+    prizePmc: integer('prize_pmc').notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex('copa_entries_edition_user_uq').on(t.editionId, t.userId),
+    index('copa_entries_rank_idx').on(t.editionId, t.rank),
+  ],
+);
+
+// ───────────────────────────── Projetos nacionais (doc 32) ─────────────────────────────
+
+/** Obra coletiva de uma carreira (ou de todas), criada por um admin ou vinda de uma proposta do SNPP. */
+export const nationalProjects = pgTable(
+  'national_projects',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    /** Nulo = aberto a todas as carreiras. */
+    career: text('career'),
+    goal: integer('goal').notNull(),
+    done: integer('done').notNull().default(0),
+    status: text('status', { enum: ['aberto', 'concluido', 'cancelado'] })
+      .notNull()
+      .default('aberto'),
+    proposalId: uuid('proposal_id').references(() => snppProposals.id),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('national_projects_status_idx').on(t.status),
+    uniqueIndex('national_projects_proposal_uq')
+      .on(t.proposalId)
+      .where(sql`${t.status} <> 'cancelado'`),
+    check('national_projects_goal', sql`${t.goal} > 0 and ${t.done} between 0 and ${t.goal}`),
+  ],
+);
+
+/** Um dia de trabalho num projeto: no máximo uma contribuição por cidadão e dia de jogo. Só inserção. */
+export const projectContributions = pgTable(
+  'project_contributions',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => nationalProjects.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    career: text('career').notNull(),
+    day: date('day').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('project_contributions_user_day_uq').on(t.userId, t.day),
+    index('project_contributions_project_idx').on(t.projectId),
   ],
 );

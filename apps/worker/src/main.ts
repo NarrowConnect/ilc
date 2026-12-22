@@ -7,6 +7,7 @@ import {
   economySnapshot,
   researchTick,
   closeDueCycles,
+  copaTick,
   civicRehabilitate,
   completeDueRuns,
   expireStaleSessions,
@@ -32,6 +33,7 @@ export const QUEUES = {
   research: 'research.tick',
   snpp: 'snpp.close',
   civic: 'civic.rehab',
+  copa: 'copa.tick',
 } as const;
 
 try {
@@ -131,6 +133,15 @@ try {
   await boss.work(QUEUES.snpp, async () => {
     const n = await closeDueCycles(db);
     if (n > 0) console.log(`[snpp] ${n} etapa(s) de votação encerrada(s)`);
+  });
+
+  // Copa (doc 31): apura a edição vencida e abre a próxima quando chega o intervalo.
+  await boss.createQueue(QUEUES.copa);
+  await boss.schedule(QUEUES.copa, '*/10 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.copa, async () => {
+    const r = await copaTick(db);
+    if (r.closed || r.opened)
+      console.log(`[copa] ${r.closed ? 'edição apurada' : ''}${r.opened ? ' nova edição aberta' : ''}`);
   });
 
   // PNR (doc 24): devolve os pontos de ILC de penalidades regularizadas que cumpriram o período limpo.

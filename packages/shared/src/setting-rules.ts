@@ -9,6 +9,7 @@ import {
 import { allocationSchema } from './budget.js';
 import { rankRulesSchema } from './careers.js';
 import { perCategorySchema } from './civic.js';
+import { copaPrizesSchema } from './copa.js';
 import { gradeThresholdsSchema } from './merit.js';
 import { inflationBandsSchema } from './snee.js';
 import { buildLevelsSchema } from './construction.js';
@@ -37,6 +38,7 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'civic.points_by_category': bySchema(perCategorySchema),
   'civic.warning_valid_days': bySchema(perCategorySchema),
   'civic.pnr_days': bySchema(perCategorySchema),
+  'copa.prizes': bySchema(copaPrizesSchema),
   'merit.grade_thresholds': bySchema(gradeThresholdsSchema),
   'snee.basket': bySchema(perProductSchema),
   'econ.inflation_bands_bps': bySchema(inflationBandsSchema),

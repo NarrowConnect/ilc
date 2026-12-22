@@ -1,6 +1,7 @@
 import { careerMembers, civicCases, snppCycles, snppParticipation, type Db } from '@nd/db';
 import { and, eq, gt, inArray } from 'drizzle-orm';
 import { missionsToday } from './careers.js';
+import { openCopaFor } from './copa.js';
 import { feedNotificationCount, moderationQueue } from './feed.js';
 import { homologationQueue } from './homologation.js';
 
@@ -8,7 +9,7 @@ import { homologationQueue } from './homologation.js';
  * "Para você hoje" (central do dia): só o que está pendente e que a pessoa pode resolver agora.
  * Alimenta o bloco do Início e os contadores do menu. É só leitura: nada aqui decide, paga ou muda estado.
  */
-export type TodayKind = 'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao';
+export type TodayKind = 'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao' | 'copa';
 
 export interface TodayItem {
   id: string;
@@ -57,6 +58,18 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       deadline: ends.toISOString(),
     });
   }
+
+  // Copa aberta em que a pessoa ainda não fez a prova.
+  const copa = await openCopaFor(db, userId, now);
+  if (copa)
+    items.push({
+      id: `copa:${copa.id}`,
+      kind: 'copa',
+      title: `${copa.number}ª Copa de Inteligência aberta`,
+      detail: 'Uma prova por cidadão. Prêmio em Đ e mérito cívico para o pódio',
+      route: '/copa',
+      deadline: copa.endsAt.toISOString(),
+    });
 
   // Defesa pendente (casos notificados dentro do prazo e ainda sem defesa).
   const cases = await db

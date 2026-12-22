@@ -7,7 +7,7 @@ import {
   settings,
   users,
 } from '@nd/db';
-import { DAILY_QUIZ_BANK, DESPACHO_BANK, MINIGAMES, QUIZ_BANK } from '@nd/shared';
+import { COPA_BANK, DAILY_QUIZ_BANK, DESPACHO_BANK, MINIGAMES, QUIZ_BANK } from '@nd/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -87,13 +87,14 @@ describe.skipIf(!baseUrl)('mini jogos (integração)', () => {
       'MINIGAME_NO_CONTENT',
     );
     expect(await loadMinigameBank(db, admin)).toBe(
-      QUIZ_BANK.length + DAILY_QUIZ_BANK.length + DESPACHO_BANK.length,
+      QUIZ_BANK.length + DAILY_QUIZ_BANK.length + DESPACHO_BANK.length + COPA_BANK.length,
     );
     expect(await loadMinigameBank(db, admin)).toBe(0);
     expect(await minigameContentStats(db)).toEqual({
       quiz: QUIZ_BANK.length,
       quiz_diario: DAILY_QUIZ_BANK.length,
       despacho: DESPACHO_BANK.length,
+      copa: COPA_BANK.length,
     });
   });
 

@@ -73,6 +73,8 @@ const CAP_SETTING: Record<XpSource, string | null> = {
   quiz: 'xp.daily_cap_quiz',
   trabalho: 'xp.daily_cap_work',
   biblioteca: 'xp.daily_cap_library',
+  // Projeto nacional concluído: pago uma vez por projeto, fora do teto diário (doc 32).
+  projeto: null,
 };
 
 /**
@@ -557,7 +559,27 @@ export async function careersOverview(db: Db, userId: string, tz: string, now = 
 
 export async function listCareerQuestions(db: Db, career: string) {
   requireCareer(career);
-  return db.select().from(careerQuestions).where(eq(careerQuestions.career, career));
+  return db
+    .select()
+    .from(careerQuestions)
+    .where(eq(careerQuestions.career, career))
+    .orderBy(careerQuestions.createdAt, careerQuestions.id);
+}
+
+function checkQuestion(input: { question: string; options: string[]; correct: number; explanation: string }) {
+  const question = input.question.trim();
+  if (question.length < 5 || question.length > 300)
+    throw new DomainError('BAD_QUESTION', 'A pergunta vai de 5 a 300 caracteres', 400);
+  if (input.options.length !== 4 || input.options.some((o) => !o.trim() || o.length > 160))
+    throw new DomainError('BAD_QUESTION', 'Informe 4 alternativas (até 160 caracteres)', 400);
+  if (!Number.isInteger(input.correct) || input.correct < 0 || input.correct > 3)
+    throw new DomainError('BAD_QUESTION', 'Indique a alternativa correta (0 a 3)', 400);
+  return {
+    question,
+    options: input.options.map((o) => o.trim()),
+    correct: input.correct,
+    explanation: input.explanation.trim().slice(0, 400),
+  };
 }
 
 export async function createCareerQuestion(
@@ -566,26 +588,33 @@ export async function createCareerQuestion(
   input: { career: string; question: string; options: string[]; correct: number; explanation: string },
 ) {
   requireCareer(input.career);
-  const q = input.question.trim();
-  if (q.length < 5 || q.length > 300)
-    throw new DomainError('BAD_QUESTION', 'A pergunta vai de 5 a 300 caracteres', 400);
-  if (input.options.length !== 4 || input.options.some((o) => !o.trim() || o.length > 160))
-    throw new DomainError('BAD_QUESTION', 'Informe 4 alternativas (até 160 caracteres)', 400);
-  if (!Number.isInteger(input.correct) || input.correct < 0 || input.correct > 3)
-    throw new DomainError('BAD_QUESTION', 'Indique a alternativa correta (0 a 3)', 400);
+  const q = checkQuestion(input);
   return db.transaction(async (tx) => {
     const [row] = await tx
       .insert(careerQuestions)
-      .values({
-        career: input.career,
-        question: q,
-        options: input.options.map((o) => o.trim()),
-        correct: input.correct,
-        explanation: input.explanation.trim().slice(0, 400),
-      })
+      .values({ career: input.career, ...q })
       .returning();
-    await audit(tx, actorId, 'career.question_created', row!.id, null, { career: input.career, question: q });
+    await audit(tx, actorId, 'career.question_created', row!.id, null, {
+      career: input.career,
+      question: q.question,
+    });
     return row!;
+  });
+}
+
+export async function updateCareerQuestion(
+  db: Db,
+  actorId: string,
+  id: string,
+  input: { question: string; options: string[]; correct: number; explanation: string },
+) {
+  const patch = checkQuestion(input);
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(careerQuestions).where(eq(careerQuestions.id, id)).for('update');
+    if (!row) throw new DomainError('NOT_FOUND', 'Pergunta não encontrada', 404);
+    const [next] = await tx.update(careerQuestions).set(patch).where(eq(careerQuestions.id, id)).returning();
+    await audit(tx, actorId, 'career.question_updated', id, row, next);
+    return next!;
   });
 }
 
@@ -720,20 +749,18 @@ export async function libraryComplete(
   });
 }
 
-export async function createLibraryItem(
-  db: Db,
-  actorId: string,
-  input: {
-    career: string;
-    kind: LibItem['kind'];
-    title: string;
-    body: string;
-    question: string;
-    options: string[];
-    correct: number;
-    explanation: string;
-  },
-) {
+interface LibraryInput {
+  career: string;
+  kind: LibItem['kind'];
+  title: string;
+  body: string;
+  question: string;
+  options: string[];
+  correct: number;
+  explanation: string;
+}
+
+function checkLibrary(input: LibraryInput) {
   requireCareer(input.career);
   if (input.title.trim().length < 3 || input.body.trim().length < 20 || input.question.trim().length < 5)
     throw new DomainError('BAD_ITEM', 'Título, texto e pergunta são obrigatórios', 400);
@@ -741,16 +768,48 @@ export async function createLibraryItem(
     throw new DomainError('BAD_ITEM', 'Informe 4 alternativas', 400);
   if (!Number.isInteger(input.correct) || input.correct < 0 || input.correct > 3)
     throw new DomainError('BAD_ITEM', 'Indique a alternativa correta (0 a 3)', 400);
+  return { ...input, title: input.title.trim(), options: input.options.map((o) => o.trim()) };
+}
+
+export async function createLibraryItem(db: Db, actorId: string, input: LibraryInput) {
+  const values = checkLibrary(input);
   return db.transaction(async (tx) => {
-    const [row] = await tx
-      .insert(libraryItems)
-      .values({ ...input, title: input.title.trim(), options: input.options.map((o) => o.trim()) })
-      .returning();
+    const [row] = await tx.insert(libraryItems).values(values).returning();
     await audit(tx, actorId, 'career.library_created', row!.id, null, {
       career: input.career,
       title: row!.title,
     });
     return row!;
+  });
+}
+
+export async function listLibraryAdmin(db: Db, career: string) {
+  requireCareer(career);
+  return db
+    .select()
+    .from(libraryItems)
+    .where(eq(libraryItems.career, career))
+    .orderBy(libraryItems.createdAt, libraryItems.id);
+}
+
+/** Edita ou liga/desliga um conteúdo. Quem já concluiu não perde nem repete o XP. */
+export async function updateLibraryItem(
+  db: Db,
+  actorId: string,
+  id: string,
+  patch: { active?: boolean; content?: Omit<LibraryInput, 'career'> },
+) {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(libraryItems).where(eq(libraryItems.id, id)).for('update');
+    if (!row) throw new DomainError('NOT_FOUND', 'Conteúdo não encontrado', 404);
+    const content = patch.content ? checkLibrary({ ...patch.content, career: row.career }) : {};
+    const [next] = await tx
+      .update(libraryItems)
+      .set({ ...content, ...(patch.active === undefined ? {} : { active: patch.active }) })
+      .where(eq(libraryItems.id, id))
+      .returning();
+    await audit(tx, actorId, 'career.library_updated', id, row, next);
+    return next!;
   });
 }
 
