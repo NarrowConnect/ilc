@@ -679,6 +679,21 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Conflito: mapa de guerra, comando e carreira militar (Fase 7, 1ª fatia)
+
+- **Pedido do dono:** seguir para o próximo passo, avançar em tudo que for possível e usar um modelo de soldado provisório, que será trocado depois. Durante a entrega, perguntou se a patente aumenta o controle e as tarefas (sim, doc 33, seção 2) e pediu um print do mapa (enviado).
+- **Feito:**
+  - mapa 3D de 27 províncias e 6 nações, com tropas, marchas e batalhas;
+  - motor de combate em ciclos, com bots nas mesmas regras e justiça para quem está offline;
+  - carreira militar (Soldado a General): serviços, visão e comando crescem com a patente;
+  - serviços suaves e de risco, desafio de rota e hospital sem perda de Đ nem XP;
+  - as perguntas e a Biblioteca de uma carreira nova agora entram também em banco que já tinha as outras.
+- **Decisões tomadas na entrega (o dono pode mudar):** doc 33, seção 7.
+- **Pendente:** o modelo 3D do dono; aprovar os valores `war.*`; o que falta da Fase 7 (doc 33, seção 8).
+- **Deploy:** reimplantar API, worker e site (migration 0034). A guerra entre bots começa quando o worker novo sobe.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

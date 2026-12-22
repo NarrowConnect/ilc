@@ -8,6 +8,7 @@ import {
   Plus,
   Flag,
   Scale,
+  Shield,
   Target,
   Trophy,
   UserRound,
@@ -21,6 +22,7 @@ const KIND_ICON = {
   homologacao: ClipboardCheck,
   moderacao: Flag,
   copa: Trophy,
+  servico: Shield,
 } as const;
 import { useEffect, useState } from 'react';
 import { api, type Announcement } from '../api';

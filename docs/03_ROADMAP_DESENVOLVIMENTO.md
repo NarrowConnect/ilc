@@ -260,21 +260,23 @@
 
 **Objetivo.** Estratégia cooperativa num mundo persistente, sem obrigar ninguém a combater. Guia de design: [`08_DEFESA_SISTEMA_MILITAR.md`](08_DEFESA_SISTEMA_MILITAR.md).
 
+**1ª fatia entregue em 22/12/2026:** [doc 33](33_CONFLITO.md). `[~]` = parcial.
+
 **Entregas**
-- [ ] **Tarefas persistentes** com duração real. Um job conclui as vencidas. A mesma base serve para construção, produção, pesquisa, formação e movimento.
-- [ ] **Protótipo de combate híbrido (Modelo C):**
+- [x] **Tarefas persistentes** com duração real. Um job conclui as vencidas. A mesma base serve para construção, produção, pesquisa, formação e movimento.
+- [x] **Protótipo de combate híbrido (Modelo C):**
   - ordens persistentes;
   - resolução automática em ciclos programados (job);
   - relatório por batalha com integridade, abastecimento e próximo ciclo;
   - testes de justiça com jogadores offline.
 
   É a primeira etapa recomendada pelo guia.
-- [ ] **Divisões** terrestres (infantaria, motorizada, mecanizada, blindada):
+- [~] **Divisões** terrestres (infantaria, motorizada, mecanizada, blindada):
   - dois espaços de apoio;
   - atributos e veterania (recruta → elite);
   - modernização pelo SNPD.
-- [ ] **Recrutamento → treinamento → equipagem → mobilização.** Os centros de treinamento limitam as formações simultâneas. Não há teto fixo de divisões.
-- [ ] **Mapa estratégico de províncias em 3D, separado do Mundo** (decisão de 17/12/2026): mapa-múndi no estilo de grande estratégia, com as peças do conflito em 3D e arte original (ver doc 08). Aberto a partir do Ministério da Defesa. Mostra a DG e as nações vizinhas (nomes provisórios na tela 16):
+- [~] **Recrutamento → treinamento → equipagem → mobilização.** Os centros de treinamento limitam as formações simultâneas. Não há teto fixo de divisões.
+- [~] **Mapa estratégico de províncias em 3D, separado do Mundo** (decisão de 17/12/2026): mapa-múndi no estilo de grande estratégia, com as peças do conflito em 3D e arte original (ver doc 08). Aberto a partir do Ministério da Defesa. Mostra a DG e as nações vizinhas (nomes provisórios na tela 16):
   - terreno e clima como modificadores;
   - controle de território que muda com as batalhas.
 - [ ] **Logística.** Combustível, munição, suprimentos e manutenção vêm da produção das empresas (Fase 5). Faltar recurso gera penalidades progressivas.

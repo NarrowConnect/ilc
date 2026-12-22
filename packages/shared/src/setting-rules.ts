@@ -12,6 +12,7 @@ import { perCategorySchema } from './civic.js';
 import { copaPrizesSchema } from './copa.js';
 import { gradeThresholdsSchema } from './merit.js';
 import { inflationBandsSchema } from './snee.js';
+import { divisionSpecsSchema, servicesSchema, warRulesSchema } from './war/rules.js';
 import { buildLevelsSchema } from './construction.js';
 import { DEFAULT_SETTINGS, type SettingDef } from './settings.js';
 
@@ -39,6 +40,11 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'civic.warning_valid_days': bySchema(perCategorySchema),
   'civic.pnr_days': bySchema(perCategorySchema),
   'copa.prizes': bySchema(copaPrizesSchema),
+  'war.rules': bySchema(warRulesSchema),
+  'war.divisions': bySchema(divisionSpecsSchema),
+  'war.services': bySchema(servicesSchema),
+  'war.bot_aggression': (v) =>
+    typeof v === 'number' && v >= 0 && v <= 10 ? null : 'Use um número de 0 a 10',
   'merit.grade_thresholds': bySchema(gradeThresholdsSchema),
   'snee.basket': bySchema(perProductSchema),
   'econ.inflation_bands_bps': bySchema(inflationBandsSchema),

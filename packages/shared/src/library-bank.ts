@@ -133,4 +133,27 @@ export const LIBRARY_BANK: LibrarySeed[] = [
     options: ['Perde a validade', 'Passa a valer mais', 'Vira costume', 'É ignorada pelo juiz sem motivo'],
     explanation: 'A norma superior prevalece.',
   },
+  {
+    career: 'militar',
+    kind: 'leitura',
+    title: 'Suprimento vence batalhas',
+    body: 'Uma divisão longe da capital só luta bem se o suprimento chegar. No Conflito, ele passa por províncias da própria nação ligadas entre si até a capital. Quando a ligação é cortada, a tropa perde organização e força, mesmo sem combate. Por isso proteger o caminho é tão importante quanto avançar.',
+    question: 'O que acontece com a tropa cercada, sem ligação com a capital?',
+    options: ['Perde organização e força', 'Fica mais forte', 'Troca de nação', 'Nada muda'],
+    explanation: 'Sem suprimento, a organização cai a cada ciclo.',
+  },
+  {
+    career: 'militar',
+    kind: 'artigo',
+    title: 'Defender não é ficar parado',
+    body: 'Quem defende escolhe o terreno, fortifica e guarda uma reserva. Montanhas e cidades somam muito à defesa; o deserto, quase nada. Como só parte das divisões luta de cada vez, a reserva entra quando a linha da frente se desorganiza. Recuar a tempo preserva a divisão para o próximo combate.',
+    question: 'Para que serve a reserva na defesa?',
+    options: [
+      'Substituir quem se desorganiza na frente',
+      'Enfeitar o mapa',
+      'Aumentar a frente sem limite',
+      'Declarar guerra',
+    ],
+    explanation: 'A frente tem limite; a reserva mantém a linha.',
+  },
 ];

@@ -19,10 +19,10 @@ import { Wallet } from './screens/Wallet';
 import { Citizen } from './screens/Citizen';
 import { Moderation } from './screens/Moderation';
 import { PublicProfile } from './screens/PublicProfile';
-import { Conflict } from './screens/Conflict';
 
 // O 3D (three.js) só é baixado quando o cidadão abre o Mundo.
 const World = lazy(() => import('./screens/World'));
+const Conflict = lazy(() => import('./screens/Conflict'));
 import { useSession } from './session';
 import { BottomNav } from './shell';
 import { Spinner } from './ui';
@@ -105,7 +105,17 @@ export function App() {
         screen = <Citizen />;
         break;
       case '/conflito':
-        screen = <Conflict />;
+        screen = (
+          <Suspense
+            fallback={
+              <main className="center-page">
+                <Spinner />
+              </main>
+            }
+          >
+            <Conflict />
+          </Suspense>
+        );
         break;
       case '/governo':
         screen = <Government />;

@@ -1,0 +1,240 @@
+import { z } from 'zod';
+
+/** Parâmetros da guerra (doc 33). Ficam em `settings`; aqui só a forma e os nomes. */
+export const DIVISION_KINDS = ['infantaria', 'motorizada', 'mecanizada', 'blindada'] as const;
+export type DivisionKind = (typeof DIVISION_KINDS)[number];
+export const DIVISION_NAME: Record<DivisionKind, string> = {
+  infantaria: 'Infantaria',
+  motorizada: 'Motorizada',
+  mecanizada: 'Mecanizada',
+  blindada: 'Blindada',
+};
+
+export const SUPPORTS = {
+  engenharia: { name: 'Engenharia', effect: '+15% de defesa' },
+  artilharia: { name: 'Artilharia', effect: '+15% de ataque' },
+  reconhecimento: { name: 'Reconhecimento', effect: '+25% de velocidade' },
+  logistica: { name: 'Logística', effect: '−30% de manutenção' },
+  comunicacoes: { name: 'Comunicações', effect: '+50% na reorganização' },
+} as const;
+export type Support = keyof typeof SUPPORTS;
+export const SUPPORT_IDS = Object.keys(SUPPORTS) as [Support, ...Support[]];
+
+const pos = z.number().positive();
+const divisionSpec = z.object({
+  attack: pos,
+  defense: pos,
+  mobility: pos,
+  /** Material bélico para formar. */
+  cost: pos,
+  /** Material por ciclo. */
+  upkeep: z.number().min(0),
+  /** Efetivo tirado da reserva. */
+  manpower: pos,
+  trainHours: pos,
+});
+export const divisionSpecsSchema = z.object({
+  infantaria: divisionSpec,
+  motorizada: divisionSpec,
+  mecanizada: divisionSpec,
+  blindada: divisionSpec,
+});
+export type DivisionSpecs = z.infer<typeof divisionSpecsSchema>;
+
+export const warRulesSchema = z.object({
+  /** Duração de um ciclo de combate e produção. */
+  cycleMinutes: z.number().int().min(5).max(1440),
+  /** Divisões de cada lado que lutam ao mesmo tempo: número maior não vence sozinho. */
+  frontWidth: z.number().int().min(1).max(20),
+  /** Força da guarnição local, que defende toda província mesmo sem divisões. */
+  militia: z.number().min(0),
+  materialPerIndustry: pos,
+  /** Depósito: material guardado até quantos ciclos de produção. */
+  stockCycles: pos,
+  reservePerProvince: z.number().min(0),
+  trainingSlots: z.number().int().min(1).max(20),
+  marchMinutes: z.number().int().min(1),
+  /** Material extra por apoio, em % do custo da divisão. */
+  supportCostPct: z.number().min(0).max(200),
+  fortCost: pos,
+  fortHours: pos,
+  fortMax: z.number().int().min(0).max(10),
+  /** Aviso prévio entre a declaração e o primeiro combate. */
+  mobilizationHours: z.number().min(0).max(240),
+  truceDays: z.number().min(0).max(90),
+  /** Exaustão por ciclo de guerra; em 100 vem a trégua. */
+  exhaustionPerCycle: pos,
+  /** Divisões que cada patente militar pode comandar (da mais baixa à mais alta). */
+  commandSlots: z.array(z.number().int().min(0)).length(5),
+  /** Dias sem dar ordem até a divisão voltar ao Estado-Maior. */
+  commandIdleDays: pos,
+  /** Alcance da visão, em fronteiras a partir da capital: civil e depois cada patente. */
+  vision: z.array(z.number().int().min(0)).length(6),
+});
+export type WarRules = z.infer<typeof warRulesSchema>;
+
+export interface WarConfig {
+  rules: WarRules;
+  specs: DivisionSpecs;
+  /** Chance de um bot declarar guerra (0 desliga; 1 é o normal). */
+  botAggression: number;
+}
+
+export const DEFAULT_WAR_RULES: WarRules = {
+  cycleMinutes: 30,
+  frontWidth: 4,
+  militia: 5,
+  materialPerIndustry: 1,
+  stockCycles: 60,
+  reservePerProvince: 0.4,
+  trainingSlots: 2,
+  marchMinutes: 60,
+  supportCostPct: 15,
+  fortCost: 120,
+  fortHours: 8,
+  fortMax: 3,
+  mobilizationHours: 24,
+  truceDays: 4,
+  exhaustionPerCycle: 0.2,
+  commandSlots: [0, 0, 1, 3, 6],
+  commandIdleDays: 3,
+  vision: [1, 1, 2, 3, 5, 99],
+};
+export const DEFAULT_DIVISION_SPECS: DivisionSpecs = {
+  infantaria: { attack: 6, defense: 9, mobility: 1, cost: 120, upkeep: 0.8, manpower: 12, trainHours: 6 },
+  motorizada: { attack: 7, defense: 7, mobility: 2, cost: 190, upkeep: 1.3, manpower: 10, trainHours: 10 },
+  mecanizada: {
+    attack: 10,
+    defense: 10,
+    mobility: 1.8,
+    cost: 320,
+    upkeep: 2.2,
+    manpower: 10,
+    trainHours: 16,
+  },
+  blindada: { attack: 14, defense: 9, mobility: 1.4, cost: 480, upkeep: 3.2, manpower: 8, trainHours: 24 },
+};
+
+export const VETERANCY = ['Recruta', 'Treinada', 'Regular', 'Veterana', 'Elite'] as const;
+const VET_XP = [0, 15, 45, 100, 180];
+export const veterancy = (xp: number) => VET_XP.filter((m) => xp >= m).length - 1;
+
+// ───────────── Serviços militares ─────────────
+
+/**
+ * Serviços da carreira militar. Suave: cumpriu o tempo, valeu. De risco: um sorteio e depois o desafio
+ * de rota; falhar em qualquer etapa leva à internação (só o afastamento: nunca tira Đ nem XP).
+ */
+export interface ServiceDef {
+  id: string;
+  name: string;
+  description: string;
+  risk: boolean;
+  /** Patente mínima (0 a 4). */
+  minRank: number;
+}
+export const SERVICES: ServiceDef[] = [
+  {
+    id: 'mantimentos',
+    name: 'Transporte de mantimentos',
+    description: 'Leve suprimentos do depósito à base.',
+    risk: false,
+    minRank: 0,
+  },
+  {
+    id: 'manutencao',
+    name: 'Manutenção de equipamentos',
+    description: 'Revise viaturas e geradores na oficina.',
+    risk: false,
+    minRank: 0,
+  },
+  {
+    id: 'guarda',
+    name: 'Guarda da base',
+    description: 'Cumpra um turno longo de vigilância.',
+    risk: false,
+    minRank: 1,
+  },
+  {
+    id: 'patrulha',
+    name: 'Patrulha de fronteira',
+    description: 'Percorra a divisa e volte com o relatório.',
+    risk: true,
+    minRank: 1,
+  },
+  {
+    id: 'trincheira',
+    name: 'Apoio em trincheiras',
+    description: 'Abasteça uma posição avançada.',
+    risk: true,
+    minRank: 2,
+  },
+  {
+    id: 'resgate',
+    name: 'Resgate de comboio',
+    description: 'Guie um comboio isolado até a linha segura.',
+    risk: true,
+    minRank: 3,
+  },
+];
+export const SERVICE_IDS = SERVICES.map((s) => s.id) as [string, ...string[]];
+export const serviceById = (id: string) => SERVICES.find((s) => s.id === id) ?? null;
+
+const servicePay = z.object({
+  minutes: z.number().int().min(1).max(1440),
+  xp: z.number().int().min(0),
+  /** Material bélico entregue à DG. */
+  material: z.number().min(0),
+  /** Chance de sucesso do sorteio, em %. Só vale nos serviços de risco. */
+  chancePct: z.number().min(0).max(100).default(100),
+  hospitalHours: z.number().min(0).max(240).default(0),
+});
+export const servicesSchema = z.object(
+  Object.fromEntries(SERVICES.map((s) => [s.id, servicePay])) as Record<string, typeof servicePay>,
+);
+export type ServicePay = z.infer<typeof servicePay>;
+
+export const DEFAULT_SERVICES: Record<string, ServicePay> = {
+  mantimentos: { minutes: 20, xp: 10, material: 4, chancePct: 100, hospitalHours: 0 },
+  manutencao: { minutes: 45, xp: 18, material: 8, chancePct: 100, hospitalHours: 0 },
+  guarda: { minutes: 120, xp: 30, material: 10, chancePct: 100, hospitalHours: 0 },
+  patrulha: { minutes: 30, xp: 30, material: 8, chancePct: 85, hospitalHours: 2 },
+  trincheira: { minutes: 45, xp: 45, material: 14, chancePct: 75, hospitalHours: 4 },
+  resgate: { minutes: 60, xp: 60, material: 20, chancePct: 65, hospitalHours: 6 },
+};
+/** Patente mínima para formar divisões e fortificar (Capitão). Guerra e trégua são do Alto Comando. */
+export const STAFF_RANK = 3;
+
+export const ROUTE_ACTIVITY = 'militar.rota';
+export const ROUTE_SIZE = 5;
+export const ROUTE_ROUNDS = 5;
+export const ROUTE_SECONDS = 20;
+export interface RouteRound {
+  /** Risco de cada casa, de 0 a 5: `risk[linha][coluna]`. */
+  risk: number[][];
+  /** Três rotas da esquerda para a direita: a linha em cada coluna. */
+  routes: number[][];
+}
+export const routeRisk = (r: RouteRound, i: number) =>
+  r.routes[i]!.reduce((a, row, col) => a + r.risk[row]![col]!, 0);
+
+/** Um mapa com três rotas e uma única de menor risco. */
+export function buildRouteRound(rng: () => number): { round: RouteRound; best: number } {
+  for (;;) {
+    const risk = Array.from({ length: ROUTE_SIZE }, () =>
+      Array.from({ length: ROUTE_SIZE }, () => Math.floor(rng() * 6)),
+    );
+    const routes = [0, 1, 2].map((k) => {
+      let row = [0, 2, 4][k]!;
+      return Array.from({ length: ROUTE_SIZE }, (_, c) => {
+        if (c) row = Math.max(0, Math.min(ROUTE_SIZE - 1, row + Math.floor(rng() * 3) - 1));
+        return row;
+      });
+    });
+    const round = { risk, routes };
+    const sums = routes.map((_, i) => routeRisk(round, i));
+    const min = Math.min(...sums);
+    // A melhor vence por 2 ou mais: a resposta nunca é discutível.
+    if (sums.filter((x) => x < min + 2).length === 1) return { round, best: sums.indexOf(min) };
+  }
+}

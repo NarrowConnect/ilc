@@ -99,7 +99,7 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
   });
   afterAll(() => pool.end());
 
-  it('o banco inicial tem perguntas suficientes para as 5 carreiras', async () => {
+  it('o banco inicial tem perguntas suficientes para todas as carreiras', async () => {
     const o = await careersOverview(db, await citizen(), TZ, T0);
     expect(o.items.map((c) => c.id)).toEqual([
       'cientista',
@@ -107,6 +107,7 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
       'industrial',
       'economista',
       'jurista',
+      'militar',
     ]);
     for (const c of o.items) expect(c.questions).toBeGreaterThanOrEqual(10);
   });

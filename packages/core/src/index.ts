@@ -30,3 +30,4 @@ export * from './today.js';
 export * from './feed.js';
 export * from './copa.js';
 export * from './projects.js';
+export * from './war.js';

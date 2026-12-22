@@ -1,8 +1,8 @@
 # 30 — Integrar o modelo 3D dos guardinhas no modo Conflito
 
-Guia para colocar o modelo 3D dos **guardinhas** (criado pelo dono) no modo de jogo **Conflito**, que ainda não foi implementado (tela "Em breve", `apps/web/src/screens/Conflict.tsx`; sistema militar no doc 08, Fase 7). Complementa o doc 29 (modelos 3D de artista). Aqui o foco é **uma miniatura repetida muitas vezes**, que é o caso do mapa de guerra.
+Guia para colocar o modelo 3D dos **guardinhas** (criado pelo dono) no modo de jogo **Conflito** (sistema militar no doc 08, Fase 7). Complementa o doc 29 (modelos 3D de artista). Aqui o foco é **uma miniatura repetida muitas vezes**, que é o caso do mapa de guerra.
 
-> **Estado atual:** nada disso existe no código. Não há carregador de glTF, nem mapa de guerra, nem peças militares. Este documento é o plano de entrada. Os pontos que dependem do dono estão na seção 9.
+> **Estado atual (22/12/2026):** o mapa de guerra existe ([doc 33](33_CONFLITO.md)), com um soldado provisório feito em código e desenho por instância. Falta só o carregador do `.glb`: a troca acontece em `loadSoldier()` (`apps/web/src/conflict/soldier.ts`). Os pontos que dependem do dono estão na seção 9.
 
 ## 1. Onde o guardinha entra (doc 08)
 

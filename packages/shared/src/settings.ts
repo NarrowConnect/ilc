@@ -1,3 +1,4 @@
+import { DEFAULT_DIVISION_SPECS, DEFAULT_SERVICES, DEFAULT_WAR_RULES } from './war/rules.js';
 /**
  * Catálogo de parâmetros da Nação Digital, semeado na tabela `settings`.
  * Valores monetários em CENTAVOS. `status` indica se o valor foi aprovado no planejamento
@@ -1050,5 +1051,44 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     description: 'Contribuições mínimas de uma pessoa para receber o XP de um projeto nacional',
     status: 'ilustrativo',
     ref: 'doc 32',
+  },
+  // Conflito e carreira militar (Fase 7, doc 33)
+  {
+    key: 'war.rules',
+    value: DEFAULT_WAR_RULES,
+    description:
+      'Regras da guerra: ciclo (minutos), frente, guarnição, produção, formação, marcha, fortificação, mobilização, trégua, exaustão, comando e visão por patente',
+    status: 'ilustrativo',
+    ref: 'doc 33',
+  },
+  {
+    key: 'war.divisions',
+    value: DEFAULT_DIVISION_SPECS,
+    description:
+      'Divisões: ataque, defesa, mobilidade, custo e manutenção em material bélico, efetivo e horas de formação',
+    status: 'ilustrativo',
+    ref: 'doc 33',
+  },
+  {
+    key: 'war.bot_aggression',
+    value: 1,
+    description: 'Disposição dos bots para declarar guerra (0 desliga, 1 é o normal, até 10)',
+    status: 'ilustrativo',
+    ref: 'doc 33',
+  },
+  {
+    key: 'war.services',
+    value: DEFAULT_SERVICES,
+    description:
+      'Serviços militares: duração (minutos), XP, material entregue, chance de sucesso (%) e horas de hospital se falhar',
+    status: 'ilustrativo',
+    ref: 'doc 33',
+  },
+  {
+    key: 'xp.daily_cap_military',
+    value: 80,
+    description: 'Teto diário de XP vindo dos serviços militares',
+    status: 'ilustrativo',
+    ref: 'doc 33',
   },
 ];

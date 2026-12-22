@@ -39,6 +39,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Modelo 3D dos guardinhas no modo Conflito              | `docs/30_MODELO_GUARDA_CONFLITO.md`                                      |
 | Copa Nacional de Inteligência                          | `docs/31_COPA_DE_INTELIGENCIA.md`                                        |
 | Projetos nacionais                                     | `docs/32_PROJETOS_NACIONAIS.md`                                          |
+| Conflito: guerra, comando e serviços militares         | `docs/33_CONFLITO.md`                                                    |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -62,6 +63,7 @@ apps/worker      pg-boss: renda diária, expiração de sessões de atividade, c
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
   src/screens    Telas (Feed, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
+  src/conflict   Mapa de guerra 3D (war-scene.ts), peças (soldier.ts, pieces.ts) e desafio de rota
   src/ui         Componentes base (Sheet, Tabs, Field, toast…)
 packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras, empresas e Mercado Nacional
 packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
@@ -170,14 +172,14 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - IPI mensal sobre imóveis, primeira residência isenta, sem confisco (doc 15, seção 4);
   - obras do terreno que consomem tábua e aço das empresas do dono (doc 14, seção 11);
   - pesquisa (Fase 6, fatia A): árvore, projetos, PP passivo (job `research.tick`), aceleradores e efeitos nas empresas, aba Ciência em Governo (doc 20);
-  - carreiras e XP (Fase 4c): 5 carreiras, admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção, tela `/carreiras` (doc 21);
+  - carreiras e XP (Fase 4c): 6 carreiras (a militar é a do Conflito), admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção, tela `/carreiras` (doc 21);
   - Copa de Inteligência (`/copa`, job `copa.tick`), projetos nacionais (`/projetos`) e conteúdo das carreiras (`/admin/carreiras`) (docs 31 e 32);
   - SNPP (Fase 4d): ciclos de votação em duas etapas, voto secreto e fila de pesquisas, aba Votação em Governo (doc 23);
   - justiça cívica (Fase 4b, 1ª fatia): ILC, SARC com três advertências e SRR com recursos e reabilitação, tela `/justica` (doc 24);
   - Homologação (Fase 4a): fila única `/homologacao` (doc 25);
   - SIFT e SRMC (Fase 4b completa): ICF fiscal e PMC por indicação homologada, graus e certificados (doc 26);
   - Feed dos cidadãos (Fase 3, 1ª fatia): posts com imagem, curtidas, comentários, denúncia e moderação em `/moderacao`; stories, posts oficiais, perfil público `/c/<id>` com Seguir, aba Seguindo, avisos e filtro de termos; o Início é o Feed (doc 28);
-  - guia militar documentado.
+  - Conflito (Fase 7, 1ª fatia, job `war.tick`): mapa de guerra 3D, combate em ciclos, bots, comando por patente, carreira militar e serviços; o soldado é provisório e se troca em `apps/web/src/conflict/soldier.ts` (doc 33).
 - **Aguardando o dono:**
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele);
   - aprovar ou ajustar os valores ilustrativos da economia (doc 19, seção 5: demanda e preços do Mercado Nacional, indicador de inflação complementar).
@@ -186,4 +188,4 @@ Para o detalhe, veja a última entrada de `docs/09`.
   1. Login nativo com Google no APK: código pronto; falta o dono criar o Client ID Android (SHA-1 da keystore) e gerar o APK 2.1.0 (doc 11, seção 9).
   2. **Fase 4 completa:** 4a (doc 25), 4b (docs 24 e 26), 4c com Copa e projetos nacionais (docs 21, 31 e 32) e 4d (doc 23).
   3. **Fase 5 entregue** (F5-1 a F5-12, exceto o IR, F5-3, que espera renda de cidadão empregado, e os aceleradores de área, F5-13, que dependem da Fase 4). Falta o dono aprovar os valores à luz do relatório do simulador (doc 19). **A Fase 6 completa está em `docs/16_PLANO_FASES_5_E_6.md`.**
-  4. Depois da economia da Fase 5: a carreira militar proposta pelo dono (doc 08).
+  4. **Fase 7:** trocar o soldado provisório pelo modelo do dono; depois, o que falta no doc 33, seção 8.

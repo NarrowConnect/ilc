@@ -8,6 +8,7 @@ import {
   researchTick,
   closeDueCycles,
   copaTick,
+  warTick,
   civicRehabilitate,
   completeDueRuns,
   expireStaleSessions,
@@ -34,6 +35,7 @@ export const QUEUES = {
   snpp: 'snpp.close',
   civic: 'civic.rehab',
   copa: 'copa.tick',
+  war: 'war.tick',
 } as const;
 
 try {
@@ -142,6 +144,14 @@ try {
     const r = await copaTick(db);
     if (r.closed || r.opened)
       console.log(`[copa] ${r.closed ? 'edição apurada' : ''}${r.opened ? ' nova edição aberta' : ''}`);
+  });
+
+  // Conflito (doc 33): resolve os ciclos vencidos da guerra e os desafios de rota abandonados.
+  await boss.createQueue(QUEUES.war);
+  await boss.schedule(QUEUES.war, '*/5 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.war, async () => {
+    const r = await warTick(db);
+    if (r.cycles > 1) console.log(`[conflito] ${r.cycles} ciclos resolvidos`);
   });
 
   // PNR (doc 24): devolve os pontos de ILC de penalidades regularizadas que cumpriram o período limpo.

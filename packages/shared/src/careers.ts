@@ -64,6 +64,14 @@ export const CAREERS: CareerDef[] = [
     accelerator: 'universal',
     ranks: ['Assistente jurídico', 'Advogado', 'Procurador', 'Juiz', 'Desembargador'],
   },
+  {
+    id: 'militar',
+    name: 'Militar',
+    description:
+      'Defesa da nação no Conflito. A patente abre serviços, visão do mapa e o comando de divisões. O Quiz Profissional paga acelerador universal, que nunca acelera combates.',
+    accelerator: 'universal',
+    ranks: ['Soldado', 'Cabo', 'Sargento', 'Capitão', 'General'],
+  },
 ];
 export const CAREER_IDS = CAREERS.map((c) => c.id) as [string, ...string[]];
 export const careerById = (id: string) => CAREERS.find((c) => c.id === id) ?? null;
@@ -75,13 +83,14 @@ export const CAREER_ACTIVITY = {
   promocao: (career: string) => `carreira.promocao.${career}`,
 };
 
-export const XP_SOURCES = ['quiz', 'trabalho', 'biblioteca', 'projeto'] as const;
+export const XP_SOURCES = ['quiz', 'trabalho', 'biblioteca', 'projeto', 'militar'] as const;
 export type XpSource = (typeof XP_SOURCES)[number];
 export const XP_SOURCE_LABEL: Record<XpSource, string> = {
   quiz: 'Quiz Profissional',
   trabalho: 'Trabalho',
   biblioteca: 'Biblioteca',
   projeto: 'Projetos nacionais',
+  militar: 'Serviço militar',
 };
 
 /** Patente atual (índice) para um XP, dadas as faixas mínimas. */
@@ -122,7 +131,7 @@ export const LIBRARY_KIND_IDS = Object.keys(LIBRARY_KINDS) as [LibraryKind, ...L
 
 /** O que o servidor confere no banco para dar a missão como cumprida no dia. */
 export type MissionMetric =
-  'career_quiz' | 'builds_done' | 'runs_done' | 'market_trades' | { activity: string };
+  'career_quiz' | 'builds_done' | 'runs_done' | 'market_trades' | 'military_services' | { activity: string };
 
 export interface MissionDef {
   id: string;
@@ -180,6 +189,14 @@ export const MISSIONS: MissionDef[] = [
     title: 'Revisar a Constituição',
     description: 'Jogue o Quiz Constitucional na Escola hoje.',
     metric: { activity: 'minigame.quiz' },
+    target: 1,
+  },
+  {
+    id: 'militar.servico',
+    career: 'militar',
+    title: 'Cumprir um serviço militar',
+    description: 'Conclua com sucesso um serviço no Conflito hoje.',
+    metric: 'military_services',
     target: 1,
   },
 ];

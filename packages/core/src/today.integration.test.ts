@@ -42,7 +42,7 @@ describe.skipIf(!baseUrl)('Para você hoje (integração)', () => {
   it('começa vazio e os contadores do menu zerados', async () => {
     const r = await todayForYou(db, cit.id, false, TZ, t0);
     expect(r.items).toEqual([]);
-    expect(r.badges).toEqual({ governo: 0, cidadao: 0 });
+    expect(r.badges).toEqual({ governo: 0, conflito: 0, cidadao: 0 });
   });
 
   it('votação aberta aparece até a pessoa votar; defesa pendente some depois de defender', async () => {

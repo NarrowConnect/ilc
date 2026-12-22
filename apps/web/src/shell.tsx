@@ -103,7 +103,13 @@ export function BottomNav({ path }: { path: string }) {
   const today = useToday(path);
   const [more, setMore] = useState(false);
   const badge = (p: string) =>
-    p === '/governo' ? (today?.badges.governo ?? 0) : p === '/cidadao' ? (today?.badges.cidadao ?? 0) : 0;
+    p === '/governo'
+      ? (today?.badges.governo ?? 0)
+      : p === '/conflito'
+        ? (today?.badges.conflito ?? 0)
+        : p === '/cidadao'
+          ? (today?.badges.cidadao ?? 0)
+          : 0;
   const isAdmin = !!me?.user.roles.includes('admin');
   const go = (p: string) => {
     setMore(false);

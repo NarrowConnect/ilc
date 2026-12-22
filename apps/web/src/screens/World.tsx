@@ -759,7 +759,7 @@ export default function World() {
 // ───────────────────────────── Popup ─────────────────────────────
 
 /** Popup ancorado num ponto do mapa: fica acima do elemento, ou abaixo se não couber. */
-function Popover({
+export function Popover({
   x,
   y,
   onClose,
@@ -791,7 +791,7 @@ function Popover({
   );
 }
 
-function PopAction({
+export function PopAction({
   icon,
   label,
   onClick,
@@ -822,7 +822,7 @@ function PopAction({
 
 // ───────────────────────────── Telas completas ─────────────────────────────
 
-function PageShell({
+export function PageShell({
   title,
   subtitle,
   onClose,

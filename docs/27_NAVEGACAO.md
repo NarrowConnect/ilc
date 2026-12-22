@@ -10,7 +10,7 @@ Entrega de 2026-12-20. Motivo: o dono sentiu que havia informação demais difí
 | --- | --- | --- |
 | Início | `/`, `/jogos` | Feed dos cidadãos, "Para você hoje", comunicados oficiais e stories (sem saldo: ele fica no Cidadão) |
 | Mundo | `/mundo` | mapa 3D |
-| Conflito | `/conflito` | reservada à Fase 7 (tela "Em breve") |
+| Conflito | `/conflito` | mapa de guerra, comando e serviços militares ([doc 33](33_CONFLITO.md)); contador quando um serviço espera a conclusão |
 | Governo | `/governo` | transparência, despesas, ciência, votação |
 | Cidadão | `/cidadao`, `/carteira`, `/perfil`, `/carreiras`, `/justica`, `/homologacao`, `/admin/*` | saldo, indicadores ILC/ICF/PMC/XP, atalhos |
 | Mais | (folha) | Carteira, Jogos, Carreiras, Justiça, Perfil e, para admin, Homologação, Painel de economia, Configuração |
@@ -34,6 +34,6 @@ O Início vira o Feed (Fase 3), um "Instagram do governo". Cidadãos podem posta
 
 ## 4. Pendente
 
-Feed no Início (Fase 3); tela Conflito real (Fase 7); notificações ativas (push); dividir o Governo em duas áreas se crescer.
+Feed no Início (Fase 3); notificações ativas (push); dividir o Governo em duas áreas se crescer.
 
 Capturas: `docs/assets/navegacao/`.

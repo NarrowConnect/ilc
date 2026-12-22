@@ -4,7 +4,7 @@ import { api } from './api';
 /** "Para você hoje": resumo do que pede ação, com os contadores do menu (doc 27). */
 export interface TodayItem {
   id: string;
-  kind: 'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao' | 'copa';
+  kind: 'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao' | 'copa' | 'servico';
   title: string;
   detail: string;
   route: string;
@@ -12,7 +12,7 @@ export interface TodayItem {
 }
 export interface TodayData {
   items: TodayItem[];
-  badges: { governo: number; cidadao: number };
+  badges: { governo: number; conflito: number; cidadao: number };
   notifications: number;
 }
 

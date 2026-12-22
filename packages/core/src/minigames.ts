@@ -24,6 +24,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry, Rng } from './activities.js';
 import { getNumber } from './settings.js';
 import { DomainError } from './errors.js';
+import { routeActivity } from './war.js';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
@@ -228,7 +229,8 @@ export function registerMinigames(registry: ActivityRegistry): ActivityRegistry 
     .register(despachoActivity)
     .register(memoriaActivity)
     .register(analiseActivity)
-    .register(copaActivity);
+    .register(copaActivity)
+    .register(routeActivity);
   return registerCareerActivities(registry);
 }
 

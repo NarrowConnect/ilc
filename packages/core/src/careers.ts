@@ -75,6 +75,7 @@ const CAP_SETTING: Record<XpSource, string | null> = {
   biblioteca: 'xp.daily_cap_library',
   // Projeto nacional concluído: pago uma vez por projeto, fora do teto diário (doc 32).
   projeto: null,
+  militar: 'xp.daily_cap_military',
 };
 
 /**
@@ -839,6 +840,10 @@ async function missionProgress(
     return one(sql`select count(*) as n from production_runs r join companies c on c.id = r.company_id
       where c.owner_user_id = ${userId} and r.status = 'concluida'
         and to_char(r.completed_at at time zone ${tz}, 'YYYY-MM-DD') = ${day}`);
+  if (metric === 'military_services')
+    return one(sql`select count(*) as n from military_services
+      where user_id = ${userId} and status = 'sucesso'
+        and to_char(finished_at at time zone ${tz}, 'YYYY-MM-DD') = ${day}`);
   return one(sql`select count(*) as n from npc_market_trades t join companies c on c.id = t.company_id
       where c.owner_user_id = ${userId} and t.day = ${day}::date`);
 }

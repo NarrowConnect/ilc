@@ -4,6 +4,8 @@ Resumo do guia [`referencias/Nacao_Digital_Sistema_Militar_e_Combate.pdf`](refer
 
 Os números do guia são parâmetros provisórios para teste e ficam todos em `settings`. Tudo o que ele descreve é virtual; nenhum cidadão real é obrigado a nada, e a carreira militar é opcional.
 
+> **1ª fatia implementada em 22/12/2026.** O que existe, os valores e as decisões estão no [doc 33](33_CONFLITO.md), que vale mais que este guia onde houver diferença.
+
 ## Decisões de implementação (17/12/2026)
 
 | Pergunta | Decisão |

@@ -1,3 +1,4 @@
+import type { FinishedBattle, ServicePay, WarState } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
@@ -1141,7 +1142,7 @@ export const xpEvents = pgTable(
       .notNull()
       .references(() => users.id),
     career: text('career').notNull(),
-    source: text('source', { enum: ['quiz', 'trabalho', 'biblioteca', 'projeto'] }).notNull(),
+    source: text('source', { enum: ['quiz', 'trabalho', 'biblioteca', 'projeto', 'militar'] }).notNull(),
     xp: integer('xp').notNull(),
     day: date('day').notNull(),
     description: text('description').notNull().default(''),
@@ -1812,5 +1813,89 @@ export const projectContributions = pgTable(
   (t) => [
     uniqueIndex('project_contributions_user_day_uq').on(t.userId, t.day),
     index('project_contributions_project_idx').on(t.projectId),
+  ],
+);
+
+// ───────────────────────────── Conflito (Fase 7, doc 33) ─────────────────────────────
+
+/** Estado vivo da guerra: uma linha só, sempre lida com trava. O motor puro fica em `@nd/shared`. */
+export const warState = pgTable(
+  'war_state',
+  {
+    id: integer('id').primaryKey().default(1),
+    state: jsonb('state').$type<WarState>().notNull(),
+    /** Semente da sorte dos combates. Nunca sai do servidor. */
+    seed: text('seed').notNull(),
+    lastCycleAt: timestamp('last_cycle_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [check('war_state_single', sql`${t.id} = 1`)],
+);
+
+/** Diário da guerra. Só inserção. */
+export const warEvents = pgTable(
+  'war_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    kind: text('kind').notNull(),
+    text: text('text').notNull(),
+    province: text('province'),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('war_events_at_idx').on(t.at)],
+);
+
+/** Relatório de cada batalha encerrada, ciclo a ciclo. Só inserção. */
+export const warBattles = pgTable(
+  'war_battles',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    report: jsonb('report').$type<FinishedBattle>().notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('war_battles_ended_idx').on(t.endedAt)],
+);
+
+/** Toda ordem dada por uma pessoa. Só inserção. */
+export const warOrders = pgTable(
+  'war_orders',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    action: text('action').notNull(),
+    detail: jsonb('detail').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('war_orders_user_idx').on(t.userId, t.at)],
+);
+
+/** Serviços militares. O resultado do sorteio só existe quando o tempo termina. */
+export const militaryServices = pgTable(
+  'military_services',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    service: text('service').notNull(),
+    status: text('status', { enum: ['andamento', 'rota', 'sucesso', 'falha'] })
+      .notNull()
+      .default('andamento'),
+    /** Duração, XP, chance e hospital valendo no momento em que o serviço começou. */
+    terms: jsonb('terms').$type<ServicePay>().notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    /** Início do desafio de rota (serviços de risco): começa uma vez só. */
+    routeAt: timestamp('route_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    hospitalUntil: timestamp('hospital_until', { withTimezone: true }),
+    xpGranted: integer('xp_granted').notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex('military_services_open_uq')
+      .on(t.userId)
+      .where(sql`${t.status} in ('andamento', 'rota')`),
+    index('military_services_user_idx').on(t.userId, t.finishedAt),
   ],
 );

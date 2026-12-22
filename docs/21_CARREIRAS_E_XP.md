@@ -4,7 +4,7 @@ Fontes: doc 01 §8, doc 12 (Quizzes e Academia) e roadmap 03 (Fase 4c). **A cida
 
 ## 1. O que existe
 
-- **5 carreiras:** Cientista, Engenheiro, Industrial, Economista e Jurista (`packages/shared/src/careers.ts`). Cada uma tem 5 patentes. A militar entra com a Fase 7 (doc 08).
+- **6 carreiras.** Civis: Cientista, Engenheiro, Industrial, Economista e Jurista (`packages/shared/src/careers.ts`). Cada uma tem 5 patentes. A 6ª é a Militar, ligada ao Conflito ([doc 33](33_CONFLITO.md)).
 - **Patentes iguais para todas**, em `settings` (`careers.ranks`): XP mínimo, dias mínimos na patente anterior e vagas por patente (0 = sem limite). Valores ilustrativos: XP 0/150/400/800/1500; dias 0/3/7/14/30; vagas 0/0/0/10/3.
 - **Ingresso:** prova de admissão da Academia (10 questões, mínimo 60%, aprovação vale `careers.exam_valid_days` dias). Reprovado espera `careers.exam_retry_hours` (12 h) para tentar de novo. Quem sai ou entra de licença volta sem nova prova e mantém patente e XP.
 - **Quiz Profissional** (5 questões, só para quem está ativo na carreira): paga **aceleradores da área** (cientista → pesquisa, engenheiro → construção, industrial → produção; economista e jurista → universal) e **10 XP por acerto**, com teto diário de XP (`xp.daily_cap_quiz`, 50) e `limits.career_quiz_per_day` (2) partidas recompensadas por dia; as seguintes são treino. Não paga Đ.

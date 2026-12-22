@@ -49,13 +49,18 @@ export async function seedDefaults(db: Db): Promise<{ settings: number; flags: n
     .values([...DEFAULT_FLAGS])
     .onConflictDoNothing()
     .returning({ key: featureFlags.key });
-  // Banco de perguntas das carreiras: só entra se a tabela está vazia (o admin passa a editar).
-  const [{ n } = { n: 0 }] = (
-    await db.execute<{ n: number }>(sql`select count(*)::int as n from career_questions`)
-  ).rows;
-  if (n === 0)
+  // Banco das carreiras: entra só na carreira que ainda não tem nada (o admin passa a editar).
+  const filled = async (table: 'career_questions' | 'library_items') =>
+    new Set(
+      (
+        await db.execute<{ career: string }>(sql`select distinct career from ${sql.identifier(table)}`)
+      ).rows.map((r) => r.career),
+    );
+  const withQuestions = await filled('career_questions');
+  const questions = CAREER_BANK.filter((q) => !withQuestions.has(q.career));
+  if (questions.length)
     await db.insert(careerQuestions).values(
-      CAREER_BANK.map((q) => ({
+      questions.map((q) => ({
         career: q.career,
         question: q.question,
         options: q.options,
@@ -63,10 +68,9 @@ export async function seedDefaults(db: Db): Promise<{ settings: number; flags: n
         explanation: q.explanation,
       })),
     );
-  const [{ n: lib } = { n: 0 }] = (
-    await db.execute<{ n: number }>(sql`select count(*)::int as n from library_items`)
-  ).rows;
-  if (lib === 0) await db.insert(libraryItems).values(LIBRARY_BANK.map((i) => ({ ...i, correct: 0 })));
+  const withLibrary = await filled('library_items');
+  const library = LIBRARY_BANK.filter((i) => !withLibrary.has(i.career));
+  if (library.length) await db.insert(libraryItems).values(library.map((i) => ({ ...i, correct: 0 })));
   // Catálogo de infrações: só insere as que faltam; o que o admin editou não é sobrescrito.
   await db.insert(infractionTypes).values(SEED_INFRACTIONS).onConflictDoNothing();
   // Árvore de tecnologias: só insere as que faltam; o que o admin editou não é sobrescrito.
