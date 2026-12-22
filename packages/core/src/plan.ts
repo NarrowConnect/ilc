@@ -1,5 +1,7 @@
 import { acceleratorEntries, careerMembers, plotBuilds, userDays, type Db } from '@nd/db';
 import {
+  CAREER_SKILLS,
+  careerSkillProblem,
   CAREERS,
   JOURNEY,
   PLAN_AREAS,
@@ -10,7 +12,8 @@ import {
 } from '@nd/shared';
 import { and, eq, gt, gte, inArray, sql, type SQL } from 'drizzle-orm';
 import { grantAccelerator } from './accelerators.js';
-import { careerPromotion } from './careers.js';
+import { careerSkillRules, careerSkillsOf } from './career-skills.js';
+import { careerPromotion, xpTotal } from './careers.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
 import { getSettings } from './settings.js';
@@ -155,6 +158,13 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
     careers.map(async (m) => ({ m, p: await careerPromotion(db, userId, m.career, now) })),
   );
   const ready = promotions.find((x) => x.p.eligible);
+  const [skillRules, skills] = await Promise.all([careerSkillRules(db), careerSkillsOf(db, userId)]);
+  const xpOf = new Map(
+    await Promise.all(careers.map(async (m) => [m.career, await xpTotal(db, userId, m.career)] as const)),
+  );
+  const learnable = CAREER_SKILLS.find(
+    (s) => xpOf.has(s.career) && !careerSkillProblem(s.id, skills, xpOf.get(s.career)!, skillRules),
+  );
   const rankName = (career: string, rank: number) => CAREERS.find((c) => c.id === career)?.ranks[rank] ?? '';
 
   const fromItem = (...kinds: TodayKind[]): NextStep | null => {
@@ -219,6 +229,15 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
       ? claimStep('Primeiros passos concluídos', rules.journeyUnits)
       : null) ??
     fromItem('votacao') ??
+    (learnable
+      ? {
+          icon: 'brilho',
+          title: 'Habilidade nova para escolher',
+          detail: `Você tem pontos na carreira de ${CAREERS.find((c) => c.id === learnable.career)!.name}`,
+          label: 'Escolher',
+          route: '/carreiras',
+        }
+      : null) ??
     fromJourney() ??
     fromItem('copa') ??
     fromPlan() ?? {

@@ -41,6 +41,7 @@ import {
   runInput,
   runOutput,
   supplyPrice,
+  withCut,
   WORLD_SIZE,
   type AcceleratorKind,
   type ActivityId,
@@ -55,6 +56,7 @@ import { and, asc, desc, eq, isNull, lte, ne, sql } from 'drizzle-orm';
 import { useAccelerator } from './accelerators.js';
 import { activeEventEffects } from './econ-events.js';
 import { DomainError } from './errors.js';
+import { perksOf } from './career-skills.js';
 import { techEffect } from './research.js';
 import { balanceOf, citizenAccountId, openAccount, systemAccountId, transfer, type Tx } from './ledger.js';
 import { getSettings } from './settings.js';
@@ -286,6 +288,7 @@ export async function openCompany(
     throw new DomainError('BAD_ACTIVITY', 'Atividade inválida', 400);
   const cfg = await companyConfig(db);
   const level1 = cfg.levels[0]!;
+  const lotPrice = withCut(cfg.lotPriceCents, (await perksOf(db, userId)).lotPct);
   return db.transaction(async (tx) => {
     await lockWorld(tx);
     const citizen = await citizenAccountId(tx, userId);
@@ -351,11 +354,11 @@ export async function openCompany(
       .returning({ id: companies.id });
 
     // Sem saldo para o lote ou o capital, `transfer` lança INSUFFICIENT_FUNDS e nada é criado.
-    if (cfg.lotPriceCents > 0)
+    if (lotPrice > 0)
       await transfer(tx, {
         from: citizen,
         to: await systemAccountId(tx, 'treasury'),
-        amountCents: cfg.lotPriceCents,
+        amountCents: lotPrice,
         reason: 'lot_purchase',
         description: `Lote para a empresa ${name.data} (${cnp})`,
         idempotencyKey: `cne:lot:${co!.id}`,
@@ -506,12 +509,17 @@ export async function startRun(
     const mult = cfg.levels.find((l) => l.level === c.level)?.multiplier ?? 1;
     // Tecnologias desbloqueadas (doc 20): o ciclo guarda o efeito vigente no início.
     const techBonus = await techEffect(tx, 'production_multiplier_pct', c.activity);
-    const timeCut = Math.min(90, await techEffect(tx, 'run_time_reduction_pct', c.activity));
+    const perks = await perksOf(tx, userId);
+    const timeCut = Math.min(
+      90,
+      (await techEffect(tx, 'run_time_reduction_pct', c.activity)) + perks.runTimePct,
+    );
     const seconds = Math.max(1, Math.floor((recipe.seconds * (100 - timeCut)) / 100));
     const bonus =
       ((await activeToday(tx, userId, gameDate(now, opts.tz))) ? cfg.activeBonusPct : 0) +
       staffBonus(await activeStaffCount(tx, c.id), cfg.staffBonusPct) +
-      techBonus;
+      techBonus +
+      perks.runBonusPct;
     const inputQty = recipe.input ? runInput(recipe.input.qty, mult) : 0;
     const [row] = await tx
       .insert(productionRuns)
@@ -608,8 +616,9 @@ export async function upgradeCompany(
     await lockCompany(tx, c.id);
     notInRecovery(c);
     const [fresh] = await tx.select().from(companies).where(eq(companies.id, c.id)).for('update');
-    const next = cfg.levels.find((l) => l.level === fresh!.level + 1);
-    if (!next) throw new DomainError('MAX_LEVEL', 'A empresa já está no nível máximo.', 409);
+    const level = cfg.levels.find((l) => l.level === fresh!.level + 1);
+    if (!level) throw new DomainError('MAX_LEVEL', 'A empresa já está no nível máximo.', 409);
+    const next = { ...level, costCents: withCut(level.costCents, (await perksOf(tx, userId)).upgradePct) };
     await ensureFreeCash(tx, c, next.costCents, cfg.ileBps, gameDate(opts.now ?? new Date(), opts.tz));
     if (next.costCents > 0)
       await transfer(tx, {
@@ -774,7 +783,16 @@ export async function tradeWithMarket(
     const unit = sell
       ? cfg.prices[input.product]
       : supplyPrice(cfg.prices[input.product], cfg.supplyMarginBps);
-    const total = unit * input.qty;
+    // Desconto do economista: sobre o total, e nunca abaixo do preço a que o Mercado compra de volta.
+    const total = sell
+      ? unit * input.qty
+      : Math.min(
+          unit * input.qty,
+          Math.max(
+            cfg.prices[input.product] * input.qty,
+            withCut(unit * input.qty, (await perksOf(tx, userId)).supplyPct),
+          ),
+        );
     if (total <= 0) throw new DomainError('MARKET_NO_PRICE', 'Este produto está sem preço no Mercado.', 409);
     const key = randomUUID();
     const label = `${input.qty} × ${input.product}`;
@@ -1482,6 +1500,8 @@ export interface CompanyView {
   multiplier: number;
   /** Bônus que um ciclo iniciado agora teria (0 se o dono ainda não esteve ativo hoje). */
   bonusNowPct: number;
+  /** Jogou algum mini jogo hoje (vale o bônus de atividade). */
+  activeToday: boolean;
   current: RunView | null;
   recent: RunView[];
   objectId: string | null;
@@ -1521,6 +1541,11 @@ export async function myCompanies(
     .orderBy(asc(companies.createdAt));
   const today = gameDate(now, opts.tz);
   const active = await activeToday(db, userId, today);
+  const perks = await perksOf(db, userId);
+  const nextOf = (level: number): CompanyLevel | null => {
+    const l = cfg.levels.find((x) => x.level === level + 1);
+    return l ? { ...l, costCents: withCut(l.costCents, perks.upgradePct) } : null;
+  };
   const out: CompanyView[] = [];
   for (const { c, cnp, objectId } of rows) {
     await completeDueRuns(db, now, c.id);
@@ -1539,13 +1564,32 @@ export async function myCompanies(
       activity: c.activity,
       level: c.level,
       levelName: lvl?.name ?? `Nível ${c.level}`,
-      nextLevel: cfg.levels.find((l) => l.level === c.level + 1) ?? null,
+      nextLevel: nextOf(c.level),
       balanceCents: await balanceOf(db, c.accountId),
       stock: await stockOf(db, c.id),
-      recipe: cfg.recipes[c.activity],
+      // Tempo já com pesquisas e habilidades: é o que o próximo ciclo vai durar.
+      recipe: {
+        ...cfg.recipes[c.activity],
+        seconds: Math.max(
+          1,
+          Math.floor(
+            (cfg.recipes[c.activity].seconds *
+              (100 -
+                Math.min(
+                  90,
+                  (await techEffect(db, 'run_time_reduction_pct', c.activity)) + perks.runTimePct,
+                ))) /
+              100,
+          ),
+        ),
+      },
+      activeToday: active,
       multiplier: lvl?.multiplier ?? 1,
       bonusNowPct:
-        (active ? cfg.activeBonusPct : 0) + staffBonus(await activeStaffCount(db, c.id), cfg.staffBonusPct),
+        (active ? cfg.activeBonusPct : 0) +
+        staffBonus(await activeStaffCount(db, c.id), cfg.staffBonusPct) +
+        (await techEffect(db, 'production_multiplier_pct', c.activity)) +
+        perks.runBonusPct,
       current: runs.find((r) => r.status === 'em_producao')
         ? runView(
             runs.find((r) => r.status === 'em_producao')!,

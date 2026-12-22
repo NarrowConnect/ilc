@@ -724,6 +724,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-22 — Ícones que se explicam no app inteiro e habilidades das carreiras civis
+
+- **Pedido do dono:** push na `main` (feito, até `5b57854`) e seguir para as próximas etapas.
+- **Ícones:** Mundo, Empresa, Obra, Carreiras, Governo e Carteira trocaram texto por ícone com número. Segurar explica; ação que gasta ou não se desfaz pede confirmação com os valores; ação bloqueada diz o motivo. Não há mais `confirm()` do navegador.
+- **Carteira:** a aba Certificados passou a mostrar os certificados do SRMC, que já existiam. Saiu o campo "Impostos · mês", que mostrava sempre zero.
+- **Empresa:** o bônus e o tempo de ciclo mostrados agora incluem as pesquisas da nação; antes só o servidor os aplicava.
+- **Habilidades civis:** 30 habilidades em 5 carreiras (doc 34, seção 8).
+- **Pendente:** aprovar `careers.skills`; etapas 5 a 8.
+- **Deploy:** reimplantar API, worker e site (migrations 0036 e 0037).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

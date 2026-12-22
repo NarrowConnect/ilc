@@ -158,12 +158,17 @@ export function TopBar({
   title: string;
   subtitle?: string;
   right?: ReactNode;
-  back?: boolean;
+  /** `true` volta na história; uma função fecha uma tela interna. */
+  back?: boolean | (() => void);
 }) {
   return (
     <header className={`topbar ${className}`}>
       {back ? (
-        <button className="iconbtn" aria-label="Voltar" onClick={() => history.back()}>
+        <button
+          className="iconbtn"
+          aria-label="Voltar"
+          onClick={() => (typeof back === 'function' ? back() : history.back())}
+        >
           ‹
         </button>
       ) : (

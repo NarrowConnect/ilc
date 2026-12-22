@@ -6,11 +6,12 @@ import {
   type BuildLevel,
   type ProductId,
 } from '@nd/shared';
-import { Gauge, Hammer, Home } from 'lucide-react';
+import { Clock, Coins, Gauge, Hammer, Home, Layers, Package } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money } from '../format';
 import { Button, Card, ProgressBar, Spinner, useToast } from '../ui';
+import { ConfirmButton, Stat } from '../ui/Hint';
 
 export interface BuildView {
   id: string;
@@ -128,12 +129,23 @@ export function PlotBuild({
       toast(ok, 'ok');
       load();
       onChanged();
+      return true;
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
+      return false;
     } finally {
       setBusy(false);
     }
   };
+
+  const materials = Object.entries(plot.next?.materials ?? {}).map(([p, need]) => ({
+    id: p,
+    name: PRODUCTS[p as ProductId].name,
+    unit: PRODUCTS[p as ProductId].unit,
+    need,
+    have: plot.materialsOwned?.[p as ProductId] ?? 0,
+  }));
+  const short = materials.filter((m) => m.have < m.need);
 
   const balance = data.accelerators[kind] ?? 0;
   const maxUnits = current ? Math.min(current.parcelsRoom, balance) : 0;
@@ -150,10 +162,13 @@ export function PlotBuild({
             <div className="h" style={{ fontSize: 15 }}>
               {plot.level ? plot.levelName : 'Terreno vazio'}
             </div>
-            <div className="sm">
-              Nível {plot.level} de {data.levels.length}
-            </div>
           </div>
+          <Stat
+            icon={<Layers />}
+            label="Nível do terreno"
+            value={`${plot.level}/${data.levels.length}`}
+            text="Cada obra concluída sobe um nível e muda a casa que aparece no mapa."
+          />
         </div>
       </Card>
 
@@ -245,45 +260,58 @@ export function PlotBuild({
               <div className="h" style={{ fontSize: 15 }}>
                 Construir: {plot.next.name}
               </div>
-              <div className="sm">
-                Custa {money(plot.next.costCents)} · leva {formatDuration(plot.next.seconds)} de tempo real
-              </div>
-              {Object.entries(plot.next.materials ?? {}).map(([p, need]) => {
-                const have = plot.materialsOwned?.[p as ProductId] ?? 0;
-                return (
-                  <div
-                    key={p}
-                    className="sm"
-                    style={{ color: have >= need ? undefined : 'var(--danger, #f08a8a)' }}
-                  >
-                    Material: {need.toLocaleString('pt-BR')} {PRODUCTS[p as ProductId].unit} de{' '}
-                    {PRODUCTS[p as ProductId].name.toLowerCase()} (você tem {have.toLocaleString('pt-BR')} nas
-                    suas empresas)
-                  </div>
-                );
-              })}
             </div>
           </div>
-          <Button
-            block
-            style={{ marginTop: 12 }}
-            disabled={
-              busy ||
-              Object.entries(plot.next.materials ?? {}).some(
-                ([p, need]) => (plot.materialsOwned?.[p as ProductId] ?? 0) < need,
-              )
-            }
-            onClick={() => {
-              if (!confirm(`Começar a obra "${plot.next!.name}" por ${money(plot.next!.costCents)}?`)) return;
-              void run(() => api('/builds', { body: { plotId: plot.plotId } }), 'Obra iniciada');
+          <div className="stats" style={{ margin: '12px 0' }}>
+            <Stat
+              icon={<Coins />}
+              label="Preço da obra"
+              value={money(plot.next.costCents)}
+              text="Sai da sua carteira e vai para o Tesouro."
+            />
+            <Stat
+              icon={<Clock />}
+              label="Tempo de obra"
+              value={formatDuration(plot.next.seconds)}
+              text="Tempo real. Aceleradores de construção ou universais encurtam a obra."
+            />
+            {materials.map((m) => (
+              <Stat
+                key={m.id}
+                icon={<Package />}
+                label={m.name}
+                value={`${m.have.toLocaleString('pt-BR')}/${m.need.toLocaleString('pt-BR')} ${m.unit}`}
+                tone={m.have < m.need ? 'danger' : 'ok'}
+                text="O que você tem e o que a obra pede. Sai do estoque das suas empresas: produza ou compre no Mercado."
+              />
+            ))}
+          </div>
+          <ConfirmButton
+            disabled={busy}
+            info={{
+              icon: <Hammer />,
+              title: `Construir: ${plot.next.name}`,
+              text: 'O valor vai para o Tesouro e os materiais saem das suas empresas. A obra não pode ser cancelada.',
+              rows: [
+                { icon: <Coins />, label: 'Preço', value: money(plot.next.costCents) },
+                { icon: <Clock />, label: 'Tempo', value: formatDuration(plot.next.seconds) },
+                ...materials.map((m) => ({
+                  icon: <Package />,
+                  label: m.name,
+                  value: `${m.need.toLocaleString('pt-BR')} ${m.unit}`,
+                })),
+              ],
+              blocked: short.length
+                ? `Falta ${short.map((m) => m.name.toLowerCase()).join(' e ')} no estoque das suas empresas.`
+                : null,
+              action: {
+                label: 'Começar obra',
+                run: () => run(() => api('/builds', { body: { plotId: plot.plotId } }), 'Obra iniciada'),
+              },
             }}
           >
-            Começar obra
-          </Button>
-          <p className="sm" style={{ marginTop: 8 }}>
-            O valor vai para o Tesouro e os materiais saem do estoque das suas empresas (produza ou compre no
-            Mercado). Aceleradores de construção ou universais encurtam a obra.
-          </p>
+            {short.length ? 'Faltam materiais' : 'Começar obra'}
+          </ConfirmButton>
         </Card>
       ) : (
         <Card>

@@ -32,6 +32,7 @@ import { api, ApiError } from '../api';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
+import { useExplain, useHold, type HintInfo } from '../ui/Hint';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
 import { CompanyPanel, OpenCompany, type MapCompany } from './Company';
 import { MinigamePage, rewardSummary, type MinigameInfo } from './Minigame';
@@ -210,6 +211,7 @@ export default function World() {
     viewRef.current?.setMarks(marks);
   }, [objects, plotByObject, companyByObject, choosing]);
 
+  const explain = useExplain();
   async function claim(objectId: string | null) {
     setBusy(true);
     try {
@@ -348,7 +350,19 @@ export default function World() {
 
   async function loadTemplate() {
     const replace = (objects?.length ?? 0) > 0;
-    if (replace && !window.confirm('Substituir todo o mapa atual pelo bairro inicial?')) return;
+    if (replace) {
+      explain({
+        icon: <Sparkles />,
+        title: 'Trocar o mapa pelo bairro inicial?',
+        text: 'Todo o mapa atual é substituído. Esta ação não pode ser desfeita.',
+        action: { label: 'Substituir', danger: true, run: () => applyTemplate(true) },
+      });
+      return;
+    }
+    await applyTemplate(false);
+  }
+
+  async function applyTemplate(replace: boolean) {
     setBusy(true);
     try {
       await api('/admin/world/template', { body: { replace } });
@@ -697,7 +711,9 @@ export default function World() {
               label="Escolher"
               primary
               disabled={busy}
-              onClick={() => void claim(obj.id)}
+              about="Este lote passa a ser o endereço do seu terreno (CNP) no mapa. É de graça e fica registrado no seu nome."
+              confirm="Escolher este lote"
+              onClick={() => claim(obj.id)}
             />
           ) : null}
           {company ? (
@@ -705,6 +721,7 @@ export default function World() {
               icon={<Store size={18} />}
               label="Empresa"
               primary
+              about="Produção, mercado, equipe e contas desta empresa."
               onClick={() => openCompanyPage(obj.id, 'company')}
             />
           ) : null}
@@ -713,28 +730,46 @@ export default function World() {
               icon={<Store size={18} />}
               label="Abrir empresa"
               primary={!canClaim}
+              about="Compra este lote do Estado e abre uma empresa nele. Nada é cobrado antes de você confirmar na próxima tela."
               onClick={() => openCompanyPage(obj.id, 'open-company')}
             />
           ) : null}
-          <PopAction icon={<Info size={18} />} label="Info" onClick={() => open('info')} />
+          <PopAction
+            icon={<Info size={18} />}
+            label="Info"
+            about="Tudo sobre este lugar: o que é, de quem é e o que dá para fazer nele."
+            onClick={() => open('info')}
+          />
           {k.minigames?.length === 1 ? (
             <PopAction
               icon={<Gamepad2 size={18} />}
               label="Jogar"
               primary
-              disabled={!games[k.minigames[0] as MinigameId]}
+              about="Abre o mini jogo deste prédio. As regras e o prêmio aparecem antes de começar."
+              blocked={games[k.minigames[0] as MinigameId] ? null : 'Este jogo está desligado no momento.'}
               onClick={() => play(k.minigames![0] as MinigameId)}
             />
           ) : null}
           {k.minigames && k.minigames.length > 1 ? (
             // Prédio com vários jogos (Escola): a escolha fica na tela completa.
-            <PopAction icon={<Gamepad2 size={18} />} label="Jogos" primary onClick={() => open('info')} />
+            <PopAction
+              icon={<Gamepad2 size={18} />}
+              label="Jogos"
+              primary
+              about="Este prédio tem mais de um jogo. Escolha qual na próxima tela."
+              onClick={() => open('info')}
+            />
           ) : null}
           {plot?.mine ? (
             <PopAction
               icon={<Hammer size={18} />}
               label={plot.building ? 'Obra' : 'Construir'}
               primary={!k.minigames}
+              about={
+                plot.building
+                  ? 'Veja quanto falta para a obra terminar e use aceleradores.'
+                  : 'Veja o próximo nível da sua casa: preço, tempo e materiais.'
+              }
               onClick={() => open('info')}
             />
           ) : null}
@@ -798,19 +833,34 @@ export function PopAction({
   disabled,
   primary,
   hint,
+  about,
+  confirm,
+  blocked,
 }: {
   icon: ReactNode;
   label: string;
-  onClick: () => void;
+  onClick: () => unknown;
   disabled?: boolean;
   primary?: boolean;
   hint?: string;
+  /** Explicação do toque longo. */
+  about?: string;
+  /** Texto do botão que confirma: com ele, o toque curto também abre a explicação antes de agir. */
+  confirm?: string;
+  /** Por que não pode ser usada agora: o toque explica em vez de agir. */
+  blocked?: string | null;
 }) {
+  const info: HintInfo | null = about
+    ? { icon, title: label, text: about, blocked, action: { label: confirm ?? label, run: onClick } }
+    : null;
+  const explain = useExplain();
+  const hold = useHold(info);
   return (
     <button
-      className={`pop-action ${primary ? 'primary' : ''}`}
+      className={`pop-action hintable ${primary && !blocked ? 'primary' : ''} ${blocked ? 'blocked' : ''}`}
       disabled={disabled}
-      onClick={onClick}
+      {...hold}
+      onClick={() => (info && (confirm || blocked) ? explain(info) : void onClick())}
       title={hint}
     >
       {icon}

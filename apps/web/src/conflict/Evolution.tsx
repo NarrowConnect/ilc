@@ -42,6 +42,7 @@ import { navigate } from '../router';
 import { Button, Card, ProgressBar, Sheet } from '../ui';
 import { Act, Stat } from '../ui/Hint';
 import type { Step } from '../ui/NextStep';
+import '../ui/skills.css';
 import { SERVICE_ICON } from './icons';
 import type { War } from './types';
 

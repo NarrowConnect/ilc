@@ -14,6 +14,7 @@ import { gradeThresholdsSchema } from './merit.js';
 import { inflationBandsSchema } from './snee.js';
 import { divisionSpecsSchema, servicesSchema, warRulesSchema } from './war/rules.js';
 import { planRulesSchema } from './plan.js';
+import { careerSkillRulesSchema } from './career-skills.js';
 import { progressRulesSchema } from './war/skills.js';
 import { buildLevelsSchema } from './construction.js';
 import { DEFAULT_SETTINGS, type SettingDef } from './settings.js';
@@ -45,6 +46,7 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'war.rules': bySchema(warRulesSchema),
   'war.divisions': bySchema(divisionSpecsSchema),
   'war.services': bySchema(servicesSchema),
+  'careers.skills': bySchema(careerSkillRulesSchema),
   'plan.rules': bySchema(planRulesSchema),
   'war.progress': bySchema(progressRulesSchema),
   'war.bot_aggression': (v) =>

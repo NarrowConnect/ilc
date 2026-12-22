@@ -1,5 +1,7 @@
 import { ACCELERATOR_KINDS, ACCELERATOR_LABEL, type AcceleratorKind } from '@nd/shared';
 import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
   Award,
   Coins,
   FileText,
@@ -18,6 +20,7 @@ import { amount, money, when } from '../format';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Pill, Spinner, Tabs } from '../ui';
+import { Stat } from '../ui/Hint';
 
 const REASON_ICON: Record<string, typeof Coins> = {
   citizen_opening: Coins,
@@ -60,6 +63,9 @@ export function Wallet() {
   const [tab, setTab] = useState<'extrato' | 'aceleradores' | 'certificados' | 'patrimonio'>('extrato');
   const [acc, setAcc] = useState<AccData | null>(null);
   const [ipi, setIpi] = useState<IpiData | null>(null);
+  const [merit, setMerit] = useState<{
+    awards: { id: number; certificate: string; title: string; pmc: number }[];
+  } | null>(null);
   const [wallet, setWallet] = useState<WalletT | null>(null);
   const [items, setItems] = useState<StatementItem[] | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -95,6 +101,13 @@ export function Wallet() {
       .catch(() => setAcc({ balance: {} as AccData['balance'], history: [] }));
   }, [tab, acc]);
 
+  useEffect(() => {
+    if (tab !== 'certificados' || merit) return;
+    api<{ awards: { id: number; certificate: string; title: string; pmc: number }[] }>('/merit')
+      .then(setMerit)
+      .catch(() => setMerit({ awards: [] }));
+  }, [tab, merit]);
+
   const monthIn = wallet?.monthInCents ?? 0;
   const monthOut = wallet?.monthOutCents ?? 0;
 
@@ -115,25 +128,21 @@ export function Wallet() {
           <div className="big num" style={{ marginTop: 6 }}>
             {wallet ? money(wallet.balanceCents) : '—'}
           </div>
-          <div className="grid3" style={{ marginTop: 12 }}>
-            <div>
-              <div className="lbl" style={{ fontSize: 10 }}>
-                Receitas · mês
-              </div>
-              <div className="pos">{money(monthIn)}</div>
-            </div>
-            <div>
-              <div className="lbl" style={{ fontSize: 10 }}>
-                Despesas · mês
-              </div>
-              <div className="neg">{money(monthOut)}</div>
-            </div>
-            <div>
-              <div className="lbl" style={{ fontSize: 10 }}>
-                Impostos · mês
-              </div>
-              <div className="neg">{money(0)}</div>
-            </div>
+          <div className="stats" style={{ marginTop: 12 }}>
+            <Stat
+              icon={<ArrowDownToLine />}
+              label="Entrou neste mês"
+              value={money(monthIn)}
+              tone="ok"
+              text="Renda, prêmios e retiradas das suas empresas."
+            />
+            <Stat
+              icon={<ArrowUpFromLine />}
+              label="Saiu neste mês"
+              value={money(monthOut)}
+              tone="danger"
+              text="Obras, lotes, aportes e impostos. O detalhe está no extrato."
+            />
           </div>
         </Card>
 
@@ -246,14 +255,30 @@ export function Wallet() {
           ))}
 
         {tab === 'certificados' && (
-          <Card>
-            <div className="empty">
-              <Award size={28} color="var(--gold)" />
-              <p>
-                Seus certificados e condecorações aparecem aqui quando forem homologados pelo Sistema de
-                Mérito.
-              </p>
-            </div>
+          <Card className="list">
+            {merit === null ? (
+              <Spinner />
+            ) : merit.awards.length ? (
+              merit.awards.map((a) => (
+                <div className="it" key={a.id}>
+                  <div className="ico g">
+                    <Award size={20} />
+                  </div>
+                  <div className="grow">
+                    <div className="h" style={{ fontSize: 15 }}>
+                      {a.title}
+                    </div>
+                    <div className="sm">{a.certificate}</div>
+                  </div>
+                  <span className="pos">+{a.pmc} PMC</span>
+                </div>
+              ))
+            ) : (
+              <div className="empty">
+                <Award size={28} color="var(--gold)" />
+                <p>Nenhum certificado ainda. Eles vêm de méritos aprovados na Homologação.</p>
+              </div>
+            )}
           </Card>
         )}
 
@@ -318,21 +343,14 @@ export function Wallet() {
           </Card>
         )}
 
-        <Card>
-          <div className="between">
-            <div className="row">
-              <Receipt size={18} color="var(--ok)" />
-              <span className="h" style={{ fontSize: 15 }}>
-                Conformidade fiscal (ICF)
-              </span>
-            </div>
-            <Pill tone="muted">Provisório</Pill>
-          </div>
-          <div className="sm" style={{ marginTop: 4 }}>
-            O ICF passa a ser calculado quando houver atividade fiscal. Impostos pessoais são descontados
-            automaticamente.
-          </div>
-        </Card>
+        <div className="stats">
+          <Stat
+            icon={<Receipt />}
+            label="Conformidade fiscal (ICF)"
+            value={me?.indicators.icf.score ?? '—'}
+            text="Mede se os impostos das suas empresas estão em dia. Aparece quando há atividade fiscal."
+          />
+        </div>
       </main>
     </>
   );

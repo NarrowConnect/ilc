@@ -25,6 +25,7 @@ import { useAccelerator } from './accelerators.js';
 import { finishSession, type ActivityRegistry } from './activities.js';
 import { ministryAccountId } from './budget.js';
 import { grantWorkXp } from './careers.js';
+import { perksOf } from './career-skills.js';
 import { DomainError } from './errors.js';
 import { systemAccountId, transfer, type Tx } from './ledger.js';
 import { getNumber, getSettings } from './settings.js';
@@ -611,6 +612,19 @@ export async function updateTech(db: Db, actorId: string, id: string, patch: Par
 
 // ───────────── PP ativo (F6-7) ─────────────
 
+/** PP por partida e limite diário desta pessoa, com as habilidades de cientista (doc 34). */
+async function activePpRules(db: Conn, userId: string) {
+  const [per, cap, perks] = await Promise.all([
+    getNumber(db, 'research.pp_per_activity'),
+    getNumber(db, 'research.active_pp_daily_cap'),
+    perksOf(db, userId),
+  ]);
+  return {
+    perActivity: Math.round(per * (1 + perks.analysisPct / 100) * 10) / 10,
+    dailyCap: Math.floor(cap * (1 + perks.ppCapPct / 100)),
+  };
+}
+
 /**
  * Encerra uma partida de Análise de Dados e leva o PP ao projeto escolhido. O valor do PP e do Đ
  * é decidido aqui, pela nota; o cliente só envia respostas e o projeto. O PP vai só para o
@@ -630,10 +644,7 @@ export async function contributeResearch(
   if (!p || p.status !== 'ativo')
     throw new DomainError('PROJECT_NOT_ACTIVE', 'Escolha um projeto em pesquisa (ativo)', 409);
   const result = await finishSession(db, registry, userId, sessionId, submission, { now });
-  const [perActivity, dailyCap] = await Promise.all([
-    getNumber(db, 'research.pp_per_activity'),
-    getNumber(db, 'research.active_pp_daily_cap'),
-  ]);
+  const { perActivity, dailyCap } = await activePpRules(db, userId);
   let ppMilli = 0;
   if (!result.practice && result.score > 0) {
     ppMilli = await db.transaction(async (tx) => {
@@ -693,10 +704,7 @@ export async function contributeResearch(
 
 /** PP ativo do cidadão no dia, para a tela mostrar o que ainda cabe. */
 export async function activePpToday(db: Db, userId: string, day: string) {
-  const [dailyCap, perActivity] = await Promise.all([
-    getNumber(db, 'research.active_pp_daily_cap'),
-    getNumber(db, 'research.pp_per_activity'),
-  ]);
+  const { perActivity, dailyCap } = await activePpRules(db, userId);
   const [used] = await db
     .select({ m: sql<number>`coalesce(sum(${researchPpEvents.ppMilli}), 0)::bigint` })
     .from(researchPpEvents)

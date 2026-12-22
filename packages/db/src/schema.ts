@@ -1919,6 +1919,19 @@ export const militarySkills = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.skill] })],
 );
 
+/** Habilidades das carreiras civis aprendidas (doc 34). Só inserção: o que se aprende não se perde. */
+export const careerSkills = pgTable(
+  'career_skills',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    skill: text('skill').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.skill] })],
+);
+
 /** Dias em que cada cidadão usou o app (doc 34): só o dia, para medir quantos voltam. */
 export const userDays = pgTable(
   'user_days',

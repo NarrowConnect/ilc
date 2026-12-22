@@ -1,4 +1,4 @@
-import { Hammer, Plus, Vote } from 'lucide-react';
+import { Hammer, Plus, Vote, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { date } from '../format';
@@ -6,6 +6,7 @@ import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, ProgressBar, Sheet, Spinner, useToast } from '../ui';
+import { useExplain } from '../ui/Hint';
 import './Minigame.css';
 
 interface Project {
@@ -88,11 +89,21 @@ export function Projects() {
       });
       return 'Projeto criado';
     });
+  const explain = useExplain();
   const cancel = (p: Project) => {
-    if (!confirm(`Cancelar o projeto "${p.title}"? Ninguém recebe XP por ele.`)) return;
-    void run(async () => {
-      await api(`/admin/projects/${p.id}/cancel`, { body: {} });
-      return 'Projeto cancelado';
+    explain({
+      icon: <X />,
+      title: `Cancelar "${p.title}"?`,
+      text: 'O projeto termina agora e ninguém recebe XP por ele.',
+      action: {
+        label: 'Cancelar projeto',
+        danger: true,
+        run: () =>
+          run(async () => {
+            await api(`/admin/projects/${p.id}/cancel`, { body: {} });
+            return 'Projeto cancelado';
+          }),
+      },
     });
   };
 

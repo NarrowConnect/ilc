@@ -1,6 +1,6 @@
 # 34 — Plano para fidelizar: evolução constante e gratificante
 
-Plano aprovado pelo dono em 22/12/2026, com as recomendações da seção 6. **Prontas: etapas 0 a 3** (detalhes na seção 7). As etapas 4 a 8 vêm na ordem da seção 3.
+Plano aprovado pelo dono em 22/12/2026, com as recomendações da seção 6. **Prontas: etapas 0 a 4** (detalhes nas seções 7 e 8). As etapas 5 a 8 vêm na ordem da seção 3.
 
 ## 1. O problema
 
@@ -84,3 +84,36 @@ Perguntas originais:
 | Migration | `0036_plano.sql`                                                                                             |
 
 **Decisões tomadas na entrega (o dono pode mudar):** as 6 áreas e o que conta em cada uma; quiz e jogo exigem ao menos um ponto; publicação removida pela moderação não conta; os primeiros passos não têm trava por dia, para não segurar quem está animado.
+
+## 8. Habilidades das carreiras civis (etapa 4)
+
+Cinco carreiras, dois ramos em cada, três degraus por ramo: 30 habilidades, cada uma com o próprio ícone. Ficam em Carreiras → Árvore.
+
+| Carreira   | Ramo        | Efeito                                                | Degraus (%) |
+| ---------- | ----------- | ----------------------------------------------------- | ----------- |
+| Cientista  | Laboratório | Mais pontos de pesquisa por Análise de Dados          | 10, 10, 20  |
+| Cientista  | Dedicação   | Limite diário de pontos de pesquisa maior             | 10, 10, 20  |
+| Engenheiro | Canteiro    | Obras mais rápidas                                    | 5, 5, 10    |
+| Engenheiro | Projeto     | Obras mais baratas                                    | 3, 3, 4     |
+| Industrial | Linha       | Ciclos de produção mais rápidos                       | 3, 3, 4     |
+| Industrial | Qualidade   | Mais produção por ciclo                               | 3, 3, 4     |
+| Economista | Compras     | Insumo do Mercado Nacional mais barato                | 2, 2, 3     |
+| Economista | Gestão      | Subir a empresa de nível custa menos                  | 4, 4, 7     |
+| Jurista    | Registro    | Lote de empresa mais barato                           | 5, 5, 10    |
+| Jurista    | Doutrina    | Mais XP no Quiz Profissional e na Biblioteca          | 5, 5, 10    |
+
+- **Pontos:** 1 a cada 100 XP da própria carreira; os degraus custam 1, 1 e 2. O XP não é gasto.
+- **Licença:** as habilidades param de valer, mas não se perdem.
+- **Limites:** os tetos diários de XP e o limite por projeto de pesquisa continuam. O insumo nunca fica mais barato do que o Mercado paga de volta, para não haver lucro só comprando e vendendo.
+- **O preço mostrado já é o preço com desconto,** e o servidor cobra o mesmo valor.
+
+| Parte     | Onde                                                                                                              |
+| --------- | ----------------------------------------------------------------------------------------------------------------- |
+| Catálogo  | `packages/shared/src/career-skills.ts`                                                                            |
+| Domínio   | `packages/core/src/career-skills.ts`: `perksOf()` é a única porta de leitura dos efeitos                          |
+| API       | `POST /careers/skills`; `GET /careers` devolve `skills` e `skillRules`                                            |
+| Tela      | `apps/web/src/screens/CareerSkills.tsx`                                                                           |
+| Valores   | `careers.skills` (ilustrativo): XP por ponto, custo e efeito de cada degrau (máximo 20% por degrau)               |
+| Migration | `0037_habilidades_civis.sql`                                                                                      |
+
+**Decisões tomadas na entrega (o dono pode mudar):** dois ramos por carreira, e não três; o jurista não ganha nada ligado a voto, pontuação ou justiça; quem está em mais de uma carreira soma os efeitos.

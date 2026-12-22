@@ -12,12 +12,20 @@ import {
   moveCompanyMoney,
   myCompanies,
   openCompany,
+  perksOf,
   reactivateStaff,
   startRun,
   tradeWithMarket,
   upgradeCompany,
 } from '@nd/core';
-import { ACCELERATOR_KINDS, ACTIVITY_IDS, PRODUCT_IDS, type ActivityId, type ProductId } from '@nd/shared';
+import {
+  ACCELERATOR_KINDS,
+  ACTIVITY_IDS,
+  PRODUCT_IDS,
+  type ActivityId,
+  type ProductId,
+  withCut,
+} from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -35,7 +43,7 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
 
   /** Tudo que a tela de empresas precisa: as empresas do cidadão, a configuração pública e o Mercado do dia. */
   app.get('/companies', citizen, async (req) => {
-    const cfg = await companyConfig(ctx.db);
+    const [cfg, perks] = await Promise.all([companyConfig(ctx.db), perksOf(ctx.db, req.user!.id)]);
     return {
       companies: await Promise.all(
         (await myCompanies(ctx.db, req.user!.id, opts())).map(async (c) => ({
@@ -46,7 +54,9 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
       market: await marketToday(ctx.db, opts()),
       accelerators: await acceleratorBalance(ctx.db, req.user!.id),
       config: {
-        lotPriceCents: cfg.lotPriceCents,
+        // Com os descontos das habilidades desta pessoa (doc 34).
+        lotPriceCents: withCut(cfg.lotPriceCents, perks.lotPct),
+        supplyCutPct: perks.supplyPct,
         maxPerCitizen: cfg.maxPerCitizen,
         levels: cfg.levels,
         recipes: cfg.recipes,

@@ -1,5 +1,5 @@
 import { BAND_LABEL, MINISTRIES, type InflationBand } from '@nd/shared';
-import { Check, Landmark, Receipt, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Check, Coins, Landmark, Receipt, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money, when } from '../format';
@@ -7,7 +7,8 @@ import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Participation } from './Participation';
 import { Research } from './Research';
-import { Button, Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
+import { Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
+import { Act, ConfirmButton, Stat } from '../ui/Hint';
 
 interface Portal {
   treasuryCents: number;
@@ -103,19 +104,19 @@ export function Government() {
                   </Pill>
                 </div>
               ) : null}
-              <div className="row" style={{ gap: 24, marginTop: 8 }}>
-                <div>
-                  <div className="lbl" style={{ fontSize: 10 }}>
-                    Distribuído
-                  </div>
-                  <div className="pos">{money(portal.allocatedCents)}</div>
-                </div>
-                <div>
-                  <div className="lbl" style={{ fontSize: 10 }}>
-                    Gasto
-                  </div>
-                  <div className="neg">{money(portal.spentCents)}</div>
-                </div>
+              <div className="stats" style={{ marginTop: 12 }}>
+                <Stat
+                  icon={<ArrowDownToLine />}
+                  label="Distribuído aos ministérios"
+                  value={money(portal.allocatedCents)}
+                  text="Parte do Tesouro repartida entre os ministérios, conforme a dotação de cada um."
+                />
+                <Stat
+                  icon={<ArrowUpFromLine />}
+                  label="Gasto pelos ministérios"
+                  value={money(portal.spentCents)}
+                  text="Contratos já pagos a empresas dos cidadãos. A lista completa está em Despesas."
+                />
               </div>
             </Card>
             <Tabs
@@ -205,8 +206,10 @@ function Admin({ onChange }: { onChange: () => void }) {
       toast(ok, 'ok');
       refresh();
       onChange();
+      return true;
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -231,23 +234,34 @@ function Admin({ onChange }: { onChange: () => void }) {
         <Field label="Observação">
           <input className="input" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
         </Field>
-        <Button
-          block
-          disabled={busy || !(total > 0)}
-          onClick={() =>
-            run(
-              () =>
-                api('/admin/budget/distribute', {
-                  method: 'POST',
-                  headers: { 'Idempotency-Key': crypto.randomUUID() },
-                  body: { amountCents: total, note: note || undefined },
-                }),
-              'Orçamento distribuído',
-            ).then(() => setAmount(''))
-          }
+        <ConfirmButton
+          disabled={busy}
+          info={{
+            icon: <Landmark />,
+            title: 'Distribuir o orçamento',
+            text: 'O valor sai do Tesouro e é repartido entre todos os ministérios. Fica registrado no Portal da Transparência.',
+            rows: [{ icon: <Coins />, label: 'Valor', value: total > 0 ? money(total) : '—' }],
+            blocked: total > 0 ? null : 'Informe o valor.',
+            action: {
+              label: 'Distribuir',
+              run: async () => {
+                const ok = await run(
+                  () =>
+                    api('/admin/budget/distribute', {
+                      method: 'POST',
+                      headers: { 'Idempotency-Key': crypto.randomUUID() },
+                      body: { amountCents: total, note: note || undefined },
+                    }),
+                  'Orçamento distribuído',
+                );
+                if (ok) setAmount('');
+                return ok;
+              },
+            },
+          }}
         >
           Distribuir
-        </Button>
+        </ConfirmButton>
       </Card>
 
       <Card title="Nova despesa (contrato com empresa)">
@@ -287,28 +301,43 @@ function Admin({ onChange }: { onChange: () => void }) {
         <Field label="Descrição">
           <input className="input" maxLength={300} value={desc} onChange={(e) => setDesc(e.target.value)} />
         </Field>
-        <Button
-          block
-          disabled={busy || !(toCents(value) > 0) || cne.length < 5 || category.length < 2 || desc.length < 3}
-          onClick={() =>
-            run(
-              () =>
-                api('/admin/budget/expenses', {
-                  method: 'POST',
-                  body: {
-                    ministry: min,
-                    supplierCne: cne,
-                    amountCents: toCents(value),
-                    category,
-                    description: desc,
-                  },
-                }),
-              'Despesa registrada',
-            )
-          }
+        <ConfirmButton
+          disabled={busy}
+          info={{
+            icon: <Receipt />,
+            title: 'Registrar despesa',
+            text: 'O valor sai do saldo do ministério e vai para o caixa da empresa. Se for grande, espera outro administrador aprovar.',
+            rows: [
+              { icon: <Landmark />, label: 'Ministério', value: MINISTRIES.find((m) => m.id === min)!.name },
+              { icon: <Receipt />, label: 'Empresa', value: cne || '—' },
+              { icon: <Coins />, label: 'Valor', value: toCents(value) > 0 ? money(toCents(value)) : '—' },
+            ],
+            blocked:
+              !(toCents(value) > 0) || cne.length < 5 || category.length < 2 || desc.length < 3
+                ? 'Preencha empresa, valor, categoria e descrição.'
+                : null,
+            action: {
+              label: 'Registrar',
+              run: () =>
+                run(
+                  () =>
+                    api('/admin/budget/expenses', {
+                      method: 'POST',
+                      body: {
+                        ministry: min,
+                        supplierCne: cne,
+                        amountCents: toCents(value),
+                        category,
+                        description: desc,
+                      },
+                    }),
+                  'Despesa registrada',
+                ),
+            },
+          }}
         >
           Registrar despesa
-        </Button>
+        </ConfirmButton>
         <p className="sm">Despesas grandes ficam pendentes até outro administrador aprovar.</p>
       </Card>
 
@@ -333,37 +362,57 @@ function Admin({ onChange }: { onChange: () => void }) {
               </div>
               {p.requestedBy !== me?.user.id && (
                 <div className="row" style={{ gap: 6 }}>
-                  <Button
-                    variant="secondary"
+                  <Act
+                    className="act quiet"
                     disabled={busy}
-                    onClick={() =>
-                      run(
-                        () =>
-                          api(`/admin/budget/expenses/${p.id}/decision`, {
-                            method: 'POST',
-                            body: { approve: false },
-                          }),
-                        'Despesa rejeitada',
-                      )
-                    }
-                  >
-                    <X size={16} />
-                  </Button>
-                  <Button
+                    info={{
+                      icon: <X />,
+                      title: 'Rejeitar despesa',
+                      text: `${p.description}. Nada é pago à empresa.`,
+                      rows: [
+                        { icon: <Receipt />, label: 'Empresa', value: p.supplier },
+                        { icon: <Coins />, label: 'Valor', value: money(p.amountCents) },
+                      ],
+                      action: {
+                        label: 'Rejeitar',
+                        danger: true,
+                        run: () =>
+                          run(
+                            () =>
+                              api(`/admin/budget/expenses/${p.id}/decision`, {
+                                method: 'POST',
+                                body: { approve: false },
+                              }),
+                            'Despesa rejeitada',
+                          ),
+                      },
+                    }}
+                  />
+                  <Act
+                    className="act"
                     disabled={busy}
-                    onClick={() =>
-                      run(
-                        () =>
-                          api(`/admin/budget/expenses/${p.id}/decision`, {
-                            method: 'POST',
-                            body: { approve: true },
-                          }),
-                        'Despesa aprovada e paga',
-                      )
-                    }
-                  >
-                    <Check size={16} />
-                  </Button>
+                    info={{
+                      icon: <Check />,
+                      title: 'Aprovar despesa',
+                      text: `${p.description}. O valor é pago agora à empresa.`,
+                      rows: [
+                        { icon: <Receipt />, label: 'Empresa', value: p.supplier },
+                        { icon: <Coins />, label: 'Valor', value: money(p.amountCents) },
+                      ],
+                      action: {
+                        label: 'Aprovar',
+                        run: () =>
+                          run(
+                            () =>
+                              api(`/admin/budget/expenses/${p.id}/decision`, {
+                                method: 'POST',
+                                body: { approve: true },
+                              }),
+                            'Despesa aprovada e paga',
+                          ),
+                      },
+                    }}
+                  />
                 </div>
               )}
             </div>

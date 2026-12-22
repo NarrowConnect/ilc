@@ -56,5 +56,5 @@ Pedido do dono: menos texto, mais ícones, e o toque longo explica. As peças fi
 
 - No computador, o botão direito ou Shift+F10 fazem o papel do toque longo. Rolar a tela não conta como segurar.
 - Todo ícone sem texto precisa de nome para leitor de tela; `Act` e `Stat` já cuidam disso.
-- **Onde vale hoje:** todo o Conflito, o menu de baixo e a folha Mais. **Falta levar** para Mundo, Empresa, Carreiras, Governo e Carteira, com as mesmas peças.
+- **Onde vale hoje:** Conflito, menu de baixo, folha Mais, Mundo, Empresa, Obra, Carreiras, Governo e Carteira. Tela nova usa as mesmas peças (`Stat`, `Act` e `ConfirmButton`).
 

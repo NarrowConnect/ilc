@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Scale,
   Shield,
+  Sparkles,
   Star,
   Sun,
   Swords,
@@ -41,6 +42,7 @@ const ICONS: Record<string, LucideIcon> = {
   coroa: Crown,
   casa: House,
   sol: Sun,
+  brilho: Sparkles,
 };
 export function PlanIcon({ id, size = 22 }: { id: string; size?: number }) {
   const I = ICONS[id] ?? Star;

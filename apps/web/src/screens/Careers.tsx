@@ -1,10 +1,32 @@
-import { ACCELERATOR_LABEL, type AcceleratorKind } from '@nd/shared';
-import { Award, BookOpen, Check, GraduationCap, X } from 'lucide-react';
+import {
+  ACCELERATOR_LABEL,
+  careerSkillPoints,
+  type AcceleratorKind,
+  type CareerSkillRules,
+} from '@nd/shared';
+import {
+  Award,
+  BookOpen,
+  CalendarCheck,
+  DoorOpen,
+  Gauge,
+  GraduationCap,
+  LibraryBig,
+  Medal,
+  Pause,
+  Sparkles,
+  Star,
+  Target,
+  Users,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
+import { navigate } from '../router';
 import { TopBar } from '../shell';
 import { refreshToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
+import { Act, ConfirmButton, Stat } from '../ui/Hint';
+import { CareerSkills } from './CareerSkills';
 
 interface Promotion {
   nextRank: number | null;
@@ -44,6 +66,12 @@ interface Played {
   feedback: { chosen: number | null; correct: number; right: boolean; explanation: string }[];
 }
 
+interface Data {
+  items: Career[];
+  skills: string[];
+  skillRules: CareerSkillRules;
+}
+
 type Mode = 'quiz' | 'admissao' | 'promocao';
 const MODE_LABEL: Record<Mode, string> = {
   quiz: 'Quiz Profissional',
@@ -54,12 +82,12 @@ const MODE_LABEL: Record<Mode, string> = {
 /** Carreiras e XP (doc 21): ingresso por prova, Quiz Profissional, exame e promoção. */
 export function Careers() {
   const toast = useToast();
-  const [data, setData] = useState<{ items: Career[] } | null>(null);
+  const [data, setData] = useState<Data | null>(null);
   const [play, setPlay] = useState<{ career: Career; mode: Mode } | null>(null);
-  const [sub, setSub] = useState<{ career: Career; view: 'library' | 'missions' } | null>(null);
+  const [sub, setSub] = useState<{ career: Career; view: 'library' | 'missions' | 'skills' } | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
-    api<{ items: Career[] }>('/careers').then(setData);
+    api<Data>('/careers').then(setData);
   }, []);
   useEffect(load, [load]);
 
@@ -70,13 +98,26 @@ export function Careers() {
       toast(ok, 'ok');
       load();
       void refreshToday();
+      return true;
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
+  if (sub?.view === 'skills' && data)
+    return (
+      <CareerSkills
+        career={sub.career}
+        xp={sub.career.member?.xp ?? 0}
+        owned={data.skills}
+        rules={data.skillRules}
+        onLearned={load}
+        onClose={() => setSub(null)}
+      />
+    );
   if (sub)
     return sub.view === 'library' ? (
       <Library career={sub.career} onClose={() => setSub(null)} />
@@ -101,149 +142,303 @@ export function Careers() {
       />
     );
 
+  const freePoints = (c: Career) =>
+    careerSkillPoints(c.member?.xp ?? 0, data?.skills ?? [], c.id, data!.skillRules).free;
   return (
     <>
       <TopBar title="Carreiras" subtitle="Academia Nacional e XP" back />
       <main className="page">
-        <Card>
-          <p className="sm">
-            A carreira é opcional. Entre por uma prova de admissão, ganhe XP com o Quiz Profissional e o
-            trabalho, e suba de patente com o exame de promoção. XP não é moeda e não se compra.
-          </p>
-        </Card>
+        {data && !data.items.some((c) => c.member) ? (
+          <p className="sm">Escolha uma carreira e faça a prova. É opcional, e XP não se compra.</p>
+        ) : null}
         {!data ? (
           <Spinner />
         ) : (
-          data.items.map((c) => (
-            <Card key={c.id} title={c.name}>
-              <p className="sm">{c.description}</p>
-              {c.member && c.member.status === 'ativo' ? (
-                <>
-                  <div style={{ margin: '8px 0' }}>
-                    <Pill tone="gold">{c.member.rankName}</Pill>
-                  </div>
-                  <ProgressBar
-                    value={c.member.xp}
-                    max={c.member.nextXp ?? Math.max(1, c.member.xp)}
-                    label="XP"
-                    right={
-                      c.member.nextXp
-                        ? `${c.member.xp}/${c.member.nextXp}`
-                        : `${c.member.xp} (patente máxima)`
-                    }
-                  />
-                  <PromotionList p={c.member.promotion} />
-                  <div className="grid2" style={{ marginTop: 8 }}>
-                    <Button variant="ghost" onClick={() => setPlay({ career: c, mode: 'quiz' })}>
-                      <BookOpen size={16} /> Quiz ({ACCELERATOR_LABEL[c.accelerator]})
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      disabled={c.member.promotion.nextRank === null}
-                      onClick={() => setPlay({ career: c, mode: 'promocao' })}
-                    >
-                      <GraduationCap size={16} /> Exame
-                    </Button>
-                  </div>
-                  <div className="grid2" style={{ marginTop: 8 }}>
-                    <Button variant="ghost" onClick={() => setSub({ career: c, view: 'library' })}>
-                      Biblioteca
-                    </Button>
-                    <Button variant="ghost" onClick={() => setSub({ career: c, view: 'missions' })}>
-                      Missões
-                    </Button>
-                  </div>
-                  <Button
-                    block
-                    style={{ marginTop: 8 }}
-                    disabled={busy || !c.member.promotion.eligible}
-                    onClick={() =>
-                      act(() => api(`/careers/${c.id}/promote`, { method: 'POST' }), 'Promovido!')
-                    }
-                  >
-                    <Award size={16} /> Promover
-                  </Button>
-                  <Button
-                    block
-                    variant="ghost"
-                    style={{ marginTop: 8 }}
-                    disabled={busy}
-                    onClick={() =>
-                      act(
-                        () => api(`/careers/${c.id}/status`, { method: 'POST', body: { status: 'licenca' } }),
-                        'Licença registrada',
-                      )
-                    }
-                  >
-                    Pedir licença
-                  </Button>
-                </>
-              ) : c.member ? (
-                <>
-                  <p className="sm">
-                    Você está {c.member.status === 'licenca' ? 'de licença' : 'fora'} ({c.member.rankName}). O
-                    histórico fica guardado.
-                  </p>
-                  <Button
-                    block
-                    disabled={busy}
-                    onClick={() =>
-                      act(() => api(`/careers/${c.id}/join`, { method: 'POST' }), 'Bem-vindo de volta')
-                    }
-                  >
-                    Retornar à carreira
-                  </Button>
-                </>
-              ) : (
-                <>
-                  {c.admission ? (
+          [...data.items]
+            // As suas carreiras primeiro.
+            .sort((a, b) => Number(b.member?.status === 'ativo') - Number(a.member?.status === 'ativo'))
+            .map((c) => (
+              <Card key={c.id} title={c.name}>
+                <p className="sm">{c.description}</p>
+                {c.member && c.member.status === 'ativo' ? (
+                  <>
+                    <div style={{ margin: '8px 0' }}>
+                      <Pill tone="gold">{c.member.rankName}</Pill>
+                    </div>
+                    <ProgressBar
+                      value={c.member.xp}
+                      max={c.member.nextXp ?? Math.max(1, c.member.xp)}
+                      label="XP"
+                      right={c.member.nextXp ? `${c.member.xp}/${c.member.nextXp}` : c.member.xp}
+                    />
+                    <PromotionStats p={c.member.promotion} />
+                    <div className="tiles" style={{ margin: '12px 0' }}>
+                      <Act
+                        className="tile"
+                        direct
+                        info={{
+                          icon: <BookOpen />,
+                          title: 'Quiz Profissional',
+                          text: 'Perguntas da carreira. A primeira partida do dia dá XP e acelerador; as outras são treino.',
+                          rows: [
+                            { icon: <Gauge />, label: 'Prêmio', value: ACCELERATOR_LABEL[c.accelerator] },
+                          ],
+                          action: { label: 'Jogar', run: () => setPlay({ career: c, mode: 'quiz' }) },
+                        }}
+                      >
+                        <BookOpen /> Quiz
+                      </Act>
+                      <Act
+                        className="tile"
+                        direct
+                        info={{
+                          icon: <Target />,
+                          title: 'Missões do dia',
+                          text: 'Tarefas da carreira que o servidor confere no que você fez no jogo. Dão XP e contam para a promoção.',
+                          action: { label: 'Abrir', run: () => setSub({ career: c, view: 'missions' }) },
+                        }}
+                      >
+                        <Target /> Missões
+                      </Act>
+                      <Act
+                        className="tile"
+                        direct
+                        info={{
+                          icon: <LibraryBig />,
+                          title: 'Biblioteca',
+                          text: 'Leia, responda uma pergunta e ganhe XP uma vez por conteúdo.',
+                          action: { label: 'Abrir', run: () => setSub({ career: c, view: 'library' }) },
+                        }}
+                      >
+                        <LibraryBig /> Ler
+                      </Act>
+                      <Act
+                        className="tile"
+                        direct
+                        info={{
+                          icon: <Sparkles />,
+                          title: 'Habilidades',
+                          text:
+                            c.id === 'militar'
+                              ? 'A árvore militar fica no Conflito, na aba Evolução.'
+                              : 'Use os pontos do seu XP para melhorar empresas, obras, pesquisa e estudo.',
+                          action: {
+                            label: 'Abrir',
+                            run: () =>
+                              c.id === 'militar'
+                                ? navigate('/conflito')
+                                : setSub({ career: c, view: 'skills' }),
+                          },
+                        }}
+                      >
+                        <Sparkles />
+                        <span>
+                          Árvore
+                          {c.id !== 'militar' && freePoints(c) ? (
+                            <b className="tile-n">{freePoints(c)}</b>
+                          ) : null}
+                        </span>
+                      </Act>
+                    </div>
+                    <div className="row" style={{ gap: 8 }}>
+                      <div className="grow">
+                        <PromoteButton
+                          c={c}
+                          busy={busy}
+                          exam={() => setPlay({ career: c, mode: 'promocao' })}
+                          promote={() =>
+                            act(() => api(`/careers/${c.id}/promote`, { method: 'POST' }), 'Promovido!')
+                          }
+                        />
+                      </div>
+                      <Act
+                        className="act quiet"
+                        disabled={busy}
+                        info={{
+                          icon: <Pause />,
+                          title: 'Pedir licença',
+                          text: 'Você para de ganhar XP e as habilidades desta carreira deixam de valer. O histórico fica guardado e dá para voltar sem nova prova.',
+                          action: {
+                            label: 'Pedir licença',
+                            danger: true,
+                            run: () =>
+                              act(
+                                () =>
+                                  api(`/careers/${c.id}/status`, {
+                                    method: 'POST',
+                                    body: { status: 'licenca' },
+                                  }),
+                                'Licença registrada',
+                              ),
+                          },
+                        }}
+                      />
+                    </div>
+                  </>
+                ) : c.member ? (
+                  <>
                     <p className="sm">
-                      Última prova: {c.admission.score}% ({c.admission.passed ? 'aprovado' : 'reprovado'}).
+                      Você está {c.member.status === 'licenca' ? 'de licença' : 'fora'} ({c.member.rankName}).
+                      O histórico fica guardado.
                     </p>
-                  ) : null}
-                  <div className="grid2" style={{ marginTop: 8 }}>
                     <Button
-                      variant="ghost"
-                      disabled={c.questions < 10}
-                      onClick={() => setPlay({ career: c, mode: 'admissao' })}
-                    >
-                      Prova de admissão
-                    </Button>
-                    <Button
-                      disabled={busy || !c.admission?.passed}
+                      block
+                      disabled={busy}
                       onClick={() =>
-                        act(() => api(`/careers/${c.id}/join`, { method: 'POST' }), 'Você entrou na carreira')
+                        act(() => api(`/careers/${c.id}/join`, { method: 'POST' }), 'Bem-vindo de volta')
                       }
                     >
-                      Ingressar
+                      Retornar à carreira
                     </Button>
-                  </div>
-                </>
-              )}
-            </Card>
-          ))
+                  </>
+                ) : (
+                  <>
+                    {c.admission ? (
+                      <p className="sm">
+                        Última prova: {c.admission.score}% ({c.admission.passed ? 'aprovado' : 'reprovado'}).
+                      </p>
+                    ) : null}
+                    <ConfirmButton
+                      disabled={busy}
+                      variant={c.admission?.passed ? 'primary' : 'secondary'}
+                      info={
+                        c.admission?.passed
+                          ? {
+                              icon: <DoorOpen />,
+                              title: `Entrar em ${c.name}`,
+                              text: 'Você começa na primeira patente. Dá para pedir licença quando quiser.',
+                              rows: [{ icon: <Medal />, label: 'Primeira patente', value: c.ranks[0] }],
+                              action: {
+                                label: 'Entrar',
+                                run: () =>
+                                  act(
+                                    () => api(`/careers/${c.id}/join`, { method: 'POST' }),
+                                    'Você entrou na carreira',
+                                  ),
+                              },
+                            }
+                          : {
+                              icon: <GraduationCap />,
+                              title: 'Prova de admissão',
+                              text: 'Uma prova curta sobre a carreira. Se não passar, dá para tentar de novo depois de um tempo.',
+                              blocked:
+                                c.questions < 10
+                                  ? 'Esta carreira ainda não tem perguntas suficientes.'
+                                  : null,
+                              action: {
+                                label: 'Começar',
+                                run: () => setPlay({ career: c, mode: 'admissao' }),
+                              },
+                            }
+                      }
+                    >
+                      {c.admission?.passed ? 'Entrar na carreira' : 'Fazer a prova'}
+                    </ConfirmButton>
+                  </>
+                )}
+              </Card>
+            ))
         )}
       </main>
     </>
   );
 }
 
-function PromotionList({ p }: { p: Promotion }) {
-  if (p.nextRank === null) return <p className="sm">Você está na patente mais alta.</p>;
-  const row = (ok: boolean, text: string) => (
-    <div className="sm" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-      {ok ? <Check size={14} color="var(--ok, #4ade80)" /> : <X size={14} color="var(--muted)" />} {text}
+/** O que falta para a próxima patente, em ícones: verde é cumprido. */
+function PromotionStats({ p }: { p: Promotion }) {
+  if (p.nextRank === null) return null;
+  return (
+    <div className="stats" style={{ marginTop: 12 }}>
+      <Stat
+        icon={<Target />}
+        label="Missões na patente"
+        value={`${p.missions.have}/${p.missions.need}`}
+        tone={p.missions.ok ? 'ok' : undefined}
+        text="Missões diárias cumpridas desde que você chegou a esta patente."
+      />
+      <Stat
+        icon={<CalendarCheck />}
+        label="Dias na patente"
+        value={`${p.days.have}/${p.days.need}`}
+        tone={p.days.ok ? 'ok' : undefined}
+        text="Tempo mínimo na patente atual."
+      />
+      <Stat
+        icon={<GraduationCap />}
+        label="Exame de promoção"
+        value={p.exam.ok ? 'Feito' : `${p.exam.needPct}%`}
+        tone={p.exam.ok ? 'ok' : undefined}
+        text={
+          p.exam.lastScore === null
+            ? 'Nota mínima para subir de patente.'
+            : `Nota mínima para subir. Sua última nota: ${p.exam.lastScore}%.`
+        }
+      />
+      <Stat
+        icon={<Users />}
+        label="Vaga"
+        value={p.vacancy.slots ? `${p.vacancy.taken}/${p.vacancy.slots}` : 'Livre'}
+        tone={p.vacancy.ok ? 'ok' : 'danger'}
+        text="As patentes mais altas têm um número limitado de vagas."
+      />
     </div>
   );
+}
+
+/** Um botão só: exame enquanto ele falta, depois a promoção com o que ainda falta explicado. */
+function PromoteButton({
+  c,
+  busy,
+  exam,
+  promote,
+}: {
+  c: Career;
+  busy: boolean;
+  exam: () => void;
+  promote: () => Promise<boolean>;
+}) {
+  const p = c.member!.promotion;
+  if (p.nextRank === null)
+    return (
+      <span className="sm">
+        <Star size={14} /> Patente máxima
+      </span>
+    );
+  const name = c.ranks[p.nextRank]!;
+  if (!p.exam.ok)
+    return (
+      <ConfirmButton
+        variant="secondary"
+        disabled={busy}
+        info={{
+          icon: <GraduationCap />,
+          title: 'Exame de promoção',
+          text: `Nota mínima ${p.exam.needPct}% para chegar a ${name}. Se não passar, há um intervalo até a próxima tentativa.`,
+          action: { label: 'Começar exame', run: exam },
+        }}
+      >
+        Exame
+      </ConfirmButton>
+    );
+  const missing = [
+    p.xp.ok ? null : `${p.xp.need - p.xp.have} XP`,
+    p.missions.ok ? null : `${p.missions.need - p.missions.have} missão(ões)`,
+    p.days.ok ? null : `${p.days.need - p.days.have} dia(s) na patente`,
+    p.vacancy.ok ? null : 'uma vaga livre',
+  ].filter(Boolean);
   return (
-    <div style={{ marginTop: 8 }}>
-      <div className="lbl">Para a próxima patente</div>
-      {row(p.xp.ok, `XP ${p.xp.have}/${p.xp.need}`)}
-      {row(p.missions.ok, `Missões na patente ${p.missions.have}/${p.missions.need}`)}
-      {row(p.days.ok, `Tempo na patente ${p.days.have}/${p.days.need} dia(s)`)}
-      {row(p.exam.ok, `Exame de promoção (mínimo ${p.exam.needPct}%)`)}
-      {row(p.vacancy.ok, p.vacancy.slots ? `Vaga ${p.vacancy.taken}/${p.vacancy.slots}` : 'Vagas sem limite')}
-    </div>
+    <ConfirmButton
+      disabled={busy}
+      info={{
+        icon: <Award />,
+        title: `Promoção a ${name}`,
+        text: 'A nova patente fica registrada na sua carreira.',
+        blocked: missing.length ? `Falta: ${missing.join(', ')}.` : null,
+        action: { label: 'Promover', run: promote },
+      }}
+    >
+      Promover
+    </ConfirmButton>
   );
 }
 

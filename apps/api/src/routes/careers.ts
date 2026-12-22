@@ -3,13 +3,14 @@ import {
   claimMission,
   joinCareer,
   libraryComplete,
+  learnCareerSkill,
   libraryList,
   libraryOpen,
   missionsToday,
   promoteCareer,
   setCareerStatus,
 } from '@nd/core';
-import { CAREER_IDS } from '@nd/shared';
+import { CAREER_IDS, CAREER_SKILL_IDS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -29,6 +30,11 @@ export async function careerRoutes(app: FastifyInstance, ctx: DomainContext & { 
   app.post('/careers/:id/status', citizen, async (req) => {
     const { status } = z.object({ status: z.enum(['licenca', 'saiu']) }).parse(req.body);
     return setCareerStatus(ctx.db, req.user!.id, idOf(req), status);
+  });
+
+  app.post('/careers/skills', citizen, async (req) => {
+    const { skill } = z.object({ skill: z.enum(CAREER_SKILL_IDS) }).parse(req.body);
+    return learnCareerSkill(ctx.db, req.user!.id, skill);
   });
 
   // Biblioteca: abrir marca o relógio; concluir exige o tempo mínimo e a resposta certa.

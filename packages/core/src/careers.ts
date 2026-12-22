@@ -21,6 +21,7 @@ import {
 } from '@nd/shared';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry, Rng } from './activities.js';
+import { careerSkillRules, careerSkillsOf, perksOf } from './career-skills.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
 import { getNumber, getSettings } from './settings.js';
@@ -102,7 +103,12 @@ export async function grantXp(
   if (!m || m.status !== 'ativo') return 0;
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'xp:' + input.userId})) `);
   const capKey = CAP_SETTING[input.source];
-  let granted = input.xp;
+  // Doutrina (jurista): estudar rende mais. O teto diário continua valendo.
+  const studying = input.source === 'quiz' || input.source === 'biblioteca';
+  const xp = studying
+    ? Math.round(input.xp * (1 + (await perksOf(tx, input.userId)).studyXpPct / 100))
+    : input.xp;
+  let granted = xp;
   if (capKey) {
     const cap = await getNumber(tx, capKey);
     const [u] = await tx
@@ -116,7 +122,7 @@ export async function grantXp(
           eq(xpEvents.day, input.day),
         ),
       );
-    granted = Math.max(0, Math.min(input.xp, cap - (u?.n ?? 0)));
+    granted = Math.max(0, Math.min(xp, cap - (u?.n ?? 0)));
   }
   if (granted <= 0) return 0;
   const r = await tx
@@ -517,6 +523,7 @@ export async function promoteCareer(db: Db, userId: string, careerId: string, no
 export async function careersOverview(db: Db, userId: string, tz: string, now = new Date()) {
   const rules = await rankRules(db);
   const day = gameDate(now, tz);
+  const [skillRules, skills] = await Promise.all([careerSkillRules(db), careerSkillsOf(db, userId)]);
   const items = [];
   for (const c of CAREERS) {
     const m = await memberOf(db, userId, c.id);
@@ -557,7 +564,7 @@ export async function careersOverview(db: Db, userId: string, tz: string, now = 
       admission: adm ? { score: adm.score, passed: adm.passed, at: adm.createdAt.toISOString() } : null,
     });
   }
-  return { rules, items };
+  return { rules, skillRules, skills, items };
 }
 
 // ───────────── Administração do banco de perguntas ─────────────

@@ -111,6 +111,8 @@ O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denun
 
 **Plano do dia (doc 34):** próximo passo no Início, três áreas por dia valendo acelerador, sete primeiros passos, comemorações e painel de quantos cidadãos voltam.
 
+**Habilidades civis (doc 34, seção 8):** 30 habilidades nas cinco carreiras, com efeito em obras, empresas, pesquisa e estudo.
+
 **Conflito (doc 33):** mapa de guerra 3D com 27 províncias e 6 nações, combate em ciclos, bots, comando de divisões por patente, carreira militar, serviços com desafio de rota, árvore de habilidades com ícones, sequência, medalhas e operação da semana.
 
 Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (indicadores e atalhos); bloco "Para você hoje" e contadores no menu.

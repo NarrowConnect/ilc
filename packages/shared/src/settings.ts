@@ -1,4 +1,5 @@
 import { DEFAULT_PLAN_RULES } from './plan.js';
+import { DEFAULT_CAREER_SKILLS } from './career-skills.js';
 import { DEFAULT_PROGRESS } from './war/skills.js';
 import { DEFAULT_DIVISION_SPECS, DEFAULT_SERVICES, DEFAULT_WAR_RULES } from './war/rules.js';
 /**
@@ -149,6 +150,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     description: 'Cada parcela tira duração ÷ 15 (5 parcelas = 1/3 da duração)',
     status: 'ilustrativo',
     ref: 'doc 12, cap. 04',
+  },
+  {
+    key: 'careers.skills',
+    value: DEFAULT_CAREER_SKILLS,
+    description:
+      'Habilidades das carreiras civis: XP por ponto, custo de cada degrau e quanto cada degrau soma ao efeito, em % (máximo 20 por degrau)',
+    status: 'ilustrativo',
+    ref: 'doc 34 §8',
   },
   {
     key: 'plan.rules',

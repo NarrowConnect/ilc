@@ -10,29 +10,38 @@ import {
   type ProductId,
   type Recipe,
   taxOn,
+  withCut,
 } from '@nd/shared';
 import {
   ArrowDownToLine,
   AlertTriangle,
   ArrowUpFromLine,
+  Clock,
+  Coins,
   Factory,
   Flame,
   Gauge,
+  Gift,
   Hammer,
+  Layers,
   Package,
   Pickaxe,
+  Play,
   Receipt,
   Store,
   TreePine,
   TrendingUp,
+  UserMinus,
   UserPlus,
   Users,
   Wheat,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { money } from '../format';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
+import { Act, ConfirmButton, Stat } from '../ui/Hint';
 
 /**
  * Empresas (CNE) — doc 14. Abrir empresa num lote livre e administrar a empresa:
@@ -82,6 +91,7 @@ interface CompanyView {
   recipe: Recipe;
   multiplier: number;
   bonusNowPct: number;
+  activeToday: boolean;
   current: RunView | null;
   recent: RunView[];
   objectId: string | null;
@@ -150,6 +160,7 @@ interface CompaniesData {
   accelerators: Partial<Record<AcceleratorKind, number>>;
   config: {
     lotPriceCents: number;
+    supplyCutPct: number;
     maxPerCitizen: number;
     levels: CompanyLevel[];
     recipes: Record<ActivityId, Recipe>;
@@ -323,18 +334,32 @@ export function OpenCompany({
               <span className="num">{money(cfg.lotPriceCents + capital)}</span>
             </div>
           </Card>
-          <Button
-            block
-            disabled={busy || name.trim().length < 3}
-            onClick={() =>
-              void run(
-                () => api('/companies', { body: { name: name.trim(), activity, objectId } }),
-                'Empresa aberta',
-              ).then((ok) => (ok ? undefined : load()))
-            }
+          <ConfirmButton
+            disabled={busy}
+            info={{
+              icon: <Store />,
+              title: name.trim() ? `Abrir ${name.trim()}` : 'Abrir empresa',
+              text: 'O lote vai para o seu nome e o capital inicial fica no caixa da empresa.',
+              rows: [
+                { icon: ICON[activity], label: 'Atividade', value: COMPANY_ACTIVITIES[activity].name },
+                { icon: <Coins />, label: 'Sai da carteira', value: money(cfg.lotPriceCents + capital) },
+              ],
+              blocked: name.trim().length < 3 ? 'Dê um nome à empresa, com pelo menos 3 letras.' : null,
+              action: {
+                label: 'Abrir empresa',
+                run: async () => {
+                  const ok = await run(
+                    () => api('/companies', { body: { name: name.trim(), activity, objectId } }),
+                    'Empresa aberta',
+                  );
+                  if (!ok) load();
+                  return ok;
+                },
+              },
+            }}
           >
-            {name.trim().length < 3 ? 'Dê um nome à empresa' : busy ? 'Abrindo…' : 'Abrir empresa'}
-          </Button>
+            {name.trim().length < 3 ? 'Dê um nome à empresa' : 'Abrir empresa'}
+          </ConfirmButton>
         </>
       )}
     </>
@@ -374,15 +399,38 @@ export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: (
               {company.levelName}
             </div>
             <div className="sm">
-              {COMPANY_ACTIVITIES[company.activity].name} · {company.cne} · nível {company.level}
+              {COMPANY_ACTIVITIES[company.activity].name} · {company.cne}
             </div>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <div className="sm">Caixa</div>
-            <div className="num h" style={{ fontSize: 16 }}>
-              {money(company.balanceCents)}
-            </div>
-          </div>
+        </div>
+        <div className="stats" style={{ marginTop: 12 }}>
+          <Stat
+            icon={<Coins />}
+            label="Caixa da empresa"
+            value={money(company.balanceCents)}
+            text="Dinheiro da empresa, separado da sua carteira. Aporte ou retire na aba Dinheiro."
+          />
+          <Stat
+            icon={<Layers />}
+            label="Nível"
+            value={company.level}
+            text={`Neste nível a empresa produz ${company.multiplier}× a receita base.`}
+          />
+          <Stat
+            icon={<Users />}
+            label="Equipe"
+            value={`${company.staff.length}/${company.staffCap}`}
+            text="Funcionários e vagas. Cada um ativo aumenta a produção e recebe salário por dia."
+          />
+          {company.bonusNowPct ? (
+            <Stat
+              icon={<TrendingUp />}
+              label="Bônus de produção"
+              value={`+${company.bonusNowPct}%`}
+              tone="ok"
+              text="O próximo ciclo rende isto a mais: soma a sua atividade do dia, a equipe, as pesquisas e as suas habilidades."
+            />
+          ) : null}
         </div>
       </Card>
       {company.status === 'recuperacao' ? (
@@ -583,53 +631,102 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
         </Card>
       ) : (
         <Card title="Novo ciclo">
-          <div className="sm">{recipeText(r, c.multiplier)}</div>
-          <div className="sm" style={{ marginTop: 6 }}>
-            {c.bonusNowPct
-              ? `Você esteve ativo hoje: este ciclo rende +${c.bonusNowPct}%.`
-              : `Jogue um mini jogo hoje e o ciclo rende +${data.config.activeBonusPct}%.`}
+          <div className="stats" style={{ marginBottom: 12 }}>
+            {r.input ? (
+              <Stat
+                icon={<ArrowDownToLine />}
+                label={`Usa ${PRODUCTS[r.input.product].name.toLowerCase()}`}
+                value={`${has.toLocaleString('pt-BR')}/${needed.toLocaleString('pt-BR')} ${PRODUCTS[r.input.product].unit}`}
+                tone={missing ? 'danger' : 'ok'}
+                text="O que há no estoque e o que o ciclo consome. Compre o que falta na aba Mercado."
+              />
+            ) : null}
+            <Stat
+              icon={<Package />}
+              label={`Produz ${PRODUCTS[r.output.product].name.toLowerCase()}`}
+              value={`${Math.floor(r.output.qty * c.multiplier).toLocaleString('pt-BR')} ${PRODUCTS[r.output.product].unit}`}
+              text="Antes do bônus. O resultado vai para o estoque quando o ciclo termina."
+            />
+            <Stat
+              icon={<Clock />}
+              label="Tempo do ciclo"
+              value={formatDuration(r.seconds)}
+              text="Tempo real, já com as pesquisas da nação e as suas habilidades."
+            />
+            {c.activeToday ? null : (
+              <Stat
+                icon={<Gift />}
+                label="Bônus de atividade"
+                value={`+${data.config.activeBonusPct}%`}
+                text="Jogue um mini jogo hoje e o ciclo rende isto a mais."
+              />
+            )}
           </div>
-          {missing ? (
-            <div className="mg-error" style={{ marginTop: 8 }}>
-              Faltam {qtyLabel(r.input!.product, missing)}. Compre na aba Mercado.
-            </div>
-          ) : null}
-          <Button
-            block
-            disabled={busy || missing > 0}
-            onClick={() => void run(() => api(`/companies/${c.id}/runs`, { body: {} }), 'Produção iniciada')}
-            style={{ marginTop: 10 }}
+          <ConfirmButton
+            disabled={busy}
+            info={{
+              icon: <Play />,
+              title: 'Iniciar produção',
+              text: recipeText(r, c.multiplier),
+              rows: c.bonusNowPct
+                ? [{ icon: <TrendingUp />, label: 'Bônus', value: `+${c.bonusNowPct}%` }]
+                : [],
+              blocked: missing
+                ? `Faltam ${qtyLabel(r.input!.product, missing)}. Compre na aba Mercado.`
+                : null,
+              action: {
+                label: 'Iniciar',
+                run: () => run(() => api(`/companies/${c.id}/runs`, { body: {} }), 'Produção iniciada'),
+              },
+            }}
           >
-            Iniciar produção
-          </Button>
+            {missing ? 'Falta insumo' : 'Iniciar produção'}
+          </ConfirmButton>
         </Card>
       )}
       <StockList stock={c.stock} />
       <Card title="Nível da empresa">
-        <div className="sm">
-          {c.levelName}: produz {c.multiplier}× a receita base.
-        </div>
         {c.nextLevel ? (
           <>
-            <div className="sm" style={{ marginTop: 6 }}>
-              Próximo: <b>{c.nextLevel.name}</b>, produz {c.nextLevel.multiplier}×. Custa{' '}
-              {money(c.nextLevel.costCents)} do caixa da empresa.
+            <div className="stats" style={{ marginBottom: 12 }}>
+              <Stat
+                icon={<Package />}
+                label="Produção por ciclo"
+                value={`${c.multiplier}× → ${c.nextLevel.multiplier}×`}
+                text={`Hoje e no nível seguinte (${c.nextLevel.name}), sobre a receita base.`}
+              />
+              <Stat
+                icon={<Coins />}
+                label="Preço"
+                value={money(c.nextLevel.costCents)}
+                tone={freeCash(c) < c.nextLevel.costCents ? 'danger' : undefined}
+                text="Sai do caixa livre da empresa."
+              />
             </div>
-            <Button
-              block
+            <ConfirmButton
               variant="secondary"
-              disabled={busy || freeCash(c) < c.nextLevel.costCents}
-              style={{ marginTop: 10 }}
-              onClick={() => {
-                if (confirm(`Subir para ${c.nextLevel!.name} por ${money(c.nextLevel!.costCents)}?`))
-                  void run(() => api(`/companies/${c.id}/upgrade`, { body: {} }), 'A empresa subiu de nível');
+              disabled={busy}
+              info={{
+                icon: <TrendingUp />,
+                title: `Subir para ${c.nextLevel.name}`,
+                text: 'A empresa produz mais em cada ciclo e ganha novas vagas. Os insumos por ciclo também aumentam.',
+                rows: [
+                  { icon: <Coins />, label: 'Sai do caixa', value: money(c.nextLevel.costCents) },
+                  { icon: <Coins />, label: 'Caixa livre', value: money(freeCash(c)) },
+                ],
+                blocked:
+                  freeCash(c) < c.nextLevel.costCents
+                    ? `Faltam ${money(c.nextLevel.costCents - freeCash(c))} no caixa livre.`
+                    : null,
+                action: {
+                  label: 'Subir de nível',
+                  run: () =>
+                    run(() => api(`/companies/${c.id}/upgrade`, { body: {} }), 'A empresa subiu de nível'),
+                },
               }}
             >
-              <TrendingUp size={16} />{' '}
-              {freeCash(c) < c.nextLevel.costCents
-                ? 'Caixa insuficiente para subir'
-                : `Subir para ${c.nextLevel.name}`}
-            </Button>
+              {freeCash(c) < c.nextLevel.costCents ? 'Caixa insuficiente' : `Subir para ${c.nextLevel.name}`}
+            </ConfirmButton>
           </>
         ) : (
           <div className="sm" style={{ marginTop: 6 }}>
@@ -653,40 +750,54 @@ function Market({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDo
     const key = `${m.product}:${side}`;
     const n = Number(qty[key]);
     if (!Number.isInteger(n) || n <= 0) return;
-    void run(
+    return run(
       () => api(`/companies/${c.id}/market`, { body: { side, product: m.product, qty: n } }),
       side === 'venda' ? 'Venda feita' : 'Compra feita',
-    ).then((ok) => ok && setQty((q) => ({ ...q, [key]: '' })));
+    ).then((ok) => {
+      if (ok) setQty((q) => ({ ...q, [key]: '' }));
+      return ok;
+    });
   };
   return (
     <>
-      <p className="sm">
-        O Mercado Nacional representa a população virtual ({data.config.population.toLocaleString('pt-BR')}{' '}
-        habitantes). Ele compra a preço de referência até a demanda do dia e vende insumo com margem.
-      </p>
+      <div className="stats">
+        <Stat
+          icon={<Users />}
+          label="População virtual"
+          value={data.config.population.toLocaleString('pt-BR')}
+          text="É ela quem compra no Mercado Nacional: a preço de referência, até a demanda do dia. Também vende insumo, com margem."
+        />
+        <Stat
+          icon={<Receipt />}
+          label="Imposto na venda (IC)"
+          value={pct(data.config.icBps)}
+          text="Fica retido em cada venda e vai para o Tesouro."
+        />
+      </div>
       {relevant.map((m) => {
         const sellKey = `${m.product}:venda`;
         const buyKey = `${m.product}:compra`;
         const isInput = m.product === r.input?.product;
         return (
           <Card key={m.product} title={PRODUCTS[m.product].name}>
-            <div className="list" style={{ padding: 0 }}>
-              <div className="it">
-                <div className="grow sm">No estoque</div>
-                <span className="num">
-                  {c.stock[m.product].toLocaleString('pt-BR')} {PRODUCTS[m.product].unit}
-                </span>
-              </div>
-              <div className="it">
-                <div className="grow sm">O Mercado paga</div>
-                <span className="num">
-                  {money(m.priceCents)} / {PRODUCTS[m.product].unit}
-                </span>
-              </div>
-              <div className="it">
-                <div className="grow sm">Ainda compra hoje</div>
-                <span className="num">{m.demandLeft.toLocaleString('pt-BR')}</span>
-              </div>
+            <div className="stats">
+              <Stat
+                icon={<Package />}
+                label="No estoque"
+                value={`${c.stock[m.product].toLocaleString('pt-BR')} ${PRODUCTS[m.product].unit}`}
+              />
+              <Stat
+                icon={<Coins />}
+                label={`O Mercado paga por ${PRODUCTS[m.product].unit}`}
+                value={money(m.priceCents)}
+              />
+              <Stat
+                icon={<Store />}
+                label="Ainda compra hoje"
+                value={m.demandLeft.toLocaleString('pt-BR')}
+                tone={m.demandLeft > 0 ? undefined : 'danger'}
+                text="Quando a demanda do dia acaba, o Mercado volta a comprar amanhã."
+              />
             </div>
             {c.stock[m.product] > 0 ? (
               <div className="row" style={{ gap: 8, marginTop: 10 }}>
@@ -708,19 +819,33 @@ function Market({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDo
                 >
                   Tudo
                 </Button>
-                <Button disabled={busy || !Number(qty[sellKey])} onClick={() => trade(m, 'venda')}>
+                <Act
+                  disabled={busy || !Number(qty[sellKey])}
+                  className="btn btn-primary"
+                  info={{
+                    icon: <ArrowUpFromLine />,
+                    title: `Vender ${qtyLabel(m.product, Number(qty[sellKey] ?? 0))}`,
+                    rows: [
+                      { icon: <Coins />, label: 'Venda', value: money(gross(Number(qty[sellKey] ?? 0), m)) },
+                      {
+                        icon: <Receipt />,
+                        label: `IC (${pct(data.config.icBps)})`,
+                        value: `− ${money(taxOn(gross(Number(qty[sellKey] ?? 0), m), data.config.icBps))}`,
+                      },
+                      {
+                        icon: <Store />,
+                        label: 'Entra no caixa',
+                        value: money(
+                          gross(Number(qty[sellKey] ?? 0), m) -
+                            taxOn(gross(Number(qty[sellKey] ?? 0), m), data.config.icBps),
+                        ),
+                      },
+                    ],
+                    action: { label: 'Vender', run: () => trade(m, 'venda') },
+                  }}
+                >
                   Vender
-                </Button>
-              </div>
-            ) : null}
-            {Number(qty[sellKey]) > 0 ? (
-              <div className="sm" style={{ marginTop: 6 }}>
-                Recebe{' '}
-                {money(
-                  gross(Number(qty[sellKey]), m) - taxOn(gross(Number(qty[sellKey]), m), data.config.icBps),
-                )}{' '}
-                no caixa · IC {pct(data.config.icBps)} retido:{' '}
-                {money(taxOn(gross(Number(qty[sellKey]), m), data.config.icBps))}.
+                </Act>
               </div>
             ) : null}
             {isInput && m.supply > 0 ? (
@@ -739,15 +864,26 @@ function Market({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDo
                     value={qty[buyKey] ?? ''}
                     onChange={(e) => setQty((q) => ({ ...q, [buyKey]: e.target.value.replace(/\D/g, '') }))}
                   />
-                  <Button disabled={busy || !Number(qty[buyKey])} onClick={() => trade(m, 'compra')}>
+                  <Act
+                    disabled={busy || !Number(qty[buyKey])}
+                    className="btn btn-primary"
+                    info={{
+                      icon: <ArrowDownToLine />,
+                      title: `Comprar ${qtyLabel(m.product, Number(qty[buyKey] ?? 0))}`,
+                      text: 'Vai direto para o estoque da empresa.',
+                      rows: [
+                        {
+                          icon: <Coins />,
+                          label: 'Sai do caixa',
+                          value: money(supplyTotal(Number(qty[buyKey] ?? 0), m, data.config.supplyCutPct)),
+                        },
+                      ],
+                      action: { label: 'Comprar', run: () => trade(m, 'compra') },
+                    }}
+                  >
                     Comprar
-                  </Button>
+                  </Act>
                 </div>
-                {Number(qty[buyKey]) > 0 ? (
-                  <div className="sm" style={{ marginTop: 6 }}>
-                    Sai {money(Number(qty[buyKey]) * m.supplyPriceCents)} do caixa.
-                  </div>
-                ) : null}
               </>
             ) : null}
           </Card>
@@ -845,24 +981,40 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
           />
         </Field>
       </div>
-      <Button
-        block
-        disabled={busy || !valid}
-        onClick={() =>
-          void run(
-            async () => {
-              const r = await api<{ filledQty: number }>(`/companies/${c.id}/orders`, {
-                body: { side, product, qty: n, limitPriceCents: cents },
-              });
-              setQty('');
-              return r;
-            },
-            side === 'venda' ? 'Ordem de venda enviada' : 'Ordem de compra enviada',
-          )
-        }
+      <ConfirmButton
+        disabled={busy}
+        info={{
+          icon: side === 'venda' ? <ArrowUpFromLine /> : <ArrowDownToLine />,
+          title: `Ordem de ${side}`,
+          text:
+            side === 'venda'
+              ? 'O estoque fica travado até a ordem executar ou ser cancelada.'
+              : 'O dinheiro fica reservado no caixa até a ordem executar ou ser cancelada.',
+          rows: valid
+            ? [
+                { icon: <Package />, label: 'Quantidade', value: qtyLabel(product, n) },
+                { icon: <Coins />, label: 'Preço limite', value: money(cents) },
+                { icon: <Coins />, label: 'Total', value: money(n * cents) },
+              ]
+            : [],
+          blocked: valid ? null : 'Preencha a quantidade e o preço limite.',
+          action: {
+            label: 'Enviar ordem',
+            run: () =>
+              run(
+                async () => {
+                  await api(`/companies/${c.id}/orders`, {
+                    body: { side, product, qty: n, limitPriceCents: cents },
+                  });
+                  setQty('');
+                },
+                side === 'venda' ? 'Ordem de venda enviada' : 'Ordem de compra enviada',
+              ),
+          },
+        }}
       >
-        Enviar ordem de {side === 'venda' ? 'venda' : 'compra'}
-      </Button>
+        Enviar ordem de {side}
+      </ConfirmButton>
       {c.orders.length ? (
         <div className="list" style={{ padding: 0, marginTop: 10 }}>
           <div className="sm">Minhas ordens abertas</div>
@@ -872,15 +1024,20 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
                 {o.side === 'venda' ? 'Venda' : 'Compra'} · {o.qtyLeft}/{o.qty} {PRODUCTS[o.product].name} a{' '}
                 {money(o.limitPriceCents)}
               </div>
-              <Button
-                variant="secondary"
+              <Act
+                className="act quiet"
                 disabled={busy}
-                onClick={() =>
-                  void run(() => api(`/orders/${o.id}`, { method: 'DELETE' }), 'Ordem cancelada')
-                }
-              >
-                Cancelar
-              </Button>
+                info={{
+                  icon: <X />,
+                  title: 'Cancelar ordem',
+                  text: 'O que ainda não foi negociado volta para a empresa.',
+                  action: {
+                    label: 'Cancelar ordem',
+                    danger: true,
+                    run: () => run(() => api(`/orders/${o.id}`, { method: 'DELETE' }), 'Ordem cancelada'),
+                  },
+                }}
+              />
             </div>
           ))}
         </div>
@@ -953,27 +1110,26 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
   const full = c.staff.length >= c.staffCap;
   return (
     <>
-      <Card className="list">
-        <div className="it">
-          <div className="grow sm">Vagas</div>
-          <span className="num h">
-            {c.staff.length} / {c.staffCap}
-          </span>
-        </div>
-        <div className="it">
-          <div className="grow sm">Folha por dia</div>
-          <span className="num">{money(payroll)}</span>
-        </div>
-        <div className="it">
-          <div className="grow sm">Bônus de produção</div>
-          <span className="num">+{active.length * c.staffBonusEachPct}%</span>
-        </div>
-      </Card>
-      <p className="sm">
-        Cada funcionário ativo soma {c.staffBonusEachPct}% ao ciclo e recebe {money(c.staffWageCents)} por
-        dia, pagos do caixa da empresa na virada do dia. Sem caixa, o funcionário fica suspenso e não rende
-        bônus.
-      </p>
+      <div className="stats">
+        <Stat
+          icon={<Users />}
+          label="Vagas"
+          value={`${c.staff.length}/${c.staffCap}`}
+          text="O nível da empresa define quantas vagas ela tem."
+        />
+        <Stat
+          icon={<Coins />}
+          label="Folha por dia"
+          value={money(payroll)}
+          text="Sai do caixa da empresa na virada do dia. Sem caixa, o funcionário fica suspenso e não rende bônus."
+        />
+        <Stat
+          icon={<TrendingUp />}
+          label="Bônus de produção"
+          value={`+${active.length * c.staffBonusEachPct}%`}
+          text={`Cada funcionário ativo soma ${c.staffBonusEachPct}% ao ciclo.`}
+        />
+      </div>
       <Card title="Funcionários" className="list">
         {c.staff.length ? (
           c.staff.map((x) => (
@@ -996,30 +1152,52 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
                   Reativar
                 </Button>
               ) : null}
-              <Button
-                variant="secondary"
+              <Act
+                className="act quiet"
                 disabled={busy}
-                onClick={() => void run(() => api(`/staff/${x.id}/fire`, { body: {} }), 'Dispensado')}
-              >
-                Dispensar
-              </Button>
+                info={{
+                  icon: <UserMinus />,
+                  title: `Dispensar ${x.title.toLowerCase()}`,
+                  text: `A empresa deixa de pagar ${money(x.dailyWageCents)} por dia e perde o bônus deste funcionário.`,
+                  action: {
+                    label: 'Dispensar',
+                    danger: true,
+                    run: () => run(() => api(`/staff/${x.id}/fire`, { body: {} }), 'Dispensado'),
+                  },
+                }}
+              />
             </div>
           ))
         ) : (
           <div className="sm">Ninguém contratado ainda.</div>
         )}
       </Card>
-      <Button
-        block
-        disabled={busy || full}
-        onClick={() => void run(() => api(`/companies/${c.id}/staff`, { body: {} }), 'Contratado')}
+      <ConfirmButton
+        disabled={busy}
+        info={{
+          icon: <UserPlus />,
+          title: 'Contratar funcionário',
+          text: 'O salário sai do caixa da empresa toda virada do dia. Você pode dispensar quando quiser.',
+          rows: [
+            { icon: <Coins />, label: 'Salário por dia', value: money(c.staffWageCents) },
+            { icon: <TrendingUp />, label: 'Produção', value: `+${c.staffBonusEachPct}%` },
+          ],
+          blocked: full ? 'Não há vagas neste nível. Suba a empresa de nível para contratar mais.' : null,
+          action: {
+            label: 'Contratar',
+            run: () => run(() => api(`/companies/${c.id}/staff`, { body: {} }), 'Contratado'),
+          },
+        }}
       >
-        <UserPlus size={16} /> {full ? 'Sem vagas neste nível' : `Contratar (${money(c.staffWageCents)}/dia)`}
-      </Button>
+        {full ? 'Sem vagas' : 'Contratar'}
+      </ConfirmButton>
     </>
   );
 }
 
+/** Custo do insumo com o desconto do economista (a mesma conta do servidor). */
+const supplyTotal = (qty: number, m: MarketProduct, cutPct: number) =>
+  Math.min(qty * m.supplyPriceCents, Math.max(qty * m.priceCents, withCut(qty * m.supplyPriceCents, cutPct)));
 const gross = (qty: number, m: MarketProduct) => qty * m.priceCents;
 const pct = (bps: number) => `${(bps / 100).toLocaleString('pt-BR')}%`;
 /** Caixa livre: o saldo menos o ILE reservado dos dias ainda não fechados. */

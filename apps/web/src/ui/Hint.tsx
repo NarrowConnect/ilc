@@ -171,6 +171,33 @@ export function Act({
   );
 }
 
+/** Botão largo, com texto, que abre a explicação com a confirmação. Bloqueado, o toque diz o motivo. */
+export function ConfirmButton({
+  info,
+  variant = 'primary',
+  disabled,
+  children,
+}: {
+  info: HintInfo;
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  const explain = useExplain();
+  return (
+    <Button
+      block
+      variant={info.blocked ? 'ghost' : variant}
+      className={info.blocked ? 'btn-blocked' : ''}
+      disabled={disabled}
+      onClick={() => explain(info)}
+    >
+      {info.icon}
+      {children}
+    </Button>
+  );
+}
+
 /** Número com ícone, sem rótulo na tela. Tocar ou segurar diz o que é. */
 export function Stat({
   icon,

@@ -34,3 +34,7 @@ Fontes: doc 01 §8, doc 12 (Quizzes e Academia) e roadmap 03 (Fase 4c). **A cida
 - Homologação por admin (4a), SARC/SIFT/SRR/SRMC (4b) e SNPP (4d).
 - **Quiz Profissional com aceleradores de área fecha o F5-13 para as áreas que existem hoje** (pesquisa, construção, produção); `producao_militar` espera a Fase 7.
 - Aprovação do dono: números de `careers.ranks`, tetos de XP e intervalo entre provas (todos `ilustrativo`, exceto notas mínimas e XP por acerto, que vêm do doc 12).
+
+## Habilidades
+
+O XP de cada carreira civil dá pontos para a árvore de habilidades dela: veja o [doc 34, seção 8](34_PLANO_FIDELIZACAO.md). A árvore militar está no [doc 33](33_CONFLITO.md).

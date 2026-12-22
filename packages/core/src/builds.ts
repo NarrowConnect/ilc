@@ -8,10 +8,13 @@ import {
   type AcceleratorKind,
   type BuildLevel,
   type ProductId,
+  withCut,
+  type CareerPerks,
 } from '@nd/shared';
 import { and, asc, desc, eq, lte, ne } from 'drizzle-orm';
 import { useAccelerator } from './accelerators.js';
 import { lockCompany, moveStock, stockOf } from './companies.js';
+import { perksOf } from './career-skills.js';
 import { DomainError } from './errors.js';
 import { citizenAccountId, systemAccountId, transfer, type Tx } from './ledger.js';
 import { getNumber, getSettings } from './settings.js';
@@ -31,6 +34,13 @@ export async function buildLevels(db: Conn): Promise<BuildLevel[]> {
   if (!r.success) throw new DomainError('BAD_SETTING', 'Parâmetro cnp.build_levels inválido', 500);
   return r.data;
 }
+
+/** O nível com os descontos das habilidades de engenheiro do dono (doc 34). */
+const forOwner = (l: BuildLevel, perks: CareerPerks): BuildLevel => ({
+  ...l,
+  costCents: withCut(l.costCents, perks.buildCostPct),
+  seconds: withCut(l.seconds, perks.buildTimePct),
+});
 
 export interface BuildView {
   id: string;
@@ -192,6 +202,11 @@ export async function myBuilds(db: Db, userId: string, now = new Date()): Promis
     .orderBy(asc(plots.createdAt));
   const out: PlotBuildState[] = [];
   const owned = await materialsOwned(db, userId);
+  const perks = await perksOf(db, userId);
+  const nextOf = (level: number) => {
+    const l = levels.find((x) => x.level === level + 1);
+    return l ? forOwner(l, perks) : null;
+  };
   for (const p of mine) {
     const builds = await db
       .select()
@@ -206,7 +221,7 @@ export async function myBuilds(db: Db, userId: string, now = new Date()): Promis
       levelName: levels.find((l) => l.level === p.level)?.name ?? null,
       placed: !!p.worldObjectId,
       current: views.find((v) => v.status === 'em_obra') ?? null,
-      next: levels.find((l) => l.level === p.level + 1) ?? null,
+      next: nextOf(p.level),
       history: views.filter((v) => v.status === 'concluida'),
       materialsOwned: owned,
     });
@@ -237,8 +252,9 @@ export async function startBuild(
       .where(and(eq(plotBuilds.plotId, p.id), eq(plotBuilds.status, 'em_obra')));
     if (open)
       throw new DomainError('BUILD_IN_PROGRESS', 'Já existe uma obra em andamento neste terreno.', 409);
-    const next = levels.find((l) => l.level === p.level + 1);
-    if (!next) throw new DomainError('MAX_LEVEL', 'Este terreno já está no nível máximo.', 409);
+    const level = levels.find((l) => l.level === p.level + 1);
+    if (!level) throw new DomainError('MAX_LEVEL', 'Este terreno já está no nível máximo.', 409);
+    const next = forOwner(level, await perksOf(tx, userId));
 
     const [row] = await tx
       .insert(plotBuilds)

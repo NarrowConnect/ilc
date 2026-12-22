@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { api, ApiError } from '../api';
 import { money } from '../format';
 import { Button, Card, Pill, Spinner } from '../ui';
+import { useExplain } from '../ui/Hint';
 import './Minigame.css';
 
 /** Mini jogo como o servidor descreve (GET /minigames). */
@@ -148,9 +149,15 @@ export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: (
     }
   }, []);
 
+  const explain = useExplain();
   const leave = () => {
-    if (phase.step === 'play' && !confirm('Sair agora encerra a partida sem recompensa. Sair?')) return;
-    onClose();
+    if (phase.step !== 'play') return onClose();
+    explain({
+      icon: <ArrowLeft />,
+      title: 'Sair da partida?',
+      text: 'A partida termina agora, sem recompensa.',
+      action: { label: 'Sair', danger: true, run: onClose },
+    });
   };
 
   return (
