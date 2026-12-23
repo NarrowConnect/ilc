@@ -1,13 +1,21 @@
-import { ROOM_EMPTY_MS, ROOM_GRACE_MS, type RoomGone, type RoomServerMessage } from '@nd/shared';
+import {
+  ROOM_EMPTY_MS,
+  ROOM_GRACE_MS,
+  type RoomGone,
+  type RoomServerMessage,
+  type SpyFrame,
+} from '@nd/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Rooms, type Link } from './rooms.js';
 
 type Sala = Extract<RoomServerMessage, { t: 'sala' }>;
 class Phone implements Link {
   room: Sala | null = null;
+  frame: SpyFrame | null = null;
   ended: RoomGone | null = null;
   send(m: RoomServerMessage) {
     if (m.t === 'sala') this.room = m;
+    if (m.t === 'q') this.frame = m;
   }
   end(why: RoomGone) {
     this.ended = why;
@@ -143,6 +151,69 @@ describe('salas do jogo dos espiões', () => {
     rooms.handle('id-ana', ana, { t: 'sair' });
     expect(bia.room!.host).toBe(2);
     rooms.handle('id-bia', bia, { t: 'sair' });
+    expect(rooms.count).toBe(0);
+  });
+
+  it('ronda: só quem criou começa, com todos prontos, e cada um recebe só o que vê', () => {
+    const ana = enter('ana');
+    const code = ana.room!.code;
+    const phones = ['b', 'c', 'd', 'e'].map((n) => [`id-${n}`, enter(n, code)] as const);
+    const [idB, bia] = phones[0]!;
+    rooms.handle('id-ana', ana, { t: 'comecar' });
+    expect(ana.room!.phase).toBe('espera');
+    for (const [id, p] of phones) rooms.handle(id, p, { t: 'pronto', on: true });
+    rooms.handle(idB, bia, { t: 'comecar' });
+    expect(ana.room!.phase).toBe('espera');
+    rooms.handle('id-ana', ana, { t: 'comecar' });
+    expect(bia.room!.phase).toBe('ronda');
+    rooms.tick(0.1);
+    expect(ana.frame!.seen.map((s) => s[0])).toEqual([2, 3, 4, 5]);
+
+    // Ana sai pela porta leste e segue pelo corredor: some da vista dos outros.
+    const walk = (x: number, y: number, seconds: number) => {
+      for (let i = 0; i < seconds * 10; i++) {
+        now += 100;
+        rooms.handle('id-ana', ana, { t: 'andar', x, y });
+        rooms.tick(0.1);
+      }
+    };
+    walk(0, -1, 0.4);
+    walk(1, 0, 2);
+    walk(0, -1, 2.5);
+    expect(ana.frame!.me[0]).toBeGreaterThan(26);
+    expect(ana.frame!.seen).toEqual([]);
+    expect(bia.frame!.seen.some((s) => s[0] === 1)).toBe(false);
+
+    // Sem notícia do celular, o boneco para sozinho.
+    rooms.handle('id-ana', ana, { t: 'andar', x: 0, y: 1 });
+    now += 5000;
+    const before = ana.frame!.me;
+    rooms.tick(0.1);
+    expect(ana.frame!.me).toEqual(before);
+
+    // Cair e voltar mantém a posição; encerrar leva todos à espera.
+    rooms.dropped('id-ana', ana);
+    const back = enter('ana', code);
+    rooms.tick(0.1);
+    expect(back.frame!.me).toEqual(before);
+    rooms.handle('id-ana', back, { t: 'encerrar' });
+    expect(bia.room).toMatchObject({ phase: 'espera' });
+    expect(bia.room!.players.every((p) => !p.ready)).toBe(true);
+  });
+
+  it('ronda: jogadores de teste andam sozinhos por salas diferentes', () => {
+    const ana = new Phone();
+    rooms.enter({ ...person('ana'), tools: true }, ana);
+    for (let i = 0; i < 9; i++) rooms.handle('id-ana', ana, { t: 'robo' });
+    rooms.handle('id-ana', ana, { t: 'comecar' });
+    let left = 0;
+    for (let i = 0; i < 300; i++) {
+      now += 100;
+      rooms.tick(0.1);
+      left = Math.max(left, 9 - ana.frame!.seen.length);
+    }
+    expect(left).toBeGreaterThan(3);
+    rooms.handle('id-ana', ana, { t: 'sair' });
     expect(rooms.count).toBe(0);
   });
 

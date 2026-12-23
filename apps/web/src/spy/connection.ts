@@ -1,10 +1,11 @@
-import type { RoomClientMessage, RoomGone, RoomServerMessage } from '@nd/shared';
+import type { RoomClientMessage, RoomGone, RoomServerMessage, SpyFrame } from '@nd/shared';
 import { ApiError } from '../api';
 import { setPing, spyLog } from './debug';
 
 export type RoomState = Extract<RoomServerMessage, { t: 'sala' }>;
 export interface RoomEvents {
   onRoom: (r: RoomState) => void;
+  onFrame: (f: SpyFrame) => void;
   /** A conexão caiu e estamos tentando voltar. */
   onLost: () => void;
   /** Acabou: não adianta tentar de novo. */
@@ -73,7 +74,8 @@ export function connectRoom(
     sock.onmessage = (e) => {
       if (done || ws !== sock) return;
       const m = JSON.parse(String(e.data)) as RoomServerMessage;
-      if (m.t === 'sala') {
+      if (m.t === 'q') on.onFrame(m);
+      else if (m.t === 'sala') {
         if (!entered || lostAt) spyLog(`${lostAt ? 'Voltou à' : 'Entrou na'} sala, lugar ${m.you}`);
         entered = true;
         room = m.code;

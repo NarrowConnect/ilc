@@ -1,5 +1,5 @@
 import type { TestReport } from '@nd/shared';
-import { MessageSquarePlus, Smartphone, UserPlus, Wifi, WifiOff } from 'lucide-react';
+import { Gauge, MessageSquarePlus, Smartphone, UserPlus, Wifi, WifiOff } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import { ApiError } from '../api';
 import { Button, Field, Sheet, Tabs, useToast } from '../ui';
@@ -24,7 +24,7 @@ export function DebugPanel({
   state: keyof typeof STATE;
   onReport: () => void;
 }) {
-  const { lines, ping } = useSyncExternalStore(debugStore.subscribe, debugStore.get);
+  const { lines, ping, fps } = useSyncExternalStore(debugStore.subscribe, debugStore.get);
   const [view, setView] = useState(viewText);
   useEffect(() => {
     if (!open) return;
@@ -58,6 +58,14 @@ export function DebugPanel({
             </dt>
             <dd>{view}</dd>
           </div>
+          {fps ? (
+            <div>
+              <dt>
+                <Gauge size={16} /> Quadros por segundo
+              </dt>
+              <dd>{fps}</dd>
+            </div>
+          ) : null}
         </dl>
         {room ? (
           <>

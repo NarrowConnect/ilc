@@ -889,6 +889,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Jogo dos espiões, etapa 2: a ronda no Arquivo
+
+- **Feito:** partida na horizontal, mapa do Arquivo Nacional, bonecos com cor e número, andar com paredes e visão, e jogadores de teste que passeiam (doc 39, seção 0.2).
+- **Decisões tomadas na entrega (o dono pode mudar):** o desenho gira sozinho com a tela em pé, sem exigir APK novo; quem está fora da visão nunca é enviado ao celular; ainda não há papéis nem tarefas.
+- **Incidente:** a senha do banco apareceu num print do log do Easypanel. Recomendado trocá-la.
+- **Pendente:** medir num celular simples antes da etapa 3, e decidir tom e prêmio.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

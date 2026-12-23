@@ -169,7 +169,7 @@ describe.skipIf(!baseUrl)('serviço de salas (integração)', () => {
     const early = new Client(port, { t: 'pronto', on: true });
     const flood = await enter(3);
     await until(() => flood.room).toBeTruthy();
-    for (let i = 0; i < 30; i++) flood.say({ t: 'pronto', on: true });
+    for (let i = 0; i < 130; i++) flood.say({ t: 'pronto', on: true });
     await until(() => flood.end).toBe('abuso');
     // Celular que perdeu a rede sem avisar: não responde ao ping.
     const mute = new Client(port, { t: 'entrar', ticket: await ticket(4) }, false);

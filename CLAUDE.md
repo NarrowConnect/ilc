@@ -70,6 +70,7 @@ apps/rooms       Serviço de salas do jogo dos espiões (WebSocket, salas na mem
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
   src/screens    Telas (Feed, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
+  src/spy        Jogo dos espiões: conexão, ronda 3D na horizontal (Match.tsx, arquivo-scene.ts) e painel de teste (doc 39)
   src/conflict   Mapa de guerra 3D (war-scene.ts), peças (soldier.ts, pieces.ts) e desafio de rota
   src/ui         Componentes base (Sheet, Tabs, Field, toast…)
 packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras, empresas e Mercado Nacional
@@ -117,7 +118,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Criar conteúdo no Feed:** botão **+** abre a criação em tela cheia, com câmera ou galeria, textos por cima (`Overlays`) e menções (`MentionField`, `MentionText`). Janela de baixo é sempre `Sheet` (`title`, `tall`). Mídia sempre sem corte (`Framed`): posts em 1:1, 4:3 ou 16:9; stories em 16:9 (doc 28).
 - **App (APK):** a janela do Android ignora downloads. Para baixar algo dentro do app, use um plugin nativo (`ApkUpdaterPlugin`), nunca só um link (doc 11, seção 9).
 - **Layout** (doc 35): dourado só na ação principal e no que é do cidadão; sem caixa dentro de caixa; selecionado é branco; imagens do jogo com `Art`/`Thumb`; textos curtos.
-- **Barra de notificações:** nada tocável ou legível pode ficar embaixo dela. Use `--safe-top` e `--safe-bottom`; só `tokens.css` lê `safe-area-inset`.
+- **Barra de notificações:** nada tocável ou legível pode ficar embaixo dela. Use `--safe-top` e `--safe-bottom` (e `--safe-left` e `--safe-right` com a tela deitada); só `tokens.css` lê `safe-area-inset`.
 - **Botão voltar** (doc 35, seção 4): janela nova por cima da tela usa `Sheet`, `PageShell`, `Popover` ou `useBack(aberta, fechar)`. Nunca use `history` direto.
 - **Avisos no celular** (doc 36): só o worker envia, a partir do que já aconteceu. Nunca leve saldo nem texto de outra pessoa. Assunto novo entra em `PUSH_TOPICS`.
 - Tema escuro, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.

@@ -37,7 +37,7 @@ const asText = (rs: Report[]) =>
     .map((r) =>
       [
         `[${KIND[r.kind]}] ${r.text}`,
-        `Tela: ${r.context.screen}, ${r.context.view}${r.context.ping !== null ? `, ${r.context.ping} ms` : ''}`,
+        `Tela: ${r.context.screen}, ${r.context.view}${r.context.ping !== null ? `, ${r.context.ping} ms` : ''}${r.context.fps ? `, quadros por segundo: ${r.context.fps}` : ''}`,
         `Aparelho: ${r.context.device}`,
         ...(r.context.log.length ? ['Registro:', ...r.context.log.map((l) => `  ${l}`)] : []),
       ].join('\n'),

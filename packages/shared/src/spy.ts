@@ -34,6 +34,11 @@ export const roomClientSchema = z.discriminatedUnion('t', [
   }),
   z.object({ t: z.literal('retirar'), seat: z.number().int().min(1).max(ROOM_MAX_PLAYERS) }),
   z.object({ t: z.literal('sair') }),
+  /** Quem criou a sala começa a ronda, e a encerra levando todos de volta à sala de espera. */
+  z.object({ t: z.literal('comecar') }),
+  z.object({ t: z.literal('encerrar') }),
+  /** Direção em que a pessoa quer andar. (0, 0) para. A posição é sempre do servidor. */
+  z.object({ t: z.literal('andar'), x: z.number().min(-1).max(1), y: z.number().min(-1).max(1) }),
   /** Senta um jogador de teste. Só vale para a administração e para quem entrou por um link de teste. */
   z.object({ t: z.literal('robo') }),
   /** Mede o tempo de ida e volta. */
@@ -53,6 +58,21 @@ export interface RoomPlayer {
 /** Motivos para a conexão acabar sem que o celular deva tentar de novo. */
 export type RoomGone =
   'saiu' | 'retirado' | 'outro_aparelho' | 'sala' | 'cheia' | 'tentativas' | 'bilhete' | 'lotado' | 'abuso';
+/** Retrato da ronda, dez vezes por segundo. Só traz quem está à vista: o resto nunca sai do servidor. */
+export interface SpyFrame {
+  t: 'q';
+  /** Número do retrato. */
+  n: number;
+  me: [x: number, y: number];
+  seen: [seat: number, x: number, y: number][];
+}
+/** Por que a ronda ainda não pode começar. Nulo: pode. */
+export function startBlock(players: RoomPlayer[], host: number, tools: boolean): string | null {
+  if (!tools && players.length < ROOM_MIN_PLAYERS)
+    return `Faltam ${ROOM_MIN_PLAYERS - players.length} para o mínimo de ${ROOM_MIN_PLAYERS}`;
+  const wait = players.filter((p) => p.seat !== host && (!p.ready || !p.online)).length;
+  return wait ? `Falta ${wait === 1 ? '1 pessoa ficar pronta' : `${wait} pessoas ficarem prontas`}` : null;
+}
 export type RoomServerMessage =
   | {
       t: 'sala';
@@ -60,11 +80,13 @@ export type RoomServerMessage =
       you: number;
       host: number;
       size: number;
+      phase: 'espera' | 'ronda';
       /** Pode usar as ferramentas de teste. */
       tools: boolean;
       players: RoomPlayer[];
     }
   | { t: 'eco'; n: number }
+  | SpyFrame
   | { t: 'fim'; why: RoomGone; message: string }
   /** O serviço vai reiniciar. */
   | { t: 'reinicio' };
@@ -111,6 +133,8 @@ export const testReportSchema = z.object({
     view: z.string().max(60),
     device: z.string().max(300),
     ping: z.number().int().min(0).max(600_000).nullable(),
+    /** Quadros por segundo na ronda: a média e o pior segundo. */
+    fps: z.string().max(40).nullable().optional(),
     log: z.array(z.string().max(200)).max(40),
   }),
 });

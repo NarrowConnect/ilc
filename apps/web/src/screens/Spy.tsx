@@ -4,6 +4,8 @@ import {
   ROOM_MAX_PLAYERS,
   ROOM_MIN_PLAYERS,
   SEAT_COLORS,
+  startBlock,
+  type SpyFrame,
   type TestReport,
 } from '@nd/shared';
 import {
@@ -20,7 +22,7 @@ import {
   Users,
   WifiOff,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { navigate } from '../router';
 import { useSession } from '../session';
@@ -32,6 +34,9 @@ import { Button, Card, Field, Pill, Spinner, useToast } from '../ui';
 import { Art } from '../ui/Art';
 import { Act, useExplain } from '../ui/Hint';
 import './Spy.css';
+
+// O 3D só é baixado quando a ronda começa.
+const Match = lazy(() => import('../spy/Match'));
 
 /** Guarda a sala enquanto a aba vive, para voltar ao mesmo lugar depois de trocar de tela ou recarregar. */
 const KEEP = 'nd_sala';
@@ -64,6 +69,7 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
   const toast = useToast();
   const explain = useExplain();
   const conn = useRef<RoomConnection | null>(null);
+  const frames = useRef<((f: SpyFrame) => void) | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);
   const [code, setCode] = useState(() => codeFromHash(!!guest));
   const [room, setRoom] = useState<RoomState | null>(null);
@@ -79,6 +85,7 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
           setRoom(r);
           setState('dentro');
         },
+        onFrame: (f) => frames.current?.(f),
         onLost: () => setState('caiu'),
         onEnd: (why, message) => {
           sessionStorage.removeItem(KEEP);
@@ -111,30 +118,34 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
   }, [enter, guest]);
 
   const tools = room ? room.tools : isAdmin || !!guest;
+  const panel = tools ? (
+    <DebugPanel
+      open={debug}
+      onClose={() => setDebug(false)}
+      conn={conn}
+      room={room}
+      state={state}
+      onReport={() => {
+        setDebug(false);
+        setReporting(true);
+      }}
+    />
+  ) : null;
+  const report = (
+    <ReportSheet
+      open={reporting}
+      onClose={() => setReporting(false)}
+      screen={!room ? 'Entrada' : room.phase === 'ronda' ? 'Ronda' : 'Sala de espera'}
+      send={access.report}
+    />
+  );
   const extras = (
     <>
       <Button block variant="ghost" onClick={() => setReporting(true)}>
         <MessageSquarePlus size={18} /> Relatar erro ou melhoria
       </Button>
-      {tools ? (
-        <DebugPanel
-          open={debug}
-          onClose={() => setDebug(false)}
-          conn={conn}
-          room={room}
-          state={state}
-          onReport={() => {
-            setDebug(false);
-            setReporting(true);
-          }}
-        />
-      ) : null}
-      <ReportSheet
-        open={reporting}
-        onClose={() => setReporting(false)}
-        screen={room ? 'Sala de espera' : 'Entrada'}
-        send={access.report}
-      />
+      {panel}
+      {report}
     </>
   );
   const bug = tools ? (
@@ -143,6 +154,22 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
     </button>
   ) : undefined;
 
+  if (room?.phase === 'ronda')
+    return (
+      <>
+        <Suspense
+          fallback={
+            <main className="center-page">
+              <Spinner />
+            </main>
+          }
+        >
+          <Match room={room} lost={state === 'caiu'} conn={conn} frames={frames} bug={bug} panel={panel} />
+        </Suspense>
+        {/* Fora do desenho girado: quem escreve usa o teclado com o celular em pé. */}
+        {report}
+      </>
+    );
   if (room) {
     const leave = () =>
       explain({
@@ -186,8 +213,8 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
               <Art id="museu" height={170} />
               <h2 className="title">Há espiões no Arquivo</h2>
               <p className="sm">
-                Junte de {ROOM_MIN_PLAYERS} a {ROOM_MAX_PLAYERS} pessoas. Por enquanto dá para montar a sala;
-                a partida está em construção.
+                Junte de {ROOM_MIN_PLAYERS} a {ROOM_MAX_PLAYERS} pessoas. Por enquanto dá para montar a sala e
+                andar pelo Arquivo; papéis e tarefas estão em construção.
               </p>
               <Button block onClick={() => enter()}>
                 <Plus size={18} /> Criar sala
@@ -253,8 +280,7 @@ function Lobby({
   const toast = useToast();
   const hosting = room.you === room.host;
   const me = room.players.find((p) => p.seat === room.you);
-  const ready = room.players.filter((p) => p.ready).length;
-  const missing = Math.max(0, ROOM_MIN_PLAYERS - room.players.length);
+  const blocked = startBlock(room.players, room.host, room.tools);
   const copy = () =>
     navigator.clipboard
       .writeText(room.code)
@@ -327,12 +353,20 @@ function Lobby({
                   {p.seat === room.you ? ' (você)' : ''}
                 </span>
                 <span className="sm" style={{ display: 'block' }}>
-                  {!p.online ? 'Reconectando' : p.ready ? 'Pronto' : 'Esperando'}
+                  {!p.online
+                    ? 'Reconectando'
+                    : p.seat === room.host
+                      ? 'Criou a sala'
+                      : p.ready
+                        ? 'Pronto'
+                        : 'Esperando'}
                 </span>
               </span>
               {p.test ? <Pill tone="muted">Teste</Pill> : null}
               {p.seat === room.host ? <Crown size={18} aria-label="Criou a sala" /> : null}
-              {p.ready && p.online ? <Check size={20} color="var(--ok)" aria-hidden /> : null}
+              {p.ready && p.online && p.seat !== room.host ? (
+                <Check size={20} color="var(--ok)" aria-hidden />
+              ) : null}
               {hosting && p.seat !== room.you ? (
                 <Act
                   className="iconbtn"
@@ -353,19 +387,23 @@ function Lobby({
             </div>
           ))}
         </div>
-        <Button
-          block
-          variant={me?.ready ? 'secondary' : 'primary'}
-          disabled={lost}
-          onClick={() => send({ t: 'pronto', on: !me?.ready })}
-        >
-          {me?.ready ? 'Não estou pronto' : 'Estou pronto'}
-        </Button>
+        {hosting ? (
+          <Button block disabled={lost || !!blocked} onClick={() => send({ t: 'comecar' })}>
+            Começar a ronda
+          </Button>
+        ) : (
+          <Button
+            block
+            variant={me?.ready ? 'secondary' : 'primary'}
+            disabled={lost}
+            onClick={() => send({ t: 'pronto', on: !me?.ready })}
+          >
+            {me?.ready ? 'Não estou pronto' : 'Estou pronto'}
+          </Button>
+        )}
         <p className="sm spy-note">
-          {missing
-            ? `Faltam ${missing} para o mínimo de ${ROOM_MIN_PLAYERS}.`
-            : `${ready} de ${room.players.length} prontos.`}{' '}
-          A partida ainda está em construção.
+          {hosting && blocked ? `${blocked}. ` : ''}A ronda é na horizontal. Por enquanto dá para andar pelo
+          Arquivo; papéis e tarefas estão em construção.
         </p>
         {extras}
       </main>

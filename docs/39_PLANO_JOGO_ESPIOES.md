@@ -1,6 +1,6 @@
 # 39. Plano: jogo dos espiões (nome provisório: "Infiltrados")
 
-Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **A etapa 1 (salas) está pronta e espera o serviço no Easypanel. A partida ainda não existe.** O dono aprovou o serviço separado em 23/12/2026 e, no mesmo dia, trocou a partida da vertical para a **horizontal**.
+Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **As etapas 1 (salas) e 2 (andar pelo Arquivo, na horizontal) estão prontas. Papéis, tarefas e votação vêm na etapa 3.** O dono aprovou o serviço separado em 23/12/2026 e, no mesmo dia, trocou a partida da vertical para a **horizontal**.
 
 O gênero (um grupo trabalha e alguns sabotam em segredo) é livre. Nomes, arte, mapa, sons, textos e as regras próprias da seção 1 são originais; não copiamos nada do Among Us.
 
@@ -36,6 +36,23 @@ Pedido do dono em 23/12/2026: uma forma de entrar para testar, validar e pedir m
 
 Código: `packages/core/src/spy.ts`, `apps/api/src/routes/spy-tests.ts`, `apps/web/src/spy/`, migration `0044_teste_espioes`. Antes de abrir o jogo a todos, decidir se os links de teste continuam.
 
+### 0.2 Etapa 2: andar pelo Arquivo
+
+![Ronda com a tela em pé, desenhada na horizontal](assets/espioes/ronda.jpg)
+
+- **Começar:** quem criou a sala, com 5 pessoas e todos prontos. Com as ferramentas de teste, sem mínimo. Encerrar leva todos de volta à espera.
+- **Mapa** (`packages/shared/src/spy-map.ts`): 40 por 25 casas, nove salas em volta de corredores e duas passagens escondidas. As contas de parede, passo e visão são as mesmas no celular e no servidor.
+- **Servidor** (`apps/rooms/src/match.ts`): recebe só a direção e responde 10 vezes por segundo. **Quem está fora da visão não é enviado.** Sem notícia do celular por 1,2 segundo, o boneco para.
+- **Celular** (`apps/web/src/spy/`): o meu boneco anda na hora e é corrigido de leve; os outros aparecem com 0,16 segundo de atraso, para o movimento ficar liso. O escuro cobre o que não se vê.
+- **Tela deitada:** com o celular em pé, tudo é desenhado girado. "Tela cheia" aparece onde o navegador permite e tenta girar de verdade. O relato abre em pé, por causa do teclado.
+- **Celular lento:** três segundos seguidos abaixo de 40 quadros reduzem a nitidez sozinhos.
+- **Jogadores de teste** passeiam pelas salas, para medir com 10 bonecos.
+- **Limite de mensagens:** 20 por segundo com folga de 100, porque a rede móvel segura mensagens e as entrega juntas.
+
+**Conferido:** regras do mapa, rede lenta simulada, e a ronda no navegador em pé e deitada, com 10 bonecos, queda e volta. Cada pessoa recebe cerca de 1 KB por segundo.
+
+**Falta medir num celular simples, em rede móvel**, que é o critério desta etapa. Como medir: crie a sala, adicione 9 jogadores de teste, comece, ande por um minuto e envie um relato pelo painel. Ele leva os quadros por segundo e o tempo de resposta. Boa medida: média acima de 40 quadros e resposta abaixo de 150 ms.
+
 ## 1. O jogo
 
 De 5 a 10 cidadãos guardam o **Arquivo Nacional** por uma noite. A maioria é **Democrata**; 1 ou 2 são **infiltrados** de uma nação rival. A partida dura de 6 a 10 minutos.
@@ -67,7 +84,7 @@ De 5 a 10 cidadãos guardam o **Arquivo Nacional** por uma noite. A maioria é *
 - **Partida, na horizontal:** câmera do alto seguindo o seu guarda. Direcional no polegar esquerdo e **um** botão de ação no direito, que muda conforme o lugar. A barra das tarefas fica no alto.
 - **Assembleia, na horizontal:** pessoas e voto à esquerda, conversa à direita. As frases prontas vêm primeiro, porque o teclado cobre quase toda a tela deitada.
 - **Entrada e sala de espera continuam em pé**, como o resto do app: é onde se digita e se compartilha a chave.
-- **Câmera, relógio e botões do celular** ficam nas laterais quando ele deita. Faltam tokens para esses lados (`--safe-left` e `--safe-right`), ao lado dos que já existem em `tokens.css`.
+- **Câmera, relógio e botões do celular** ficam nas laterais quando ele deita. Use `--safe-left` e `--safe-right`, de `tokens.css`.
 - **Voltar do celular:** sempre pergunta antes de sair da partida.
 
 ### Como a tela deita
@@ -150,7 +167,7 @@ Sala fechada entre amigos é fácil de combinar, então o prêmio precisa ser pe
 | Etapa | Entrega                                                                                       | Como saber que ficou pronta                                              |
 | ----- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | **1** ✅ | Serviço de salas, bilhete, chave, sala de espera e volta depois da queda                      | 10 conexões na mesma sala; cair e voltar ao mesmo lugar                  |
-| **2** | Tela deitada, mapa do Arquivo, bonequinhos com cor e número, andar com paredes e visão                      | **Medido num celular simples**, com 10 bonecos e em rede móvel           |
+| **2** ✅ falta medir | Tela deitada, mapa do Arquivo, bonequinhos com cor e número, andar com paredes e visão                      | **Medido num celular simples**, com 10 bonecos e em rede móvel           |
 | **3** | Papéis, 3 tarefas, prender, assembleia, voto e fim de partida: **já dá para jogar**           | Partidas completas com robôs de teste e uma com pessoas de verdade       |
 | **4** | Sabotagens, dossiê, mais tarefas, observadores e regras ajustáveis                            | Nenhum lado vence muito mais que o outro nas partidas de teste           |
 | **5** | Personalização, acessórios, medalhas, plano do dia, denúncia e painel do admin                | Regras de abuso com teste automático                                     |

@@ -34,3 +34,4 @@ export * from './push.js';
 export * from './events.js';
 export * from './copa-bank.js';
 export * from './spy.js';
+export * from './spy-map.js';

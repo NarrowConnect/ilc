@@ -336,7 +336,8 @@
 - [x] Plano no [doc 39](39_PLANO_JOGO_ESPIOES.md) e serviço separado aprovado pelo dono (23/12/2026)
 - [x] Etapa 1: serviço de salas, chave, sala de espera e volta depois da queda
 - [x] Teste sem conta por link, painel de teste e relatos de erro e melhoria (doc 39, seção 0.1)
-- [ ] Etapa 2: tela na horizontal, mapa do Arquivo, bonequinhos e movimento, medidos num celular simples
+- [x] Etapa 2: tela na horizontal, mapa do Arquivo, bonequinhos, andar e visão
+- [ ] Medir a ronda num celular simples, em rede móvel (doc 39, seção 0.2)
 - [ ] Etapas 3 a 6: partida, sabotagens, personalização e prédio no Mundo
 
 ---

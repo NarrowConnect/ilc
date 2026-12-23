@@ -4,10 +4,11 @@ import type { TestReportContext } from '@nd/shared';
 const lines: string[] = [];
 const listeners = new Set<() => void>();
 let ping: number | null = null;
-let shown: { lines: string[]; ping: number | null } = { lines: [], ping };
+let fps: string | null = null;
+let shown: { lines: string[]; ping: number | null; fps: string | null } = { lines: [], ping, fps };
 
 const changed = () => {
-  shown = { lines: [...lines], ping };
+  shown = { lines: [...lines], ping, fps };
   listeners.forEach((f) => f());
 };
 export function spyLog(text: string) {
@@ -17,6 +18,12 @@ export function spyLog(text: string) {
 }
 export function setPing(ms: number | null) {
   ping = ms;
+  changed();
+}
+/** Fluidez da ronda: agora, a média e o pior segundo. A última medição fica para o relato. */
+export function setFps(text: string | null) {
+  if (text === null) return;
+  fps = text;
   changed();
 }
 export const debugStore = {
@@ -48,5 +55,6 @@ export const reportContext = (screen: string): TestReportContext => ({
   view: viewText().slice(0, 60),
   device: navigator.userAgent.slice(0, 300),
   ping,
+  fps,
   log: [...lines],
 });

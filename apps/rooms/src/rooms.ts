@@ -6,9 +6,12 @@ import {
   ROOM_MAX_PLAYERS,
   type RoomClientMessage,
   type RoomGone,
+  startBlock,
+  type RoomPlayer,
   type RoomServerMessage,
 } from '@nd/shared';
 import { randomInt } from 'node:crypto';
+import { Match } from './match.js';
 
 /** Uma conexão, sem saber de WebSocket: os testes usam uma de mentira. */
 export interface Link {
@@ -41,6 +44,8 @@ interface Room {
   /** Retirados por quem criou a sala: não voltam com a mesma chave. */
   banned: Set<string>;
   emptyAt: number;
+  /** A ronda em andamento. Nula na sala de espera. */
+  match: Match | null;
 }
 
 const MAX_ROOMS = 300;
@@ -76,6 +81,7 @@ export class Rooms {
         members: new Map(),
         banned: new Set(),
         emptyAt: 0,
+        match: null,
       };
       this.rooms.set(room.code, room);
       this.seat(room, p, link);
@@ -132,12 +138,24 @@ export class Rooms {
       this.seat(room, { userId: `robo:${n}`, nickname: `Teste ${n}`, test: true }, null, true);
       return;
     }
+    if (m.t === 'andar') {
+      room.match?.steer(userId, m.x, m.y, this.now());
+      return;
+    }
     if (m.t === 'pronto') me.ready = m.on;
     else {
       if (room.host !== userId) return;
       if (m.t === 'regras') {
         if (m.size < room.members.size) return;
         room.size = m.size;
+      } else if (m.t === 'comecar') {
+        if (room.match || startBlock(this.list(room), me.seat, !!me.tools)) return;
+        room.match = new Match();
+        for (const x of room.members.values()) room.match.add(x.userId, x.seat, !!x.bot);
+      } else if (m.t === 'encerrar') {
+        if (!room.match) return;
+        room.match = null;
+        for (const x of room.members.values()) x.ready = !!x.bot;
       } else {
         const out = [...room.members.values()].find((x) => x.seat === m.seat);
         if (!out || out.userId === userId) return;
@@ -157,7 +175,18 @@ export class Rooms {
     if (!room || !me || me.link !== link) return;
     me.link = null;
     me.goneAt = this.now();
+    room.match?.steer(userId, 0, 0, me.goneAt);
     this.tell(room);
+  }
+
+  /** Anda todas as rondas e manda a cada pessoa o que ela enxerga. */
+  tick(seconds: number) {
+    const now = this.now();
+    for (const room of this.rooms.values()) {
+      if (!room.match) continue;
+      room.match.tick(seconds, now);
+      for (const m of room.members.values()) m.link?.send(room.match.frame(m.userId));
+    }
   }
 
   /** De tempos em tempos: solta os lugares de quem não voltou e fecha salas vazias. */
@@ -187,6 +216,7 @@ export class Rooms {
     // Sala que tinha esvaziado: quem chega assume.
     if (!room.members.size) room.host = p.userId;
     room.members.set(p.userId, { ...p, seat, ready: bot, link, goneAt: 0, bot });
+    room.match?.add(p.userId, seat, bot);
     this.where.set(p.userId, room.code);
     this.tell(room);
   }
@@ -204,6 +234,7 @@ export class Rooms {
     const room = this.roomOf(userId);
     this.where.delete(userId);
     if (!room?.members.delete(userId)) return;
+    room.match?.remove(userId);
     // Jogadores de teste não seguram a sala aberta.
     if ([...room.members.values()].every((m) => m.bot)) {
       for (const m of room.members.values()) this.where.delete(m.userId);
@@ -211,6 +242,7 @@ export class Rooms {
     }
     if (!room.members.size) {
       room.emptyAt = this.now();
+      room.match = null;
       return;
     }
     if (room.host === userId) {
@@ -220,22 +252,28 @@ export class Rooms {
     this.tell(room);
   }
 
-  private tell(room: Room) {
-    const members = [...room.members.values()].sort((a, b) => a.seat - b.seat);
-    const base = {
-      t: 'sala' as const,
-      code: room.code,
-      host: room.members.get(room.host)!.seat,
-      size: room.size,
-      players: members.map((m) => ({
+  private list(room: Room): RoomPlayer[] {
+    return [...room.members.values()]
+      .sort((a, b) => a.seat - b.seat)
+      .map((m) => ({
         seat: m.seat,
         nickname: m.nickname,
         ready: m.ready,
         online: !!m.link || !!m.bot,
         test: !!m.test,
-      })),
+      }));
+  }
+
+  private tell(room: Room) {
+    const base = {
+      t: 'sala' as const,
+      code: room.code,
+      host: room.members.get(room.host)!.seat,
+      size: room.size,
+      phase: room.match ? ('ronda' as const) : ('espera' as const),
+      players: this.list(room),
     };
-    for (const m of members) m.link?.send({ ...base, you: m.seat, tools: !!m.tools });
+    for (const m of room.members.values()) m.link?.send({ ...base, you: m.seat, tools: !!m.tools });
   }
 
   private newCode(): string {

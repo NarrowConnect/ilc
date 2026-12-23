@@ -1,11 +1,15 @@
-import { roomClientSchema, type RoomClientMessage, type RoomGone } from '@nd/shared';
+import { roomClientSchema, SPY_TICK_MS, type RoomClientMessage, type RoomGone } from '@nd/shared';
 import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { Rooms, type Link, type Person } from './rooms.js';
 
 export const ROOMS_PATH = '/salas';
 const MAX_BYTES = 2048;
+/** Ritmo sustentado, com folga para o que a rede móvel segura e entrega de uma vez. */
 const MAX_PER_SECOND = 20;
+const MAX_BURST = 100;
+/** Celular que não dá conta de receber: pula retratos em vez de acumular atraso. */
+const MAX_WAITING = 8192;
 const MAX_CONNECTIONS = 2000;
 /** Encerramento definitivo: o celular não tenta de novo. Os demais códigos valem uma nova tentativa. */
 export const CLOSE_FINAL = 4000;
@@ -36,6 +40,7 @@ export function createRoomsServer(opts: RoomsServerOptions) {
     ws.on('error', () => ws.terminate());
     const link: Link = {
       send: (m) => {
+        if (m.t === 'q' && ws.bufferedAmount > MAX_WAITING) return;
         if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m));
       },
       end: (why: RoomGone, message: string) => {
@@ -47,8 +52,8 @@ export function createRoomsServer(opts: RoomsServerOptions) {
 
     let me: Person | null = null;
     let state: 'novo' | 'entrando' | 'dentro' = 'novo';
-    let windowAt = 0;
-    let inWindow = 0;
+    let credit = MAX_BURST;
+    let creditAt = Date.now();
     const hello = setTimeout(() => state === 'novo' && ws.terminate(), helloMs);
 
     const first = async (m: Extract<RoomClientMessage, { t: 'entrar' }>) => {
@@ -66,11 +71,9 @@ export function createRoomsServer(opts: RoomsServerOptions) {
 
     ws.on('message', (data) => {
       const now = Date.now();
-      if (now - windowAt >= 1000) {
-        windowAt = now;
-        inWindow = 0;
-      }
-      if (++inWindow > MAX_PER_SECOND) return link.end('abuso', 'Mensagens demais.');
+      credit = Math.min(MAX_BURST, credit + ((now - creditAt) / 1000) * MAX_PER_SECOND);
+      creditAt = now;
+      if (--credit < 0) return link.end('abuso', 'Mensagens demais.');
       let raw: unknown;
       try {
         raw = JSON.parse(String(data));
@@ -110,6 +113,13 @@ export function createRoomsServer(opts: RoomsServerOptions) {
     }
   }, pingMs);
   const sweep = setInterval(() => rooms.sweep(), 1000);
+  let last = performance.now();
+  const tick = setInterval(() => {
+    const now = performance.now();
+    // Uma pausa longa do processo não vira um salto dos bonecos.
+    rooms.tick(Math.min(0.25, (now - last) / 1000));
+    last = now;
+  }, SPY_TICK_MS);
 
   return {
     http,
@@ -122,6 +132,7 @@ export function createRoomsServer(opts: RoomsServerOptions) {
     async close() {
       clearInterval(ping);
       clearInterval(sweep);
+      clearInterval(tick);
       rooms.closing();
       for (const ws of wss.clients) ws.close(1012);
       wss.close();
