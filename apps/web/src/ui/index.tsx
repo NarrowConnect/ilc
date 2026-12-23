@@ -283,7 +283,7 @@ export function Avatar({
   children?: ReactNode;
 }) {
   return (
-    <div className="avatar" style={{ width: size, height: size * 1.12 }}>
+    <div className="avatar" style={{ width: size, height: size }}>
       {src ? <img src={src} alt="" referrerPolicy="no-referrer" /> : children}
     </div>
   );

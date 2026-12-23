@@ -1,6 +1,6 @@
 import type { FeedAspect, FeedMention, FeedOverlay } from '@nd/shared';
 import {
-  EllipsisVertical,
+  Ellipsis,
   Flag,
   Heart,
   MessageCircle,
@@ -403,13 +403,13 @@ function PostCard({
           <Round p={p.author} />
           <span>
             <span className="ig-name">{p.author.nickname}</span>
-            {p.ministry ? <span className="ig-official">Oficial · {p.ministry}</span> : null}
+            {p.ministry ? <span className="ig-official">Oficial, {p.ministry}</span> : null}
           </span>
-          <span className="ig-time">· {ago(p.createdAt)}</span>
+          <span className="ig-time">{ago(p.createdAt)}</span>
         </button>
         <span className="grow" />
         <button className="ghost-ico" aria-label="Opções da publicação" onClick={() => onMenu(p)}>
-          <EllipsisVertical size={20} />
+          <Ellipsis size={22} />
         </button>
       </header>
       {p.hasImage ? (

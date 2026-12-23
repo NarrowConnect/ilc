@@ -1,26 +1,23 @@
 import { ACCELERATOR_KINDS, ACCELERATOR_LABEL, type AcceleratorKind } from '@nd/shared';
 import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
+  ArrowDownLeft,
+  ArrowUpRight,
   Award,
   Coins,
-  FileText,
   Gauge,
   Hammer,
   HandCoins,
   Landmark,
   MapPin,
-  Receipt,
   Store,
   Trophy,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { api, type StatementItem, type Wallet as WalletT } from '../api';
 import { amount, money, when } from '../format';
-import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Pill, Spinner, Tabs } from '../ui';
-import { Stat } from '../ui/Hint';
+import { useExplain } from '../ui/Hint';
 
 const REASON_ICON: Record<string, typeof Coins> = {
   citizen_opening: Coins,
@@ -58,8 +55,22 @@ interface AccData {
   history: { id: number; kind: AcceleratorKind; units: number; description: string; createdAt: string }[];
 }
 
+const PLOT_STATUS: Record<string, string> = {
+  reservado: 'Reservado',
+  livre: 'Livre',
+  construido: 'Construído',
+};
+
+const dayLabel = (iso: string) => {
+  const d = new Date(iso);
+  const diff = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 864e5);
+  if (diff === 0) return 'Hoje';
+  if (diff === 1) return 'Ontem';
+  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+};
+
 export function Wallet() {
-  const { me } = useSession();
+  const explain = useExplain();
   const [tab, setTab] = useState<'extrato' | 'aceleradores' | 'certificados' | 'patrimonio'>('extrato');
   const [acc, setAcc] = useState<AccData | null>(null);
   const [ipi, setIpi] = useState<IpiData | null>(null);
@@ -113,38 +124,39 @@ export function Wallet() {
 
   return (
     <>
-      <TopBar
-        title="Carteira"
-        subtitle={`Conta cidadã · ${me?.profile?.citizenNo ?? ''}`}
-        right={
-          <span className="iconbtn" aria-hidden>
-            <FileText size={18} />
-          </span>
-        }
-      />
+      <TopBar title="Carteira" back />
       <main className="page">
-        <Card className="card-gold">
-          <div className="lbl">Saldo disponível</div>
-          <div className="big num" style={{ marginTop: 6 }}>
-            {wallet ? money(wallet.balanceCents) : '—'}
+        <div>
+          <div className="big">{wallet ? money(wallet.balanceCents) : '…'}</div>
+          <div className="figures flow" style={{ marginTop: 14 }}>
+            <button
+              onClick={() =>
+                explain({
+                  icon: <ArrowDownLeft />,
+                  title: 'Entrou neste mês',
+                  text: 'Renda, prêmios e retiradas das suas empresas.',
+                })
+              }
+            >
+              <ArrowDownLeft size={20} color="var(--ok)" />
+              <b>{money(monthIn)}</b>
+              <span>entrou no mês</span>
+            </button>
+            <button
+              onClick={() =>
+                explain({
+                  icon: <ArrowUpRight />,
+                  title: 'Saiu neste mês',
+                  text: 'Obras, lotes, aportes e impostos. O detalhe está no extrato.',
+                })
+              }
+            >
+              <ArrowUpRight size={20} color="var(--danger)" />
+              <b>{money(monthOut)}</b>
+              <span>saiu no mês</span>
+            </button>
           </div>
-          <div className="stats" style={{ marginTop: 12 }}>
-            <Stat
-              icon={<ArrowDownToLine />}
-              label="Entrou neste mês"
-              value={money(monthIn)}
-              tone="ok"
-              text="Renda, prêmios e retiradas das suas empresas."
-            />
-            <Stat
-              icon={<ArrowUpFromLine />}
-              label="Saiu neste mês"
-              value={money(monthOut)}
-              tone="danger"
-              text="Obras, lotes, aportes e impostos. O detalhe está no extrato."
-            />
-          </div>
-        </Card>
+        </div>
 
         <Tabs
           tabs={[
@@ -165,25 +177,31 @@ export function Wallet() {
               <div className="empty">Nenhum lançamento ainda.</div>
             ) : (
               <>
-                {items.map((i) => {
+                {items.map((i, n) => {
                   const Icon = REASON_ICON[i.reason] ?? Coins;
+                  const d = dayLabel(i.createdAt);
                   return (
-                    <div className="it" key={i.id}>
-                      <div className={`ico ${i.direction === 'in' ? 'g' : 'r'}`}>
-                        <Icon size={20} />
-                      </div>
-                      <div className="grow">
-                        <div className="h" style={{ fontSize: 15 }}>
-                          {i.description}
+                    <Fragment key={i.id}>
+                      {n === 0 || dayLabel(items[n - 1]!.createdAt) !== d ? (
+                        <h2 className="day">{d}</h2>
+                      ) : null}
+                      <div className="it">
+                        <Icon size={22} color="var(--muted)" />
+                        <div className="grow">
+                          <div className="h">{i.description}</div>
+                          <div className="sm">
+                            {new Date(i.createdAt).toLocaleTimeString('pt-BR', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                            , {i.counterparty}
+                          </div>
                         </div>
-                        <div className="sm">
-                          {when(i.createdAt)} · {i.counterparty}
-                        </div>
+                        <span className={i.direction === 'in' ? 'pos' : 'neg'}>
+                          {amount(i.amountCents, i.direction)}
+                        </span>
                       </div>
-                      <span className={i.direction === 'in' ? 'pos' : 'neg'}>
-                        {amount(i.amountCents, i.direction)}
-                      </span>
-                    </div>
+                    </Fragment>
                   );
                 })}
                 {cursor ? (
@@ -206,29 +224,27 @@ export function Wallet() {
               <Card className="list">
                 {ACCELERATOR_KINDS.map((k) => (
                   <div className="it" key={k}>
-                    <div className="ico g">
-                      <Gauge size={20} />
-                    </div>
+                    <Gauge size={22} color="var(--muted)" />
                     <div className="grow">
-                      <div className="h" style={{ fontSize: 15 }}>
-                        {ACCELERATOR_LABEL[k]}
-                      </div>
+                      <div className="h">{ACCELERATOR_LABEL[k]}</div>
                       <div className="sm">
                         {k === 'universal'
                           ? 'Vale em obras, produção e pesquisa'
                           : k === 'construcao'
                             ? 'Vale em obras no terreno'
-                            : 'Para atividades que ainda vão chegar'}
+                            : k === 'producao'
+                              ? 'Vale nos ciclos das empresas'
+                              : k === 'pesquisa'
+                                ? 'Vale nas pesquisas nacionais'
+                                : 'Ainda sem uso no jogo'}
                       </div>
                     </div>
                     <span className="num">{acc.balance[k] ?? 0}</span>
                   </div>
                 ))}
               </Card>
-              <p className="sm">
-                Cada parcela tira 1/15 da duração original de uma atividade (no máximo 5 parcelas, ou 1/3, por
-                obra). Não são moeda e não valem em combate. Ganhe parcelas universais no Quiz Constitucional
-                da Escola.
+              <p className="sm" style={{ margin: 0 }}>
+                Cada um tira 1/15 da duração de uma atividade, até 5 por obra. Ganhe no Quiz Constitucional.
               </p>
               <Card title="Movimentos" className="list">
                 {acc.history.length === 0 ? (
@@ -237,11 +253,9 @@ export function Wallet() {
                   acc.history.map((h) => (
                     <div className="it" key={h.id}>
                       <div className="grow">
-                        <div className="h" style={{ fontSize: 15 }}>
-                          {h.description}
-                        </div>
+                        <div className="h">{h.description}</div>
                         <div className="sm">
-                          {when(h.createdAt)} · {ACCELERATOR_LABEL[h.kind]}
+                          {when(h.createdAt)}, {ACCELERATOR_LABEL[h.kind]}
                         </div>
                       </div>
                       <span className={h.units > 0 ? 'pos' : 'neg'}>
@@ -261,13 +275,9 @@ export function Wallet() {
             ) : merit.awards.length ? (
               merit.awards.map((a) => (
                 <div className="it" key={a.id}>
-                  <div className="ico g">
-                    <Award size={20} />
-                  </div>
+                  <Award size={22} color="var(--muted)" />
                   <div className="grow">
-                    <div className="h" style={{ fontSize: 15 }}>
-                      {a.title}
-                    </div>
+                    <div className="h">{a.title}</div>
                     <div className="sm">{a.certificate}</div>
                   </div>
                   <span className="pos">+{a.pmc} PMC</span>
@@ -275,8 +285,7 @@ export function Wallet() {
               ))
             ) : (
               <div className="empty">
-                <Award size={28} color="var(--gold)" />
-                <p>Nenhum certificado ainda. Eles vêm de méritos aprovados na Homologação.</p>
+                Nenhum certificado ainda. Eles vêm de méritos aprovados na Homologação.
               </div>
             )}
           </Card>
@@ -287,20 +296,14 @@ export function Wallet() {
             {wallet?.plots.length ? (
               wallet.plots.map((p) => (
                 <div className="it" key={p.cnp}>
-                  <div className="ico b">
-                    <MapPin size={20} />
-                  </div>
+                  <MapPin size={22} color="var(--muted)" />
                   <div className="grow">
-                    <div className="h" style={{ fontSize: 15 }}>
-                      Terreno {p.cnp}
-                    </div>
+                    <div className="h">Terreno {p.cnp}</div>
                     <div className="sm">
-                      {p.x === null
-                        ? 'Cadastro Nacional de Propriedade · escolha o lote no Mundo'
-                        : `Cadastro Nacional de Propriedade · Lote ${p.x},${p.y} no Mundo`}
+                      {p.x === null ? 'Escolha o lote no Mundo' : `Lote ${p.x},${p.y} no Mundo`}
                     </div>
                   </div>
-                  <Pill tone="info">{p.status}</Pill>
+                  <Pill tone="info">{PLOT_STATUS[p.status] ?? p.status}</Pill>
                 </div>
               ))
             ) : (
@@ -310,13 +313,11 @@ export function Wallet() {
         )}
 
         {tab === 'patrimonio' && ipi && ipi.properties.length > 0 && (
-          <Card title={`IPI · ${ipi.bps / 100}% ao mês`} className="list">
+          <Card title={`IPI, ${(ipi.bps / 100).toLocaleString('pt-BR')}% ao mês`} className="list">
             {ipi.properties.map((p) => (
               <div className="it" key={p.plotId}>
                 <div className="grow">
-                  <div className="h" style={{ fontSize: 15 }}>
-                    {p.purpose === 'empresa' ? 'Lote de empresa' : 'Residência'}
-                  </div>
+                  <div className="h">{p.purpose === 'empresa' ? 'Lote de empresa' : 'Residência'}</div>
                   <div className="sm">Valor de referência {money(p.baseCents)}</div>
                 </div>
                 {p.exempt ? (
@@ -329,12 +330,10 @@ export function Wallet() {
             {ipi.statements.map((r) => (
               <div className="it" key={`${r.plotId}:${r.month}`}>
                 <div className="grow">
-                  <div className="h" style={{ fontSize: 15 }}>
-                    Comprovante {r.month}
-                  </div>
+                  <div className="h">Comprovante {r.month}</div>
                   <div className="sm">
-                    {r.purpose === 'empresa' ? 'Lote de empresa' : 'Residência'} · base {money(r.baseCents)}
-                    {r.pendingCents > 0 ? ` · pendente ${money(r.pendingCents)} (sem confisco)` : ''}
+                    {r.purpose === 'empresa' ? 'Lote de empresa' : 'Residência'}, base {money(r.baseCents)}
+                    {r.pendingCents > 0 ? `, pendente ${money(r.pendingCents)} (sem confisco)` : ''}
                   </div>
                 </div>
                 <span className="neg">{money(r.paidCents)}</span>
@@ -342,15 +341,6 @@ export function Wallet() {
             ))}
           </Card>
         )}
-
-        <div className="stats">
-          <Stat
-            icon={<Receipt />}
-            label="Conformidade fiscal (ICF)"
-            value={me?.indicators.icf.score ?? '—'}
-            text="Mede se os impostos das suas empresas estão em dia. Aparece quando há atividade fiscal."
-          />
-        </div>
       </main>
     </>
   );

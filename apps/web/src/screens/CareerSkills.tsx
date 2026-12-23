@@ -85,7 +85,7 @@ const ICONS: Record<string, LucideIcon> = {
 };
 const Icon = ({ id }: { id: string }) => {
   const I = ICONS[id] ?? Star;
-  return <I size={22} aria-hidden />;
+  return <I size={26} aria-hidden />;
 };
 
 /** Árvore de uma carreira civil (doc 34, etapa 4). O servidor confere pontos, ordem e carreira ativa. */
@@ -123,7 +123,7 @@ export function CareerSkills({
   const active = CAREER_SKILLS.filter((s) => s.career === career.id && mine.includes(s.id));
   return (
     <>
-      <TopBar title="Habilidades" subtitle={career.name} back={onClose} />
+      <TopBar title={`Árvore de ${career.name}`} back={onClose} />
       <main className="page">
         <div className="stats">
           <Stat
@@ -140,53 +140,49 @@ export function CareerSkills({
             text={`Próximo ponto em ${rules.xpPerPoint - (xp % rules.xpPerPoint)} XP.`}
           />
         </div>
-        <Card>
-          <div className="skill-tree two">
-            {CAREER_BRANCHES.filter((b) => b.career === career.id).map((b) => (
-              <div key={b.id} className="skill-branch">
-                <h4>{b.name}</h4>
-                {CAREER_SKILLS.filter((s) => s.career === career.id && s.branch === b.id).map((s) => {
-                  const pr = careerSkillProblem(s.id, mine, xp, rules);
-                  const cost = rules.tierCost[s.tier - 1]!;
-                  return (
-                    <Act
-                      key={s.id}
-                      className={`skill ${pr === 'SKILL_OWNED' ? 'owned' : pr ? 'locked' : 'open'}`}
-                      info={{
-                        icon: <Icon id={s.icon} />,
-                        title: s.name,
-                        text: `${careerSkillText(s, rules)}.`,
-                        rows: [
-                          {
-                            icon: <Sparkles />,
-                            label: 'Custo',
-                            value: `${cost} ponto${cost === 1 ? '' : 's'}`,
-                          },
-                          { icon: <Sparkles />, label: 'Seus pontos livres', value: points.free },
-                        ],
-                        blocked: pr ? CAREER_SKILL_MESSAGES[pr] : null,
-                        action: { label: 'Aprender', run: () => learn(s.id, s.name) },
-                      }}
-                    >
-                      <span className="skill-ico">
-                        <Icon id={s.icon} />
-                      </span>
-                      <span>{s.name}</span>
-                    </Act>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </Card>
+        <div className="skill-tree two">
+          {CAREER_BRANCHES.filter((b) => b.career === career.id).map((b) => (
+            <div key={b.id} className="skill-branch">
+              <h4>{b.name}</h4>
+              {CAREER_SKILLS.filter((s) => s.career === career.id && s.branch === b.id).map((s) => {
+                const pr = careerSkillProblem(s.id, mine, xp, rules);
+                const cost = rules.tierCost[s.tier - 1]!;
+                return (
+                  <Act
+                    key={s.id}
+                    className={`skill ${pr === 'SKILL_OWNED' ? 'owned' : pr ? 'locked' : 'open'}`}
+                    info={{
+                      icon: <Icon id={s.icon} />,
+                      title: s.name,
+                      text: `${careerSkillText(s, rules)}.`,
+                      rows: [
+                        {
+                          icon: <Sparkles />,
+                          label: 'Custo',
+                          value: `${cost} ponto${cost === 1 ? '' : 's'}`,
+                        },
+                        { icon: <Sparkles />, label: 'Seus pontos livres', value: points.free },
+                      ],
+                      blocked: pr ? CAREER_SKILL_MESSAGES[pr] : null,
+                      action: { label: 'Aprender', run: () => learn(s.id, s.name) },
+                    }}
+                  >
+                    <span className="skill-ico">
+                      <Icon id={s.icon} />
+                    </span>
+                    <span>{s.name}</span>
+                  </Act>
+                );
+              })}
+            </div>
+          ))}
+        </div>
         {active.length ? (
           <Card title="Valendo agora" className="list">
             {active.map((s) => (
               <div className="it" key={s.id}>
-                <div className="ico g">
-                  <Icon id={s.icon} />
-                </div>
-                <div className="grow sm">{careerSkillText(s, rules)}</div>
+                <Icon id={s.icon} />
+                <div className="grow">{careerSkillText(s, rules)}</div>
               </div>
             ))}
           </Card>

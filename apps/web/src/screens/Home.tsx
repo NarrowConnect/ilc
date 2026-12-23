@@ -63,6 +63,7 @@ export function Home() {
   return (
     <>
       <TopBar
+        logo
         className="clean"
         title="Nação Digital"
         right={
@@ -194,7 +195,7 @@ export function Home() {
                 <div key={n.id} style={{ padding: '8px 0' }}>
                   <b>{n.title}</b>
                   <div className="sm">
-                    {n.ministry ? `${n.ministry} · ` : ''}
+                    {n.ministry ? `${n.ministry}, ` : ''}
                     {when(n.publishedAt)}
                   </div>
                   <div style={{ marginTop: 4, fontSize: 14 }}>{n.body}</div>

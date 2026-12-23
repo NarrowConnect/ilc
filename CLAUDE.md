@@ -41,6 +41,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Projetos nacionais                                     | `docs/32_PROJETOS_NACIONAIS.md`                                          |
 | Conflito: guerra, comando e serviços militares         | `docs/33_CONFLITO.md`                                                    |
 | Plano do dia, próximo passo e fidelização              | `docs/34_PLANO_FIDELIZACAO.md`                                           |
+| Layout: regras visuais e barra de notificações         | `docs/35_LAYOUT_REFINADO.md`                                             |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -110,7 +111,9 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Ícones que se explicam** (doc 27): prefira ícone com número a texto. Use `Stat` e `Act` de `apps/web/src/ui/Hint.tsx`: toque longo explica; ação com consequência abre a janela de detalhes com confirmação; bloqueada, diz o motivo. Botão largo com confirmação: `ConfirmButton`. Nunca use `confirm()` do navegador.
 - **Criar conteúdo no Feed:** botão **+** abre a criação em tela cheia, com câmera ou galeria, textos por cima (`Overlays`) e menções (`MentionField`, `MentionText`). Janela de baixo é sempre `Sheet` (`title`, `tall`). Mídia sempre sem corte (`Framed`): posts em 1:1, 4:3 ou 16:9; stories em 16:9 (doc 28).
 - **App (APK):** a janela do Android ignora downloads. Para baixar algo dentro do app, use um plugin nativo (`ApkUpdaterPlugin`), nunca só um link (doc 11, seção 9).
-- Tema escuro com dourado, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
+- **Layout** (doc 35): dourado só na ação principal e no que é do cidadão; sem caixa dentro de caixa; selecionado é branco; imagens do jogo com `Art`/`Thumb`; textos curtos.
+- **Barra de notificações:** nada tocável ou legível pode ficar embaixo dela. Use `--safe-top` e `--safe-bottom`; só `tokens.css` lê `safe-area-inset`.
+- Tema escuro, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
 - **Mundo:**
   - mapa em tela cheia, com o header translúcido por cima e o menu de baixo;
   - zoom pelos botões **+/−**, pela pinça e pela roda do mouse;

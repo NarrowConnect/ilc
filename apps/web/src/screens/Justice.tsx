@@ -9,13 +9,14 @@ import {
   type IlcClass,
   type MeritArea,
 } from '@nd/shared';
-import { Scale, ShieldAlert } from 'lucide-react';
+import { Scale, ShieldAlert, CircleCheck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { when } from '../format';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
+import { useExplain } from '../ui/Hint';
 
 interface Appeal {
   id: string;
@@ -117,6 +118,7 @@ export function Justice() {
   const toast = useToast();
   const [mine, setMine] = useState<Mine | null>(null);
   const [admin, setAdmin] = useState<Admin | null>(null);
+  const explain = useExplain();
   const [tab, setTab] = useState<'meu' | 'casos' | 'recursos' | 'catalogo'>('meu');
   const load = useCallback(() => {
     api<Mine>('/civic').then(setMine);
@@ -135,43 +137,40 @@ export function Justice() {
   if (!mine) return <Spinner />;
   return (
     <>
-      <TopBar title="Justiça cívica" subtitle="SARC e SRR · ILC" back />
+      <TopBar title="Justiça cívica" back />
       <main className="page">
-        <Card>
-          <div className="between">
-            <div>
-              <div className="lbl">Seu ILC</div>
-              <div className="big">{mine.score}</div>
-            </div>
-            <Pill tone={CLASS_TONE[mine.class]}>
-              Classe {mine.class} · {ILC_CLASS_LABEL[mine.class]}
-            </Pill>
-          </div>
-          <ProgressBar value={mine.score} max={100} />
-          <p className="sm">
-            O ILC é um indicador administrativo privado: só você e a administração o veem. Começa em 100, não
-            se mistura com Đ, XP, carreira ou mérito, e recorrer nunca penaliza.
-            {mine.suspendedPoints > 0
-              ? ` ${mine.suspendedPoints} ponto(s) estão suspensos enquanto o recurso é analisado.`
-              : ''}
-          </p>
-        </Card>
-        <Card>
-          <div className="between">
-            <div>
-              <div className="lbl">Seu ICF (conformidade fiscal)</div>
-              <div className="big">{mine.icf.score}</div>
-            </div>
-            <Pill tone={CLASS_TONE[mine.icf.class]}>
-              Classe {mine.icf.class} · {ILC_CLASS_LABEL[mine.icf.class]}
-            </Pill>
-          </div>
-          <ProgressBar value={mine.icf.score} max={100} />
-          <p className="sm">
-            Tratamento: {ICF_TREATMENT[mine.icf.class]}. Erro corrigido no prazo não gera perda, e falta de
-            dinheiro, por si só, não é fraude. O ICF não altera o ILC nem o mérito.
-          </p>
-        </Card>
+        <div className="grid2">
+          {(
+            [
+              [
+                'Conduta (ILC)',
+                mine.score,
+                mine.class,
+                `Só você e a administração veem. Começa em 100, não se mistura com Đ, XP, carreira ou mérito, e recorrer nunca penaliza.${mine.suspendedPoints > 0 ? ` ${mine.suspendedPoints} ponto(s) estão suspensos enquanto o recurso é analisado.` : ''}`,
+              ],
+              [
+                'Fiscal (ICF)',
+                mine.icf.score,
+                mine.icf.class,
+                `Tratamento: ${ICF_TREATMENT[mine.icf.class]}. Erro corrigido no prazo não gera perda, e falta de dinheiro, por si só, não é fraude. O ICF não altera o ILC nem o mérito.`,
+              ],
+            ] as const
+          ).map(([label, score, cls, text]) => (
+            <button
+              className="card score"
+              key={label}
+              onClick={() => explain({ icon: <Scale />, title: label, text })}
+            >
+              <span className="sm">{label}</span>
+              <span className="between">
+                <b className="big">{score}</b>
+                <Pill tone={CLASS_TONE[cls]}>{cls}</Pill>
+              </span>
+              <ProgressBar value={score} max={100} />
+              <span className="sm">{ILC_CLASS_LABEL[cls]}</span>
+            </button>
+          ))}
+        </div>
         <MeritCard act={act} />
         {isAdmin && (
           <Tabs
@@ -200,9 +199,10 @@ export function Justice() {
 function Mine({ mine, act }: { mine: Mine; act: Act }) {
   if (mine.cases.length === 0)
     return (
-      <Card>
-        <p className="sm">Nenhuma notificação. Seu registro está limpo.</p>
-      </Card>
+      <div className="row">
+        <CircleCheck size={24} color="var(--ok)" />
+        <span>Nenhuma notificação. Seu registro está limpo.</span>
+      </div>
     );
   return (
     <>
@@ -239,7 +239,7 @@ function MyCase({
       }
     >
       <div className="sm">
-        {k.system === 'sift' ? 'Fiscal' : 'Cívica'} · {categoryLabel(k.category)} · notificado em{' '}
+        {k.system === 'sift' ? 'Fiscal' : 'Cívica'}, {categoryLabel(k.category)}, notificado em{' '}
         {when(k.openedAt)}
       </div>
       <p className="sm">
@@ -284,7 +284,7 @@ function MyCase({
           <p className="sm">
             <b>Decisão:</b>{' '}
             {k.outcome === 'advertencia'
-              ? `${k.warningNumber}ª advertência (válida até ${k.expiresAt ? when(k.expiresAt) : '—'}), sem perda de pontos.`
+              ? `${k.warningNumber}ª advertência (válida até ${k.expiresAt ? when(k.expiresAt) : '–'}), sem perda de pontos.`
               : `perda de ${k.pointsApplied} ponto(s) de ILC.`}{' '}
             {k.decision}
           </p>
@@ -381,7 +381,7 @@ function Cases({ admin, act, me }: { admin: Admin; act: Act; me: string }) {
               .filter((t) => t.active)
               .map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.system === 'sift' ? 'Fiscal' : 'Cívica'} · {categoryLabel(t.category)} · {t.name}
+                  {t.system === 'sift' ? 'Fiscal' : 'Cívica'}, {categoryLabel(t.category)}, {t.name}
                 </option>
               ))}
           </select>
@@ -435,8 +435,8 @@ function AdminCaseCard({ k, act, me }: { k: AdminCase; act: Act; me: string }) {
       }
     >
       <div className="sm">
-        {k.email} · {categoryLabel(k.category)} · aberto em {when(k.openedAt)}
-        {k.openedBy === me ? ' · aberto por você' : ''}
+        {k.email}, {categoryLabel(k.category)}, aberto em {when(k.openedAt)}
+        {k.openedBy === me ? ', aberto por você' : ''}
       </div>
       <p className="sm">
         <b>Prova:</b> {k.evidence}
@@ -519,12 +519,7 @@ function AdminCaseCard({ k, act, me }: { k: AdminCase; act: Act; me: string }) {
 }
 
 function Appeals({ admin, act, me }: { admin: Admin; act: Act; me: string }) {
-  if (admin.appeals.length === 0)
-    return (
-      <Card>
-        <p className="sm">Nenhum recurso aguardando julgamento.</p>
-      </Card>
-    );
+  if (admin.appeals.length === 0) return <div className="empty">Nenhum recurso aguardando julgamento.</div>;
   return (
     <>
       {admin.appeals.map((a) => (
@@ -556,7 +551,7 @@ function AppealCard({ a, act, me }: { a: AdminAppeal; act: Act; me: string }) {
       }
     >
       <div className="sm">
-        {a.email} · {a.case.type} · {categoryLabel(a.case.category)}
+        {a.email}, {a.case.type}, {categoryLabel(a.case.category)}
       </div>
       <p className="sm">
         <b>Decisão recorrida:</b>{' '}
@@ -636,7 +631,7 @@ function Catalog({ admin, act }: { admin: Admin; act: Act }) {
         {admin.types.map((t) => (
           <div className="between" key={t.id} style={{ margin: '6px 0' }}>
             <span>
-              {t.system === 'sift' ? 'Fiscal' : 'Cívica'} · {categoryLabel(t.category)} · {t.name}
+              {t.system === 'sift' ? 'Fiscal' : 'Cívica'}, {categoryLabel(t.category)}, {t.name}
             </span>
             <Button
               variant="ghost"
@@ -743,7 +738,7 @@ function MeritCard({ act }: { act: Act }) {
           <div className="big">{m.pmc}</div>
         </div>
         <Pill tone={m.grade ? 'gold' : 'muted'}>
-          {m.grade ? `Grau ${m.grade} · ${MERIT_GRADES[m.grade - 1]}` : 'Sem grau ainda'}
+          {m.grade ? `Grau ${m.grade}, ${MERIT_GRADES[m.grade - 1]}` : 'Sem grau ainda'}
         </Pill>
       </div>
       <p className="sm">
@@ -754,7 +749,7 @@ function MeritCard({ act }: { act: Act }) {
       {m.awards.map((a) => (
         <div className="between sm" key={a.id} style={{ margin: '4px 0' }}>
           <span>
-            {a.certificate} · {a.title} ({MERIT_AREA_LABEL[a.area]})
+            {a.certificate}, {a.title} ({MERIT_AREA_LABEL[a.area]})
           </span>
           <b>+{a.pmc}</b>
         </div>

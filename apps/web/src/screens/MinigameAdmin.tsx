@@ -110,7 +110,7 @@ export function MinigameAdmin() {
 
   return (
     <>
-      <TopBar title="Conteúdo dos mini jogos" subtitle="Quizzes, Despacho e Copa" back />
+      <TopBar title="Conteúdo dos mini jogos" back />
       <main className="page">
         <Tabs
           tabs={[
@@ -146,7 +146,7 @@ export function MinigameAdmin() {
             <Download size={16} /> Banco inicial
           </Button>
           <Button onClick={() => setEditing({ id: null, payload: structuredClone(EMPTY[game]) })}>
-            <Plus size={16} /> {isQuizGame(game) ? 'Nova pergunta' : 'Novo processo'}
+            <Plus size={16} /> {isQuizGame(game) ? 'Nova' : 'Novo processo'}
           </Button>
         </div>
         {!items ? <Spinner /> : null}
@@ -160,9 +160,9 @@ export function MinigameAdmin() {
                 <div className="sm" style={{ marginTop: 4 }}>
                   {it.code ?? 'Criado pelo admin'}
                   {'difficulty' in it.payload && it.payload.difficulty
-                    ? ` · ${DIFFICULTY[it.payload.difficulty]}`
+                    ? `, ${DIFFICULTY[it.payload.difficulty]}`
                     : ''}
-                  {'decision' in it.payload ? ` · ${it.payload.decision}` : ''}
+                  {'decision' in it.payload ? `, ${it.payload.decision}` : ''}
                 </div>
               </div>
               <Pill tone={it.active ? 'ok' : 'muted'}>{it.active ? 'Ativo' : 'Inativo'}</Pill>

@@ -1,5 +1,7 @@
 import {
   BarChart3,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
   Download,
   Flag,
@@ -25,6 +27,7 @@ import { navigate } from './router';
 import { useSession } from './session';
 import { useToday } from './today';
 import { Sheet } from './ui';
+import { Thumb, type ArtId } from './ui/Art';
 import { useHold } from './ui/Hint';
 
 /** Abas do menu de baixo (doc 27). `match` lista as rotas que acendem a aba. */
@@ -76,6 +79,37 @@ export const NAV = [
   },
 ] as const;
 
+/** Lugares para ir, com foto, no alto da folha Mais. */
+const DOORS: { path: string; label: string; about: string; art: ArtId; Icon: typeof Home }[] = [
+  {
+    path: '/jogos',
+    label: 'Jogos',
+    about: 'Quiz, Despacho e Memória em um lugar só.',
+    art: 'museu',
+    Icon: Gamepad2,
+  },
+  {
+    path: '/carreiras',
+    label: 'Carreiras',
+    about: 'Admissão, missões, Biblioteca, exame e promoção.',
+    art: 'escola',
+    Icon: GraduationCap,
+  },
+  {
+    path: '/copa',
+    label: 'Copa',
+    about: 'Prova nacional com classificação e Hall dos vencedores.',
+    art: 'ciencia',
+    Icon: Trophy,
+  },
+  {
+    path: '/projetos',
+    label: 'Projetos',
+    about: 'Metas que todos cumprem juntos com o trabalho das carreiras.',
+    art: 'praca',
+    Icon: Hammer,
+  },
+];
 const MORE = [
   {
     path: '/plano',
@@ -88,25 +122,6 @@ const MORE = [
     label: 'Carteira',
     about: 'Seu saldo em Đ, o extrato e a renda diária.',
     Icon: Wallet,
-  },
-  { path: '/jogos', label: 'Jogos', about: 'Quiz, Despacho e Memória em um lugar só.', Icon: Gamepad2 },
-  {
-    path: '/copa',
-    label: 'Copa de Inteligência',
-    about: 'Prova nacional com classificação e Hall dos vencedores.',
-    Icon: Trophy,
-  },
-  {
-    path: '/carreiras',
-    label: 'Carreiras e XP',
-    about: 'Admissão, missões, Biblioteca, exame e promoção.',
-    Icon: GraduationCap,
-  },
-  {
-    path: '/projetos',
-    label: 'Projetos nacionais',
-    about: 'Metas que todos cumprem juntos com o trabalho das carreiras.',
-    Icon: Hammer,
   },
   {
     path: '/justica',
@@ -154,9 +169,12 @@ export function TopBar({
   subtitle,
   right,
   back,
+  logo,
   className = '',
 }: {
   className?: string;
+  /** Marca da nação ao lado do título (só no Início). */
+  logo?: boolean;
   title: string;
   subtitle?: string;
   right?: ReactNode;
@@ -164,20 +182,19 @@ export function TopBar({
   back?: boolean | (() => void);
 }) {
   return (
-    <header className={`topbar ${className}`}>
+    <header className={`topbar ${back ? 'back' : ''} ${className}`}>
       {back ? (
         <button
           className="iconbtn"
           aria-label="Voltar"
           onClick={() => (typeof back === 'function' ? back() : history.back())}
         >
-          ‹
+          <ChevronLeft size={26} />
         </button>
-      ) : (
-        <img src="/logo.png" alt="" />
-      )}
+      ) : null}
+      {logo ? <img src="/logo.png" alt="" /> : null}
       <div>
-        <div className="t">{title}</div>
+        <h1 className="t">{title}</h1>
         {subtitle ? <div className="s">{subtitle}</div> : null}
       </div>
       <div className="r">{right}</div>
@@ -247,7 +264,7 @@ export function BottomNav({ path }: { path: string }) {
               onClick={() => navigate(p)}
             >
               <span className="nav-ico">
-                <Icon size={22} />
+                <Icon size={24} strokeWidth={1.8} />
                 {n ? <span className="nav-badge">{n > 9 ? '9+' : n}</span> : null}
               </span>
               {label}
@@ -256,33 +273,27 @@ export function BottomNav({ path }: { path: string }) {
         })}
         <button aria-label="Mais opções" aria-expanded={more} onClick={() => setMore(true)}>
           <span className="nav-ico">
-            <Menu size={22} />
+            <Menu size={24} strokeWidth={1.8} />
             {update ? <span className="nav-badge">1</span> : null}
           </span>
           Mais
         </button>
       </nav>
-      <Sheet open={more} onClose={() => setMore(false)}>
-        <div className="h" style={{ fontSize: 17, marginBottom: 8 }}>
-          Mais
+      <Sheet open={more} onClose={() => setMore(false)} title="Mais">
+        <div className="doors">
+          {DOORS.map(({ path: p, label, about, art, Icon }) => (
+            <NavItem key={p} about={about} label={label} icon={<Icon />} onClick={() => go(p)}>
+              <Thumb id={art} size={52} />
+              {label}
+            </NavItem>
+          ))}
         </div>
-        <div className="list">
+        <div className="list" style={{ marginTop: 12 }}>
           {[...MORE, ...(isAdmin ? MORE_ADMIN : [])].map(({ path: p, label, about, Icon }) => (
-            <NavItem
-              key={p}
-              about={about}
-              label={label}
-              icon={<Icon />}
-              className="it"
-              style={{ width: '100%' }}
-              onClick={() => go(p)}
-            >
-              <div className="ico g">
-                <Icon size={20} />
-              </div>
-              <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
-                {label}
-              </div>
+            <NavItem key={p} about={about} label={label} icon={<Icon />} className="it" onClick={() => go(p)}>
+              <Icon size={22} color="var(--muted)" />
+              <span className="grow h">{label}</span>
+              <ChevronRight size={18} color="var(--muted)" />
             </NavItem>
           ))}
           {update ? (
@@ -291,28 +302,30 @@ export function BottomNav({ path }: { path: string }) {
               label="Atualizar aplicativo"
               icon={<Download />}
               className="it"
-              style={{ width: '100%' }}
               onClick={() => {
                 setMore(false);
                 setUpdating(true);
               }}
             >
-              <div className="ico">
-                <Download size={20} />
-              </div>
-              <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
-                Atualizar aplicativo ({update.versionName})
-              </div>
+              <Download size={22} color="var(--gold)" />
+              <span className="grow">
+                <span className="h">Atualizar o aplicativo</span>
+                <span className="sm" style={{ display: 'block' }}>
+                  Versão {update.versionName}
+                </span>
+              </span>
+              <ChevronRight size={18} color="var(--muted)" />
             </NavItem>
           ) : null}
           {download ? (
             <a className="it" href={download.url} download>
-              <div className="ico g">
-                <Download size={20} />
-              </div>
-              <div className="grow h" style={{ fontSize: 15 }}>
-                Baixar o app para Android ({download.versionName})
-              </div>
+              <Download size={22} color="var(--muted)" />
+              <span className="grow">
+                <span className="h">Baixar o app para Android</span>
+                <span className="sm" style={{ display: 'block' }}>
+                  Versão {download.versionName}
+                </span>
+              </span>
             </a>
           ) : null}
         </div>

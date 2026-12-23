@@ -16,7 +16,9 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
     allowNavigation: [new URL(url).host],
   },
-  android: { backgroundColor: '#050B14' },
+  android: { backgroundColor: '#0B1018' },
+  // O app é sempre escuro: ícones claros na barra de notificações, mesmo com o celular no tema claro.
+  plugins: { SystemBars: { style: 'DARK', initialViewportFitValueHint: 'cover' } },
 };
 
 export default config;

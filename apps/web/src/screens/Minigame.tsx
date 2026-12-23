@@ -1,9 +1,10 @@
 import { EMBLEMS, type MinigameId } from '@nd/shared';
-import { ArrowLeft, Check, Clock, Gamepad2, RotateCcw, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, Check, RotateCcw, Trophy, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { money } from '../format';
-import { Button, Card, Pill, Spinner } from '../ui';
+import { Button, Card, Spinner, ProgressBar } from '../ui';
+import { Art, type ArtId } from '../ui/Art';
 import { useExplain } from '../ui/Hint';
 import './Minigame.css';
 
@@ -33,12 +34,12 @@ const isQuiz = (id: MinigameId) => id === 'quiz' || id === 'quiz_diario';
 export function rewardSummary(g: MinigameInfo): string {
   const base =
     g.rewardKind === 'democratas_por_acerto'
-      ? `${g.rounds} perguntas · ${money(g.perHitCents)} por acerto`
+      ? `${g.rounds} perguntas, ${money(g.perHitCents)} por acerto`
       : g.rewardKind === 'aceleradores'
-        ? `${g.rounds} perguntas · 1 acelerador por acerto`
-        : `${g.rounds} rodadas · até ${money(g.baseRewardCents)} · nota mínima ${g.passScore}%`;
+        ? `${g.rounds} perguntas, 1 acelerador por acerto`
+        : `${g.rounds} rodadas, até ${money(g.baseRewardCents)}`;
   if (g.paidLeft === null) return base;
-  return `${base} · ${g.paidLeft ? `${g.paidLeft} partida que vale hoje` : 'hoje só treino'}`;
+  return g.paidLeft ? base : 'Já valeu hoje. Dá para treinar';
 }
 
 export interface Session<P> {
@@ -80,6 +81,13 @@ interface Finish {
   practice: boolean;
   accelerators: { kind: string; units: number } | null;
 }
+
+export const MINIGAME_ART: Record<MinigameId, ArtId> = {
+  quiz_diario: 'escola',
+  quiz: 'congresso',
+  despacho: 'ministerio',
+  memoria: 'museu',
+};
 
 const RULES: Record<MinigameId, string[]> = {
   quiz_diario: [
@@ -162,14 +170,11 @@ export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: (
 
   return (
     <div className="world-page mg" role="dialog" aria-label={game.title}>
-      <header className="topbar">
-        <button className="iconbtn" aria-label="Voltar ao mapa" onClick={leave}>
-          <ArrowLeft size={18} />
+      <header className="topbar back">
+        <button className="iconbtn" aria-label="Voltar" onClick={leave}>
+          {phase.step === 'play' ? <X size={24} /> : <ChevronLeft size={26} />}
         </button>
-        <div>
-          <div className="t">{game.title}</div>
-          <div className="s">Mini jogo</div>
-        </div>
+        <h1 className="t">{game.title}</h1>
       </header>
       <main className="page">
         {phase.step === 'intro' || phase.step === 'starting' ? (
@@ -223,78 +228,53 @@ function Intro({
   busy: boolean;
   onStart: () => void;
 }) {
+  const explain = useExplain();
   const capLeft = game.ownCapLeftCents ?? (today ? Math.max(0, today.capCents - today.earnedCents) : null);
+  const prize =
+    game.rewardKind === 'democratas_por_acerto'
+      ? `${money(game.perHitCents)} por acerto`
+      : game.rewardKind === 'aceleradores'
+        ? '1 acelerador por acerto'
+        : `Até ${money(game.baseRewardCents)}`;
   return (
     <>
-      <Card>
-        <div className="row">
-          <div className="ico g">
-            <Gamepad2 size={20} />
-          </div>
-          <div className="grow">
-            <div className="h" style={{ fontSize: 18 }}>
-              {game.title}
-            </div>
-            <div className="sm">
-              <Clock size={12} /> cerca de {Math.ceil(game.seconds / 60)} min
-            </div>
-          </div>
-        </div>
-        <ul className="mg-rules">
-          {RULES[game.id].map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-      </Card>
-      <Card className="list">
-        {game.rewardKind === 'democratas_por_acerto' ? (
-          <div className="it">
-            <div className="grow sm">Por acerto</div>
-            <span className="num">{money(game.perHitCents)}</span>
-          </div>
-        ) : null}
-        {game.rewardKind === 'aceleradores' ? (
-          <div className="it">
-            <div className="grow sm">Por acerto</div>
-            <span className="num">1 parcela universal</span>
-          </div>
-        ) : null}
+      <Art id={MINIGAME_ART[game.id]} bleed height={230} />
+      <div>
+        <h2 className="title">{prize}</h2>
+        <p className="muted" style={{ margin: '6px 0 0' }}>
+          Cerca de {Math.ceil(game.seconds / 60)} min.{' '}
+          {game.paidLeft === 0
+            ? 'A partida de hoje já valeu; agora é treino, sem prêmio.'
+            : capLeft !== null && game.rewardKind !== 'aceleradores'
+              ? `Ainda dá para ganhar ${money(capLeft)} hoje${game.ownCapCents !== null ? ' neste quiz' : ''}.`
+              : game.paidLeft
+                ? `${game.paidLeft} partida vale prêmio hoje.`
+                : ''}
+        </p>
+      </div>
+      <ul className="mg-rules">
+        {RULES[game.id].map((r) => (
+          <li key={r}>{r}</li>
+        ))}
         {game.rewardKind === 'democratas_por_nota' ? (
-          <>
-            <div className="it">
-              <div className="grow sm">Recompensa máxima</div>
-              <span className="num">{money(game.baseRewardCents)}</span>
-            </div>
-            <div className="it">
-              <div className="grow sm">Nota mínima para receber</div>
-              <span className="num">{game.passScore}%</span>
-            </div>
-          </>
+          <li>Nota mínima de {game.passScore}% para receber. O prêmio acompanha a nota.</li>
         ) : null}
-        {game.paidLeft !== null ? (
-          <div className="it">
-            <div className="grow sm">Partidas que ainda valem hoje</div>
-            <span className="num">{game.paidLeft}</span>
-          </div>
-        ) : null}
-        {capLeft !== null && game.rewardKind !== 'aceleradores' ? (
-          <div className="it">
-            <div className="grow sm">
-              {game.ownCapCents !== null ? 'Ainda pode ganhar hoje neste quiz' : 'Ainda pode ganhar hoje'}
-            </div>
-            <span className="num">{money(capLeft)}</span>
-          </div>
-        ) : null}
-      </Card>
-      <p className="sm">
-        {game.paidLeft === 0
-          ? 'Você já usou a partida que vale hoje. Pode jogar para treinar: a correção aparece, mas sem recompensa.'
-          : game.rewardKind === 'aceleradores'
-            ? 'Cada parcela tira 1/15 do tempo de uma obra, produção ou pesquisa. Tudo é conferido no servidor.'
-            : game.rewardKind === 'democratas_por_acerto'
-              ? `Você recebe por acerto, sem nota mínima.${game.ownCapCents !== null ? ` Este quiz tem teto próprio de ${money(game.ownCapCents)} por dia e não conta no teto geral.` : ''} Tudo é conferido no servidor.`
-              : 'A recompensa é proporcional à nota. Tudo é conferido no servidor.'}
-      </p>
+      </ul>
+      <button
+        className="linkish"
+        onClick={() =>
+          explain({
+            icon: <Trophy />,
+            title: 'Como o prêmio funciona',
+            text:
+              game.rewardKind === 'aceleradores'
+                ? 'Cada acelerador tira 1/15 do tempo de uma obra, produção ou pesquisa. Tudo é conferido no servidor.'
+                : `Tudo é conferido no servidor.${game.ownCapCents !== null ? ` Este quiz tem teto próprio de ${money(game.ownCapCents)} por dia e não conta no teto geral.` : ''}`,
+          })
+        }
+      >
+        Como o prêmio funciona
+      </button>
       {error ? <div className="mg-error">{error}</div> : null}
       {game.ready ? (
         <Button block disabled={busy} onClick={onStart}>
@@ -329,17 +309,39 @@ function useCountdown(seconds: number, key: unknown, onEnd: () => void) {
   return left;
 }
 
-function Timer({ left, total, label }: { left: number; total: number; label: ReactNode }) {
-  const pct = (left / total) * 100;
+function Timer({
+  left,
+  label,
+  step,
+  steps,
+  total,
+}: {
+  left: number;
+  label: ReactNode;
+  total: number;
+  /** Com `steps`, a barra mostra as rodadas; sem, mostra o tempo que falta. */
+  step?: number;
+  steps?: number;
+}) {
   return (
     <div className="mg-timer">
-      <div className="between sm">
-        <span>{label}</span>
-        <span className={`num ${left < 6 ? 'neg' : ''}`}>{Math.ceil(left)}s</span>
+      <div className="between">
+        <span className="sm">{label}</span>
+        <b className={`mid ${left < 6 ? 'low' : ''}`} role="timer">
+          {Math.ceil(left)}
+        </b>
       </div>
-      <div className="mg-bar">
-        <div style={{ width: `${pct}%` }} className={left < 6 ? 'low' : ''} />
-      </div>
+      {steps ? (
+        <div className="week">
+          {Array.from({ length: steps }, (_, k) => (
+            <i key={k} className={k <= (step ?? 0) ? 'on' : ''} />
+          ))}
+        </div>
+      ) : (
+        <div className="mg-bar">
+          <div style={{ width: `${(left / total) * 100}%` }} className={left < 6 ? 'low' : ''} />
+        </div>
+      )}
     </div>
   );
 }
@@ -351,22 +353,45 @@ export function QuizPlay({ session, onDone }: { session: Session<QuizPub>; onDon
   const { rounds, secondsPerRound } = session.public;
   const [i, setI] = useState(0);
   const answers = useRef<(number | null)[]>([]);
-  const answer = (v: number | null) => {
+  const at = useRef(0);
+  const answer = (v: number | null, from = i) => {
+    // O tempo e o toque podem terminar juntos: cada pergunta só avança uma vez.
+    if (at.current !== from) return;
+    at.current = from + 1;
     answers.current[i] = v;
     if (i + 1 < rounds.length) setI(i + 1);
     else onDone({ answers: rounds.map((_, k) => answers.current[k] ?? null) });
   };
-  const left = useCountdown(secondsPerRound, i, () => answer(null));
+  const left = useCountdown(secondsPerRound, i, () => answer(picked));
+  // A escolha fica marcada por um instante antes de passar à próxima.
+  const [picked, setPicked] = useState<number | null>(null);
+  const pick = (k: number) => {
+    if (picked !== null) return;
+    setPicked(k);
+    setTimeout(() => {
+      setPicked(null);
+      answer(k);
+    }, 260);
+  };
   const r = rounds[i]!;
   return (
     <>
-      <Timer left={left} total={secondsPerRound} label={`Pergunta ${i + 1} de ${rounds.length}`} />
-      <Card>
-        <div className="h mg-q">{r.question}</div>
-      </Card>
+      <Timer
+        left={left}
+        total={secondsPerRound}
+        label={`Pergunta ${i + 1} de ${rounds.length}`}
+        step={i}
+        steps={rounds.length}
+      />
+      <h2 className="mg-q">{r.question}</h2>
       <div className="mg-options">
         {r.options.map((o, k) => (
-          <button key={`${i}-${k}`} className="mg-opt" onClick={() => answer(k)}>
+          <button
+            key={`${i}-${k}`}
+            className={`mg-opt ${picked === k ? 'on' : ''}`}
+            aria-pressed={picked === k}
+            onClick={() => pick(k)}
+          >
             <span className="mg-letter">{'ABCD'[k]}</span>
             {o}
           </button>
@@ -389,12 +414,15 @@ function DespachoPlay({ session, onDone }: { session: Session<DespachoPub>; onDo
   const c = cases[i]!;
   return (
     <>
-      <Timer left={left} total={secondsPerRound} label={`Processo ${i + 1} de ${cases.length}`} />
+      <Timer
+        left={left}
+        total={secondsPerRound}
+        label={`Processo ${i + 1} de ${cases.length}`}
+        step={i}
+        steps={cases.length}
+      />
       <Card className="mg-case">
-        <Pill tone="muted">Processo nº {String(i + 1).padStart(3, '0')}</Pill>
-        <div className="h" style={{ fontSize: 18, marginTop: 8 }}>
-          {c.title}
-        </div>
+        <h2 style={{ fontSize: 20 }}>{c.title}</h2>
         <p>{c.request}</p>
         <div className="sm mg-label">Fatos</div>
         <ul>
@@ -455,7 +483,7 @@ function MemoriaPlay({ session, onDone }: { session: Session<MemoriaPub>; onDone
       <Timer
         left={left}
         total={seconds}
-        label={`${matched.size / 2} de ${cards.length / 2} pares · ${moves} jogadas`}
+        label={`${matched.size / 2} de ${cards.length / 2} pares, ${moves} jogadas`}
       />
       <div className="mg-grid">
         {cards.map((id, k) => {
@@ -494,56 +522,44 @@ function Result({
   const memo = !Array.isArray(result.feedback) ? result.feedback : null;
   return (
     <>
-      <Card className="mg-center">
-        <div className={`mg-score ${result.passed ? 'ok' : ''}`}>
-          <Trophy size={22} />
-          <span className="num">{result.score}%</span>
+      <div className="mg-center">
+        <div className="mg-score">
+          {rounds ? `${rounds.filter((r) => r.right).length} de ${rounds.length}` : `${result.score}%`}
         </div>
-        {result.practice ? (
-          <Pill tone="info">Treino: a partida que vale hoje já foi usada</Pill>
-        ) : (
-          <Pill tone={result.passed ? 'ok' : 'warn'}>
-            {result.passed
-              ? game.rewardKind === 'democratas_por_nota'
-                ? 'Aprovado'
-                : 'Concluído'
-              : `Abaixo de ${game.passScore}%: sem recompensa`}
-          </Pill>
-        )}
-        {memo ? (
-          <div className="sm">
-            {memo.pairs} de {memo.totalPairs} pares em {memo.moves} jogadas
-          </div>
-        ) : null}
-      </Card>
-      <Card className="list">
-        {game.rewardKind !== 'aceleradores' ? (
-          <div className="it">
-            <div className="grow sm">Recompensa</div>
-            <span className="num pos">{money(reward.grantedCents)}</span>
-          </div>
-        ) : null}
-        {game.rewardKind === 'aceleradores' ? (
-          <div className="it">
-            <div className="grow sm">Aceleradores ganhos</div>
-            <span className="num pos">
-              {result.accelerators ? `+${result.accelerators.units} universal` : 'nenhum'}
-            </span>
-          </div>
-        ) : null}
-        {reward.complementaryCents ? (
-          <div className="it">
-            <div className="grow sm">Renda complementar do dia</div>
-            <span className="num pos">{money(reward.complementaryCents)}</span>
-          </div>
-        ) : null}
-        <div className="it">
-          <div className="grow sm">{game.ownCapCents !== null ? 'Ganho hoje neste quiz' : 'Ganho hoje'}</div>
-          <span className="num">
-            {money(reward.earnedTodayCents)} de {money(reward.capCents)}
-          </span>
+        <div className="muted">
+          {result.practice
+            ? 'Treino: a partida que vale hoje já foi usada'
+            : result.passed
+              ? memo
+                ? `${memo.pairs} de ${memo.totalPairs} pares em ${memo.moves} jogadas`
+                : 'acertos'
+              : `Abaixo de ${game.passScore}%, sem prêmio desta vez`}
         </div>
-      </Card>
+      </div>
+      {reward.grantedCents > 0 || result.accelerators ? (
+        <Card className="card-gold between">
+          <span>Você ganhou</span>
+          <b className="mid">
+            {game.rewardKind === 'aceleradores'
+              ? `${result.accelerators?.units ?? 0} ${result.accelerators?.units === 1 ? 'acelerador' : 'aceleradores'}`
+              : money(reward.grantedCents)}
+          </b>
+        </Card>
+      ) : null}
+      {reward.complementaryCents ? (
+        <div className="between">
+          <span>Renda complementar do dia</span>
+          <span className="pos">+{money(reward.complementaryCents)}</span>
+        </div>
+      ) : null}
+      {game.rewardKind !== 'aceleradores' ? (
+        <ProgressBar
+          value={reward.earnedTodayCents}
+          max={Math.max(1, reward.capCents)}
+          label={game.ownCapCents !== null ? 'Ganho hoje neste quiz' : 'Ganho hoje'}
+          right={`${money(reward.earnedTodayCents)} de ${money(reward.capCents)}`}
+        />
+      ) : null}
       {reward.capped ? (
         <p className="sm">O teto diário de recompensas limitou o valor desta partida.</p>
       ) : null}
@@ -574,7 +590,7 @@ function Review({
   const desp = game.id === 'despacho' ? (session.public as DespachoPub) : null;
   const label = (v: number | string | null, k: number) => {
     if (v === null) return 'Sem resposta';
-    if (quiz) return quiz.rounds[k]!.options[v as number] ?? '—';
+    if (quiz) return quiz.rounds[k]!.options[v as number] ?? '–';
     return v === 'deferir' ? 'Deferir' : 'Indeferir';
   };
   return (
@@ -588,7 +604,7 @@ function Review({
             </div>
             {!r.right ? (
               <div className="sm">
-                Sua resposta: {label(r.chosen, k)} · Certa: {label(r.correct, k)}
+                Sua resposta: {label(r.chosen, k)}, Certa: {label(r.correct, k)}
               </div>
             ) : null}
             <div className="sm">{r.explanation}</div>

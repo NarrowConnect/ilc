@@ -10,10 +10,10 @@
   align-content: start;
 }
 .skill-branch h4 {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   text-align: center;
-  font: 700 14px var(--font-title);
-  color: var(--gold);
+  font-size: 15px;
+  font-weight: 680;
 }
 .skill {
   position: relative;
@@ -26,7 +26,9 @@
   border: 0;
   background: none;
   color: var(--text);
-  font: 600 12px/1.25 var(--font-body);
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 620;
 }
 .skill {
   grid-template-rows: auto auto 1fr;
@@ -48,23 +50,22 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--bg);
+  width: 60px;
+  height: 60px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: var(--surface);
   color: var(--muted);
 }
 .skill.owned .skill-ico,
 .skill-ico.gold {
   border-color: var(--gold);
   background: var(--gold);
-  color: #1a1405;
+  color: var(--ink);
 }
 .skill.open .skill-ico {
   border-color: var(--gold);
-  color: var(--gold);
-  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.2);
+  color: var(--text);
 }
 .skill.locked {
   color: var(--muted);
@@ -72,32 +73,31 @@
 .skill-ico.big {
   width: 76px;
   height: 76px;
+  border-radius: 24px;
 }
 .medal-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 8px;
 }
 .medal {
   display: grid;
   justify-items: center;
-  align-content: center;
-  gap: 5px;
-  min-height: 92px;
-  padding: 10px 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  align-content: start;
+  gap: 6px;
+  padding: 0;
+  border: 0;
   background: none;
   color: var(--muted);
-  font: 600 12px/1.25 var(--font-body);
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 620;
 }
 .medal.on {
-  border-color: var(--gold);
-  background: rgba(212, 175, 55, 0.12);
   color: var(--text);
 }
 .medal.on svg {
-  color: var(--gold);
+  color: var(--ink);
 }
 .skill-tree.two {
   grid-template-columns: repeat(2, 1fr);
@@ -114,13 +114,31 @@
   display: grid;
   justify-items: center;
   gap: 8px;
-  padding: 28px 20px;
+  padding: 32px 20px;
   text-align: center;
-  background: radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.2), transparent 70%);
+  background: var(--surface);
 }
 .ig-medal b {
-  font: 700 22px var(--font-title);
+  font-size: 22px;
+  font-weight: 760;
+  font-stretch: 110%;
 }
 .ig-medal .hint-ico {
   animation: none;
+}
+
+.medal-ico {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.medal.on .medal-ico {
+  background: var(--gold);
+}
+.medal-row .medal-ico {
+  width: 56px;
+  height: 56px;
 }

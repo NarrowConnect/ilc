@@ -61,15 +61,12 @@ export function Moderation() {
 
   return (
     <>
-      <TopBar title="Moderação" subtitle="Denúncias do Feed" back />
+      <TopBar title="Moderação" back />
       <main className="page">
-        <Official />
         {items === null ? (
           <Spinner />
         ) : items.length === 0 ? (
-          <Card>
-            <div className="empty">Nenhuma denúncia aberta.</div>
-          </Card>
+          <div className="empty">Nenhuma denúncia aberta.</div>
         ) : (
           items.map((it) => {
             const k = `${it.targetType}:${it.targetId}`;
@@ -84,7 +81,7 @@ export function Moderation() {
                         : 'Comentário'}
                   </Pill>
                   <span className="sm">
-                    {it.reports.length} denúncia(s) · desde {when(it.since)}
+                    {it.reports.length} denúncia(s), desde {when(it.since)}
                   </span>
                 </div>
                 <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{it.content.body}</p>
@@ -147,6 +144,7 @@ export function Moderation() {
             );
           })
         )}
+        <Official />
       </main>
     </>
   );

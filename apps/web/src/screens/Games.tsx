@@ -1,19 +1,16 @@
-import { BookOpen, Building2, ChevronRight, Gamepad2, Landmark, Settings2, Trophy } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { ChevronRight, Settings2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { money } from '../format';
 import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
-import { Button, Card, Pill, Spinner } from '../ui';
+import { Button, Spinner } from '../ui';
+import { Art, Thumb, type ArtId } from '../ui/Art';
 import { MinigamePage, rewardSummary, type MinigameInfo } from './Minigame';
 import './Minigame.css';
 
-const BUILDING: Record<string, { name: string; icon: ReactNode }> = {
-  escola: { name: 'Escola', icon: <BookOpen size={20} /> },
-  ministerio: { name: 'Ministério', icon: <Building2 size={20} /> },
-  museu: { name: 'Museu', icon: <Landmark size={20} /> },
-};
+const GAME_ART: Record<string, ArtId> = { escola: 'escola', ministerio: 'ministerio', museu: 'museu' };
 
 /** Atalho para os mini jogos dos prédios do Mundo (os mesmos que abrem pelo popup do prédio). */
 export function Games() {
@@ -33,11 +30,11 @@ export function Games() {
   };
   useEffect(load, []);
 
+  const [first, ...rest] = games ?? [];
   return (
     <>
       <TopBar
         title="Jogos"
-        subtitle="Mini jogos dos prédios do Mundo"
         right={
           isAdmin ? (
             <button
@@ -45,60 +42,56 @@ export function Games() {
               aria-label="Conteúdo dos mini jogos"
               onClick={() => navigate('/admin/jogos')}
             >
-              <Settings2 size={18} />
+              <Settings2 size={22} />
             </button>
           ) : undefined
         }
       />
       <main className="page">
         {today ? (
-          <Card className="list">
-            <div className="it">
-              <div className="grow sm">Recompensas hoje</div>
-              <span className="num">
-                {money(today.earnedCents)} de {money(today.capCents)}
-              </span>
-            </div>
-          </Card>
+          <p className="sm num" style={{ margin: 0 }}>
+            {money(today.earnedCents)} ganhos hoje, de até {money(today.capCents)}
+          </p>
         ) : null}
-        <Card className="list">
-          <button className="it" style={{ width: '100%' }} onClick={() => navigate('/copa')}>
-            <div className="ico g">
-              <Trophy size={20} />
-            </div>
-            <div className="grow" style={{ textAlign: 'left' }}>
-              <div className="h" style={{ fontSize: 16 }}>
-                Copa Nacional de Inteligência
-              </div>
-              <div className="sm">Competição periódica, com pódio e Hall</div>
-            </div>
-            <ChevronRight size={18} color="var(--muted)" />
-          </button>
-        </Card>
         {!games ? <Spinner /> : null}
-        {games?.map((g) => (
-          <Card key={g.id}>
-            <div className="row">
-              <div className="ico g">{BUILDING[g.building]?.icon ?? <Gamepad2 size={20} />}</div>
-              <div className="grow">
-                <div className="h" style={{ fontSize: 16 }}>
-                  {g.title}
-                </div>
-                <div className="sm">No prédio: {BUILDING[g.building]?.name ?? g.building}</div>
-                <div className="sm">{rewardSummary(g)}</div>
+        {first ? (
+          <section className="card">
+            <Art id={GAME_ART[first.building] ?? 'museu'} height={180} />
+            <div className="between">
+              <div>
+                <h2 style={{ fontSize: 20 }}>{first.title}</h2>
+                <div className="sm">{first.ready ? rewardSummary(first) : 'Sem conteúdo'}</div>
               </div>
-              {g.ready ? null : <Pill tone="muted">Sem conteúdo</Pill>}
-            </div>
-            <div className="mg-decide" style={{ marginTop: 12 }}>
-              <Button variant="secondary" onClick={() => navigate('/mundo')}>
-                Ver no Mundo
-              </Button>
-              <Button disabled={!g.ready} onClick={() => setPlaying(g)}>
+              <Button disabled={!first.ready} onClick={() => setPlaying(first)}>
                 Jogar
               </Button>
             </div>
-          </Card>
-        ))}
+          </section>
+        ) : null}
+        <div className="list">
+          {rest.map((g) => (
+            <button key={g.id} className="it" disabled={!g.ready} onClick={() => setPlaying(g)}>
+              <Thumb id={GAME_ART[g.building] ?? 'museu'} />
+              <span className="grow">
+                <span className="h">{g.title}</span>
+                <span className="sm" style={{ display: 'block' }}>
+                  {g.ready ? rewardSummary(g) : 'Sem conteúdo'}
+                </span>
+              </span>
+              <ChevronRight size={18} color="var(--muted)" />
+            </button>
+          ))}
+          <button className="it" onClick={() => navigate('/copa')}>
+            <Thumb id="ciencia" />
+            <span className="grow">
+              <span className="h">Copa de Inteligência</span>
+              <span className="sm" style={{ display: 'block' }}>
+                Prova nacional, com pódio
+              </span>
+            </span>
+            <ChevronRight size={18} color="var(--muted)" />
+          </button>
+        </div>
       </main>
       {playing ? (
         <MinigamePage

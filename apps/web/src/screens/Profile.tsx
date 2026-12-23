@@ -1,10 +1,11 @@
-import { Camera, Info, LogOut, MessageCircle, User } from 'lucide-react';
+import { Camera, LogOut, MessageCircle, User } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, ApiError, type Privacy } from '../api';
 import { date, OCCUPATION } from '../format';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
-import { Avatar, Button, Card, ClassBadge, Field, Pill, ProgressBar, Sheet, Toggle, useToast } from '../ui';
+import { Avatar, Button, Card, Field, Sheet, Toggle, useToast } from '../ui';
+import { navigate } from '../router';
 
 function PhoneSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const [phone, setPhone] = useState('');
@@ -93,7 +94,6 @@ export function Profile() {
   const [uploading, setUploading] = useState(false);
   if (!me?.profile) return null;
   const p = me.profile;
-  const ilc = me.indicators.ilc;
 
   async function setPrivacy(patch: Partial<Privacy>) {
     try {
@@ -127,7 +127,7 @@ export function Profile() {
 
   return (
     <>
-      <TopBar title="Meu perfil" subtitle="Indicadores independentes" back />
+      <TopBar title="Meu perfil" back />
       <main className="page">
         <div className="row">
           <button
@@ -137,14 +137,11 @@ export function Profile() {
             aria-label="Trocar foto"
             disabled={uploading}
           >
-            <Avatar src={p.avatarUrl} size={60}>
+            <Avatar src={p.avatarUrl} size={76}>
               <User />
             </Avatar>
-            <span
-              className="ico"
-              style={{ position: 'absolute', right: -6, bottom: -6, width: 26, height: 26, borderRadius: 8 }}
-            >
-              <Camera size={14} />
+            <span className="cam">
+              <Camera size={16} />
             </span>
           </button>
           <input
@@ -159,69 +156,17 @@ export function Profile() {
               {p.name}
             </div>
             <div className="sm">
-              {p.citizenNo} · {OCCUPATION[p.trajectory]} · desde {date(p.issuedAt)}
+              @{p.nickname}, {p.citizenNo}
             </div>
-            <div className="sm">@{p.nickname}</div>
+            <div className="sm">
+              {OCCUPATION[p.trajectory]}, desde {date(p.issuedAt)}
+            </div>
           </div>
         </div>
 
-        <div className="grid2">
-          <Card>
-            <div className="lbl">ILC · cívico</div>
-            <div className="between" style={{ marginTop: 6 }}>
-              <div className="mid">{ilc.score}</div>
-              {ilc.cls ? <ClassBadge value={ilc.cls} /> : null}
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <ProgressBar value={ilc.score} />
-            </div>
-          </Card>
-          <Card>
-            <div className="lbl">ICF · fiscal</div>
-            <div className="between" style={{ marginTop: 6 }}>
-              <div className="mid" style={{ color: 'var(--muted)' }}>
-                {me.indicators.icf.score ?? '—'}
-              </div>
-              <Pill tone="muted">Provisório</Pill>
-            </div>
-            <div className="sm" style={{ marginTop: 8 }}>
-              Sem atividade fiscal
-            </div>
-          </Card>
-          <Card>
-            <div className="lbl">PMC · mérito</div>
-            <div className="between" style={{ marginTop: 6 }}>
-              <div className="mid" style={{ color: 'var(--gold-2)' }}>
-                {me.indicators.pmc}
-              </div>
-              <Pill tone="gold">Sem grau</Pill>
-            </div>
-            <div className="sm" style={{ marginTop: 8 }}>
-              Concedido por homologação
-            </div>
-          </Card>
-          <Card>
-            <div className="lbl">XP · profissional</div>
-            <div className="between" style={{ marginTop: 6 }}>
-              <div className="mid" style={{ color: 'var(--muted)' }}>
-                {me.indicators.xp ?? '—'}
-              </div>
-              <Pill tone="info">Sem carreira</Pill>
-            </div>
-            <div className="sm" style={{ marginTop: 8 }}>
-              Opcional
-            </div>
-          </Card>
-        </div>
-        <Card>
-          <div className="row" style={{ alignItems: 'flex-start' }}>
-            <Info size={18} color="var(--muted)" style={{ flex: 'none' }} />
-            <span className="sm">
-              Cada indicador mede uma coisa. Riqueza não compra mérito; mérito não anula infrações; ILC não
-              mede valor pessoal.
-            </span>
-          </div>
-        </Card>
+        <button className="btn btn-secondary btn-block" onClick={() => navigate(`/c/${me.user.id}`)}>
+          Ver meu perfil público
+        </button>
 
         <div className="sec">O que aparece no meu perfil público</div>
         <Card className="list">
@@ -236,9 +181,7 @@ export function Profile() {
             ] as [keyof Privacy, string][]
           ).map(([k, label]) => (
             <div className="it" key={k}>
-              <div className="grow h" style={{ fontSize: 15 }}>
-                {label}
-              </div>
+              <div className="grow h">{label}</div>
               <Toggle label={label} checked={p.privacy[k]} onChange={(v) => setPrivacy({ [k]: v })} />
             </div>
           ))}
@@ -248,21 +191,17 @@ export function Profile() {
         <Card className="list">
           <div className="it">
             <div className="grow">
-              <div className="h" style={{ fontSize: 15 }}>
-                E-mail
-              </div>
+              <div className="h">E-mail</div>
               <div className="sm">{me.user.email}</div>
             </div>
           </div>
           <div className="it">
             <div className="grow">
-              <div className="h" style={{ fontSize: 15 }}>
-                Celular (WhatsApp)
-              </div>
+              <div className="h">Celular (WhatsApp)</div>
               <div className="sm">
                 {me.user.phone
-                  ? `+${me.user.phone} · códigos pelo WhatsApp`
-                  : 'Não cadastrado · códigos por e-mail'}
+                  ? `+${me.user.phone}, códigos pelo WhatsApp`
+                  : 'Não cadastrado, códigos por e-mail'}
               </div>
             </div>
             {me.user.phone ? (

@@ -1,10 +1,11 @@
-import { Briefcase, Check, ChevronRight, Coins, EyeOff, Info, Landmark, MapPin, User } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { api, ApiError } from '../api';
 import { date, money, OCCUPATION } from '../format';
 import { navigate } from '../router';
 import { useSession } from '../session';
-import { Avatar, Button, Card, Field, Pill, Steps } from '../ui';
+import { Button, Field, Steps } from '../ui';
+import { Art, Thumb } from '../ui/Art';
 
 const INTERESTS = [
   'Economia',
@@ -22,23 +23,20 @@ const TRAJ = [
   {
     id: 'cidadao',
     label: 'Cidadão comum',
-    desc: 'Jogos, missões, comércio e eventos. Sem provas.',
-    Icon: User,
-    tone: '',
+    desc: 'Estuda, joga e comercia. Sem provas.',
+    art: 'escola',
   },
   {
     id: 'empresario',
     label: 'Empresário independente',
-    desc: 'Abra negócios, produza, contrate e invista.',
-    Icon: Briefcase,
-    tone: 'b',
+    desc: 'Produz, contrata e vende',
+    art: 'fabrica',
   },
   {
     id: 'servidor',
     label: 'Servidor nacional',
-    desc: 'Faça a prova de ingresso e siga carreira.',
-    Icon: Landmark,
-    tone: 'v',
+    desc: 'Faz a prova e segue carreira',
+    art: 'ministerio',
   },
 ] as const;
 
@@ -102,14 +100,12 @@ export function Onboarding() {
 
       {step === 1 && (
         <>
-          <div style={{ textAlign: 'center' }}>
-            <div className="mid" style={{ color: 'var(--gold-2)' }}>
-              Sua identidade
-            </div>
-            <p className="sm">Nome de personagem: não precisa ser o seu nome real.</p>
-          </div>
-          <Card>
-            <div className="stack">
+          <h1 className="title">Quem você vai ser aqui?</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Não precisa ser o seu nome real.
+          </p>
+          <div>
+            <div className="stack" style={{ gap: 18 }}>
               <Field label="Nome de personagem">
                 <input
                   className="input"
@@ -178,10 +174,10 @@ export function Onboarding() {
                   setStep(2);
                 }}
               >
-                Continuar <ChevronRight size={18} />
+                Continuar
               </Button>
             </div>
-          </Card>
+          </div>
           <p className="sm" style={{ textAlign: 'center' }}>
             Conta: {me?.user.email}
           </p>
@@ -190,17 +186,12 @@ export function Onboarding() {
 
       {step === 2 && (
         <>
-          <div style={{ textAlign: 'center' }}>
-            <img src="/logo.png" alt="" width={76} height={76} style={{ borderRadius: '50%' }} />
-            <div className="mid" style={{ color: 'var(--gold-2)', marginTop: 8 }}>
-              Como você quer viver na nação?
-            </div>
-            <p className="sm">
-              Você pode mudar de trajetória a qualquer momento. Nenhuma carreira é obrigatória.
-            </p>
-          </div>
+          <h1 className="title">Como você quer viver aqui?</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Dá para mudar quando quiser. Todos têm os mesmos direitos e a renda cidadã.
+          </p>
           <div className="stack" role="radiogroup">
-            {TRAJ.map(({ id, label, desc, Icon, tone }) => (
+            {TRAJ.map(({ id, label, desc, art }) => (
               <button
                 key={id}
                 type="button"
@@ -209,28 +200,17 @@ export function Onboarding() {
                 aria-checked={trajectory === id}
                 onClick={() => setTrajectory(id)}
               >
-                <span className="radio" />
-                <span className={`ico ${tone}`}>
-                  <Icon size={20} />
-                </span>
+                <Thumb id={art} size={64} />
                 <span className="grow">
                   <span className="h" style={{ display: 'block' }}>
                     {label}
                   </span>
                   <span className="sm">{desc}</span>
                 </span>
+                {trajectory === id ? <Check size={22} color="var(--gold)" /> : null}
               </button>
             ))}
           </div>
-          <Card>
-            <div className="row" style={{ alignItems: 'flex-start' }}>
-              <Info size={18} color="var(--muted)" style={{ flex: 'none' }} />
-              <span className="sm">
-                Modalidades não são classes sociais: todos recebem os mesmos direitos básicos e a renda
-                cidadã.
-              </span>
-            </div>
-          </Card>
           <label className="row sm" style={{ cursor: 'pointer' }}>
             <input
               type="checkbox"
@@ -243,7 +223,7 @@ export function Onboarding() {
           </label>
           {error ? <span className="err">{error}</span> : null}
           <Button block disabled={!accept || busy} onClick={submit}>
-            {busy ? 'Emitindo…' : 'Criar minha identidade'} <ChevronRight size={18} />
+            {busy ? 'Emitindo…' : 'Criar minha identidade'}
           </Button>
           <Button variant="ghost" block onClick={() => setStep(1)}>
             Voltar
@@ -253,89 +233,32 @@ export function Onboarding() {
 
       {step === 3 && issued && (
         <>
-          <div style={{ textAlign: 'center' }}>
-            <Pill tone="ok">
-              <Check size={13} /> Registro concluído
-            </Pill>
-            <div className="mid" style={{ marginTop: 8 }}>
-              Bem-vindo(a), Democraciano(a)!
-            </div>
-          </div>
-          <div className="idcard">
+          <Art id="praca" height={220} bleed />
+          <div className="idcard" style={{ marginTop: -72, position: 'relative' }}>
             <div className="between">
-              <div>
-                <div className="lbl" style={{ color: 'var(--gold)' }}>
-                  Democracia Gerenciada
-                </div>
-                <div className="display" style={{ fontSize: 22 }}>
-                  Carteira Nacional Virtual
-                </div>
-              </div>
+              <span className="h">Carteira Nacional</span>
               <img src="/logo.png" alt="" width={40} height={40} style={{ borderRadius: '50%' }} />
             </div>
-            <div className="row" style={{ marginTop: 12, alignItems: 'flex-start', gap: 14 }}>
-              <Avatar src={me?.avatarHint}>
-                <User />
-              </Avatar>
-              <div className="grow">
-                <div className="k">Nome de personagem</div>
-                <div className="h" style={{ fontSize: 19 }}>
-                  {form.name}
-                </div>
-                <div className="grid2" style={{ gap: '4px 10px', marginTop: 6 }}>
-                  <div>
-                    <div className="k">Registro</div>
-                    <div className="v">{issued.citizenNo}</div>
-                  </div>
-                  <div>
-                    <div className="k">Ocupação</div>
-                    <div className="v">{OCCUPATION[trajectory]}</div>
-                  </div>
-                  <div>
-                    <div className="k">Nacionalidade</div>
-                    <div className="v">Democraciana</div>
-                  </div>
-                  <div>
-                    <div className="k">Emissão</div>
-                    <div className="v">{date(new Date().toISOString())}</div>
-                  </div>
-                </div>
-              </div>
+            <div className="title" style={{ marginTop: 20, fontSize: 24 }}>
+              {form.name}
             </div>
-            <div className="sm" style={{ marginTop: 10, fontSize: 10 }}>
-              Documento exclusivo do universo fictício · sem valor real
+            <div>{OCCUPATION[trajectory]}, nacionalidade democraciana</div>
+            <div className="between" style={{ marginTop: 24 }}>
+              <span className="v">{issued.citizenNo}</span>
+              <span className="v">{date(new Date().toISOString())}</span>
             </div>
           </div>
-          <div className="sec">Patrimônio inicial</div>
-          <div className="grid2">
-            <Card>
-              <div className="ico g">
-                <Coins size={20} />
-              </div>
-              <div className="mid" style={{ marginTop: 8, color: 'var(--ok)' }}>
-                {money(issued.openingCents)}
-              </div>
-              <div className="sm">Conta cidadã gratuita</div>
-            </Card>
-            <Card>
-              <div className="ico b">
-                <MapPin size={20} />
-              </div>
-              <div className="mid" style={{ marginTop: 8 }}>
-                {issued.plots.length} terreno{issued.plots.length === 1 ? '' : 's'}
-              </div>
-              <div className="sm">{issued.plots.join(', ')} · reservado</div>
-            </Card>
+          <h1 className="title">Boas-vindas à nação</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Você já tem {issued.plots.length === 1 ? 'um terreno' : `${issued.plots.length} terrenos`} e o
+            primeiro dinheiro na conta. Seus dados ficam privados: você decide o que mostrar.
+          </p>
+          <div className="between">
+            <span className="h">Capital inicial</span>
+            <span className="mid" style={{ fontSize: 30 }}>
+              {money(issued.openingCents)}
+            </span>
           </div>
-          <Card>
-            <div className="row" style={{ alignItems: 'flex-start' }}>
-              <EyeOff size={18} color="var(--gold)" style={{ flex: 'none' }} />
-              <span className="sm">
-                Seus dados administrativos e financeiros ficam{' '}
-                <b style={{ color: 'var(--text)' }}>privados por padrão</b>. Você decide o que compartilhar.
-              </span>
-            </div>
-          </Card>
           <Button block onClick={enter}>
             Entrar na nação
           </Button>

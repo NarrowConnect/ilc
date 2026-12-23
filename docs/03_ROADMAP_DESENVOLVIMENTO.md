@@ -345,6 +345,8 @@
 
 ---
 
+**Layout refinado:** `[x]` aprovado pelo dono e aplicado no app todo em 23/12/2026 ([doc 35](35_LAYOUT_REFINADO.md)).
+
 ## Decisões pendentes, por fase em que bloqueiam
 
 | Decisão | Bloqueia a fase |

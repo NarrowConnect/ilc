@@ -27,6 +27,7 @@ import { refreshToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
 import { Act, ConfirmButton, Stat } from '../ui/Hint';
 import { CareerSkills } from './CareerSkills';
+import { Thumb, type ArtId } from '../ui/Art';
 
 interface Promotion {
   nextRank: number | null;
@@ -71,6 +72,15 @@ interface Data {
   skills: string[];
   skillRules: CareerSkillRules;
 }
+
+const CAREER_ART: Record<string, ArtId> = {
+  militar: 'tropa',
+  cientista: 'ciencia',
+  engenheiro: 'casas',
+  industrial: 'fabrica',
+  economista: 'tesouro',
+  jurista: 'congresso',
+};
 
 type Mode = 'quiz' | 'admissao' | 'promocao';
 const MODE_LABEL: Record<Mode, string> = {
@@ -146,7 +156,7 @@ export function Careers() {
     careerSkillPoints(c.member?.xp ?? 0, data?.skills ?? [], c.id, data!.skillRules).free;
   return (
     <>
-      <TopBar title="Carreiras" subtitle="Academia Nacional e XP" back />
+      <TopBar title="Carreiras" back />
       <main className="page">
         {data && !data.items.some((c) => c.member) ? (
           <p className="sm">Escolha uma carreira e faça a prova. É opcional, e XP não se compra.</p>
@@ -158,18 +168,23 @@ export function Careers() {
             // As suas carreiras primeiro.
             .sort((a, b) => Number(b.member?.status === 'ativo') - Number(a.member?.status === 'ativo'))
             .map((c) => (
-              <Card key={c.id} title={c.name}>
-                <p className="sm">{c.description}</p>
+              <Card key={c.id}>
+                <div className="row" style={{ marginBottom: 12, alignItems: 'flex-start' }}>
+                  <div className="grow">
+                    <h2 style={{ fontSize: 20 }}>{c.name}</h2>
+                    <div className="sm" style={{ marginTop: 4 }}>
+                      {c.member?.status === 'ativo' ? c.member.rankName : c.description}
+                    </div>
+                  </div>
+                  <Thumb id={CAREER_ART[c.id] ?? 'escola'} size={64} />
+                </div>
                 {c.member && c.member.status === 'ativo' ? (
                   <>
-                    <div style={{ margin: '8px 0' }}>
-                      <Pill tone="gold">{c.member.rankName}</Pill>
-                    </div>
                     <ProgressBar
                       value={c.member.xp}
                       max={c.member.nextXp ?? Math.max(1, c.member.xp)}
                       label="XP"
-                      right={c.member.nextXp ? `${c.member.xp}/${c.member.nextXp}` : c.member.xp}
+                      right={c.member.nextXp ? `${c.member.xp} de ${c.member.nextXp}` : c.member.xp}
                     />
                     <PromotionStats p={c.member.promotion} />
                     <div className="tiles" style={{ margin: '12px 0' }}>
@@ -487,7 +502,7 @@ function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: 
   const round = game && !result ? game.rounds[answers.length] : null;
   return (
     <>
-      <TopBar title={MODE_LABEL[mode]} subtitle={career.name} />
+      <TopBar title={MODE_LABEL[mode]} subtitle={career.name} back={onClose} />
       <main className="page">
         {!game ? (
           <Spinner />
@@ -588,7 +603,7 @@ function Library({ career, onClose }: { career: Career; onClose: () => void }) {
 
   return (
     <>
-      <TopBar title="Biblioteca" subtitle={career.name} />
+      <TopBar title="Biblioteca" subtitle={career.name} back={onClose} />
       <main className="page">
         {open ? (
           <Card title={open.title}>
@@ -637,9 +652,6 @@ function Library({ career, onClose }: { career: Career; onClose: () => void }) {
                 </button>
               ))}
             </Card>
-            <Button block variant="ghost" onClick={onClose}>
-              Voltar às carreiras
-            </Button>
           </>
         )}
       </main>
@@ -679,7 +691,7 @@ function Missions({ career, onClose }: { career: Career; onClose: () => void }) 
   };
   return (
     <>
-      <TopBar title="Missões" subtitle={career.name} />
+      <TopBar title="Missões" subtitle={career.name} back={onClose} />
       <main className="page">
         {!items ? (
           <Spinner />
@@ -688,9 +700,7 @@ function Missions({ career, onClose }: { career: Career; onClose: () => void }) 
             {items.map((m) => (
               <div className="it" key={m.id} style={{ alignItems: 'flex-start' }}>
                 <div className="grow">
-                  <div className="h" style={{ fontSize: 15 }}>
-                    {m.title}
-                  </div>
+                  <div className="h">{m.title}</div>
                   <div className="sm">{m.description}</div>
                   <ProgressBar
                     value={m.have}
@@ -710,9 +720,6 @@ function Missions({ career, onClose }: { career: Career; onClose: () => void }) 
             ))}
           </Card>
         )}
-        <Button block variant="ghost" onClick={onClose}>
-          Voltar às carreiras
-        </Button>
       </main>
     </>
   );

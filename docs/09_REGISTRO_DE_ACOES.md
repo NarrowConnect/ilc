@@ -815,6 +815,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Layout refinado aplicado no app todo e barra de notificações (2.2.0)
+
+- **Decisão do dono:** proposta de layout aprovada ("pode codificar, gostei do resultado").
+- **Feito:** o novo layout em todas as telas, inclusive as de admin. Regras e base visual no doc 35.
+- **Pedido do dono, no meio da entrega:** validar que o cabeçalho não atrapalha a barra de notificações do celular. Validado em cerca de 45 telas e janelas com a barra simulada. Um problema achado e corrigido: no cadastro, o texto passava por baixo da barra ao rolar. Um teste automático protege a regra.
+- **No APK:** ícones da barra sempre claros e fundo escuro atrás dela.
+- **Decisões tomadas na entrega (o dono pode mudar):** doc 35, seção 4.
+- **Pendente:** reimplantar o **web** no Easypanel, porque o app carrega o site e o layout só aparece depois disso; conferir num celular de verdade.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

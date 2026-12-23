@@ -124,7 +124,7 @@ export function nextStep(
     return {
       icon: <Footprints size={20} />,
       title: best.name,
-      detail: `${best.minutes} min · ${best.xp} XP${p.streak && !p.servedToday ? ` · mantém ${days(p.streak)} seguidos` : ''}`,
+      detail: `${best.minutes} min, ${best.xp} XP${p.streak && !p.servedToday ? `, mantém ${days(p.streak)} seguidos` : ''}`,
       label: 'Começar',
       run: () => go.start(best.id),
     };
@@ -234,53 +234,54 @@ export function Evolution({
         />
       </div>
 
-      <Card title="Habilidades">
-        <div className="skill-tree">
-          {SKILL_BRANCHES.map((b) => (
-            <div key={b.id} className="skill-branch">
-              <h4>{b.name}</h4>
-              {SKILLS.filter((s) => s.branch === b.id).map((s) => {
-                const pr = skillProblem(s.id, p.skills, p.xp, p.rules);
-                const state = pr === 'SKILL_OWNED' ? 'owned' : pr ? 'locked' : 'open';
-                const cost = p.rules.tierCost[s.tier - 1]!;
-                return (
-                  <Act
-                    key={s.id}
-                    className={`skill ${state}`}
-                    disabled={busy}
-                    info={{
-                      icon: <Icon id={s.icon} />,
-                      title: s.name,
-                      text: s.description,
-                      rows: [
-                        {
-                          icon: <Sparkles />,
-                          label: 'Custo',
-                          value: `${cost} ponto${cost === 1 ? '' : 's'}`,
-                        },
-                        { icon: <Sparkles />, label: 'Seus pontos livres', value: p.points.free },
-                      ],
-                      blocked: !war.me.soldier
-                        ? 'As habilidades são da carreira militar.'
-                        : pr
-                          ? SKILL_MESSAGES[pr]
-                          : null,
-                      action: { label: 'Aprender', run: () => learn(s.id) },
-                    }}
-                  >
-                    <span className="skill-ico">
-                      <Icon id={s.icon} />
-                    </span>
-                    <span>{s.name}</span>
-                  </Act>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      </Card>
+      <div className="skill-tree">
+        {SKILL_BRANCHES.map((b) => (
+          <div key={b.id} className="skill-branch">
+            <h4>{b.name}</h4>
+            {SKILLS.filter((s) => s.branch === b.id).map((s) => {
+              const pr = skillProblem(s.id, p.skills, p.xp, p.rules);
+              const state = pr === 'SKILL_OWNED' ? 'owned' : pr ? 'locked' : 'open';
+              const cost = p.rules.tierCost[s.tier - 1]!;
+              return (
+                <Act
+                  key={s.id}
+                  className={`skill ${state}`}
+                  disabled={busy}
+                  info={{
+                    icon: <Icon id={s.icon} />,
+                    title: s.name,
+                    text: s.description,
+                    rows: [
+                      {
+                        icon: <Sparkles />,
+                        label: 'Custo',
+                        value: `${cost} ponto${cost === 1 ? '' : 's'}`,
+                      },
+                      { icon: <Sparkles />, label: 'Seus pontos livres', value: p.points.free },
+                    ],
+                    blocked: !war.me.soldier
+                      ? 'As habilidades são da carreira militar.'
+                      : pr
+                        ? SKILL_MESSAGES[pr]
+                        : null,
+                    action: { label: 'Aprender', run: () => learn(s.id) },
+                  }}
+                >
+                  <span className="skill-ico">
+                    <Icon id={s.icon} />
+                  </span>
+                  <span>{s.name}</span>
+                </Act>
+              );
+            })}
+          </div>
+        ))}
+      </div>
 
-      <Card title={`Medalhas (${p.medals.filter((x) => x.earned).length}/${MEDALS.length})`}>
+      <section>
+        <h2
+          style={{ fontSize: 18, marginBottom: 14 }}
+        >{`Medalhas (${p.medals.filter((x) => x.earned).length} de ${MEDALS.length})`}</h2>
         <div className="medal-grid">
           {p.medals.map((x) => (
             <Act
@@ -299,19 +300,22 @@ export function Evolution({
                 ],
               }}
             >
-              <Icon id={x.icon} size={24} />
+              <span className="medal-ico">
+                <Icon id={x.icon} size={28} />
+              </span>
               <span>{x.name}</span>
               {!x.earned ? (
                 <small>
-                  {x.have}/{x.goal}
+                  {x.have} de {x.goal}
                 </small>
               ) : null}
             </Act>
           ))}
         </div>
-      </Card>
+      </section>
 
-      <Card title="Patentes">
+      <section>
+        <h2 style={{ fontSize: 18 }}>Patentes</h2>
         {RANKS.map((name, i) => {
           const perks = rankPerks(war, i);
           return (
@@ -343,7 +347,7 @@ export function Evolution({
             </Act>
           );
         })}
-      </Card>
+      </section>
     </>
   );
 }
@@ -389,7 +393,7 @@ export function Celebration({
           {promoted ? `Você agora é ${b.me.rankName}` : 'Serviço cumprido'}
         </div>
         {promoted ? (
-          <p className="sm">Agora você tem: {rankPerks(b, b.me.rank!).join(' · ')}</p>
+          <p className="sm">Agora você tem: {rankPerks(b, b.me.rank!).join(', ')}</p>
         ) : (
           <>
             <p className="sm">{def!.name}</p>

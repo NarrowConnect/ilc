@@ -1,4 +1,4 @@
-import { Hammer, Plus, Vote, X } from 'lucide-react';
+import { ChevronRight, GraduationCap, Plus, Users, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { date } from '../format';
@@ -7,6 +7,7 @@ import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, ProgressBar, Sheet, Spinner, useToast } from '../ui';
 import { useExplain } from '../ui/Hint';
+import { Art } from '../ui/Art';
 import './Minigame.css';
 
 interface Project {
@@ -121,7 +122,7 @@ export function Projects() {
   const goal = Number(draft?.goal);
   return (
     <>
-      <TopBar title="Projetos nacionais" subtitle="Metas coletivas das carreiras" back />
+      <TopBar title="Projetos nacionais" back />
       <main className="page">
         {failed ? (
           <Card>
@@ -134,13 +135,7 @@ export function Projects() {
           <Spinner />
         ) : (
           <>
-            <Card>
-              <p className="sm">
-                Cumpra uma missão da sua carreira e doe o dia de trabalho a um projeto. É uma contribuição por
-                dia. Quando a meta é atingida, quem contribuiu pelo menos {data.minContributions} vezes ganha{' '}
-                {data.xp} XP.
-              </p>
-            </Card>
+            <Art id="orla" bleed height={210} />
             {isAdmin ? (
               <Button block variant="secondary" onClick={() => setDraft({ ...EMPTY })}>
                 <Plus size={16} /> Novo projeto
@@ -152,46 +147,57 @@ export function Projects() {
               </Card>
             ) : null}
             {open.map((p) => (
-              <Card key={p.id} title={p.title}>
-                <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-                  <Pill tone="info">{p.careerName ?? 'Todas as carreiras'}</Pill>
-                  {p.fromSnpp ? (
-                    <Pill>
-                      <Vote size={12} /> Aprovado no SNPP
-                    </Pill>
+              <section key={p.id} className="stack" style={{ gap: 14 }}>
+                <div>
+                  <h2 className="title">{p.title}</h2>
+                  {p.description ? (
+                    <p className="muted" style={{ margin: '6px 0 0' }}>
+                      {p.description}
+                    </p>
                   ) : null}
                 </div>
-                {p.description ? <p className="sm">{p.description}</p> : null}
-                <ProgressBar
-                  value={p.done}
-                  max={p.goal}
-                  label="Dias de trabalho"
-                  right={`${p.done}/${p.goal}`}
-                />
-                <div className="sm" style={{ margin: '8px 0' }}>
-                  {p.people} participante{p.people === 1 ? '' : 's'} · você contribuiu {p.mine} vez
-                  {p.mine === 1 ? '' : 'es'}
+                <div>
+                  <div className="between" style={{ marginBottom: 8 }}>
+                    <span className="mid" style={{ fontSize: 26 }}>
+                      {p.done} de {p.goal}
+                    </span>
+                    <span className="sm">dias de trabalho</span>
+                  </div>
+                  <ProgressBar value={p.done} max={p.goal} />
+                </div>
+                <div className="row" style={{ alignItems: 'flex-start' }}>
+                  <Users size={22} color="var(--muted)" style={{ flex: 'none' }} />
+                  <span>
+                    {p.people} {p.people === 1 ? 'pessoa' : 'pessoas'}. Você doou {p.mine}{' '}
+                    {p.mine === 1 ? 'dia' : 'dias'}
+                    {p.mine < data.minContributions
+                      ? `, ${data.minContributions - p.mine === 1 ? 'falta' : 'faltam'} ${data.minContributions - p.mine} para ganhar ${data.xp} XP no fim.`
+                      : ` e já garantiu ${data.xp} XP no fim.`}
+                  </span>
+                </div>
+                <div className="sm">
+                  {p.careerName ? `Para ${p.careerName}` : 'Para todas as carreiras'}
+                  {p.fromSnpp ? ', aprovado em votação' : ''}
                 </div>
                 {p.canContribute ? (
                   <Button block disabled={busy} onClick={() => void contribute(p)}>
-                    <Hammer size={16} /> Contribuir hoje
+                    Doar o dia de hoje
                   </Button>
                 ) : (
-                  <>
-                    <p className="sm">{why(p)}</p>
-                    {data.contributedToday ? null : (
-                      <Button block variant="ghost" onClick={() => navigate('/carreiras')}>
-                        Ver missões
-                      </Button>
-                    )}
-                  </>
+                  <div className="list">
+                    <button className="it" onClick={() => navigate('/carreiras')}>
+                      <GraduationCap size={22} color="var(--muted)" />
+                      <span className="grow">{why(p)}</span>
+                      <ChevronRight size={18} color="var(--muted)" />
+                    </button>
+                  </div>
                 )}
                 {isAdmin ? (
-                  <Button block variant="ghost" disabled={busy} onClick={() => cancel(p)}>
+                  <Button block variant="danger" disabled={busy} onClick={() => cancel(p)}>
                     Cancelar projeto
                   </Button>
                 ) : null}
-              </Card>
+              </section>
             ))}
             {closed.length ? (
               <>
@@ -200,12 +206,10 @@ export function Projects() {
                   {closed.map((p) => (
                     <div className="it" key={p.id}>
                       <div className="grow">
-                        <div className="h" style={{ fontSize: 15 }}>
-                          {p.title}
-                        </div>
+                        <div className="h">{p.title}</div>
                         <div className="sm">
-                          {p.done}/{p.goal} dias · {p.people} participante{p.people === 1 ? '' : 's'}
-                          {p.closedAt ? ` · ${date(p.closedAt)}` : ''}
+                          {p.done} de {p.goal} dias, {p.people} {p.people === 1 ? 'pessoa' : 'pessoas'}
+                          {p.closedAt ? `. ${date(p.closedAt)}` : ''}
                         </div>
                       </div>
                       <Pill tone={p.status === 'concluido' ? 'ok' : 'muted'}>

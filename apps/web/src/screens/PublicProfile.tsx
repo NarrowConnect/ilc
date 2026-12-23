@@ -53,7 +53,7 @@ export function PublicProfile({ userId }: { userId: string }) {
   }, [userId]);
   return (
     <>
-      <TopBar title={p ? p.nickname : 'Perfil'} subtitle={p ? p.citizenNo : undefined} back />
+      <TopBar title={p ? p.nickname : 'Perfil'} back />
       <main className="page">
         {p === null ? (
           <Spinner />
@@ -69,7 +69,7 @@ export function PublicProfile({ userId }: { userId: string }) {
                 <div className="nums">
                   {(
                     [
-                      [p.posts, p.posts === 1 ? 'publicação' : 'publicações'],
+                      [p.posts, p.posts === 1 ? 'post' : 'posts'],
                       [p.followers, p.followers === 1 ? 'seguidor' : 'seguidores'],
                       [p.following, 'seguindo'],
                     ] as const
@@ -81,11 +81,8 @@ export function PublicProfile({ userId }: { userId: string }) {
                   ))}
                 </div>
               </div>
-              <div>
-                <b>{p.nickname}</b>
-                <div className="sm">
-                  {p.citizenNo} · cidadão desde {date(p.since)}
-                </div>
+              <div className="sm">
+                {p.citizenNo}, na nação desde {date(p.since)}
               </div>
               {p.me ? (
                 <Button block variant="secondary" onClick={() => navigate('/perfil')}>
@@ -103,7 +100,7 @@ export function PublicProfile({ userId }: { userId: string }) {
               )}
             </div>
             {p.medals && (p.medals.length || p.me) ? (
-              <Card title={`Medalhas (${p.medals.length})`}>
+              <section>
                 <div className="medal-row">
                   {p.medals.map((m) => (
                     <Act
@@ -111,7 +108,9 @@ export function PublicProfile({ userId }: { userId: string }) {
                       className="medal on"
                       info={{ icon: <MedalIcon id={m.icon} />, title: m.name, text: m.description }}
                     >
-                      <MedalIcon id={m.icon} size={24} />
+                      <span className="medal-ico">
+                        <MedalIcon id={m.icon} size={24} />
+                      </span>
                       <span>{m.name}</span>
                     </Act>
                   ))}
@@ -123,10 +122,10 @@ export function PublicProfile({ userId }: { userId: string }) {
                     style={{ marginTop: 10 }}
                     onClick={() => navigate('/medalhas')}
                   >
-                    {p.medalsPublic ? 'Ver todas' : 'Ver todas · só você vê aqui'}
+                    {p.medalsPublic ? 'Ver todas as medalhas' : 'Ver medalhas (só você vê aqui)'}
                   </Button>
                 ) : null}
-              </Card>
+              </section>
             ) : null}
             <Feed authorId={userId} />
           </>

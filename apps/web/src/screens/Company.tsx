@@ -41,7 +41,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { money } from '../format';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
-import { Act, ConfirmButton, Stat } from '../ui/Hint';
+import { Thumb, type ArtId } from '../ui/Art';
+import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
 
 /**
  * Empresas (CNE) — doc 14. Abrir empresa num lote livre e administrar a empresa:
@@ -228,6 +229,12 @@ function useAction(onOk: () => void) {
   return { busy, run };
 }
 
+const ACTIVITY_ART: Partial<Record<ActivityId, ArtId>> = {
+  fazenda: 'mundo',
+  madeireira: 'mundo',
+  padaria: 'cidade',
+};
+
 const ICON: Record<ActivityId, ReactNode> = {
   fazenda: <Wheat size={20} />,
   moinho: <Factory size={20} />,
@@ -261,22 +268,15 @@ export function OpenCompany({
 
   return (
     <>
-      <Card>
-        <div className="row">
-          <div className="ico g">
-            <Store size={20} />
-          </div>
-          <div className="grow">
-            <div className="h" style={{ fontSize: 16 }}>
-              Abrir empresa no {lotLabel}
-            </div>
-            <div className="sm">
-              Você compra o lote do Estado e põe o capital inicial na conta da empresa. Ela produz em ciclos
-              de tempo real e vende ao Mercado Nacional.
-            </div>
-          </div>
+      <div className="between" style={{ alignItems: 'flex-start' }}>
+        <div>
+          <h2 className="title">Abrir empresa no {lotLabel}</h2>
+          <p className="muted" style={{ margin: '6px 0 0' }}>
+            Você compra o lote do Estado. A empresa produz em tempo real e vende ao Mercado Nacional.
+          </p>
         </div>
-      </Card>
+        <Thumb id="fabrica" size={72} />
+      </div>
       {atLimit ? (
         <Card>
           <div className="sm">
@@ -297,12 +297,9 @@ export function OpenCompany({
                 style={{ textAlign: 'left', width: '100%' }}
               >
                 <div className="row">
-                  <div className="ico g">{ICON[a]}</div>
+                  {ICON[a]}
                   <div className="grow">
-                    <div className="h" style={{ fontSize: 15 }}>
-                      {COMPANY_ACTIVITIES[a].name}{' '}
-                      <span className="sm">· {COMPANY_ACTIVITIES[a].sector}</span>
-                    </div>
+                    <div className="h">{COMPANY_ACTIVITIES[a].name}</div>
                     <div className="sm">{recipeText(cfg.recipes[a])}</div>
                   </div>
                 </div>
@@ -328,9 +325,7 @@ export function OpenCompany({
               <span className="num">{money(capital)}</span>
             </div>
             <div className="it">
-              <div className="grow h" style={{ fontSize: 15 }}>
-                Total que sai da sua carteira
-              </div>
+              <div className="grow h">Total que sai da sua carteira</div>
               <span className="num">{money(cfg.lotPriceCents + capital)}</span>
             </div>
           </Card>
@@ -371,6 +366,7 @@ export function OpenCompany({
 type Tab = 'producao' | 'mercado' | 'equipe' | 'dinheiro' | 'contas';
 
 export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: () => void }) {
+  const explain = useExplain();
   const { data, error, load } = useCompanies();
   const [tab, setTab] = useState<Tab>('producao');
   const company = data?.companies.find((c) => c.id === map.companyId) ?? null;
@@ -391,25 +387,25 @@ export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: (
   };
   return (
     <>
-      <Card>
-        <div className="row">
-          <div className="ico g">{ICON[company.activity]}</div>
-          <div className="grow">
-            <div className="h" style={{ fontSize: 16 }}>
-              {company.levelName}
-            </div>
-            <div className="sm">
-              {COMPANY_ACTIVITIES[company.activity].name} · {company.cne}
-            </div>
-          </div>
+      <div>
+        <div className="between" style={{ alignItems: 'flex-start' }}>
+          <button
+            className="plain"
+            onClick={() =>
+              explain({
+                icon: <Coins />,
+                title: 'Caixa da empresa',
+                text: 'Dinheiro da empresa, separado da sua carteira. Aporte ou retire na aba Dinheiro.',
+              })
+            }
+          >
+            <span className="sm">Caixa da empresa</span>
+            <b className="big">{money(company.balanceCents)}</b>
+            <span className="sm">{company.levelName}</span>
+          </button>
+          <Thumb id={ACTIVITY_ART[company.activity] ?? 'fabrica'} size={72} />
         </div>
         <div className="stats" style={{ marginTop: 12 }}>
-          <Stat
-            icon={<Coins />}
-            label="Caixa da empresa"
-            value={money(company.balanceCents)}
-            text="Dinheiro da empresa, separado da sua carteira. Aporte ou retire na aba Dinheiro."
-          />
           <Stat
             icon={<Layers />}
             label="Nível"
@@ -432,19 +428,15 @@ export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: (
             />
           ) : null}
         </div>
-      </Card>
+      </div>
       {company.status === 'recuperacao' ? (
         <Card>
           <div className="row">
-            <div className="ico g">
-              <AlertTriangle size={20} />
-            </div>
+            <AlertTriangle size={24} color="var(--warn)" />
             <div className="grow">
-              <div className="h" style={{ fontSize: 15 }}>
-                Em recuperação
-              </div>
+              <div className="h">Em recuperação</div>
               <div className="sm">
-                Prazo até {company.recoveryUntil ? dayLabel(company.recoveryUntil) : '—'}. Aporte dinheiro e
+                Prazo até {company.recoveryUntil ? dayLabel(company.recoveryUntil) : '–'}. Aporte dinheiro e
                 reative a equipe (aba Equipe) para sair; senão a empresa é encerrada, o estoque é vendido com
                 deságio, o caixa volta para você e o lote volta ao Estado. Não há multa nem perda de pontos.
               </div>
@@ -506,15 +498,15 @@ function PublicCompany({ map }: { map: MapCompany }) {
 function StockList({ stock }: { stock: Record<ProductId, number> }) {
   const items = (Object.keys(PRODUCTS) as ProductId[]).filter((p) => stock[p] > 0);
   return (
-    <Card title="Estoque">
+    <section>
+      <h2 style={{ fontSize: 18, marginBottom: 12 }}>Estoque</h2>
       {items.length ? (
-        <div className="list" style={{ padding: 0 }}>
+        <div className="figures">
           {items.map((p) => (
-            <div key={p} className="it">
-              <Package size={16} color="var(--muted)" />
-              <div className="grow">{PRODUCTS[p].name}</div>
-              <span className="num">
-                {stock[p].toLocaleString('pt-BR')} {PRODUCTS[p].unit}
+            <div key={p}>
+              <b>{stock[p].toLocaleString('pt-BR')}</b>
+              <span>
+                {PRODUCTS[p].name} ({PRODUCTS[p].unit})
               </span>
             </div>
           ))}
@@ -522,7 +514,7 @@ function StockList({ stock }: { stock: Record<ProductId, number> }) {
       ) : (
         <div className="sm">Vazio. O que a empresa produz ou compra aparece aqui.</div>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -568,8 +560,8 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
           />
           <div className="sm" style={{ marginTop: 8 }}>
             Ciclo de {formatDuration(cur.baseSeconds)}
-            {cur.bonusPct ? ` · bônus de atividade +${cur.bonusPct}%` : ''}
-            {cur.reducedSeconds ? ` · aceleradores tiraram ${formatDuration(cur.reducedSeconds)}` : ''}
+            {cur.bonusPct ? `, bônus de atividade +${cur.bonusPct}%` : ''}
+            {cur.reducedSeconds ? `, aceleradores tiraram ${formatDuration(cur.reducedSeconds)}` : ''}
           </div>
           {cur.parcelsRoom > 0 && left > 0 ? (
             <div className="stack" style={{ marginTop: 12 }}>
@@ -692,7 +684,7 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
               <Stat
                 icon={<Package />}
                 label="Produção por ciclo"
-                value={`${c.multiplier}× → ${c.nextLevel.multiplier}×`}
+                value={`${c.multiplier}× para ${c.nextLevel.multiplier}×`}
                 text={`Hoje e no nível seguinte (${c.nextLevel.name}), sobre a receita base.`}
               />
               <Stat
@@ -851,7 +843,7 @@ function Market({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDo
             {isInput && m.supply > 0 ? (
               <>
                 <div className="sm" style={{ marginTop: 12 }}>
-                  Comprar insumo: {money(m.supplyPriceCents)} / {PRODUCTS[m.product].unit} · ainda vende hoje{' '}
+                  Comprar insumo: {money(m.supplyPriceCents)} / {PRODUCTS[m.product].unit}, ainda vende hoje{' '}
                   {m.supplyLeft.toLocaleString('pt-BR')}
                 </div>
                 <div className="row" style={{ gap: 8, marginTop: 6 }}>
@@ -920,16 +912,21 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
       </p>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
         {PRODUCT_IDS.map((p) => (
-          <Button key={p} variant={p === product ? 'primary' : 'secondary'} onClick={() => setProduct(p)}>
+          <button
+            key={p}
+            className={`chip ${p === product ? 'on' : ''}`}
+            aria-pressed={p === product}
+            onClick={() => setProduct(p)}
+          >
             {PRODUCTS[p].name}
-          </Button>
+          </button>
         ))}
       </div>
       {book ? (
         <>
           <div className="sm">
-            {category[book.category]} · referência {money(book.referenceCents)}/{PRODUCTS[product].unit}
-            {book.category !== 'common' ? ` · faixa ±${book.bandPct}%` : ' · preço livre'}
+            {category[book.category]}, referência {money(book.referenceCents)}/{PRODUCTS[product].unit}
+            {book.category !== 'common' ? `, faixa ±${book.bandPct}%` : ', preço livre'}
           </div>
           <div className="row" style={{ gap: 12, margin: '8px 0' }}>
             <div className="grow">
@@ -960,12 +957,12 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
         </>
       ) : null}
       <div className="row" style={{ gap: 6 }}>
-        <Button variant={side === 'venda' ? 'primary' : 'secondary'} onClick={() => setSide('venda')}>
+        <button className="chip grow" aria-pressed={side === 'venda'} onClick={() => setSide('venda')}>
           Vender
-        </Button>
-        <Button variant={side === 'compra' ? 'primary' : 'secondary'} onClick={() => setSide('compra')}>
+        </button>
+        <button className="chip grow" aria-pressed={side === 'compra'} onClick={() => setSide('compra')}>
           Comprar
-        </Button>
+        </button>
       </div>
       <div className="row" style={{ gap: 8, marginTop: 8 }}>
         <Field label="Quantidade">
@@ -1021,7 +1018,7 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
           {c.orders.map((o) => (
             <div className="it" key={o.id}>
               <div className="grow sm">
-                {o.side === 'venda' ? 'Venda' : 'Compra'} · {o.qtyLeft}/{o.qty} {PRODUCTS[o.product].name} a{' '}
+                {o.side === 'venda' ? 'Venda' : 'Compra'}, {o.qtyLeft}/{o.qty} {PRODUCTS[o.product].name} a{' '}
                 {money(o.limitPriceCents)}
               </div>
               <Act
@@ -1060,10 +1057,6 @@ function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
   return (
     <>
       <Card className="list">
-        <div className="it">
-          <div className="grow sm">Caixa da empresa</div>
-          <span className="num h">{money(c.balanceCents)}</span>
-        </div>
         {c.taxReserveCents > 0 ? (
           <>
             <div className="it">
@@ -1134,13 +1127,11 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
         {c.staff.length ? (
           c.staff.map((x) => (
             <div className="it" key={x.id}>
-              <div className="ico g">
-                <Users size={16} />
-              </div>
+              <Users size={22} color="var(--muted)" />
               <div className="grow">
                 <div style={{ fontSize: 14 }}>{x.title}</div>
                 <div className="sm">
-                  {money(x.dailyWageCents)}/dia · {x.status === 'ativo' ? 'ativo' : 'suspenso (sem caixa)'}
+                  {money(x.dailyWageCents)}/dia, {x.status === 'ativo' ? 'ativo' : 'suspenso (sem caixa)'}
                 </div>
               </div>
               {x.status === 'suspenso' ? (
@@ -1249,8 +1240,8 @@ function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
                     ? 'Entrou em recuperação'
                     : e.kind === 'recuperada'
                       ? 'Recuperada'
-                      : 'Encerrada'}{' '}
-                  · {dayLabel(e.day)}
+                      : 'Encerrada'}
+                  , {dayLabel(e.day)}
                 </div>
                 <div className="sm">{e.detail}</div>
               </div>
@@ -1263,14 +1254,12 @@ function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
           <div className="list" style={{ padding: 0 }}>
             {c.statements.map((s) => (
               <div className="it" key={s.day}>
-                <div className="ico g">
-                  <Receipt size={16} />
-                </div>
+                <Receipt size={22} color="var(--muted)" />
                 <div className="grow">
                   <div style={{ fontSize: 14 }}>{dayLabel(s.day)}</div>
                   <div className="sm">
-                    Vendas {money(s.revenueCents)} · IC {money(s.salesTaxCents)} · insumos{' '}
-                    {money(s.inputsCents)} · salários {money(s.salariesCents)}
+                    Vendas {money(s.revenueCents)}, IC {money(s.salesTaxCents)}, insumos{' '}
+                    {money(s.inputsCents)}, salários {money(s.salariesCents)}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>

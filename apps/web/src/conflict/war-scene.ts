@@ -399,7 +399,7 @@ export class WarView {
     const stars = Math.max(...g.list.map((d) => veterancy(d.xp)));
     const mine = g.list.some((d) => d.mine);
     const map = this.texture(`p${n}|${integrity}|${stars}|${mine}|${g.nation}`, 128, 64, (c) => {
-      c.fillStyle = mine ? '#d4af37' : 'rgba(8,16,28,.88)';
+      c.fillStyle = mine ? '#e5bc4b' : 'rgba(8,16,28,.88)';
       c.strokeStyle = nationById(g.nation).color;
       c.lineWidth = 5;
       c.beginPath();

@@ -6,12 +6,13 @@ import {
   type BuildLevel,
   type ProductId,
 } from '@nd/shared';
-import { Clock, Coins, Gauge, Hammer, Home, Layers, Package } from 'lucide-react';
+import { Clock, Coins, Gauge, Hammer, Layers, Package } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money } from '../format';
 import { Button, Card, ProgressBar, Spinner, useToast } from '../ui';
-import { ConfirmButton, Stat } from '../ui/Hint';
+import { Thumb } from '../ui/Art';
+import { ConfirmButton, Stat, useExplain } from '../ui/Hint';
 
 export interface BuildView {
   id: string;
@@ -72,6 +73,7 @@ export function PlotBuild({
   mapLevel: number;
   onChanged: () => void;
 }) {
+  const explain = useExplain();
   const toast = useToast();
   const [data, setData] = useState<BuildsData | null>(null);
   const [busy, setBusy] = useState(false);
@@ -153,25 +155,24 @@ export function PlotBuild({
 
   return (
     <>
-      <Card>
-        <div className="row">
-          <div className="ico g">
-            <Home size={20} />
-          </div>
-          <div className="grow">
-            <div className="h" style={{ fontSize: 15 }}>
-              {plot.level ? plot.levelName : 'Terreno vazio'}
-            </div>
-          </div>
-          <Stat
-            icon={<Layers />}
-            label="Nível do terreno"
-            value={`${plot.level}/${data.levels.length}`}
-            text="Cada obra concluída sobe um nível e muda a casa que aparece no mapa."
-          />
-        </div>
-      </Card>
-
+      <div className="between" style={{ alignItems: 'flex-start' }}>
+        <button
+          className="plain"
+          onClick={() =>
+            explain({
+              icon: <Layers />,
+              title: 'Nível do terreno',
+              text: 'Cada obra concluída sobe um nível e muda a casa que aparece no mapa.',
+            })
+          }
+        >
+          <h2 className="title">{plot.level ? plot.levelName : 'Terreno vazio'}</h2>
+          <span className="sm">
+            Nível {plot.level} de {data.levels.length}
+          </span>
+        </button>
+        <Thumb id="casas" size={72} />
+      </div>
       {current ? (
         <Card title={`Obra: ${current.levelName}`}>
           <ProgressBar
@@ -187,9 +188,7 @@ export function PlotBuild({
           />
           <div className="sm" style={{ marginTop: 8 }}>
             Duração original {formatDuration(current.baseSeconds)}
-            {current.reducedSeconds
-              ? ` · aceleradores tiraram ${formatDuration(current.reducedSeconds)}`
-              : ''}
+            {current.reducedSeconds ? `, aceleradores tiraram ${formatDuration(current.reducedSeconds)}` : ''}
           </div>
           {current.parcelsRoom > 0 && left > 0 ? (
             <div className="stack" style={{ marginTop: 12 }}>
@@ -243,25 +242,14 @@ export function PlotBuild({
                   )
                 }
               >
-                {maxUnits === 0
-                  ? 'Sem parcelas deste tipo: jogue o Quiz Constitucional'
-                  : `Usar e tirar ${formatDuration(preview)}`}
+                {maxUnits === 0 ? 'Sem aceleradores deste tipo' : `Usar e tirar ${formatDuration(preview)}`}
               </Button>
             </div>
           ) : null}
         </Card>
       ) : plot.next ? (
         <Card>
-          <div className="row">
-            <div className="ico g">
-              <Hammer size={20} />
-            </div>
-            <div className="grow">
-              <div className="h" style={{ fontSize: 15 }}>
-                Construir: {plot.next.name}
-              </div>
-            </div>
-          </div>
+          <h2 style={{ fontSize: 20 }}>Construir: {plot.next.name}</h2>
           <div className="stats" style={{ margin: '12px 0' }}>
             <Stat
               icon={<Coins />}
@@ -314,9 +302,7 @@ export function PlotBuild({
           </ConfirmButton>
         </Card>
       ) : (
-        <Card>
-          <span className="sm">Seu terreno está no nível máximo por enquanto.</span>
-        </Card>
+        <div className="sm">Seu terreno está no nível máximo por enquanto.</div>
       )}
     </>
   );

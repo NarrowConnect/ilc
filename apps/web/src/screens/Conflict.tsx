@@ -64,6 +64,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Art } from '../ui/Art';
 import { api, ApiError } from '../api';
 import { Celebration, Evolution, nextStep, RANKS, type Done } from '../conflict/Evolution';
 import { KIND_ABOUT, KIND_ICON, SERVICE_ICON, SUPPORT_ICON } from '../conflict/icons';
@@ -134,7 +135,8 @@ function left(ms: number) {
   const min = Math.ceil(ms / 60_000);
   const h = Math.floor(min / 60);
   if (h >= 48) return `${Math.floor(h / 24)} dias`;
-  return h ? `${h} h ${String(min % 60).padStart(2, '0')} min` : `${min} min`;
+  if (!h) return `${min} min`;
+  return min % 60 ? `${h} h ${String(min % 60).padStart(2, '0')} min` : `${h} h`;
 }
 const relationOf = (w: War, a: string, b: string) =>
   w.relations.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a)) ?? null;
@@ -334,7 +336,7 @@ export default function Conflict() {
           mover
             ? 'Toque no destino destacado'
             : war
-              ? `${war.me.rankName ?? 'Civil'} · próximo ciclo em ${left(Date.parse(war.nextCycleAt) - now)}`
+              ? `${war.me.rankName ?? 'Civil'}. ${Date.parse(war.nextCycleAt) > now ? `Ciclo em ${left(Date.parse(war.nextCycleAt) - now)}` : 'Ciclo em andamento'}`
               : 'Defesa e estratégia'
         }
         right={
@@ -357,7 +359,7 @@ export default function Conflict() {
           </>
         }
       />
-      <div className="world">
+      <div className="world under-bar">
         <canvas ref={canvasRef} className="world-canvas" aria-label="Mapa do conflito" />
         <div className="world-zoom">
           <button className="iconbtn" aria-label="Aproximar" onClick={() => viewRef.current?.zoomBy(1.25)}>
@@ -408,8 +410,8 @@ export default function Conflict() {
           <Popover x={at.x} y={at.y} onClose={() => setSel(null)}>
             <div className="pop-title">{provinceById(sel).name}</div>
             <div className="pop-sub">
-              {TERRAIN[provinceById(sel).terrain].name} · {nationById(province.owner).name}
-              {isCapital(sel) ? ' · capital' : ''}
+              {TERRAIN[provinceById(sel).terrain].name}, {nationById(province.owner).name}
+              {isCapital(sel) ? ', capital' : ''}
             </div>
             {mover && target ? (
               <>
@@ -509,11 +511,7 @@ export default function Conflict() {
         </PageShell>
       ) : null}
       {page?.type === 'route' ? (
-        <PageShell
-          title="Desafio de rota"
-          subtitle="Escolha o caminho de menor risco"
-          onClose={() => setPage({ type: 'hq', tab: 'servicos' })}
-        >
+        <PageShell title="Desafio de rota" onClose={() => setPage({ type: 'hq', tab: 'servicos' })}>
           <RouteGame
             onDone={(passed) => {
               setPage({ type: 'hq', tab: 'servicos' });
@@ -609,7 +607,7 @@ function ProvincePage({
   );
   const fort = p.details;
   return (
-    <PageShell title={def.name} subtitle={`${terrain.name} · ${nationById(p.owner).name}`} onClose={onClose}>
+    <PageShell title={def.name} subtitle={`${terrain.name}, ${nationById(p.owner).name}`} onClose={onClose}>
       <Tabs
         tabs={[
           { id: 'info', label: 'Informações' },
@@ -744,13 +742,13 @@ function BattleCard({ war, b, now }: { war: War; b: War['battles'][number]; now:
             <Stat
               icon={<Swords />}
               label="Ataque"
-              value={`${last.attack.divisions} · ${last.attack.org}%`}
+              value={`${last.attack.divisions}, ${last.attack.org}%`}
               text="Divisões que atacam e a organização média delas."
             />
             <Stat
               icon={<Shield />}
               label="Defesa"
-              value={`${last.defense.divisions} · ${last.defense.garrison}%`}
+              value={`${last.defense.divisions}, ${last.defense.garrison}%`}
               text="Divisões que defendem e o que resta da guarnição local."
             />
             <Stat
@@ -813,9 +811,7 @@ function DivisionCard({ war, now, busy, order, startMove, d }: Ctx & { d: WarDiv
           <Kind size={24} style={{ color: nationById(d.nation).color }} />
         </Act>
         <div className="grow">
-          <div className="h" style={{ fontSize: 15 }}>
-            {d.name}
-          </div>
+          <div className="h">{d.name}</div>
           <div className="sm war-inline">
             {vet ? <span aria-label={VETERANCY[vet]}>{'★'.repeat(vet)}</span> : null}
             {d.supports.map((s) => {
@@ -985,6 +981,7 @@ function Services({
   const wait = current ? Date.parse(current.endsAt) - now : 0;
   return (
     <>
+      <Art id="tropa" bleed height={170} />
       {hospitalUntil ? (
         <Card>
           <div className="war-line">
@@ -1054,7 +1051,6 @@ function Services({
           </Act>
         );
       })}
-      <p className="sm war-tip">Toque para ver e confirmar. Segure qualquer ícone para saber o que é.</p>
     </>
   );
 }
@@ -1152,7 +1148,7 @@ function Command(ctx: Ctx) {
               );
             })}
           </div>
-          <div className="lbl" style={{ marginTop: 12 }}>
+          <div className="h" style={{ marginTop: 12 }}>
             Apoios: até 2
           </div>
           <div className="war-picks five">
@@ -1216,7 +1212,7 @@ function Command(ctx: Ctx) {
       {training.map((d) => (
         <DivisionCard key={d.id} {...ctx} d={d} />
       ))}
-      {free.length ? <div className="lbl">Com o Estado-Maior</div> : null}
+      {free.length ? <div className="h">Com o Estado-Maior</div> : null}
       {free.map((d) => (
         <DivisionCard key={d.id} {...ctx} d={d} />
       ))}
@@ -1256,9 +1252,7 @@ function Nations({ war, now, busy, order }: Ctx) {
           <Card key={nation.id}>
             <div className="war-head">
               <span className="war-dot" style={{ background: nation.color }} />
-              <div className="grow h" style={{ fontSize: 15 }}>
-                {nation.name}
-              </div>
+              <div className="grow h">{nation.name}</div>
               {war.me.highCommand && !home && act ? (
                 <Act
                   disabled={busy}
@@ -1308,7 +1302,7 @@ function Nations({ war, now, busy, order }: Ctx) {
                   <Stat
                     icon={<RelIcon />}
                     label={`Relação com a sua nação`}
-                    value={`${REL[st]!.label}${rel?.until ? ` · ${left(rel.until - now)}` : ''}`}
+                    value={`${REL[st]!.label}${rel?.until ? `, ${left(rel.until - now)}` : ''}`}
                     text={REL_ABOUT[st]}
                     tone={st === 'guerra' ? 'danger' : st === 'paz' ? 'ok' : undefined}
                   />
@@ -1353,20 +1347,18 @@ function Nations({ war, now, busy, order }: Ctx) {
 function Diary({ war }: Ctx) {
   return (
     <>
-      {war.reports.length ? <div className="lbl">Relatórios de batalha</div> : null}
+      {war.reports.length ? <div className="h">Relatórios de batalha</div> : null}
       {war.reports.map((b) => (
         <Card key={b.id + b.endedAt}>
-          <div className="h" style={{ fontSize: 15 }}>
-            {provinceById(b.province).name}
-          </div>
+          <div className="h">{provinceById(b.province).name}</div>
           <p className="sm">
-            {nationById(b.attacker).name} contra {nationById(b.defender).name} ·{' '}
+            {nationById(b.attacker).name} contra {nationById(b.defender).name},{' '}
             {b.winner === 'ataque'
               ? 'vitória do ataque'
               : b.winner === 'defesa'
                 ? 'vitória da defesa'
-                : 'cessar-fogo'}{' '}
-            · {when(b.endedAt)}
+                : 'cessar-fogo'}
+            . {when(b.endedAt)}
           </p>
           {b.rounds.length ? (
             <details>

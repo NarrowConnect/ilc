@@ -55,7 +55,7 @@ function show(row: SettingRow): string {
   const v = row.value;
   if (row.key === 'cnp.build_levels' && Array.isArray(v)) {
     return (v as BuildLevel[])
-      .map((l) => `${l.name}: ${money(l.costCents)} · ${formatDuration(l.seconds)}`)
+      .map((l) => `${l.name}: ${money(l.costCents)}, ${formatDuration(l.seconds)}`)
       .join('\n');
   }
   if (typeof v === 'number') {
@@ -114,7 +114,7 @@ export function Settings() {
 
   return (
     <>
-      <TopBar title="Configuração" subtitle="Parâmetros do jogo" back />
+      <TopBar title="Configuração" back />
       <main className="page">
         <p className="sm">
           Valores <b>ilustrativos</b> ainda precisam de balanceamento; <b>pendentes</b> esperam decisão. Toda
@@ -144,9 +144,7 @@ export function Settings() {
                   onClick={() => setEditing(r)}
                 >
                   <div className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                    <div className="h" style={{ fontSize: 14 }}>
-                      {r.description || r.key}
-                    </div>
+                    <div className="h">{r.description || r.key}</div>
                     <div className="sm" style={{ whiteSpace: 'pre-line' }}>
                       <span className="num" style={{ color: 'var(--text)' }}>
                         {show(r)}
@@ -252,7 +250,7 @@ function Editor({ row, onDone }: { row: SettingRow; onDone: () => void }) {
         </div>
         <div className="sm">
           {row.key}
-          {row.ref ? ` · ref. ${row.ref}` : ''}
+          {row.ref ? `, ref. ${row.ref}` : ''}
         </div>
       </div>
       <div className="row" style={{ gap: 8 }}>

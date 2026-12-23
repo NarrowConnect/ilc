@@ -52,19 +52,15 @@ export function Homologation() {
   };
   return (
     <>
-      <TopBar title="Homologação" subtitle="Fila única de decisões" back />
+      <TopBar title="Homologação" back />
       <main className="page">
-        <Card>
-          <p className="sm">
-            Tudo o que depende de uma decisão humana fica aqui. Indicações de mérito nunca viram PMC sozinhas:
-            homologar registra o reconhecimento, e quem concede o PMC é o SRMC. Toda decisão vai para a
-            auditoria. Na Copa, homologar paga os prêmios anunciados e rejeitar anula a edição.
+        {items.length ? (
+          <p className="sm" style={{ margin: 0 }}>
+            Toda decisão vai para a auditoria. Homologar um mérito registra o reconhecimento; o PMC é
+            concedido pelo SRMC. Na Copa, homologar paga os prêmios e rejeitar anula a edição.
           </p>
-        </Card>
-        {items.length === 0 && (
-          <Card>
-            <p className="sm">Nada pendente.</p>
-          </Card>
+        ) : (
+          <div className="empty">Nada pendente.</div>
         )}
         {items.map((it) => (
           <Card
@@ -108,15 +104,17 @@ export function Homologation() {
                     />
                   </Field>
                 )}
-                <div className="row" style={{ gap: 6, marginTop: 10 }}>
+                <div className="row" style={{ gap: 10, marginTop: 14 }}>
                   <Button
+                    block
                     disabled={it.kind !== 'despesa' && (notes[it.id] ?? '').trim().length < 5}
                     onClick={() => decide(it, true)}
                   >
                     <Check size={16} /> {it.kind === 'despesa' ? 'Aprovar' : 'Homologar'}
                   </Button>
                   <Button
-                    variant="ghost"
+                    block
+                    variant="secondary"
                     disabled={it.kind !== 'despesa' && (notes[it.id] ?? '').trim().length < 5}
                     onClick={() => decide(it, false)}
                   >

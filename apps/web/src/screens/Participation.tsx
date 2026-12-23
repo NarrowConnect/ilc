@@ -1,9 +1,11 @@
 import { SNPP_CATEGORIES } from '@nd/shared';
-import { ArrowDown, ArrowUp, Check, Lock, Vote } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Lock, Vote, Info } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money, when } from '../format';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, useToast } from '../ui';
+import { Art } from '../ui/Art';
+import { useExplain } from '../ui/Hint';
 
 type Choice = 'sim' | 'nao' | 'branco';
 interface Proposal {
@@ -37,8 +39,8 @@ interface Cycle {
 
 const STATUS: Record<Cycle['status'], { label: string; tone: 'ok' | 'gold' | 'info' | 'muted' | 'warn' }> = {
   rascunho: { label: 'Rascunho', tone: 'muted' },
-  etapa1: { label: 'Etapa 1 · aprovar', tone: 'gold' },
-  etapa2: { label: 'Etapa 2 · priorizar', tone: 'info' },
+  etapa1: { label: 'Etapa 1, aprovar', tone: 'gold' },
+  etapa2: { label: 'Etapa 2, priorizar', tone: 'info' },
   encerrado: { label: 'Encerrado', tone: 'ok' },
   cancelado: { label: 'Cancelado', tone: 'muted' },
 };
@@ -54,6 +56,7 @@ const catLabel = (id: string) => SNPP_CATEGORIES.find((c) => c.id === id)?.label
 /** Participação popular (SNPP, doc 23): votar em duas etapas, ver resultados e a fila de execução. */
 export function Participation({ isAdmin }: { isAdmin: boolean }) {
   const toast = useToast();
+  const explain = useExplain();
   const [cycles, setCycles] = useState<Cycle[] | null>(null);
   const load = useCallback(() => {
     api<{ cycles: Cycle[] }>('/snpp').then((r) => setCycles(r.cycles));
@@ -73,18 +76,23 @@ export function Participation({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <>
-      <Card title="Participação popular">
-        <p className="sm">
-          Aqui o cidadão decide o que o país pesquisa e constrói. Cada pessoa tem um voto, o voto é secreto,
-          não vale mais por riqueza nem por cargo, não dá recompensa e não votar não tem penalidade. Defesa,
-          direção estratégica, nomeações e sucessão são matérias do Alto Comando e não vão a voto.
-        </p>
-      </Card>
-      {cycles.length === 0 && (
-        <Card>
-          <p className="sm">Nenhuma votação foi aberta ainda.</p>
-        </Card>
-      )}
+      <Art id="congresso" bleed height={170} />
+      <button
+        className="row"
+        style={{ background: 'none', border: 0, padding: 0, color: 'inherit', textAlign: 'left' }}
+        onClick={() =>
+          explain({
+            icon: <Vote />,
+            title: 'Como funciona o voto',
+            text: 'O voto é secreto, não vale mais por riqueza nem por cargo e não dá recompensa. Não votar não tem penalidade. Defesa, direção estratégica, nomeações e sucessão são do Alto Comando e não vão a voto.',
+          })
+        }
+      >
+        <Lock size={20} color="var(--muted)" />
+        <span className="grow">Uma pessoa, um voto secreto.</span>
+        <Info size={18} color="var(--muted)" />
+      </button>
+      {cycles.length === 0 && <div className="empty">Nenhuma votação foi aberta ainda.</div>}
       {cycles.map((c) => (
         <CycleCard key={c.id} cycle={c} isAdmin={isAdmin} act={act} />
       ))}
@@ -107,12 +115,12 @@ function CycleCard({ cycle: c, isAdmin, act }: { cycle: Cycle; isAdmin: boolean;
     >
       {c.status === 'etapa1' && c.stage1EndsAt && (
         <p className="sm">
-          Prazo: {when(c.stage1EndsAt)} · {c.turnout1} voto(s) até agora (o resultado só sai no fim).
+          Prazo: {when(c.stage1EndsAt)}, {c.turnout1} voto(s) até agora (o resultado só sai no fim).
         </p>
       )}
       {c.status === 'etapa2' && c.stage2EndsAt && (
         <p className="sm">
-          Prazo: {when(c.stage2EndsAt)} · {c.turnout2} voto(s) até agora.
+          Prazo: {when(c.stage2EndsAt)}, {c.turnout2} voto(s) até agora.
         </p>
       )}
       {c.status === 'etapa1' && <Stage1 cycle={c} act={act} />}
@@ -126,7 +134,7 @@ function CycleCard({ cycle: c, isAdmin, act }: { cycle: Cycle; isAdmin: boolean;
           {c.queue.map((q) => (
             <div className="between" key={q.id} style={{ margin: '6px 0' }}>
               <span>
-                {q.rank}ª · {q.title}
+                {q.rank}ª, {q.title}
               </span>
               <Pill tone={q.status === 'executado' ? 'ok' : 'info'}>
                 {q.status === 'executado' ? 'Em execução' : 'Aguardando'}
@@ -151,13 +159,13 @@ function Analysis({ p }: { p: Proposal }) {
         Análises técnica, jurídica e orçamentária
       </summary>
       <p className="sm">
-        <b>Técnica:</b> {p.techAnalysis || '—'}
+        <b>Técnica:</b> {p.techAnalysis || '–'}
       </p>
       <p className="sm">
-        <b>Jurídica:</b> {p.legalAnalysis || '—'}
+        <b>Jurídica:</b> {p.legalAnalysis || '–'}
       </p>
       <p className="sm">
-        <b>Orçamentária:</b> {p.budgetAnalysis || '—'}
+        <b>Orçamentária:</b> {p.budgetAnalysis || '–'}
         {p.estCostCents > 0 ? ` (custo estimado ${money(p.estCostCents)})` : ''}
       </p>
     </details>
@@ -170,24 +178,22 @@ function ProposalList({ cycle: c, isAdmin, act }: { cycle: Cycle; isAdmin: boole
       {c.proposals.map((p) => (
         <div key={p.id} style={{ margin: '10px 0' }}>
           <div className="between">
-            <div className="h" style={{ fontSize: 15 }}>
-              {p.title}
-            </div>
+            <div className="h">{p.title}</div>
             <Pill tone={p.status === 'rejeitado' ? 'muted' : p.status === 'analise' ? 'warn' : 'ok'}>
               {PSTATUS[p.status]}
             </Pill>
           </div>
           <div className="sm">
             {catLabel(p.category)}
-            {p.technologyName ? ` · pesquisa: ${p.technologyName}` : ''}
+            {p.technologyName ? `, pesquisa: ${p.technologyName}` : ''}
           </div>
           {p.summary && <p className="sm">{p.summary}</p>}
           {p.result && (
             <>
               <ProgressBar value={p.result.yesPct} max={100} />
               <div className="sm">
-                {p.result.yesPct}% a favor · {p.result.yes} sim, {p.result.no} não, {p.result.blank} em branco
-                {p.priority ? ` · prioridade ${p.priority.rank}ª (${p.priority.sharePct}%)` : ''}
+                {p.result.yesPct}% a favor, {p.result.yes} sim, {p.result.no} não, {p.result.blank} em branco
+                {p.priority ? `, prioridade ${p.priority.rank}ª (${p.priority.sharePct}%)` : ''}
               </div>
             </>
           )}
@@ -217,24 +223,23 @@ function Stage1({ cycle: c, act }: { cycle: Cycle; act: Act }) {
     <>
       {c.proposals.map((p) => (
         <div key={p.id} style={{ margin: '10px 0' }}>
-          <div className="h" style={{ fontSize: 15 }}>
-            {p.title}
-          </div>
+          <div className="h">{p.title}</div>
           <div className="sm">
             {catLabel(p.category)}
-            {p.technologyName ? ` · pesquisa: ${p.technologyName}` : ''}
+            {p.technologyName ? `, pesquisa: ${p.technologyName}` : ''}
           </div>
           {p.summary && <p className="sm">{p.summary}</p>}
           <Analysis p={p} />
           <div className="row" style={{ gap: 6 }}>
             {opts.map(([v, label]) => (
-              <Button
+              <button
                 key={v}
-                variant={(choices[p.id] ?? 'branco') === v ? 'primary' : 'ghost'}
+                className={`chip grow ${(choices[p.id] ?? 'branco') === v ? 'on' : ''}`}
+                aria-pressed={(choices[p.id] ?? 'branco') === v}
                 onClick={() => setChoices({ ...choices, [p.id]: v })}
               >
                 {label}
-              </Button>
+              </button>
             ))}
           </div>
         </div>
@@ -283,7 +288,7 @@ function Stage2({ cycle: c, act }: { cycle: Cycle; act: Act }) {
         return (
           <div className="between" key={id} style={{ margin: '6px 0' }}>
             <span>
-              <b>{i + 1}ª</b> · {p.title}
+              <b>{i + 1}ª</b>, {p.title}
               <span className="sm"> ({p.result?.yesPct}% a favor)</span>
             </span>
             <span className="row" style={{ gap: 4 }}>

@@ -7,18 +7,18 @@ import {
   Gift,
   LogOut,
   Pencil,
-  Target,
   UserMinus,
   Users,
   Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
+import { Art } from '../ui/Art';
 import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { refreshToday } from '../today';
-import { Button, Card, Field, ProgressBar, Sheet, Spinner, Toggle, useToast } from '../ui';
+import { Button, Card, Field, Sheet, Spinner, Toggle, useToast } from '../ui';
 import { Act, ConfirmButton, Stat } from '../ui/Hint';
 import { Round } from './Feed';
 
@@ -123,7 +123,7 @@ export function Squad() {
 
   return (
     <>
-      <TopBar title={mine?.name ?? 'Esquadrão'} subtitle="Uma meta por semana, em grupo" back />
+      <TopBar title={mine?.name ?? 'Esquadrão'} back />
       <main className="page">
         {v.reward ? (
           <Card title={`Meta cumprida: ${v.reward.squad}`}>
@@ -132,46 +132,27 @@ export function Squad() {
             </Button>
           </Card>
         ) : null}
-        <div className="stats">
-          <Stat
-            icon={<Target />}
-            label="Meta da semana"
-            value={rules.weeklyGoal}
-            text={`O grupo soma ${rules.weeklyGoal} dias completos até ${dayMonth(v.endsOn)}. Cada plano do dia que alguém fecha e recebe vale 1.`}
-          />
-          <Stat
-            icon={<CalendarCheck />}
-            label="Sua parte"
-            value={rules.minOwnDays}
-            text={`Para receber o prêmio, você precisa ter completado pelo menos ${rules.minOwnDays} dias na semana.`}
-          />
-          <Stat
-            icon={<Zap />}
-            label="Prêmio"
-            value={`+${rules.rewardUnits}`}
-            text={`${parcels(rules.rewardUnits)} de acelerador universal para cada pessoa que fez a sua parte. Dá para receber até o fim da semana seguinte.`}
-          />
-          <Stat
-            icon={<Users />}
-            label="Pessoas"
-            value={mine ? `${mine.members.length}/${rules.maxMembers}` : rules.maxMembers}
-            text={`Um esquadrão tem até ${rules.maxMembers} pessoas, e cada cidadão participa de um só.`}
-          />
-        </div>
 
         {mine ? (
           <>
-            <Card>
-              <ProgressBar
-                value={mine.days}
-                max={rules.weeklyGoal}
-                label={mine.days >= rules.weeklyGoal ? 'Meta cumprida' : `Até ${dayMonth(v.endsOn)}`}
-                right={`${mine.days}/${rules.weeklyGoal}`}
-              />
-              <Button block variant="ghost" style={{ marginTop: 12 }} onClick={() => navigate('/plano')}>
-                Ver meu plano do dia
-              </Button>
-            </Card>
+            <div className="stack">
+              <h2 className="title">
+                {mine.days >= rules.weeklyGoal
+                  ? 'Meta da semana cumprida'
+                  : `Faltam ${rules.weeklyGoal - mine.days} dias para a meta`}
+              </h2>
+              <div className="week many" role="img" aria-label={`${mine.days} de ${rules.weeklyGoal} dias`}>
+                {Array.from({ length: rules.weeklyGoal }, (_, i) => (
+                  <i key={i} className={i < mine.days ? 'on' : ''} />
+                ))}
+              </div>
+              <div className="between sm">
+                <span>
+                  {mine.days} de {rules.weeklyGoal} dias completos
+                </span>
+                <span>até {dayMonth(v.endsOn)}</span>
+              </div>
+            </div>
             <Card className="list">
               {mine.members.map((m) => (
                 <div className="it" key={m.userId}>
@@ -225,6 +206,26 @@ export function Squad() {
                 </div>
               ) : null}
             </Card>
+            <div className="stats">
+              <Stat
+                icon={<CalendarCheck />}
+                label="Sua parte"
+                value={rules.minOwnDays}
+                text={`Para receber o prêmio, você precisa ter completado pelo menos ${rules.minOwnDays} dias na semana.`}
+              />
+              <Stat
+                icon={<Zap />}
+                label="Prêmio"
+                value={`+${rules.rewardUnits}`}
+                text={`${parcels(rules.rewardUnits)} de acelerador universal para cada pessoa que fez a sua parte. Dá para receber até o fim da semana seguinte.`}
+              />
+              <Stat
+                icon={<Users />}
+                label="Pessoas"
+                value={mine ? `${mine.members.length}/${rules.maxMembers}` : rules.maxMembers}
+                text={`Um esquadrão tem até ${rules.maxMembers} pessoas, e cada cidadão participa de um só.`}
+              />
+            </div>
             <ConfirmButton
               variant="ghost"
               info={{
@@ -242,17 +243,16 @@ export function Squad() {
           </>
         ) : null}
 
+        {!mine ? <Art id="tropa" bleed height={170} /> : null}
         {!mine || isAdmin ? (
           <Card title="Esquadrões abertos" className="list">
             {v.open.length ? (
               v.open.map((s) => (
                 <div className="it" key={s.id}>
                   <div className="grow">
-                    <div className="h" style={{ fontSize: 15 }}>
-                      {s.name}
-                    </div>
+                    <div className="h">{s.name}</div>
                     <div className="sm">
-                      {s.members}/{rules.maxMembers} pessoas · {s.days}/{rules.weeklyGoal} dias
+                      {s.members}/{rules.maxMembers} pessoas, {s.days}/{rules.weeklyGoal} dias
                     </div>
                   </div>
                   {isAdmin ? (

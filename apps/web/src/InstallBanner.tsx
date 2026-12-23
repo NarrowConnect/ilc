@@ -20,7 +20,7 @@ import {
 } from './install';
 import { Button, ProgressBar, Sheet, useToast } from './ui';
 
-const mb = (apk: ApkVersion) => (apk.size ? ` · ${(apk.size / 1048576).toFixed(0)} MB` : '');
+const mb = (apk: ApkVersion) => (apk.size ? ` (${(apk.size / 1048576).toFixed(0)} MB)` : '');
 
 /** Dentro do APK: a versão nova publicada, ou null se está em dia. Confere ao abrir e ao voltar para o app. */
 export function useApkUpdate(): ApkVersion | null {
@@ -77,7 +77,7 @@ export function UpdateSheet({
   return (
     <Sheet open={open} onClose={onClose} title="Nova versão do aplicativo">
       <div className="stack">
-        <div className="sm" style={{ textAlign: 'center' }}>
+        <div className="sm">
           Versão {apk.versionName}
           {mb(apk)}. Instala por cima: sua conta continua igual.
         </div>
@@ -209,7 +209,7 @@ export function InstallPrompt() {
       title={update ? 'Seu aplicativo tem uma versão nova' : 'Quer baixar o aplicativo?'}
     >
       <div className="stack">
-        <div className="sm" style={{ textAlign: 'center' }}>
+        <div className="sm">
           {update
             ? 'Baixe e instale por cima: sua conta continua igual.'
             : 'A Nação Digital abre direto da tela inicial, em tela cheia, com o mesmo login.'}

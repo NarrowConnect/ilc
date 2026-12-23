@@ -1,4 +1,4 @@
-import { Check, Gift, Users, Zap } from 'lucide-react';
+import { Check, ChevronRight, Gift, Users, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { api, ApiError } from '../api';
 import { PlanIcon } from '../planIcons';
@@ -7,9 +7,19 @@ import { TopBar } from '../shell';
 import { refreshToday, useToday, type PlanData } from '../today';
 import { Button, Card, Sheet, Spinner, useToast } from '../ui';
 import { Act, Stat } from '../ui/Hint';
+import { Art, type ArtId } from '../ui/Art';
 import { NextStep } from '../ui/NextStep';
 
 const parcels = (n: number) => `${n} parcela${n === 1 ? '' : 's'}`;
+
+const AREA_ART: Record<string, ArtId> = {
+  estudo: 'escola',
+  jogo: 'museu',
+  economia: 'fabrica',
+  trabalho: 'ciencia',
+  nacao: 'frente',
+  convivio: 'praca',
+};
 
 /** Próximo passo do servidor no formato do cartão. */
 export const stepOf = (p: PlanData) => ({
@@ -29,9 +39,7 @@ export function PlanStrip({ plan }: { plan: PlanData }) {
     >
       <span className="grow">Plano do dia</span>
       {Array.from({ length: daily.need }, (_, i) => (
-        <span key={i} className={`plan-dot ${i < daily.done ? 'on' : ''}`}>
-          {i < daily.done ? <Check size={13} /> : null}
-        </span>
+        <span key={i} className={`plan-dot ${i < daily.done ? 'on' : ''}`} />
       ))}
       <span className={`plan-gift ${daily.claimed ? 'on' : ''}`}>
         <Gift size={18} />
@@ -61,25 +69,30 @@ export function Plan() {
   };
 
   const { daily, journey } = plan ?? {};
+  const left = daily ? Math.max(0, daily.need - daily.done) : 0;
   const current = journey?.steps.findIndex((s) => !s.done) ?? -1;
   return (
     <>
-      <TopBar title="Plano do dia" subtitle="Escolha o que fazer hoje" back />
+      <TopBar title="Plano do dia" back />
       <main className="page">
         {!plan || !daily || !journey ? (
           <Spinner />
         ) : (
           <>
+            <div>
+              <h2 className="title">
+                {left > 0
+                  ? `${left === 1 ? 'Falta uma área' : `Faltam ${left} áreas`} para fechar o dia`
+                  : daily.claimed
+                    ? 'Dia completo'
+                    : 'Dia completo. Receba o prêmio'}
+              </h2>
+              <p className="muted" style={{ margin: '6px 0 0' }}>
+                {left > 0 ? 'Faça na ordem que quiser.' : 'Um plano novo começa à meia-noite.'}
+              </p>
+            </div>
             {plan.next.route !== '/plano' ? <NextStep step={stepOf(plan)} /> : null}
-            <Card
-              title={
-                daily.claimed
-                  ? 'Dia completo'
-                  : daily.done >= daily.need
-                    ? 'Dia completo: receba o prêmio'
-                    : `Faça ${daily.need} áreas, na ordem que quiser`
-              }
-            >
+            <div>
               <div className="plan-grid">
                 {daily.areas.map((a) => (
                   <Act
@@ -93,10 +106,11 @@ export function Plan() {
                       action: { label: 'Ir', run: () => navigate(a.route) },
                     }}
                   >
-                    <span className="plan-ico">
-                      {a.done ? <Check size={26} /> : <PlanIcon id={a.icon} size={26} />}
+                    <Art id={AREA_ART[a.id] ?? 'praca'} height={76} />
+                    <span>
+                      {a.title}
+                      {a.done ? <Check size={20} aria-label="Feito" /> : null}
                     </span>
-                    {a.title}
                   </Act>
                 ))}
               </div>
@@ -119,10 +133,19 @@ export function Plan() {
                       : 'Receber'}
                 </Button>
               </div>
-            </Card>
-            <Button block variant="ghost" onClick={() => navigate('/esquadrao')}>
-              <Users size={18} /> Meu esquadrão
-            </Button>
+            </div>
+            <div className="list">
+              <button className="it" onClick={() => navigate('/esquadrao')}>
+                <Users size={22} color="var(--muted)" />
+                <span className="grow">
+                  <span className="h">Meu esquadrão</span>
+                  <span className="sm" style={{ display: 'block' }}>
+                    Seu dia completo soma na meta da semana
+                  </span>
+                </span>
+                <ChevronRight size={18} color="var(--muted)" />
+              </button>
+            </div>
             {!journey.claimed ? (
               <Card
                 title={`Primeiros passos: ${journey.steps.filter((s) => s.done).length} de ${journey.steps.length}`}

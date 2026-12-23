@@ -9,22 +9,18 @@
 .mg .page {
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: 20px;
 }
 .mg-rules {
-  margin: var(--s3) 0 0;
+  margin: 0;
   padding-left: 18px;
-  color: var(--muted);
-  font-size: 14px;
   line-height: 1.5;
 }
 .mg-error {
-  border: 1px solid rgba(229, 72, 77, 0.4);
-  background: rgba(229, 72, 77, 0.1);
-  color: #ffb4b6;
+  padding: 14px;
   border-radius: var(--r-sm);
-  padding: var(--s3);
-  font-size: 14px;
+  background: rgba(255, 141, 143, 0.12);
+  color: var(--danger);
 }
 .mg-center {
   display: flex;
@@ -37,7 +33,7 @@
 .mg-timer {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 .mg-bar {
   height: 6px;
@@ -47,7 +43,7 @@
 }
 .mg-bar > div {
   height: 100%;
-  background: linear-gradient(90deg, var(--gold), var(--gold-2));
+  background: var(--gold);
   transition: width 0.2s linear;
 }
 .mg-bar > div.low {
@@ -55,44 +51,49 @@
 }
 
 .mg-q {
-  font-size: 19px;
-  line-height: 1.3;
+  margin: 8px 0 6px;
+  font-size: 26px;
+  font-weight: 740;
+  font-stretch: 108%;
+  line-height: 1.18;
+  text-wrap: balance;
 }
 .mg-options {
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
+  gap: 10px;
+  margin-top: auto;
 }
 .mg-opt {
   display: flex;
   align-items: center;
-  gap: var(--s3);
-  text-align: left;
+  gap: 14px;
   width: 100%;
-  padding: 14px var(--s3);
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: var(--surface);
+  min-height: 62px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
   cursor: pointer;
+  transition:
+    background 0.12s,
+    color 0.12s;
 }
 .mg-opt:active {
-  border-color: var(--gold);
-  background: var(--surface-2);
+  background: #2a3548;
 }
 .mg-letter {
   flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(212, 175, 55, 0.14);
-  color: var(--gold);
+  width: 16px;
+  color: inherit;
+  font-size: 15px;
   font-weight: 700;
-  font-size: 13px;
+  opacity: 0.6;
 }
 
 .mg-case p {
@@ -105,15 +106,13 @@
   line-height: 1.45;
 }
 .mg-label {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 11px;
+  font-weight: 650;
+  color: var(--text);
 }
 .mg-rule {
-  border-left: 3px solid var(--gold);
-  background: rgba(212, 175, 55, 0.08);
-  padding: var(--s2) var(--s3);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
   line-height: 1.45;
 }
 .mg-decide {
@@ -135,15 +134,15 @@
 }
 .mg-card {
   aspect-ratio: 1;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: linear-gradient(160deg, var(--surface-2), var(--surface));
-  color: var(--gold);
-  font-family: var(--font-display);
-  font-size: 30px;
   display: grid;
   place-items: center;
   padding: 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 28px;
+  font-weight: 700;
   cursor: pointer;
   transition: transform 0.15s;
 }
@@ -152,8 +151,7 @@
   transform: rotateY(0) scale(1.02);
 }
 .mg-card.ok {
-  border-color: var(--ok);
-  box-shadow: 0 0 0 2px rgba(46, 204, 113, 0.35);
+  box-shadow: 0 0 0 3px var(--ok);
 }
 .mg-card img {
   width: 100%;
@@ -162,16 +160,12 @@
 }
 
 .mg-score {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  color: var(--warn);
-  font-family: var(--font-display);
-  font-size: 48px;
+  font-size: 56px;
+  font-weight: 780;
+  font-stretch: 108%;
+  line-height: 1;
 }
-.mg-score.ok {
-  color: var(--gold);
-}
+
 .mg-review {
   display: flex;
   flex-direction: column;
@@ -181,12 +175,8 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-left: var(--s3);
-  border-left: 3px solid var(--ok);
 }
-.mg-rev.bad {
-  border-left-color: var(--danger);
-}
+
 .mg-rev-h {
   display: flex;
   gap: 6px;
@@ -212,9 +202,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--s3);
-  max-height: 80vh;
-  overflow-y: auto;
-  padding-bottom: var(--s3);
 }
 .mga-opt {
   display: flex;
@@ -226,4 +213,15 @@
   height: 20px;
   accent-color: var(--gold);
   flex: none;
+}
+
+.mg-opt.on {
+  background: var(--text);
+  color: var(--bg);
+}
+.mg-timer .low {
+  color: var(--danger);
+}
+.mg-center {
+  padding: 28px 0 8px;
 }

@@ -5,7 +5,7 @@ import { api, ApiError } from '../api';
 import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
-import { Card, ProgressBar, Spinner, useToast } from '../ui';
+import { ProgressBar, Spinner, useToast } from '../ui';
 import { Act } from '../ui/Hint';
 import { MedalIcon } from '../ui/MedalIcon';
 import '../ui/skills.css';
@@ -36,7 +36,6 @@ export function Medals() {
     <>
       <TopBar
         title="Medalhas"
-        subtitle="O que você já conquistou"
         back
         right={
           <Act
@@ -50,7 +49,7 @@ export function Medals() {
               action: { label: 'Abrir Perfil', run: () => navigate('/perfil') },
             }}
           >
-            {visible ? <Eye size={18} /> : <EyeOff size={18} />}
+            {visible ? <Eye size={22} /> : <EyeOff size={22} />}
           </Act>
         }
       />
@@ -59,16 +58,21 @@ export function Medals() {
           <Spinner />
         ) : (
           <>
-            <Card>
-              <ProgressBar
-                value={earned}
-                max={Math.max(1, items.length)}
-                label="Conquistadas"
-                right={`${earned}/${items.length}`}
-              />
-            </Card>
+            <ProgressBar
+              value={earned}
+              max={Math.max(1, items.length)}
+              label="Conquistadas"
+              right={`${earned} de ${items.length}`}
+            />
             {ACHIEVEMENT_AREAS.map((a) => (
-              <Card key={a.id} title={a.name}>
+              <section key={a.id}>
+                <div className="between" style={{ marginBottom: 14 }}>
+                  <h2 style={{ fontSize: 18 }}>{a.name}</h2>
+                  <span className="sm">
+                    {items.filter((m) => m.area === a.id && m.earned).length} de{' '}
+                    {items.filter((m) => m.area === a.id).length}
+                  </span>
+                </div>
                 <div className="medal-grid">
                   {items
                     .filter((m) => m.area === a.id)
@@ -92,17 +96,19 @@ export function Medals() {
                           ...(m.earned ? { action: { label: 'Publicar', run: () => share(m) } } : {}),
                         }}
                       >
-                        <MedalIcon id={m.icon} size={24} />
+                        <span className="medal-ico">
+                          <MedalIcon id={m.icon} size={28} />
+                        </span>
                         <span>{m.name}</span>
                         {m.earned || m.goal === 1 ? null : (
                           <small>
-                            {m.have}/{m.goal}
+                            {m.have} de {m.goal}
                           </small>
                         )}
                       </Act>
                     ))}
                 </div>
-              </Card>
+              </section>
             ))}
           </>
         )}

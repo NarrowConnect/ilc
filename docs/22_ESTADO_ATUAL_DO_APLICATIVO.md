@@ -123,6 +123,11 @@ O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denun
 
 Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (indicadores e atalhos); bloco "Para você hoje" e contadores no menu.
 
+### Layout (doc 35)
+
+- Layout refinado em todas as telas desde a versão 2.2.0: dourado só na ação principal, imagens do próprio jogo e textos curtos.
+- O cabeçalho respeita a barra de notificações do celular em todas as telas.
+
 ### Seguir pessoas no Feed
 
 - Botão Seguir no perfil público, contadores e abas **Para todos** e **Seguindo** no Início (doc 28, seção 6).

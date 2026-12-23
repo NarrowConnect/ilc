@@ -1,5 +1,5 @@
 import { BAND_LABEL, MINISTRIES, type InflationBand } from '@nd/shared';
-import { ArrowDownToLine, ArrowUpFromLine, Check, Coins, Landmark, Receipt, X } from 'lucide-react';
+import { Activity, ArrowDownToLine, ArrowUpFromLine, Check, Coins, Landmark, Receipt, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money, when } from '../format';
@@ -8,7 +8,8 @@ import { TopBar } from '../shell';
 import { Participation } from './Participation';
 import { Research } from './Research';
 import { Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
-import { Act, ConfirmButton, Stat } from '../ui/Hint';
+import { Thumb } from '../ui/Art';
+import { Act, ConfirmButton, useExplain } from '../ui/Hint';
 
 interface Portal {
   treasuryCents: number;
@@ -68,86 +69,24 @@ export function Government() {
 
   return (
     <>
-      <TopBar title="Governo" subtitle="Orçamento e transparência" />
+      <TopBar title="Governo" />
       <main className="page">
         {!portal ? (
           <Spinner />
         ) : (
           <>
-            <Card>
-              <div className="between">
-                <div>
-                  <div className="lbl">Tesouro Nacional</div>
-                  <div className="num" style={{ fontSize: 26 }}>
-                    {money(portal.treasuryCents)}
-                  </div>
-                </div>
-                <Landmark size={28} color="var(--gold)" />
-              </div>
-              {eco?.band ? (
-                <div style={{ marginTop: 8 }}>
-                  <Pill
-                    tone={
-                      eco.band === 'estavel'
-                        ? 'ok'
-                        : eco.band === 'deflacao'
-                          ? 'info'
-                          : eco.band === 'atencao'
-                            ? 'warn'
-                            : 'danger'
-                    }
-                  >
-                    Economia: {BAND_LABEL[eco.band]}
-                    {eco.inflationBps !== null
-                      ? ` (${(eco.inflationBps / 100).toFixed(2).replace('.', ',')}%)`
-                      : ''}
-                  </Pill>
-                </div>
-              ) : null}
-              <div className="stats" style={{ marginTop: 12 }}>
-                <Stat
-                  icon={<ArrowDownToLine />}
-                  label="Distribuído aos ministérios"
-                  value={money(portal.allocatedCents)}
-                  text="Parte do Tesouro repartida entre os ministérios, conforme a dotação de cada um."
-                />
-                <Stat
-                  icon={<ArrowUpFromLine />}
-                  label="Gasto pelos ministérios"
-                  value={money(portal.spentCents)}
-                  text="Contratos já pagos a empresas dos cidadãos. A lista completa está em Despesas."
-                />
-              </div>
-            </Card>
             <Tabs
               tabs={[
-                { id: 'portal', label: 'Ministérios' },
-                { id: 'despesas', label: 'Despesas' },
+                { id: 'portal', label: 'Orçamento' },
                 { id: 'ciencia', label: 'Ciência' },
                 { id: 'votacao', label: 'Votação' },
-                ...(isAdmin ? [{ id: 'admin' as const, label: 'Administração' }] : []),
+                { id: 'despesas', label: 'Despesas' },
+                ...(isAdmin ? [{ id: 'admin' as const, label: 'Administrar' }] : []),
               ]}
               value={tab}
               onChange={setTab}
             />
-            {tab === 'portal' && (
-              <Card className="list">
-                {portal.ministries.map((m) => (
-                  <div className="it" key={m.id}>
-                    <div className="grow">
-                      <div className="h" style={{ fontSize: 15 }}>
-                        {m.name}
-                      </div>
-                      <div className="sm">
-                        Recebeu {money(m.allocatedCents)} · gastou {money(m.spentCents)}
-                        {m.pending ? ` · ${m.pending} aguardando aprovação` : ''}
-                      </div>
-                    </div>
-                    <span className="num">{money(m.balanceCents)}</span>
-                  </div>
-                ))}
-              </Card>
-            )}
+            {tab === 'portal' && <Budget portal={portal} eco={eco} />}
             {tab === 'despesas' && (
               <Card className="list">
                 {portal.expenses.length === 0 ? (
@@ -155,15 +94,11 @@ export function Government() {
                 ) : (
                   portal.expenses.map((e) => (
                     <div className="it" key={e.id}>
-                      <div className="ico r">
-                        <Receipt size={20} />
-                      </div>
+                      <Receipt size={22} color="var(--muted)" />
                       <div className="grow">
-                        <div className="h" style={{ fontSize: 15 }}>
-                          {e.description}
-                        </div>
+                        <div className="h">{e.description}</div>
                         <div className="sm">
-                          {e.ministryName} · {e.category} · {e.supplier} ({e.cne}) · {when(e.paidAt)}
+                          {e.ministryName}, {e.supplier}. {when(e.paidAt)}
                         </div>
                       </div>
                       <span className="neg">{money(e.amountCents)}</span>
@@ -178,6 +113,100 @@ export function Government() {
           </>
         )}
       </main>
+    </>
+  );
+}
+
+/** Tesouro e repartição entre os ministérios como uma barra só. */
+function Budget({
+  portal,
+  eco,
+}: {
+  portal: Portal;
+  eco: { band: InflationBand | null; inflationBps: number | null } | null;
+}) {
+  const explain = useExplain();
+  // Se nada foi repartido ainda, a lista aparece sem a barra.
+  const rows = [...portal.ministries].sort((a, b) => b.allocatedCents - a.allocatedCents);
+  const total = portal.allocatedCents;
+  const tone = (i: number) =>
+    i === 0 ? 'var(--gold)' : `hsl(217 ${46 - i * 2}% ${Math.max(24, 74 - i * 6)}%)`;
+  return (
+    <>
+      <div className="between" style={{ alignItems: 'flex-start' }}>
+        <div>
+          <div className="sm">Tesouro Nacional</div>
+          <div className="big" style={{ fontSize: 'clamp(28px, 10vw, 40px)' }}>
+            {money(portal.treasuryCents)}
+          </div>
+        </div>
+        <Thumb id="tesouro" size={64} />
+      </div>
+      {eco?.band ? (
+        <div className="row h" style={{ gap: 10 }}>
+          <Activity
+            size={20}
+            color={
+              eco.band === 'estavel'
+                ? 'var(--ok)'
+                : eco.band === 'deflacao'
+                  ? 'var(--info)'
+                  : eco.band === 'atencao'
+                    ? 'var(--warn)'
+                    : 'var(--danger)'
+            }
+          />
+          Economia: {BAND_LABEL[eco.band].toLowerCase()}
+          {eco.inflationBps !== null
+            ? `, inflação de ${(eco.inflationBps / 100).toFixed(2).replace('.', ',')}%`
+            : ''}
+        </div>
+      ) : null}
+      {total > 0 ? (
+        <div className="stack">
+          <h2 style={{ fontSize: 18 }}>Para onde vai cada {money(10000).replace(',00', '')}</h2>
+          <div
+            className="split"
+            role="img"
+            aria-label={rows
+              .map((m) => `${m.name}: ${Math.round((m.allocatedCents / total) * 100)}%`)
+              .join(', ')}
+          >
+            {rows
+              .filter((m) => m.allocatedCents > 0)
+              .map((m, i) => (
+                <i key={m.id} style={{ flexGrow: m.allocatedCents, background: tone(i) }} />
+              ))}
+          </div>
+        </div>
+      ) : null}
+      <div className="list">
+        {rows.map((m, i) => (
+          <button
+            className="it slim"
+            key={m.id}
+            onClick={() =>
+              explain({
+                icon: <Landmark />,
+                title: m.name,
+                rows: [
+                  { icon: <ArrowDownToLine />, label: 'Recebeu', value: money(m.allocatedCents) },
+                  { icon: <ArrowUpFromLine />, label: 'Gastou', value: money(m.spentCents) },
+                  { icon: <Coins />, label: 'Ainda tem', value: money(m.balanceCents) },
+                ],
+                text: m.pending ? `${m.pending} despesa(s) esperando aprovação.` : undefined,
+              })
+            }
+          >
+            <i className="swatch" style={{ background: m.allocatedCents > 0 ? tone(i) : 'var(--line)' }} />
+            <span className="grow h">{m.name}</span>
+            <span className="neg">{money(m.allocatedCents)}</span>
+          </button>
+        ))}
+      </div>
+      <p className="sm" style={{ margin: 0 }}>
+        Os ministérios já receberam {money(portal.allocatedCents)} e gastaram {money(portal.spentCents)}.
+      </p>
     </>
   );
 }
@@ -220,8 +249,8 @@ function Admin({ onChange }: { onChange: () => void }) {
     <>
       <Card title="Distribuir o orçamento">
         <p className="sm">
-          Reparte parte do saldo do Tesouro pelas dotações de cada ministério (Perfil → Configuração). Não há
-          emissão para cobrir déficit.
+          Reparte parte do saldo do Tesouro pelas dotações de cada ministério (Configuração). Não há emissão
+          para cobrir déficit.
         </p>
         <Field label="Valor (Đ)">
           <input
@@ -240,7 +269,7 @@ function Admin({ onChange }: { onChange: () => void }) {
             icon: <Landmark />,
             title: 'Distribuir o orçamento',
             text: 'O valor sai do Tesouro e é repartido entre todos os ministérios. Fica registrado no Portal da Transparência.',
-            rows: [{ icon: <Coins />, label: 'Valor', value: total > 0 ? money(total) : '—' }],
+            rows: [{ icon: <Coins />, label: 'Valor', value: total > 0 ? money(total) : '–' }],
             blocked: total > 0 ? null : 'Informe o valor.',
             action: {
               label: 'Distribuir',
@@ -309,8 +338,8 @@ function Admin({ onChange }: { onChange: () => void }) {
             text: 'O valor sai do saldo do ministério e vai para o caixa da empresa. Se for grande, espera outro administrador aprovar.',
             rows: [
               { icon: <Landmark />, label: 'Ministério', value: MINISTRIES.find((m) => m.id === min)!.name },
-              { icon: <Receipt />, label: 'Empresa', value: cne || '—' },
-              { icon: <Coins />, label: 'Valor', value: toCents(value) > 0 ? money(toCents(value)) : '—' },
+              { icon: <Receipt />, label: 'Empresa', value: cne || '–' },
+              { icon: <Coins />, label: 'Valor', value: toCents(value) > 0 ? money(toCents(value)) : '–' },
             ],
             blocked:
               !(toCents(value) > 0) || cne.length < 5 || category.length < 2 || desc.length < 3
@@ -350,11 +379,9 @@ function Admin({ onChange }: { onChange: () => void }) {
           pending.map((p) => (
             <div className="it" key={p.id}>
               <div className="grow">
-                <div className="h" style={{ fontSize: 15 }}>
-                  {p.description}
-                </div>
+                <div className="h">{p.description}</div>
                 <div className="sm">
-                  {p.ministryName} · {p.supplier} ({p.cne}) · {money(p.amountCents)}
+                  {p.ministryName}, {p.supplier} ({p.cne}), {money(p.amountCents)}
                 </div>
                 {p.requestedBy === me?.user.id ? (
                   <Pill tone="muted">Pedida por você: outro administrador decide</Pill>

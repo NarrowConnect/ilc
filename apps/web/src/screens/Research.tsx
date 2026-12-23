@@ -1,14 +1,10 @@
-import {
-  ACCELERATOR_LABEL,
-  EFFECT_KINDS,
-  RESEARCH_AREAS,
-  type AcceleratorKind,
-  type ResearchArea,
-} from '@nd/shared';
+import { EFFECT_KINDS, RESEARCH_AREAS, type AcceleratorKind, type ResearchArea } from '@nd/shared';
 import { FlaskConical, Lock, Zap } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money, when } from '../format';
+import { Thumb } from '../ui/Art';
+import { useExplain } from '../ui/Hint';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, useToast } from '../ui';
 
 interface Effect {
@@ -62,6 +58,7 @@ const STATE: Record<Tech['state'], { label: string; tone: 'ok' | 'gold' | 'info'
 /** Pesquisa e Desenvolvimento: árvore, projetos e aceleradores. Doc 20. */
 export function Research({ isAdmin }: { isAdmin: boolean }) {
   const toast = useToast();
+  const explain = useExplain();
   const [data, setData] = useState<Overview | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
@@ -88,107 +85,127 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <>
-      <Card>
-        <div className="between">
-          <div>
-            <div className="lbl">Pesquisa nacional</div>
-            <div className="sm">
-              Vagas: {data.slotsUsed}/{data.slots} · {data.ppPerHour} PP/h · {data.unlockedCount} tecnologias
-            </div>
-          </div>
-          <FlaskConical size={28} color="var(--gold)" />
-        </div>
-        <ProgressBar value={data.healthIndex} label="Índice de saúde" right={`${data.healthIndex}/100`} />
-        <div className="sm" style={{ marginTop: 6 }}>
-          Aceleradores: {ACCELERATOR_LABEL.pesquisa} {data.accelerators.pesquisa ?? 0} ·{' '}
-          {ACCELERATOR_LABEL.universal} {data.accelerators.universal ?? 0}
-        </div>
-      </Card>
+      <div className="between">
+        <h2 className="title">
+          {areas.length
+            ? `${data.unlockedCount} ${data.unlockedCount === 1 ? 'tecnologia dominada' : 'tecnologias dominadas'}`
+            : 'Pesquisa nacional'}
+        </h2>
+        <Thumb id="ciencia" size={64} />
+      </div>
+      <div className="figures">
+        {(
+          [
+            [`${data.slotsUsed}/${data.slots}`, 'Vagas', 'Quantas pesquisas o país toca ao mesmo tempo.'],
+            [data.ppPerHour, 'Pontos/h', 'Pontos de pesquisa que as instalações somam por hora.'],
+            [
+              data.healthIndex,
+              'Saúde',
+              'Índice de saúde do país, de 0 a 100. Sobe com as tecnologias de saúde.',
+            ],
+            [
+              (data.accelerators.pesquisa ?? 0) + (data.accelerators.universal ?? 0),
+              'Aceleradores',
+              `Você tem ${data.accelerators.pesquisa ?? 0} de pesquisa e ${data.accelerators.universal ?? 0} universais para usar aqui.`,
+            ],
+          ] as const
+        ).map(([v, label, text]) => (
+          <button key={label} onClick={() => explain({ icon: <FlaskConical />, title: label, text })}>
+            <b>{v}</b>
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
       <Analysis tree={data.tree} onDone={load} />
       {areas.map((area) => (
-        <Card key={area} title={RESEARCH_AREAS[area]} className="list">
-          {data.tree
-            .filter((t) => t.area === area)
-            .map((t) => (
-              <div className="it" key={t.id} style={{ alignItems: 'flex-start' }}>
-                <div className="ico r">
-                  {t.state === 'bloqueada' ? <Lock size={18} /> : <FlaskConical size={18} />}
+        <section key={area}>
+          <h2 style={{ fontSize: 18 }}>{RESEARCH_AREAS[area]}</h2>
+          <div className="list">
+            {data.tree
+              .filter((t) => t.area === area)
+              .map((t) => (
+                <div className="it" key={t.id} style={{ alignItems: 'flex-start' }}>
+                  {t.state === 'bloqueada' ? (
+                    <Lock size={22} color="var(--muted)" />
+                  ) : (
+                    <FlaskConical size={22} color="var(--muted)" />
+                  )}
+                  <div className="grow">
+                    <div className="h">
+                      {t.name} <Pill tone={STATE[t.state].tone}>{STATE[t.state].label}</Pill>
+                    </div>
+                    <div className="sm">{t.description}</div>
+                    <div className="sm">
+                      {t.effects.map((e) => `${EFFECT_KINDS[e.kind]} ${e.value}`).join(', ')}
+                    </div>
+                    {t.prereqs.length > 0 && t.state === 'bloqueada' ? (
+                      <div className="sm">Exige: {t.prereqs.map((p) => names.get(p) ?? p).join(', ')}</div>
+                    ) : null}
+                    <div className="sm">
+                      Precisa de {t.ppGoal} pontos e {money(t.costCents)}
+                    </div>
+                    {t.project ? (
+                      <>
+                        <ProgressBar
+                          value={t.project.ppProgress}
+                          max={t.project.ppGoal}
+                          label={t.project.status === 'fila' ? `Fila nº ${t.project.position}` : 'Progresso'}
+                          right={`${t.project.ppProgress}/${t.project.ppGoal} PP`}
+                        />
+                        {t.project.finishNotBefore ? (
+                          <div className="sm">Não conclui antes de {when(t.project.finishNotBefore)}</div>
+                        ) : null}
+                        {t.regime !== 'militar' && t.regime !== 'estrategica' && t.project.parcelsRoom > 0 ? (
+                          <Button
+                            disabled={busy || (data.accelerators[accKind] ?? 0) < 1}
+                            onClick={() =>
+                              run(
+                                () =>
+                                  api(`/research/projects/${t.project!.id}/accelerate`, {
+                                    method: 'POST',
+                                    body: { kind: accKind, units: 1 },
+                                  }),
+                                'Acelerador aplicado',
+                              )
+                            }
+                          >
+                            <Zap size={14} /> Acelerar
+                          </Button>
+                        ) : null}
+                      </>
+                    ) : null}
+                    {isAdmin && t.state === 'disponivel' ? (
+                      <Button
+                        disabled={busy}
+                        onClick={() =>
+                          run(
+                            () => api('/admin/research/projects', { method: 'POST', body: { techId: t.id } }),
+                            'Pesquisa iniciada',
+                          )
+                        }
+                      >
+                        Iniciar pesquisa
+                      </Button>
+                    ) : null}
+                    {isAdmin && t.project?.status === 'fila' ? (
+                      <Button
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() =>
+                          run(
+                            () => api(`/admin/research/projects/${t.project!.id}`, { method: 'DELETE' }),
+                            'Projeto cancelado',
+                          )
+                        }
+                      >
+                        Cancelar
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
-                <div className="grow">
-                  <div className="h" style={{ fontSize: 15 }}>
-                    {t.name} <Pill tone={STATE[t.state].tone}>{STATE[t.state].label}</Pill>
-                  </div>
-                  <div className="sm">{t.description}</div>
-                  <div className="sm">
-                    {t.effects.map((e) => `${EFFECT_KINDS[e.kind]} ${e.value}`).join(' · ')}
-                  </div>
-                  {t.prereqs.length > 0 && t.state === 'bloqueada' ? (
-                    <div className="sm">Exige: {t.prereqs.map((p) => names.get(p) ?? p).join(', ')}</div>
-                  ) : null}
-                  <div className="sm">
-                    Meta {t.ppGoal} PP · custo {money(t.costCents)}
-                  </div>
-                  {t.project ? (
-                    <>
-                      <ProgressBar
-                        value={t.project.ppProgress}
-                        max={t.project.ppGoal}
-                        label={t.project.status === 'fila' ? `Fila nº ${t.project.position}` : 'Progresso'}
-                        right={`${t.project.ppProgress}/${t.project.ppGoal} PP`}
-                      />
-                      {t.project.finishNotBefore ? (
-                        <div className="sm">Não conclui antes de {when(t.project.finishNotBefore)}</div>
-                      ) : null}
-                      {t.regime !== 'militar' && t.regime !== 'estrategica' && t.project.parcelsRoom > 0 ? (
-                        <Button
-                          disabled={busy || (data.accelerators[accKind] ?? 0) < 1}
-                          onClick={() =>
-                            run(
-                              () =>
-                                api(`/research/projects/${t.project!.id}/accelerate`, {
-                                  method: 'POST',
-                                  body: { kind: accKind, units: 1 },
-                                }),
-                              'Acelerador aplicado',
-                            )
-                          }
-                        >
-                          <Zap size={14} /> Acelerar
-                        </Button>
-                      ) : null}
-                    </>
-                  ) : null}
-                  {isAdmin && t.state === 'disponivel' ? (
-                    <Button
-                      disabled={busy}
-                      onClick={() =>
-                        run(
-                          () => api('/admin/research/projects', { method: 'POST', body: { techId: t.id } }),
-                          'Pesquisa iniciada',
-                        )
-                      }
-                    >
-                      Iniciar pesquisa
-                    </Button>
-                  ) : null}
-                  {isAdmin && t.project?.status === 'fila' ? (
-                    <Button
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() =>
-                        run(
-                          () => api(`/admin/research/projects/${t.project!.id}`, { method: 'DELETE' }),
-                          'Projeto cancelado',
-                        )
-                      }
-                    >
-                      Cancelar
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            ))}
-        </Card>
+              ))}
+          </div>
+        </section>
       ))}
       {isAdmin && <Facilities onChange={load} count={data.facilities.length} />}
     </>
@@ -222,11 +239,11 @@ function Facilities({ onChange, count }: { onChange: () => void; count: number }
   };
   return (
     <Card title="Instalações de pesquisa (admin)">
-      <p className="sm">Cada instalação ativa soma vagas e PP por hora (Perfil → Configuração).</p>
+      <p className="sm">Cada instalação ativa soma vagas e PP por hora (Configuração).</p>
       {items.map((f) => (
         <div className="between" key={f.id} style={{ margin: '6px 0' }}>
           <span>
-            {f.name} · {f.kind}
+            {f.name}, {f.kind}
           </span>
           <Button
             variant="ghost"
@@ -344,7 +361,7 @@ function Analysis({ tree, onDone }: { tree: Tech[]; onDone: () => void }) {
           />
           <p className="sm">Qual é o próximo termo?</p>
           <div className="num" style={{ fontSize: 22, margin: '8px 0', overflowWrap: 'anywhere' }}>
-            {round.sequence.join(' · ')} · ?
+            {round.sequence.join(', ')}, ?
           </div>
           <div className="grid2">
             {round.options.map((o, i) => (
@@ -358,7 +375,7 @@ function Analysis({ tree, onDone }: { tree: Tech[]; onDone: () => void }) {
         <>
           <p className="sm">
             Cinco sequências. Acertar leva PP ao projeto escolhido e rende Đ pelo trabalho. Hoje ainda cabem{' '}
-            {today?.remainingPp ?? '—'} de {today?.dailyCap ?? '—'} PP.
+            {today?.remainingPp ?? '–'} de {today?.dailyCap ?? '–'} PP.
           </p>
           {result ? (
             <p className="sm">

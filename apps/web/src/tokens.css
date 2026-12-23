@@ -1,39 +1,50 @@
-/* Design tokens — Nação Digital (docs/02_CONTEXTO_DESENVOLVIMENTO.md) */
+/* Design tokens — Nação Digital (docs/35_LAYOUT_REFINADO.md) */
 :root {
-  --bg: #050b14;
-  --bg-2: #0a1424;
-  --surface: #0f1b2e;
-  --surface-2: #15243b;
-  --line: rgba(212, 175, 55, 0.18);
-  --gold: #d4af37;
-  --gold-2: #f0d77a;
-  --text: #e8edf5;
-  --muted: #8a97ab;
-  --ok: #2ecc71;
-  --warn: #f0a500;
-  --danger: #e5484d;
-  --info: #3b82f6;
-  --class-a: #2ecc71;
-  --class-b: #8bc34a;
-  --class-c: #f0a500;
-  --class-d: #ff7a45;
-  --class-e: #e5484d;
+  color-scheme: dark;
+  --bg: #0b1018;
+  --surface: #141b27;
+  --surface-2: #1d2635;
+  --line: #232d3d;
+  --edge: #56627a;
+  /* Dourado: só a ação principal e o que é do cidadão. */
+  --gold: #e5bc4b;
+  --gold-2: #f3d27a;
+  --ink: #1a1405;
+  --tint: rgba(229, 188, 75, 0.14);
+  /* Fundo de peças que ficam por cima do mapa */
+  --over: rgba(11, 16, 24, 0.94);
+  --text: #f2f4f7;
+  --muted: #a3aebe;
+  --ok: #6bd39a;
+  --warn: #f0b04a;
+  --danger: #ff8d8f;
+  --info: #8fb4ea;
+  --class-a: #6bd39a;
+  --class-b: #a9cf76;
+  --class-c: #f0b04a;
+  --class-d: #ff9d73;
+  --class-e: #ff8d8f;
 
-  --font-display: 'Bebas Neue', 'Barlow Condensed', sans-serif;
-  --font-title: 'Barlow Condensed', sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
+  /* Uma família só: larga nos títulos, estreita nos números (eixo de largura). */
+  --font-body: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  --font-title: var(--font-body);
 
-  --r-sm: 8px;
-  --r: 14px;
-  --r-lg: 20px;
+  /* Controles: 14. Superfícies: 18. Janelas: 24. */
+  --r-sm: 14px;
+  --r: 18px;
+  --r-lg: 24px;
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
   --s4: 16px;
   --s5: 24px;
   --s6: 32px;
-  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gutter: 20px;
+  /* Altura da barra de notificações e da barra de gestos. No app Android quem informa é o Capacitor
+     (--safe-area-inset-*); no navegador e no iPhone, o env(). Só este arquivo lê esses valores. */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --nav-h: calc(68px + var(--safe-bottom));
 }
 
 * {
@@ -46,28 +57,36 @@ body,
 }
 body {
   margin: 0;
-  background: radial-gradient(120% 60% at 50% 0%, #0d1d36 0%, var(--bg) 60%);
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 16px;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
 h1,
 h2,
-h3 {
-  font-family: var(--font-title);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+h3,
+h4 {
   margin: 0;
+  font-weight: 720;
+  font-stretch: 106%;
+  line-height: 1.25;
 }
-.display {
-  font-family: var(--font-display);
-  letter-spacing: 0.04em;
+.title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 780;
+  font-stretch: 112%;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 .muted {
   color: var(--muted);
 }
 .num {
+  font-stretch: 88%;
   font-variant-numeric: tabular-nums;
 }
 button {
@@ -76,4 +95,8 @@ button {
 :focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
 }

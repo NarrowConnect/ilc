@@ -1,5 +1,5 @@
 import { copaTitle, type CopaPrize } from '@nd/shared';
-import { Check, Clock, Medal, Trophy, X } from 'lucide-react';
+import { Check, Clock, Medal, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { date, money, when } from '../format';
@@ -7,9 +7,10 @@ import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { refreshToday } from '../today';
-import { Button, Card, Pill, Sheet, Spinner, useToast } from '../ui';
+import { Button, Card, Sheet, Spinner, useToast } from '../ui';
 import { QuizPlay, type QuizSession } from './Minigame';
 import './Minigame.css';
+import { Art } from '../ui/Art';
 
 interface Edition {
   id: string;
@@ -160,7 +161,7 @@ export function Copa() {
   );
   return (
     <>
-      <TopBar title="Copa Nacional de Inteligência" subtitle="Conhecimentos gerais" back />
+      <TopBar title="Copa Nacional de Inteligência" back />
       <main className="page">
         {failed ? (
           <Card>
@@ -173,28 +174,21 @@ export function Copa() {
           <Spinner />
         ) : (
           <>
-            <Card>
-              <div className="row">
-                <div className="ico g">
-                  <Trophy size={20} />
-                </div>
-                <div className="grow">
-                  <div className="h" style={{ fontSize: 17 }}>
-                    {cur ? `${cur.number}ª edição` : 'A primeira edição ainda não começou'}
-                  </div>
-                  {cur ? (
-                    <div className="sm">
-                      {open
-                        ? cur.accepting
-                          ? `Prova aberta até ${when(cur.endsAt)}`
-                          : 'Prazo encerrado, apurando o resultado'
-                        : `De ${date(cur.startsAt)} a ${date(cur.endsAt)}`}
-                      {` · ${cur.participants} participante${cur.participants === 1 ? '' : 's'}`}
-                    </div>
-                  ) : null}
-                </div>
-                {cur ? <Pill tone={STATUS[cur.status].tone}>{STATUS[cur.status].label}</Pill> : null}
-              </div>
+            <Art id="ciencia" bleed height={190} />
+            <div>
+              <h2 className="title">
+                {cur ? `${cur.number}ª edição` : 'A primeira edição ainda não começou'}
+              </h2>
+              {cur ? (
+                <p className="muted" style={{ margin: '6px 0 0' }}>
+                  {open
+                    ? cur.accepting
+                      ? `Prova aberta até ${when(cur.endsAt)}`
+                      : 'Prazo encerrado, apurando o resultado'
+                    : `${STATUS[cur.status].label}. De ${date(cur.startsAt)} a ${date(cur.endsAt)}`}
+                  {`, ${cur.participants} participante${cur.participants === 1 ? '' : 's'}`}
+                </p>
+              ) : null}
               {cur?.status === 'apuracao' ? (
                 <p className="sm" style={{ marginTop: 10 }}>
                   O pódio aparece aqui depois que o resultado for homologado.
@@ -218,7 +212,7 @@ export function Copa() {
                   Fazer a prova
                 </Button>
               ) : null}
-            </Card>
+            </div>
 
             <Card title="Como funciona">
               <ul className="mg-rules">
@@ -235,17 +229,27 @@ export function Copa() {
               </ul>
             </Card>
 
-            <Card title="Prêmios" className="list">
-              {(open?.prizes ?? data.nextPrizes).map((p, i) => (
-                <div className="it" key={i}>
-                  <Medal size={20} color={MEDAL_COLOR[i] ?? 'var(--muted)'} />
-                  <div className="grow">{i + 1}º lugar</div>
-                  <span className="num">
-                    {money(p.cents)} · {p.pmc} PMC
+            <section>
+              <h2 style={{ fontSize: 18, marginBottom: 12 }}>Prêmios</h2>
+              <div className="podium">
+                {(open?.prizes ?? data.nextPrizes).slice(0, 3).map((p, i) => (
+                  <div key={i} className={`p${i + 1}`}>
+                    <Medal size={26} color={MEDAL_COLOR[i] ?? 'var(--muted)'} />
+                    <b>{money(p.cents).replace(',00', '')}</b>
+                    <span className="sm">{p.pmc} PMC</span>
+                    <i>{i + 1}º</i>
+                  </div>
+                ))}
+              </div>
+              {(open?.prizes ?? data.nextPrizes).slice(3).map((p, i) => (
+                <div className="between" key={i} style={{ minHeight: 44 }}>
+                  <span>{i + 4}º lugar</span>
+                  <span className="sm">
+                    {money(p.cents)}, {p.pmc} PMC
                   </span>
                 </div>
               ))}
-            </Card>
+            </section>
 
             {isAdmin && !open ? (
               <Card title="Administração">
@@ -267,7 +271,7 @@ export function Copa() {
             <div className="sec">Hall da Inteligência Nacional</div>
             {hall?.length ? (
               hall.map((e) => (
-                <Card key={e.id} title={`${e.number}ª Copa · ${date(e.endsAt)}`} className="list">
+                <Card key={e.id} title={`${e.number}ª Copa, ${date(e.endsAt)}`} className="list">
                   {e.top.map((t) => (
                     <button
                       className="it"
@@ -284,11 +288,9 @@ export function Copa() {
                         </span>
                       )}
                       <div className="grow" style={{ textAlign: 'left' }}>
-                        <div className="h" style={{ fontSize: 15 }}>
-                          {t.nickname}
-                        </div>
+                        <div className="h">{t.nickname}</div>
                         <div className="sm">
-                          {t.hits} de {data.rounds} · {secs(t.durationMs)}
+                          {t.hits} de {data.rounds}, {secs(t.durationMs)}
                         </div>
                       </div>
                       {t.prizePmc ? <span className="num sm">{t.prizePmc} PMC</span> : null}
@@ -297,9 +299,9 @@ export function Copa() {
                 </Card>
               ))
             ) : (
-              <Card>
-                <p className="sm">Os campeões de cada edição ficam registrados aqui para sempre.</p>
-              </Card>
+              <p className="sm" style={{ margin: 0 }}>
+                Os campeões de cada edição ficam registrados aqui para sempre.
+              </p>
             )}
           </>
         )}
@@ -338,7 +340,7 @@ export function Copa() {
                 </div>
                 <div className="sm">
                   Certa: {r.options[r.correct]}
-                  {right ? '' : ` · Sua: ${r.chosen === null ? 'sem resposta' : r.options[r.chosen]}`}
+                  {right ? '' : `, Sua: ${r.chosen === null ? 'sem resposta' : r.options[r.chosen]}`}
                 </div>
                 <div className="sm">{r.explanation}</div>
               </div>
@@ -358,7 +360,7 @@ function Mine({ ed, rounds, onReview }: { ed: Edition; rounds: number; onReview:
       {m.finished ? (
         <div>
           {m.hits} de {rounds} acertos em {secs(m.durationMs)}
-          {m.rank ? ` · ${m.rank}º lugar` : ''}
+          {m.rank ? `, ${m.rank}º lugar` : ''}
         </div>
       ) : (
         <div className="sm">Prova iniciada e não entregue.</div>

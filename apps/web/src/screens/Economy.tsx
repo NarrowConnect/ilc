@@ -14,6 +14,7 @@ import { money } from '../format';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, useToast } from '../ui';
 import { Stat } from '../ui/Hint';
+import { Thumb } from '../ui/Art';
 
 const REASON: Record<string, string> = {
   citizen_opening: 'Aberturas de conta',
@@ -128,28 +129,24 @@ export function Economy() {
 
   return (
     <>
-      <TopBar title="Economia" subtitle="Painel do Tesouro" back />
+      <TopBar title="Economia" back />
       <main className="page">
         {error ? <Card>{error}</Card> : null}
-        {eng ? <EngagementCard e={eng} /> : null}
         {!data && !error ? <Spinner /> : null}
         {data ? (
           <>
-            <div className="grid2">
-              <Card>
-                <div className="lbl">Saldo do Tesouro</div>
-                <div className="h num" style={{ marginTop: 6, fontSize: 20 }}>
+            <div className="between">
+              <div>
+                <div className="sm">Tesouro Nacional</div>
+                <div className="big" style={{ fontSize: 'clamp(28px, 10vw, 40px)' }}>
                   {money(data.treasuryBalanceCents)}
                 </div>
-              </Card>
-              <Card>
-                <div className="lbl">Emitido pelo BCD</div>
-                <div className="h num" style={{ marginTop: 6, fontSize: 20 }}>
-                  {money(data.issuedCents)}
-                </div>
-              </Card>
+                <div className="sm">De {money(data.issuedCents)} emitidos pelo BCD</div>
+              </div>
+              <Thumb id="tesouro" size={64} />
             </div>
             <Stability />
+            {eng ? <EngagementCard e={eng} /> : null}
             <div className="sec">População virtual</div>
             <Card className="list">
               <div className="it">
@@ -171,9 +168,7 @@ export function Economy() {
             </Card>
             <div className="sec">Saídas e entradas do Tesouro por dia (14 dias)</div>
             {data.days.length === 0 ? (
-              <Card>
-                <div className="empty">Sem movimento no período.</div>
-              </Card>
+              <div className="empty">Sem movimento no período.</div>
             ) : (
               data.days.map((d) => {
                 const rewards = Object.entries(d.rewardsBySource);
@@ -181,9 +176,7 @@ export function Economy() {
                 return (
                   <Card key={d.day} className="list">
                     <div className="it">
-                      <div className="grow h" style={{ fontSize: 15 }}>
-                        {dayLabel(d.day)}
-                      </div>
+                      <div className="grow h">{dayLabel(d.day)}</div>
                       <span className="num">{money(sum(d.treasuryOutByReason))}</span>
                     </div>
                     {Object.entries(d.treasuryOutByReason).map(([r, v]) => (
@@ -196,7 +189,7 @@ export function Economy() {
                       <div className="it" key={s} style={{ paddingLeft: 16 }}>
                         <div className="grow sm">
                           {'↳ '}
-                          {SOURCE[s] ?? s} · {r.count} {r.count === 1 ? 'partida' : 'partidas'}
+                          {SOURCE[s] ?? s}, {r.count} {r.count === 1 ? 'partida' : 'partidas'}
                         </div>
                         <span className="sm num">{money(r.granted)}</span>
                       </div>
@@ -315,13 +308,13 @@ function Stability() {
                   <div className="grow">
                     <div className="sm h">{dayLabel(r.day)}</div>
                     <div className="sm">
-                      Circulação {money(r.circulationCents)} · PIB {money(r.gdpCents)} · {r.companiesActive}{' '}
-                      empresas
+                      Circulação {money(r.circulationCents)}, PIB {money(r.gdpCents)}, empresas ativas:{' '}
+                      {r.companiesActive}
                     </div>
                   </div>
                   <span className="num">
                     {r.inflationBps === null
-                      ? '—'
+                      ? '–'
                       : `${(r.inflationBps / 100).toFixed(2).replace('.', ',')}%`}
                   </span>
                 </div>
@@ -332,12 +325,12 @@ function Stability() {
             {panel.events.map((e) => (
               <div className="it" key={e.id}>
                 <div className="grow">
-                  <div className="h" style={{ fontSize: 15 }}>
-                    {e.kindLabel} · {PRODUCTS[e.product].name}
+                  <div className="h">
+                    {e.kindLabel}, {PRODUCTS[e.product].name}
                   </div>
                   <div className="sm">
                     {e.effectBps > 0 ? '+' : ''}
-                    {e.effectBps / 100}% no preço · até {new Date(e.endsAt).toLocaleDateString('pt-BR')}
+                    {e.effectBps / 100}% no preço, até {new Date(e.endsAt).toLocaleDateString('pt-BR')}
                   </div>
                 </div>
                 {e.active ? (

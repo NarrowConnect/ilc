@@ -96,7 +96,7 @@ export function CareerAdmin() {
 
   return (
     <>
-      <TopBar title="Conteúdo das carreiras" subtitle="Provas e Biblioteca" back />
+      <TopBar title="Conteúdo das carreiras" back />
       <main className="page">
         <Field label="Carreira">
           <select className="input" value={career} onChange={(e) => setCareer(e.target.value)}>

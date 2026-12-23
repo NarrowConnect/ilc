@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Fundo atrás da barra de notificações nos aparelhos em que a página não passa por baixo dela. -->
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
     </style>
 
 
