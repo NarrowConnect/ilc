@@ -110,7 +110,7 @@ describe.skipIf(!baseUrl)('serviço de salas (integração)', () => {
   it('o bilhete vale uma vez só, por pouco tempo e só para conta ativa', async () => {
     const t = await ticket(0);
     const [a, b] = await Promise.all([takeSpyTicket(db, t), takeSpyTicket(db, t)]);
-    expect([a, b].filter(Boolean)).toEqual([
+    expect([a, b].filter(Boolean)).toMatchObject([
       { userId: ids[0], nickname: 'pessoa0', test: false, tools: false },
     ]);
     expect(await takeSpyTicket(db, await ticket(0), new Date(Date.now() + 60_000))).toBeNull();

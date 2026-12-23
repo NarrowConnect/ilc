@@ -8,6 +8,7 @@ export const ACHIEVEMENT_AREAS = [
   { id: 'cidadania', name: 'Cidadania' },
   { id: 'saber', name: 'Saber' },
   { id: 'producao', name: 'Construção e empresas' },
+  { id: 'arquivo', name: 'Infiltrados' },
   { id: 'militar', name: 'Militar' },
 ] as const;
 export type AchievementArea = (typeof ACHIEVEMENT_AREAS)[number]['id'];
@@ -69,6 +70,10 @@ const CIVIL = [
   ['construtor', 'producao', 'Construtor', 'martelo', 'builds', 3, 'Conclua 3 obras'],
   ['empreendedor', 'producao', 'Empreendedor', 'loja', 'companies', 1, 'Abra uma empresa'],
   ['produtor', 'producao', 'Produtor', 'fabrica', 'runs', 25, 'Conclua 25 ciclos de produção'],
+  ['primeira_ronda', 'arquivo', 'Primeira ronda', 'lanterna', 'spyMatches', 1, 'Termine uma partida'],
+  ['guarda_noturno', 'arquivo', 'Guarda noturno', 'lua', 'spyMatches', 25, 'Termine 25 partidas'],
+  ['olho_vivo', 'arquivo', 'Olho vivo', 'olho', 'spyGuardWins', 10, 'Vença 10 vezes como guarda'],
+  ['agente_duplo', 'arquivo', 'Agente duplo', 'mascara', 'spyWins', 5, 'Vença 5 vezes como infiltrado'],
 ] as const;
 
 export type AchievementMetric = (typeof CIVIL)[number][4] | (typeof MEDALS)[number]['metric'];

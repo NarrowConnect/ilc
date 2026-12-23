@@ -13,6 +13,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { DomainError } from './errors.js';
 import { createPost } from './feed.js';
 import type { Tx } from './ledger.js';
+import { SPY_COUNTS } from './spy.js';
 
 type Conn = Db | Tx;
 
@@ -59,6 +60,11 @@ const ALL: Record<AchievementMetric, (u: SQL) => SQL> = {
       where e.user_id = ${u} and e.eligible and e.rank between 1 and 3 and d.status = 'encerrada')`,
   builds: (u) => sql`(select count(*) from plot_builds where user_id = ${u} and status = 'concluida')`,
   companies: (u) => sql`(select count(*) from companies where owner_user_id = ${u})`,
+  spyMatches: (u) => sql`(select count(*) from spy_players where user_id = ${u} and ${SPY_COUNTS})`,
+  spyGuardWins: (u) =>
+    sql`(select count(*) from spy_players where user_id = ${u} and won and role = 'guarda' and ${SPY_COUNTS})`,
+  spyWins: (u) =>
+    sql`(select count(*) from spy_players where user_id = ${u} and won and role = 'infiltrado' and ${SPY_COUNTS})`,
   runs: (u) =>
     sql`(select count(*) from production_runs r join companies c on c.id = r.company_id
       where c.owner_user_id = ${u} and r.status = 'concluida')`,

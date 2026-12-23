@@ -6,11 +6,21 @@ import {
   ROOM_MAX_PLAYERS,
   type RoomClientMessage,
   type RoomGone,
+  phraseText,
+  SPY_ACCESSORIES,
+  SPY_LOOK,
+  SPY_ROOM_RULES,
+  SPY_UNIFORMS,
   startBlock,
+  type OpenRoom,
   type RoomPlayer,
   type RoomServerMessage,
+  type SpyAbuse,
+  type SpyLook,
   type SpyMatchRecord,
   type SpyPrize,
+  type SpyRoomRules,
+  type SpyTalk,
 } from '@nd/shared';
 import { randomInt } from 'node:crypto';
 import { Match } from './match.js';
@@ -28,6 +38,19 @@ export interface Person {
   test?: boolean;
   /** Pode usar as ferramentas de teste. */
   tools?: boolean;
+  look?: SpyLook;
+  /** Número e cor preferidos. */
+  wants?: number | null;
+  /** Denúncia procedente recente: só frases prontas. */
+  phrasesOnly?: boolean;
+}
+/** O que o serviço liga ao banco. Os testes usam versões de mentira. */
+export interface RoomsHooks {
+  /** Grava a partida e devolve o prêmio de cada cidadão. */
+  settle?: (r: SpyMatchRecord) => Promise<Map<string, SpyPrize>>;
+  /** O texto tem um termo da lista do Feed? */
+  blocked?: (text: string) => boolean;
+  abuse?: (a: SpyAbuse) => Promise<unknown>;
 }
 interface Member extends Person {
   /** Jogador de teste: ocupa um lugar, sempre pronto, sem ninguém do outro lado. */
@@ -42,6 +65,7 @@ interface Room {
   code: string;
   host: string;
   size: number;
+  rules: SpyRoomRules;
   members: Map<string, Member>;
   /** Retirados por quem criou a sala: não voltam com a mesma chave. */
   banned: Set<string>;
@@ -50,7 +74,11 @@ interface Room {
   match: Match | null;
   /** Partidas desta sala já enviadas para gravar. */
   settled: Set<string>;
+  lastMatch: string | null;
+  /** O que se disse há pouco e quem ouviu. Só sai daqui numa denúncia. */
+  log: { from: string; who: string; text: string; heard: Set<string> }[];
 }
+const LOG = 80;
 
 const MAX_ROOMS = 300;
 const TRIES = 10;
@@ -66,12 +94,25 @@ export class Rooms {
 
   constructor(
     private now: () => number = Date.now,
-    /** Grava a partida e devolve o prêmio de cada cidadão. */
-    private settle?: (r: SpyMatchRecord) => Promise<Map<string, SpyPrize>>,
+    private hooks: RoomsHooks = {},
   ) {}
 
   get count() {
     return this.rooms.size;
+  }
+
+  /** Salas à espera que aceitam qualquer cidadão, as mais cheias primeiro. */
+  openRooms(): OpenRoom[] {
+    return [...this.rooms.values()]
+      .filter((r) => r.rules.open && !r.match && r.members.size > 0 && r.members.size < r.size)
+      .map((r) => ({
+        code: r.code,
+        host: r.members.get(r.host)!.nickname,
+        players: r.members.size,
+        size: r.size,
+      }))
+      .sort((a, b) => b.players - a.players)
+      .slice(0, 20);
   }
 
   /** Cria (sem `code`) ou entra. Quem já está na sala volta ao mesmo lugar. */
@@ -86,11 +127,14 @@ export class Rooms {
         code: this.newCode(),
         host: p.userId,
         size: ROOM_MAX_PLAYERS,
+        rules: { ...SPY_ROOM_RULES },
         members: new Map(),
         banned: new Set(),
         emptyAt: 0,
         match: null,
         settled: new Set(),
+        lastMatch: null,
+        log: [],
       };
       this.rooms.set(room.code, room);
       this.seat(room, p, link);
@@ -113,7 +157,10 @@ export class Rooms {
       const old = back.link;
       back.link = link;
       back.nickname = p.nickname;
-      back.tools = p.tools;
+      Object.assign(back, { tools: p.tools, look: p.look, phrasesOnly: p.phrasesOnly });
+      // Mudou o número preferido na espera: troca, se ele estiver livre.
+      if (!room.match && p.wants && ![...room.members.values()].some((m) => m.seat === p.wants))
+        back.seat = p.wants;
       old?.end('outro_aparelho', 'Você entrou nesta sala por outro aparelho.');
       this.tell(room);
       if (room.match) link.send(room.match.view(p.userId, this.now()));
@@ -149,8 +196,26 @@ export class Rooms {
     if (m.t === 'robo') {
       if (!me.tools || room.match || room.members.size >= room.size) return;
       const n = ++this.bots;
-      this.seat(room, { userId: `robo:${n}`, nickname: `Teste ${n}`, test: true }, null, true);
+      const any = <T>(l: readonly T[]) => l[randomInt(l.length)]!;
+      const look = { uniform: any(SPY_UNIFORMS).id, accessory: any(SPY_ACCESSORIES).id };
+      this.seat(room, { userId: `robo:${n}`, nickname: `Teste ${n}`, test: true, look }, null, true);
       return;
+    }
+    if (m.t === 'denunciar') {
+      this.report(room, me, m.seat, m.reason);
+      return;
+    }
+    if (m.t === 'texto') {
+      if (!room.match?.canTalk(userId, this.now())) return;
+      const no = me.phrasesOnly
+        ? 'Por uma denúncia procedente, você só pode usar frases prontas por enquanto'
+        : this.hooks.blocked?.(m.text)
+          ? 'O texto contém um termo que não é permitido'
+          : null;
+      if (no) {
+        link.send({ t: 'aviso', message: no });
+        return;
+      }
     }
     if (
       m.t === 'tarefa' ||
@@ -159,7 +224,9 @@ export class Rooms {
       m.t === 'avisar' ||
       m.t === 'sino' ||
       m.t === 'voto' ||
-      m.t === 'fala'
+      m.t === 'fala' ||
+      m.t === 'texto' ||
+      m.t === 'sabotar'
     ) {
       room.match?.act(userId, m, this.now());
       this.share(room);
@@ -173,11 +240,15 @@ export class Rooms {
     else {
       if (room.host !== userId) return;
       if (m.t === 'regras') {
-        if (m.size < room.members.size) return;
-        room.size = m.size;
+        if (room.match || (m.size && m.size < room.members.size)) return;
+        room.size = m.size ?? room.size;
+        // Sala de quem veio por link de teste não vai para a lista dos cidadãos.
+        room.rules = { ...room.rules, ...m.rules, ...(me.test ? { open: false } : {}) };
       } else if (m.t === 'comecar') {
         if (room.match || startBlock(this.list(room), me.seat)) return;
-        room.match = new Match([...room.members.values()], this.now());
+        room.match = new Match([...room.members.values()], this.now(), Math.random, { ...room.rules });
+        room.lastMatch = room.match.id;
+        room.log = [];
         this.tell(room);
         this.share(room);
         return;
@@ -236,8 +307,15 @@ export class Rooms {
   private share(room: Room) {
     const match = room.match;
     if (!match) return;
-    for (const talk of match.talks.splice(0))
-      for (const m of room.members.values()) if (match.hears(m.userId, talk)) m.link?.send(talk);
+    for (const talk of match.talks.splice(0)) {
+      const heard = new Set<string>();
+      for (const m of room.members.values())
+        if (match.hears(m.userId, talk)) {
+          heard.add(m.userId);
+          m.link?.send(talk);
+        }
+      this.keep(room, talk, heard);
+    }
     if (!match.dirty) return;
     match.dirty = false;
     for (const m of room.members.values()) m.link?.send(match.view(m.userId, this.now()));
@@ -252,7 +330,7 @@ export class Rooms {
         const none: SpyPrize = { accelerators: 0, cents: 0, note: 'teste' };
         give(new Map([...room.members.keys()].map((id) => [id, none])));
       }
-      void this.settle?.(r).then(
+      void this.hooks.settle?.(r).then(
         (prizes) => (r.test ? undefined : give(prizes)),
         () => {
           const none: SpyPrize = { accelerators: 0, cents: 0, note: 'falha' };
@@ -260,6 +338,35 @@ export class Rooms {
         },
       );
     }
+  }
+
+  private keep(room: Room, talk: SpyTalk, heard: Set<string>) {
+    const by = [...room.members.values()].find((m) => m.seat === talk.from);
+    if (!by) return;
+    const about = [...room.members.values()].find((m) => m.seat === talk.seat)?.nickname;
+    const text = talk.text ?? phraseText(talk.p!, about, talk.place);
+    room.log.push({ from: by.userId, who: by.nickname, text, heard });
+    if (room.log.length > LOG) room.log.shift();
+  }
+
+  /** Leva à moderação só o que quem denuncia também ouviu. */
+  private report(room: Room, me: Member, seat: number, reason: string) {
+    const to = [...room.members.values()].find((x) => x.seat === seat);
+    if (!to || to === me || !this.hooks.abuse) return;
+    if (me.test || to.test) {
+      me.link?.send({ t: 'aviso', message: 'Só dá para denunciar cidadãos, e com a sua conta' });
+      return;
+    }
+    const excerpt = room.log
+      .filter((l) => l.heard.has(me.userId))
+      .slice(-40)
+      .map((l) => ({ who: l.who, text: l.text, target: l.from === to.userId }));
+    this.hooks
+      .abuse({ reporterId: me.userId, targetId: to.userId, matchId: room.lastMatch, reason, excerpt })
+      .then(
+        () => me.link?.send({ t: 'aviso', message: 'Denúncia enviada à moderação', ok: true }),
+        () => me.link?.send({ t: 'aviso', message: 'Não foi possível enviar a denúncia agora' }),
+      );
   }
 
   /** De tempos em tempos: solta os lugares de quem não voltou e fecha salas vazias. */
@@ -284,7 +391,7 @@ export class Rooms {
 
   private seat(room: Room, p: Person, link: Link | null, bot = false) {
     const taken = new Set([...room.members.values()].map((m) => m.seat));
-    let seat = 1;
+    let seat = p.wants && !taken.has(p.wants) ? p.wants : 1;
     while (taken.has(seat)) seat++;
     // Sala que tinha esvaziado: quem chega assume.
     if (!room.members.size) room.host = p.userId;
@@ -333,6 +440,7 @@ export class Rooms {
         ready: m.ready,
         online: !!m.link || !!m.bot,
         test: !!m.test,
+        look: m.look ?? SPY_LOOK,
       }));
   }
 
@@ -342,6 +450,7 @@ export class Rooms {
       code: room.code,
       host: room.members.get(room.host)!.seat,
       size: room.size,
+      rules: room.rules,
       phase: room.match ? ('ronda' as const) : ('espera' as const),
       players: this.list(room),
     };

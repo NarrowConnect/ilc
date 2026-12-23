@@ -153,7 +153,7 @@ const MORE_ADMIN = [
     about: 'Fila única do que espera decisão da administração.',
     Icon: ClipboardCheck,
   },
-  { path: '/moderacao', label: 'Moderação do Feed', about: 'Denúncias do Feed para analisar.', Icon: Flag },
+  { path: '/moderacao', label: 'Moderação', about: 'Denúncias do Feed e dos Infiltrados.', Icon: Flag },
   {
     path: '/admin/economia',
     label: 'Painel de economia',
@@ -168,8 +168,8 @@ const MORE_ADMIN = [
   },
   {
     path: '/admin/testes',
-    label: 'Testes do jogo',
-    about: 'Links para testar sem conta e os relatos de erro e melhoria.',
+    label: 'Infiltrados',
+    about: 'Partidas, equilíbrio, links de teste e relatos.',
     Icon: Bug,
   },
   {

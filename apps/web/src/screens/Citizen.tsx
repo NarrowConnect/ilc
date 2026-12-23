@@ -128,7 +128,7 @@ export function Citizen() {
             <h2 className="sec">Administração</h2>
             <div className="list">
               <Row to="/homologacao" Icon={ClipboardCheck} label="Homologação" n={pend('homologacao')} />
-              <Row to="/moderacao" Icon={Flag} label="Moderação do Feed" n={pend('moderacao')} />
+              <Row to="/moderacao" Icon={Flag} label="Moderação" n={pend('moderacao')} />
               <Row to="/admin/carreiras" Icon={BookOpen} label="Conteúdo das carreiras" />
               <Row to="/admin/economia" Icon={BarChart3} label="Painel de economia" />
               <Row to="/admin/config" Icon={SlidersHorizontal} label="Configuração" />

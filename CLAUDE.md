@@ -70,7 +70,7 @@ apps/rooms       Serviço de salas do jogo dos espiões (WebSocket, salas na mem
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
   src/screens    Telas (Feed, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
-  src/spy        Jogo dos espiões: conexão, ronda 3D na horizontal (Match.tsx, arquivo-scene.ts) e painel de teste (doc 39)
+  src/spy        Jogo dos espiões: conexão, ronda 3D na horizontal (Match.tsx, arquivo-scene.ts) e painel de teste; aparência (look3d.ts) e sons (sound.ts) (doc 39)
   src/conflict   Mapa de guerra 3D (war-scene.ts), peças (soldier.ts, pieces.ts) e desafio de rota
   src/ui         Componentes base (Sheet, Tabs, Field, toast…)
 packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras, empresas e Mercado Nacional
@@ -199,7 +199,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - habilidades das carreiras civis, com efeito em empresas, obras, pesquisa e estudo (doc 34, seção 8); efeito novo se lê por `perksOf()`;
   - medalhas (`/medalhas`), publicadas no Feed e no perfil público com permissão (doc 34, seção 9);
   - esquadrões (`/esquadrao`), com meta semanal de dias completos (doc 34, seção 10);
-  - Infiltrados (doc 39, etapas 1 a 3): salas com chave, partida completa com 8 tarefas sorteadas e prêmio próprio; o equilíbrio se mede com `pnpm --filter @nd/rooms sim`;
+  - Infiltrados (doc 39, completo): salas abertas ou com chave, 8 tarefas sorteadas, sabotagens, dossiê, aparência, moderação e prédio no Mundo (`WorldKind.opens`); o equilíbrio se mede com `pnpm --filter @nd/rooms sim`;
 - **Aguardando o dono:**
   - tetos de Đ por dia e por semana do Infiltrados (em zero, o jogo não paga Đ; doc 39, seção 0.3);
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele);

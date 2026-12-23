@@ -632,6 +632,25 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await get('/api/v1/spy', token)).statusCode).toBe(401);
   });
 
+  it('Infiltrados: aparência é do próprio cidadão; painel, denúncias e convocação só da administração', async () => {
+    const u = await loginEmail('evento@nd.dev');
+    const admin = await loginEmail('agenda@nd.dev');
+    expect((await get('/api/v1/spy/look')).statusCode).toBe(401);
+    const r = await get('/api/v1/spy/look', u.token);
+    expect(r.statusCode).toBe(200);
+    expect(r.json().look).toEqual({ uniform: 'recruta', accessory: 'nenhum', seat: null });
+    for (const path of ['/api/v1/admin/spy', '/api/v1/admin/spy/reports']) {
+      expect((await get(path, u.token)).statusCode).toBe(403);
+      expect((await get(path, admin.token)).statusCode).toBe(200);
+    }
+    const call = { text: 'Vai começar uma partida' };
+    expect((await post('/api/v1/admin/spy/call', call, u.token)).statusCode).toBe(403);
+    const id = '00000000-0000-4000-8000-000000000000';
+    const no = { decision: 'procedente', note: 'Sem motivo' };
+    expect((await post(`/api/v1/admin/spy/reports/${id}/decide`, no, u.token)).statusCode).toBe(403);
+    expect((await post(`/api/v1/admin/spy/reports/${id}/decide`, no, admin.token)).statusCode).toBe(404);
+  });
+
   it('sem token: 401 no formato padrão', async () => {
     const r = await get('/api/v1/me');
     expect(r.statusCode).toBe(401);

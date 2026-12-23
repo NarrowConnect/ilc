@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SPY_TASK_KINDS, SPY_TASKS } from './spy-game.js';
+import { SPY_PANELS, SPY_TASK_KINDS, SPY_TASKS } from './spy-game.js';
 import {
   SPY_BODY,
   SPY_GRID,
@@ -8,6 +8,9 @@ import {
   SPY_ROOMS,
   SPY_SIGHT,
   SPY_SPEED,
+  spyClosedCells,
+  spyDoorsOf,
+  spyInDoor,
   spyPath,
   spyPlaceAt,
   spySees,
@@ -24,6 +27,31 @@ describe('mapa do Arquivo', () => {
       expect(spyPlaceAt(spots[0]!.x, spots[0]!.y)).not.toBe(spyPlaceAt(spots[1]!.x, spots[1]!.y));
       for (const t of spots) expect(spySolid(Math.floor(t.x), Math.floor(t.y)), t.id).toBe(false);
     }
+  });
+
+  it('painéis de conserto ficam em chão livre, longe das tarefas, e os do alarme em lados opostos', () => {
+    for (const p of SPY_PANELS) {
+      expect(spySolid(Math.floor(p.x), Math.floor(p.y)), p.id).toBe(false);
+      for (const t of SPY_TASKS)
+        expect(Math.hypot(t.x - p.x, t.y - p.y), `${p.id} ${t.id}`).toBeGreaterThan(1.5);
+    }
+    const [a, b] = SPY_PANELS.filter((p) => p.of === 'alarme');
+    expect(Math.abs(a!.x - b!.x)).toBeGreaterThan(20);
+  });
+
+  it('porta fechada barra passo, visão e caminho, e toda sala tem porta', () => {
+    for (const r of SPY_ROOMS) expect(spyDoorsOf(r.id).length, r.id).toBeGreaterThan(0);
+    const closed = spyClosedCells(spyDoorsOf('cofre'));
+    const out = { x: 27.5, y: 4 };
+    const inn = { x: 29.6, y: 4 };
+    expect(spySees(out, inn)).toBe(true);
+    expect(spySees(out, inn, SPY_SIGHT, closed)).toBe(false);
+    let p = out;
+    for (let i = 0; i < 30; i++) p = spyStep(p, 1, 0, 0.1, closed);
+    expect(p.x).toBeLessThan(28);
+    expect(spyPath(out, inn).length).toBeGreaterThan(0);
+    expect(spyPath(out, inn, closed)).toEqual([]);
+    expect(spyInDoor(spyDoorsOf('cofre')[0]!, { x: 28.5, y: 4 })).toBe(true);
   });
 
   it('é fechado por paredes e todo canto livre é alcançável a pé', () => {

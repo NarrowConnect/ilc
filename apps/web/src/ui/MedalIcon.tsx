@@ -1,4 +1,8 @@
 import {
+  Eye,
+  Flashlight,
+  Moon,
+  VenetianMask,
   Atom,
   Backpack,
   BadgeCheck,
@@ -78,6 +82,10 @@ const ICONS: Record<string, LucideIcon> = {
   martelo: Hammer,
   loja: Store,
   fabrica: Factory,
+  lanterna: Flashlight,
+  lua: Moon,
+  olho: Eye,
+  mascara: VenetianMask,
 };
 export const MedalIcon = ({ id, size = 22 }: { id: string; size?: number }) => {
   const I = ICONS[id] ?? Star;

@@ -1,7 +1,14 @@
-import { TEST_LINK_DAYS, type TestReportContext, type TestReport } from '@nd/shared';
+import {
+  formatDemocratas,
+  TEST_LINK_DAYS,
+  type SpyEndReason,
+  type TestReportContext,
+  type TestReport,
+} from '@nd/shared';
 import { Check, Copy, Link2Off, Plus, RotateCcw, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
+import { navigate } from '../router';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
 import { Act } from '../ui/Hint';
@@ -31,6 +38,108 @@ const when = (d: string) =>
   });
 const KIND = { melhoria: 'Melhoria', erro: 'Erro' };
 
+interface Panel {
+  days: number;
+  sizes: { people: number; matches: number; guards: number; minutes: number }[];
+  whys: { why: SpyEndReason; n: number }[];
+  people: number;
+  accelerators: number;
+  cents: number;
+  unpaid: number;
+  reports: number;
+}
+const WHY: Record<SpyEndReason, string> = {
+  tarefas: 'Tarefas feitas',
+  afastados: 'Infiltrados afastados',
+  maioria: 'Infiltrados em maioria',
+  tempo: 'Tempo esgotado',
+  alarme: 'Alarme não desligado',
+  abandono: 'Abandono',
+};
+
+/** Como vão as partidas de verdade: equilíbrio por tamanho, fins e prêmios. */
+function Matches() {
+  const toast = useToast();
+  const [p, setP] = useState<Panel | null>(null);
+  useEffect(() => {
+    api<Panel>('/admin/spy')
+      .then(setP)
+      .catch((e: unknown) =>
+        toast(e instanceof ApiError ? e.message : 'Sem conexão. Tente de novo', 'danger'),
+      );
+  }, [toast]);
+  if (!p) return <Spinner />;
+  const total = p.sizes.reduce((n, s) => n + s.matches, 0);
+  if (!total) return <div className="empty">Nenhuma partida nos últimos {p.days} dias.</div>;
+  return (
+    <>
+      <p className="sm">Últimos {p.days} dias, sem as partidas de teste.</p>
+      <Card title="Vitórias dos guardas">
+        <table className="spy-table">
+          <thead>
+            <tr>
+              <th>Pessoas</th>
+              <th>Partidas</th>
+              <th>Guardas</th>
+              <th>Duração</th>
+            </tr>
+          </thead>
+          <tbody>
+            {p.sizes.map((s) => (
+              <tr key={s.people}>
+                <td>{s.people}</td>
+                <td>{s.matches}</td>
+                <td>{Math.round((s.guards / s.matches) * 100)}%</td>
+                <td>{s.minutes.toFixed(1).replace('.', ',')} min</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="sm">Com 30 partidas ou mais por tamanho, o equilíbrio esperado fica perto de 50%.</p>
+      </Card>
+      <Card title="Como terminam">
+        <dl className="spy-dl">
+          {p.whys.map((w) => (
+            <div key={w.why}>
+              <dt>{WHY[w.why]}</dt>
+              <dd>{w.n}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      <Card title="Pessoas e prêmios">
+        <dl className="spy-dl">
+          <div>
+            <dt>Cidadãos que jogaram</dt>
+            <dd>{p.people}</dd>
+          </div>
+          <div>
+            <dt>Aceleradores pagos</dt>
+            <dd>{p.accelerators}</dd>
+          </div>
+          <div>
+            <dt>Democratas pagos</dt>
+            <dd>{formatDemocratas(p.cents)}</dd>
+          </div>
+          <div>
+            <dt>Participações sem prêmio pelas regras de abuso</dt>
+            <dd>{p.unpaid}</dd>
+          </div>
+          <div>
+            <dt>Denúncias abertas</dt>
+            <dd>{p.reports}</dd>
+          </div>
+        </dl>
+        {p.reports ? (
+          <Button block variant="secondary" onClick={() => navigate('/moderacao')}>
+            Abrir a moderação
+          </Button>
+        ) : null}
+      </Card>
+    </>
+  );
+}
+
 /** Texto para colar na conversa de desenvolvimento. */
 const asText = (rs: Report[]) =>
   rs
@@ -51,6 +160,7 @@ export function SpyTestAdmin() {
   const [label, setLabel] = useState('');
   const [days, setDays] = useState('7');
   const [url, setUrl] = useState<string | null>(null);
+  const [view, setView] = useState<'partidas' | 'testes'>('partidas');
   const [tab, setTab] = useState<'abertos' | 'feitos'>('abertos');
   const [busy, setBusy] = useState(false);
 
@@ -85,9 +195,19 @@ export function SpyTestAdmin() {
   const reports = data?.reports.filter((r) => !!r.doneAt === (tab === 'feitos')) ?? [];
   return (
     <>
-      <TopBar title="Testes do jogo" back />
+      <TopBar title="Infiltrados" back />
       <main className="page">
-        {!data ? (
+        <Tabs
+          tabs={[
+            { id: 'partidas', label: 'Partidas' },
+            { id: 'testes', label: 'Testes' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        {view === 'partidas' ? (
+          <Matches />
+        ) : !data ? (
           <Spinner />
         ) : (
           <>

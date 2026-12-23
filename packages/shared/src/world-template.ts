@@ -59,6 +59,7 @@ export function starterWorld(): WorldPlacement[] {
   put('mercado', 11, 21);
   put('fabrica', 17, 27);
   put('residencial', 14, 21);
+  put('arquivo', 16, 22);
   for (let x = 11; x <= 19; x += 2) put(x % 4 === 1 ? 'escritorio' : 'loja', x, 24, 2);
   for (const x of [11, 13, 15]) put('loja', x, 27);
   put('poste', 18, 21);

@@ -1,6 +1,13 @@
-import { ROOMS_STATUS, settleSpyMatch, takeSpyTicket } from '@nd/core';
+import {
+  createSpyAbuse,
+  getSettings,
+  ROOMS_OPEN,
+  ROOMS_STATUS,
+  settleSpyMatch,
+  takeSpyTicket,
+} from '@nd/core';
 import { createDb, setStatus } from '@nd/db';
-import { EnvError, loadEnv, ROOMS_BEAT_MS, roomsEnv, type SpyMatchRecord } from '@nd/shared';
+import { EnvError, hasBlockedTerm, loadEnv, ROOMS_BEAT_MS, roomsEnv, type SpyMatchRecord } from '@nd/shared';
 import { Rooms } from './rooms.js';
 import { createRoomsServer } from './server.js';
 
@@ -21,25 +28,48 @@ try {
       }
     }
   };
+  // A lista de termos do Feed fica na memória, para o filtro responder na hora.
+  let terms: unknown = [];
+  const loadTerms = async () => {
+    terms = (await getSettings(db, ['feed.blocked_words']))['feed.blocked_words'];
+  };
+  await loadTerms();
   const server = createRoomsServer({
     login: (ticket) => takeSpyTicket(db, ticket),
-    rooms: new Rooms(Date.now, settle),
+    rooms: new Rooms(Date.now, {
+      settle,
+      blocked: (text) => hasBlockedTerm(text, terms),
+      abuse: (a) => createSpyAbuse(db, a),
+    }),
   });
 
-  const beat = () =>
-    setStatus(db, ROOMS_STATUS, { rooms: server.rooms.count }).catch((e: Error) =>
-      console.error('[salas] sinal de vida falhou:', e.message),
-    );
+  let listed = '';
+  const publish = async () => {
+    const open = server.rooms.openRooms();
+    const now = JSON.stringify(open);
+    if (now === listed) return;
+    await setStatus(db, ROOMS_OPEN, open);
+    listed = now;
+  };
+  const failed = (what: string) => (e: unknown) =>
+    console.error(`[salas] ${what}:`, e instanceof Error ? e.message : 'erro');
+  const beat = () => {
+    loadTerms().catch(failed('lista de termos não atualizada'));
+    return setStatus(db, ROOMS_STATUS, { rooms: server.rooms.count }).catch(failed('sinal de vida falhou'));
+  };
   const port = await server.listen(env.PORT, env.HOST);
   console.log(`[salas] no ar na porta ${port}`);
+  await setStatus(db, ROOMS_OPEN, []).catch(failed('lista de salas não limpa'));
   await beat();
   const timer = setInterval(beat, ROOMS_BEAT_MS);
+  const lister = setInterval(() => void publish().catch(failed('lista de salas não publicada')), 2000);
 
   let closing = false;
   const close = async () => {
     if (closing) return;
     closing = true;
     clearInterval(timer);
+    clearInterval(lister);
     await server.close();
     await pool.end();
     process.exit(0);

@@ -1,6 +1,6 @@
 # 39. Plano: jogo dos espiões (nome provisório: "Infiltrados")
 
-Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **As etapas 1 a 3 estão prontas: já dá para jogar partidas inteiras, com prêmio. Falta medir em celulares de verdade.** O dono aprovou o serviço separado em 23/12/2026 e, no mesmo dia, trocou a partida da vertical para a **horizontal**.
+Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **As seis etapas estão prontas e o jogo está aberto a todos os cidadãos. Falta medir em celulares de verdade.** O dono aprovou o serviço separado em 23/12/2026 e, no mesmo dia, trocou a partida da vertical para a **horizontal**.
 
 O gênero (um grupo trabalha e alguns sabotam em segredo) é livre. Nomes, arte, mapa, sons, textos e as regras próprias da seção 1 são originais; não copiamos nada do Among Us.
 
@@ -14,8 +14,8 @@ O gênero (um grupo trabalha e alguns sabotam em segredo) é livre. Nomes, arte,
 - **Queda:** 45 segundos para voltar ao mesmo lugar, inclusive depois de trocar de tela ou recarregar.
 - **Proteções:** 10 chaves erradas a cada 10 minutos, 20 mensagens por segundo, 300 salas, e corte de quem não se apresenta em 5 segundos ou some da rede.
 - **Serviço fora do ar:** ele dá sinal de vida a cada 30 segundos. Sem sinal, a tela mostra "Salas fechadas". O resto do app não é afetado.
-- **Quem vê:** o atalho em Jogos aparece só para a administração. Quem recebe o convite entra por `/infiltrados#CHAVE`.
-- **Reiniciar o serviço fecha as salas.** Esperar as partidas em andamento fica para a etapa 3, quando houver partida.
+- **Quem vê:** todos os cidadãos (etapa 6). Quem recebe o convite entra por `/infiltrados#CHAVE`.
+- **Reiniciar o serviço fecha as salas**, inclusive as que estão em partida. Publique a `ilc-salas` num horário vazio.
 
 **Conferido:** 13 testes, um deles com 10 conexões na mesma sala e uma caindo e voltando; e duas pessoas no navegador, com o serviço reiniciado no meio. **Falta:** celular de verdade e a passagem da conexão pelo proxy do Easypanel.
 
@@ -27,7 +27,7 @@ O gênero (um grupo trabalha e alguns sabotam em segredo) é livre. Nomes, arte,
 
 Pedido do dono em 23/12/2026: uma forma de entrar para testar, validar e pedir melhorias.
 
-- **Link de teste** (Mais → **Testes do jogo**, `/admin/testes`): vale 1, 7 ou 30 dias e pode ser cancelado. Quem abre `/teste#…` escolhe um nome e entra. No computador, **cada aba é uma pessoa**.
+- **Link de teste** (Mais → **Infiltrados**, aba Testes, `/admin/testes`): vale 1, 7 ou 30 dias e pode ser cancelado. Quem abre `/teste#…` escolhe um nome e entra. No computador, **cada aba é uma pessoa**.
 - **Não é um login sem senha.** O app é público, então o link não cria sessão, conta, Đ nem cidadão: só pega bilhete das salas e manda relato. O banco guarda só o resumo do link, e criar ou cancelar vai para a auditoria.
 - **Painel de teste** (ícone de inseto): para a administração e quem veio pelo link. Mostra tempo de resposta, posição da tela e registro; adiciona **jogadores de teste** e simula uma queda de 5 segundos. O servidor confere a permissão.
 - **Jogadores de teste** ocupam lugar e ficam prontos. Não assumem a sala nem a seguram aberta. Na etapa 3, precisam aprender a jogar.
@@ -60,7 +60,7 @@ Código: `packages/core/src/spy.ts`, `apps/api/src/routes/spy-tests.ts`, `apps/w
 - **Partes:** papel (6 s), ronda (8 min no total, sem contar assembleias), assembleia (75 s), resultado (7 s) e fim (30 s na tela, e a sala volta à espera).
 - **Infiltrados:** 1 até 7 pessoas, 2 a partir de 8. Ninguém morre: a pessoa fica **sob custódia** até a assembleia e depois observa. As tarefas dela continuam valendo.
 - **Fim:** todas as tarefas feitas, infiltrados afastados, infiltrados em número igual ao dos guardas, tempo esgotado (vitória dos infiltrados) ou gente demais saindo.
-- **Assembleia:** só frases prontas nesta versão. O total de votos aparece; quem votou em quem, não. Empate, branco na frente ou silêncio não afastam ninguém.
+- **Assembleia:** o total de votos aparece; quem votou em quem, não. Empate, branco na frente ou silêncio não afastam ninguém.
 - **Sino:** uma vez por pessoa, 15 segundos depois de cada começo de ronda.
 
 **Oito tarefas** (pedido do dono, 23/12/2026), só com toques:
@@ -92,11 +92,71 @@ Código: `packages/core/src/spy.ts`, `apps/api/src/routes/spy-tests.ts`, `apps/w
 | `spy.reward_daily_cap`         | 0     | **pendente** |
 | `spy.reward_weekly_cap`        | 0     | **pendente** |
 | `spy.min_match_seconds`        | 120   | ilustrativo |
+| `spy.same_group_daily`         | 10    | ilustrativo |
+| `spy.text_block_days`          | 7     | ilustrativo |
 
 - O acelerador é universal e vem ganhando ou perdendo.
 - **Đ só começa a ser pago quando os dois tetos forem maiores que zero** em Perfil → Configuração. É um teto próprio, fora do teto diário geral. A semana vai de segunda a domingo.
 - Sem prêmio: partida com jogador de teste ou link de teste, com menos de 5 pessoas, com menos de 2 minutos, para quem saiu ou para quem não fez nada.
 - Cada partida é paga uma vez só, mesmo que o registro se repita. Fica em `spy_matches` e `spy_players`.
+
+### 0.4 Etapa 4: sabotagens, dossiê, texto e regras
+
+![Sabotar, luzes apagadas, alarme e dossiê](assets/espioes/sabotagem.jpg)
+
+**Sabotagens.** Só o infiltrado, 25 segundos depois do começo e depois 35 segundos após cada uma acabar. Uma por vez.
+
+| Sabotagem | Efeito                                                        | Como acaba                                             |
+| --------- | ------------------------------------------------------------- | ------------------------------------------------------ |
+| Luzes     | Guardas enxergam menos da metade; infiltrados, igual          | Conserto no Depósito, ou 30 s                          |
+| Portas    | Fecham a sala escolhida; porta com alguém no vão fica aberta  | Sozinhas, em 10 s                                      |
+| Alarme    | Em 45 s, os infiltrados vencem                                | Dois painéis, na Vigilância e no Acervo, ou assembleia |
+
+- Porta trancada não gera aviso para os guardas: descobre quem chega nela.
+- Com o alarme tocando, o sino não funciona. Avisar uma prisão, sim.
+- O conserto usa a mesma janela das tarefas e não conta como tarefa.
+
+**Dossiê.** A cada duas tarefas, o guarda ainda ativo recebe uma pista **verdadeira**, que só o celular dele recebe: onde um infiltrado esteve, onde alguém foi preso, ou um grupo de três nomes com pelo menos um infiltrado. As pistas ficam no mapa e na assembleia. Quem conta uma pista pode mentir: o servidor não confirma nada.
+
+**Texto livre** na assembleia, até 140 letras, com o filtro de termos do Feed no servidor. A janela de escrever abre em pé, por causa do teclado.
+
+**Regras da sala**, só para quem criou: 4, 6 ou 8 tarefas; assembleia de 45, 75 ou 120 s; espera curta, normal ou longa entre prisões; sabotagens, pistas e texto livre. Não mudam o prêmio. O servidor compensa a espera entre prisões conforme as tarefas e as sabotagens.
+
+**Equilíbrio** (200 partidas por tamanho de sala, só jogadores de teste, vitórias dos guardas):
+
+| Regras                     | Vitórias dos guardas |
+| -------------------------- | -------------------- |
+| Padrão                     | 49% a 56%            |
+| 4 tarefas                  | 46% a 70%            |
+| 8 tarefas                  | 40% a 54%            |
+| Sem sabotagens nem pistas  | 44% a 57%            |
+
+O maior desvio é a sala de 7 com 4 tarefas. As partidas de teste duram de 2 a 4 minutos porque ninguém conversa. Só o painel da seção 0.5 mostra o equilíbrio com pessoas.
+
+### 0.5 Etapa 5: aparência, medalhas e moderação
+
+![Regras, aparência, sala e moderação](assets/espioes/comunidade.jpg)
+
+- **Meu guarda:** 3 uniformes, 6 acessórios (feitos em código, `apps/web/src/spy/look3d.ts`) e número preferido, que traz a cor. Tudo se libera jogando, menos o capelo, que pede uma carreira. Nada é vendido e nada muda a partida. O servidor confere o que foi liberado.
+- **Medalhas:** Primeira ronda, Guarda noturno (25 partidas), Olho vivo (10 vitórias como guarda) e Agente duplo (5 como infiltrado).
+- **Plano do dia:** uma partida terminada, valendo prêmio, conta como jogo do dia.
+- **Silenciar:** vale só no aparelho de quem silenciou, até sair da sala.
+- **Denunciar:** pela conversa ou pela sala de espera. Vai o motivo e só o que quem denuncia ouviu. Uma por pessoa em cada partida, até 10 por dia. Não vale para contas de teste.
+- **Moderação** (`/moderacao`, aba Infiltrados): quem faz parte do caso não decide. Procedente deixa a pessoa só com frases prontas por `spy.text_block_days` (7) dias e pode abrir caso no SARC. Vai para a auditoria.
+- **Mesmo grupo:** depois de `spy.same_group_daily` (10) partidas no dia com metade ou mais das mesmas pessoas, a partida não dá prêmio nem conta para medalhas.
+- **Painel** (Mais → Infiltrados, aba Partidas): vitórias por tamanho de sala, como as partidas terminam, prêmios pagos e denúncias, dos últimos 14 dias.
+
+### 0.6 Etapa 6: aberto a todos
+
+![Arquivo Nacional no Mundo e salas abertas](assets/espioes/mundo.jpg)
+
+- **Arquivo Nacional** (`arquivo`, 3×2, um por mapa): popup → **Jogar**. Mapa novo já nasce com ele. **No mapa que já existe, o admin precisa colocá-lo** pelo editor do Mundo, em Instituições.
+- **Salas abertas:** quem cria a sala liga "Sala aberta" e ela aparece na entrada até encher ou começar. Contas de teste não abrem sala.
+- **Chamar no grupo:** só a administração, no grupo oficial do WhatsApp, com o mesmo intervalo dos Eventos. Todos continuam com o botão WhatsApp, para os próprios contatos.
+- **Sons** feitos pelo aparelho, sem arquivo (`sound.ts`), com botão para desligar na sala. Nenhum som revela o que a pessoa não veria.
+- **Girar a tela no Android:** `LandscapePlugin`. Só vale num **APK novo**; no atual, o desenho girado continua funcionando.
+
+**Conferido:** testes automáticos de sabotagem, dossiê, texto, denúncia, mesmo grupo, aparência e convocação; todas as telas no navegador, com o celular deitado e em pé. **Não conferido:** celular de verdade, sons ouvidos por uma pessoa, giro nativo e envio ao grupo real.
 
 ## 1. O jogo
 
@@ -159,7 +219,7 @@ Base pronta: `apps/web/src/conflict/assets/tropas.glb` (180 KB), com três unifo
 | ---------------- | -------------------------------------------------------- | --------------------------------------------------------------- |
 | Cor da armadura  | 10 cores, uma por pessoa, com **número no peito**        | Combinações de duas cores                                       |
 | Uniforme         | Recruta, veterano e comandante, como aparência           | Uniformes das carreiras civis                                   |
-| Acessório        | Nenhum                                                   | Chapéus, faixas e capas, gerados por `scripts/modelos/tropas.py` |
+| Acessório        | Boné, mochila, capelo, chapéu, bandeira e louros         | Acessórios de temporada                                         |
 | Andar            | Alterna "parado" e "marcha", com um balanço              | Pose de tarefa e de preso                                       |
 
 O número existe para quem não distingue cores. A aparência **nunca** dá vantagem. Acessórios vêm de partidas, medalhas e carreiras, nunca de dinheiro real.
@@ -205,7 +265,7 @@ Sala fechada entre amigos é fácil de combinar, então o prêmio precisa ser pe
 - **Frases prontas** ("Eu estava no cofre", "Vi alguém na ala leste") e texto livre com o filtro de termos do Feed.
 - Silenciar uma pessoa, denunciar e retirar da sala.
 - Sem voz na primeira versão: quem quiser usa a chamada do WhatsApp.
-- Quem estiver suspenso pelo Feed só usa frases prontas.
+- Quem teve denúncia procedente no jogo só usa frases prontas por alguns dias (seção 0.5).
 
 ## 8. Etapas
 
@@ -214,9 +274,9 @@ Sala fechada entre amigos é fácil de combinar, então o prêmio precisa ser pe
 | **1** ✅ | Serviço de salas, bilhete, chave, sala de espera e volta depois da queda                      | 10 conexões na mesma sala; cair e voltar ao mesmo lugar                  |
 | **2** ✅ falta medir | Tela deitada, mapa do Arquivo, bonequinhos com cor e número, andar com paredes e visão                      | **Medido num celular simples**, com 10 bonecos e em rede móvel           |
 | **3** ✅ | Papéis, 8 tarefas, prender, assembleia, voto e fim de partida: **já dá para jogar**           | Partidas completas com robôs de teste e uma com pessoas de verdade       |
-| **4** | Sabotagens, dossiê, texto livre com filtro e regras ajustáveis                            | Nenhum lado vence muito mais que o outro nas partidas de teste           |
-| **5** | Personalização, acessórios, medalhas, plano do dia, denúncia e painel do admin                | Regras de abuso com teste automático                                     |
-| **6** | Prédio no Mundo, convite pelo grupo dos Eventos, sons, salas públicas                         | Depois de ver o uso real                                                 |
+| **4** ✅ | Sabotagens, dossiê, texto livre com filtro e regras ajustáveis                            | Nenhum lado vence muito mais que o outro nas partidas de teste           |
+| **5** ✅ | Personalização, acessórios, medalhas, plano do dia, denúncia e painel do admin                | Regras de abuso com teste automático                                     |
+| **6** ✅ | Prédio no Mundo, convite pelo grupo dos Eventos, sons, salas públicas                         | Depois de ver o uso real                                                 |
 
 As etapas 1 e 2 vêm primeiro porque trazem o maior risco: conexão e fluidez no celular. Se a etapa 2 não ficar boa num aparelho simples, o caminho é trocar o 3D por imagens dos bonecos vistas do alto, sem refazer o servidor.
 

@@ -918,3 +918,13 @@
 .sheet.tall {
   max-height: min(88dvh, calc(100dvh - var(--safe-top) - 12px));
 }
+
+.mod-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mod-acts .btn {
+  padding-inline: 8px;
+}

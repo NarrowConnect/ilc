@@ -1,4 +1,5 @@
 import {
+  clueText,
   phraseNeeds,
   phraseText,
   SEAT_COLORS,
@@ -8,11 +9,12 @@ import {
   type SpyTalk,
   type SpyView,
 } from '@nd/shared';
-import { ArrowLeft, Check, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Check, Keyboard, MessageCircle, ScrollText, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../ui';
 import type { RoomState } from './connection';
 import { Clock } from './hud';
+import { useMuted } from './people';
 
 export function Seat({ n }: { n: number }) {
   return (
@@ -22,13 +24,15 @@ export function Seat({ n }: { n: number }) {
   );
 }
 
-/** A assembleia: à esquerda em quem votar, à direita o que se diz. Só frases prontas. */
+/** A assembleia: à esquerda em quem votar, à direita o que se diz: frases prontas ou texto. */
 export function Meeting({
   room,
   view,
   at,
   talks,
   act,
+  onWrite,
+  onPerson,
   right,
 }: {
   room: RoomState;
@@ -36,17 +40,22 @@ export function Meeting({
   at: number;
   talks: SpyTalk[];
   act: (a: SpyAction) => void;
+  onWrite: () => void;
+  onPerson: (seat: number) => void;
   /** Sair e painel de teste. */
   right: ReactNode;
 }) {
   const name = (s: number) => room.players.find((p) => p.seat === s)?.nickname ?? `Pessoa ${s}`;
   const [choice, setChoice] = useState<number | null>(null);
   const [talking, setTalking] = useState(false);
+  const [reading, setReading] = useState(false);
+  const muted = useMuted();
+  const heard = talks.filter((t) => !muted.has(t.from));
   const [phrase, setPhrase] = useState<{ p: number; seat?: number } | null>(null);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
     log.current?.scrollTo({ top: 1e6 });
-  }, [talks.length, talking]);
+  }, [talks.length, talking, reading]);
   const m = view.meeting!;
   const active = view.state === 'ativo';
   const voted = m.mine !== null;
@@ -88,6 +97,7 @@ export function Meeting({
                 {p.seat === room.you ? ' (você)' : ''}
                 {view.mates.includes(p.seat) ? <small>Infiltrado</small> : null}
               </span>
+              {muted.has(p.seat) ? <VolumeX size={16} aria-label="Silenciada" /> : null}
               {out ? (
                 <small>Fora</small>
               ) : m.voted.includes(p.seat) ? (
@@ -98,14 +108,25 @@ export function Meeting({
         })}
       </div>
       <div className="mt-talk">
-        {!talking ? (
+        {reading ? (
+          <ul className="mt-log mt-clues">
+            {view.clues.map((c, i) => (
+              <li key={i}>{clueText(c, name)}</li>
+            ))}
+          </ul>
+        ) : !talking ? (
           <div className="mt-log" ref={log} role="log">
-            {talks.length ? (
-              talks.map((t, i) => (
-                <p key={i}>
+            {heard.length ? (
+              heard.map((t, i) => (
+                <button
+                  key={i}
+                  disabled={t.from === room.you}
+                  aria-label={`${name(t.from)}: opções`}
+                  onClick={() => onPerson(t.from)}
+                >
                   <Seat n={t.from} />
-                  <span>{phraseText(t.p, t.seat ? name(t.seat) : undefined, t.place)}</span>
-                </p>
+                  <span>{t.text ?? phraseText(t.p!, t.seat ? name(t.seat) : undefined, t.place)}</span>
+                </button>
               ))
             ) : (
               <p className="sm">Ninguém falou ainda.</p>
@@ -137,23 +158,42 @@ export function Meeting({
                   ))}
           </div>
         )}
-        <Button
-          variant="secondary"
-          onClick={() => {
-            if (phrase) setPhrase(null);
-            else setTalking(!talking);
-          }}
-        >
-          {talking ? (
-            <>
+        <div className="mt-say">
+          {talking || reading ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                if (phrase) setPhrase(null);
+                else {
+                  setTalking(false);
+                  setReading(false);
+                }
+              }}
+            >
               <ArrowLeft size={18} /> Voltar
-            </>
+            </Button>
           ) : (
             <>
-              <MessageCircle size={18} /> Falar
+              <Button variant="secondary" onClick={() => setTalking(true)}>
+                <MessageCircle size={18} /> Falar
+              </Button>
+              {room.rules.text ? (
+                <Button variant="secondary" onClick={onWrite}>
+                  <Keyboard size={18} /> Escrever
+                </Button>
+              ) : null}
+              {view.clues.length ? (
+                <Button
+                  variant="secondary"
+                  aria-label={`Dossiê, ${view.clues.length} pistas`}
+                  onClick={() => setReading(true)}
+                >
+                  <ScrollText size={18} /> {view.clues.length}
+                </Button>
+              ) : null}
             </>
           )}
-        </Button>
+        </div>
       </div>
       <footer>
         {!active ? (

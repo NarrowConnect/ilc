@@ -8,6 +8,8 @@ export interface RoomEvents {
   onFrame: (f: SpyFrame) => void;
   onView: (v: SpyView) => void;
   onTalk: (t: SpyTalk) => void;
+  /** Recado do servidor só para mim. */
+  onNotice: (message: string, ok: boolean) => void;
   /** A conexão caiu e estamos tentando voltar. */
   onLost: () => void;
   /** Acabou: não adianta tentar de novo. */
@@ -79,6 +81,7 @@ export function connectRoom(
       if (m.t === 'q') on.onFrame(m);
       else if (m.t === 'jogo') on.onView(m);
       else if (m.t === 'fala') on.onTalk(m);
+      else if (m.t === 'aviso') on.onNotice(m.message, !!m.ok);
       else if (m.t === 'sala') {
         if (!entered || lostAt) spyLog(`${lostAt ? 'Voltou à' : 'Entrou na'} sala, lugar ${m.you}`);
         entered = true;
@@ -142,6 +145,10 @@ export function connectRoom(
       setPing(null);
       on.onLost();
       timer = setTimeout(() => void open(), ms);
+    },
+    /** Pega um bilhete novo sem sair do lugar, para o servidor reler a aparência. */
+    refresh() {
+      if (!done && !lostAt && room) void open();
     },
     stop,
   };

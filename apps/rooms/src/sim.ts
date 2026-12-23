@@ -1,4 +1,4 @@
-import { SPY_ARREST_WAIT, SPY_RULES } from '@nd/shared';
+import { SPY_ARREST_WAIT, SPY_ROOM_RULES, type SpyRoomRules } from '@nd/shared';
 import { Match } from './match.js';
 
 /**
@@ -6,7 +6,12 @@ import { Match } from './match.js';
  * Uso: `pnpm --filter @nd/rooms sim [partidas] [tarefas] [espera para 5,6,7,8,9,10 pessoas]`
  */
 const [games = '200', tasks, waits] = process.argv.slice(2);
-if (tasks) Object.assign(SPY_RULES, { tasksEach: Number(tasks) });
+const rules: SpyRoomRules = {
+  ...SPY_ROOM_RULES,
+  tasks: Number(tasks ?? SPY_ROOM_RULES.tasks) as SpyRoomRules['tasks'],
+  sabotage: process.env.SABOTAGEM !== '0',
+  clues: process.env.PISTAS !== '0',
+};
 waits?.split(',').forEach((v, i) => (SPY_ARREST_WAIT[i + 5] = Number(v)));
 
 for (let people = 5; people <= 10; people++) {
@@ -23,6 +28,8 @@ for (let people = 5; people <= 10; people++) {
         bot: true,
       })),
       now,
+      Math.random,
+      rules,
     );
     while (!match.over) {
       now += 100;

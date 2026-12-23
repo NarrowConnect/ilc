@@ -10,12 +10,9 @@ export const SPY_RULES = {
   roleMs: 6_000,
   /** Tempo de ronda, sem contar assembleias. */
   roundMs: 8 * 60_000,
-  meetingMs: 75_000,
   resultMs: 7_000,
   /** O resultado final fica na tela, e a sala volta à espera. */
   endMs: 30_000,
-  /** De 8 tipos por partida, cada pessoa recebe estes. */
-  tasksEach: 6,
   /** Nenhuma tarefa sai mais rápido que isto, por mais ágil que seja o celular. */
   taskMinMs: 3_000,
   useRange: 1.5,
@@ -25,13 +22,20 @@ export const SPY_RULES = {
   bellsEach: 1,
   bellAfterMs: 15_000,
   talkEveryMs: 1_200,
+  /** Sabotagens: primeira só depois disto, e a seguinte este tempo depois do fim da anterior. */
+  sabotageFirstMs: 25_000,
+  sabotageWaitMs: 35_000,
+  lightsMs: 30_000,
+  doorsMs: 10_000,
+  /** Sem conserto neste prazo, o alarme dá a vitória aos infiltrados. */
+  alarmMs: 45_000,
+  textMax: 140,
 } as const;
 /**
  * Espera entre prisões, em segundos, por número de pessoas. Saiu de simulações com jogadores de teste
  * (`pnpm --filter @nd/rooms sim`), para nenhum lado ganhar quase sempre. Rever com partidas de verdade.
  */
-export const SPY_ARREST_WAIT: Record<number, number> = { 5: 24, 6: 16, 7: 13, 8: 46, 9: 31, 10: 25 };
-export const spyArrestMs = (people: number) => SPY_ARREST_WAIT[Math.min(10, Math.max(5, people))]! * 1000;
+export const SPY_ARREST_WAIT: Record<number, number> = { 5: 31, 6: 19, 7: 14, 8: 59, 9: 38, 10: 27 };
 export const spyInfiltrators = (people: number) => (people >= 8 ? 2 : 1);
 
 export const SPY_TASK_KINDS = [
@@ -69,7 +73,18 @@ export const SPY_TASKS: readonly SpyTaskSpot[] = [
   { id: 'falso-1', kind: 'falso', name: 'Achar o carimbo falso', x: 9, y: 22.5 },
   { id: 'falso-2', kind: 'falso', name: 'Achar a cédula falsa', x: 30.5, y: 5.5 },
 ];
-export const spyTask = (id: string) => SPY_TASKS.find((t) => t.id === id);
+
+export const SPY_SABOTAGES = ['luzes', 'portas', 'alarme'] as const;
+export type SpySabotage = (typeof SPY_SABOTAGES)[number];
+/** Onde se conserta uma sabotagem. O alarme tem dois painéis, em lados opostos do prédio. */
+export const SPY_PANELS: readonly (SpyTaskSpot & { of: SpySabotage })[] = [
+  { id: 'luzes', of: 'luzes', kind: 'energia', name: 'Acender as luzes', x: 30.5, y: 22.5 },
+  { id: 'alarme-1', of: 'alarme', kind: 'cofre', name: 'Desligar o alarme', x: 37.5, y: 13.5 },
+  { id: 'alarme-2', of: 'alarme', kind: 'cofre', name: 'Desligar o alarme', x: 9.5, y: 9.5 },
+];
+/** Uma tarefa ou um painel de conserto. */
+export const spyTask = (id: string): SpyTaskSpot | undefined =>
+  SPY_TASKS.find((t) => t.id === id) ?? SPY_PANELS.find((t) => t.id === id);
 export const SPY_BELL: SpyPoint = { x: 20, y: 12.5 };
 
 const PLACE: Record<string, string> = {
@@ -82,7 +97,9 @@ const PLACE: Record<string, string> = {
   carimbos: 'nos Carimbos',
   fichario: 'no Fichário',
   deposito: 'no Depósito',
+  corredor: 'no corredor',
 };
+export const spyPlaceText = (id: string) => PLACE[id] ?? 'no Arquivo';
 /** Frases prontas da assembleia. `{p}` pede uma pessoa e `{s}` uma sala. */
 export const SPY_PHRASES = [
   'Desconfio de {p}',
@@ -94,6 +111,8 @@ export const SPY_PHRASES = [
   'Quem estava por perto?',
   'Vamos votar em branco',
   'Não fui eu',
+  'Minha pista: um infiltrado esteve {s}',
+  'Minha pista aponta para {p}',
 ] as const;
 export const phraseNeeds = (p: number) => ({
   person: !!SPY_PHRASES[p]?.includes('{p}'),
@@ -103,6 +122,62 @@ export const phraseNeeds = (p: number) => ({
 export const phraseText = (p: number, person = '…', place?: string) =>
   (SPY_PHRASES[p] ?? '').replace('{p}', () => person).replace('{s}', PLACE[place ?? ''] ?? 'em …');
 
+/**
+ * Dossiê: pista verdadeira, mas parcial, que só quem fez a tarefa recebe. `at` é o que o relógio da ronda
+ * marcava. Ninguém confere o que a pessoa conta depois: infiltrado também pode dizer que tem pista.
+ */
+export type SpyClue =
+  | { k: 'sala'; place: string; at: number }
+  | { k: 'prisao'; place: string; at: number }
+  | { k: 'grupo'; seats: number[] };
+export function clueText(c: SpyClue, name: (seat: number) => string): string {
+  if (c.k === 'grupo') {
+    const names = c.seats.map(name);
+    return `Há infiltrado entre ${names.slice(0, -1).join(', ')} e ${names.at(-1)}.`;
+  }
+  const s = Math.max(0, Math.round(c.at / 1000));
+  const clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  return c.k === 'sala'
+    ? `Um infiltrado estava ${spyPlaceText(c.place)} quando o relógio marcava ${clock}.`
+    : `Alguém foi preso ${spyPlaceText(c.place)} quando o relógio marcava ${clock}.`;
+}
+
+/** Regras que quem cria a sala ajusta. Nenhuma muda o prêmio. */
+export const SPY_MEETING_SECONDS = [45, 75, 120] as const;
+export const SPY_TASK_COUNTS = [4, 6, 8] as const;
+export const SPY_WAITS = { curta: 0.75, normal: 1, longa: 1.35 } as const;
+export const spyRoomRulesSchema = z.object({
+  meeting: z.union(SPY_MEETING_SECONDS.map((n) => z.literal(n))),
+  tasks: z.union(SPY_TASK_COUNTS.map((n) => z.literal(n))),
+  /** Espera entre prisões. */
+  wait: z.enum(['curta', 'normal', 'longa']),
+  sabotage: z.boolean(),
+  clues: z.boolean(),
+  /** Texto livre na assembleia. Desligado, só frases prontas. */
+  text: z.boolean(),
+  /** Aparece na lista de salas abertas: entra quem quiser, sem chave. */
+  open: z.boolean(),
+});
+export type SpyRoomRules = z.infer<typeof spyRoomRulesSchema>;
+export const SPY_ROOM_RULES: SpyRoomRules = {
+  meeting: 75,
+  tasks: 6,
+  wait: 'normal',
+  sabotage: true,
+  clues: true,
+  text: true,
+  open: false,
+};
+/** Menos tarefas ajudam os guardas; mais tarefas e sabotagem, os infiltrados. A espera compensa. */
+const TASK_WAIT: Record<number, number> = { 4: 0.5, 6: 1, 8: 1.45 };
+export const spyArrestMs = (people: number, r: SpyRoomRules = SPY_ROOM_RULES) =>
+  SPY_ARREST_WAIT[Math.min(10, Math.max(5, people))]! *
+  1000 *
+  TASK_WAIT[r.tasks]! *
+  (r.sabotage ? 1 : 0.8) *
+  SPY_WAITS[r.wait];
+
+const ROOM_ID = z.enum(SPY_ROOMS.map((r) => r.id) as [string, ...string[]]);
 const seat = z.number().int().min(1).max(10);
 /** Ações da partida. O servidor confere distância, vez, tempo e papel de cada uma. */
 export const spyActionSchemas = [
@@ -121,16 +196,19 @@ export const spyActionSchemas = [
       .min(0)
       .max(SPY_PHRASES.length - 1),
     seat: seat.optional(),
-    place: z.enum(SPY_ROOMS.map((r) => r.id) as [string, ...string[]]).optional(),
+    place: ROOM_ID.optional(),
   }),
+  z.object({ t: z.literal('texto'), text: z.string().trim().min(1).max(SPY_RULES.textMax) }),
+  /** `room` só para as portas. */
+  z.object({ t: z.literal('sabotar'), kind: z.enum(SPY_SABOTAGES), room: ROOM_ID.optional() }),
 ] as const;
 export type SpyAction = z.infer<(typeof spyActionSchemas)[number]>;
 
 export type SpySide = 'guarda' | 'infiltrado';
 export type SpyStage = 'papel' | 'ronda' | 'assembleia' | 'resultado' | 'fim';
-export type SpyEndReason = 'tarefas' | 'afastados' | 'maioria' | 'tempo' | 'abandono';
+export type SpyEndReason = 'tarefas' | 'afastados' | 'maioria' | 'tempo' | 'alarme' | 'abandono';
 /** Por que a partida não rendeu prêmio, ou rendeu menos. */
-export type SpyPrizeNote = 'teste' | 'poucos' | 'curta' | 'parado' | 'limite' | 'falha';
+export type SpyPrizeNote = 'teste' | 'poucos' | 'curta' | 'parado' | 'repetido' | 'limite' | 'falha';
 export interface SpyPrize {
   accelerators: number;
   cents: number;
@@ -154,6 +232,12 @@ export interface SpyView {
   progress: [done: number, total: number];
   /** Só para infiltrado: quanto falta para poder prender de novo. */
   arrestIn: number | null;
+  /** Só para infiltrado em ação: quanto falta para sabotar de novo. */
+  sabotageIn: number | null;
+  /** A sabotagem em curso, igual para todos. Não diz quem a fez. */
+  sabotage: { kind: SpySabotage; left: number; panels: string[]; doors: number[] } | null;
+  /** O meu dossiê. */
+  clues: SpyClue[];
   /** Quanto falta para o sino; nulo quando a pessoa já o tocou. */
   bellIn: number | null;
   /** Fora de ação, já anunciados. */
@@ -172,7 +256,9 @@ export interface SpyView {
 export interface SpyTalk {
   t: 'fala';
   from: number;
-  p: number;
+  /** Frase pronta, ou então `text`. */
+  p?: number;
+  text?: string;
   seat?: number;
   place?: string;
 }

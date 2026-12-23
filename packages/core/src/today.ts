@@ -1,4 +1,4 @@
-import { careerMembers, civicCases, snppCycles, snppParticipation, type Db } from '@nd/db';
+import { careerMembers, civicCases, snppCycles, snppParticipation, spyAbuse, type Db } from '@nd/db';
 import { eventWhen } from '@nd/shared';
 import { and, eq, gt, inArray } from 'drizzle-orm';
 import { missionsToday } from './careers.js';
@@ -164,13 +164,14 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
   }
 
   if (isAdmin) {
-    const reports = (await moderationQueue(db)).length;
+    const reports =
+      (await moderationQueue(db)).length + (await db.$count(spyAbuse, eq(spyAbuse.status, 'aberta')));
     if (reports > 0)
       items.push({
         id: 'moderacao',
         kind: 'moderacao',
-        title: `${reports} denúncia(s) no Feed`,
-        detail: 'Publicações e comentários esperando a moderação',
+        title: `${reports} denúncia(s) para analisar`,
+        detail: 'Feed e Infiltrados esperando a moderação',
         route: '/moderacao',
         deadline: null,
       });

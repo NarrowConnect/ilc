@@ -31,6 +31,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { api, ApiError } from '../api';
 import { useSession } from '../session';
 import { useBack } from '../router';
+import { navigate } from '../router';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Spinner, Tabs, useToast } from '../ui';
 import { useExplain, useHold, type HintInfo } from '../ui/Hint';
@@ -752,6 +753,15 @@ export default function World() {
               onClick={() => play(k.minigames![0] as MinigameId)}
             />
           ) : null}
+          {k.opens ? (
+            <PopAction
+              icon={<Gamepad2 size={18} />}
+              label="Jogar"
+              primary
+              about="Abre os Infiltrados: partida em grupo, com sala aberta ou com chave."
+              onClick={() => navigate(k.opens!)}
+            />
+          ) : null}
           {k.minigames && k.minigames.length > 1 ? (
             // Prédio com vários jogos (Escola): a escolha fica na tela completa.
             <PopAction
@@ -913,6 +923,7 @@ const KIND_ART: Record<string, ArtId> = {
   universidade: 'ciencia',
   praca: 'praca',
   fabrica: 'fabrica',
+  arquivo: 'tropa',
 };
 
 const ORIENTATION = [
@@ -1005,6 +1016,11 @@ function DetailPage({
               </Card>
             );
           })}
+          {k.opens ? (
+            <Button block onClick={() => navigate(k.opens!)}>
+              Jogar Infiltrados
+            </Button>
+          ) : null}
           {plot?.mine ? (
             <>
               <PlotBuild

@@ -1,4 +1,5 @@
 import {
+  clueText,
   SPY_BELL,
   SPY_PRISONER,
   SPY_RULES,
@@ -21,6 +22,9 @@ import {
   Maximize,
   Megaphone,
   RotateCw,
+  ScrollText,
+  Wrench,
+  Zap,
   WifiOff,
 } from 'lucide-react';
 import {
@@ -38,8 +42,10 @@ import { Button, Sheet } from '../ui';
 import { ArquivoView } from './arquivo-scene';
 import type { RoomConnection, RoomState } from './connection';
 import { debugStore, spyLog } from './debug';
-import { Clock, MapSheet, RoundAction, StageCard } from './hud';
+import { Clock, MapSheet, RoundAction, SabotageNote, SabotageSheet, StageCard } from './hud';
 import { Meeting } from './Meeting';
+import { lockLandscape } from './landscape';
+import { play } from './sound';
 import { TaskSheet } from './Tasks';
 import { toLocal, useTurned } from './turned';
 
@@ -60,12 +66,14 @@ type LockableOrientation = ScreenOrientation & { lock?: (o: string) => Promise<v
 const near = (a: SpyPoint, b: SpyPoint, d: number) => Math.hypot(a.x - b.x, a.y - b.y) <= d;
 /** O que dá para fazer daqui, segundo o último retrato do servidor. */
 interface Reach {
+  /** Tarefa ou painel de conserto. */
   task: string | null;
+  fix: boolean;
   bell: boolean;
   found: boolean;
   target: number | null;
 }
-const NONE: Reach = { task: null, bell: false, found: false, target: null };
+const NONE: Reach = { task: null, fix: false, bell: false, found: false, target: null };
 function reachOf(f: SpyFrame, v: SpyView): Reach {
   const me = { x: f.me[0], y: f.me[1] };
   const active = v.state === 'ativo';
@@ -77,9 +85,11 @@ function reachOf(f: SpyFrame, v: SpyView): Reach {
     if (id > SPY_PRISONER) found ||= active && id < 200 && d <= SPY_RULES.reportRange;
     else if (v.arrestIn !== null && !v.mates.includes(id) && d <= best) [target, best] = [id, d];
   }
+  const fix = active && v.sabotage?.panels.find((id) => near(me, spyTask(id)!, SPY_RULES.useRange));
   return {
-    task: v.tasks.find((t) => !t.done && near(me, spyTask(t.id)!, SPY_RULES.useRange))?.id ?? null,
-    bell: v.bellIn !== null && near(me, SPY_BELL, SPY_RULES.reportRange),
+    fix: !!fix,
+    task: fix || (v.tasks.find((t) => !t.done && near(me, spyTask(t.id)!, SPY_RULES.useRange))?.id ?? null),
+    bell: v.sabotage?.kind !== 'alarme' && v.bellIn !== null && near(me, SPY_BELL, SPY_RULES.reportRange),
     found,
     target,
   };
@@ -95,6 +105,8 @@ export default function Match({
   frames,
   bug,
   panel,
+  onWrite,
+  onPerson,
 }: {
   room: RoomState;
   /** O que o servidor contou da partida e quando chegou. */
@@ -105,6 +117,9 @@ export default function Match({
   /** Por onde os retratos chegam, dez vezes por segundo, sem passar pelo React. */
   frames: RefObject<((f: SpyFrame) => void) | null>;
   bug: ReactNode;
+  /** Escrever e agir sobre uma pessoa abrem fora do desenho girado. */
+  onWrite: () => void;
+  onPerson: (seat: number) => void;
   panel: ReactNode;
 }) {
   const turned = useTurned();
@@ -126,17 +141,24 @@ export default function Match({
   const [reach, setReach] = useState<Reach>(NONE);
   const [task, setTask] = useState<string | null>(null);
   const [map, setMap] = useState(false);
+  const [sabotaging, setSabotaging] = useState(false);
+  const [clue, setClue] = useState<string | null>(null);
+  const name = useCallback(
+    (s: number) => room.players.find((p) => p.seat === s)?.nickname ?? `Pessoa ${s}`,
+    [room],
+  );
   const spot = useRef<SpyPoint>({ x: 0, y: 0 });
   const latest = useRef(v);
   latest.current = v;
   const send = useCallback((m: Parameters<RoomConnection['send']>[0]) => conn.current?.send(m), [conn]);
   const onRound = v?.stage === 'ronda';
-  const still = lost || leaving || !onRound || !!task || map;
+  const still = lost || leaving || !onRound || !!task || map || sabotaging;
   // Virou assembleia ou fim: as janelas da ronda se fecham.
   useEffect(() => {
     if (onRound) return;
     setTask(null);
     setMap(false);
+    setSabotaging(false);
     setReach(NONE);
   }, [onRound]);
   const closeTask = useCallback(() => setTask(null), []);
@@ -153,6 +175,53 @@ export default function Match({
       !!v && v.state !== 'ativo',
     );
   }, [v, onRound]);
+  // Portas, painéis e escuro.
+  const sab = v?.sabotage;
+  useEffect(() => {
+    const active = v?.state === 'ativo';
+    view.current?.setSabotage(
+      sab?.doors ?? [],
+      sab && active ? sab.panels.map((id) => spyTask(id)!) : [],
+      sab?.kind === 'luzes' && active && v?.role === 'guarda',
+    );
+    // Alguém consertou antes: a janela do painel se fecha.
+    setTask((t) => (t && !v?.tasks.some((x) => x.id === t) && !sab?.panels.includes(t) ? null : t));
+  }, [v, sab]);
+  useEffect(() => {
+    if (sab?.kind !== 'alarme') return;
+    play('alarme');
+    const t = setInterval(() => play('alarme'), 1500);
+    return () => clearInterval(t);
+  }, [sab?.kind]);
+
+  // Sons e avisos: só do que esta pessoa já sabe pela própria tela.
+  const before = useRef<SpyView | null>(null);
+  useEffect(() => {
+    const o = before.current;
+    before.current = v ?? null;
+    if (!v) return;
+    if (v.stage !== o?.stage) {
+      if (v.stage === 'papel') play(v.role === 'guarda' ? 'papelGuarda' : 'papelInfiltrado');
+      if (v.stage === 'assembleia') play('sino');
+      if (v.stage === 'fim' && v.end) play(v.end.winner === v.role ? 'venceu' : 'perdeu');
+    }
+    // Quem acabou de voltar de uma queda não ouve tudo de uma vez.
+    if (!o) return;
+    if (v.state === 'preso' && o.state === 'ativo') play('preso');
+    if (v.sabotage && !o.sabotage && (v.sabotage.kind === 'luzes' || v.role === 'infiltrado'))
+      if (v.sabotage.kind !== 'alarme') play(v.sabotage.kind);
+    if (v.meeting && o.meeting && v.meeting.voted.length > o.meeting.voted.length) play('voto');
+    if (v.clues.length > o.clues.length) {
+      play('pista');
+      setClue(clueText(v.clues.at(-1)!, name));
+    } else if (v.tasks.filter((t) => t.done).length > o.tasks.filter((t) => t.done).length) play('feita');
+  }, [v, name]);
+  useEffect(() => {
+    if (!clue) return;
+    const t = setTimeout(() => setClue(null), 7000);
+    return () => clearTimeout(t);
+  }, [clue]);
+
   const state = v?.state;
   useEffect(() => {
     if (state === 'preso') navigator.vibrate?.(200);
@@ -245,7 +314,13 @@ export default function Match({
       if (now?.stage !== 'ronda') return;
       const r = reachOf(f, now);
       setReach((o) =>
-        o.task === r.task && o.bell === r.bell && o.found === r.found && o.target === r.target ? o : r,
+        o.task === r.task &&
+        o.fix === r.fix &&
+        o.bell === r.bell &&
+        o.found === r.found &&
+        o.target === r.target
+          ? o
+          : r,
       );
     };
     const wake = setInterval(() => conn.current?.ping(), 2000);
@@ -261,7 +336,10 @@ export default function Match({
   useEffect(() => view.current?.setPing(ping), [ping]);
   useEffect(() => view.current?.resize(), [turned]);
   useEffect(() => {
-    view.current?.setPeople(room.you, new Map(room.players.map((p) => [p.seat, p.nickname])));
+    view.current?.setPeople(
+      room.you,
+      new Map(room.players.map((p) => [p.seat, { name: p.nickname, look: p.look }])),
+    );
   }, [room]);
 
   // ─── Tela cheia, onde o navegador aceita girar ───
@@ -274,6 +352,10 @@ export default function Match({
       spyLog('O navegador não girou a tela');
     }
   };
+  useEffect(() => {
+    lockLandscape(true);
+    return () => lockLandscape(false);
+  }, []);
   useEffect(
     () => () => {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
@@ -370,8 +452,19 @@ export default function Match({
         </span>
       </div>
 
+      {v && onRound ? <SabotageNote view={v} at={at} /> : null}
       {v && onRound ? (
         <div className="match-acts">
+          {v.role === 'infiltrado' && v.state === 'ativo' && room.rules.sabotage ? (
+            <RoundAction
+              icon={<Zap size={28} />}
+              label="Sabotar"
+              wait={v.sabotageIn ?? 0}
+              at={at}
+              disabled={v.sabotageIn === null}
+              onPress={() => setSabotaging(true)}
+            />
+          ) : null}
           {v.arrestIn !== null ? (
             <RoundAction
               icon={<Lock size={28} />}
@@ -402,8 +495,8 @@ export default function Match({
             />
           ) : (
             <RoundAction
-              icon={<Hand size={28} />}
-              label={v.role === 'infiltrado' ? 'Fingir' : 'Tarefa'}
+              icon={reach.fix ? <Wrench size={28} /> : <Hand size={28} />}
+              label={reach.fix ? 'Consertar' : v.role === 'infiltrado' ? 'Fingir' : 'Tarefa'}
               tone="main"
               at={at}
               disabled={!reach.task}
@@ -424,6 +517,8 @@ export default function Match({
           at={at}
           talks={talks}
           act={send}
+          onWrite={onWrite}
+          onPerson={onPerson}
           right={
             <>
               {bug}
@@ -446,6 +541,10 @@ export default function Match({
       ) : broken ? (
         <div className="match-note" role="alert">
           Este aparelho não conseguiu abrir o mapa em 3D.
+        </div>
+      ) : clue && onRound ? (
+        <div className="match-note clue" role="status">
+          <ScrollText size={18} /> {clue}
         </div>
       ) : v && onRound && v.state !== 'ativo' ? (
         <div className="match-note" role="status">
@@ -475,6 +574,17 @@ export default function Match({
         me={spot.current}
         seat={room.you}
         tasks={v?.tasks ?? []}
+        panels={v?.state === 'ativo' ? (sab?.panels ?? []) : []}
+        clues={v?.clues ?? []}
+        name={name}
+      />
+      <SabotageSheet
+        open={sabotaging}
+        onClose={() => setSabotaging(false)}
+        onPick={(kind, where) => {
+          send({ t: 'sabotar', kind, ...(where ? { room: where } : {}) });
+          setSabotaging(false);
+        }}
       />
       <Sheet open={leaving} onClose={() => setLeaving(false)} title="Sair da ronda?">
         <div className="stack">

@@ -1,4 +1,13 @@
-import { SPY_BELL, SPY_RULES, spyArrestMs, spySpawn, spyTask, type SpyAction } from '@nd/shared';
+import {
+  spyInDoor,
+  SPY_BELL,
+  SPY_ROOM_RULES,
+  SPY_RULES,
+  spyArrestMs,
+  spySpawn,
+  spyTask,
+  type SpyAction,
+} from '@nd/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Match, type Player } from './match.js';
 
@@ -49,7 +58,7 @@ describe('partida dos espiões', () => {
       expect(new Set(m.spots.map((t) => t.kind)).size).toBe(8);
       seen.add(m.spots.map((t) => t.id).join());
       for (const p of all()) {
-        expect(new Set(p.tasks.map((t) => spyTask(t.id)!.kind)).size).toBe(SPY_RULES.tasksEach);
+        expect(new Set(p.tasks.map((t) => spyTask(t.id)!.kind)).size).toBe(SPY_ROOM_RULES.tasks);
         expect(p.tasks.every((t) => m.spots.some((s) => s.id === t.id))).toBe(true);
       }
     }
@@ -112,7 +121,7 @@ describe('partida dos espiões', () => {
     expect(view(g).progress[0]).toBe(0);
     put(g, spyTask(id)!);
     act(g, { t: 'feita', id });
-    expect(view(g).progress).toEqual([1, 6 * SPY_RULES.tasksEach]);
+    expect(view(g).progress).toEqual([1, 6 * SPY_ROOM_RULES.tasks]);
     const spy = spies()[0]!;
     doTask(spy, spy.tasks[0]!.id);
     expect(view(spy).tasks[0]!.done).toBe(true);
@@ -158,7 +167,7 @@ describe('partida dos espiões', () => {
     act(a, { t: 'voto', seat: b.seat });
     act(a, { t: 'voto', seat: 0 });
     act(b, { t: 'voto', seat: a.seat });
-    pass(SPY_RULES.meetingMs);
+    pass(SPY_ROOM_RULES.meeting * 1000);
     // Quem não votou conta como branco.
     expect(view(a).result).toMatchObject({ seat: null });
     pass(SPY_RULES.resultMs + SPY_RULES.bellAfterMs);
@@ -166,6 +175,144 @@ describe('partida dos espiões', () => {
     put(a, SPY_BELL);
     act(a, { t: 'sino' });
     expect(m.stage).toBe('ronda');
+  });
+
+  // ─── Etapa 4 ───
+
+  it('luzes: só infiltrado apaga, guarda enxerga menos, e o conserto acende para todos', () => {
+    const [spy] = spies() as [Player];
+    const [g, far] = guards() as [Player, Player];
+    put(g, { x: 16, y: 10 });
+    put(far, { x: 20.5, y: 10 });
+    const sees = (p: Player) => m.frame(p.userId)!.seen.some(([id]) => id === far.seat);
+    expect(sees(g)).toBe(true);
+    pass(SPY_RULES.sabotageFirstMs);
+    put(g, { x: 16, y: 10 });
+    put(far, { x: 20.5, y: 10 });
+    act(g, { t: 'sabotar', kind: 'luzes' });
+    expect(m.sabotage).toBeNull();
+    act(spy, { t: 'sabotar', kind: 'luzes' });
+    expect(view(g).sabotage).toMatchObject({ kind: 'luzes', panels: ['luzes'] });
+    // Nada na tela do guarda diz quem fez.
+    expect(view(g).sabotageIn).toBeNull();
+    expect(sees(g)).toBe(false);
+    put(spy, { x: 16, y: 10 });
+    expect(sees(spy)).toBe(true);
+    act(spy, { t: 'sabotar', kind: 'alarme' });
+    expect(m.sabotage!.kind).toBe('luzes');
+    act(g, { t: 'tarefa', id: 'luzes' });
+    now += SPY_RULES.taskMinMs;
+    act(g, { t: 'feita', id: 'luzes' });
+    expect(m.sabotage).not.toBeNull();
+    doTask(g, 'luzes');
+    expect(m.sabotage).toBeNull();
+    // O conserto não é tarefa, e a próxima sabotagem espera.
+    expect(view(g).progress[0]).toBe(0);
+    act(spy, { t: 'sabotar', kind: 'luzes' });
+    expect(m.sabotage).toBeNull();
+    expect(view(spy).sabotageIn).toBeGreaterThan(0);
+  });
+
+  it('portas: fecham a sala, menos a porta com alguém no vão, e abrem sozinhas', () => {
+    const [spy] = spies() as [Player];
+    pass(SPY_RULES.sabotageFirstMs);
+    act(spy, { t: 'sabotar', kind: 'portas' });
+    expect(m.sabotage).toBeNull();
+    act(spy, { t: 'sabotar', kind: 'portas', room: 'cofre' });
+    expect(m.sabotage!.doors).toHaveLength(1);
+    const g = guards()[0]!;
+    put(g, { x: 29.6, y: 4 });
+    for (let i = 0; i < 20; i++) {
+      m.steer(g.userId, -1, 0, now);
+      now += 100;
+      m.tick(0.1, now);
+    }
+    expect(g.x).toBeGreaterThan(29);
+    pass(SPY_RULES.doorsMs);
+    expect(m.sabotage).toBeNull();
+    pass(SPY_RULES.sabotageWaitMs);
+    put(g, { x: 28.5, y: 4 });
+    act(spy, { t: 'sabotar', kind: 'portas', room: 'cofre' });
+    expect(m.sabotage?.doors.some((d) => spyInDoor(d, g)) ?? false).toBe(false);
+  });
+
+  it('alarme: sem os dois consertos os infiltrados vencem; a assembleia o desliga e o sino não toca', () => {
+    const [spy] = spies() as [Player];
+    const [g, h, victim] = guards() as [Player, Player, Player];
+    pass(SPY_RULES.sabotageFirstMs);
+    act(spy, { t: 'sabotar', kind: 'alarme' });
+    put(g, SPY_BELL);
+    act(g, { t: 'sino' });
+    expect(m.stage).toBe('ronda');
+    doTask(g, 'alarme-1');
+    expect(m.sabotage!.panels).toEqual(['alarme-2']);
+    jail(spy, victim);
+    put(h, { x: 4, y: 15 });
+    act(h, { t: 'avisar' });
+    expect(m.stage).toBe('assembleia');
+    expect(m.sabotage).toBeNull();
+
+    start(8);
+    pass(SPY_RULES.sabotageFirstMs);
+    act(spies()[0]!, { t: 'sabotar', kind: 'alarme' });
+    pass(SPY_RULES.alarmMs - 100);
+    expect(m.over).toBe(false);
+    pass(200);
+    expect(m.record()).toMatchObject({ winner: 'infiltrado', why: 'alarme' });
+  });
+
+  it('dossiê: a cada duas tarefas, uma pista verdadeira, só para quem fez; infiltrado não recebe', () => {
+    for (let round = 0; round < 25; round++) {
+      start(round % 2 ? 6 : 9);
+      const [spy] = spies() as [Player];
+      const [g, other, victim] = guards() as [Player, Player, Player];
+      pass(SPY_RULES.firstArrestMs);
+      put(spy, { x: 30.5, y: 4.5 });
+      m.tick(0.1, now);
+      jail(spy, victim);
+      doTask(g, g.tasks[0]!.id);
+      expect(view(g).clues).toHaveLength(0);
+      for (const t of g.tasks.slice(1, 4)) doTask(g, t.id);
+      const clues = view(g).clues;
+      expect(clues).toHaveLength(2);
+      expect(view(other).clues).toHaveLength(0);
+      for (const c of clues) {
+        if (c.k === 'prisao') expect(c.place).toBe('acervo');
+        if (c.k === 'sala') expect(['cofre', 'acervo', 'salao']).toContain(c.place);
+        if (c.k === 'grupo') {
+          expect(c.seats.filter((s) => spies().some((x) => x.seat === s)).length).toBeGreaterThan(0);
+          expect(c.seats.length).toBeGreaterThan(spies().length);
+          expect(c.seats).not.toContain(g.seat);
+        }
+      }
+      for (const t of spy.tasks) doTask(spy, t.id);
+      expect(view(spy).clues).toHaveLength(0);
+    }
+  });
+
+  it('regras da sala: tarefas, tempo de assembleia e nada de sabotagem, pista ou texto quando desligados', () => {
+    now = 1_000_000;
+    m = new Match(people(5), now, Math.random, {
+      ...SPY_ROOM_RULES,
+      tasks: 4,
+      meeting: 45,
+      sabotage: false,
+      clues: false,
+      text: false,
+    });
+    pass(SPY_RULES.roleMs);
+    pass(SPY_RULES.sabotageFirstMs);
+    const g = guards()[0]!;
+    expect(g.tasks).toHaveLength(4);
+    act(spies()[0]!, { t: 'sabotar', kind: 'luzes' });
+    expect(m.sabotage).toBeNull();
+    for (const t of g.tasks) doTask(g, t.id);
+    expect(view(g).clues).toHaveLength(0);
+    put(g, SPY_BELL);
+    act(g, { t: 'sino' });
+    expect(view(g).left).toBe(45_000);
+    act(g, { t: 'texto', text: 'oi' });
+    expect(m.talks).toHaveLength(0);
   });
 
   it('fins: tarefas, afastados, maioria, tempo e abandono', () => {

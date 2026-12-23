@@ -35,7 +35,7 @@ export const PLAN_AREAS: PlanDef<PlanArea>[] = [
     id: 'jogo',
     icon: 'jogo',
     title: 'Jogar',
-    description: 'Termine um Despacho ou uma Memória, com pontos.',
+    description: 'Termine um Despacho, uma Memória ou uma partida de Infiltrados.',
     route: '/jogos',
   },
   {
@@ -95,7 +95,7 @@ export const JOURNEY: PlanDef<JourneyStep>[] = [
     id: 'jogo',
     icon: 'jogo',
     title: 'Jogue num prédio',
-    description: 'Despacho no Ministério ou Memória no Museu.',
+    description: 'Despacho no Ministério, Memória no Museu ou Infiltrados no Arquivo.',
     route: '/jogos',
   },
   {

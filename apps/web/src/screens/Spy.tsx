@@ -3,29 +3,14 @@ import {
   ROOM_CODE_SIZE,
   ROOM_MAX_PLAYERS,
   ROOM_MIN_PLAYERS,
-  SEAT_COLORS,
-  startBlock,
+  type OpenRoom,
   type SpyFrame,
   type SpyTalk,
   type SpyView,
   type TestReport,
 } from '@nd/shared';
-import {
-  Bug,
-  Check,
-  Copy,
-  Crown,
-  MessageSquarePlus,
-  LogOut,
-  Minus,
-  Plus,
-  Share2,
-  UserMinus,
-  Users,
-  WifiOff,
-  Zap,
-} from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Bug, CircleHelp, LogOut, MessageSquarePlus, Plus, Shirt, Users, Zap } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { money } from '../format';
 import { navigate } from '../router';
@@ -34,9 +19,13 @@ import { TopBar } from '../shell';
 import { connectRoom, type RoomConnection, type RoomState } from '../spy/connection';
 import { watchErrors } from '../spy/debug';
 import { DebugPanel, ReportSheet } from '../spy/DebugPanel';
-import { Button, Card, Field, Pill, Spinner, useToast } from '../ui';
+import { Lobby } from '../spy/Lobby';
+import { syncMuted } from '../spy/people';
+import { HowToSheet, LookSheet, PersonSheet, WriteSheet } from '../spy/sheets';
+import { wakeSound } from '../spy/sound';
+import { Button, Card, Field, Spinner, useToast } from '../ui';
 import { Art } from '../ui/Art';
-import { Act, useExplain } from '../ui/Hint';
+import { useExplain } from '../ui/Hint';
 import './Spy.css';
 
 // O 3D só é baixado quando a ronda começa.
@@ -87,6 +76,11 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
   const [online, setOnline] = useState<boolean | null>(null);
   const [code, setCode] = useState(() => codeFromHash(!!guest));
   const [room, setRoom] = useState<RoomState | null>(null);
+  const [rooms, setRooms] = useState<OpenRoom[]>([]);
+  const [person, setPerson] = useState<number | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [dressing, setDressing] = useState(false);
+  const [help, setHelp] = useState(false);
   const [state, setState] = useState<'fora' | 'entrando' | 'dentro' | 'caiu'>('fora');
 
   const enter = useCallback(
@@ -97,6 +91,7 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
         onRoom: (r) => {
           sessionStorage.setItem(KEEP, r.code);
           setRoom(r);
+          syncMuted(r.code, r.players);
           if (r.phase === 'espera') setGame(null);
           setState('dentro');
         },
@@ -105,12 +100,15 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
           if (view.stage === 'ronda' || view.stage === 'papel') setTalks([]);
           setGame({ view, at: performance.now() });
         },
+        onNotice: (m, ok) => toast(m, ok ? 'ok' : 'danger'),
         onTalk: (t) => setTalks((all) => [...all.slice(-60), t]),
         onLost: () => setState('caiu'),
         onEnd: (why, message) => {
           sessionStorage.removeItem(KEEP);
           conn.current = null;
           setRoom(null);
+          setPerson(null);
+          setWriting(false);
           setState('fora');
           if (why !== 'saiu') toast(message, 'danger');
         },
@@ -123,13 +121,6 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
   useEffect(() => {
     // Quem entra pelo link já teve essa resposta na tela anterior.
     if (guest) setOnline(true);
-    else
-      api<{ online: boolean; prize: SpyPrizeRules }>('/spy')
-        .then((r) => {
-          setOnline(r.online);
-          setPrize(r.prize);
-        })
-        .catch(() => setOnline(false));
     const kept = sessionStorage.getItem(KEEP);
     const invited = codeFromHash(!!guest);
     // Convite para outra sala vale mais que a sala guardada.
@@ -139,6 +130,35 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
       conn.current = null;
     };
   }, [enter, guest]);
+
+  // Fora de sala, a lista de salas abertas se renova sozinha.
+  const outside = !guest && state === 'fora';
+  useEffect(() => {
+    if (!outside) return;
+    const load = () =>
+      document.hidden
+        ? undefined
+        : void api<{ online: boolean; prize: SpyPrizeRules; rooms: OpenRoom[] }>('/spy')
+            .then((r) => {
+              setOnline(r.online);
+              setPrize(r.prize);
+              setRooms(r.rooms);
+            })
+            // Uma falha passageira não fecha a tela de quem já via as salas.
+            .catch(() => setOnline((o) => o ?? false));
+    load();
+    const t = setInterval(load, 6000);
+    return () => clearInterval(t);
+  }, [outside]);
+  // O som do navegador só é liberado por um toque, e a partida começa sozinha para quem espera.
+  useEffect(() => {
+    window.addEventListener('pointerdown', wakeSound);
+    return () => window.removeEventListener('pointerdown', wakeSound);
+  }, []);
+  const stage = game?.view.stage;
+  useEffect(() => {
+    if (stage && stage !== 'assembleia') setWriting(false);
+  }, [stage]);
 
   const tools = room ? room.tools : isAdmin || !!guest;
   const panel = tools ? (
@@ -177,6 +197,25 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
     </button>
   ) : undefined;
 
+  const around = room ? (
+    <>
+      <PersonSheet
+        room={room}
+        seat={person}
+        onClose={() => setPerson(null)}
+        onReport={(seat, reason) => conn.current?.send({ t: 'denunciar', seat, reason })}
+      />
+      <WriteSheet
+        open={writing}
+        onClose={() => setWriting(false)}
+        onSend={(text) => conn.current?.send({ t: 'texto', text })}
+      />
+    </>
+  ) : null;
+  const dress = guest ? null : (
+    <LookSheet open={dressing} onClose={() => setDressing(false)} onSaved={() => conn.current?.refresh()} />
+  );
+
   if (room?.phase === 'ronda')
     return (
       <>
@@ -196,10 +235,13 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
             frames={frames}
             bug={bug}
             panel={panel}
+            onWrite={() => setWriting(true)}
+            onPerson={setPerson}
           />
         </Suspense>
         {/* Fora do desenho girado: quem escreve usa o teclado com o celular em pé. */}
         {report}
+        {around}
       </>
     );
   if (room) {
@@ -211,15 +253,22 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
         action: { label: 'Sair', danger: true, run: () => conn.current?.send({ t: 'sair' }) },
       });
     return (
-      <Lobby
-        room={room}
-        lost={state === 'caiu'}
-        send={(m) => conn.current?.send(m)}
-        onLeave={leave}
-        url={access.invite(room.code)}
-        right={bug}
-        extras={extras}
-      />
+      <>
+        <Lobby
+          room={room}
+          lost={state === 'caiu'}
+          send={(m) => conn.current?.send(m)}
+          onLeave={leave}
+          url={access.invite(room.code)}
+          right={bug}
+          extras={extras}
+          onPerson={setPerson}
+          onLook={guest ? undefined : () => setDressing(true)}
+          canCall={isAdmin}
+        />
+        {around}
+        {dress}
+      </>
     );
   }
 
@@ -262,6 +311,35 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
                 <Plus size={18} /> Criar sala
               </Button>
             </Card>
+            {rooms.length ? (
+              <section>
+                <h2 className="title">Salas abertas</h2>
+                <div className="list">
+                  {rooms.map((r) => (
+                    <button className="it" key={r.code} onClick={() => enter(r.code)}>
+                      <Users size={20} aria-hidden />
+                      <span className="grow">
+                        <span className="h">Sala de {r.host}</span>
+                        <span className="sm" style={{ display: 'block' }}>
+                          {r.players} de {r.size} pessoas
+                        </span>
+                      </span>
+                      <span className="btn btn-secondary">Entrar</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+            <div className="spy-tools">
+              <button onClick={() => setHelp(true)}>
+                <CircleHelp size={20} /> Como jogar
+              </button>
+              {guest ? null : (
+                <button onClick={() => setDressing(true)}>
+                  <Shirt size={20} /> Meu guarda
+                </button>
+              )}
+            </div>
             <form
               className="card stack"
               onSubmit={(e) => {
@@ -298,157 +376,8 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
         ) : null}
         {extras}
       </main>
-    </>
-  );
-}
-
-function Lobby({
-  room,
-  lost,
-  send,
-  onLeave,
-  url,
-  right,
-  extras,
-}: {
-  room: RoomState;
-  lost: boolean;
-  send: RoomConnection['send'];
-  onLeave: () => void;
-  url: string;
-  right: ReactNode;
-  extras: ReactNode;
-}) {
-  const toast = useToast();
-  const hosting = room.you === room.host;
-  const me = room.players.find((p) => p.seat === room.you);
-  const blocked = startBlock(room.players, room.host);
-  const copy = () =>
-    navigator.clipboard
-      .writeText(room.code)
-      .then(() => toast('Chave copiada', 'ok'))
-      .catch(() => toast('Não foi possível copiar', 'danger'));
-  const invite = `Entre na minha sala de Infiltrados com a chave ${room.code}: ${url}`;
-  return (
-    <>
-      <TopBar title="Sala de espera" back={onLeave} right={right} />
-      <main className="page">
-        {lost ? (
-          <div className="spy-lost" role="status">
-            <WifiOff size={18} /> Conexão perdida. Voltando para o seu lugar…
-          </div>
-        ) : null}
-        <section className="spy-key">
-          <div className="sm">Chave da sala</div>
-          <div className="spy-code" aria-label={`Chave ${room.code.split('').join(' ')}`}>
-            {room.code}
-          </div>
-          <div className="spy-share">
-            <Button variant="secondary" onClick={copy}>
-              <Copy size={18} /> Copiar
-            </Button>
-            <a
-              className="btn btn-secondary"
-              href={`https://wa.me/?text=${encodeURIComponent(invite)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Share2 size={18} /> WhatsApp
-            </a>
-          </div>
-        </section>
-
-        <div className="between">
-          <h2 className="spy-count">
-            <Users size={20} /> {room.players.length} de {room.size}
-          </h2>
-          {hosting ? (
-            <div className="spy-size" role="group" aria-label="Lugares da sala">
-              <button
-                className="iconbtn"
-                aria-label="Menos lugares"
-                disabled={room.size <= Math.max(ROOM_MIN_PLAYERS, room.players.length)}
-                onClick={() => send({ t: 'regras', size: room.size - 1 })}
-              >
-                <Minus size={18} />
-              </button>
-              <button
-                className="iconbtn"
-                aria-label="Mais lugares"
-                disabled={room.size >= ROOM_MAX_PLAYERS}
-                onClick={() => send({ t: 'regras', size: room.size + 1 })}
-              >
-                <Plus size={18} />
-              </button>
-            </div>
-          ) : null}
-        </div>
-        <div className="list">
-          {room.players.map((p) => (
-            <div className={`it ${p.online ? '' : 'spy-off'}`} key={p.seat}>
-              <span className="spy-seat" style={{ background: SEAT_COLORS[p.seat - 1] }}>
-                {p.seat}
-              </span>
-              <span className="grow">
-                <span className="h">
-                  {p.nickname}
-                  {p.seat === room.you ? ' (você)' : ''}
-                </span>
-                <span className="sm" style={{ display: 'block' }}>
-                  {!p.online
-                    ? 'Reconectando'
-                    : p.seat === room.host
-                      ? 'Criou a sala'
-                      : p.ready
-                        ? 'Pronto'
-                        : 'Esperando'}
-                </span>
-              </span>
-              {p.test ? <Pill tone="muted">Teste</Pill> : null}
-              {p.seat === room.host ? <Crown size={18} aria-label="Criou a sala" /> : null}
-              {p.ready && p.online && p.seat !== room.host ? (
-                <Check size={20} color="var(--ok)" aria-hidden />
-              ) : null}
-              {hosting && p.seat !== room.you ? (
-                <Act
-                  className="iconbtn"
-                  info={{
-                    icon: <UserMinus />,
-                    title: `Retirar ${p.nickname}`,
-                    text: 'A pessoa sai agora e não volta a esta sala.',
-                    action: {
-                      label: 'Retirar',
-                      danger: true,
-                      run: () => send({ t: 'retirar', seat: p.seat }),
-                    },
-                  }}
-                >
-                  <UserMinus size={16} />
-                </Act>
-              ) : null}
-            </div>
-          ))}
-        </div>
-        {hosting ? (
-          <Button block disabled={lost || !!blocked} onClick={() => send({ t: 'comecar' })}>
-            Começar a partida
-          </Button>
-        ) : (
-          <Button
-            block
-            variant={me?.ready ? 'secondary' : 'primary'}
-            disabled={lost}
-            onClick={() => send({ t: 'pronto', on: !me?.ready })}
-          >
-            {me?.ready ? 'Não estou pronto' : 'Estou pronto'}
-          </Button>
-        )}
-        <p className="sm spy-note">
-          {hosting && blocked ? `${blocked}. ` : ''}A partida é na horizontal e dura uns 5 minutos.{' '}
-          {room.players.some((p) => p.test) ? 'Com jogador de teste, não há prêmio.' : ''}
-        </p>
-        {extras}
-      </main>
+      <HowToSheet open={help} onClose={() => setHelp(false)} />
+      {dress}
     </>
   );
 }

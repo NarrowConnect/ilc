@@ -908,6 +908,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Infiltrados, etapas 4 a 6: jogo completo e aberto a todos
+
+- **Pedido do dono:** terminar todas as etapas para ele validar e comentar no fim.
+- **Etapa 4:** sabotagens (luzes, portas e alarme), dossiê, texto livre com filtro e regras da sala (doc 39, seção 0.4).
+- **Etapa 5:** aparência do guarda, 4 medalhas, plano do dia, silenciar, denunciar, moderação e painel das partidas (doc 39, seção 0.5). Migration `0046_comunidade_espioes`.
+- **Etapa 6:** Arquivo Nacional no Mundo, salas abertas, convocação no grupo, sons, atalho em Jogos para todos e giro nativo no Android (doc 39, seção 0.6).
+- **Decisões tomadas na entrega (o dono pode mudar):** só a administração convoca no grupo oficial; 10 partidas por dia com o mesmo grupo valem prêmio; denúncia procedente tira o texto livre por 7 dias; o servidor não confirma pista contada; as regras da sala não mudam o prêmio; ligar pistas e sabotagens é o padrão.
+- **Defeitos achados na conferência:** avisos cobriam os botões da partida; trocar o número preferido na espera não valia na sala; botões da moderação saíam da tela em celulares estreitos. Corrigidos.
+- **Pendente:** jogar em celulares de verdade; colocar o Arquivo Nacional no mapa em produção; tetos de Đ; APK novo para girar a tela sozinho.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

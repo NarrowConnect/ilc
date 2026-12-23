@@ -34,7 +34,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - Tela de Configuração: todos os valores do jogo, com unidades (Đ, %, bps, segundos), validação estruturada e auditoria.
 
 ### 3.3 Mundo 3D (doc 07)
-- Bairro piloto 40×40 lotes em isométrico (three.js), estilo cartoon flat, **29 tipos de elemento com modelos feitos em código**: instituições (Palácio, Congresso, Ministério, Escola, Museu, Banco Central, Tribunal, Academia, Diário Oficial, **Universidade e Laboratório**), casas, comércio, fábrica, praças, lagos, árvores, ruas que se conectam sozinhas.
+- Bairro piloto 40×40 lotes em isométrico (three.js), estilo cartoon flat, **30 tipos de elemento com modelos feitos em código**: instituições (Palácio, Congresso, Ministério, Escola, Museu, Banco Central, Tribunal, Academia, Diário Oficial, **Universidade e Laboratório**, Arquivo Nacional), casas, comércio, fábrica, praças, lagos, árvores, ruas que se conectam sozinhas.
 - Giro de 90°, zoom por botões, pinça e roda; padrão **popup → tela completa**.
 - **Editor para admins:** colocar, mover, girar, renomear e remover, pincéis, bairro inicial carregável, tudo auditado (trava 727002).
 - **Terrenos dos cidadãos** no mapa, com o nome opcional e a casa conforme o nível.
@@ -153,7 +153,10 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 
 - Partidas de 5 a 10 pessoas em salas com chave, na horizontal: papéis secretos, 8 tarefas sorteadas, custódia, assembleia com voto e fim.
 - Prêmio de 1 acelerador por partida, até 10 por dia. O Đ fica desligado até o dono definir os tetos por dia e por semana.
-- Falta: sabotagens, personalização dos bonecos, medalhas e o prédio no Mundo.
+- Sabotagens (luzes, portas e alarme), dossiê com pistas verdadeiras, texto livre com filtro e regras que quem cria a sala ajusta.
+- Aparência do guarda, medalhas, silenciar, denunciar, moderação e painel das partidas.
+- Aberto a todos: atalho em Jogos, salas abertas sem chave, sons e o Arquivo Nacional no Mundo (o admin precisa colocá-lo no mapa atual).
+- Falta: jogar em celulares de verdade e gerar o APK que gira a tela.
 
 ## 4. O que falta (resumo)
 

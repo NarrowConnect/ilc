@@ -107,3 +107,21 @@ export function splitMentions(text: string, mentions: FeedMention[]): (string | 
   if (plain) out.push(plain);
   return out;
 }
+
+const words = (v: string) =>
+  v
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .join(' ');
+/** O texto contém um termo da lista `feed.blocked_words` (palavra inteira, sem acento)? */
+export function hasBlockedTerm(text: string, list: unknown): boolean {
+  if (!Array.isArray(list)) return false;
+  const all = ` ${words(text)} `;
+  return list.some((raw) => {
+    const t = words(String(raw));
+    return !!t && all.includes(` ${t} `);
+  });
+}

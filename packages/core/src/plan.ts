@@ -16,6 +16,7 @@ import { careerSkillRules, careerSkillsOf } from './career-skills.js';
 import { careerPromotion, xpTotal } from './careers.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
+import { SPY_COUNTS } from './spy.js';
 import { contributeDay } from './squads.js';
 import { getSettings } from './settings.js';
 import { gameDate } from './time.js';
@@ -36,7 +37,8 @@ const JOURNEY_CHECK: Record<JourneyStep, Check> = {
     sql`exists (select 1 from activity_sessions where user_id = ${u} and status = 'completed' and activity in ('quiz', 'quiz_diario'))`,
   obra: (u) => sql`exists (select 1 from plot_builds where user_id = ${u})`,
   jogo: (u) =>
-    sql`exists (select 1 from activity_sessions where user_id = ${u} and status = 'completed' and activity in ('despacho', 'memoria'))`,
+    sql`(exists (select 1 from activity_sessions where user_id = ${u} and status = 'completed' and activity in ('despacho', 'memoria'))
+      or exists (select 1 from spy_players where user_id = ${u} and ${SPY_COUNTS}))`,
   feed: (u) =>
     sql`(exists (select 1 from feed_posts where author_id = ${u} and status = 'publicado')
       or exists (select 1 from feed_comments where author_id = ${u} and status = 'publicado'))`,
@@ -52,8 +54,9 @@ function areaChecks(day: string, tz: string): Record<PlanArea, Check> {
           and score > 0 and (activity in ('quiz', 'quiz_diario') or activity like 'carreira.quiz.%'))
         or exists (select 1 from library_progress where user_id = ${u} and ${today('completed_at')}))`,
     jogo: (u) =>
-      sql`exists (select 1 from activity_sessions where user_id = ${u} and day = ${day}::date and status = 'completed'
-        and score > 0 and activity in ('despacho', 'memoria'))`,
+      sql`(exists (select 1 from activity_sessions where user_id = ${u} and day = ${day}::date and status = 'completed'
+          and score > 0 and activity in ('despacho', 'memoria'))
+        or exists (select 1 from spy_players where user_id = ${u} and day = ${day}::date and ${SPY_COUNTS}))`,
     economia: (u) =>
       sql`(exists (select 1 from plot_builds where user_id = ${u} and ${today('started_at')})
         or exists (select 1 from production_runs r join companies c on c.id = r.company_id

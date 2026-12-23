@@ -3,7 +3,9 @@ import {
   ROOM_GRACE_MS,
   type RoomGone,
   type RoomServerMessage,
+  type SpyAbuse,
   type SpyFrame,
+  type SpyTalk,
 } from '@nd/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Rooms, type Link } from './rooms.js';
@@ -13,9 +15,13 @@ class Phone implements Link {
   room: Sala | null = null;
   frame: SpyFrame | null = null;
   ended: RoomGone | null = null;
+  talks: SpyTalk[] = [];
+  notes: string[] = [];
   send(m: RoomServerMessage) {
     if (m.t === 'sala') this.room = m;
     if (m.t === 'q') this.frame = m;
+    if (m.t === 'fala') this.talks.push(m);
+    if (m.t === 'aviso') this.notes.push(m.message);
   }
   end(why: RoomGone) {
     this.ended = why;
@@ -99,6 +105,96 @@ describe('salas do jogo dos espiões', () => {
     rooms.handle('id-ana', ana, { t: 'retirar', seat: 2 });
     expect(bia.ended).toBe('retirado');
     expect(enter('bia', code).ended).toBe('sala');
+  });
+
+  it('regras: só na espera; sala aberta aparece na lista até encher ou começar, e a de teste nunca', () => {
+    const ana = enter('ana');
+    const code = ana.room!.code;
+    expect(rooms.openRooms()).toEqual([]);
+    rooms.handle('id-ana', ana, { t: 'regras', size: 5, rules: { open: true, tasks: 4 } });
+    expect(ana.room!.rules).toMatchObject({ open: true, tasks: 4, meeting: 75 });
+    expect(rooms.openRooms()).toEqual([{ code, host: 'ana', players: 1, size: 5 }]);
+    for (const n of ['b', 'c', 'd', 'e']) rooms.handle(`id-${n}`, enter(n, code), { t: 'pronto', on: true });
+    expect(rooms.openRooms()).toEqual([]);
+    rooms.handle('id-ana', ana, { t: 'comecar' });
+    rooms.handle('id-ana', ana, { t: 'regras', rules: { tasks: 8 } });
+    expect(ana.room!.rules.tasks).toBe(4);
+
+    const guest = new Phone();
+    rooms.enter({ userId: 'g', nickname: 'g', test: true }, guest);
+    rooms.handle('g', guest, { t: 'regras', rules: { open: true } });
+    expect(guest.room!.rules.open).toBe(false);
+  });
+
+  it('aparência vai na sala, e o número preferido vale quando está livre', () => {
+    const ana = new Phone();
+    const look = { uniform: 'veterano', accessory: 'bone' } as const;
+    rooms.enter({ ...person('ana'), look, wants: 7 }, ana);
+    expect(ana.room!.players[0]).toMatchObject({ seat: 7, look });
+    const bia = new Phone();
+    rooms.enter({ ...person('bia'), wants: 7 }, bia, ana.room!.code);
+    expect(bia.room!.you).toBe(1);
+    // Trocou a preferência na espera: o 7 é da Ana, o 4 está livre.
+    const again = new Phone();
+    rooms.enter({ ...person('bia'), wants: 7 }, again, ana.room!.code);
+    expect(again.room!.you).toBe(1);
+    rooms.enter({ ...person('bia'), wants: 4 }, again, ana.room!.code);
+    expect(again.room!.you).toBe(4);
+  });
+
+  it('texto livre: passa pelo filtro, chega só a quem pode ouvir, e a denúncia leva só o que se ouviu', async () => {
+    const sent: SpyAbuse[] = [];
+    rooms = new Rooms(() => now, {
+      blocked: (t) => t.includes('feio'),
+      abuse: async (a) => void sent.push(a),
+    });
+    const ana = enter('ana');
+    const code = ana.room!.code;
+    const phones = new Map([['ana', ana]]);
+    for (const n of ['bia', 'caio', 'duda', 'eva', 'fabi']) {
+      const phone = new Phone();
+      rooms.enter({ ...person(n), phrasesOnly: n === 'fabi' }, phone, code);
+      phones.set(n, phone);
+      rooms.handle(`id-${n}`, phone, { t: 'pronto', on: true });
+    }
+    rooms.handle('id-ana', ana, { t: 'comecar' });
+    const say = (n: string, text: string) => {
+      now += 5_000;
+      rooms.handle(`id-${n}`, phones.get(n)!, { t: 'texto', text });
+    };
+    say('bia', 'cedo demais');
+    expect(ana.talks).toHaveLength(0);
+    // Passa o papel e a espera do sino. Todos começam ao alcance dele ou a poucos passos.
+    now += 6_000;
+    rooms.tick(0.1);
+    now += 15_000;
+    for (const [n, p] of phones) {
+      for (let i = 0; i < 12; i++) {
+        const [x, y] = p.frame?.me ?? [20, 12.5];
+        rooms.handle(`id-${n}`, p, { t: 'andar', x: Math.sign(20 - x) * 0.7, y: Math.sign(12.5 - y) * 0.7 });
+        rooms.tick(0.1);
+      }
+      rooms.handle(`id-${n}`, p, { t: 'sino' });
+    }
+    say('bia', 'você é feio');
+    expect(phones.get('bia')!.notes).toHaveLength(1);
+    say('fabi', 'só frases para mim');
+    expect(phones.get('fabi')!.notes[0]).toContain('frases prontas');
+    say('bia', 'foi a ana');
+    expect(ana.talks.map((t) => t.text)).toEqual(['foi a ana']);
+    const bia = ana.room!.players.find((p) => p.nickname === 'bia')!.seat;
+    rooms.handle('id-ana', ana, { t: 'denunciar', seat: bia, reason: 'ofensa' });
+    rooms.handle('id-ana', ana, { t: 'denunciar', seat: ana.room!.you, reason: 'ofensa' });
+    await Promise.resolve();
+    expect(sent).toMatchObject([
+      {
+        reporterId: 'id-ana',
+        targetId: 'id-bia',
+        reason: 'ofensa',
+        excerpt: [{ who: 'bia', text: 'foi a ana', target: true }],
+      },
+    ]);
+    expect(sent[0]!.matchId).toBeTruthy();
   });
 
   it('se quem criou sai, outra pessoa conectada assume', () => {

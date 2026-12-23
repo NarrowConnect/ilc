@@ -2220,6 +2220,52 @@ export const spyPlayers = pgTable(
   ],
 );
 
+/** Aparência do guarda nos Infiltrados. Só aparência: o que está liberado se calcula das partidas. */
+export const spyLooks = pgTable('spy_looks', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  uniform: text('uniform').notNull(),
+  accessory: text('accessory').notNull(),
+  /** Número e cor preferidos. */
+  seat: integer('seat'),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+/** Denúncia feita na sala. É o único caso em que um trecho da conversa sai da memória. */
+export const spyAbuse = pgTable(
+  'spy_abuse',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    reporterId: uuid('reporter_id')
+      .notNull()
+      .references(() => users.id),
+    targetId: uuid('target_id')
+      .notNull()
+      .references(() => users.id),
+    /** Sem referência: a denúncia pode chegar antes de a partida acabar. */
+    matchId: uuid('match_id'),
+    reason: text('reason').notNull(),
+    excerpt: jsonb('excerpt').$type<{ who: string; text: string; target: boolean }[]>().notNull(),
+    status: text('status', { enum: ['aberta', 'procedente', 'improcedente'] })
+      .notNull()
+      .default('aberta'),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    note: text('note'),
+    caseId: uuid('case_id').references(() => civicCases.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('spy_abuse_status_idx').on(t.status, t.createdAt),
+    index('spy_abuse_target_idx').on(t.targetId, t.decidedAt),
+  ],
+);
+
 /** Erros e melhorias relatados por quem testa o jogo, com o que o painel de teste mostrava. */
 export const spyReports = pgTable(
   'spy_reports',

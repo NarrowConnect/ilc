@@ -81,19 +81,16 @@ export function Games() {
               <ChevronRight size={18} color="var(--muted)" />
             </button>
           ))}
-          {/* Em construção: só a administração vê o atalho. Quem recebe um convite entra pelo link. */}
-          {isAdmin ? (
-            <button className="it" onClick={() => navigate('/infiltrados')}>
-              <Thumb id="tropa" />
-              <span className="grow">
-                <span className="h">Infiltrados</span>
-                <span className="sm" style={{ display: 'block' }}>
-                  Em construção. Só você vê este atalho
-                </span>
+          <button className="it" onClick={() => navigate('/infiltrados')}>
+            <Thumb id="tropa" />
+            <span className="grow">
+              <span className="h">Infiltrados</span>
+              <span className="sm" style={{ display: 'block' }}>
+                Partida em grupo, de 5 a 10 pessoas
               </span>
-              <ChevronRight size={18} color="var(--muted)" />
-            </button>
-          ) : null}
+            </span>
+            <ChevronRight size={18} color="var(--muted)" />
+          </button>
           <button className="it" onClick={() => navigate('/copa')}>
             <Thumb id="ciencia" />
             <span className="grow">

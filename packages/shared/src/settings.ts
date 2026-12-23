@@ -217,6 +217,21 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 39',
   },
   {
+    key: 'spy.same_group_daily',
+    value: 10,
+    description:
+      'Infiltrados: partidas por dia com o mesmo grupo (metade das pessoas ou mais) que dão prêmio e contam para medalhas. Em zero, sem limite',
+    status: 'ilustrativo',
+    ref: 'doc 39',
+  },
+  {
+    key: 'spy.text_block_days',
+    value: 7,
+    description: 'Infiltrados: dias só com frases prontas depois de uma denúncia procedente',
+    status: 'ilustrativo',
+    ref: 'doc 39',
+  },
+  {
     key: 'squads.rules',
     value: DEFAULT_SQUAD_RULES,
     description:

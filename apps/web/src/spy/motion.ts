@@ -1,4 +1,4 @@
-import { SPY_TICK_MS, spyMove, spyStep, type SpyFrame, type SpyPoint } from '@nd/shared';
+import { SPY_TICK_MS, spyMove, spyStep, type SpyClosed, type SpyFrame, type SpyPoint } from '@nd/shared';
 
 /** Os outros aparecem com este atraso, para sempre haver dois retratos entre os quais deslizar. */
 const DELAY_MS = 160;
@@ -42,6 +42,8 @@ export class Others {
 /** O meu boneco anda na hora e é corrigido de leve pela posição que o servidor calculou. */
 export class Me {
   pos: SpyPoint;
+  /** Portas fechadas por sabotagem: valem como parede também aqui. */
+  closed: SpyClosed = new Set();
   private past: { at: number; x: number; y: number }[] = [];
 
   constructor(first: SpyPoint) {
@@ -49,7 +51,7 @@ export class Me {
   }
 
   step(dx: number, dy: number, seconds: number, now: number) {
-    this.pos = spyStep(this.pos, dx, dy, seconds);
+    this.pos = spyStep(this.pos, dx, dy, seconds, this.closed);
     this.past.push({ at: now, ...this.pos });
     while (this.past.length > 2 && this.past[1]!.at < now - 2000) this.past.shift();
   }
@@ -66,7 +68,7 @@ export class Me {
       this.past = [];
       return;
     }
-    const next = spyMove(this.pos, ex * 0.15, ey * 0.15);
+    const next = spyMove(this.pos, ex * 0.15, ey * 0.15, this.closed);
     const mx = next.x - this.pos.x;
     const my = next.y - this.pos.y;
     this.pos = next;

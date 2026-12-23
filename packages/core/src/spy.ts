@@ -3,6 +3,8 @@ import {
   getStatus,
   profiles,
   rewardGrants,
+  spyAbuse,
+  spyLooks,
   spyMatches,
   spyPlayers,
   spyReports,
@@ -15,13 +17,14 @@ import {
   ROOM_MIN_PLAYERS,
   ROOMS_BEAT_MS,
   SPY_TICKET_MS,
+  type SpyLook,
   type SpyMatchRecord,
   type SpyPrize,
   type Tester,
   type TestReport,
   type TestReportContext,
 } from '@nd/shared';
-import { and, count, desc, eq, gt, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { createHash, randomBytes } from 'node:crypto';
 import { grantAccelerator } from './accelerators.js';
 import { DomainError } from './errors.js';
@@ -29,6 +32,9 @@ import type { Tx } from './ledger.js';
 import { grantReward, lockUserRewards } from './rewards.js';
 import { getNumber } from './settings.js';
 import { gameDate, weekStart } from './time.js';
+
+/** Partidas que valem para medalhas, plano do dia e aparência: as que dariam prêmio, mesmo no limite do dia. */
+export const SPY_COUNTS = sql`(note is null or note = 'limite')`;
 
 /** Jogo dos espiões (doc 39): a API entrega o bilhete e o serviço de salas o consome. */
 export const ROOMS_STATUS = 'rooms.heartbeat';
@@ -68,7 +74,25 @@ export async function takeSpyTicket(db: Db, ticket: string, now = new Date()) {
     .innerJoin(profiles, eq(profiles.userId, users.id))
     .where(and(eq(users.id, t.userId), eq(users.status, 'active'), isNotNull(users.onboardedAt)));
   if (!p) return null;
-  return { userId: p.userId, nickname: p.nickname, test: false, tools: p.roles.includes('admin') };
+  const [look] = await db.select().from(spyLooks).where(eq(spyLooks.userId, p.userId));
+  const days = await getNumber(db, 'spy.text_block_days');
+  const guilty = await db.$count(
+    spyAbuse,
+    and(
+      eq(spyAbuse.targetId, p.userId),
+      eq(spyAbuse.status, 'procedente'),
+      gt(spyAbuse.decidedAt, new Date(now.getTime() - days * 86_400_000)),
+    ),
+  );
+  return {
+    userId: p.userId,
+    nickname: p.nickname,
+    test: false,
+    tools: p.roles.includes('admin'),
+    look: look && ({ uniform: look.uniform, accessory: look.accessory } as SpyLook),
+    wants: look?.seat ?? null,
+    phrasesOnly: guilty > 0,
+  };
 }
 
 // ─── Teste do jogo (doc 39, seção 0.1) ───
@@ -236,6 +260,7 @@ export async function settleSpyMatch(db: Db, r: SpyMatchRecord, tz: string) {
         });
       return out;
     }
+    const repeated = await repeatedGroup(tx, r, day);
     const minSeconds = await getNumber(tx, 'spy.min_match_seconds');
     const short = r.endedAt.getTime() - r.startedAt.getTime() < minSeconds * 1000;
     // Sempre na mesma ordem: duas partidas que acabam juntas não travam uma à outra.
@@ -246,9 +271,11 @@ export async function settleSpyMatch(db: Db, r: SpyMatchRecord, tz: string) {
           ? 'poucos'
           : short
             ? 'curta'
-            : p.active && p.stayed
-              ? null
-              : 'parado';
+            : !p.active || !p.stayed
+              ? 'parado'
+              : repeated(p.userId)
+                ? 'repetido'
+                : null;
       const prize = no ? { accelerators: 0, cents: 0, note: no } : await paySpyPrize(tx, p.userId, r.id, day);
       await tx.insert(spyPlayers).values({
         matchId: r.id,
@@ -264,6 +291,25 @@ export async function settleSpyMatch(db: Db, r: SpyMatchRecord, tz: string) {
     }
     return out;
   });
+}
+
+/**
+ * Regra de abuso: o mesmo grupo jogando muitas vezes no dia deixa de contar. "Mesmo grupo" é ter ao menos
+ * metade das outras pessoas desta partida.
+ */
+async function repeatedGroup(tx: Tx, r: SpyMatchRecord, day: string) {
+  const limit = await getNumber(tx, 'spy.same_group_daily');
+  const ids = r.players.map((p) => p.userId);
+  if (!limit || ids.length < 2) return () => false;
+  const rows = await tx
+    .select({ match: spyPlayers.matchId, user: spyPlayers.userId })
+    .from(spyPlayers)
+    .where(and(inArray(spyPlayers.userId, ids), eq(spyPlayers.day, day), SPY_COUNTS));
+  const today = new Map<string, Set<string>>();
+  for (const x of rows) today.set(x.match, (today.get(x.match) ?? new Set()).add(x.user));
+  const half = Math.ceil((ids.length - 1) / 2);
+  return (id: string) =>
+    [...today.values()].filter((who) => who.has(id) && who.size - 1 >= half).length >= limit;
 }
 
 async function paySpyPrize(tx: Tx, userId: string, matchId: string, day: string): Promise<SpyPrize> {

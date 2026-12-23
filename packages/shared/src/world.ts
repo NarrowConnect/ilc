@@ -27,6 +27,8 @@ export interface WorldKind {
   description: string;
   /** Mini jogos que o prédio abre (a Escola tem o Quiz Diário e o Quiz Constitucional). */
   minigames?: string[];
+  /** Tela do app que o prédio abre pelo botão Jogar (o Arquivo abre os Infiltrados). */
+  opens?: string;
   /** Só pode existir um no mapa (ex.: Palácio do Governo). */
   unique?: boolean;
 }
@@ -77,6 +79,16 @@ export const WORLD_KINDS = [
     h: 2,
     description: 'Museu clássico com escadaria e colunas. Abre a Memória dos Emblemas.',
     minigames: ['memoria'],
+  },
+  {
+    kind: 'arquivo',
+    name: 'Arquivo Nacional',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    description: 'Cofre de documentos da nação, com guarita e holofote. Abre os Infiltrados.',
+    opens: '/infiltrados',
   },
   {
     kind: 'banco_central',

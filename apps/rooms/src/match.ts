@@ -2,23 +2,35 @@ import {
   SPY_BELL,
   SPY_HOLD_MS,
   SPY_OBSERVER,
+  SPY_PANELS,
   SPY_PRISONER,
+  SPY_ROOM_RULES,
   SPY_RULES,
+  SPY_SIGHT,
+  SPY_SIGHT_DARK,
   SPY_TASK_KINDS,
   SPY_TASKS,
   phraseNeeds,
   spyArrestMs,
+  spyClosedCells,
+  spyDoorsOf,
+  spyInDoor,
   spyInfiltrators,
+  spyRoomAt,
   spySees,
   spySpawn,
   spyStep,
   spyTask,
   type SpyAction,
+  type SpyClosed,
+  type SpyClue,
   type SpyEndReason,
   type SpyFrame,
   type SpyMatchRecord,
   type SpyPoint,
   type SpyPrize,
+  type SpyRoomRules,
+  type SpySabotage,
   type SpySide,
   type SpyStage,
   type SpyTalk,
@@ -53,6 +65,9 @@ export interface Player extends SpyPoint, MatchPerson {
   /** Fez algo que conta como jogar: tarefa, prisão, aviso ou voto. */
   active: boolean;
   brain: Bot | null;
+  clues: SpyClue[];
+  /** Painel que está consertando. */
+  repair: { id: string; since: number } | null;
 }
 const near = (a: SpyPoint, b: SpyPoint, d: number) => Math.hypot(a.x - b.x, a.y - b.y) <= d;
 const round = (v: number) => Math.round(v * 100) / 100;
@@ -81,12 +96,20 @@ export class Match {
   private n = 0;
   private test: boolean;
   private arrestMs: number;
+  /** Sabotagem em curso. `panels` são os consertos que faltam. */
+  sabotage: { kind: SpySabotage; until: number; panels: string[]; doors: number[] } | null = null;
+  sabotageAt = Infinity;
+  closed: SpyClosed = new Set();
+  /** Última sala em que cada infiltrado esteve e a última prisão: de onde saem as pistas. */
+  private trail = new Map<string, { place: string; at: number }>();
+  private jail: { place: string; at: number } | null = null;
 
   constructor(
     people: MatchPerson[],
     private startedAt: number,
     /** Sorteio de 0 a 1, trocado nos testes. */
     readonly rnd: () => number = Math.random,
+    readonly rules: SpyRoomRules = SPY_ROOM_RULES,
   ) {
     this.spots = SPY_TASK_KINDS.map((k) => this.shuffle(SPY_TASKS.filter((t) => t.kind === k))[0]!);
     const spies = new Set(
@@ -112,6 +135,8 @@ export class Match {
         talkAt: 0,
         active: false,
         brain: p.bot ? new Bot() : null,
+        clues: [],
+        repair: null,
       });
     this.roster = people.map((p) => ({
       userId: p.userId,
@@ -120,7 +145,7 @@ export class Match {
       spy: spies.has(p.userId),
     }));
     this.test = people.some((p) => p.bot || p.test);
-    this.arrestMs = spyArrestMs(people.length);
+    this.arrestMs = spyArrestMs(people.length, rules);
     this.until = startedAt + SPY_RULES.roleMs;
   }
 
@@ -135,7 +160,7 @@ export class Match {
   /** As tarefas da pessoa: tipos diferentes entre os oito da partida, em ordem sorteada. */
   private drawTasks() {
     return this.shuffle(this.spots)
-      .slice(0, SPY_RULES.tasksEach)
+      .slice(0, this.rules.tasks)
       .map((t) => ({ id: t.id, done: false, since: 0 }));
   }
 
@@ -168,17 +193,22 @@ export class Match {
   act(userId: string, a: SpyAction, now: number) {
     const p = this.players.get(userId);
     if (!p || this.end) return;
-    if (a.t === 'fala') this.talk(p, a, now);
+    if (a.t === 'fala' || a.t === 'texto') this.talk(p, a, now);
     else if (this.stage === 'assembleia') {
       if (a.t === 'voto') this.cast(p, a.seat, now);
     } else if (this.stage === 'ronda') {
-      if (a.t === 'tarefa' || a.t === 'feita') this.work(p, a.t, a.id, now);
-      else if (p.state !== 'ativo') return;
+      if (a.t === 'tarefa' || a.t === 'feita') {
+        if (SPY_PANELS.some((x) => x.id === a.id)) this.repair(p, a.t, a.id, now);
+        else this.work(p, a.t, a.id, now);
+      } else if (p.state !== 'ativo') return;
+      else if (a.t === 'sabotar') this.sabotar(p, a.kind, a.room, now);
       else if (a.t === 'prender') this.arrest(p, a.seat, now);
       else if (a.t === 'avisar') {
         const found = this.bodyNear(p);
         if (found) this.callMeeting(p, found.seat, now);
       } else if (a.t === 'sino') {
+        // Com o alarme tocando, ninguém ouve o sino.
+        if (this.sabotage?.kind === 'alarme') return;
         if (p.bells < 1 || now < this.bellAt || !near(p, SPY_BELL, SPY_RULES.reportRange)) return;
         p.bells--;
         this.callMeeting(p, null, now);
@@ -199,15 +229,89 @@ export class Match {
     t.done = true;
     p.active = true;
     this.dirty = true;
+    if (!p.spy && p.state === 'ativo' && this.rules.clues && p.tasks.filter((x) => x.done).length % 2 === 0) {
+      const clue = this.newClue(p);
+      if (clue) p.clues.push(clue);
+    }
     this.checkEnd(now);
+  }
+
+  /** Uma pista verdadeira de um tipo que a pessoa ainda não tem, se houver. */
+  private newClue(p: Player): SpyClue | null {
+    const options: SpyClue[] = [];
+    const spies = this.shuffle(this.actives().filter((x) => x.spy));
+    const seen = spies.map((x) => this.trail.get(x.userId)).find((x) => x);
+    if (seen) options.push({ k: 'sala', ...seen });
+    if (this.jail) options.push({ k: 'prisao', ...this.jail });
+    const guards = this.shuffle(this.actives().filter((x) => !x.spy && x !== p));
+    const size = this.roster.length >= 8 ? 4 : 3;
+    // Grupo só enquanto ele não entrega ninguém: precisa sobrar gente fora dele.
+    if (spies[0] && guards.length > size - 1)
+      options.push({
+        k: 'grupo',
+        seats: [spies[0], ...guards.slice(0, size - 1)].map((x) => x.seat).sort((a, b) => a - b),
+      });
+    const fresh = options.filter((o) => !p.clues.some((c) => c.k === o.k));
+    return this.shuffle(fresh.length ? fresh : options.filter((o) => o.k !== 'grupo'))[0] ?? null;
+  }
+
+  // ───────────── Sabotagem ─────────────
+
+  private sabotar(p: Player, kind: SpySabotage, room: string | undefined, now: number) {
+    if (!p.spy || !this.rules.sabotage || this.sabotage || now < this.sabotageAt) return;
+    let doors: number[] = [];
+    if (kind === 'portas') {
+      // Porta com alguém no vão não fecha, para ninguém ficar preso na parede.
+      doors = spyDoorsOf(room ?? '').filter((d) => ![...this.players.values()].some((x) => spyInDoor(d, x)));
+      if (!doors.length) return;
+      this.closed = spyClosedCells(doors);
+    }
+    const last = { luzes: SPY_RULES.lightsMs, portas: SPY_RULES.doorsMs, alarme: SPY_RULES.alarmMs }[kind];
+    this.sabotage = {
+      kind,
+      until: now + last,
+      panels: SPY_PANELS.filter((x) => x.of === kind).map((x) => x.id),
+      doors,
+    };
+    p.active = true;
+    this.dirty = true;
+  }
+  private endSabotage(now: number) {
+    if (!this.sabotage) return;
+    this.sabotage = null;
+    this.closed = new Set();
+    this.sabotageAt = now + SPY_RULES.sabotageWaitMs;
+    for (const x of this.players.values()) x.repair = null;
+    this.dirty = true;
+  }
+  /** Conserto num painel: mesma conta de lugar e tempo das tarefas, só para quem está em ação. */
+  private repair(p: Player, what: 'tarefa' | 'feita', id: string, now: number) {
+    const s = this.sabotage;
+    if (p.state !== 'ativo' || !s?.panels.includes(id) || !near(p, spyTask(id)!, SPY_RULES.useRange)) return;
+    if (what === 'tarefa') {
+      p.repair = { id, since: now };
+      return;
+    }
+    if (p.repair?.id !== id || now - p.repair.since < SPY_RULES.taskMinMs) return;
+    p.active = true;
+    s.panels = s.panels.filter((x) => x !== id);
+    this.dirty = true;
+    if (!s.panels.length) this.endSabotage(now);
+  }
+
+  /** Enxerga? Conta portas fechadas e, para os guardas em ação, as luzes apagadas. */
+  sees(me: Player, at: SpyPoint) {
+    const dark = this.sabotage?.kind === 'luzes' && !me.spy && me.state === 'ativo';
+    return spySees(me, at, dark ? SPY_SIGHT_DARK : SPY_SIGHT, this.closed);
   }
 
   private arrest(p: Player, seat: number, now: number) {
     const to = this.actives().find((x) => x.seat === seat);
     if (!p.spy || now < p.arrestAt || !to || to.spy) return;
-    if (!near(p, to, SPY_RULES.arrestRange) || !spySees(p, to)) return;
+    if (!near(p, to, SPY_RULES.arrestRange) || !this.sees(p, to)) return;
     to.state = 'preso';
     to.body = { x: to.x, y: to.y };
+    this.jail = { place: spyRoomAt(to.x, to.y)?.id ?? 'corredor', at: this.roundLeft };
     p.arrestAt = now + this.arrestMs;
     p.active = true;
     this.dirty = true;
@@ -216,14 +320,16 @@ export class Match {
 
   bodyNear(p: Player) {
     return [...this.players.values()].find(
-      (x) => x.body && near(p, x.body, SPY_RULES.reportRange) && spySees(p, x.body),
+      (x) => x.body && near(p, x.body, SPY_RULES.reportRange) && this.sees(p, x.body),
     );
   }
 
   private callMeeting(p: Player, found: number | null, now: number) {
     p.active = true;
     this.stage = 'assembleia';
-    this.until = now + SPY_RULES.meetingMs;
+    this.until = now + this.rules.meeting * 1000;
+    // A assembleia interrompe a sabotagem, inclusive o alarme.
+    this.endSabotage(now);
     this.meeting = { by: p.seat, found };
     for (const x of this.players.values()) {
       x.vote = null;
@@ -272,21 +378,30 @@ export class Match {
   }
 
   /** Só repassa a quem pode ouvir: os de ação entre si, na assembleia; os observadores, entre eles. */
-  private talk(p: Player, a: Extract<SpyAction, { t: 'fala' }>, now: number) {
-    if (now < p.talkAt || (p.state === 'ativo' && this.stage !== 'assembleia')) return;
-    const need = phraseNeeds(a.p);
-    if (need.person && !this.roster.some((r) => r.seat === a.seat)) return;
-    if (need.place && !a.place) return;
+  private talk(p: Player, a: Extract<SpyAction, { t: 'fala' | 'texto' }>, now: number) {
+    if (!this.canTalk(p.userId, now)) return;
+    const need = a.t === 'fala' ? phraseNeeds(a.p) : null;
+    if (a.t === 'texto' && !this.rules.text) return;
+    if (a.t === 'fala' && need!.person && !this.roster.some((r) => r.seat === a.seat)) return;
+    if (a.t === 'fala' && need!.place && !a.place) return;
     p.talkAt = now + SPY_RULES.talkEveryMs;
     this.talks.push({
       t: 'fala',
       from: p.seat,
-      p: a.p,
-      ...(need.person ? { seat: a.seat } : {}),
-      ...(need.place ? { place: a.place } : {}),
+      ...(a.t === 'texto'
+        ? { text: a.text }
+        : {
+            p: a.p,
+            ...(need!.person ? { seat: a.seat } : {}),
+            ...(need!.place ? { place: a.place } : {}),
+          }),
     });
-    if (p.state === 'ativo' && need.person && a.p === 0)
+    if (p.state === 'ativo' && a.t === 'fala' && a.p === 0)
       for (const x of this.players.values()) x.brain?.hear(a.seat!);
+  }
+  canTalk(userId: string, now: number) {
+    const p = this.players.get(userId);
+    return !!p && !this.end && now >= p.talkAt && (p.state !== 'ativo' || this.stage === 'assembleia');
   }
   hears(userId: string, talk: SpyTalk) {
     const me = this.players.get(userId);
@@ -308,12 +423,20 @@ export class Match {
     if (this.stage === 'ronda') {
       this.roundLeft -= seconds * 1000;
       if (this.roundLeft <= 0) return this.finish('infiltrado', 'tempo', now);
+      if (this.sabotage && now >= this.sabotage.until) {
+        if (this.sabotage.kind === 'alarme') return this.finish('infiltrado', 'alarme', now);
+        this.endSabotage(now);
+      }
     }
     for (const p of this.players.values()) {
       if (p.brain) p.brain.think(this, p, seconds, now);
       else if (this.stage === 'ronda' && now - p.heardAt < SPY_HOLD_MS)
-        Object.assign(p, spyStep(p, p.dx, p.dy, seconds));
+        Object.assign(p, spyStep(p, p.dx, p.dy, seconds, this.closed));
       if (this.end) return;
+      if (p.spy && p.state === 'ativo' && this.stage === 'ronda') {
+        const place = spyRoomAt(p.x, p.y)?.id;
+        if (place) this.trail.set(p.userId, { place, at: this.roundLeft });
+      }
     }
   }
 
@@ -323,6 +446,7 @@ export class Match {
     this.meeting = null;
     this.result = null;
     this.bellAt = now + SPY_RULES.bellAfterMs;
+    this.sabotageAt = now + SPY_RULES.sabotageFirstMs;
     for (const p of this.players.values()) {
       Object.assign(p, spySpawn(p.seat), { dx: 0, dy: 0 });
       p.arrestAt = now + (first ? SPY_RULES.firstArrestMs : this.arrestMs);
@@ -398,6 +522,17 @@ export class Match {
       tasks: me.tasks.map(({ id, done }) => ({ id, done })),
       progress: this.progress(),
       arrestIn: me.spy && me.state === 'ativo' ? wait(me.arrestAt) : null,
+      sabotageIn:
+        me.spy && me.state === 'ativo' && this.rules.sabotage && this.stage === 'ronda' && !this.sabotage
+          ? wait(this.sabotageAt)
+          : null,
+      sabotage: this.sabotage && {
+        kind: this.sabotage.kind,
+        left: wait(this.sabotage.until),
+        panels: this.sabotage.panels,
+        doors: this.sabotage.doors,
+      },
+      clues: me.clues,
       bellIn: me.bells > 0 && me.state === 'ativo' ? wait(this.bellAt) : null,
       out: everyone.filter((p) => p.announced).map((p) => p.seat),
       meeting: this.meeting && {
@@ -421,11 +556,12 @@ export class Match {
     const me = this.players.get(userId)!;
     const seen: SpyFrame['seen'] = [];
     for (const p of this.players.values()) {
-      if (p !== me && spySees(me, p)) {
+      if (p !== me && this.sees(me, p)) {
         if (p.state === 'ativo') seen.push([p.seat, round(p.x), round(p.y)]);
         else if (me.state !== 'ativo') seen.push([p.seat + SPY_OBSERVER, round(p.x), round(p.y)]);
       }
-      if (p.body && spySees(me, p.body)) seen.push([p.seat + SPY_PRISONER, round(p.body.x), round(p.body.y)]);
+      if (p.body && this.sees(me, p.body))
+        seen.push([p.seat + SPY_PRISONER, round(p.body.x), round(p.body.y)]);
     }
     return { t: 'q', n: this.n, me: [round(me.x), round(me.y)], seen };
   }

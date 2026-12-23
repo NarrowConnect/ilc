@@ -331,7 +331,7 @@
 
 ---
 
-## Jogo dos espiões (proposta)
+## Jogo dos espiões (Infiltrados)
 
 - [x] Plano no [doc 39](39_PLANO_JOGO_ESPIOES.md) e serviço separado aprovado pelo dono (23/12/2026)
 - [x] Etapa 1: serviço de salas, chave, sala de espera e volta depois da queda
@@ -340,7 +340,11 @@
 - [ ] Medir a ronda num celular simples, em rede móvel (doc 39, seção 0.2)
 - [x] Etapa 3: papéis, 8 tarefas sorteadas, prisão, assembleia, voto, fim e prêmio (doc 39, seção 0.3)
 - [ ] Dono: definir os tetos de Đ por dia e por semana (`spy.reward_daily_cap` e `spy.reward_weekly_cap`)
-- [ ] Etapas 4 a 6: sabotagens, personalização e prédio no Mundo
+- [x] Etapa 4: sabotagens, dossiê, texto livre e regras da sala (doc 39, seção 0.4)
+- [x] Etapa 5: aparência, medalhas, plano do dia, denúncia, moderação e painel (doc 39, seção 0.5)
+- [x] Etapa 6: prédio no Mundo, salas abertas, convocação no grupo, sons e atalho para todos (doc 39, seção 0.6)
+- [ ] Admin: colocar o Arquivo Nacional no mapa em produção
+- [ ] Gerar um APK novo para o Android girar a tela sozinho
 
 ---
 

@@ -10,6 +10,8 @@ export const SPY_BODY = 0.32;
 export const SPY_SPEED = 3.6;
 /** Até onde se enxerga. */
 export const SPY_SIGHT = 6.5;
+/** Até onde o guarda enxerga com as luzes apagadas. */
+export const SPY_SIGHT_DARK = 2.6;
 /** O servidor calcula e avisa neste ritmo. */
 export const SPY_TICK_MS = 100;
 /** O celular repete a direção enquanto anda; sem notícia por este tempo, o boneco para. */
@@ -104,39 +106,72 @@ export const spySolid = (cx: number, cy: number) => cell(cx, cy) !== 0;
 export const spyOpaque = (cx: number, cy: number) => (cell(cx, cy) & 1) === 1;
 
 const inside = (r: MapRect, x: number, y: number) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
-export const spyPlaceAt = (x: number, y: number) =>
-  SPY_ROOMS.find((r) => inside(r, x, y))?.name ?? 'Corredor';
+export const spyRoomAt = (x: number, y: number) => SPY_ROOMS.find((r) => inside(r, x, y));
+export const spyPlaceAt = (x: number, y: number) => spyRoomAt(x, y)?.name ?? 'Corredor';
+
+/** Casas fechadas por uma sabotagem: valem como parede enquanto durar. */
+export type SpyClosed = ReadonlySet<number>;
+const OPEN: SpyClosed = new Set();
+const cellId = (cx: number, cy: number) => cy * SPY_MAP_W + cx;
+/** Portas (posição em `SPY_DOORS`) que dão para uma sala. */
+export const spyDoorsOf = (roomId: string): number[] => {
+  const r = SPY_ROOMS.find((x) => x.id === roomId);
+  if (!r) return [];
+  return SPY_DOORS.flatMap((d, i) =>
+    d.x <= r.x + r.w && d.x + d.w >= r.x && d.y <= r.y + r.h && d.y + d.h >= r.y ? [i] : [],
+  );
+};
+export const spyClosedCells = (doors: readonly number[]): SpyClosed => {
+  const out = new Set<number>();
+  for (const i of doors) {
+    const d = SPY_DOORS[i];
+    if (d) for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) out.add(cellId(x, y));
+  }
+  return out;
+};
+/** Alguém está no vão: esta porta não pode fechar. */
+export const spyInDoor = (door: number, p: SpyPoint) => {
+  const d = SPY_DOORS[door]!;
+  return (
+    p.x > d.x - SPY_BODY && p.x < d.x + d.w + SPY_BODY && p.y > d.y - SPY_BODY && p.y < d.y + d.h + SPY_BODY
+  );
+};
 
 export interface SpyPoint {
   x: number;
   y: number;
 }
-const free = (x: number, y: number) =>
-  !spySolid(Math.floor(x - SPY_BODY), Math.floor(y - SPY_BODY)) &&
-  !spySolid(Math.floor(x + SPY_BODY), Math.floor(y - SPY_BODY)) &&
-  !spySolid(Math.floor(x - SPY_BODY), Math.floor(y + SPY_BODY)) &&
-  !spySolid(Math.floor(x + SPY_BODY), Math.floor(y + SPY_BODY));
+const blocked = (x: number, y: number, closed: SpyClosed) => {
+  const cx = Math.floor(x);
+  const cy = Math.floor(y);
+  return spySolid(cx, cy) || closed.has(cellId(cx, cy));
+};
+const free = (x: number, y: number, closed: SpyClosed) =>
+  !blocked(x - SPY_BODY, y - SPY_BODY, closed) &&
+  !blocked(x + SPY_BODY, y - SPY_BODY, closed) &&
+  !blocked(x - SPY_BODY, y + SPY_BODY, closed) &&
+  !blocked(x + SPY_BODY, y + SPY_BODY, closed);
 
 /** Desloca sem atravessar nada, deslizando pelas paredes. Em passos curtos, para o resultado não depender do ritmo. */
-export function spyMove(p: SpyPoint, mx: number, my: number): SpyPoint {
+export function spyMove(p: SpyPoint, mx: number, my: number, closed = OPEN): SpyPoint {
   const n = Math.max(1, Math.ceil(Math.hypot(mx, my) / 0.05));
   let { x, y } = p;
   for (let i = 0; i < n; i++) {
-    if (free(x + mx / n, y)) x += mx / n;
-    if (free(x, y + my / n)) y += my / n;
+    if (free(x + mx / n, y, closed)) x += mx / n;
+    if (free(x, y + my / n, closed)) y += my / n;
   }
   return { x, y };
 }
 /** Um passo na direção pedida. Direção maior que 1 não anda mais depressa. */
-export function spyStep(p: SpyPoint, dx: number, dy: number, seconds: number): SpyPoint {
+export function spyStep(p: SpyPoint, dx: number, dy: number, seconds: number, closed = OPEN): SpyPoint {
   const len = Math.hypot(dx, dy);
   if (!len) return p;
   const k = (SPY_SPEED * seconds) / Math.max(1, len);
-  return spyMove(p, dx * k, dy * k);
+  return spyMove(p, dx * k, dy * k, closed);
 }
 
 /** Distância livre a partir de um ponto, numa direção de tamanho 1. */
-export function spyRay(x: number, y: number, dx: number, dy: number, max: number): number {
+export function spyRay(x: number, y: number, dx: number, dy: number, max: number, closed = OPEN): number {
   let cx = Math.floor(x);
   let cy = Math.floor(y);
   const sx = dx > 0 ? 1 : -1;
@@ -155,11 +190,11 @@ export function spyRay(x: number, y: number, dx: number, dy: number, max: number
       cy += sy;
       ty += iy;
     }
-    if (spyOpaque(cx, cy)) return t;
+    if (spyOpaque(cx, cy) || closed.has(cellId(cx, cy))) return t;
   }
 }
 /** Enxerga se o centro ou um dos ombros estiver à vista. */
-export function spySees(a: SpyPoint, b: SpyPoint, range = SPY_SIGHT): boolean {
+export function spySees(a: SpyPoint, b: SpyPoint, range = SPY_SIGHT, closed = OPEN): boolean {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const d = Math.hypot(dx, dy);
@@ -169,7 +204,7 @@ export function spySees(a: SpyPoint, b: SpyPoint, range = SPY_SIGHT): boolean {
     const ex = dx - (dy / d) * s;
     const ey = dy + (dx / d) * s;
     const e = Math.hypot(ex, ey);
-    if (spyRay(a.x, a.y, ex / e, ey / e, e) >= e) return true;
+    if (spyRay(a.x, a.y, ex / e, ey / e, e, closed) >= e) return true;
   }
   return false;
 }
@@ -181,11 +216,11 @@ export function spySpawn(seat: number): SpyPoint {
 }
 
 /** Caminho mais curto, casa a casa, sem a casa de partida. Vazio quando não há. */
-export function spyPath(from: SpyPoint, to: SpyPoint): SpyPoint[] {
+export function spyPath(from: SpyPoint, to: SpyPoint, closed = OPEN): SpyPoint[] {
   const at = (p: SpyPoint) => Math.floor(p.y) * SPY_MAP_W + Math.floor(p.x);
   const start = at(from);
   const goal = at(to);
-  if (SPY_GRID[goal] !== 0) return [];
+  if (SPY_GRID[goal] !== 0 || closed.has(goal)) return [];
   const prev = new Int32Array(SPY_GRID.length).fill(-1);
   prev[start] = start;
   const queue = [start];
@@ -193,7 +228,7 @@ export function spyPath(from: SpyPoint, to: SpyPoint): SpyPoint[] {
     const c = queue[i]!;
     // A borda do mapa é toda parede: os vizinhos nunca saem da grade.
     for (const n of [c + 1, c - 1, c + SPY_MAP_W, c - SPY_MAP_W])
-      if (SPY_GRID[n] === 0 && prev[n] === -1) {
+      if (SPY_GRID[n] === 0 && prev[n] === -1 && !closed.has(n)) {
         prev[n] = c;
         queue.push(n);
       }

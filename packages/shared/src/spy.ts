@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { spyActionSchemas, type SpyTalk, type SpyView } from './spy-game.js';
+import {
+  spyActionSchemas,
+  spyRoomRulesSchema,
+  type SpyRoomRules,
+  type SpyTalk,
+  type SpyView,
+} from './spy-game.js';
+import type { SpyLook } from './spy-look.js';
 
 /** Jogo dos espiões (doc 39). Etapa 1: salas com chave, sala de espera e volta depois da queda. */
 
@@ -24,6 +31,28 @@ export const roomCodeSchema = z
   .transform(normalizeRoomCode)
   .refine((c) => c.length === ROOM_CODE_SIZE && [...c].every((x) => ROOM_CODE_ALPHABET.includes(x)));
 
+export const SPY_ABUSE_REASONS = [
+  { id: 'ofensa', name: 'Ofendeu alguém' },
+  { id: 'apelido', name: 'Apelido impróprio' },
+  { id: 'trapaca', name: 'Combinou resultado ou trapaceou' },
+  { id: 'atrapalha', name: 'Atrapalha a partida de propósito' },
+] as const;
+/** Uma denúncia, com o trecho da conversa que quem denuncia ouviu. */
+export interface SpyAbuse {
+  reporterId: string;
+  targetId: string;
+  matchId: string | null;
+  reason: string;
+  excerpt: { who: string; text: string; target: boolean }[];
+}
+/** Sala aberta, na lista de quem está procurando partida. */
+export interface OpenRoom {
+  code: string;
+  host: string;
+  players: number;
+  size: number;
+}
+
 /** O que o celular manda. Só intenções: quem decide é o servidor. */
 export const roomClientSchema = z.discriminatedUnion('t', [
   /** Primeira mensagem. Sem `code`, cria uma sala. O bilhete vem aqui, e não no endereço, que pode parar em log. */
@@ -31,10 +60,17 @@ export const roomClientSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('pronto'), on: z.boolean() }),
   z.object({
     t: z.literal('regras'),
-    size: z.number().int().min(ROOM_MIN_PLAYERS).max(ROOM_MAX_PLAYERS),
+    size: z.number().int().min(ROOM_MIN_PLAYERS).max(ROOM_MAX_PLAYERS).optional(),
+    rules: spyRoomRulesSchema.partial().optional(),
   }),
   z.object({ t: z.literal('retirar'), seat: z.number().int().min(1).max(ROOM_MAX_PLAYERS) }),
   z.object({ t: z.literal('sair') }),
+  /** Denúncia para a moderação. O servidor junta o que a pessoa ouviu na sala. */
+  z.object({
+    t: z.literal('denunciar'),
+    seat: z.number().int().min(1).max(ROOM_MAX_PLAYERS),
+    reason: z.enum(SPY_ABUSE_REASONS.map((r) => r.id) as [string, ...string[]]),
+  }),
   /** Quem criou a sala começa a ronda, e a encerra levando todos de volta à sala de espera. */
   z.object({ t: z.literal('comecar') }),
   z.object({ t: z.literal('encerrar') }),
@@ -56,6 +92,7 @@ export interface RoomPlayer {
   online: boolean;
   /** Entrou por um link de teste ou é um jogador de teste. */
   test: boolean;
+  look: SpyLook;
 }
 /** Motivos para a conexão acabar sem que o celular deva tentar de novo. */
 export type RoomGone =
@@ -92,6 +129,7 @@ export type RoomServerMessage =
       you: number;
       host: number;
       size: number;
+      rules: SpyRoomRules;
       phase: 'espera' | 'ronda';
       /** Pode usar as ferramentas de teste. */
       tools: boolean;
@@ -102,6 +140,8 @@ export type RoomServerMessage =
   | SpyView
   | SpyTalk
   | { t: 'fim'; why: RoomGone; message: string }
+  /** Recado só para esta pessoa, como um texto recusado pelo filtro. */
+  | { t: 'aviso'; message: string; ok?: boolean }
   /** O serviço vai reiniciar. */
   | { t: 'reinicio' };
 
@@ -154,3 +194,10 @@ export const testReportSchema = z.object({
 });
 export type TestReport = z.infer<typeof testReportSchema>;
 export type TestReportContext = TestReport['context'];
+
+export const spyDecisionSchema = z.object({
+  decision: z.enum(['procedente', 'improcedente']),
+  note: z.string().trim().min(5, 'Explique a decisão').max(500),
+  infractionTypeId: z.uuid().optional(),
+});
+export const spyCallSchema = z.object({ text: z.string().trim().min(10, 'Escreva a mensagem').max(1000) });

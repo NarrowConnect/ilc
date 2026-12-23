@@ -1,9 +1,37 @@
-import { createDb, prepareTestDatabase, profiles, seedDefaults, settings, spyPlayers, users } from '@nd/db';
+import {
+  auditLog,
+  createDb,
+  prepareTestDatabase,
+  profiles,
+  seedDefaults,
+  setStatus,
+  settings,
+  spyPlayers,
+  users,
+} from '@nd/db';
 import type { SpyMatchRecord } from '@nd/shared';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { acceleratorBalance, bootstrapState, openAccount, settleSpyMatch, spyPrizeRules } from './index.js';
+import {
+  acceleratorBalance,
+  achievements,
+  bootstrapState,
+  callSpyGroup,
+  createSpyAbuse,
+  createSpyTicket,
+  decideSpyAbuse,
+  mySpyLook,
+  openAccount,
+  ROOMS_STATUS,
+  saveSpyLook,
+  settleSpyMatch,
+  spyAbuseQueue,
+  spyPanel,
+  spyPrizeRules,
+  spyStats,
+  takeSpyTicket,
+} from './index.js';
 
 const baseUrl = process.env.TEST_DATABASE_URL;
 const TZ = 'America/Sao_Paulo';
@@ -40,6 +68,11 @@ describe.skipIf(!baseUrl)('prêmio dos Infiltrados (integração)', () => {
       openAccount(tx, { kind: 'citizen', name: 'Pessoa Teste', ownerUserId: u!.id }),
     );
     return u!.id;
+  };
+  const citizens = async (k: number) => {
+    const out: string[] = [];
+    while (out.length < k) out.push(await citizen());
+    return out;
   };
   const match = (ids: string[], endedAt: Date, more: Partial<SpyMatchRecord> = {}): SpyMatchRecord => ({
     id: randomUUID(),
@@ -91,6 +124,96 @@ describe.skipIf(!baseUrl)('prêmio dos Infiltrados (integração)', () => {
     expect(await note({ players: [{ ...p, active: false }] })).toBe('parado');
     expect(await note({ players: [{ ...p, stayed: false }] })).toBe('parado');
     expect((await acceleratorBalance(db, a)).universal).toBe(0);
+  });
+
+  it('mesmo grupo muitas vezes no dia deixa de contar; com gente nova, volta a valer', async () => {
+    const ids = await citizens(5);
+    await set('spy.same_group_daily', 2);
+    const note = async (who: string[], at = MON) =>
+      (await settleSpyMatch(db, match(who, at), TZ)).get(ids[0]!)!.note;
+    expect([await note(ids), await note(ids), await note(ids)]).toEqual([null, null, 'repetido']);
+    const fresh = await citizens(3);
+    // Uma pessoa repetida em quatro não é o mesmo grupo; duas são.
+    expect(await note([ids[0]!, ids[1]!, ...fresh])).toBeNull();
+    expect(await note([ids[0]!, ids[1]!, ids[2]!, fresh[0]!, fresh[1]!])).toBe('repetido');
+    expect(await note(ids, day(1))).toBeNull();
+    await set('spy.same_group_daily', 10);
+    expect((await spyStats(db, ids[0]!)).matches).toBe(4);
+  });
+
+  it('aparência: só o que foi conquistado, e o bilhete leva a escolha', async () => {
+    const a = await citizen();
+    await expect(saveSpyLook(db, a, { uniform: 'recruta', accessory: 'bone', seat: 3 })).rejects.toThrow(
+      'Boné ainda não está liberado',
+    );
+    await play(a, MON);
+    await saveSpyLook(db, a, { uniform: 'recruta', accessory: 'bone', seat: 3 });
+    expect((await mySpyLook(db, a)).look).toEqual({ uniform: 'recruta', accessory: 'bone', seat: 3 });
+    expect((await achievements(db, a)).find((m) => m.id === 'primeira_ronda')!.earned).toBe(true);
+    await setStatus(db, ROOMS_STATUS, {});
+    await db.update(users).set({ onboardedAt: MON }).where(eq(users.id, a));
+    const { ticket } = await createSpyTicket(db, { userId: a });
+    expect(await takeSpyTicket(db, ticket)).toMatchObject({
+      look: { uniform: 'recruta', accessory: 'bone' },
+      wants: 3,
+      phrasesOnly: false,
+    });
+  });
+
+  it('denúncia: uma por partida, decide quem não faz parte dela, e procedente deixa só frases prontas', async () => {
+    const [a, b, judge] = [await citizen(), await citizen(), await citizen()];
+    const report = {
+      reporterId: a,
+      targetId: b,
+      matchId: randomUUID(),
+      reason: 'ofensa',
+      excerpt: [{ who: 'b', text: 'algo feio', target: true }],
+    };
+    await createSpyAbuse(db, report);
+    await createSpyAbuse(db, report);
+    const mine = (await spyAbuseQueue(db)).filter((r) => r.excerpt[0]?.text === 'algo feio');
+    expect(mine).toHaveLength(1);
+    const no = { decision: 'procedente' as const, note: 'Ofendeu na assembleia' };
+    await expect(decideSpyAbuse(db, a, mine[0]!.id, no)).rejects.toThrow('não pode decidir');
+    await decideSpyAbuse(db, judge, mine[0]!.id, no);
+    await expect(decideSpyAbuse(db, judge, mine[0]!.id, no)).rejects.toThrow('não encontrada');
+    await db.update(users).set({ onboardedAt: MON }).where(eq(users.id, b));
+    await setStatus(db, ROOMS_STATUS, {});
+    const { ticket } = await createSpyTicket(db, { userId: b });
+    expect((await takeSpyTicket(db, ticket))!.phrasesOnly).toBe(true);
+    const log = await db.select().from(auditLog).where(eq(auditLog.entityId, mine[0]!.id));
+    expect(log).toHaveLength(1);
+    for (let i = 0; i < 9; i++) await createSpyAbuse(db, { ...report, matchId: randomUUID() });
+    await expect(createSpyAbuse(db, { ...report, matchId: randomUUID() })).rejects.toThrow(
+      'muitas denúncias',
+    );
+  });
+
+  it('convocação no grupo: uma por intervalo, e a que falhou não conta', async () => {
+    const admin = await citizen();
+    const sent: string[] = [];
+    const ok = async (t: string) => void sent.push(t);
+    await expect(callSpyGroup(db, admin, 'Vamos jogar agora', null)).rejects.toThrow('não está configurado');
+    await expect(
+      callSpyGroup(db, admin, 'Vamos jogar agora', () => Promise.reject(new Error('fora'))),
+    ).rejects.toThrow('não confirmou');
+    const two = await Promise.allSettled([
+      callSpyGroup(db, admin, 'Vamos jogar agora', ok),
+      callSpyGroup(db, admin, 'Vamos jogar agora', ok),
+    ]);
+    expect(two.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('painel conta só partidas de verdade', async () => {
+    const before = await spyPanel(db, MON);
+    const a = await citizen();
+    await settleSpyMatch(db, match([a], MON, { people: 9 }), TZ);
+    await settleSpyMatch(db, match([a], MON, { people: 9, test: true, players: [] }), TZ);
+    const n = (p: typeof before) => p.sizes.find((s) => s.people === 9)?.matches ?? 0;
+    const after = await spyPanel(db, MON);
+    expect(n(after) - n(before)).toBe(1);
+    expect(after.sizes.find((s) => s.people === 9)!.minutes).toBeCloseTo(5);
   });
 
   it('Đ só com os dois tetos, e respeita o do dia e o da semana', async () => {

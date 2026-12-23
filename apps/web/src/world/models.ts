@@ -418,6 +418,38 @@ function museu() {
   return m;
 }
 
+function arquivo() {
+  const m = new Mb()
+    .box(2.94, 0.04, 1.94, C.sidewalk, 1.5, 0, 1)
+    .box(2.5, 0.12, 1.4, C.stoneDark, 1.4, 0.04, 0.85)
+    // Bloco fechado, de poucas janelas: guarda papel.
+    .box(2.3, 0.78, 1.15, '#d8cdb4', 1.4, 0.16, 0.8)
+    .box(2.42, 0.08, 1.27, C.navy, 1.4, 0.94, 0.8)
+    .box(1.5, 0.3, 0.75, '#c8bb9d', 1.4, 1.02, 0.75)
+    .box(1.6, 0.06, 0.85, C.navy, 1.4, 1.32, 0.75);
+  // Pilastras e frestas altas
+  for (let i = 0; i < 7; i++) m.box(0.09, 0.78, 0.08, C.cream, 0.32 + i * 0.36, 0.16, 1.4);
+  for (const x of [0.5, 0.86, 1.94, 2.3]) m.box(0.12, 0.34, 0.03, C.window, x, 0.42, 1.385);
+  // Porta de cofre dourada
+  m.box(0.62, 0.62, 0.1, C.dark, 1.4, 0.16, 1.42).add(
+    new THREE.CylinderGeometry(0.23, 0.23, 0.06, 18).rotateX(Math.PI / 2),
+    C.gold,
+    1.4,
+    0.46,
+    1.49,
+  );
+  m.box(0.34, 0.04, 0.03, C.goldDark, 1.4, 0.44, 1.535).box(0.04, 0.34, 0.03, C.goldDark, 1.4, 0.29, 1.535);
+  // Guarita com holofote e cancela
+  m.box(0.34, 0.5, 0.34, C.white, 2.7, 0.04, 1.62)
+    .box(0.36, 0.16, 0.36, C.glassDark, 2.7, 0.28, 1.62)
+    .box(0.42, 0.06, 0.42, C.navy, 2.7, 0.54, 1.62)
+    .cyl(0.02, 0.02, 0.3, C.metal, 2.7, 0.6, 1.62, 6)
+    .ball(0.09, '#fff3b8', 2.7, 0.94, 1.62)
+    .box(0.62, 0.04, 0.04, C.red, 2.2, 0.24, 1.74)
+    .box(0.05, 0.24, 0.05, C.metal, 1.9, 0.04, 1.74);
+  return m.tree(0.2, 1.7, 0.55);
+}
+
 function universidade() {
   const m = new Mb()
     .box(2.94, 0.04, 1.94, C.grassDark, 1.5, 0, 1)
@@ -836,6 +868,7 @@ const BUILDERS: Record<string, () => Mb> = {
   ministerio,
   escola,
   museu,
+  arquivo,
   banco_central: bancoCentral,
   universidade,
   laboratorio,

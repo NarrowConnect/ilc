@@ -14,6 +14,7 @@ import {
 import {
   achievementById,
   FEED_ASPECTS,
+  hasBlockedTerm,
   mentionCandidates,
   MENTIONS_MAX,
   MINISTRIES,
@@ -54,28 +55,11 @@ async function requireProfile(db: Db, userId: string) {
   if (!p) throw new DomainError('PROFILE_REQUIRED', 'Conclua o cadastro para participar do Feed', 403);
 }
 
-const fold = (v: string) =>
-  v
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
-/** Filtro automático: recusa textos com termo da lista `feed.blocked_words` (palavra inteira, sem acento). */
+/** Filtro automático: recusa textos com termo da lista `feed.blocked_words`. */
 export async function assertAllowedText(db: Db, text: string) {
   const list = (await getSettings(db, ['feed.blocked_words']))['feed.blocked_words'];
-  if (!Array.isArray(list) || !list.length) return;
-  const words = fold(text)
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-  const joined = ' ' + words.join(' ') + ' ';
-  for (const raw of list) {
-    const t = fold(String(raw))
-      .split(/[^a-z0-9]+/)
-      .filter(Boolean)
-      .join(' ');
-    if (t && joined.includes(' ' + t + ' '))
-      throw new DomainError('CONTENT_BLOCKED', 'O texto contém um termo que não é permitido no Feed', 422);
-  }
+  if (hasBlockedTerm(text, list))
+    throw new DomainError('CONTENT_BLOCKED', 'O texto contém um termo que não é permitido no Feed', 422);
 }
 
 /** Acha as pessoas citadas com @. Vale o apelido mais longo que existir, sem diferença de maiúsculas. */

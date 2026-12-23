@@ -37,6 +37,7 @@ describe('mundo: regras de posicionamento', () => {
       'rua',
     ])
       expect(kinds).toContain(k);
+    expect(w.filter((p) => p.kind === 'arquivo')).toHaveLength(1);
     expect(w.length).toBeGreaterThan(200);
     expect(w.length).toBeLessThan(700);
     expect(WORLD_KINDS.filter((k) => 'minigames' in k).map((k) => k.kind)).toEqual([

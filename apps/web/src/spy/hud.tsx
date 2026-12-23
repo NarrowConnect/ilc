@@ -1,17 +1,22 @@
 import {
+  clueText,
   SEAT_COLORS,
   SPY_BELL,
   SPY_DOORS,
   SPY_HALLS,
   SPY_MAP_H,
   SPY_MAP_W,
+  SPY_PANELS,
+  spyRoomAt,
   SPY_ROOMS,
   spyTask,
+  type SpyClue,
   type SpyPoint,
+  type SpySabotage,
   type SpyPrizeNote,
   type SpyView,
 } from '@nd/shared';
-import { Eye, Gavel, Shield, Zap } from 'lucide-react';
+import { DoorClosed, Eye, Gavel, Lightbulb, Shield, Siren, Zap } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { money } from '../format';
 import { Button, Sheet } from '../ui';
@@ -70,6 +75,7 @@ const WHY = {
   afastados: 'Todos os infiltrados foram afastados.',
   maioria: 'Os infiltrados tomaram o Arquivo.',
   tempo: 'O tempo acabou antes das tarefas.',
+  alarme: 'Ninguém desligou o alarme a tempo.',
   abandono: 'Gente demais saiu da partida.',
 } as const;
 const NOTE: Record<SpyPrizeNote, string> = {
@@ -77,6 +83,7 @@ const NOTE: Record<SpyPrizeNote, string> = {
   poucos: 'Partida com menos de 5 pessoas não dá prêmio.',
   curta: 'A partida foi curta demais para dar prêmio.',
   parado: 'Você não participou da partida, então não há prêmio.',
+  repetido: 'Você já jogou muitas vezes hoje com este grupo. Com gente nova, volta a valer.',
   limite: 'Você chegou ao limite de prêmio.',
   falha: 'Não foi possível registrar o prêmio agora.',
 };
@@ -92,7 +99,7 @@ export function StageCard({ room, view, onLobby }: { room: RoomState; view: SpyV
         <h2>{spy ? 'Você é infiltrado' : 'Você é guarda'}</h2>
         <p>
           {spy
-            ? 'Prenda os guardas sem ser visto e finja fazer tarefas.'
+            ? `Prenda os guardas sem ser visto${room.rules.sabotage ? ', sabote o prédio' : ''} e finja fazer tarefas.`
             : 'Faça suas tarefas e descubra quem é infiltrado.'}
         </p>
         {view.mates.length ? <p>Com você: {view.mates.map(name).join(' e ')}</p> : null}
@@ -166,12 +173,19 @@ export function MapSheet({
   me,
   seat,
   tasks,
+  panels,
+  clues,
+  name,
 }: {
   open: boolean;
   onClose: () => void;
   me: SpyPoint;
   seat: number;
   tasks: SpyView['tasks'];
+  /** Consertos que faltam. */
+  panels: string[];
+  clues: SpyClue[];
+  name: (seat: number) => string;
 }) {
   return (
     <Sheet open={open} onClose={onClose} title="Mapa e tarefas">
@@ -202,16 +216,130 @@ export function MapSheet({
                 strokeWidth={0.2}
               />
             ))}
+          {panels.map((id) => {
+            const p = spyTask(id)!;
+            return (
+              <circle key={id} cx={p.x} cy={p.y} r={1} fill="#ff5a5f" stroke="#fff" strokeWidth={0.25} />
+            );
+          })}
           <circle cx={me.x} cy={me.y} r={0.8} fill={SEAT_COLORS[seat - 1]} stroke="#fff" strokeWidth={0.3} />
         </svg>
-        <ul>
-          {tasks.map((t) => (
-            <li key={t.id} className={t.done ? 'done' : ''}>
-              {spyTask(t.id)!.name}
-            </li>
-          ))}
-        </ul>
+        <div>
+          <ul>
+            {panels.map((id) => {
+              const p = SPY_PANELS.find((x) => x.id === id)!;
+              return (
+                <li key={id} className="fix">
+                  {p.name} ({spyRoomAt(p.x, p.y)?.name})
+                </li>
+              );
+            })}
+            {tasks.map((t) => (
+              <li key={t.id} className={t.done ? 'done' : ''}>
+                {spyTask(t.id)!.name}
+              </li>
+            ))}
+          </ul>
+          {clues.length ? (
+            <>
+              <h3>Dossiê</h3>
+              <ul>
+                {clues.map((c, i) => (
+                  <li key={i}>{clueText(c, name)}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
       </div>
     </Sheet>
+  );
+}
+
+const SABOTAGE = [
+  {
+    kind: 'luzes',
+    icon: <Lightbulb size={26} />,
+    name: 'Apagar as luzes',
+    text: 'Os guardas enxergam pouco até alguém acender no Depósito.',
+  },
+  {
+    kind: 'portas',
+    icon: <DoorClosed size={26} />,
+    name: 'Trancar uma sala',
+    text: 'As portas da sala fecham por 10 segundos.',
+  },
+  {
+    kind: 'alarme',
+    icon: <Siren size={26} />,
+    name: 'Disparar o alarme',
+    text: 'Vocês vencem em 45 segundos, se ninguém desligar os dois painéis.',
+  },
+] as const;
+
+/** O que o infiltrado pode sabotar. */
+export function SabotageSheet({
+  open,
+  onClose,
+  onPick,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onPick: (kind: SpySabotage, room?: string) => void;
+}) {
+  const [doors, setDoors] = useState(false);
+  useEffect(() => {
+    if (open) setDoors(false);
+  }, [open]);
+  return (
+    <Sheet open={open} onClose={onClose} title={doors ? 'Trancar qual sala?' : 'Sabotar'}>
+      {doors ? (
+        <div className="sb-rooms">
+          {SPY_ROOMS.map((r) => (
+            <button key={r.id} onClick={() => onPick('portas', r.id)}>
+              {r.name}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="sb">
+          {SABOTAGE.map((s) => (
+            <button key={s.kind} onClick={() => (s.kind === 'portas' ? setDoors(true) : onPick(s.kind))}>
+              {s.icon}
+              <strong>{s.name}</strong>
+              <span className="sm">{s.text}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+/** Aviso de sabotagem. Porta trancada não se anuncia: quem chega nela descobre. */
+export function SabotageNote({ view, at }: { view: SpyView; at: number }) {
+  const s = view.sabotage;
+  if (!s || (s.kind === 'portas' && view.role === 'guarda')) return null;
+  const spy = view.role === 'infiltrado';
+  return (
+    <div className={`match-alert ${s.kind}`} role="alert">
+      {s.kind === 'alarme' ? (
+        <Siren size={18} />
+      ) : s.kind === 'luzes' ? (
+        <Lightbulb size={18} />
+      ) : (
+        <DoorClosed size={18} />
+      )}
+      {s.kind === 'alarme'
+        ? spy
+          ? 'Alarme tocando'
+          : `Desliguem o alarme: ${s.panels.length > 1 ? 'faltam 2 painéis' : 'falta 1 painel'}`
+        : s.kind === 'luzes'
+          ? spy
+            ? 'Luzes apagadas'
+            : 'Luzes apagadas. Acenda no Depósito'
+          : 'Portas trancadas'}
+      <Clock left={s.left} at={at} />
+    </div>
   );
 }
