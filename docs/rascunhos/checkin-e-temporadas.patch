@@ -1,0 +1,187 @@
+diff --git a/packages/shared/src/achievements.ts b/packages/shared/src/achievements.ts
+index f42a450..369a322 100644
+--- a/packages/shared/src/achievements.ts
++++ b/packages/shared/src/achievements.ts
+@@ -35,6 +35,15 @@ const CIVIL = [
+     4,
+     'Cumpra a meta do esquadrão em 4 semanas',
+   ],
++  [
++    'semana_de_ouro',
++    'cidadania',
++    'Semana de ouro',
++    'calendario',
++    'goldWeeks',
++    1,
++    'Faça os dois check-ins nos 7 dias de uma semana',
++  ],
+   ['estudante', 'saber', 'Estudante', 'capelo', 'quizzes', 10, 'Acerte pelo menos 60% em 10 quizzes'],
+   ['nota_maxima', 'saber', 'Nota máxima', 'cem', 'perfect', 1, 'Acerte tudo num quiz'],
+   [
+diff --git a/packages/shared/src/plan.ts b/packages/shared/src/plan.ts
+index 4551510..517a666 100644
+--- a/packages/shared/src/plan.ts
++++ b/packages/shared/src/plan.ts
+@@ -13,7 +13,7 @@ export const planRulesSchema = z.object({
+   journeyUnits: z.number().int().min(1).max(30),
+ });
+ export type PlanRules = z.infer<typeof planRulesSchema>;
+-export const DEFAULT_PLAN_RULES: PlanRules = { areasPerDay: 3, dailyUnits: 1, journeyUnits: 3 };
++export const DEFAULT_PLAN_RULES: PlanRules = { areasPerDay: 3, dailyUnits: 2, journeyUnits: 3 };
+ 
+ interface PlanDef<T extends string> {
+   id: T;
+diff --git a/packages/shared/src/setting-rules.ts b/packages/shared/src/setting-rules.ts
+index 4f5ff06..9cab294 100644
+--- a/packages/shared/src/setting-rules.ts
++++ b/packages/shared/src/setting-rules.ts
+@@ -50,6 +50,9 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
+   'war.services': bySchema(servicesSchema),
+   'careers.skills': bySchema(careerSkillRulesSchema),
+   'plan.rules': bySchema(planRulesSchema),
++  'checkin.rules': bySchema(checkinRulesSchema),
++  'war.choices': bySchema(situationRulesSchema),
++  'war.season': bySchema(seasonRulesSchema),
+   'squads.rules': bySchema(squadRulesSchema),
+   'push.rules': bySchema(pushRulesSchema),
+   'war.progress': bySchema(progressRulesSchema),
+diff --git a/packages/shared/src/settings.ts b/packages/shared/src/settings.ts
+index a4fad2f..ebb6cd9 100644
+--- a/packages/shared/src/settings.ts
++++ b/packages/shared/src/settings.ts
+@@ -169,6 +169,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
+     status: 'ilustrativo',
+     ref: 'doc 34',
+   },
++  {
++    key: 'checkin.rules',
++    value: DEFAULT_CHECKIN_RULES,
++    description:
++      'Check-in diário: parcelas do baú do Mundo, XP militar e material da apresentação à base, dias completos da semana e parcelas do prêmio da semana',
++    status: 'ilustrativo',
++    ref: 'doc 34 §11',
++  },
+   {
+     key: 'spy.accelerators_per_match',
+     value: 1,
+@@ -1175,6 +1183,22 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
+     status: 'ilustrativo',
+     ref: 'doc 33',
+   },
++  {
++    key: 'war.choices',
++    value: DEFAULT_SITUATION_RULES,
++    description:
++      'Decisões no meio dos serviços de risco: pontos de chance, XP e material (%) de cada saída e a chance extra de quem lê bem a cena',
++    status: 'ilustrativo',
++    ref: 'doc 33 §9',
++  },
++  {
++    key: 'war.season',
++    value: DEFAULT_SEASON_RULES,
++    description:
++      'Temporadas do Conflito: semanas de duração e o peso de cada clima, em % (material na estiagem, marcha nas tempestades, guarnição no inverno)',
++    status: 'ilustrativo',
++    ref: 'doc 33 §11',
++  },
+   {
+     key: 'war.progress',
+     value: DEFAULT_PROGRESS,
+diff --git a/packages/shared/src/war/engine.ts b/packages/shared/src/war/engine.ts
+index b02fb90..75cc131 100644
+--- a/packages/shared/src/war/engine.ts
++++ b/packages/shared/src/war/engine.ts
+@@ -36,8 +36,21 @@ export interface Division {
+   battle: string | null;
+   /** Militar da DG no comando; nulo = Estado-Maior (só defende). */
+   commander: string | null;
++  /** Nome de honra, dado por quem comanda. */
++  title?: string | null;
++  fought?: number;
++  wins?: number;
++  /** Últimas batalhas, da mais nova à mais antiga. */
++  log?: DivisionBattle[];
+   orderedAt: number;
+ }
++export interface DivisionBattle {
++  at: number;
++  province: string;
++  foe: string;
++  side: 'ataque' | 'defesa';
++  won: boolean;
++}
+ export interface Round {
+   n: number;
+   /** Fatia da força que é do ataque, em %. */
+@@ -68,9 +81,11 @@ export interface WarState {
+   divisions: Division[];
+   battles: Battle[];
+   relations: Record<string, Relation>;
++  /** Dona de cada província no começo da temporada. Sem ele, vale a do mapa de origem. */
++  origin?: Record<string, string>;
+ }
+ export interface WarEvent {
+-  kind: 'guerra' | 'tregua' | 'paz' | 'batalha' | 'territorio' | 'divisao' | 'obra';
++  kind: 'guerra' | 'tregua' | 'paz' | 'batalha' | 'territorio' | 'divisao' | 'obra' | 'temporada';
+   text: string;
+   province: string | null;
+ }
+@@ -90,20 +105,46 @@ export const relation = (s: WarState, a: string, b: string): Relation =>
+   s.relations[relationKey(a, b)] ?? { status: 'paz', until: null, aggressor: null, exhaustion: 0 };
+ export const atWar = (s: WarState, a: string, b: string) => a !== b && relation(s, a, b).status === 'guerra';
+ 
+-export function initialWarState(cfg: WarConfig, now: number): WarState {
++/** Dona no começo da temporada. */
++export const originOf = (s: Pick<WarState, 'origin'>, province: string) =>
++  s.origin?.[province] ?? provinceById(province).nation;
++export const divisionName = (d: Pick<Division, 'name' | 'title'>) =>
++  d.title ? `${d.title} (${d.name})` : d.name;
++const LOG_MAX = 10;
++/** Batalha encerrada entra na história da divisão. Só a DG guarda: as outras são de bots. */
++function remember(d: Division, b: Battle, won: boolean, now: number) {
++  if (d.nation !== HOME_NATION) return;
++  const attacking = b.attacker === d.nation;
++  d.fought = (d.fought ?? 0) + 1;
++  d.wins = (d.wins ?? 0) + (won ? 1 : 0);
++  d.log = [
++    {
++      at: now,
++      province: b.province,
++      foe: attacking ? b.defender : b.attacker,
++      side: attacking ? ('ataque' as const) : ('defesa' as const),
++      won,
++    },
++    ...(d.log ?? []),
++  ].slice(0, LOG_MAX);
++}
++
++export function initialWarState(cfg: WarConfig, now: number, owners?: Record<string, string>): WarState {
++  const ownerOf = (p: { id: string; nation: string }) => owners?.[p.id] ?? p.nation;
+   const s: WarState = {
+     cycle: 0,
+     nextId: 1,
+     nations: Object.fromEntries(NATIONS.map((n) => [n.id, { material: 200, reserve: 60 }])),
+     provinces: Object.fromEntries(
+-      PROVINCES.map((p) => [p.id, { owner: p.nation, garrison: 100, fort: 0, fortReadyAt: null }]),
++      PROVINCES.map((p) => [p.id, { owner: ownerOf(p), garrison: 100, fort: 0, fortReadyAt: null }]),
+     ),
+     divisions: [],
+     battles: [],
+     relations: {},
++    ...(owners ? { origin: owners } : {}),
+   };
+   for (const n of NATIONS) {
+-    const own = PROVINCES.filter((p) => p.nation === n.id);
++    const own = PROVINCES.filter((p) => ownerOf(p) === n.id);
+     // Efetivo inicial igual por território: uma divisão na capital e uma a cada duas províncias.
+     const count = 1 + Math.floor(own.length / 2);
+     const border = own.filter((p) => p.id !== n.capital);
+@@ -524,7 +565,7 @@ function fightRound(
+       s.divisions = s.divisions.filter((x) => x.id !== d.id);
+       ev.push({
+         kind: 'divisao',
+-        text: `${d.name} (${nName(d.nation)}) foi desfeita em ${pName(b.province)}.`,
++        text: `${divisionName(d)}, de ${nName(d.nation)}, foi desfeita em ${pName(b.province)}.`,
+         province: b.province,
+       });
+     } else if (d.org < 15) withdraw(s, d);
