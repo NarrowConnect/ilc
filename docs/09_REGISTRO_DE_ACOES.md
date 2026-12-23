@@ -851,6 +851,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pedido do dono:** publicar a versão de release sem avisos do Play Protect.
 - **Achado:** o APK já era de release. O plugin de login levava o kit do Facebook e permissões de publicidade, sem uso; e desde 30/09/2026 o Google exige no Brasil desenvolvedor verificado.
 - **Feito:** kit e permissões retirados, backup e conexão sem criptografia bloqueados, e o workflow recusa permissão não prevista (doc 38).
+- **Publicado:** APK 2.3.0 de release na `main`, com Firebase, 5,5 MB (antes 5,8 MB, sem Firebase).
 - **Pendente (dono):** cadastro no Android Developer Console e registro do pacote `com.ilc.cidadao`; teste num aparelho.
 
 ---
