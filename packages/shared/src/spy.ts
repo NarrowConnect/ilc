@@ -34,6 +34,10 @@ export const roomClientSchema = z.discriminatedUnion('t', [
   }),
   z.object({ t: z.literal('retirar'), seat: z.number().int().min(1).max(ROOM_MAX_PLAYERS) }),
   z.object({ t: z.literal('sair') }),
+  /** Senta um jogador de teste. Só vale para a administração e para quem entrou por um link de teste. */
+  z.object({ t: z.literal('robo') }),
+  /** Mede o tempo de ida e volta. */
+  z.object({ t: z.literal('eco'), n: z.number().int().min(0) }),
 ]);
 export type RoomClientMessage = z.input<typeof roomClientSchema>;
 
@@ -43,12 +47,24 @@ export interface RoomPlayer {
   nickname: string;
   ready: boolean;
   online: boolean;
+  /** Entrou por um link de teste ou é um jogador de teste. */
+  test: boolean;
 }
 /** Motivos para a conexão acabar sem que o celular deva tentar de novo. */
 export type RoomGone =
   'saiu' | 'retirado' | 'outro_aparelho' | 'sala' | 'cheia' | 'tentativas' | 'bilhete' | 'lotado' | 'abuso';
 export type RoomServerMessage =
-  | { t: 'sala'; code: string; you: number; host: number; size: number; players: RoomPlayer[] }
+  | {
+      t: 'sala';
+      code: string;
+      you: number;
+      host: number;
+      size: number;
+      /** Pode usar as ferramentas de teste. */
+      tools: boolean;
+      players: RoomPlayer[];
+    }
+  | { t: 'eco'; n: number }
   | { t: 'fim'; why: RoomGone; message: string }
   /** O serviço vai reiniciar. */
   | { t: 'reinicio' };
@@ -66,3 +82,37 @@ export const SEAT_COLORS = [
   '#a9744f',
   '#c9d1dc',
 ] as const;
+
+/** Teste do jogo (doc 39, seção 0.1): entrada por link, sem conta, só para as salas. */
+export const TEST_LINK_DAYS = [1, 7, 30] as const;
+export const testLinkSchema = z.object({
+  label: z.string().trim().min(1).max(40),
+  days: z.union(TEST_LINK_DAYS.map((d) => z.literal(d))),
+});
+export const testerNameSchema = z
+  .string()
+  .trim()
+  .regex(/^[\p{L}\p{N}][\p{L}\p{N} _-]{1,15}$/u, 'Use de 2 a 16 letras ou números');
+export const testerSchema = z.object({
+  token: z.string().min(20).max(100),
+  /** Um por aba do navegador: várias abas são várias pessoas. */
+  device: z.uuid(),
+  name: testerNameSchema,
+});
+export type Tester = z.infer<typeof testerSchema>;
+
+export const TEST_REPORT_KINDS = ['melhoria', 'erro'] as const;
+export const testReportSchema = z.object({
+  kind: z.enum(TEST_REPORT_KINDS),
+  text: z.string().trim().min(3, 'Escreva um pouco mais').max(2000),
+  /** O que o painel de teste mostrava no momento. A tela avisa que isto vai junto. */
+  context: z.object({
+    screen: z.string().max(60),
+    view: z.string().max(60),
+    device: z.string().max(300),
+    ping: z.number().int().min(0).max(600_000).nullable(),
+    log: z.array(z.string().max(200)).max(40),
+  }),
+});
+export type TestReport = z.infer<typeof testReportSchema>;
+export type TestReportContext = TestReport['context'];

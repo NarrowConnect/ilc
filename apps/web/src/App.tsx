@@ -14,6 +14,8 @@ import { Home } from './screens/Home';
 import { Login } from './screens/Login';
 import { Onboarding } from './screens/Onboarding';
 import { Spy } from './screens/Spy';
+import { SpyTest } from './screens/SpyTest';
+import { SpyTestAdmin } from './screens/SpyTestAdmin';
 import { Squad } from './screens/Squad';
 import { Medals } from './screens/Medals';
 import { Plan } from './screens/Plan';
@@ -52,6 +54,8 @@ export function App() {
     if (userId) void syncPush();
   }, [userId]);
 
+  // Link de teste do jogo dos espiões: funciona sem conta e não abre mais nada do app.
+  if (path === '/teste') return <SpyTest />;
   if (status === 'loading') {
     return (
       <main className="center-page">
@@ -102,6 +106,9 @@ export function App() {
         break;
       case '/admin/jogos':
         screen = me.user.roles.includes('admin') ? <MinigameAdmin /> : <Home />;
+        break;
+      case '/admin/testes':
+        screen = me.user.roles.includes('admin') ? <SpyTestAdmin /> : <Home />;
         break;
       case '/admin/carreiras':
         screen = me.user.roles.includes('admin') ? <CareerAdmin /> : <Home />;

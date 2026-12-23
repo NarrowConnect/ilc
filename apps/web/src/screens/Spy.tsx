@@ -4,28 +4,68 @@ import {
   ROOM_MAX_PLAYERS,
   ROOM_MIN_PLAYERS,
   SEAT_COLORS,
+  type TestReport,
 } from '@nd/shared';
-import { Check, Copy, Crown, LogOut, Minus, Plus, Share2, UserMinus, Users, WifiOff } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Bug,
+  Check,
+  Copy,
+  Crown,
+  MessageSquarePlus,
+  LogOut,
+  Minus,
+  Plus,
+  Share2,
+  UserMinus,
+  Users,
+  WifiOff,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
+import { navigate } from '../router';
+import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { connectRoom, type RoomConnection, type RoomState } from '../spy/connection';
-import { Button, Card, Field, Spinner, useToast } from '../ui';
+import { watchErrors } from '../spy/debug';
+import { DebugPanel, ReportSheet } from '../spy/DebugPanel';
+import { Button, Card, Field, Pill, Spinner, useToast } from '../ui';
 import { Art } from '../ui/Art';
 import { Act, useExplain } from '../ui/Hint';
 import './Spy.css';
 
 /** Guarda a sala enquanto a aba vive, para voltar ao mesmo lugar depois de trocar de tela ou recarregar. */
 const KEEP = 'nd_sala';
-const codeFromHash = () => normalizeRoomCode(location.hash.slice(1)).slice(0, ROOM_CODE_SIZE);
+/** O link de teste leva o próprio código antes da chave: `#LINK.CHAVE`. */
+const codeFromHash = (guest: boolean) => {
+  const raw = location.hash.slice(1);
+  return normalizeRoomCode(guest ? (raw.split('.')[1] ?? '') : raw).slice(0, ROOM_CODE_SIZE);
+};
+
+/** Como a pessoa entra: pela conta de cidadão ou por um link de teste, sem conta. */
+export interface SpyAccess {
+  ticket: () => Promise<{ ticket: string }>;
+  report: (body: TestReport) => Promise<unknown>;
+  invite: (code: string) => string;
+  guest?: { name: string; rename: () => void };
+}
+const CITIZEN: SpyAccess = {
+  ticket: () => api<{ ticket: string }>('/spy/ticket', { body: {} }),
+  report: (body) => api('/spy/reports', { body }),
+  invite: (code) => `${location.origin}/infiltrados#${code}`,
+};
 
 /** Infiltrados (doc 39). Etapa 1: criar sala, entrar com chave e esperar. A partida vem nas próximas etapas. */
-export function Spy() {
+export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
+  const guest = access.guest;
+  const { me } = useSession();
+  const isAdmin = !guest && !!me?.user.roles.includes('admin');
+  const [debug, setDebug] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const toast = useToast();
   const explain = useExplain();
   const conn = useRef<RoomConnection | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);
-  const [code, setCode] = useState(codeFromHash);
+  const [code, setCode] = useState(() => codeFromHash(!!guest));
   const [room, setRoom] = useState<RoomState | null>(null);
   const [state, setState] = useState<'fora' | 'entrando' | 'dentro' | 'caiu'>('fora');
 
@@ -33,7 +73,7 @@ export function Spy() {
     (key?: string) => {
       conn.current?.stop();
       setState('entrando');
-      conn.current = connectRoom(key, {
+      conn.current = connectRoom(key, access.ticket, {
         onRoom: (r) => {
           sessionStorage.setItem(KEEP, r.code);
           setRoom(r);
@@ -49,22 +89,59 @@ export function Spy() {
         },
       });
     },
-    [toast],
+    [toast, access],
   );
 
+  useEffect(watchErrors, []);
   useEffect(() => {
-    api<{ online: boolean }>('/spy')
-      .then((r) => setOnline(r.online))
-      .catch(() => setOnline(false));
+    // Quem entra pelo link já teve essa resposta na tela anterior.
+    if (guest) setOnline(true);
+    else
+      api<{ online: boolean }>('/spy')
+        .then((r) => setOnline(r.online))
+        .catch(() => setOnline(false));
     const kept = sessionStorage.getItem(KEEP);
-    const invited = codeFromHash();
+    const invited = codeFromHash(!!guest);
     // Convite para outra sala vale mais que a sala guardada.
     if (kept && (!invited || invited === kept)) enter(kept);
     return () => {
       conn.current?.stop();
       conn.current = null;
     };
-  }, [enter]);
+  }, [enter, guest]);
+
+  const tools = room ? room.tools : isAdmin || !!guest;
+  const extras = (
+    <>
+      <Button block variant="ghost" onClick={() => setReporting(true)}>
+        <MessageSquarePlus size={18} /> Relatar erro ou melhoria
+      </Button>
+      {tools ? (
+        <DebugPanel
+          open={debug}
+          onClose={() => setDebug(false)}
+          conn={conn}
+          room={room}
+          state={state}
+          onReport={() => {
+            setDebug(false);
+            setReporting(true);
+          }}
+        />
+      ) : null}
+      <ReportSheet
+        open={reporting}
+        onClose={() => setReporting(false)}
+        screen={room ? 'Sala de espera' : 'Entrada'}
+        send={access.report}
+      />
+    </>
+  );
+  const bug = tools ? (
+    <button className="iconbtn" aria-label="Painel de teste" onClick={() => setDebug(true)}>
+      <Bug size={20} />
+    </button>
+  ) : undefined;
 
   if (room) {
     const leave = () =>
@@ -74,12 +151,27 @@ export function Spy() {
         text: 'Seu lugar fica livre para outra pessoa.',
         action: { label: 'Sair', danger: true, run: () => conn.current?.send({ t: 'sair' }) },
       });
-    return <Lobby room={room} lost={state === 'caiu'} send={(m) => conn.current?.send(m)} onLeave={leave} />;
+    return (
+      <Lobby
+        room={room}
+        lost={state === 'caiu'}
+        send={(m) => conn.current?.send(m)}
+        onLeave={leave}
+        url={access.invite(room.code)}
+        right={bug}
+        extras={extras}
+      />
+    );
   }
 
   return (
     <>
-      <TopBar title="Infiltrados" back />
+      <TopBar
+        title="Infiltrados"
+        subtitle={guest ? `Teste como ${guest.name}` : undefined}
+        back={!guest}
+        right={bug}
+      />
       <main className="page">
         {online === null || state === 'entrando' ? (
           <Spinner />
@@ -125,6 +217,17 @@ export function Spy() {
             </form>
           </>
         )}
+        {guest ? (
+          <Button block variant="ghost" onClick={guest.rename}>
+            Trocar o nome
+          </Button>
+        ) : null}
+        {isAdmin ? (
+          <Button block variant="secondary" onClick={() => navigate('/admin/testes')}>
+            Convidar para testar e ver relatos
+          </Button>
+        ) : null}
+        {extras}
       </main>
     </>
   );
@@ -135,18 +238,23 @@ function Lobby({
   lost,
   send,
   onLeave,
+  url,
+  right,
+  extras,
 }: {
   room: RoomState;
   lost: boolean;
   send: RoomConnection['send'];
   onLeave: () => void;
+  url: string;
+  right: ReactNode;
+  extras: ReactNode;
 }) {
   const toast = useToast();
   const hosting = room.you === room.host;
   const me = room.players.find((p) => p.seat === room.you);
   const ready = room.players.filter((p) => p.ready).length;
   const missing = Math.max(0, ROOM_MIN_PLAYERS - room.players.length);
-  const url = `${location.origin}/infiltrados#${room.code}`;
   const copy = () =>
     navigator.clipboard
       .writeText(room.code)
@@ -155,7 +263,7 @@ function Lobby({
   const invite = `Entre na minha sala de Infiltrados com a chave ${room.code}: ${url}`;
   return (
     <>
-      <TopBar title="Sala de espera" back={onLeave} />
+      <TopBar title="Sala de espera" back={onLeave} right={right} />
       <main className="page">
         {lost ? (
           <div className="spy-lost" role="status">
@@ -222,6 +330,7 @@ function Lobby({
                   {!p.online ? 'Reconectando' : p.ready ? 'Pronto' : 'Esperando'}
                 </span>
               </span>
+              {p.test ? <Pill tone="muted">Teste</Pill> : null}
               {p.seat === room.host ? <Crown size={18} aria-label="Criou a sala" /> : null}
               {p.ready && p.online ? <Check size={20} color="var(--ok)" aria-hidden /> : null}
               {hosting && p.seat !== room.you ? (
@@ -258,6 +367,7 @@ function Lobby({
             : `${ready} de ${room.players.length} prontos.`}{' '}
           A partida ainda está em construção.
         </p>
+        {extras}
       </main>
     </>
   );

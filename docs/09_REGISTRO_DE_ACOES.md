@@ -880,6 +880,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Jogo dos espiões: teste sem conta e relatos
+
+- **Pedido do dono:** uma forma de debug para entrar, validar e pedir melhorias.
+- **Feito:** link de teste, painel de teste, jogadores de teste e relatos de erro ou melhoria (doc 39, seção 0.1). Migration `0044_teste_espioes`.
+- **Decisão tomada na entrega:** nada de login sem senha no app, que é público. O link só alcança as salas do jogo.
+- **Pendente:** conferir em celulares, com a `ilc-salas` no ar.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

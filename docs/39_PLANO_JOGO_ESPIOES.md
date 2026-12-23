@@ -21,6 +21,21 @@ O gênero (um grupo trabalha e alguns sabotam em segredo) é livre. Nomes, arte,
 
 **Colocar no ar:** doc 11, seção 4.6.
 
+### 0.1 Testar sem conta e pedir melhorias
+
+![Painel de teste e relato](assets/espioes/teste.jpg)
+
+Pedido do dono em 23/12/2026: uma forma de entrar para testar, validar e pedir melhorias.
+
+- **Link de teste** (Mais → **Testes do jogo**, `/admin/testes`): vale 1, 7 ou 30 dias e pode ser cancelado. Quem abre `/teste#…` escolhe um nome e entra. No computador, **cada aba é uma pessoa**.
+- **Não é um login sem senha.** O app é público, então o link não cria sessão, conta, Đ nem cidadão: só pega bilhete das salas e manda relato. O banco guarda só o resumo do link, e criar ou cancelar vai para a auditoria.
+- **Painel de teste** (ícone de inseto): para a administração e quem veio pelo link. Mostra tempo de resposta, posição da tela e registro; adiciona **jogadores de teste** e simula uma queda de 5 segundos. O servidor confere a permissão.
+- **Jogadores de teste** ocupam lugar e ficam prontos. Não assumem a sala nem a seguram aberta. Na etapa 3, precisam aprender a jogar.
+- **Relatar erro ou melhoria:** qualquer pessoa no jogo. Vão junto aparelho, tela e registro, e a tela avisa. Até 200 relatos por link.
+- **Copiar todos** junta os relatos abertos num texto, para colar na conversa de desenvolvimento.
+
+Código: `packages/core/src/spy.ts`, `apps/api/src/routes/spy-tests.ts`, `apps/web/src/spy/`, migration `0044_teste_espioes`. Antes de abrir o jogo a todos, decidir se os links de teste continuam.
+
 ## 1. O jogo
 
 De 5 a 10 cidadãos guardam o **Arquivo Nacional** por uma noite. A maioria é **Democrata**; 1 ou 2 são **infiltrados** de uma nação rival. A partida dura de 6 a 10 minutos.

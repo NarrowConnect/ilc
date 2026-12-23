@@ -2152,10 +2152,48 @@ export const spyTickets = pgTable(
   'spy_tickets',
   {
     hash: text('hash').primaryKey(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id),
+    /** Cidadão, ou então uma pessoa de fora com link de teste (`guestId` e `guestName`). */
+    userId: uuid('user_id').references(() => users.id),
+    guestId: text('guest_id'),
+    guestName: text('guest_name'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },
-  (t) => [index('spy_tickets_expires_idx').on(t.expiresAt)],
+  (t) => [
+    index('spy_tickets_expires_idx').on(t.expiresAt),
+    check('spy_tickets_who', sql`(${t.userId} is null) <> (${t.guestId} is null)`),
+  ],
+);
+
+/** Link de teste do jogo dos espiões: entra nas salas sem conta, e em mais nada. Só o resumo fica guardado. */
+export const spyTestLinks = pgTable('spy_test_links', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  hash: text('hash').notNull().unique(),
+  label: text('label').notNull(),
+  createdBy: uuid('created_by')
+    .notNull()
+    .references(() => users.id),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+/** Erros e melhorias relatados por quem testa o jogo, com o que o painel de teste mostrava. */
+export const spyReports = pgTable(
+  'spy_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').references(() => users.id),
+    linkId: uuid('link_id').references(() => spyTestLinks.id),
+    author: text('author').notNull(),
+    kind: text('kind').notNull(),
+    text: text('text').notNull(),
+    context: jsonb('context').notNull(),
+    doneAt: timestamp('done_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index('spy_reports_created_idx').on(t.createdAt), index('spy_reports_link_idx').on(t.linkId)],
 );

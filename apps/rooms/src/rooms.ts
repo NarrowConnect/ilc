@@ -19,8 +19,14 @@ export interface Link {
 export interface Person {
   userId: string;
   nickname: string;
+  /** Entrou por um link de teste. */
+  test?: boolean;
+  /** Pode usar as ferramentas de teste. */
+  tools?: boolean;
 }
 interface Member extends Person {
+  /** Jogador de teste: ocupa um lugar, sempre pronto, sem ninguém do outro lado. */
+  bot?: boolean;
   seat: number;
   ready: boolean;
   link: Link | null;
@@ -46,6 +52,7 @@ export class Rooms {
   private rooms = new Map<string, Room>();
   /** Cada pessoa está em no máximo uma sala. */
   private where = new Map<string, string>();
+  private bots = 0;
   private wrong = new Map<string, number[]>();
 
   constructor(private now: () => number = Date.now) {}
@@ -91,6 +98,7 @@ export class Rooms {
       const old = back.link;
       back.link = link;
       back.nickname = p.nickname;
+      back.tools = p.tools;
       old?.end('outro_aparelho', 'Você entrou nesta sala por outro aparelho.');
       this.tell(room);
       return true;
@@ -114,6 +122,16 @@ export class Rooms {
       link.end('saiu', 'Você saiu da sala.');
       return;
     }
+    if (m.t === 'eco') {
+      link.send({ t: 'eco', n: m.n });
+      return;
+    }
+    if (m.t === 'robo') {
+      if (!me.tools || room.members.size >= room.size) return;
+      const n = ++this.bots;
+      this.seat(room, { userId: `robo:${n}`, nickname: `Teste ${n}`, test: true }, null, true);
+      return;
+    }
     if (m.t === 'pronto') me.ready = m.on;
     else {
       if (room.host !== userId) return;
@@ -123,7 +141,7 @@ export class Rooms {
       } else {
         const out = [...room.members.values()].find((x) => x.seat === m.seat);
         if (!out || out.userId === userId) return;
-        room.banned.add(out.userId);
+        if (!out.bot) room.banned.add(out.userId);
         this.leave(out.userId);
         out.link?.end('retirado', 'Quem criou a sala retirou você.');
         return;
@@ -147,7 +165,7 @@ export class Rooms {
     const now = this.now();
     for (const room of [...this.rooms.values()]) {
       for (const m of [...room.members.values()])
-        if (!m.link && now - m.goneAt >= ROOM_GRACE_MS) this.leave(m.userId);
+        if (!m.bot && !m.link && now - m.goneAt >= ROOM_GRACE_MS) this.leave(m.userId);
       if (!room.members.size && now - room.emptyAt >= ROOM_EMPTY_MS) this.rooms.delete(room.code);
     }
     for (const [id, times] of this.wrong) if (times.every((t) => now - t >= TRIES_MS)) this.wrong.delete(id);
@@ -162,13 +180,13 @@ export class Rooms {
     return this.rooms.get(this.where.get(userId) ?? '');
   }
 
-  private seat(room: Room, p: Person, link: Link) {
+  private seat(room: Room, p: Person, link: Link | null, bot = false) {
     const taken = new Set([...room.members.values()].map((m) => m.seat));
     let seat = 1;
     while (taken.has(seat)) seat++;
     // Sala que tinha esvaziado: quem chega assume.
     if (!room.members.size) room.host = p.userId;
-    room.members.set(p.userId, { ...p, seat, ready: false, link, goneAt: 0 });
+    room.members.set(p.userId, { ...p, seat, ready: bot, link, goneAt: 0, bot });
     this.where.set(p.userId, room.code);
     this.tell(room);
   }
@@ -186,12 +204,17 @@ export class Rooms {
     const room = this.roomOf(userId);
     this.where.delete(userId);
     if (!room?.members.delete(userId)) return;
+    // Jogadores de teste não seguram a sala aberta.
+    if ([...room.members.values()].every((m) => m.bot)) {
+      for (const m of room.members.values()) this.where.delete(m.userId);
+      room.members.clear();
+    }
     if (!room.members.size) {
       room.emptyAt = this.now();
       return;
     }
     if (room.host === userId) {
-      const rest = [...room.members.values()];
+      const rest = [...room.members.values()].filter((m) => !m.bot);
       room.host = (rest.find((m) => m.link) ?? rest[0]!).userId;
     }
     this.tell(room);
@@ -208,10 +231,11 @@ export class Rooms {
         seat: m.seat,
         nickname: m.nickname,
         ready: m.ready,
-        online: !!m.link,
+        online: !!m.link || !!m.bot,
+        test: !!m.test,
       })),
     };
-    for (const m of members) m.link?.send({ ...base, you: m.seat });
+    for (const m of members) m.link?.send({ ...base, you: m.seat, tools: !!m.tools });
   }
 
   private newCode(): string {

@@ -615,6 +615,23 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect(mail.group).toEqual([call.text]);
   });
 
+  it('teste do jogo dos espiões: o link só alcança as salas e só a administração o cria', async () => {
+    const u = await loginEmail('evento@nd.dev');
+    const admin = await loginEmail('agenda@nd.dev');
+    const body = { label: 'Amigos', days: 7 };
+    expect((await post('/api/v1/admin/spy-tests/links', body, u.token)).statusCode).toBe(403);
+    expect((await get('/api/v1/admin/spy-tests')).statusCode).toBe(401);
+    expect(
+      (await post('/api/v1/admin/spy-tests/links', { ...body, days: 999 }, admin.token)).statusCode,
+    ).toBe(400);
+    const { token } = (await post('/api/v1/admin/spy-tests/links', body, admin.token)).json();
+    expect((await post('/api/v1/spy/teste', { token })).json()).toEqual({ label: 'Amigos', online: false });
+    expect((await post('/api/v1/spy/teste', { token: 'x'.repeat(32) })).statusCode).toBe(404);
+    // Não é uma sessão: nada do app se abre com ele.
+    expect((await get('/api/v1/me', token)).statusCode).toBe(401);
+    expect((await get('/api/v1/spy', token)).statusCode).toBe(401);
+  });
+
   it('sem token: 401 no formato padrão', async () => {
     const r = await get('/api/v1/me');
     expect(r.statusCode).toBe(401);

@@ -143,7 +143,13 @@ Sem este serviço, o app funciona normalmente e o jogo aparece como "Salas fecha
 7. No `ilc` (web), crie `ROOMS_UPSTREAM=http://gbptsaln_ilc-salas:3100` e reimplante.
 8. **Confira:** como administrador, abra **Jogos → Infiltrados → Criar sala**. Se aparecer "Não foi possível conectar", confira o `ROOMS_UPSTREAM`.
 
+9. Para chamar outras pessoas sem conta: **Mais → Testes do jogo → Criar link de teste**.
+
 Reimplantar a `ilc-salas` fecha as salas abertas.
+
+**Erro `open Dockerfile.rooms: no such file or directory`:** a branch do serviço ainda não tem o arquivo. Atualize a `main` e refaça o deploy.
+
+> O log de build do Easypanel mostra as variáveis do serviço, inclusive a senha do banco no `DATABASE_URL`. Cubra essa linha antes de mandar um print.
 
 ## 5. Variáveis de ambiente
 

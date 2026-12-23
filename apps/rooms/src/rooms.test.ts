@@ -125,6 +125,27 @@ describe('salas do jogo dos espiões', () => {
     expect(rooms.count).toBe(1);
   });
 
+  it('jogadores de teste: só com ferramenta, não caem, não assumem nem seguram a sala', () => {
+    const ana = new Phone();
+    rooms.enter({ ...person('ana'), tools: true }, ana);
+    const code = ana.room!.code;
+    const bia = enter('bia', code);
+    rooms.handle('id-bia', bia, { t: 'robo' });
+    expect(ana.room!.players).toHaveLength(2);
+    for (let i = 0; i < 20; i++) rooms.handle('id-ana', ana, { t: 'robo' });
+    expect(ana.room!.players).toHaveLength(10);
+    expect(ana.room!.players[2]).toMatchObject({ seat: 3, ready: true, online: true, test: true });
+    now += ROOM_GRACE_MS * 2;
+    rooms.sweep();
+    expect(ana.room!.players).toHaveLength(10);
+    rooms.handle('id-ana', ana, { t: 'retirar', seat: 3 });
+    expect(ana.room!.players).toHaveLength(9);
+    rooms.handle('id-ana', ana, { t: 'sair' });
+    expect(bia.room!.host).toBe(2);
+    rooms.handle('id-bia', bia, { t: 'sair' });
+    expect(rooms.count).toBe(0);
+  });
+
   it('limita as tentativas de adivinhar chaves', () => {
     const code = enter('ana').room!.code;
     for (let i = 0; i < 10; i++) expect(enter('bia', 'AAAAAA').ended).toBe('sala');

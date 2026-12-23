@@ -1,4 +1,14 @@
-import { createSpyTicket, ROOMS_STATUS, takeSpyTicket } from '@nd/core';
+import {
+  createSpyTicket,
+  createTesterTicket,
+  createTestLink,
+  revokeTestLink,
+  ROOMS_STATUS,
+  sendTestReport,
+  setTestReportDone,
+  spyTestOverview,
+  takeSpyTicket,
+} from '@nd/core';
 import { createDb, prepareTestDatabase, profiles, seedDefaults, setStatus, users } from '@nd/db';
 import type { RoomServerMessage } from '@nd/shared';
 import { eq } from 'drizzle-orm';
@@ -40,7 +50,7 @@ describe.skipIf(!baseUrl)('serviço de salas (integração)', () => {
   let server: ReturnType<typeof createRoomsServer>;
   let port: number;
   const ids: string[] = [];
-  const ticket = async (n: number) => (await createSpyTicket(db, ids[n]!)).ticket;
+  const ticket = async (n: number) => (await createSpyTicket(db, { userId: ids[n]! })).ticket;
   const enter = async (n: number, code?: string) =>
     new Client(port, { t: 'entrar', ticket: await ticket(n), code });
 
@@ -71,7 +81,7 @@ describe.skipIf(!baseUrl)('serviço de salas (integração)', () => {
   });
 
   it('sem o serviço no ar, a API não entrega bilhete', async () => {
-    await expect(createSpyTicket(db, ids[0]!)).rejects.toMatchObject({ code: 'ROOMS_OFFLINE' });
+    await expect(createSpyTicket(db, { userId: ids[0]! })).rejects.toMatchObject({ code: 'ROOMS_OFFLINE' });
     await setStatus(db, ROOMS_STATUS, {});
     expect(await ticket(0)).toHaveLength(43);
   });
@@ -100,12 +110,59 @@ describe.skipIf(!baseUrl)('serviço de salas (integração)', () => {
   it('o bilhete vale uma vez só, por pouco tempo e só para conta ativa', async () => {
     const t = await ticket(0);
     const [a, b] = await Promise.all([takeSpyTicket(db, t), takeSpyTicket(db, t)]);
-    expect([a, b].filter(Boolean)).toEqual([{ userId: ids[0], nickname: 'pessoa0' }]);
+    expect([a, b].filter(Boolean)).toEqual([
+      { userId: ids[0], nickname: 'pessoa0', test: false, tools: false },
+    ]);
     expect(await takeSpyTicket(db, await ticket(0), new Date(Date.now() + 60_000))).toBeNull();
     await db.update(users).set({ status: 'blocked' }).where(eq(users.id, ids[10]!));
     expect(await takeSpyTicket(db, await ticket(10))).toBeNull();
     const c = new Client(port, { t: 'entrar', ticket: 'x'.repeat(43) });
     await until(() => c.end).toBe('bilhete');
+  });
+
+  it('link de teste: entra sem conta, com ferramentas, até ser cancelado', async () => {
+    const link = await createTestLink(db, ids[0]!, 'Amigos', 7);
+    const t = (n: number) => ({
+      token: link.token,
+      device: `00000000-0000-4000-8000-00000000000${n}`,
+      name: `Teste ${n}`,
+    });
+    const join = async (n: number, code?: string) =>
+      new Client(port, { t: 'entrar', ticket: (await createTesterTicket(db, t(n))).ticket, code });
+    const a = await join(1);
+    await until(() => a.room).toBeTruthy();
+    expect(a.room).toMatchObject({ tools: true, players: [{ nickname: 'Teste 1', test: true }] });
+    // Outra aba, com o mesmo link, é outra pessoa.
+    const b = await join(2, a.room!.code);
+    await until(() => b.room?.you).toBe(2);
+    a.say({ t: 'eco', n: 7 });
+    await until(() => a.got.some((m) => m.t === 'eco' && m.n === 7)).toBe(true);
+    for (const c of [a, b]) c.ws.close();
+
+    const report = {
+      kind: 'melhoria' as const,
+      text: 'Botão maior',
+      context: { screen: 'Sala', view: '390x844', device: 'teste', ping: 20, log: ['entrou'] },
+    };
+    await sendTestReport(db, { token: link.token, name: 'Teste 1' }, report);
+    await sendTestReport(db, { userId: ids[1]! }, { ...report, kind: 'erro' });
+    const o = await spyTestOverview(db);
+    expect(o.reports.map((r) => [r.author, r.guest, r.kind])).toEqual([
+      ['pessoa1', false, 'erro'],
+      ['Teste 1', true, 'melhoria'],
+    ]);
+    expect(JSON.stringify(o)).not.toContain(link.token);
+    await setTestReportDone(db, ids[0]!, o.reports[0]!.id, true);
+    expect((await spyTestOverview(db)).reports[0]!.doneAt).toBeTruthy();
+
+    const later = new Date(Date.now() + 8 * 86_400_000);
+    await expect(createTesterTicket(db, t(1), later)).rejects.toMatchObject({ code: 'TEST_LINK_INVALID' });
+    await revokeTestLink(db, ids[0]!, link.id);
+    for (const p of [
+      createTesterTicket(db, t(1)),
+      sendTestReport(db, { token: link.token, name: 'x' }, report),
+    ])
+      await expect(p).rejects.toMatchObject({ code: 'TEST_LINK_INVALID' });
   });
 
   it('derruba quem não se apresenta, manda lixo, exagera ou some', async () => {

@@ -65,3 +65,51 @@
   margin: 0;
   text-align: center;
 }
+
+/* Painel de teste e relatos (doc 39, seção 0.1) */
+.spy-debug {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.spy-debug > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.spy-debug dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.spy-debug dd {
+  margin: 0;
+  text-align: right;
+}
+.spy-log {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.spy-url,
+.spy-report {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.spy-url {
+  user-select: all;
+}
+.spy-report {
+  white-space: pre-wrap;
+}
+.spy-tech > summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--muted);
+  cursor: pointer;
+}

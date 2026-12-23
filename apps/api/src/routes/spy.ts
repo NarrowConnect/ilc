@@ -10,6 +10,6 @@ export async function spyRoutes(app: FastifyInstance, ctx: DomainContext & { gua
   app.post(
     '/spy/ticket',
     { ...citizen, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
-    async (req) => createSpyTicket(ctx.db, req.user!.id),
+    async (req) => createSpyTicket(ctx.db, { userId: req.user!.id }),
   );
 }

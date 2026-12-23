@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bug,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
@@ -164,6 +165,12 @@ const MORE_ADMIN = [
     label: 'Conteúdo das carreiras',
     about: 'Perguntas das provas e textos da Biblioteca.',
     Icon: GraduationCap,
+  },
+  {
+    path: '/admin/testes',
+    label: 'Testes do jogo',
+    about: 'Links para testar sem conta e os relatos de erro e melhoria.',
+    Icon: Bug,
   },
   {
     path: '/admin/config',
