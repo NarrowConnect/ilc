@@ -60,7 +60,8 @@ export function Government() {
   const [tab, setTab] = useState<Tab>(() => tabFromHash() ?? 'portal');
   // Um aviso ou atalho pode pedir outra aba com esta tela já aberta.
   useEffect(() => {
-    const on = () => setTab((t) => tabFromHash() ?? t);
+    // Só os do navigate(): fechar uma janela também gera popstate, e não pode trocar a aba.
+    const on = (e: PopStateEvent) => !e.isTrusted && setTab((t) => tabFromHash() ?? t);
     window.addEventListener('popstate', on);
     return () => window.removeEventListener('popstate', on);
   }, []);

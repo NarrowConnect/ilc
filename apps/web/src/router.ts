@@ -1,12 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createBack } from './back';
+
+const nav = createBack(window);
 
 /** Roteador mínimo por history API (o nginx devolve index.html para qualquer rota). */
 export function navigate(to: string, replace = false) {
-  if (location.pathname === to) return;
-  if (replace) history.replaceState(null, '', to);
-  else history.pushState(null, '', to);
-  window.dispatchEvent(new PopStateEvent('popstate'));
-  window.scrollTo(0, 0);
+  const before = location.pathname;
+  nav.navigate(to, replace);
+  if (location.pathname !== before) window.scrollTo(0, 0);
+}
+
+/** Volta como o botão do celular: fecha a janela de cima ou vai à tela anterior. */
+export const pressBack = nav.press;
+
+/** Enquanto `open`, o botão voltar chama `onBack` em vez de trocar de tela. Toda janela por cima usa isto. */
+export function useBack(open: boolean, onBack: () => void) {
+  const run = useRef(onBack);
+  useEffect(() => {
+    run.current = onBack;
+  });
+  useEffect(() => (open ? nav.open(() => run.current()) : undefined), [open]);
 }
 
 export function usePath(): string {

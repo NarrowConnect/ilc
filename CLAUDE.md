@@ -45,6 +45,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Avisos no celular e exportar configurações             | `docs/36_AVISOS_NO_CELULAR.md`                                           |
 | Eventos da Democracia e convocação no grupo            | `docs/37_EVENTOS_DA_DEMOCRACIA.md`                                       |
 | APK, Play Protect e desenvolvedor verificado           | `docs/38_APK_E_PLAY_PROTECT.md`                                          |
+| Plano do jogo dos espiões (sem código ainda)           | `docs/39_PLANO_JOGO_ESPIOES.md`                                          |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -116,6 +117,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **App (APK):** a janela do Android ignora downloads. Para baixar algo dentro do app, use um plugin nativo (`ApkUpdaterPlugin`), nunca só um link (doc 11, seção 9).
 - **Layout** (doc 35): dourado só na ação principal e no que é do cidadão; sem caixa dentro de caixa; selecionado é branco; imagens do jogo com `Art`/`Thumb`; textos curtos.
 - **Barra de notificações:** nada tocável ou legível pode ficar embaixo dela. Use `--safe-top` e `--safe-bottom`; só `tokens.css` lê `safe-area-inset`.
+- **Botão voltar** (doc 35, seção 4): janela nova por cima da tela usa `Sheet`, `PageShell`, `Popover` ou `useBack(aberta, fechar)`. Nunca use `history` direto.
 - **Avisos no celular** (doc 36): só o worker envia, a partir do que já aconteceu. Nunca leve saldo nem texto de outra pessoa. Assunto novo entra em `PUSH_TOPICS`.
 - Tema escuro, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
 - **Mundo:**

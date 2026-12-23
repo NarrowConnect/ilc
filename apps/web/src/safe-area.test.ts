@@ -42,3 +42,15 @@ describe('barra de notificações do celular', () => {
     expect(rule(read(file), selector)).toContain('--safe-top');
   });
 });
+
+describe('barra de botões do celular', () => {
+  it.each([
+    ['ui/ui.css', '.bottom-nav'],
+    ['ui/feed.css', '.sheet'],
+    ['ui/feed.css', '.modal-body'],
+    ['ui/feed.css', '.write'],
+    ['ui/feed.css', '.story-view'],
+  ])('%s %s desconta a barra', (file, selector) => {
+    expect(rule(read(file), selector)).toContain('--safe-bottom');
+  });
+});

@@ -2,6 +2,7 @@ import { EMBLEMS, type MinigameId } from '@nd/shared';
 import { ArrowLeft, ChevronLeft, Check, RotateCcw, Trophy, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
+import { useBack } from '../router';
 import { money } from '../format';
 import { Button, Card, Spinner, ProgressBar } from '../ui';
 import { Art, type ArtId } from '../ui/Art';
@@ -167,6 +168,8 @@ export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: (
       action: { label: 'Sair', danger: true, run: onClose },
     });
   };
+
+  useBack(true, leave);
 
   return (
     <div className="world-page mg" role="dialog" aria-label={game.title}>

@@ -1,0 +1,128 @@
+# 39. Plano: jogo dos espiões (nome provisório: "Infiltrados")
+
+Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, na vertical, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **Isto é um plano. Nada foi programado, e a etapa 1 espera a aprovação do dono.**
+
+O gênero (um grupo trabalha e alguns sabotam em segredo) é livre. Nomes, arte, mapa, sons, textos e as regras próprias da seção 1 são originais; não copiamos nada do Among Us.
+
+## 1. O jogo
+
+De 5 a 10 cidadãos guardam o **Arquivo Nacional** por uma noite. A maioria é **Democrata**; 1 ou 2 são **infiltrados** de uma nação rival. A partida dura de 6 a 10 minutos.
+
+| Lado            | Objetivo                                                                 | Como vence                                                          |
+| --------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| **Democratas**  | Cumprir as tarefas do prédio e descobrir quem mente                      | Terminam as tarefas ou afastam todos os infiltrados                 |
+| **Infiltrados** | Fingir que trabalham, sabotar e tirar guardas de ação                    | Igualam o número de Democratas ativos ou completam uma sabotagem grave |
+
+**Uma rodada:**
+
+1. **Ronda.** Todos andam pelo prédio e fazem tarefas curtas. O infiltrado pode **prender** um guarda sozinho (com espera entre usos), apagar as luzes, trancar portas ou disparar o alarme.
+2. **Descoberta.** Quem acha um guarda preso, ou toca o sino do salão, convoca a **assembleia**.
+3. **Assembleia.** Conversa com tempo contado e voto. O mais votado é **afastado**. Empate não afasta ninguém.
+4. Quem saiu vira **observador**: termina as próprias tarefas e conversa só com outros observadores.
+
+**O que torna o jogo nosso:**
+
+- **Dossiê.** Cada tarefa cumprida pode render uma pista verdadeira, mas parcial, como "um infiltrado passou pela ala leste". Quem recebe decide se conta.
+- **Voto secreto**, como no SNPP: a assembleia vê o total, não quem votou em quem.
+- **Tom sem violência.** Ninguém morre: guardas são presos e soltos no fim.
+
+**Tarefas**, de 5 a 15 segundos cada: carimbar processos, ligar os emblemas dos ministérios (do jogo Memória), ajustar o rádio, conferir o cofre, organizar fichas. Funcionam com um polegar.
+
+## 2. Telas, sempre na vertical
+
+- **Entrada:** Criar sala, Entrar com chave e Como jogar. Fica em **Jogos** e, depois, num prédio do Mundo.
+- **Sala:** a chave grande, com copiar e compartilhar pelo WhatsApp; os bonequinhos em fila; Estou pronto; e as regras, que só quem criou a sala muda.
+- **Partida:** câmera do alto seguindo o seu guarda. Direcional no polegar esquerdo e **um** botão de ação no direito, que muda conforme o lugar. A barra das tarefas fica no alto.
+- **Assembleia:** lista de pessoas com voto por toque e a conversa embaixo.
+- **Voltar do celular:** sempre pergunta antes de sair da partida.
+
+## 3. Salas e chave
+
+- Chave de **6 caracteres**, sem os que se confundem (0 e O, 1 e I). Vale enquanto a sala existir.
+- Limite de tentativas de chave por pessoa, para ninguém adivinhar salas.
+- Quem criou pode retirar alguém e fechar a sala. Se sair, outra pessoa assume.
+- **Queda de conexão:** 45 segundos para voltar ao mesmo lugar. Depois, a pessoa vira observadora.
+- Sala vazia por 5 minutos se fecha.
+- Sala pública, sem chave, fica para depois: precisa de gente suficiente ao mesmo tempo e de mais moderação.
+
+## 4. Bonequinhos e personalização
+
+Base pronta: `apps/web/src/conflict/assets/tropas.glb` (180 KB), com três uniformes e três poses, de 1.046 a 1.300 triângulos por boneco. Dez bonecos somam no máximo 13 mil.
+
+| Item             | Primeira versão                                          | Depois                                                          |
+| ---------------- | -------------------------------------------------------- | --------------------------------------------------------------- |
+| Cor da armadura  | 10 cores, uma por pessoa, com **número no peito**        | Combinações de duas cores                                       |
+| Uniforme         | Recruta, veterano e comandante, como aparência           | Uniformes das carreiras civis                                   |
+| Acessório        | Nenhum                                                   | Chapéus, faixas e capas, gerados por `scripts/modelos/tropas.py` |
+| Andar            | Alterna "parado" e "marcha", com um balanço              | Pose de tarefa e de preso                                       |
+
+O número existe para quem não distingue cores. A aparência **nunca** dá vantagem. Acessórios vêm de partidas, medalhas e carreiras, nunca de dinheiro real.
+
+O doc 08 diz que nenhum jogador representa um soldado. Isso continua valendo no Conflito; aqui o boneco é a pessoa, por pedido do dono.
+
+## 5. Tempo real
+
+Hoje o app só faz pedidos comuns à API. Este jogo precisa de uma conexão aberta (**WebSocket**).
+
+```
+celular ──WebSocket──> nginx (web) ──> serviço "salas" ──> Postgres (só o resultado)
+```
+
+- **Serviço próprio (recomendado):** `apps/rooms`, um terceiro serviço ao lado da API e do worker. Uma sala com problema não derruba a carteira nem o login, e reimplantar a API não encerra partidas.
+- **Sala na memória** de um processo. Reimplantar esse serviço encerra as partidas em andamento, então ele avisa e espera as que já começaram. Começamos com **uma** instância; várias exigiriam direcionar cada chave para a instância certa.
+- **Ritmo:** o servidor calcula 10 vezes por segundo e o celular suaviza o movimento.
+- **nginx:** `apps/web/nginx.conf.template` ainda não repassa WebSocket. Falta uma rota `/salas/` com os cabeçalhos de `Upgrade` e um tempo de espera maior. No Easypanel, conferir o proxy.
+- **Entrada:** a API entrega um **bilhete** de uso único e vida curta. O token de sessão nunca vai no endereço da conexão, que pode parar em log.
+
+### O servidor manda
+
+- O celular envia só a **intenção** (direção, usar, votar). Posição, distância, espera entre usos, tarefas e voto são conferidos no servidor.
+- **O papel dos outros nunca chega ao celular**, nem a posição de quem está fora da visão. Se chegasse, um aplicativo alterado mostraria os espiões.
+- As pistas só chegam a quem as ganhou.
+- Limite de mensagens por segundo; quem passa é desconectado.
+
+### O que fica guardado
+
+`spy_matches` (regras, começo, fim e lado vencedor), `spy_players` (pessoa, papel, resultado) e `spy_looks` (aparência). A conversa fica só durante a partida; se houver **denúncia**, o trecho é guardado para a moderação.
+
+## 6. Recompensa e abuso
+
+Sala fechada entre amigos é fácil de combinar, então o prêmio precisa ser pequeno e limitado:
+
+- **Recomendado: sem Đ.** Terminar uma partida conta como uma área do plano do dia, e há medalhas próprias.
+- Só vale partida com 5 pessoas ou mais e duração mínima, com teto por dia.
+- Jogar com as mesmas pessoas muitas vezes no dia deixa de contar.
+- Todo número entra em `settings`, com status `ilustrativo`.
+
+## 7. Conversa e convivência
+
+- **Frases prontas** ("Eu estava no cofre", "Vi alguém na ala leste") e texto livre com o filtro de termos do Feed.
+- Silenciar uma pessoa, denunciar e retirar da sala.
+- Sem voz na primeira versão: quem quiser usa a chamada do WhatsApp.
+- Quem estiver suspenso pelo Feed só usa frases prontas.
+
+## 8. Etapas
+
+| Etapa | Entrega                                                                                       | Como saber que ficou pronta                                              |
+| ----- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **1** | Serviço de salas, bilhete, chave, sala de espera e volta depois da queda                      | 10 conexões na mesma sala; cair e voltar ao mesmo lugar                  |
+| **2** | Mapa do Arquivo, bonequinhos com cor e número, andar com paredes e visão                      | **Medido num celular simples**, com 10 bonecos e em rede móvel           |
+| **3** | Papéis, 3 tarefas, prender, assembleia, voto e fim de partida: **já dá para jogar**           | Partidas completas com robôs de teste e uma com pessoas de verdade       |
+| **4** | Sabotagens, dossiê, mais tarefas, observadores e regras ajustáveis                            | Nenhum lado vence muito mais que o outro nas partidas de teste           |
+| **5** | Personalização, acessórios, medalhas, plano do dia, denúncia e painel do admin                | Regras de abuso com teste automático                                     |
+| **6** | Prédio no Mundo, convite pelo grupo dos Eventos, sons, salas públicas                         | Depois de ver o uso real                                                 |
+
+As etapas 1 e 2 vêm primeiro porque trazem o maior risco: conexão e fluidez no celular. Se a etapa 2 não ficar boa num aparelho simples, o caminho é trocar o 3D por imagens dos bonecos vistas do alto, sem refazer o servidor.
+
+Tudo chega pelo site, então **não exige APK novo**, salvo se quisermos travar a tela na vertical pelo Android.
+
+## 9. Decisões do dono
+
+| Pergunta                         | Recomendado                                       | Bloqueia |
+| -------------------------------- | ------------------------------------------------- | -------- |
+| Criar um serviço novo no Easypanel? | **Sim**, separado da API                       | Etapa 1  |
+| Quantas pessoas por sala?        | **5 a 10**, com 1 infiltrado até 7 e 2 a partir de 8 | Etapa 3 |
+| Nome do jogo                     | **Infiltrados**                                   | Etapa 3  |
+| Tom                              | **Prender e afastar**, sem morte                  | Etapa 3  |
+| Conversa                         | **Frases prontas e texto com filtro**             | Etapa 3  |
+| Prêmio                           | **Plano do dia e medalhas**, sem Đ                | Etapa 5  |

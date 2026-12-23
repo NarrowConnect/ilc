@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { shrinkPhoto } from '../photo';
 import { useSession } from '../session';
+import { useBack } from '../router';
 import { Button, Sheet, useToast } from '../ui';
 import { useExplain } from '../ui/Hint';
 import { Framed } from '../ui/Media';
@@ -86,6 +87,10 @@ export function Composer({
           action: { label: 'Descartar', danger: true, run: onClose },
         })
       : onClose();
+
+  useBack(true, () => {
+    if (!busy) close();
+  });
 
   const write = (start = '') => {
     if (overlays.length >= OVERLAY_MAX) return toast(`Até ${OVERLAY_MAX} textos por imagem`);
@@ -290,6 +295,7 @@ function TextEditor({
   onDone: (e: Editing) => void;
 }) {
   const { o } = value;
+  useBack(true, () => onDone(value));
   const set = (p: Partial<FeedOverlay>) => onChange({ ...value, o: { ...o, ...p } });
   const solid = OVERLAY_COLORS[o.color];
   return (

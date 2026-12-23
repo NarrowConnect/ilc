@@ -331,6 +331,12 @@
 
 ---
 
+## Jogo dos espiões (proposta)
+
+- [ ] Plano no [doc 39](39_PLANO_JOGO_ESPIOES.md), de 23/12/2026. Espera a aprovação do dono; nada foi programado.
+
+---
+
 ## Trilhas contínuas (todas as fases)
 
 | Trilha | O que fazer sempre |

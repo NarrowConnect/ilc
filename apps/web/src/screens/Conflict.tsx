@@ -72,7 +72,7 @@ import { RouteGame } from '../conflict/RouteGame';
 import type { War, WarDivision } from '../conflict/types';
 import { WarView } from '../conflict/war-scene';
 import { when } from '../format';
-import { navigate } from '../router';
+import { navigate, useBack } from '../router';
 import { TopBar } from '../shell';
 import { refreshToday } from '../today';
 import { Button, Card, Spinner, Tabs, useToast } from '../ui';
@@ -159,6 +159,7 @@ export default function Conflict() {
   const [done, setDone] = useState<Done | null>(null);
   const beforeRoute = useRef<War | null>(null);
   const [, setFrame] = useState(0);
+  useBack(!!moving, () => setMoving(null));
   const clock = useRef(0);
   const now = Date.now() + clock.current;
 

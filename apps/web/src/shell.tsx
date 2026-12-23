@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { UpdateSheet, useApkDownload, useApkUpdate } from './InstallBanner';
-import { navigate } from './router';
+import { navigate, pressBack, useBack } from './router';
 import { useSession } from './session';
 import { useToday } from './today';
 import { Sheet } from './ui';
@@ -190,14 +190,12 @@ export function TopBar({
   /** `true` volta na história; uma função fecha uma tela interna. */
   back?: boolean | (() => void);
 }) {
+  const inner = typeof back === 'function' ? back : null;
+  useBack(!!inner, () => inner?.());
   return (
     <header className={`topbar ${back ? 'back' : ''} ${className}`}>
       {back ? (
-        <button
-          className="iconbtn"
-          aria-label="Voltar"
-          onClick={() => (typeof back === 'function' ? back() : history.back())}
-        >
+        <button className="iconbtn" aria-label="Voltar" onClick={() => (inner ? inner() : pressBack(false))}>
           <ChevronLeft size={26} />
         </button>
       ) : null}

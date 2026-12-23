@@ -42,7 +42,23 @@ Pedido do dono em 23/12/2026: o cabeçalho não pode atrapalhar a barra de notif
 
 **Validação:** simulamos uma barra de 48 px e procuramos botão ou texto visível dentro dela, com a tela parada e rolada, em cerca de 45 telas e janelas. O cadastro falhou e foi corrigido. O teste `apps/web/src/safe-area.test.ts` protege a regra. **Falta conferir num celular de verdade.**
 
-## 4. Decisões tomadas na entrega (o dono pode mudar)
+## 4. Botão voltar e barra de botões
+
+Pedido do dono em 23/12/2026. Antes, nenhuma janela conhecia o botão voltar: ele trocava a tela por trás dela e, no Início, não fazia nada.
+
+- **Voltar fecha a janela de cima** e só depois troca de tela. Vale para folhas, telas completas do Mundo e do Conflito, popups do mapa, mini jogos, criação de posts, stories e telas internas (Biblioteca, Missões, provas).
+- **Voltar também cancela** o modo de colocar, mover ou escolher lote, no Mundo, e a marcha, no Conflito.
+- **Com algo a perder, pergunta antes:** partida em andamento e publicação não enviada.
+- **No Início do app Android**, o primeiro toque avisa "Toque em voltar de novo para sair" e o segundo guarda o app, sem encerrar a sessão.
+- **Tela aberta direto por um aviso** volta para o Início.
+- O gesto do Android, o voltar do navegador e o do app instalado no iPhone seguem a mesma regra.
+- **Barra de botões do Android:** os stories e o editor de texto da foto agora terminam acima dela.
+
+**Janela nova por cima da tela:** `Sheet`, `PageShell`, `Popover` e `TopBar` com função em `back` já cuidam disso. Qualquer outra chama `useBack(aberta, fechar)`, de `apps/web/src/router.ts`. Nunca use `history` direto. A regra fica em `back.ts`, com testes em `back.test.ts`.
+
+**Validação:** navegador real, com cliques e voltar, e o botão do Android imitado. **Falta conferir num celular de verdade.** Chega com o deploy do web, sem APK novo.
+
+## 5. Decisões tomadas na entrega (o dono pode mudar)
 
 - A resposta escolhida no quiz fica branca por um instante antes de avançar.
 - O menu de baixo é quase opaco, e não cheio: com o fundo cheio, o Chrome cortava uma faixa do mapa 3D.

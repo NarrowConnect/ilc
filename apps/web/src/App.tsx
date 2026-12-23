@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
+import { useAndroidBack } from './android-back';
 import { navigate, usePath } from './router';
 import { CareerAdmin } from './screens/CareerAdmin';
 import { Careers } from './screens/Careers';
@@ -40,6 +41,8 @@ export function App() {
   useEffect(() => {
     if (status === 'authed' && me && !me.onboarded && path !== '/cadastro') navigate('/cadastro', true);
   }, [status, me, path]);
+
+  useAndroidBack(status !== 'authed' || !me?.onboarded || path === '/');
 
   // Avisos no celular: o toque abre a tela certa e o aparelho segue registrado para esta conta.
   useEffect(() => listenPushTaps(), []);

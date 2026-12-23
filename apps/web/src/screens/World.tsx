@@ -30,6 +30,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { useSession } from '../session';
+import { useBack } from '../router';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Spinner, Tabs, useToast } from '../ui';
 import { useExplain, useHold, type HintInfo } from '../ui/Hint';
@@ -114,6 +115,9 @@ export default function World() {
   /** Mini jogos dos prédios (Escola, Ministério, Museu), como o servidor descreve. */
   const [games, setGames] = useState<Partial<Record<MinigameId, MinigameInfo>>>({});
   const [, setFrame] = useState(0);
+  // Voltar sai do modo de colocar, mover ou escolher lote antes de sair do mapa.
+  useBack(!!tool, () => endTool());
+  useBack(choosing, () => setChoosing(false));
   const objectsRef = useRef<WorldObj[]>([]);
   objectsRef.current = objects ?? [];
 
@@ -803,6 +807,7 @@ export function Popover({
   onClose: () => void;
   children: ReactNode;
 }) {
+  useBack(true, onClose);
   const W = 264;
   const vw = window.innerWidth;
   const below = y < 330;
@@ -881,6 +886,7 @@ export function PageShell({
   onClose: () => void;
   children: ReactNode;
 }) {
+  useBack(true, onClose);
   return (
     <div className="world-page" role="dialog" aria-label={title}>
       <header className="topbar back">

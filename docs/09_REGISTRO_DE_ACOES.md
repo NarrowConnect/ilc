@@ -856,6 +856,20 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Botão voltar do celular
+
+- **Pedido do dono:** corrigir os botões do celular, como o de voltar.
+- **Feito:** voltar fecha a janela de cima antes de trocar de tela, pergunta quando há algo a perder e, no Início do app, pede um segundo toque para sair (doc 35, seção 4). Stories e editor de texto deixaram de ficar embaixo da barra de botões.
+- **Pendente:** conferir num celular de verdade.
+
+## 2026-12-23 — Plano do jogo dos espiões
+
+- **Pedido do dono:** um jogo de dedução em grupo, na vertical, com salas por chave, espiões entre os Democratas e os bonequinhos do Conflito com personalização.
+- **Feito:** só o plano, no doc 39: regras, telas, tempo real, segurança, etapas e decisões. **Nada foi programado.**
+- **Pendente (dono):** aprovar o plano e responder à seção 9 do doc 39.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

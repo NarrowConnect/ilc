@@ -9,6 +9,7 @@ import {
   useRef,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { useBack } from '../router';
 import './ui.css';
 import './feed.css';
 
@@ -127,6 +128,7 @@ export function Sheet({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  useBack(open, onClose);
   // Quem abriu a janela recebe o foco de volta.
   useEffect(() => {
     if (!open) return;

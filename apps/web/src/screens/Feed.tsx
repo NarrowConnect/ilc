@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
-import { navigate } from '../router';
+import { navigate, useBack } from '../router';
 import { ago } from '../format';
 import { Button, Field, Sheet, Spinner, useToast } from '../ui';
 import { Framed } from '../ui/Media';
@@ -560,6 +560,7 @@ function StoryViewer({
   onNew?: (() => void) | undefined;
   onReport: (id: string) => void;
 }) {
+  useBack(true, onClose);
   const [i, setI] = useState(0);
   const cur = group.items[i]!;
   const next = useCallback(() => (i + 1 < group.items.length ? setI(i + 1) : onEnd()), [i, group, onEnd]);
