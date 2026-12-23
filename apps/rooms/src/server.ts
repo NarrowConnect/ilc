@@ -1,0 +1,132 @@
+import { roomClientSchema, type RoomClientMessage, type RoomGone } from '@nd/shared';
+import { createServer } from 'node:http';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { Rooms, type Link, type Person } from './rooms.js';
+
+export const ROOMS_PATH = '/salas';
+const MAX_BYTES = 2048;
+const MAX_PER_SECOND = 20;
+const MAX_CONNECTIONS = 2000;
+/** Encerramento definitivo: o celular não tenta de novo. Os demais códigos valem uma nova tentativa. */
+export const CLOSE_FINAL = 4000;
+
+export interface RoomsServerOptions {
+  /** Troca o bilhete pela pessoa. Nulo: inválido, vencido ou já usado. */
+  login: (ticket: string) => Promise<Person | null>;
+  /** Tempo para a primeira mensagem chegar. */
+  helloMs?: number;
+  /** De quanto em quanto conferimos se o celular ainda está do outro lado. */
+  pingMs?: number;
+  rooms?: Rooms;
+}
+
+export function createRoomsServer(opts: RoomsServerOptions) {
+  const { login, helloMs = 5000, pingMs = 15_000, rooms = new Rooms() } = opts;
+  const http = createServer((req, res) => {
+    const ok = req.url === '/health';
+    res.writeHead(ok ? 200 : 404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(ok ? { status: 'ok', rooms: rooms.count } : { code: 'NOT_FOUND' }));
+  });
+  const wss = new WebSocketServer({ server: http, path: ROOMS_PATH, maxPayload: MAX_BYTES });
+  const alive = new WeakSet<WebSocket>();
+
+  wss.on('connection', (ws) => {
+    alive.add(ws);
+    ws.on('pong', () => alive.add(ws));
+    ws.on('error', () => ws.terminate());
+    const link: Link = {
+      send: (m) => {
+        if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m));
+      },
+      end: (why: RoomGone, message: string) => {
+        link.send({ t: 'fim', why, message });
+        ws.close(CLOSE_FINAL, why);
+      },
+    };
+    if (wss.clients.size > MAX_CONNECTIONS) return link.end('lotado', 'Há gente demais agora. Tente depois.');
+
+    let me: Person | null = null;
+    let state: 'novo' | 'entrando' | 'dentro' = 'novo';
+    let windowAt = 0;
+    let inWindow = 0;
+    const hello = setTimeout(() => state === 'novo' && ws.terminate(), helloMs);
+
+    const first = async (m: Extract<RoomClientMessage, { t: 'entrar' }>) => {
+      state = 'entrando';
+      clearTimeout(hello);
+      const p = await login(m.ticket);
+      // A conexão pode ter caído enquanto o banco respondia.
+      if (ws.readyState !== ws.OPEN) return;
+      if (!p) return link.end('bilhete', 'Não foi possível confirmar sua entrada. Tente de novo.');
+      if (rooms.enter(p, link, m.code)) {
+        me = p;
+        state = 'dentro';
+      }
+    };
+
+    ws.on('message', (data) => {
+      const now = Date.now();
+      if (now - windowAt >= 1000) {
+        windowAt = now;
+        inWindow = 0;
+      }
+      if (++inWindow > MAX_PER_SECOND) return link.end('abuso', 'Mensagens demais.');
+      let raw: unknown;
+      try {
+        raw = JSON.parse(String(data));
+      } catch {
+        return ws.terminate();
+      }
+      const parsed = roomClientSchema.safeParse(raw);
+      if (!parsed.success) {
+        // Chave mal escrita é engano comum; o resto só vem de um cliente alterado.
+        if (state === 'novo' && parsed.error.issues.every((i) => i.path[0] === 'code'))
+          return link.end('sala', 'Sala não encontrada. Confira a chave.');
+        return ws.terminate();
+      }
+      const m = parsed.data;
+      if (m.t === 'entrar') {
+        if (state !== 'novo') return ws.terminate();
+        first(m).catch((e) => {
+          console.error('[salas] entrada falhou:', e instanceof Error ? e.message : 'erro');
+          ws.terminate();
+        });
+        return;
+      }
+      if (state === 'dentro' && me) rooms.handle(me.userId, link, m);
+      else if (state === 'novo') ws.terminate();
+    });
+    ws.on('close', () => {
+      clearTimeout(hello);
+      if (me) rooms.dropped(me.userId, link);
+    });
+  });
+
+  // Rede móvel cai sem avisar: quem não responde ao ping é desconectado.
+  const ping = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!alive.delete(ws)) ws.terminate();
+      else ws.ping();
+    }
+  }, pingMs);
+  const sweep = setInterval(() => rooms.sweep(), 1000);
+
+  return {
+    http,
+    rooms,
+    listen: (port: number, host: string) =>
+      new Promise<number>((done, fail) => {
+        http.once('error', fail);
+        http.listen(port, host, () => done((http.address() as { port: number }).port));
+      }),
+    async close() {
+      clearInterval(ping);
+      clearInterval(sweep);
+      rooms.closing();
+      for (const ws of wss.clients) ws.close(1012);
+      wss.close();
+      setTimeout(() => wss.clients.forEach((ws) => ws.terminate()), 1000).unref();
+      await new Promise<void>((done) => http.close(() => done()));
+    },
+  };
+}

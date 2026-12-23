@@ -45,7 +45,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Avisos no celular e exportar configurações             | `docs/36_AVISOS_NO_CELULAR.md`                                           |
 | Eventos da Democracia e convocação no grupo            | `docs/37_EVENTOS_DA_DEMOCRACIA.md`                                       |
 | APK, Play Protect e desenvolvedor verificado           | `docs/38_APK_E_PLAY_PROTECT.md`                                          |
-| Plano do jogo dos espiões (sem código ainda)           | `docs/39_PLANO_JOGO_ESPIOES.md`                                          |
+| Jogo dos espiões: plano, etapas e serviço de salas     | `docs/39_PLANO_JOGO_ESPIOES.md`                                          |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -66,6 +66,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 ```
 apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, builds+accelerators, companies+market, admin, config, health)
 apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), fechamento diário com ILE (cne.close_days), população (pop.daily), avisos no celular (push.tick), backup
+apps/rooms       Serviço de salas do jogo dos espiões (WebSocket, salas na memória, uma réplica; doc 39)
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
   src/screens    Telas (Feed, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)

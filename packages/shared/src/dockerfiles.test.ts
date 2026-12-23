@@ -16,11 +16,14 @@ function stages(text: string): Map<string, string> {
 describe('Dockerfiles por serviço (Easypanel)', () => {
   const main = stages(read('Dockerfile'));
 
-  it.each(['api', 'worker'])('Dockerfile.%s tem os mesmos estágios base, build e %s do Dockerfile', (svc) => {
-    const own = stages(read(`Dockerfile.${svc}`));
-    expect([...own.keys()]).toEqual(['base', 'build', svc]);
-    for (const [name, body] of own) expect(body, name).toBe(main.get(name));
-  });
+  it.each(['api', 'worker', 'rooms'])(
+    'Dockerfile.%s tem os mesmos estágios base, build e %s do Dockerfile',
+    (svc) => {
+      const own = stages(read(`Dockerfile.${svc}`));
+      expect([...own.keys()]).toEqual(['base', 'build', svc]);
+      for (const [name, body] of own) expect(body, name).toBe(main.get(name));
+    },
+  );
 
   it('o último estágio do Dockerfile é o web (o que o Easypanel constrói sem alvo)', () => {
     expect([...main.keys()].at(-1)).toBe('web');

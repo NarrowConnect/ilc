@@ -1,0 +1,67 @@
+/* Infiltrados (doc 39) */
+.spy-key-in {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.spy-key-in::placeholder {
+  opacity: 0.45;
+}
+.spy-key {
+  text-align: center;
+}
+.spy-code {
+  font-size: 46px;
+  font-weight: 780;
+  font-stretch: 112%;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  /* Compensa o espaço depois da última letra. */
+  text-indent: 0.1em;
+  user-select: all;
+}
+.spy-share {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.spy-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+}
+.spy-size {
+  display: flex;
+  gap: 8px;
+}
+.spy-seat {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #0b1018;
+  font-size: 20px;
+  font-weight: 780;
+}
+.spy-off {
+  opacity: 0.5;
+}
+.spy-lost {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--warn);
+}
+.spy-note {
+  margin: 0;
+  text-align: center;
+}

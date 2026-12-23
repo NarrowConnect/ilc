@@ -870,6 +870,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Jogo dos espiões, etapa 1: salas
+
+- **Decisão do dono:** pode haver um serviço a mais no Easypanel para o servidor do jogo.
+- **Feito:** serviço `apps/rooms`, bilhete de entrada, chave de 6 caracteres, sala de espera e volta ao mesmo lugar depois da queda (doc 39, seção 0). Migration `0043_salas_espioes`, `Dockerfile.rooms` e rota `/salas` no nginx.
+- **Decisão tomada na entrega:** o atalho aparece só para a administração até existir partida.
+- **Pendente:** criar a `ilc-salas` no Easypanel (doc 11, seção 4.6), conferir num celular e decidir tom e prêmio (doc 39, seção 9).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

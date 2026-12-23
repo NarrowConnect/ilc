@@ -38,7 +38,7 @@ export const NAV = [
     label: 'Início',
     about: 'O Feed da nação, o seu resumo e o que espera por você hoje.',
     Icon: Home,
-    match: ['/', '/plano', '/jogos', '/copa'],
+    match: ['/', '/plano', '/jogos', '/copa', '/infiltrados'],
   },
   {
     path: '/mundo',

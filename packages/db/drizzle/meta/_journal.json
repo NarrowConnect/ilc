@@ -302,6 +302,13 @@
       "when": 1798027650035,
       "tag": "0042_eventos_democracia",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798041052462,
+      "tag": "0043_salas_espioes",
+      "breakpoints": true
     }
   ]
 }

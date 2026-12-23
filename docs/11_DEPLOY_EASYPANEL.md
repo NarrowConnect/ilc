@@ -46,6 +46,7 @@ Internet ──HTTPS──▶ Easypanel (proxy) ──▶ ilc  [web, nginx :80]
                                             └─ /api/*  ──▶ ilc-api (:3000) ──▶ ilc-postgres (:5432)
                                                               │
                             ilc-worker ───────────────────────┘ (mesmo banco; sem porta)
+                                            ├─ /salas  ──▶ ilc-salas (:3100) ──▶ mesmo banco
                             ilc-api ──▶ WAHA (rede interna do Easypanel)
                             ilc-api/ilc-worker ──▶ R2 e Resend (internet)
 ```
@@ -59,6 +60,7 @@ Internet ──HTTPS──▶ Easypanel (proxy) ──▶ ilc  [web, nginx :80]
   | `ilc` | web (nginx + PWA) | `gbptsaln_ilc` |
   | `ilc-api` | API | `gbptsaln_ilc-api` (porta 3000) |
   | `ilc-worker` | worker | `gbptsaln_ilc-worker` (sem porta) |
+  | `ilc-salas` | salas do jogo dos espiões (opcional) | `gbptsaln_ilc-salas` (porta 3100) |
   | `ilc-postgres` | banco | `gbptsaln_ilc-postgres` (porta 5432) |
   | `waha` (projeto `geral`) | WhatsApp | `geral_waha` (porta 3000) |
 
@@ -128,6 +130,21 @@ Não é preciso criar outro WAHA. Ele está no projeto `geral`, serviço `waha`,
 - O WAHA é compartilhado: as mensagens da Nação Digital saem pelo número da sessão que você indicar. Confirme que é o número que você quer que os cidadãos vejam.
 - Deixe a `WAHA_API_KEY` só no Easypanel. Se ela foi enviada para fora dele (em print ou conversa), troque-a no `waha` e atualize aqui.
 
+### 4.6 App `ilc-salas` (jogo dos espiões, opcional)
+
+Sem este serviço, o app funciona normalmente e o jogo aparece como "Salas fechadas".
+
+1. **Reimplante a `ilc-api` primeiro:** ela cria a tabela que as salas usam.
+2. **Criar serviço → App.** Nome: **`ilc-salas`**. Mesma fonte, `main`, **Arquivo `Dockerfile.rooms`**.
+3. **Ambiente:** só `DATABASE_URL`, igual à da `ilc-api`.
+4. Sem domínio e sem porta publicada. **Auto Deploy desligado.**
+5. **Uma réplica só.** As salas ficam na memória: com duas, pessoas com a mesma chave cairiam em lugares diferentes.
+6. Faça o deploy. O log mostra `[salas] no ar na porta 3100`.
+7. No `ilc` (web), crie `ROOMS_UPSTREAM=http://gbptsaln_ilc-salas:3100` e reimplante.
+8. **Confira:** como administrador, abra **Jogos → Infiltrados → Criar sala**. Se aparecer "Não foi possível conectar", confira o `ROOMS_UPSTREAM`.
+
+Reimplantar a `ilc-salas` fecha as salas abertas.
+
 ## 5. Variáveis de ambiente
 
 Cadastre em cada serviço, na aba de ambiente. Se faltar algo obrigatório, o serviço **encerra na subida e lista o que falta no log**.
@@ -171,6 +188,13 @@ Cadastre em cada serviço, na aba de ambiente. Se faltar algo obrigatório, o se
 | Variável | Obrigatória | Observação |
 | --- | --- | --- |
 | `API_UPSTREAM` | sim | `http://gbptsaln_ilc-api:3000`. |
+| `ROOMS_UPSTREAM` | com o jogo dos espiões | `http://gbptsaln_ilc-salas:3100`. |
+
+### `ilc-salas`
+
+| Variável | Obrigatória | Observação |
+| --- | --- | --- |
+| `DATABASE_URL` | sim | A mesma da `ilc-api`. |
 
 O modelo completo, só com os nomes, está em `.env.example`.
 

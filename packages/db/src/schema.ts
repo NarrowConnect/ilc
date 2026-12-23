@@ -2146,3 +2146,16 @@ export const pushOutbox = pgTable(
     index('push_outbox_sent_idx').on(t.userId, t.sentAt),
   ],
 );
+
+/** Bilhete de uso único para entrar no serviço de salas (doc 39). Só o resumo do bilhete fica guardado. */
+export const spyTickets = pgTable(
+  'spy_tickets',
+  {
+    hash: text('hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('spy_tickets_expires_idx').on(t.expiresAt)],
+);

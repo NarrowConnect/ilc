@@ -15,6 +15,7 @@ import { buildRoutes } from './routes/builds.js';
 import { companyRoutes } from './routes/companies.js';
 import { careerRoutes } from './routes/careers.js';
 import { copaRoutes } from './routes/copa.js';
+import { spyRoutes } from './routes/spy.js';
 import { squadRoutes } from './routes/squads.js';
 import { warRoutes } from './routes/war.js';
 import { researchRoutes } from './routes/research.js';
@@ -57,6 +58,7 @@ export async function buildApp(deps: AppDeps) {
         await v1.register(researchRoutes, ctx);
         await v1.register(snppRoutes, ctx);
         await v1.register(eventRoutes, ctx);
+        await v1.register(spyRoutes, ctx);
         await v1.register(todayRoutes, ctx);
         await v1.register(pushRoutes, ctx);
         await v1.register(feedRoutes, ctx);

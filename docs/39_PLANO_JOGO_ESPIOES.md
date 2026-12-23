@@ -1,8 +1,25 @@
 # 39. Plano: jogo dos espiões (nome provisório: "Infiltrados")
 
-Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, na vertical, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **Isto é um plano. Nada foi programado, e a etapa 1 espera a aprovação do dono.**
+Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, na vertical, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **A etapa 1 (salas) está pronta e espera o serviço no Easypanel. A partida ainda não existe.** O dono aprovou o serviço separado em 23/12/2026.
 
 O gênero (um grupo trabalha e alguns sabotam em segredo) é livre. Nomes, arte, mapa, sons, textos e as regras próprias da seção 1 são originais; não copiamos nada do Among Us.
+
+## 0. Como ficou a etapa 1
+
+![Entrada e sala de espera](assets/espioes/salas.jpg)
+
+- **Serviço `apps/rooms`:** `rooms.ts` tem as regras das salas, sem rede; `server.ts`, a conexão; `main.ts`, a subida. Regras comuns ao celular e ao servidor ficam em `packages/shared/src/spy.ts`.
+- **Entrada:** `POST /spy/ticket` entrega um bilhete que vale uma vez, por 30 segundos (tabela `spy_tickets`, só com o resumo dele). O bilhete vai na primeira mensagem, nunca no endereço. O serviço não precisa do `JWT_SECRET`.
+- **Quem está na sala** aparece por número e apelido. O id da conta não sai do servidor.
+- **Queda:** 45 segundos para voltar ao mesmo lugar, inclusive depois de trocar de tela ou recarregar.
+- **Proteções:** 10 chaves erradas a cada 10 minutos, 20 mensagens por segundo, 300 salas, e corte de quem não se apresenta em 5 segundos ou some da rede.
+- **Serviço fora do ar:** ele dá sinal de vida a cada 30 segundos. Sem sinal, a tela mostra "Salas fechadas". O resto do app não é afetado.
+- **Quem vê:** o atalho em Jogos aparece só para a administração. Quem recebe o convite entra por `/infiltrados#CHAVE`.
+- **Reiniciar o serviço fecha as salas.** Esperar as partidas em andamento fica para a etapa 3, quando houver partida.
+
+**Conferido:** 13 testes, um deles com 10 conexões na mesma sala e uma caindo e voltando; e duas pessoas no navegador, com o serviço reiniciado no meio. **Falta:** celular de verdade e a passagem da conexão pelo proxy do Easypanel.
+
+**Colocar no ar:** doc 11, seção 4.6.
 
 ## 1. O jogo
 
@@ -71,7 +88,7 @@ celular ──WebSocket──> nginx (web) ──> serviço "salas" ──> Post
 - **Serviço próprio (recomendado):** `apps/rooms`, um terceiro serviço ao lado da API e do worker. Uma sala com problema não derruba a carteira nem o login, e reimplantar a API não encerra partidas.
 - **Sala na memória** de um processo. Reimplantar esse serviço encerra as partidas em andamento, então ele avisa e espera as que já começaram. Começamos com **uma** instância; várias exigiriam direcionar cada chave para a instância certa.
 - **Ritmo:** o servidor calcula 10 vezes por segundo e o celular suaviza o movimento.
-- **nginx:** `apps/web/nginx.conf.template` ainda não repassa WebSocket. Falta uma rota `/salas/` com os cabeçalhos de `Upgrade` e um tempo de espera maior. No Easypanel, conferir o proxy.
+- **nginx:** `apps/web/nginx.conf.template` repassa `/salas` ao serviço (`ROOMS_UPSTREAM`). No Easypanel, falta conferir o proxy.
 - **Entrada:** a API entrega um **bilhete** de uso único e vida curta. O token de sessão nunca vai no endereço da conexão, que pode parar em log.
 
 ### O servidor manda
@@ -105,7 +122,7 @@ Sala fechada entre amigos é fácil de combinar, então o prêmio precisa ser pe
 
 | Etapa | Entrega                                                                                       | Como saber que ficou pronta                                              |
 | ----- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| **1** | Serviço de salas, bilhete, chave, sala de espera e volta depois da queda                      | 10 conexões na mesma sala; cair e voltar ao mesmo lugar                  |
+| **1** ✅ | Serviço de salas, bilhete, chave, sala de espera e volta depois da queda                      | 10 conexões na mesma sala; cair e voltar ao mesmo lugar                  |
 | **2** | Mapa do Arquivo, bonequinhos com cor e número, andar com paredes e visão                      | **Medido num celular simples**, com 10 bonecos e em rede móvel           |
 | **3** | Papéis, 3 tarefas, prender, assembleia, voto e fim de partida: **já dá para jogar**           | Partidas completas com robôs de teste e uma com pessoas de verdade       |
 | **4** | Sabotagens, dossiê, mais tarefas, observadores e regras ajustáveis                            | Nenhum lado vence muito mais que o outro nas partidas de teste           |
@@ -120,7 +137,7 @@ Tudo chega pelo site, então **não exige APK novo**, salvo se quisermos travar 
 
 | Pergunta                         | Recomendado                                       | Bloqueia |
 | -------------------------------- | ------------------------------------------------- | -------- |
-| Criar um serviço novo no Easypanel? | **Sim**, separado da API                       | Etapa 1  |
+| Criar um serviço novo no Easypanel? | **Sim, aprovado em 23/12/2026** | Etapa 1  |
 | Quantas pessoas por sala?        | **5 a 10**, com 1 infiltrado até 7 e 2 a partir de 8 | Etapa 3 |
 | Nome do jogo                     | **Infiltrados**                                   | Etapa 3  |
 | Tom                              | **Prender e afastar**, sem morte                  | Etapa 3  |

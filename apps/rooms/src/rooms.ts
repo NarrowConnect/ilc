@@ -1,0 +1,226 @@
+import {
+  ROOM_CODE_ALPHABET,
+  ROOM_CODE_SIZE,
+  ROOM_EMPTY_MS,
+  ROOM_GRACE_MS,
+  ROOM_MAX_PLAYERS,
+  type RoomClientMessage,
+  type RoomGone,
+  type RoomServerMessage,
+} from '@nd/shared';
+import { randomInt } from 'node:crypto';
+
+/** Uma conexão, sem saber de WebSocket: os testes usam uma de mentira. */
+export interface Link {
+  send(m: RoomServerMessage): void;
+  /** Encerra sem o celular tentar de novo. */
+  end(why: RoomGone, message: string): void;
+}
+export interface Person {
+  userId: string;
+  nickname: string;
+}
+interface Member extends Person {
+  seat: number;
+  ready: boolean;
+  link: Link | null;
+  /** Quando a conexão caiu. */
+  goneAt: number;
+}
+interface Room {
+  code: string;
+  host: string;
+  size: number;
+  members: Map<string, Member>;
+  /** Retirados por quem criou a sala: não voltam com a mesma chave. */
+  banned: Set<string>;
+  emptyAt: number;
+}
+
+const MAX_ROOMS = 300;
+const TRIES = 10;
+const TRIES_MS = 10 * 60_000;
+
+/** Todas as salas deste processo, na memória. Reiniciar o serviço fecha as salas (doc 39, seção 5). */
+export class Rooms {
+  private rooms = new Map<string, Room>();
+  /** Cada pessoa está em no máximo uma sala. */
+  private where = new Map<string, string>();
+  private wrong = new Map<string, number[]>();
+
+  constructor(private now: () => number = Date.now) {}
+
+  get count() {
+    return this.rooms.size;
+  }
+
+  /** Cria (sem `code`) ou entra. Quem já está na sala volta ao mesmo lugar. */
+  enter(p: Person, link: Link, code?: string): boolean {
+    if (!code) {
+      if (this.rooms.size >= MAX_ROOMS) {
+        link.end('lotado', 'Há salas demais abertas agora. Tente daqui a pouco.');
+        return false;
+      }
+      this.quit(p.userId)?.end('outro_aparelho', 'Você abriu outra sala.');
+      const room: Room = {
+        code: this.newCode(),
+        host: p.userId,
+        size: ROOM_MAX_PLAYERS,
+        members: new Map(),
+        banned: new Set(),
+        emptyAt: 0,
+      };
+      this.rooms.set(room.code, room);
+      this.seat(room, p, link);
+      return true;
+    }
+    const tries = (this.wrong.get(p.userId) ?? []).filter((t) => this.now() - t < TRIES_MS);
+    if (tries.length >= TRIES) {
+      link.end('tentativas', 'Muitas chaves erradas. Espere alguns minutos.');
+      return false;
+    }
+    const room = this.rooms.get(code);
+    // A mesma resposta para sala que não existe e para quem foi retirado.
+    if (!room || room.banned.has(p.userId)) {
+      this.wrong.set(p.userId, [...tries, this.now()]);
+      link.end('sala', 'Sala não encontrada. Confira a chave.');
+      return false;
+    }
+    const back = room.members.get(p.userId);
+    if (back) {
+      const old = back.link;
+      back.link = link;
+      back.nickname = p.nickname;
+      old?.end('outro_aparelho', 'Você entrou nesta sala por outro aparelho.');
+      this.tell(room);
+      return true;
+    }
+    if (room.members.size >= room.size) {
+      link.end('cheia', 'A sala está cheia.');
+      return false;
+    }
+    this.quit(p.userId)?.end('outro_aparelho', 'Você entrou em outra sala.');
+    this.seat(room, p, link);
+    return true;
+  }
+
+  handle(userId: string, link: Link, m: Exclude<RoomClientMessage, { t: 'entrar' }>) {
+    const room = this.roomOf(userId);
+    const me = room?.members.get(userId);
+    // Mensagem atrasada de uma conexão já trocada por outra.
+    if (!room || !me || me.link !== link) return;
+    if (m.t === 'sair') {
+      this.quit(userId);
+      link.end('saiu', 'Você saiu da sala.');
+      return;
+    }
+    if (m.t === 'pronto') me.ready = m.on;
+    else {
+      if (room.host !== userId) return;
+      if (m.t === 'regras') {
+        if (m.size < room.members.size) return;
+        room.size = m.size;
+      } else {
+        const out = [...room.members.values()].find((x) => x.seat === m.seat);
+        if (!out || out.userId === userId) return;
+        room.banned.add(out.userId);
+        this.leave(out.userId);
+        out.link?.end('retirado', 'Quem criou a sala retirou você.');
+        return;
+      }
+    }
+    this.tell(room);
+  }
+
+  /** A conexão caiu: o lugar fica guardado por um tempo. */
+  dropped(userId: string, link: Link) {
+    const room = this.roomOf(userId);
+    const me = room?.members.get(userId);
+    if (!room || !me || me.link !== link) return;
+    me.link = null;
+    me.goneAt = this.now();
+    this.tell(room);
+  }
+
+  /** De tempos em tempos: solta os lugares de quem não voltou e fecha salas vazias. */
+  sweep() {
+    const now = this.now();
+    for (const room of [...this.rooms.values()]) {
+      for (const m of [...room.members.values()])
+        if (!m.link && now - m.goneAt >= ROOM_GRACE_MS) this.leave(m.userId);
+      if (!room.members.size && now - room.emptyAt >= ROOM_EMPTY_MS) this.rooms.delete(room.code);
+    }
+    for (const [id, times] of this.wrong) if (times.every((t) => now - t >= TRIES_MS)) this.wrong.delete(id);
+  }
+
+  /** Avisa todos de que o serviço vai reiniciar. */
+  closing() {
+    for (const r of this.rooms.values()) for (const m of r.members.values()) m.link?.send({ t: 'reinicio' });
+  }
+
+  private roomOf(userId: string) {
+    return this.rooms.get(this.where.get(userId) ?? '');
+  }
+
+  private seat(room: Room, p: Person, link: Link) {
+    const taken = new Set([...room.members.values()].map((m) => m.seat));
+    let seat = 1;
+    while (taken.has(seat)) seat++;
+    // Sala que tinha esvaziado: quem chega assume.
+    if (!room.members.size) room.host = p.userId;
+    room.members.set(p.userId, { ...p, seat, ready: false, link, goneAt: 0 });
+    this.where.set(p.userId, room.code);
+    this.tell(room);
+  }
+
+  /** Saída por vontade própria: a sala que fica vazia se fecha na hora. Devolve a conexão que a pessoa tinha. */
+  private quit(userId: string): Link | null {
+    const room = this.roomOf(userId);
+    const link = room?.members.get(userId)?.link ?? null;
+    this.leave(userId);
+    if (room && !room.members.size) this.rooms.delete(room.code);
+    return link;
+  }
+
+  private leave(userId: string) {
+    const room = this.roomOf(userId);
+    this.where.delete(userId);
+    if (!room?.members.delete(userId)) return;
+    if (!room.members.size) {
+      room.emptyAt = this.now();
+      return;
+    }
+    if (room.host === userId) {
+      const rest = [...room.members.values()];
+      room.host = (rest.find((m) => m.link) ?? rest[0]!).userId;
+    }
+    this.tell(room);
+  }
+
+  private tell(room: Room) {
+    const members = [...room.members.values()].sort((a, b) => a.seat - b.seat);
+    const base = {
+      t: 'sala' as const,
+      code: room.code,
+      host: room.members.get(room.host)!.seat,
+      size: room.size,
+      players: members.map((m) => ({
+        seat: m.seat,
+        nickname: m.nickname,
+        ready: m.ready,
+        online: !!m.link,
+      })),
+    };
+    for (const m of members) m.link?.send({ ...base, you: m.seat });
+  }
+
+  private newCode(): string {
+    for (;;) {
+      const code = Array.from(
+        { length: ROOM_CODE_SIZE },
+        () => ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)],
+      ).join('');
+      if (!this.rooms.has(code)) return code;
+    }
+  }
+}

@@ -13,6 +13,7 @@ COPY packages/db/package.json packages/db/
 COPY packages/core/package.json packages/core/
 COPY apps/api/package.json apps/api/
 COPY apps/worker/package.json apps/worker/
+COPY apps/rooms/package.json apps/rooms/
 COPY apps/web/package.json apps/web/
 COPY scripts/sim/package.json scripts/sim/
 RUN pnpm install --frozen-lockfile
@@ -22,7 +23,8 @@ ARG APP_VERSION=2.0.0
 ENV APP_VERSION=$APP_VERSION
 RUN pnpm -r build
 RUN pnpm deploy --legacy --filter @nd/api --prod /out/api \
- && pnpm deploy --legacy --filter @nd/worker --prod /out/worker
+ && pnpm deploy --legacy --filter @nd/worker --prod /out/worker \
+ && pnpm deploy --legacy --filter @nd/rooms --prod /out/rooms
 
 FROM node:22-alpine AS worker
 ENV NODE_ENV=production

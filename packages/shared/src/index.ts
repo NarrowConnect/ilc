@@ -33,3 +33,4 @@ export * from './squads.js';
 export * from './push.js';
 export * from './events.js';
 export * from './copa-bank.js';
+export * from './spy.js';

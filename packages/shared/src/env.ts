@@ -106,6 +106,12 @@ export const workerEnv = baseEnv
     path: ['BACKUP_PASSPHRASE'],
   });
 
+/** Serviço de salas do jogo dos espiões (doc 39). */
+export const roomsEnv = baseEnv.extend({
+  PORT: z.coerce.number().int().default(3100),
+  HOST: z.string().default('0.0.0.0'),
+});
+
 export type ApiEnv = z.infer<typeof apiEnv>;
 export type WorkerEnv = z.infer<typeof workerEnv>;
 
