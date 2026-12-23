@@ -147,6 +147,15 @@ Sem este serviço, o app funciona normalmente e o jogo aparece como "Salas fecha
 
 Reimplantar a `ilc-salas` fecha as salas abertas.
 
+**A sala não abre ("As salas estão com defeito").** O administrador vê o motivo na tela do jogo. Dá para conferir também no navegador, em `https://<DOMINIO>/salas/saude`:
+
+| Resposta | O que significa | O que fazer |
+| --- | --- | --- |
+| `"status":"ok"` e `"db":true` | Está tudo ligado | Tente em outra rede. Se persistir, veja se o proxy do domínio aceita WebSocket |
+| `"db":false` | As salas estão no ar, mas o banco é de outra versão | Reimplante a `ilc-api` e depois a `ilc-salas` |
+| `502 Bad Gateway` | O site não alcança as salas | Confira `ROOMS_UPSTREAM` no `ilc` e reimplante o `ilc` |
+| A página do app | O `ilc` está numa versão antiga | Reimplante o `ilc` |
+
 **Erro `open Dockerfile.rooms: no such file or directory`:** a branch do serviço ainda não tem o arquivo. Atualize a `main` e refaça o deploy.
 
 > O log de build do Easypanel mostra as variáveis do serviço, inclusive a senha do banco no `DATABASE_URL`. Cubra essa linha antes de mandar um print.

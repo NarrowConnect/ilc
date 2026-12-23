@@ -46,6 +46,10 @@ export default defineConfig({
   // O Mundo (three.js) fica num pacote próprio, baixado só ao abrir o mapa.
   build: { chunkSizeWarningLimit: 700 },
   server: {
-    proxy: { '/api': 'http://localhost:3000', '/salas': { target: 'ws://localhost:3100', ws: true } },
+    proxy: {
+      '/api': 'http://localhost:3000',
+      '/salas/saude': { target: 'http://localhost:3100', rewrite: () => '/health' },
+      '/salas': { target: 'ws://localhost:3100', ws: true },
+    },
   },
 });

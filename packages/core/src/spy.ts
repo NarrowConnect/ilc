@@ -60,6 +60,18 @@ export async function createSpyTicket(
   return { ticket };
 }
 
+/** As tabelas que a entrada usa existem? Falha quando as salas subiram antes das migrations da API. */
+export async function checkSpyEntry(db: Db) {
+  await Promise.all(
+    [spyTickets, spyLooks, spyAbuse].map((t) =>
+      db
+        .select({ n: sql`1` })
+        .from(t)
+        .limit(1),
+    ),
+  );
+}
+
 /** Consome o bilhete. Apagar e ler na mesma instrução garante que ele valha uma vez só. */
 export async function takeSpyTicket(db: Db, ticket: string, now = new Date()) {
   const [t] = await db

@@ -1,4 +1,5 @@
 import {
+  checkSpyEntry,
   createSpyTicket,
   createTesterTicket,
   createTestLink,
@@ -11,10 +12,10 @@ import {
 } from '@nd/core';
 import { createDb, prepareTestDatabase, profiles, seedDefaults, setStatus, users } from '@nd/db';
 import type { RoomServerMessage } from '@nd/shared';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { CLOSE_FINAL, createRoomsServer, ROOMS_PATH } from './server.js';
+import { CLOSE_FINAL, CLOSE_LOGIN, createRoomsServer, ROOMS_PATH } from './server.js';
 
 const baseUrl = process.env.TEST_DATABASE_URL;
 type Sala = Extract<RoomServerMessage, { t: 'sala' }>;
@@ -72,7 +73,12 @@ describe.skipIf(!baseUrl)('serviço de salas (integração)', () => {
       } as never);
       ids.push(u!.id);
     }
-    server = createRoomsServer({ login: (t) => takeSpyTicket(db, t), helloMs: 200, pingMs: 150 });
+    server = createRoomsServer({
+      login: (t) => takeSpyTicket(db, t),
+      check: () => checkSpyEntry(db),
+      helloMs: 200,
+      pingMs: 150,
+    });
     port = await server.listen(0, '127.0.0.1');
   });
   afterAll(async () => {
@@ -105,6 +111,20 @@ describe.skipIf(!baseUrl)('serviço de salas (integração)', () => {
     await until(() => late.end).toBe('cheia');
     await until(() => late.closed).toBe(CLOSE_FINAL);
     for (const c of [host, back, ...others]) c.ws.close();
+  });
+
+  it('banco de outra versão: a saúde avisa e a entrada fecha com um código próprio', async () => {
+    const health = async () => (await fetch(`http://127.0.0.1:${port}/health`)).json();
+    expect(await health()).toMatchObject({ status: 'ok', db: true });
+    const t = await ticket(0);
+    await db.execute(sql`alter table spy_looks rename to spy_looks_x`);
+    try {
+      expect(await health()).toMatchObject({ status: 'ok', db: false });
+      const c = new Client(port, { t: 'entrar', ticket: t });
+      await until(() => c.closed).toBe(CLOSE_LOGIN);
+    } finally {
+      await db.execute(sql`alter table spy_looks_x rename to spy_looks`);
+    }
   });
 
   it('o bilhete vale uma vez só, por pouco tempo e só para conta ativa', async () => {

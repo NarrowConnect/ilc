@@ -81,12 +81,15 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
   const [writing, setWriting] = useState(false);
   const [dressing, setDressing] = useState(false);
   const [help, setHelp] = useState(false);
+  /** Por que não conectou, em termos de serviço: só para a administração. */
+  const [fault, setFault] = useState<string | null>(null);
   const [state, setState] = useState<'fora' | 'entrando' | 'dentro' | 'caiu'>('fora');
 
   const enter = useCallback(
     (key?: string) => {
       conn.current?.stop();
       setState('entrando');
+      setFault(null);
       conn.current = connectRoom(key, access.ticket, {
         onRoom: (r) => {
           sessionStorage.setItem(KEEP, r.code);
@@ -103,13 +106,14 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
         onNotice: (m, ok) => toast(m, ok ? 'ok' : 'danger'),
         onTalk: (t) => setTalks((all) => [...all.slice(-60), t]),
         onLost: () => setState('caiu'),
-        onEnd: (why, message) => {
+        onEnd: (why, message, detail) => {
           sessionStorage.removeItem(KEEP);
           conn.current = null;
           setRoom(null);
           setPerson(null);
           setWriting(false);
           setState('fora');
+          setFault(detail ?? null);
           if (why !== 'saiu') toast(message, 'danger');
         },
       });
@@ -290,6 +294,12 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
           </Card>
         ) : (
           <>
+            {fault && isAdmin ? (
+              <Card>
+                <h2 className="title">Por que a sala não abriu</h2>
+                <p className="sm">{fault}</p>
+              </Card>
+            ) : null}
             <Card>
               <Art id="museu" height={170} />
               <h2 className="title">Há espiões no Arquivo</h2>

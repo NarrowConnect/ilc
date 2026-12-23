@@ -11,6 +11,8 @@ const MAX_BURST = 100;
 /** Celular que não dá conta de receber: pula retratos em vez de acumular atraso. */
 const MAX_WAITING = 8192;
 const MAX_CONNECTIONS = 2000;
+/** A entrada falhou aqui dentro (banco fora do ar ou de outra versão): tentar de novo é válido. */
+export const CLOSE_LOGIN = 1011;
 /** Encerramento definitivo: o celular não tenta de novo. Os demais códigos valem uma nova tentativa. */
 export const CLOSE_FINAL = 4000;
 
@@ -22,14 +24,26 @@ export interface RoomsServerOptions {
   /** De quanto em quanto conferimos se o celular ainda está do outro lado. */
   pingMs?: number;
   rooms?: Rooms;
+  /** Confere o que a entrada usa no banco. Recusa quando algo falta. */
+  check?: () => Promise<unknown>;
 }
 
 export function createRoomsServer(opts: RoomsServerOptions) {
-  const { login, helloMs = 5000, pingMs = 15_000, rooms = new Rooms() } = opts;
+  const { login, check, helloMs = 5000, pingMs = 15_000, rooms = new Rooms() } = opts;
   const http = createServer((req, res) => {
-    const ok = req.url === '/health';
-    res.writeHead(ok ? 200 : 404, { 'content-type': 'application/json' });
-    res.end(JSON.stringify(ok ? { status: 'ok', rooms: rooms.count } : { code: 'NOT_FOUND' }));
+    const send = (status: number, body: object) => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    if (req.url !== '/health') return send(404, { code: 'NOT_FOUND' });
+    // Sempre 200: o Docker não deve reiniciar as salas abertas por causa do banco.
+    Promise.resolve(check?.())
+      .then(() => true)
+      .catch((e) => {
+        console.error('[salas] banco não confere:', e instanceof Error ? e.message : 'erro');
+        return false;
+      })
+      .then((db) => send(200, { status: 'ok', rooms: rooms.count, db }));
   });
   const wss = new WebSocketServer({ server: http, path: ROOMS_PATH, maxPayload: MAX_BYTES });
   const alive = new WeakSet<WebSocket>();
@@ -92,7 +106,7 @@ export function createRoomsServer(opts: RoomsServerOptions) {
         if (state !== 'novo') return ws.terminate();
         first(m).catch((e) => {
           console.error('[salas] entrada falhou:', e instanceof Error ? e.message : 'erro');
-          ws.terminate();
+          ws.close(CLOSE_LOGIN, 'entrada');
         });
         return;
       }

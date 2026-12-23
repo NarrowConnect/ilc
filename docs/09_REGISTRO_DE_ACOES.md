@@ -948,6 +948,23 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 23/12/2026: Infiltrados: erro de conexão ao criar sala
+
+**Relato do dono:** ao criar sala em produção, aparece erro de conexão.
+
+**O que se sabe:** no ambiente de desenvolvimento a sala é criada, inclusive passando por um nginx com a configuração do site. O botão "Criar sala" só aparece com o serviço de salas vivo. Dois defeitos de implantação produzem exatamente aquele erro, e os dois foram reproduzidos: (1) `ROOMS_UPSTREAM` ausente ou errada no serviço `ilc`; (2) `ilc-salas` publicada antes de a `ilc-api` aplicar as migrations. **Qual dos dois ocorre em produção ainda depende da conferência do dono.**
+
+**O que mudou:**
+
+- a criação de sala tenta três vezes antes de desistir;
+- a mensagem não culpa mais a internet da pessoa; o administrador vê na tela qual ligação está quebrada e o que fazer;
+- novo endereço `/salas/saude`, que diz se o site alcança as salas e se elas leem o banco;
+- o nginx aceita `ROOMS_UPSTREAM` sem `http://` e com barra no fim.
+
+**Onde:** `apps/web/nginx.conf.template`, `apps/web/src/spy/connection.ts`, `apps/rooms/src/server.ts`, `packages/core/src/spy.ts` (`checkSpyEntry`), doc 11 (seção 4.6). Teste novo em `apps/rooms`.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

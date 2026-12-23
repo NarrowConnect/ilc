@@ -10,6 +10,9 @@ server {
   resolver 127.0.0.11 valid=30s ipv6=off;
   set $api_upstream ${API_UPSTREAM};
   set $rooms_upstream ${ROOMS_UPSTREAM};
+  # Enganos comuns ao preencher a variável: sem `http://` ou com barra no fim.
+  if ($rooms_upstream !~ "^https?://") { set $rooms_upstream "http://$rooms_upstream"; }
+  if ($rooms_upstream ~ "^(.*[^/])/+$") { set $rooms_upstream $1; }
 
   location /api/ {
     proxy_pass $api_upstream;
@@ -28,6 +31,14 @@ server {
     proxy_set_header Host $host;
     proxy_read_timeout 75s;
     proxy_send_timeout 75s;
+  }
+
+  # Diz ao app se o site alcança o serviço de salas e se ele conversa com o banco (doc 11, seção 4.6).
+  location = /salas/saude {
+    proxy_pass $rooms_upstream/health;
+    proxy_connect_timeout 4s;
+    proxy_read_timeout 6s;
+    add_header Cache-Control "no-store" always;
   }
 
   location /assets/ {

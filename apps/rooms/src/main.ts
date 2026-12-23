@@ -1,4 +1,5 @@
 import {
+  checkSpyEntry,
   createSpyAbuse,
   getSettings,
   ROOMS_OPEN,
@@ -36,6 +37,7 @@ try {
   await loadTerms();
   const server = createRoomsServer({
     login: (ticket) => takeSpyTicket(db, ticket),
+    check: () => checkSpyEntry(db),
     rooms: new Rooms(Date.now, {
       settle,
       blocked: (text) => hasBlockedTerm(text, terms),
