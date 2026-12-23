@@ -13,7 +13,6 @@ import {
 import {
   lookProblem,
   SPY_ABUSE_REASONS,
-  SPY_LOOK,
   type OpenRoom,
   type SpyAbuse,
   type SpyLookChoice,
@@ -21,10 +20,11 @@ import {
 } from '@nd/shared';
 import { and, asc, count, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+import { measureSome } from './achievements.js';
 import { openCase } from './civic.js';
 import { DomainError } from './errors.js';
 import { getNumber } from './settings.js';
-import { roomsOnline } from './spy.js';
+import { roomsOnline, storedLook } from './spy.js';
 
 /** Infiltrados fora da partida (doc 39, etapas 5 e 6): aparência, denúncias, painel, salas abertas e convite. */
 
@@ -39,25 +39,28 @@ export async function spyStats(db: Db, userId: string): Promise<SpyStats> {
     })
     .from(spyPlayers)
     .where(and(eq(spyPlayers.userId, userId), or(isNull(spyPlayers.note), eq(spyPlayers.note, 'limite'))));
-  return { ...r!, careers: await db.$count(careerMembers, eq(careerMembers.userId, userId)) };
+  const [careers, rest] = await Promise.all([
+    db.$count(careerMembers, eq(careerMembers.userId, userId)),
+    measureSome(db, userId, ['services', 'planDays', 'quizzes', 'builds']),
+  ]);
+  return { ...r!, careers, ...rest };
 }
 export async function mySpyLook(db: Db, userId: string) {
   const [stats, [l]] = await Promise.all([
     spyStats(db, userId),
     db.select().from(spyLooks).where(eq(spyLooks.userId, userId)),
   ]);
-  const look = l
-    ? ({ uniform: l.uniform, accessory: l.accessory, seat: l.seat } as SpyLookChoice)
-    : { ...SPY_LOOK, seat: null };
+  const look: SpyLookChoice = { ...storedLook(l), seat: l?.seat ?? null };
   return { look, stats };
 }
 export async function saveSpyLook(db: Db, userId: string, look: SpyLookChoice) {
   const problem = lookProblem(look, await spyStats(db, userId));
   if (problem) throw new DomainError('LOOK_LOCKED', problem, 409);
+  const { uniform, seat, ...items } = look;
   await db
     .insert(spyLooks)
-    .values({ userId, ...look })
-    .onConflictDoUpdate({ target: spyLooks.userId, set: { ...look, updatedAt: sql`now()` } });
+    .values({ userId, uniform, seat, items })
+    .onConflictDoUpdate({ target: spyLooks.userId, set: { uniform, seat, items, updatedAt: sql`now()` } });
   return { ok: true };
 }
 

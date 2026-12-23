@@ -330,6 +330,13 @@
       "when": 1798046851211,
       "tag": "0046_comunidade_espioes",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798054879932,
+      "tag": "0047_aparencia_soldado",
+      "breakpoints": true
     }
   ]
 }

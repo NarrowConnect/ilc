@@ -5,6 +5,7 @@ import {
   SPY_RULES,
   spyPlaceAt,
   spyTask,
+  wholeLook,
   type SpyFrame,
   type SpyPoint,
   type SpyTalk,
@@ -341,7 +342,7 @@ export default function Match({
   useEffect(() => {
     view.current?.setPeople(
       room.you,
-      new Map(room.players.map((p) => [p.seat, { name: p.nickname, look: p.look }])),
+      new Map(room.players.map((p) => [p.seat, { name: p.nickname, look: wholeLook(p.look) }])),
     );
   }, [room]);
 

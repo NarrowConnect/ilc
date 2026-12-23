@@ -346,7 +346,7 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
               </button>
               {guest ? null : (
                 <button onClick={() => setDressing(true)}>
-                  <Shirt size={20} /> Meu guarda
+                  <Shirt size={20} /> Meu soldado
                 </button>
               )}
             </div>

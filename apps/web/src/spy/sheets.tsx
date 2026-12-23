@@ -1,22 +1,25 @@
 import {
+  LOOK_PART_IDS,
+  LOOK_PARTS,
   lookOpen,
+  lookProblem,
+  randomLook,
   SEAT_COLORS,
   SPY_ABUSE_REASONS,
-  SPY_ACCESSORIES,
   SPY_LOOK,
   SPY_MEETING_SECONDS,
   SPY_RULES,
   SPY_TASK_COUNTS,
-  SPY_UNIFORMS,
-  type SpyAccessory,
+  type LookItem,
+  type LookPart,
   type SpyLookChoice,
   type SpyRoomRules,
   type SpyStats,
-  type SpyUniform,
 } from '@nd/shared';
-import { Flag, Lock, Send, Volume2, VolumeX } from 'lucide-react';
+import { Dices, Flag, Lock, Send, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
+import '../screens/Spy.css';
 import { Button, Field, Sheet, Spinner, Tabs, useToast } from '../ui';
 import type { RoomState } from './connection';
 import type { LookPreview } from './look3d';
@@ -225,13 +228,14 @@ export function LookSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved?: () => void;
 }) {
   const toast = useToast();
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<LookPreview | null>(null);
   const [stats, setStats] = useState<SpyStats | null>(null);
   const [look, setLook] = useState<SpyLookChoice>({ ...SPY_LOOK, seat: null });
+  const [part, setPart] = useState<LookPart | 'seat'>('uniform');
   const [busy, setBusy] = useState(false);
   const latest = useRef(look);
   latest.current = look;
@@ -265,7 +269,7 @@ export function LookSheet({
     try {
       await api('/spy/look', { method: 'PUT', body: look });
       toast('Aparência salva', 'ok');
-      onSaved();
+      onSaved?.();
       onClose();
     } catch (e) {
       toast(problem(e), 'danger');
@@ -273,65 +277,90 @@ export function LookSheet({
       setBusy(false);
     }
   };
-  const option = (
-    item: (typeof SPY_UNIFORMS)[number] | (typeof SPY_ACCESSORIES)[number],
-    on: boolean,
-    pick: () => void,
-  ) => {
-    const free = !!stats && lookOpen(item, stats);
-    return (
-      <button key={item.id} className="spy-opt" aria-pressed={on} disabled={!free} onClick={pick}>
-        <span>
-          {free ? null : <Lock size={14} aria-label="Bloqueado" />} {item.name}
-        </span>
-        {!free && item.need && stats ? (
-          <small>
-            {item.need.text}
-            {item.need.n > 1 ? ` (${Math.min(stats[item.need.of], item.need.n)} de ${item.need.n})` : ''}
-          </small>
-        ) : null}
-      </button>
-    );
-  };
+  const missing = stats ? lookProblem(look, stats) : null;
+  const items: readonly LookItem[] = part === 'seat' ? [] : LOOK_PARTS[part].items;
   return (
-    <Sheet open={open} onClose={onClose} title="Meu guarda" tall>
-      <div className="stack">
-        <canvas ref={canvas} className="spy-doll" aria-label="Prévia do seu guarda" />
-        {!stats ? <Spinner /> : null}
-        <h3>Uniforme</h3>
-        <div className="spy-opts">
-          {SPY_UNIFORMS.map((u) =>
-            option(u, look.uniform === u.id, () => setLook({ ...look, uniform: u.id as SpyUniform })),
+    <Sheet open={open} onClose={onClose} title="Meu soldado" tall>
+      <>
+        <div className="spy-doll-box">
+          <canvas ref={canvas} className="spy-doll" aria-label="Prévia do seu soldado" />
+          <button
+            className="iconbtn"
+            aria-label="Sortear aparência"
+            disabled={!stats}
+            onClick={() => stats && setLook({ ...look, ...randomLook(stats, Math.random) })}
+          >
+            <Dices size={22} />
+          </button>
+        </div>
+        <Tabs
+          tabs={[
+            ...LOOK_PART_IDS.map((id) => ({ id, label: LOOK_PARTS[id].name })),
+            { id: 'seat' as const, label: 'Número' },
+          ]}
+          value={part}
+          onChange={setPart}
+        />
+        <div className="talk stack look-list" key={part}>
+          {!stats ? <Spinner /> : null}
+          {part === 'seat' ? (
+            <>
+              <div className="spy-seats">
+                {SEAT_COLORS.map((c, i) => (
+                  <button
+                    key={c}
+                    className="spy-seat"
+                    style={{ background: c }}
+                    aria-label={`Número ${i + 1}`}
+                    aria-pressed={look.seat === i + 1}
+                    onClick={() => setLook({ ...look, seat: look.seat === i + 1 ? null : i + 1 })}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+              <p className="sm">Nos Infiltrados, você fica com ele se estiver livre na sala.</p>
+            </>
+          ) : (
+            <div className="spy-opts">
+              {items.map((item) => {
+                const open = !!stats && lookOpen(item, stats);
+                return (
+                  <button
+                    key={item.id}
+                    className="spy-opt"
+                    data-locked={!open || undefined}
+                    aria-pressed={look[part] === item.id}
+                    disabled={!stats}
+                    onClick={() => setLook({ ...look, [part]: item.id })}
+                  >
+                    <span>
+                      {open ? null : <Lock size={14} aria-label="Bloqueado" />} {item.name}
+                    </span>
+                    {!open && item.need && stats ? (
+                      <small>
+                        {item.need.text}
+                        {item.need.n > 1
+                          ? ` (${Math.min(stats[item.need.of], item.need.n)} de ${item.need.n})`
+                          : ''}
+                      </small>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
           )}
+          <p className="sm">
+            Toque num item bloqueado para ver como fica. A aparência não muda nada no jogo.
+          </p>
         </div>
-        <h3>Acessório</h3>
-        <div className="spy-opts">
-          {SPY_ACCESSORIES.map((a) =>
-            option(a, look.accessory === a.id, () => setLook({ ...look, accessory: a.id as SpyAccessory })),
-          )}
-        </div>
-        <h3>Número e cor preferidos</h3>
-        <div className="spy-seats">
-          {SEAT_COLORS.map((c, i) => (
-            <button
-              key={c}
-              className="spy-seat"
-              style={{ background: c }}
-              aria-label={`Número ${i + 1}`}
-              aria-pressed={look.seat === i + 1}
-              onClick={() => setLook({ ...look, seat: look.seat === i + 1 ? null : i + 1 })}
-            >
-              {i + 1}
-            </button>
-          ))}
-        </div>
-        <p className="sm">
-          Você fica com ele se estiver livre na sala. A aparência não muda nada na partida.
-        </p>
+      </>
+      <div className="sheet-foot">
+        {missing ? <p className="sm">{missing}</p> : null}
+        <Button block disabled={busy || !stats || !!missing} onClick={() => void save()}>
+          Salvar
+        </Button>
       </div>
-      <Button block disabled={busy || !stats} onClick={() => void save()}>
-        Salvar
-      </Button>
     </Sheet>
   );
 }

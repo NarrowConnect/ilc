@@ -68,7 +68,20 @@
 }
 .sheet.tall {
   height: 82dvh;
+}
+/* Lista com campo de escrever preso embaixo: quem rola é a lista */
+.sheet.tall:has(> .talk) {
   overflow: hidden;
+}
+/* Botão principal sempre à vista, acima da barra de botões do celular */
+.sheet-foot {
+  position: sticky;
+  bottom: calc((var(--gutter) + var(--safe-bottom)) * -1);
+  z-index: 2;
+  margin: auto calc(var(--gutter) * -1) calc((var(--gutter) + var(--safe-bottom)) * -1);
+  padding: 10px var(--gutter) calc(12px + var(--safe-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
 }
 @media (min-width: 720px) {
   .sheet-backdrop {

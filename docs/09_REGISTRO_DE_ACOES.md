@@ -965,6 +965,20 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 23/12/2026: Mais personalização do soldado e janelas que rolam até o fim
+
+**Pedidos do dono:** mais itens para personalizar os soldados, livres e conquistados; e conferir a rolagem, porque a barra do Android cobria alguns itens.
+
+**A barra do Android:** a causa era a rolagem desligada nas janelas altas (`.sheet.tall`). O fim delas, inclusive o botão Salvar, ficava fora de alcance. Afetava Meu guarda, novo evento, convocar, inscritos e painel de teste. Agora elas rolam, e o botão principal pode ficar preso acima da barra (`.sheet-foot`). Conferido com barra de 48 px em 22 telas e nas janelas principais; há teste automático para não voltar.
+
+**A personalização:** de 9 para 44 itens em seis partes (uniforme, pintura, cabeça, rosto, costas e companhia), 17 livres e os demais ganhos usando o aplicativo todo. A tela também abre no Conflito, na aba Evolução. Detalhe no doc 39, seção 0.9.
+
+**Para publicar:** `ilc-api` (aplica a migration `0047`), `ilc-worker`, `ilc-salas` e `ilc`, nesta ordem. Não precisa de APK novo.
+
+**Não conferido:** celular de verdade.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

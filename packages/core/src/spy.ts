@@ -17,6 +17,7 @@ import {
   ROOM_MIN_PLAYERS,
   ROOMS_BEAT_MS,
   SPY_TICKET_MS,
+  wholeLook,
   type SpyLook,
   type SpyMatchRecord,
   type SpyPrize,
@@ -60,6 +61,10 @@ export async function createSpyTicket(
   return { ticket };
 }
 
+/** Aparência guardada, já no formato de hoje. */
+export const storedLook = (l?: typeof spyLooks.$inferSelect): SpyLook =>
+  wholeLook(l && { uniform: l.uniform, ...(l.items ?? { accessory: l.accessory }) });
+
 /** As tabelas que a entrada usa existem? Falha quando as salas subiram antes das migrations da API. */
 export async function checkSpyEntry(db: Db) {
   await Promise.all(
@@ -101,7 +106,7 @@ export async function takeSpyTicket(db: Db, ticket: string, now = new Date()) {
     nickname: p.nickname,
     test: false,
     tools: p.roles.includes('admin'),
-    look: look && ({ uniform: look.uniform, accessory: look.accessory } as SpyLook),
+    look: look && storedLook(look),
     wants: look?.seat ?? null,
     phrasesOnly: guilty > 0,
   };

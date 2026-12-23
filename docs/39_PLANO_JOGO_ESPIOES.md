@@ -139,7 +139,7 @@ O maior desvio é a sala de 7 com 4 tarefas. As partidas de teste duram de 2 a 4
 
 ![Regras, aparência, sala e moderação](assets/espioes/comunidade.jpg)
 
-- **Meu guarda:** 3 uniformes, 6 acessórios (feitos em código, `apps/web/src/spy/look3d.ts`) e número preferido, que traz a cor. Tudo se libera jogando, menos o capelo, que pede uma carreira. Nada é vendido e nada muda a partida. O servidor confere o que foi liberado.
+- **Meu soldado:** seis partes para escolher e o número preferido, que traz a cor (seção 0.9).
 - **Medalhas:** Primeira ronda, Guarda noturno (25 partidas), Olho vivo (10 vitórias como guarda) e Agente duplo (5 como infiltrado).
 - **Plano do dia:** uma partida terminada, valendo prêmio, conta como jogo do dia.
 - **Silenciar:** vale só no aparelho de quem silenciou, até sair da sala.
@@ -195,6 +195,27 @@ Pedido do dono em 23/12/2026: melhorar mais a responsividade e o toque das açõ
 - **Tremor** curto ao agir e ao errar. No Android vale no navegador; no app, a partir de um **APK novo** (permissão `VIBRATE`). No iPhone não há.
 
 **Conferido** no navegador, com toque simulado de um e de dois dedos, em 568×300, 640×280, 740×360, 1024×768 e 360×740 (girado). **Não conferido:** celular de verdade.
+
+### 0.9 Mais personalização do soldado
+
+![Itens da aparência](assets/espioes/aparencia-itens.jpg)
+
+A tela **Meu soldado** abre nos Infiltrados e no Conflito (aba Evolução). O soldado é um só.
+
+| Parte | Livres | Ganhos jogando |
+| --- | --- | --- |
+| Uniforme | Recruta | Veterano, Comandante |
+| Pintura | Cor do número, Areia, Floresta, Gelo, Grafite, Terra | Cobre, Esmeralda, Noite, Rubi, Prata, Ouro |
+| Cabeça | Boné, Gorro, Capacete de obra | Capelo, Cartola, Chapéu, Quepe, Fones, Louros |
+| Rosto | Óculos, Bigode, Lenço | Óculos de festa, Monóculo, Visor de vigia |
+| Costas | Mochila, Tubo de mapas | Rádio, Capa, Bandeira, Asas, Mochila a jato |
+| Companhia | Passarinho, Cachorro | Capivara, Gato, Coruja, Raposa, Drone |
+
+- **Como se ganha:** partidas e vitórias dos Infiltrados, serviços militares, plano do dia completo, quizzes, obras e carreiras. A lista e os números ficam em `packages/shared/src/spy-look.ts` (`LOOK_PARTS`).
+- **Regras:** nada se compra, nada dá vantagem e o servidor confere o que foi liberado. Tocar num item bloqueado mostra como ele fica e o que falta; só não deixa salvar.
+- **Cor do número:** a boina e as faixas seguem sempre a cor da pessoa, mesmo com pintura, para ninguém ser confundido na partida.
+- **Banco:** migration `0047` (`spy_looks.items`). O acessório único de antes continua valendo e vira item da cabeça ou das costas (`wholeLook`).
+- **Decisões tomadas na entrega (o dono pode mudar):** boné e mochila passaram a ser livres; as metas de cada item; no mapa de guerra as tropas continuam com o visual da nação.
 
 ## 1. O jogo
 

@@ -155,7 +155,7 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 - Tarefas com o visual de cada sala, som e animação: conferir papéis, ajustar a câmera, arrumar a estante, achar a cédula falsa e outras.
 - Prêmio de 1 acelerador por partida, até 10 por dia. O Đ fica desligado até o dono definir os tetos por dia e por semana.
 - Sabotagens (luzes, portas e alarme), dossiê com pistas verdadeiras, texto livre com filtro e regras que quem cria a sala ajusta.
-- Aparência do guarda, medalhas, silenciar, denunciar, moderação e painel das partidas.
+- Aparência do soldado com 44 itens em seis partes (17 livres), medalhas, silenciar, denunciar, moderação e painel das partidas.
 - Aberto a todos: atalho em Jogos, salas abertas sem chave, sons e o Arquivo Nacional no Mundo (o admin precisa colocá-lo no mapa atual).
 - Falta: jogar em celulares de verdade e gerar o APK que gira a tela.
 

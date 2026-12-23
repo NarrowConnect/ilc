@@ -6,10 +6,11 @@ import {
   seedDefaults,
   setStatus,
   settings,
+  spyLooks,
   spyPlayers,
   users,
 } from '@nd/db';
-import type { SpyMatchRecord } from '@nd/shared';
+import { SPY_LOOK, type SpyMatchRecord } from '@nd/shared';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -143,18 +144,22 @@ describe.skipIf(!baseUrl)('prêmio dos Infiltrados (integração)', () => {
 
   it('aparência: só o que foi conquistado, e o bilhete leva a escolha', async () => {
     const a = await citizen();
-    await expect(saveSpyLook(db, a, { uniform: 'recruta', accessory: 'bone', seat: 3 })).rejects.toThrow(
-      'Boné ainda não está liberado',
+    await expect(saveSpyLook(db, a, { ...SPY_LOOK, uniform: 'veterano', seat: 3 })).rejects.toThrow(
+      'Veterano ainda não está liberado',
     );
     await play(a, MON);
-    await saveSpyLook(db, a, { uniform: 'recruta', accessory: 'bone', seat: 3 });
-    expect((await mySpyLook(db, a)).look).toEqual({ uniform: 'recruta', accessory: 'bone', seat: 3 });
+    // Quem escolheu antes da troca de formato não perde nada.
+    await db.insert(spyLooks).values({ userId: a, uniform: 'recruta', accessory: 'mochila' });
+    expect((await mySpyLook(db, a)).look).toEqual({ ...SPY_LOOK, back: 'mochila', seat: null });
+    const mine = { ...SPY_LOOK, head: 'bone', buddy: 'cachorro' } as const;
+    await saveSpyLook(db, a, { ...mine, seat: 3 });
+    expect((await mySpyLook(db, a)).look).toEqual({ ...mine, seat: 3 });
     expect((await achievements(db, a)).find((m) => m.id === 'primeira_ronda')!.earned).toBe(true);
     await setStatus(db, ROOMS_STATUS, {});
     await db.update(users).set({ onboardedAt: MON }).where(eq(users.id, a));
     const { ticket } = await createSpyTicket(db, { userId: a });
     expect(await takeSpyTicket(db, ticket)).toMatchObject({
-      look: { uniform: 'recruta', accessory: 'bone' },
+      look: mine,
       wants: 3,
       phrasesOnly: false,
     });

@@ -47,10 +47,16 @@ describe('barra de botões do celular', () => {
   it.each([
     ['ui/ui.css', '.bottom-nav'],
     ['ui/feed.css', '.sheet'],
+    ['ui/feed.css', '.sheet-foot'],
     ['ui/feed.css', '.modal-body'],
     ['ui/feed.css', '.write'],
     ['ui/feed.css', '.story-view'],
   ])('%s %s desconta a barra', (file, selector) => {
     expect(rule(read(file), selector)).toContain('--safe-bottom');
+  });
+  it('janela alta rola: sem isto, o fim dela fica preso atrás da barra', () => {
+    const css = read('ui/feed.css');
+    expect(rule(css, '.sheet')).toContain('overflow-y: auto');
+    expect(rule(css, '.sheet.tall')).not.toContain('overflow: hidden');
   });
 });

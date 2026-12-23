@@ -1,6 +1,7 @@
 import {
   ROOM_EMPTY_MS,
   ROOM_GRACE_MS,
+  SPY_LOOK,
   type RoomGone,
   type RoomServerMessage,
   type SpyAbuse,
@@ -128,7 +129,7 @@ describe('salas do jogo dos espiões', () => {
 
   it('aparência vai na sala, e o número preferido vale quando está livre', () => {
     const ana = new Phone();
-    const look = { uniform: 'veterano', accessory: 'bone' } as const;
+    const look = { ...SPY_LOOK, uniform: 'veterano', head: 'bone' } as const;
     rooms.enter({ ...person('ana'), look, wants: 7 }, ana);
     expect(ana.room!.players[0]).toMatchObject({ seat: 7, look });
     const bia = new Phone();

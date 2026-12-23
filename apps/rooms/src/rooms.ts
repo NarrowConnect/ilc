@@ -7,10 +7,9 @@ import {
   type RoomClientMessage,
   type RoomGone,
   phraseText,
-  SPY_ACCESSORIES,
   SPY_LOOK,
+  randomLook,
   SPY_ROOM_RULES,
-  SPY_UNIFORMS,
   startBlock,
   type OpenRoom,
   type RoomPlayer,
@@ -196,8 +195,11 @@ export class Rooms {
     if (m.t === 'robo') {
       if (!me.tools || room.match || room.members.size >= room.size) return;
       const n = ++this.bots;
-      const any = <T>(l: readonly T[]) => l[randomInt(l.length)]!;
-      const look = { uniform: any(SPY_UNIFORMS).id, accessory: any(SPY_ACCESSORIES).id };
+      const all = { matches: 99, wins: 99, spyWins: 99, careers: 1, services: 99 };
+      const look = randomLook(
+        { ...all, planDays: 99, quizzes: 99, builds: 99 },
+        () => randomInt(1000) / 1000,
+      );
       this.seat(room, { userId: `robo:${n}`, nickname: `Teste ${n}`, test: true, look }, null, true);
       return;
     }
@@ -440,7 +442,8 @@ export class Rooms {
         ready: m.ready,
         online: !!m.link || !!m.bot,
         test: !!m.test,
-        look: m.look ?? SPY_LOOK,
+        // `accessory` é para quem ainda está com a página da versão anterior aberta.
+        look: { ...(m.look ?? SPY_LOOK), ...{ accessory: 'nenhum' } },
       }));
   }
 

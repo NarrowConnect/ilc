@@ -79,6 +79,10 @@ async function measure<K extends string>(db: Conn, userId: string, metrics: Reco
 
 export const militaryStats = (db: Conn, userId: string): Promise<MedalStats> => measure(db, userId, MILITARY);
 
+/** Só algumas medidas, para quem precisa de poucas (aparência do soldado). */
+export const measureSome = <K extends AchievementMetric>(db: Conn, userId: string, keys: readonly K[]) =>
+  measure(db, userId, Object.fromEntries(keys.map((k) => [k, ALL[k]])) as Record<K, (u: SQL) => SQL>);
+
 /** Todas as medalhas com o progresso da pessoa. */
 export async function achievements(db: Conn, userId: string): Promise<AchievementView[]> {
   return achievementsOf((await measure(db, userId, ALL)) as AchievementStats);

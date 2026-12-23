@@ -14,7 +14,6 @@ import {
   spyClosedCells,
   spyOpaque,
   spyRay,
-  type SpyAccessory,
   type SpyClosed,
   type SpyFrame,
   type SpyLook,
@@ -25,7 +24,7 @@ import * as THREE from 'three';
 import { loadSoldiers, SOLDIER_RANKS } from '../conflict/soldier';
 import { Mb } from '../world/models';
 import { setFps, spyLog } from './debug';
-import { accessoryGeometry, tinted } from './look3d';
+import { armor, lookPieces, type LookPiece } from './look3d';
 import { Me, Others } from './motion';
 
 const WALL = 0.95;
@@ -37,7 +36,6 @@ const POSES = ['parado', 'marcha'] as const;
 /** A luz entra um pouco na parede, para a face dela aparecer. */
 const BLEED = 0.7;
 const FAR = 60;
-const WHITE = new THREE.Color('#ffffff');
 const PALE = new THREE.Color('#b9c8e8');
 const seatOf = (id: number) => id % 100;
 
@@ -240,7 +238,7 @@ export class ArquivoView {
   });
   /** Por uniforme e pose. */
   private meshes = new Map<string, { body: THREE.InstancedMesh; team: THREE.InstancedMesh; n: number }>();
-  private extras = new Map<SpyAccessory, { mesh: THREE.InstancedMesh; n: number }>();
+  private extras = new Map<string, { mesh: THREE.InstancedMesh; n: number }>();
   private gates: THREE.Mesh[] = [];
   private urgent: THREE.InstancedMesh;
   private panels: SpyPoint[] = [];
@@ -506,6 +504,7 @@ export class ArquivoView {
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
     const color = new THREE.Color();
+    const own = new THREE.Color();
     for (const [seat, p] of seen) {
       const who = seatOf(seat);
       const held = seat >= SPY_PRISONER && seat < SPY_OBSERVER;
@@ -559,11 +558,12 @@ export class ArquivoView {
       mesh.team.setColorAt(i, color.set(SEAT_COLORS[who - 1]!));
       if (seat >= SPY_OBSERVER) mesh.team.setColorAt(i, color.lerp(PALE, 0.7));
       // A armadura também puxa para a cor da pessoa, para se distinguir de longe.
-      mesh.body.setColorAt(i, color.lerp(WHITE, 0.45));
-      if (look.accessory !== 'nenhum') {
-        const x = this.extra(look.accessory);
+      armor(look, own.set(SEAT_COLORS[who - 1]!), color);
+      mesh.body.setColorAt(i, seat >= SPY_OBSERVER ? color.lerp(PALE, 0.7) : color);
+      for (const piece of lookPieces(look)) {
+        const x = this.extra(piece);
         x.mesh.setMatrixAt(x.n, m);
-        color.set(tinted(look.accessory) ? SEAT_COLORS[who - 1]! : '#ffffff');
+        color.set(piece.tinted ? SEAT_COLORS[who - 1]! : '#ffffff');
         x.mesh.setColorAt(x.n++, seat >= SPY_OBSERVER ? color.lerp(PALE, 0.7) : color);
       }
     }
@@ -584,14 +584,14 @@ export class ArquivoView {
   }
 
   /** O acessório só vira peça quando alguém à vista o usa. */
-  private extra(id: Exclude<SpyAccessory, 'nenhum'>) {
-    let x = this.extras.get(id);
+  private extra(piece: LookPiece) {
+    let x = this.extras.get(piece.key);
     if (!x) {
-      const mesh = new THREE.InstancedMesh(accessoryGeometry(id), this.figureMat, 24);
+      const mesh = new THREE.InstancedMesh(piece.geometry(), this.figureMat, 24);
       mesh.frustumCulled = false;
       mesh.renderOrder = 7;
       this.scene.add(mesh);
-      this.extras.set(id, (x = { mesh, n: 0 }));
+      this.extras.set(piece.key, (x = { mesh, n: 0 }));
     }
     return x;
   }

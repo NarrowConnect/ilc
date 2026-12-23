@@ -638,7 +638,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await get('/api/v1/spy/look')).statusCode).toBe(401);
     const r = await get('/api/v1/spy/look', u.token);
     expect(r.statusCode).toBe(200);
-    expect(r.json().look).toEqual({ uniform: 'recruta', accessory: 'nenhum', seat: null });
+    expect(r.json().look).toMatchObject({ uniform: 'recruta', paint: 'padrao', head: 'nenhum', seat: null });
     for (const path of ['/api/v1/admin/spy', '/api/v1/admin/spy/reports']) {
       expect((await get(path, u.token)).statusCode).toBe(403);
       expect((await get(path, admin.token)).statusCode).toBe(200);

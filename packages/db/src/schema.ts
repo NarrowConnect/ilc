@@ -2226,7 +2226,10 @@ export const spyLooks = pgTable('spy_looks', {
     .primaryKey()
     .references(() => users.id),
   uniform: text('uniform').notNull(),
-  accessory: text('accessory').notNull(),
+  /** Escolha única de antes da 0047. Só leitura: vale enquanto `items` está vazio. */
+  accessory: text('accessory').notNull().default('nenhum'),
+  /** Pintura, cabeça, rosto, costas e companhia (`LOOK_PARTS`). */
+  items: jsonb('items').$type<Record<string, string>>(),
   /** Número e cor preferidos. */
   seat: integer('seat'),
   updatedAt: timestamp('updated_at', { withTimezone: true })

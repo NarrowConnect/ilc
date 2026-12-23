@@ -106,7 +106,8 @@ export function Tabs<T extends string>({
 
 /**
  * Janela que sobe de baixo. Puxar a alça para baixo, tocar fora ou Esc fecha. `title` cria o cabeçalho e
- * `tall` usa quase toda a altura, com o último filho preso embaixo (ex.: campo de comentário).
+ * `tall` usa quase toda a altura. O que passa da tela rola; com `.talk`, só a lista rola (ex.: comentários),
+ * e `.sheet-foot` prende o botão principal embaixo.
  * `solid` não fecha com toque fora, para não perder o que se está fazendo. O X aparece nela e na partida deitada,
  * onde quase não sobra fora para tocar.
  */

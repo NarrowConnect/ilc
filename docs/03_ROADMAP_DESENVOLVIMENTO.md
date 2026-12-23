@@ -341,6 +341,7 @@
 - [x] Etapa 3: papéis, 8 tarefas sorteadas, prisão, assembleia, voto, fim e prêmio (doc 39, seção 0.3)
 - [ ] Dono: definir os tetos de Đ por dia e por semana (`spy.reward_daily_cap` e `spy.reward_weekly_cap`)
 - [x] Etapa 4: sabotagens, dossiê, texto livre e regras da sala (doc 39, seção 0.4)
+- [x] Mais personalização do soldado: 44 itens em seis partes, também no Conflito (doc 39, seção 0.9; 23/12/2026)
 - [x] Etapa 5: aparência, medalhas, plano do dia, denúncia, moderação e painel (doc 39, seção 0.5)
 - [x] Etapa 6: prédio no Mundo, salas abertas, convocação no grupo, sons e atalho para todos (doc 39, seção 0.6)
 - [x] Tarefas com visual de cada sala, som e mais desafio (doc 39, seção 0.7)

@@ -21,12 +21,15 @@ import {
   Medal,
   Route,
   Shield,
+  Shirt,
   Sparkles,
   Swords,
   Target,
   Users,
 } from 'lucide-react';
+import { useState } from 'react';
 import { navigate } from '../router';
+import { LookSheet } from '../spy/sheets';
 import { Button, Card, ProgressBar, Sheet } from '../ui';
 import { Act, Stat } from '../ui/Hint';
 import type { Step } from '../ui/NextStep';
@@ -153,6 +156,7 @@ export function Evolution({
 }) {
   const p = war.progress;
   const promo = p.promotion;
+  const [dressing, setDressing] = useState(false);
   return (
     <>
       {war.me.soldier && promo ? (
@@ -210,6 +214,11 @@ export function Evolution({
           )}
         </Card>
       ) : null}
+
+      <Button block variant="ghost" onClick={() => setDressing(true)}>
+        <Shirt size={18} /> Personalizar meu soldado
+      </Button>
+      <LookSheet open={dressing} onClose={() => setDressing(false)} />
 
       <div className="stats war-pair">
         <Stat
