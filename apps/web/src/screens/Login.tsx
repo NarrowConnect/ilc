@@ -3,7 +3,7 @@ import { SocialLogin } from '@capgo/capacitor-social-login';
 import { ArrowLeft, Mail, MessageCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Session } from '../api';
-import { InstallPrompt } from '../InstallBanner';
+import { ApkLink, AppUpdatePrompt, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { Button, Card, Field } from '../ui';
 
@@ -133,6 +133,7 @@ export function Login() {
 
   return (
     <main className="center-page">
+      <AppUpdatePrompt />
       <InstallPrompt />
       <div style={{ textAlign: 'center' }}>
         <img src="/logo.png" alt="" width={96} height={96} style={{ borderRadius: '50%' }} />
@@ -221,6 +222,7 @@ export function Login() {
           </form>
         </Card>
       )}
+      <ApkLink />
       <p className="sm" style={{ textAlign: 'center' }}>
         Para maiores de {config?.minAge ?? 18} anos.
       </p>

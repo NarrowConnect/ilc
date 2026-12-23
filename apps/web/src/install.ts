@@ -22,18 +22,23 @@ export interface InstallState {
   native: boolean;
   standalone: boolean;
   relatedInstalled: boolean;
+  /** O navegador achou o APK instalado, em versão mais antiga que a publicada. */
+  relatedOutdated: boolean;
   markedInstalled: boolean;
   snoozed: boolean;
+  updateSnoozed: boolean;
   platform: Platform;
   hasApk: boolean;
   hasPwaPrompt: boolean;
 }
 
-export type InstallOffer = 'android' | 'ios' | 'desktop' | null;
+export type InstallOffer = 'android' | 'ios' | 'desktop' | 'update' | null;
 
 /** Regra pura: decide se pergunta e qual oferta mostrar. */
 export function installOffer(s: InstallState): InstallOffer {
-  if (s.native || s.standalone || s.relatedInstalled || s.markedInstalled || s.snoozed) return null;
+  if (s.native) return null;
+  if (s.relatedOutdated && s.hasApk) return s.updateSnoozed ? null : 'update';
+  if (s.standalone || s.relatedInstalled || s.markedInstalled || s.snoozed) return null;
   if (s.platform === 'ios') return 'ios';
   if (s.platform === 'android') return s.hasApk || s.hasPwaPrompt ? 'android' : null;
   return s.hasPwaPrompt ? 'desktop' : null;
@@ -41,6 +46,9 @@ export function installOffer(s: InstallState): InstallOffer {
 
 const INSTALLED_KEY = 'nd.install.installed';
 const SNOOZE_KEY = 'nd.install.snoozeUntil';
+/** `versão:até quando`: uma versão mais nova volta a avisar na hora. */
+const UPDATE_KEY = 'nd.update.snooze';
+export const UPDATE_SNOOZE_MS = 24 * 60 * 60 * 1000;
 /** "Agora não" vale por 7 dias. */
 export const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -86,6 +94,19 @@ export function isSnoozed(now = Date.now()): boolean {
   return Number(safeGet(SNOOZE_KEY) ?? 0) > now;
 }
 
+export function snoozeUpdate(versionCode: number, now = Date.now()) {
+  safeSet(UPDATE_KEY, `${versionCode}:${now + UPDATE_SNOOZE_MS}`);
+}
+export function isUpdateSnoozed(versionCode: number, now = Date.now()): boolean {
+  const [v, until] = (safeGet(UPDATE_KEY) ?? '').split(':').map(Number);
+  return v === versionCode && (until ?? 0) > now;
+}
+/** Mesma conta do Gradle: 2.1.4 vira 20104. */
+export function versionCodeOf(name: string): number | null {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(name);
+  return m ? Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]) : null;
+}
+
 // O navegador dispara `beforeinstallprompt` uma vez, cedo: guardamos já no carregamento.
 let deferred: BeforeInstallPromptEvent | null = null;
 const listeners = new Set<() => void>();
@@ -112,13 +133,16 @@ export function onPwaPromptChange(f: () => void): () => void {
   return () => listeners.delete(f);
 }
 
-export async function relatedAppInstalled(): Promise<boolean> {
-  const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
-  if (!nav.getInstalledRelatedApps) return false;
+interface RelatedApp {
+  platform: string;
+  version?: string;
+}
+export async function relatedApps(): Promise<RelatedApp[]> {
+  const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<RelatedApp[]> };
   try {
-    return (await nav.getInstalledRelatedApps()).length > 0;
+    return (await nav.getInstalledRelatedApps?.()) ?? [];
   } catch {
-    return false;
+    return [];
   }
 }
 
@@ -126,6 +150,9 @@ export interface ApkVersion {
   versionCode: number;
   versionName: string;
   url: string;
+  /** A partir do APK 2.1.4. */
+  size?: number;
+  sha256?: string;
 }
 export async function fetchApkVersion(): Promise<ApkVersion | null> {
   try {
@@ -138,12 +165,16 @@ export async function fetchApkVersion(): Promise<ApkVersion | null> {
 }
 
 export async function readInstallState(apk: ApkVersion | null): Promise<InstallState> {
+  const related = await relatedApps();
+  const installed = versionCodeOf(related.find((a) => a.platform === 'play')?.version ?? '');
   return {
     native: Capacitor.isNativePlatform(),
     standalone: isStandalone(),
-    relatedInstalled: await relatedAppInstalled(),
+    relatedInstalled: related.length > 0,
+    relatedOutdated: !!apk && installed !== null && installed < apk.versionCode,
     markedInstalled: safeGet(INSTALLED_KEY) === '1',
     snoozed: isSnoozed(),
+    updateSnoozed: !!apk && isUpdateSnoozed(apk.versionCode),
     platform: detectPlatform(),
     hasApk: apk !== null,
     hasPwaPrompt: deferred !== null,

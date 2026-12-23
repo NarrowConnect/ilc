@@ -28,7 +28,7 @@ import { useEffect, useState } from 'react';
 import { api, type Announcement } from '../api';
 import { when } from '../format';
 import { navigate } from '../router';
-import { AppUpdateBanner, InstallPrompt } from '../InstallBanner';
+import { AppUpdatePrompt, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Composer } from './Composer';
@@ -97,7 +97,7 @@ export function Home() {
         }
       />
       <main className="page">
-        <AppUpdateBanner />
+        <AppUpdatePrompt />
         <InstallPrompt />
         <Feed
           version={version}

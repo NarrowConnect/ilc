@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { installOffer, type InstallState } from './install';
+import { installOffer, versionCodeOf, type InstallState } from './install';
 
 const base: InstallState = {
   native: false,
   standalone: false,
   relatedInstalled: false,
+  relatedOutdated: false,
   markedInstalled: false,
   snoozed: false,
+  updateSnoozed: false,
   platform: 'android',
   hasApk: true,
   hasPwaPrompt: false,
@@ -22,6 +24,16 @@ describe('pergunta de instalação', () => {
 
   it('respeita o "Agora não"', () => {
     expect(installOffer({ ...base, snoozed: true })).toBeNull();
+  });
+
+  it('site aberto com um APK antigo instalado: oferece atualizar', () => {
+    const old = { ...base, relatedInstalled: true, relatedOutdated: true, markedInstalled: true };
+    expect(installOffer(old)).toBe('update');
+    expect(installOffer({ ...old, snoozed: true })).toBe('update');
+    expect(installOffer({ ...old, updateSnoozed: true })).toBeNull();
+    expect(installOffer({ ...old, native: true })).toBeNull();
+    expect(versionCodeOf('2.1.4')).toBe(20104);
+    expect(versionCodeOf('')).toBeNull();
   });
 
   it('Android: oferece APK ou PWA; sem nenhum dos dois, não pergunta', () => {

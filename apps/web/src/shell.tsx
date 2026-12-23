@@ -1,6 +1,7 @@
 import {
   BarChart3,
   ClipboardCheck,
+  Download,
   Flag,
   Gamepad2,
   Globe2,
@@ -19,6 +20,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { UpdateSheet, useApkDownload, useApkUpdate } from './InstallBanner';
 import { navigate } from './router';
 import { useSession } from './session';
 import { useToday } from './today';
@@ -213,6 +215,9 @@ export function BottomNav({ path }: { path: string }) {
   const { me } = useSession();
   const today = useToday(path);
   const [more, setMore] = useState(false);
+  const update = useApkUpdate();
+  const download = useApkDownload();
+  const [updating, setUpdating] = useState(false);
   const badge = (p: string) =>
     p === '/governo'
       ? (today?.badges.governo ?? 0)
@@ -252,6 +257,7 @@ export function BottomNav({ path }: { path: string }) {
         <button aria-label="Mais opções" aria-expanded={more} onClick={() => setMore(true)}>
           <span className="nav-ico">
             <Menu size={22} />
+            {update ? <span className="nav-badge">1</span> : null}
           </span>
           Mais
         </button>
@@ -279,8 +285,39 @@ export function BottomNav({ path }: { path: string }) {
               </div>
             </NavItem>
           ))}
+          {update ? (
+            <NavItem
+              about="Baixa e instala a versão nova por cima desta. Sua conta continua igual."
+              label="Atualizar aplicativo"
+              icon={<Download />}
+              className="it"
+              style={{ width: '100%' }}
+              onClick={() => {
+                setMore(false);
+                setUpdating(true);
+              }}
+            >
+              <div className="ico">
+                <Download size={20} />
+              </div>
+              <div className="grow h" style={{ fontSize: 15, textAlign: 'left' }}>
+                Atualizar aplicativo ({update.versionName})
+              </div>
+            </NavItem>
+          ) : null}
+          {download ? (
+            <a className="it" href={download.url} download>
+              <div className="ico g">
+                <Download size={20} />
+              </div>
+              <div className="grow h" style={{ fontSize: 15 }}>
+                Baixar o app para Android ({download.versionName})
+              </div>
+            </a>
+          ) : null}
         </div>
       </Sheet>
+      <UpdateSheet apk={update} open={updating} onClose={() => setUpdating(false)} />
     </>
   );
 }
