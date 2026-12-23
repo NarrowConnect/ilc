@@ -295,6 +295,13 @@
       "when": 1798026840299,
       "tag": "0041_avisos_celular",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798027650035,
+      "tag": "0042_eventos_democracia",
+      "breakpoints": true
     }
   ]
 }

@@ -29,8 +29,15 @@ try {
   await seedDefaults(db);
   const boot = await bootstrapState(db);
 
+  // Só um grupo recebe convocações: um número de pessoa aqui desliga o envio em vez de escrever para ela.
+  const chat = wahaCfg?.WAHA_DEFAULT_CHAT_ID?.trim();
+  const groupId = chat?.endsWith('@g.us') ? chat : undefined;
+  if (chat && !groupId)
+    console.warn('WAHA_DEFAULT_CHAT_ID não é um grupo (@g.us): convocações no grupo desligadas');
+
   const messenger = createMessenger({
     waha: wahaCfg ? createWaha(wahaCfg) : null,
+    groupId,
     mailer: resendCfg ? createMailer(resendCfg) : null,
     // Só em desenvolvimento: sem integrações, o código aparece no log do servidor (nunca na resposta).
     devLog: prod ? undefined : (m) => console.log(m),

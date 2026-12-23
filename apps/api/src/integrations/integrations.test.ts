@@ -26,6 +26,19 @@ describe('waha', () => {
   });
 });
 
+describe('waha: grupo', () => {
+  it('só escreve em grupo', async () => {
+    const f = vi.fn(async () => new Response('{}', { status: 201 }));
+    const w = createWaha({ WAHA_URL: 'https://w.x', WAHA_API_KEY: 'k', WAHA_SESSION: 'default' }, f);
+    await w.sendGroup('120363000@g.us', 'oi');
+    expect(JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).chatId).toBe(
+      '120363000@g.us',
+    );
+    await expect(w.sendGroup('5511999990000@c.us', 'oi')).rejects.toThrow();
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('imagem', () => {
   it('converte PNG em WebP e limita tamanho', async () => {
     const png = await sharp({ create: { width: 3000, height: 1000, channels: 3, background: '#000' } })

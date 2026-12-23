@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   ChevronDown,
   CircleFadingPlus,
   ClipboardCheck,
@@ -23,6 +24,7 @@ const KIND_ICON = {
   copa: Trophy,
   servico: Shield,
   esquadrao: Users,
+  evento: CalendarDays,
 } as const;
 import { useEffect, useState } from 'react';
 import { api, type Announcement } from '../api';

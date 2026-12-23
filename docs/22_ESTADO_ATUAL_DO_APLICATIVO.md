@@ -128,6 +128,11 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 - Layout refinado em todas as telas desde a versão 2.2.0: dourado só na ação principal, imagens do próprio jogo e textos curtos.
 - O cabeçalho respeita a barra de notificações do celular em todas as telas.
 
+### Eventos da Democracia (doc 37)
+
+- Agenda em Governo, com inscrição e vagas.
+- A administração convoca pelo grupo do WhatsApp e avisa os inscritos no celular.
+
 ### Avisos no celular (doc 36)
 
 - Firebase no APK e avisos do navegador no PWA, inclusive no iPhone. A pessoa escolhe os assuntos.

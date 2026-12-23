@@ -43,6 +43,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Plano do dia, próximo passo e fidelização              | `docs/34_PLANO_FIDELIZACAO.md`                                           |
 | Layout: regras visuais e barra de notificações         | `docs/35_LAYOUT_REFINADO.md`                                             |
 | Avisos no celular e exportar configurações             | `docs/36_AVISOS_NO_CELULAR.md`                                           |
+| Eventos da Democracia e convocação no grupo            | `docs/37_EVENTOS_DA_DEMOCRACIA.md`                                       |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |

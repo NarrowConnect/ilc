@@ -1,7 +1,9 @@
 import { careerMembers, civicCases, snppCycles, snppParticipation, type Db } from '@nd/db';
+import { eventWhen } from '@nd/shared';
 import { and, eq, gt, inArray } from 'drizzle-orm';
 import { missionsToday } from './careers.js';
 import { openCopaFor } from './copa.js';
+import { eventsSoonFor } from './events.js';
 import { feedNotificationCount, moderationQueue } from './feed.js';
 import { homologationQueue } from './homologation.js';
 import { squadReward } from './squads.js';
@@ -12,7 +14,7 @@ import { serviceWaiting } from './war.js';
  * Alimenta o bloco do Início e os contadores do menu. É só leitura: nada aqui decide, paga ou muda estado.
  */
 export type TodayKind =
-  'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao' | 'copa' | 'servico' | 'esquadrao';
+  'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao' | 'copa' | 'servico' | 'esquadrao' | 'evento';
 
 export interface TodayItem {
   id: string;
@@ -123,6 +125,16 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       title: `Serviço militar: ${service.name}`,
       detail: service.route ? 'Desafio de rota esperando por você' : 'O tempo terminou. Conclua o serviço',
       route: '/conflito#servicos',
+      deadline: null,
+    });
+
+  for (const e of await eventsSoonFor(db, userId, now))
+    items.push({
+      id: `evento:${e.id}`,
+      kind: 'evento',
+      title: `Seu evento: ${e.title}`,
+      detail: [eventWhen(e.startsAt, tz), e.location].filter(Boolean).join(', '),
+      route: '/governo#eventos',
       deadline: null,
     });
 

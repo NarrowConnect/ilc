@@ -7,18 +7,27 @@ export type Channel = 'email' | 'whatsapp';
 export interface Messenger {
   hasWhatsApp: boolean;
   hasEmail: boolean;
+  /** Mensagem no grupo oficial (doc 37). Nulo quando o grupo não está configurado. */
+  group?: ((text: string) => Promise<void>) | null;
   whatsapp(phone: string, text: string): Promise<void>;
   email(to: string, subject: string, html: string, text: string): Promise<void>;
 }
 
 export function createMessenger(deps: {
   waha: Waha | null;
+  groupId?: string;
   mailer: Mailer | null;
   devLog?: (msg: string) => void;
 }): Messenger {
   return {
     hasWhatsApp: !!deps.waha || !!deps.devLog,
     hasEmail: !!deps.mailer || !!deps.devLog,
+    group:
+      deps.waha && deps.groupId
+        ? (text) => deps.waha!.sendGroup(deps.groupId!, text)
+        : deps.devLog && !deps.waha
+          ? async (text) => deps.devLog!(`[dev] WhatsApp para o grupo: ${text}`)
+          : null,
     async whatsapp(phone, text) {
       if (deps.waha) return deps.waha.sendText(phone, text);
       if (deps.devLog) return deps.devLog(`[dev] WhatsApp para ${phone}: ${text}`);

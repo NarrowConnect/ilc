@@ -21,6 +21,7 @@ import { researchRoutes } from './routes/research.js';
 import { civicRoutes } from './routes/civic.js';
 import { meritRoutes } from './routes/merit.js';
 import { snppRoutes } from './routes/snpp.js';
+import { eventRoutes } from './routes/events.js';
 import { feedRoutes } from './routes/feed.js';
 import { pushRoutes } from './routes/push.js';
 import { todayRoutes } from './routes/today.js';
@@ -55,6 +56,7 @@ export async function buildApp(deps: AppDeps) {
         await v1.register(companyRoutes, ctx);
         await v1.register(researchRoutes, ctx);
         await v1.register(snppRoutes, ctx);
+        await v1.register(eventRoutes, ctx);
         await v1.register(todayRoutes, ctx);
         await v1.register(pushRoutes, ctx);
         await v1.register(feedRoutes, ctx);

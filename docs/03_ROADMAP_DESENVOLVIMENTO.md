@@ -349,6 +349,8 @@
 
 **Avisos no celular:** `[~]` código pronto em 23/12/2026 ([doc 36](36_AVISOS_NO_CELULAR.md)); falta o dono cadastrar as chaves.
 
+**Eventos da Democracia:** `[x]` 23/12/2026 ([doc 37](37_EVENTOS_DA_DEMOCRACIA.md)).
+
 ## Decisões pendentes, por fase em que bloqueiam
 
 | Decisão | Bloqueia a fase |

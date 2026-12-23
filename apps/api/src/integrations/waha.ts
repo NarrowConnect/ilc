@@ -15,6 +15,15 @@ export function toChatId(phone: string): string {
 export function createWaha(cfg: WahaConfig, fetchImpl: typeof fetch = fetch) {
   const base = cfg.WAHA_URL.replace(/\/$/, '');
   const headers = { 'Content-Type': 'application/json', 'X-Api-Key': cfg.WAHA_API_KEY };
+  const send = async (chatId: string, text: string) => {
+    const res = await fetchImpl(`${base}/api/sendText`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ session: cfg.WAHA_SESSION, chatId, text }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error(`WAHA sendText falhou: ${res.status} ${await res.text()}`);
+  };
   return {
     async sessionStatus(): Promise<string> {
       const res = await fetchImpl(`${base}/api/sessions/${encodeURIComponent(cfg.WAHA_SESSION)}`, {
@@ -25,12 +34,11 @@ export function createWaha(cfg: WahaConfig, fetchImpl: typeof fetch = fetch) {
       return body.status ?? 'UNKNOWN';
     },
     async sendText(phone: string, text: string): Promise<void> {
-      const res = await fetchImpl(`${base}/api/sendText`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ session: cfg.WAHA_SESSION, chatId: toChatId(phone), text }),
-      });
-      if (!res.ok) throw new Error(`WAHA sendText falhou: ${res.status} ${await res.text()}`);
+      await send(toChatId(phone), text);
+    },
+    async sendGroup(groupId: string, text: string): Promise<void> {
+      if (!groupId.endsWith('@g.us')) throw new Error('O destino não é um grupo');
+      await send(groupId, text);
     },
   };
 }

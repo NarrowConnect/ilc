@@ -18,6 +18,11 @@ export const PUSH_TOPICS = [
     about: 'Quando a obra do terreno ou o ciclo da empresa termina.',
   },
   { id: 'votacao', title: 'Votação aberta', about: 'Quando uma etapa da votação popular começa.' },
+  {
+    id: 'eventos',
+    title: 'Eventos da Democracia',
+    about: 'Evento novo, convocação, mudança e lembrete dos seus.',
+  },
   { id: 'feed', title: 'Feed', about: 'Comentários, citações e novos seguidores.' },
   { id: 'copa', title: 'Copa de Inteligência', about: 'Quando uma nova edição abre.' },
   {

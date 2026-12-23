@@ -31,4 +31,5 @@ export * from './achievements.js';
 export * from './plan.js';
 export * from './squads.js';
 export * from './push.js';
+export * from './events.js';
 export * from './copa-bank.js';

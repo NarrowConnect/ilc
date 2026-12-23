@@ -47,6 +47,7 @@ const GROUP: Record<string, string> = {
   merit: 'Mérito',
   auth: 'Acesso',
   push: 'Avisos no celular',
+  events: 'Eventos da Democracia',
 };
 const ORDER = Object.keys(GROUP);
 const groupOf = (key: string) => key.split('.')[0]!;

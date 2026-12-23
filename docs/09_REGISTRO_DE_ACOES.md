@@ -837,6 +837,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Eventos da Democracia de volta
+
+- **Pedido do dono:** antes do push da 2.3.0 na `main`, trazer de volta a aba de eventos, com convocação pelo grupo.
+- **Feito:** aba Eventos em Governo, com agenda, inscrição, vagas, lista de inscritos, cancelamento e convocação no grupo do WhatsApp e no celular (doc 37).
+- **Decisões tomadas na entrega (o dono pode mudar):** só a administração cria e convoca; os nomes dos inscritos só aparecem para ela; lembrete 24 horas antes; 10 minutos entre convocações.
+- **Pendente (dono):** `WAHA_DEFAULT_CHAT_ID` na API e um teste num grupo de verdade.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

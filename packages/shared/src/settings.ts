@@ -1129,6 +1129,20 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 33',
   },
   {
+    key: 'events.remind_hours',
+    value: 24,
+    description: 'Eventos: horas antes do começo em que os inscritos recebem o lembrete no celular',
+    status: 'ilustrativo',
+    ref: 'doc 37',
+  },
+  {
+    key: 'events.call_interval_minutes',
+    value: 10,
+    description: 'Eventos: minutos entre duas convocações do mesmo evento',
+    status: 'ilustrativo',
+    ref: 'doc 37',
+  },
+  {
     key: 'push.rules',
     value: DEFAULT_PUSH_RULES,
     description:

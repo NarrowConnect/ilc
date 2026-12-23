@@ -5,6 +5,7 @@ import { api, ApiError } from '../api';
 import { money, when } from '../format';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
+import { Events } from './Events';
 import { Participation } from './Participation';
 import { Research } from './Research';
 import { Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
@@ -48,13 +49,21 @@ interface Pending {
 
 const toCents = (t: string) => Math.round(Number(t.replace(/\./g, '').replace(',', '.')) * 100);
 
+type Tab = 'portal' | 'eventos' | 'despesas' | 'ciencia' | 'votacao' | 'admin';
+const tabFromHash = (): Tab | null =>
+  location.hash === '#votacao' ? 'votacao' : location.hash === '#eventos' ? 'eventos' : null;
+
 /** Governo: Portal da Transparência (todos) e orçamento (administradores). Doc 16, F5-10. */
 export function Government() {
   const { me } = useSession();
   const isAdmin = !!me?.user.roles.includes('admin');
-  const [tab, setTab] = useState<'portal' | 'despesas' | 'ciencia' | 'votacao' | 'admin'>(
-    location.hash === '#votacao' ? 'votacao' : 'portal',
-  );
+  const [tab, setTab] = useState<Tab>(() => tabFromHash() ?? 'portal');
+  // Um aviso ou atalho pode pedir outra aba com esta tela já aberta.
+  useEffect(() => {
+    const on = () => setTab((t) => tabFromHash() ?? t);
+    window.addEventListener('popstate', on);
+    return () => window.removeEventListener('popstate', on);
+  }, []);
   const [portal, setPortal] = useState<Portal | null>(null);
   const [eco, setEco] = useState<{ band: InflationBand | null; inflationBps: number | null } | null>(null);
   const load = useCallback(() => {
@@ -78,6 +87,7 @@ export function Government() {
             <Tabs
               tabs={[
                 { id: 'portal', label: 'Orçamento' },
+                { id: 'eventos', label: 'Eventos' },
                 { id: 'ciencia', label: 'Ciência' },
                 { id: 'votacao', label: 'Votação' },
                 { id: 'despesas', label: 'Despesas' },
@@ -107,6 +117,7 @@ export function Government() {
                 )}
               </Card>
             )}
+            {tab === 'eventos' && <Events isAdmin={isAdmin} />}
             {tab === 'ciencia' && <Research isAdmin={isAdmin} />}
             {tab === 'votacao' && <Participation isAdmin={isAdmin} />}
             {tab === 'admin' && isAdmin && <Admin onChange={load} />}

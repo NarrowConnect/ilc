@@ -26,6 +26,7 @@ import {
   type PushTopic,
 } from '@nd/shared';
 import { and, asc, count, desc, eq, gt, inArray, isNull, lte, ne, notInArray, sql } from 'drizzle-orm';
+import { eventNews } from './events.js';
 import { getSettings } from './settings.js';
 
 /**
@@ -252,6 +253,9 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
         at,
       });
   }
+
+  for (const n of await eventNews(db, since, now))
+    out.push({ ...n, topic: 'eventos', route: '/governo#eventos' });
 
   const [copa] = await db.select().from(copaEditions).where(eq(copaEditions.status, 'aberta'));
   if (copa && recent(copa.startsAt) && copa.endsAt > now)

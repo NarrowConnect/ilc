@@ -146,6 +146,7 @@ Cadastre em cada serviço, na aba de ambiente. Se faltar algo obrigatório, o se
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY`, `R2_SECRET`, `R2_BUCKET` | recomendada | `R2_BUCKET=ilc`. Sem elas: sem foto de perfil. |
 | `R2_PUBLIC_URL` | não | Só se o bucket tiver domínio público. |
 | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_SESSION` | recomendada | Veja a seção 4.5. |
+| `WAHA_DEFAULT_CHAT_ID` | opcional | Grupo das convocações de eventos; termina em `@g.us` (doc 37). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | não | Liga o login com Google na web. |
 | `REQUIRE_PHONE_OTP` | não | Mantenha `false`: o telefone é opcional. |
 | `RATE_LIMIT_PER_MINUTE` | não | Padrão 120 por IP. |

@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   BookOpen,
   ClipboardCheck,
   Crown,
@@ -24,6 +25,7 @@ import {
 
 /** Ícones do plano do dia: chaves vindas de `packages/shared/src/plan.ts` e `packages/core/src/plan.ts`. */
 const ICONS: Record<string, LucideIcon> = {
+  calendario: CalendarDays,
   livro: BookOpen,
   jogo: Gamepad2,
   fabrica: Factory,

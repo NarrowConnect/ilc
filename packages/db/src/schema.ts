@@ -2056,6 +2056,68 @@ export const pushPrefs = pgTable('push_prefs', {
 });
 
 /** Fila de avisos. A chave impede o mesmo aviso de sair duas vezes. */
+/** Eventos da Democracia (doc 37). */
+export const democracyEvents = pgTable(
+  'democracy_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    description: text('description').notNull(),
+    location: text('location').notNull(),
+    category: text('category', {
+      enum: ['civico', 'cultural', 'politico', 'comunitario', 'educacional', 'ambiental'],
+    }).notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    durationMinutes: integer('duration_minutes').notNull(),
+    maxParticipants: integer('max_participants'),
+    url: text('url'),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    /** Última mudança de data ou local: avisa os inscritos. */
+    movedAt: timestamp('moved_at', { withTimezone: true }),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    cancelReason: text('cancel_reason'),
+  },
+  (t) => [index('democracy_events_starts_idx').on(t.startsAt)],
+);
+
+export const democracyEventParticipants = pgTable(
+  'democracy_event_participants',
+  {
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => democracyEvents.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.eventId, t.userId] }),
+    index('democracy_event_participants_user_idx').on(t.userId),
+  ],
+);
+
+export const democracyEventCalls = pgTable(
+  'democracy_event_calls',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => democracyEvents.id),
+    text: text('text').notNull(),
+    toGroup: boolean('to_group').notNull(),
+    status: text('status', { enum: ['enviando', 'enviada', 'falhou'] }).notNull(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('democracy_event_calls_event_idx').on(t.eventId, t.createdAt)],
+);
+
 export const pushOutbox = pgTable(
   'push_outbox',
   {

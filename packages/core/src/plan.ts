@@ -107,6 +107,7 @@ const ITEM_STEP: Record<TodayKind, { icon: string; label: string }> = {
   missao: { icon: 'capacete', label: 'Resgatar' },
   votacao: { icon: 'voto', label: 'Votar' },
   copa: { icon: 'trofeu', label: 'Participar' },
+  evento: { icon: 'calendario', label: 'Ver evento' },
   homologacao: { icon: 'lista', label: 'Decidir' },
   esquadrao: { icon: 'presente', label: 'Receber' },
   moderacao: { icon: 'bandeira', label: 'Analisar' },

@@ -20,6 +20,7 @@ import {
   User,
   UserRound,
   Wallet,
+  CalendarDays,
 } from 'lucide-react';
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { UpdateSheet, useApkDownload, useApkUpdate } from './InstallBanner';
@@ -56,7 +57,7 @@ export const NAV = [
   {
     path: '/governo',
     label: 'Governo',
-    about: 'Orçamento, ciência, votações e transparência.',
+    about: 'Orçamento, eventos, ciência, votações e transparência.',
     Icon: Landmark,
     match: ['/governo'],
   },
@@ -102,6 +103,13 @@ const DOORS: { path: string; label: string; about: string; art: ArtId; Icon: typ
     about: 'Prova nacional com classificação e Hall dos vencedores.',
     art: 'ciencia',
     Icon: Trophy,
+  },
+  {
+    path: '/governo#eventos',
+    label: 'Eventos',
+    about: 'Eventos da Democracia: veja a agenda e inscreva-se.',
+    art: 'orla',
+    Icon: CalendarDays,
   },
   {
     path: '/projetos',

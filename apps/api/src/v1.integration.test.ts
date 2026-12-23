@@ -18,10 +18,15 @@ function fakeMessenger() {
   const inbox = new Map<string, string>();
   const sent: { channel: string; to: string }[] = [];
   const state = { whatsappDown: false };
+  const group: string[] = [];
   const grab = (s: string) => s.match(/(\d{6})/)![1]!;
   const m: Messenger = {
     hasWhatsApp: true,
     hasEmail: true,
+    async group(text) {
+      if (state.whatsappDown) throw new Error('WAHA fora: detalhe interno');
+      group.push(text);
+    },
     async whatsapp(phone, text) {
       if (state.whatsappDown) throw new Error('WAHA fora');
       inbox.set(phone, grab(text));
@@ -32,7 +37,7 @@ function fakeMessenger() {
       sent.push({ channel: 'email', to });
     },
   };
-  return { m, inbox, sent, state };
+  return { m, inbox, sent, state, group };
 }
 
 const google: GoogleVerifier = async (t) => {
@@ -63,7 +68,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
         messenger: mail.m,
         google,
         googleClientId: 'client-id',
-        adminEmails: ['chefe@nd.dev', 'conteudo@nd.dev'],
+        adminEmails: ['chefe@nd.dev', 'conteudo@nd.dev', 'agenda@nd.dev'],
         tz: 'America/Sao_Paulo',
         secureCookies: false,
         r2: null,
@@ -566,6 +571,48 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await post('/api/v1/admin/world/template', { replace: true }, admin.token)).json().code).toBe(
       'WORLD_HAS_OWNERS',
     );
+  });
+
+  it('eventos: só a administração cria, convoca e vê nomes; o cidadão se inscreve', async () => {
+    const admin = await loginEmail('agenda@nd.dev');
+    const u = await loginEmail('evento@nd.dev');
+    await post('/api/v1/me/onboarding', { ...citizen, nickname: 'evento_um' }, u.token);
+    const body = {
+      title: 'Plenária aberta',
+      category: 'civico',
+      startsAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+      durationMinutes: 60,
+      maxParticipants: 5,
+      url: null,
+    };
+    expect((await post('/api/v1/admin/events', body, u.token)).statusCode).toBe(403);
+    expect(
+      (await post('/api/v1/admin/events', { ...body, url: 'javascript:alert(1)' }, admin.token)).statusCode,
+    ).toBe(400);
+    const { id } = (await post('/api/v1/admin/events', body, admin.token)).json();
+    const join = await app.inject({
+      method: 'PUT',
+      url: `/api/v1/events/${id}/enrollment`,
+      headers: { authorization: `Bearer ${u.token}` },
+      payload: { going: true },
+    });
+    expect(join.json()).toEqual({ going: true, count: 1 });
+    const seen = (await get('/api/v1/events', u.token)).json();
+    expect(seen.next[0]).toMatchObject({ id, mine: true, count: 1 });
+    expect(seen).not.toHaveProperty('group');
+    expect((await get(`/api/v1/admin/events/${id}/people`, u.token)).statusCode).toBe(403);
+    const call = { text: 'Venham à plenária de sábado', group: true };
+    expect((await post(`/api/v1/admin/events/${id}/call`, call, u.token)).statusCode).toBe(403);
+    mail.state.whatsappDown = true;
+    const down = await post(`/api/v1/admin/events/${id}/call`, call, admin.token);
+    mail.state.whatsappDown = false;
+    expect(down.statusCode).toBe(502);
+    expect(down.body).not.toContain('detalhe interno');
+    expect((await post(`/api/v1/admin/events/${id}/call`, call, admin.token)).json()).toEqual({
+      people: 1,
+      group: true,
+    });
+    expect(mail.group).toEqual([call.text]);
   });
 
   it('sem token: 401 no formato padrão', async () => {

@@ -37,6 +37,8 @@ export const wahaEnv = z.object({
   WAHA_URL: z.string().url(),
   WAHA_API_KEY: z.string().min(1),
   WAHA_SESSION: z.string().default('default'),
+  /** Grupo que recebe as convocações dos eventos (doc 37). Mesmo nome do app antigo. */
+  WAHA_DEFAULT_CHAT_ID: z.string().optional(),
 });
 
 export const resendEnv = z.object({
