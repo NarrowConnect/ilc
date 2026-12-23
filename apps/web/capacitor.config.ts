@@ -19,6 +19,8 @@ const config: CapacitorConfig = {
   android: { backgroundColor: '#0B1018' },
   // O app é sempre escuro: ícones claros na barra de notificações, mesmo com o celular no tema claro.
   plugins: {
+    // Só o login do Google entra no APK. Sem isto, o plugin leva o kit do Facebook e permissões de publicidade.
+    SocialLogin: { providers: { google: true, facebook: false, apple: false, twitter: false } },
     SystemBars: { style: 'DARK', initialViewportFitValueHint: 'cover' },
     // Com o app aberto, o aviso também aparece (doc 36).
     PushNotifications: { presentationOptions: ['alert', 'sound'] },

@@ -37,6 +37,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/35_LAYOUT_REFINADO.md`](docs/35_LAYOUT_REFINADO.md)                       | Layout refinado: regras visuais, cores e barra de notificações                                      |
 | [`docs/36_AVISOS_NO_CELULAR.md`](docs/36_AVISOS_NO_CELULAR.md)                   | Avisos no celular (Firebase e navegador) e exportar configurações                                   |
 | [`docs/37_EVENTOS_DA_DEMOCRACIA.md`](docs/37_EVENTOS_DA_DEMOCRACIA.md)           | Eventos da Democracia: agenda, inscrição e convocação                                               |
+| [`docs/38_APK_E_PLAY_PROTECT.md`](docs/38_APK_E_PLAY_PROTECT.md)                 | APK, Play Protect e desenvolvedor verificado                                                        |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                   | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                               | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                         | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

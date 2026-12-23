@@ -114,7 +114,34 @@ jobs:
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/apksigner" verify --print-certs apps/web/android/app/build/outputs/apk/release/app-release.apk | tee certs.txt
-          grep -q "SHA-256 digest" certs.txt
+          grep -qi "SHA-256 digest: a69b2b6cb95544da6ec57ace743dba38602c20addad63d9049db6c1450d3b113" certs.txt || {
+            echo "::error::Certificado diferente: o Android recusaria a atualização"; exit 1; }
+
+      # Uma biblioteca nova pode trazer permissões sem ninguém pedir, e isso pesa no Play Protect (doc 38).
+      - name: Conferir permissões
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=$(ls apps/web/android/app/build/outputs/apk/release/*.apk)
+          "$BT/aapt2" dump permissions "$APK" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" | sort -u > perms.txt
+          test -s perms.txt
+          echo "::notice::Permissões: $(tr '\n' ' ' < perms.txt)"
+          printf '%s\n' \
+            android.permission.INTERNET \
+            android.permission.ACCESS_NETWORK_STATE \
+            android.permission.WAKE_LOCK \
+            android.permission.POST_NOTIFICATIONS \
+            android.permission.REQUEST_INSTALL_PACKAGES \
+            android.permission.USE_CREDENTIALS \
+            android.permission.USE_BIOMETRIC \
+            android.permission.USE_FINGERPRINT \
+            com.google.android.c2dm.permission.RECEIVE \
+            com.ilc.cidadao.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION > ok.txt
+          EXTRA=$(grep -vxFf ok.txt perms.txt || true)
+          if [ -n "$EXTRA" ]; then echo "::error::Permissões não previstas: $EXTRA"; exit 1; fi
+          if "$BT/aapt2" dump badging "$APK" | grep -q application-debuggable; then
+            echo "::error::APK de depuração"; exit 1; fi
+          if unzip -p "$APK" 'classes*.dex' | grep -aq 'Lcom/facebook/'; then
+            echo "::error::O kit do Facebook voltou ao APK"; exit 1; fi
 
       - name: Conferir tamanho
         run: |
