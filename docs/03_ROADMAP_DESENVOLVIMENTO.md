@@ -338,7 +338,9 @@
 - [x] Teste sem conta por link, painel de teste e relatos de erro e melhoria (doc 39, seção 0.1)
 - [x] Etapa 2: tela na horizontal, mapa do Arquivo, bonequinhos, andar e visão
 - [ ] Medir a ronda num celular simples, em rede móvel (doc 39, seção 0.2)
-- [ ] Etapas 3 a 6: partida, sabotagens, personalização e prédio no Mundo
+- [x] Etapa 3: papéis, 8 tarefas sorteadas, prisão, assembleia, voto, fim e prêmio (doc 39, seção 0.3)
+- [ ] Dono: definir os tetos de Đ por dia e por semana (`spy.reward_daily_cap` e `spy.reward_weekly_cap`)
+- [ ] Etapas 4 a 6: sabotagens, personalização e prédio no Mundo
 
 ---
 

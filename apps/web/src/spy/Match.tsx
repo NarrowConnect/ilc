@@ -1,6 +1,28 @@
-import { spyPlaceAt, type SpyFrame } from '@nd/shared';
+import {
+  SPY_BELL,
+  SPY_PRISONER,
+  SPY_RULES,
+  spyPlaceAt,
+  spyTask,
+  type SpyFrame,
+  type SpyPoint,
+  type SpyTalk,
+  type SpyView,
+} from '@nd/shared';
 import { Capacitor } from '@capacitor/core';
-import { DoorOpen, Eye, LogOut, Maximize, RotateCw, WifiOff } from 'lucide-react';
+import {
+  Bell,
+  DoorOpen,
+  Eye,
+  Hand,
+  Lock,
+  LogOut,
+  Map as MapIcon,
+  Maximize,
+  Megaphone,
+  RotateCw,
+  WifiOff,
+} from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -16,6 +38,9 @@ import { Button, Sheet } from '../ui';
 import { ArquivoView } from './arquivo-scene';
 import type { RoomConnection, RoomState } from './connection';
 import { debugStore, spyLog } from './debug';
+import { Clock, MapSheet, RoundAction, StageCard } from './hud';
+import { Meeting } from './Meeting';
+import { TaskSheet } from './Tasks';
 import { toLocal, useTurned } from './turned';
 
 const STICK = 52;
@@ -32,9 +57,39 @@ const KEYS: Record<string, [number, number]> = {
 };
 type LockableOrientation = ScreenOrientation & { lock?: (o: string) => Promise<void> };
 
-/** A ronda (doc 39, etapa 2): andar pelo Arquivo, sempre na horizontal. */
+const near = (a: SpyPoint, b: SpyPoint, d: number) => Math.hypot(a.x - b.x, a.y - b.y) <= d;
+/** O que dá para fazer daqui, segundo o último retrato do servidor. */
+interface Reach {
+  task: string | null;
+  bell: boolean;
+  found: boolean;
+  target: number | null;
+}
+const NONE: Reach = { task: null, bell: false, found: false, target: null };
+function reachOf(f: SpyFrame, v: SpyView): Reach {
+  const me = { x: f.me[0], y: f.me[1] };
+  const active = v.state === 'ativo';
+  let target: number | null = null;
+  let best: number = SPY_RULES.arrestRange;
+  let found = false;
+  for (const [id, x, y] of f.seen) {
+    const d = Math.hypot(x - me.x, y - me.y);
+    if (id > SPY_PRISONER) found ||= active && id < 200 && d <= SPY_RULES.reportRange;
+    else if (v.arrestIn !== null && !v.mates.includes(id) && d <= best) [target, best] = [id, d];
+  }
+  return {
+    task: v.tasks.find((t) => !t.done && near(me, spyTask(t.id)!, SPY_RULES.useRange))?.id ?? null,
+    bell: v.bellIn !== null && near(me, SPY_BELL, SPY_RULES.reportRange),
+    found,
+    target,
+  };
+}
+
+/** A partida (doc 39, etapas 2 e 3), sempre na horizontal. */
 export default function Match({
   room,
+  game,
+  talks,
   lost,
   conn,
   frames,
@@ -42,6 +97,9 @@ export default function Match({
   panel,
 }: {
   room: RoomState;
+  /** O que o servidor contou da partida e quando chegou. */
+  game: { view: SpyView; at: number } | null;
+  talks: SpyTalk[];
   lost: boolean;
   conn: RefObject<RoomConnection | null>;
   /** Por onde os retratos chegam, dez vezes por segundo, sem passar pelo React. */
@@ -63,10 +121,50 @@ export default function Match({
   const hosting = room.you === room.host;
   useBack(true, () => setLeaving(true));
 
+  const v = game?.view;
+  const at = game?.at ?? 0;
+  const [reach, setReach] = useState<Reach>(NONE);
+  const [task, setTask] = useState<string | null>(null);
+  const [map, setMap] = useState(false);
+  const spot = useRef<SpyPoint>({ x: 0, y: 0 });
+  const latest = useRef(v);
+  latest.current = v;
+  const send = useCallback((m: Parameters<RoomConnection['send']>[0]) => conn.current?.send(m), [conn]);
+  const onRound = v?.stage === 'ronda';
+  const still = lost || leaving || !onRound || !!task || map;
+  // Virou assembleia ou fim: as janelas da ronda se fecham.
+  useEffect(() => {
+    if (onRound) return;
+    setTask(null);
+    setMap(false);
+    setReach(NONE);
+  }, [onRound]);
+  const closeTask = useCallback(() => setTask(null), []);
+  const doneTask = useCallback(
+    (id: string) => {
+      send({ t: 'feita', id });
+      setTask(null);
+    },
+    [send],
+  );
+  useEffect(() => {
+    view.current?.setSpots(
+      onRound ? v!.tasks.filter((t) => !t.done).map((t) => spyTask(t.id)!) : [],
+      !!v && v.state !== 'ativo',
+    );
+  }, [v, onRound]);
+  const state = v?.state;
+  useEffect(() => {
+    if (state === 'preso') navigator.vibrate?.(200);
+  }, [state]);
+
   // ─── Direção: uma só, venha do dedo ou do teclado ───
   const want = useRef({ x: 0, y: 0 });
   const sent = useRef({ x: 0, y: 0, at: 0 });
+  const frozen = useRef(still);
+  frozen.current = still;
   const steer = useCallback((x: number, y: number) => {
+    if (frozen.current) x = y = 0;
     const len = Math.hypot(x, y);
     // 32 direções bastam ao dedo e poupam mensagens.
     const a = Math.round((Math.atan2(y, x) / Math.PI) * 16) * (Math.PI / 16);
@@ -120,25 +218,36 @@ export default function Match({
     };
   }, [steer]);
 
-  // Janela aberta ou conexão caída: o boneco não segue andando sozinho.
+  // Janela aberta, assembleia ou conexão caída: o boneco não segue andando sozinho.
   useEffect(() => {
-    if (!lost && !leaving) return;
+    if (!still) return;
     setStick(null);
     steer(0, 0);
-  }, [lost, leaving, steer]);
+  }, [still, steer]);
 
   // ─── Cena ───
   useEffect(() => {
     let v: ArquivoView;
     try {
-      v = new ArquivoView(canvas.current!, (p) => setPlace(spyPlaceAt(p.x, p.y)));
+      v = new ArquivoView(canvas.current!, (p) => {
+        spot.current = p;
+        setPlace(spyPlaceAt(p.x, p.y));
+      });
     } catch {
       spyLog('Este aparelho não abriu o 3D');
       setBroken(true);
       return;
     }
     view.current = v;
-    frames.current = (f) => v.frame(f);
+    frames.current = (f) => {
+      v.frame(f);
+      const now = latest.current;
+      if (now?.stage !== 'ronda') return;
+      const r = reachOf(f, now);
+      setReach((o) =>
+        o.task === r.task && o.bell === r.bell && o.found === r.found && o.target === r.target ? o : r,
+      );
+    };
     const wake = setInterval(() => conn.current?.ping(), 2000);
     const t = setTimeout(() => setHint(false), 5000);
     return () => {
@@ -196,6 +305,12 @@ export default function Match({
   };
   const from = useRef({ x: 0, y: 0 });
 
+  const inMeeting = v?.stage === 'assembleia' && !!v.meeting;
+  const exit = (
+    <button className="iconbtn" aria-label="Sair da ronda" onClick={() => setLeaving(true)}>
+      <DoorOpen size={22} />
+    </button>
+  );
   return (
     <div
       className={`match ${turned.on ? 'turned' : ''}`}
@@ -222,19 +337,107 @@ export default function Match({
       </div>
 
       <div className="match-bar">
-        <button className="iconbtn" aria-label="Sair da ronda" onClick={() => setLeaving(true)}>
-          <DoorOpen size={22} />
-        </button>
-        <strong role="status">{place}</strong>
+        {inMeeting ? <span /> : exit}
+        <div className="match-top">
+          <strong>{place}</strong>
+          {v && onRound ? (
+            <>
+              <Clock left={v.left} at={at} />
+              <span
+                className="match-prog"
+                role="progressbar"
+                aria-label="Tarefas dos guardas"
+                aria-valuenow={v.progress[0]}
+                aria-valuemax={v.progress[1]}
+              >
+                <i style={{ width: `${(v.progress[0] / Math.max(1, v.progress[1])) * 100}%` }} />
+              </span>
+            </>
+          ) : null}
+        </div>
         <span className="match-right">
+          {onRound ? (
+            <button className="iconbtn" aria-label="Mapa e tarefas" onClick={() => setMap(true)}>
+              <MapIcon size={20} />
+            </button>
+          ) : null}
           {canFull && !document.fullscreenElement ? (
             <button className="iconbtn" aria-label="Tela cheia" onClick={() => void goFull()}>
               <Maximize size={20} />
             </button>
           ) : null}
-          {bug}
+          {inMeeting ? null : bug}
         </span>
       </div>
+
+      {v && onRound ? (
+        <div className="match-acts">
+          {v.arrestIn !== null ? (
+            <RoundAction
+              icon={<Lock size={28} />}
+              label="Prender"
+              tone="arrest"
+              wait={v.arrestIn}
+              at={at}
+              disabled={!reach.target}
+              onPress={() => reach.target && send({ t: 'prender', seat: reach.target })}
+            />
+          ) : null}
+          {reach.found ? (
+            <RoundAction
+              icon={<Megaphone size={28} />}
+              label="Avisar"
+              tone="main"
+              at={at}
+              onPress={() => send({ t: 'avisar' })}
+            />
+          ) : reach.bell && !reach.task ? (
+            <RoundAction
+              icon={<Bell size={28} />}
+              label="Tocar o sino"
+              tone="main"
+              wait={v.bellIn ?? 0}
+              at={at}
+              onPress={() => send({ t: 'sino' })}
+            />
+          ) : (
+            <RoundAction
+              icon={<Hand size={28} />}
+              label={v.role === 'infiltrado' ? 'Fingir' : 'Tarefa'}
+              tone="main"
+              at={at}
+              disabled={!reach.task}
+              onPress={() => {
+                if (!reach.task) return;
+                send({ t: 'tarefa', id: reach.task });
+                setTask(reach.task);
+              }}
+            />
+          )}
+        </div>
+      ) : null}
+      {v?.stage === 'assembleia' && v.meeting ? (
+        <Meeting
+          key={v.meeting.by}
+          room={room}
+          view={v}
+          at={at}
+          talks={talks}
+          act={send}
+          right={
+            <>
+              {bug}
+              {exit}
+            </>
+          }
+        />
+      ) : v && !onRound ? (
+        <StageCard
+          room={room}
+          view={v}
+          onLobby={hosting && v.stage === 'fim' ? () => send({ t: 'encerrar' }) : undefined}
+        />
+      ) : null}
 
       {lost ? (
         <div className="match-note" role="status">
@@ -244,7 +447,14 @@ export default function Match({
         <div className="match-note" role="alert">
           Este aparelho não conseguiu abrir o mapa em 3D.
         </div>
-      ) : hint ? (
+      ) : v && onRound && v.state !== 'ativo' ? (
+        <div className="match-note" role="status">
+          {v.state === 'preso' ? <Lock size={18} /> : <Eye size={18} />}
+          {v.role === 'infiltrado'
+            ? 'Você está fora. Observe até o fim.'
+            : 'Você está fora, mas suas tarefas ainda contam.'}
+        </div>
+      ) : hint && onRound ? (
         <div className="match-note" role="status">
           {turned.on ? (
             <>
@@ -258,8 +468,17 @@ export default function Match({
         </div>
       ) : null}
 
+      <TaskSheet id={task} onClose={closeTask} onDone={doneTask} />
+      <MapSheet
+        open={map}
+        onClose={() => setMap(false)}
+        me={spot.current}
+        seat={room.you}
+        tasks={v?.tasks ?? []}
+      />
       <Sheet open={leaving} onClose={() => setLeaving(false)} title="Sair da ronda?">
         <div className="stack">
+          {v && v.stage !== 'fim' ? <p className="sm">Quem sai antes do fim fica sem prêmio.</p> : null}
           <Button block variant="danger" onClick={() => conn.current?.send({ t: 'sair' })}>
             <LogOut size={18} /> Sair da sala
           </Button>

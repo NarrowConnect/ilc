@@ -5,6 +5,8 @@ import {
   SPY_MAP_H,
   SPY_MAP_W,
   SPY_PROPS,
+  SPY_OBSERVER,
+  SPY_PRISONER,
   SPY_ROOMS,
   SPY_SIGHT,
   spyOpaque,
@@ -29,6 +31,8 @@ const POSES = ['parado', 'marcha'] as const;
 const BLEED = 0.7;
 const FAR = 60;
 const WHITE = new THREE.Color('#ffffff');
+const PALE = new THREE.Color('#b9c8e8');
+const seatOf = (id: number) => id % 100;
 
 /** Quinas que tapam a visão: a sombra precisa mirar nelas para não tremer enquanto a pessoa anda. */
 const CORNERS: SpyPoint[] = [];
@@ -140,6 +144,22 @@ function building() {
   return m.build();
 }
 
+/** Grade em volta de quem ficou sob custódia. */
+function cage() {
+  const m = new Mb();
+  for (const y of [0.02, 1.55]) {
+    m.box(1.1, 0.08, 0.08, '#d5dcea', 0, y, 0.5);
+    m.box(1.1, 0.08, 0.08, '#d5dcea', 0, y, -0.5);
+    m.box(0.08, 0.08, 1.1, '#d5dcea', 0.5, y, 0);
+    m.box(0.08, 0.08, 1.1, '#d5dcea', -0.5, y, 0);
+  }
+  for (const k of [-0.5, -0.17, 0.17, 0.5]) {
+    m.box(0.06, 1.55, 0.06, '#aab6cc', k, 0, 0.5);
+    m.box(0.06, 1.55, 0.06, '#aab6cc', k, 0, -0.5);
+  }
+  return m.build();
+}
+
 /** Placa com o número e o apelido: o número existe para quem não distingue cores. */
 function plate(seat: number, name: string, me: boolean) {
   const c = document.createElement('canvas');
@@ -203,6 +223,11 @@ export class ArquivoView {
   private meshes: { body: THREE.InstancedMesh; team: THREE.InstancedMesh }[] = [];
   private dolls = new Map<number, Doll>();
   private ring: THREE.Mesh;
+  private cages: THREE.InstancedMesh;
+  private marks: THREE.InstancedMesh;
+  private arrow: THREE.Mesh;
+  private spots: SpyPoint[] = [];
+  private observing = false;
   private dark: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private darkPos: THREE.BufferAttribute;
   private others = new Others();
@@ -237,6 +262,21 @@ export class ArquivoView {
     this.ring.visible = false;
     this.scene.add(this.ring);
 
+    this.cages = new THREE.InstancedMesh(cage(), this.figureMat, 10);
+    this.cages.frustumCulled = false;
+    this.cages.renderOrder = 7;
+    this.cages.count = 0;
+    // Marcas das minhas tarefas e a seta para a mais perto: aparecem até no escuro.
+    const gold = new THREE.MeshBasicMaterial({ color: '#f0c44c', depthTest: false, transparent: true });
+    this.marks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.26).scale(1, 1.4, 1), gold, 10);
+    this.marks.frustumCulled = false;
+    this.marks.renderOrder = 9;
+    this.marks.count = 0;
+    this.arrow = new THREE.Mesh(new THREE.CircleGeometry(0.24, 3).rotateX(-Math.PI / 2), gold);
+    this.arrow.renderOrder = 6;
+    this.arrow.visible = false;
+    this.scene.add(this.cages, this.marks, this.arrow);
+
     // Escuro: uma coroa que vai da borda do que se vê até bem longe.
     const max = 160 + CORNERS.length * 3;
     this.darkPos = new THREE.BufferAttribute(new Float32Array((max + 1) * 6), 3);
@@ -269,7 +309,7 @@ export class ArquivoView {
         if (this.disposed) return;
         for (const pose of POSES) {
           const make = (geo: THREE.BufferGeometry) => {
-            const m = new THREE.InstancedMesh(geo, this.figureMat, 10);
+            const m = new THREE.InstancedMesh(geo, this.figureMat, 24);
             m.count = 0;
             m.frustumCulled = false;
             m.renderOrder = 7;
@@ -288,6 +328,11 @@ export class ArquivoView {
   setPeople(seat: number, names: Map<number, string>) {
     this.seat = seat;
     this.names = names;
+  }
+  /** Tarefas que faltam, e se a pessoa já está fora de ação. */
+  setSpots(spots: SpyPoint[], observing: boolean) {
+    this.spots = spots;
+    this.observing = observing;
   }
   setDir(x: number, y: number) {
     this.dir = { x, y };
@@ -325,17 +370,39 @@ export class ArquivoView {
     this.me.step(this.dir.x, this.dir.y, dt, now);
     const p = this.me.pos;
     const seen = this.others.at(now);
-    seen.set(this.seat, p);
+    seen.set(this.seat + (this.observing ? SPY_OBSERVER : 0), p);
     this.place(seen, dt, now);
     this.shade(p);
     this.ring.visible = true;
     this.ring.position.x = p.x;
     this.ring.position.z = p.y;
+    this.guide(p, now);
     this.camera.position.set(p.x, Math.sin(ELEVATION) * 40, p.y + Math.cos(ELEVATION) * 40);
     this.camera.lookAt(p.x, 0, p.y);
     this.renderer.render(this.scene, this.camera);
     this.onMove(p);
   };
+
+  private guide(p: SpyPoint, now: number) {
+    const m = new THREE.Matrix4();
+    let best: SpyPoint | null = null;
+    let far = Infinity;
+    this.spots.forEach((s, i) => {
+      m.makeRotationY(now / 700);
+      m.setPosition(s.x, 1.5 + Math.sin(now / 350) * 0.1, s.y);
+      this.marks.setMatrixAt(i, m);
+      const d = Math.hypot(s.x - p.x, s.y - p.y);
+      if (d < far) [best, far] = [s, d];
+    });
+    this.marks.count = this.spots.length;
+    this.marks.instanceMatrix.needsUpdate = true;
+    this.arrow.visible = !!best && far > 2;
+    if (best) {
+      const a = Math.atan2((best as SpyPoint).y - p.y, (best as SpyPoint).x - p.x);
+      this.arrow.position.set(p.x + Math.cos(a) * 0.95, 0.1, p.y + Math.sin(a) * 0.95);
+      this.arrow.rotation.y = -a;
+    }
+  }
 
   /** Mede a fluidez e, num celular que não acompanha, baixa a nitidez em vez de travar. */
   private measure(now: number) {
@@ -369,12 +436,15 @@ export class ArquivoView {
         this.dolls.delete(seat);
       }
     const count = [0, 0];
+    let jailed = 0;
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
     const color = new THREE.Color();
     for (const [seat, p] of seen) {
-      const name = this.names.get(seat) ?? '';
+      const who = seatOf(seat);
+      const held = seat >= SPY_PRISONER && seat < SPY_OBSERVER;
+      const name = this.names.get(who) ?? '';
       let d = this.dolls.get(seat);
       if (d && d.name !== name) {
         this.drop(d);
@@ -382,7 +452,14 @@ export class ArquivoView {
         d = undefined;
       }
       if (!d) {
-        d = { plate: plate(seat, name, seat === this.seat), name, ...p, angle: 0, walked: 0, movedAt: 0 };
+        d = {
+          plate: plate(who, name, who === this.seat && !held),
+          name,
+          ...p,
+          angle: 0,
+          walked: 0,
+          movedAt: 0,
+        };
         this.scene.add(d.plate);
         this.dolls.set(seat, d);
       }
@@ -411,12 +488,16 @@ export class ArquivoView {
         new THREE.Vector3(FIGURE, FIGURE, FIGURE),
       );
       const i = count[pose]!++;
+      if (held) this.cages.setMatrixAt(jailed++, new THREE.Matrix4().makeTranslation(p.x, 0, p.y));
       mesh.body.setMatrixAt(i, m);
       mesh.team.setMatrixAt(i, m);
-      mesh.team.setColorAt(i, color.set(SEAT_COLORS[seat - 1]!));
+      mesh.team.setColorAt(i, color.set(SEAT_COLORS[who - 1]!));
+      if (seat >= SPY_OBSERVER) mesh.team.setColorAt(i, color.lerp(PALE, 0.7));
       // A armadura também puxa para a cor da pessoa, para se distinguir de longe.
       mesh.body.setColorAt(i, color.lerp(WHITE, 0.45));
     }
+    this.cages.count = jailed;
+    this.cages.instanceMatrix.needsUpdate = true;
     this.meshes.forEach((mesh, k) => {
       for (const im of [mesh.body, mesh.team]) {
         im.count = count[k]!;

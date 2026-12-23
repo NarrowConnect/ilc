@@ -15,6 +15,8 @@ export class Others {
     // O retrato mais adiantado diz o ritmo real; os atrasados só puxam aos poucos.
     if (this.offset === null || off < this.offset) this.offset = off;
     else this.offset += (off - this.offset) * 0.02;
+    // Depois da assembleia todos voltam ao salão: não desliza do lugar antigo para o novo.
+    if (f.n - (this.frames.at(-1)?.n ?? f.n) > 20) this.frames = [];
     this.frames.push(f);
     if (this.frames.length > 20) this.frames.shift();
   }

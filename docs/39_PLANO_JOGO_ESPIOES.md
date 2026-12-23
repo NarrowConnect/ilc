@@ -1,6 +1,6 @@
 # 39. Plano: jogo dos espiões (nome provisório: "Infiltrados")
 
-Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **As etapas 1 (salas) e 2 (andar pelo Arquivo, na horizontal) estão prontas. Papéis, tarefas e votação vêm na etapa 3.** O dono aprovou o serviço separado em 23/12/2026 e, no mesmo dia, trocou a partida da vertical para a **horizontal**.
+Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **As etapas 1 a 3 estão prontas: já dá para jogar partidas inteiras, com prêmio. Falta medir em celulares de verdade.** O dono aprovou o serviço separado em 23/12/2026 e, no mesmo dia, trocou a partida da vertical para a **horizontal**.
 
 O gênero (um grupo trabalha e alguns sabotam em segredo) é livre. Nomes, arte, mapa, sons, textos e as regras próprias da seção 1 são originais; não copiamos nada do Among Us.
 
@@ -52,6 +52,51 @@ Código: `packages/core/src/spy.ts`, `apps/api/src/routes/spy-tests.ts`, `apps/w
 **Conferido:** regras do mapa, rede lenta simulada, e a ronda no navegador em pé e deitada, com 10 bonecos, queda e volta. Cada pessoa recebe cerca de 1 KB por segundo.
 
 **Falta medir num celular simples, em rede móvel**, que é o critério desta etapa. Como medir: crie a sala, adicione 9 jogadores de teste, comece, ande por um minuto e envie um relato pelo painel. Ele leva os quadros por segundo e o tempo de resposta. Boa medida: média acima de 40 quadros e resposta abaixo de 150 ms.
+
+### 0.3 Etapa 3: a partida e o prêmio
+
+![Ronda, tarefa, assembleia e fim](assets/espioes/partida.jpg)
+
+- **Partes:** papel (6 s), ronda (8 min no total, sem contar assembleias), assembleia (75 s), resultado (7 s) e fim (30 s na tela, e a sala volta à espera).
+- **Infiltrados:** 1 até 7 pessoas, 2 a partir de 8. Ninguém morre: a pessoa fica **sob custódia** até a assembleia e depois observa. As tarefas dela continuam valendo.
+- **Fim:** todas as tarefas feitas, infiltrados afastados, infiltrados em número igual ao dos guardas, tempo esgotado (vitória dos infiltrados) ou gente demais saindo.
+- **Assembleia:** só frases prontas nesta versão. O total de votos aparece; quem votou em quem, não. Empate, branco na frente ou silêncio não afastam ninguém.
+- **Sino:** uma vez por pessoa, 15 segundos depois de cada começo de ronda.
+
+**Oito tarefas** (pedido do dono, 23/12/2026), só com toques:
+
+| Tipo         | O que se faz                                | Lugares                    |
+| ------------ | ------------------------------------------- | -------------------------- |
+| `carimbar`   | Carimbar o lugar marcado em 6 papéis        | Carimbos, Sala de leitura  |
+| `sintonizar` | Igualar duas ondas                          | Rádio, Vigilância          |
+| `cofre`      | Decorar e digitar a senha                   | Cofre, Vigilância          |
+| `ordenar`    | Tocar as pastas em ordem                    | Fichário, Acervo           |
+| `pares`      | Juntar documentos iguais                    | Sala de leitura, Fichário  |
+| `fios`       | Ligar cada fio ao seu par                   | Depósito, Rádio            |
+| `energia`    | Deixar as chaves como o painel mostra       | Depósito, Acervo           |
+| `falso`      | Achar o selo diferente, três vezes          | Carimbos, Cofre            |
+
+**O sorteio:** cada partida escolhe um dos dois lugares de cada tipo, e cada pessoa recebe 6 dos 8 tipos. O conteúdo de cada tarefa também muda a cada vez. O servidor confere o lugar e o tempo mínimo de 3 segundos.
+
+**Equilíbrio:** `pnpm --filter @nd/rooms sim` joga partidas inteiras só com jogadores de teste. A espera entre prisões depende do número de pessoas (`SPY_ARREST_WAIT`); com ela, os guardas venceram entre 49% e 59% de 150 partidas em cada tamanho de sala. Pessoas de verdade conversam e desconfiam melhor: rever depois das primeiras partidas.
+
+**O que nunca sai do servidor** (com teste): o papel dos outros, quem foi preso antes da assembleia, a posição de quem está fora da visão e quem votou em quem.
+
+**Prêmio** (`settleSpyMatch`, decisão do dono de 23/12/2026):
+
+| Parâmetro                      | Valor | Status      |
+| ------------------------------ | ----- | ----------- |
+| `spy.accelerators_per_match`   | 1     | aprovado    |
+| `spy.accelerators_daily_cap`   | 10    | aprovado    |
+| `spy.reward_per_match`         | Đ10   | ilustrativo |
+| `spy.reward_daily_cap`         | 0     | **pendente** |
+| `spy.reward_weekly_cap`        | 0     | **pendente** |
+| `spy.min_match_seconds`        | 120   | ilustrativo |
+
+- O acelerador é universal e vem ganhando ou perdendo.
+- **Đ só começa a ser pago quando os dois tetos forem maiores que zero** em Perfil → Configuração. É um teto próprio, fora do teto diário geral. A semana vai de segunda a domingo.
+- Sem prêmio: partida com jogador de teste ou link de teste, com menos de 5 pessoas, com menos de 2 minutos, para quem saiu ou para quem não fez nada.
+- Cada partida é paga uma vez só, mesmo que o registro se repita. Fica em `spy_matches` e `spy_players`.
 
 ## 1. O jogo
 
@@ -150,7 +195,7 @@ celular ──WebSocket──> nginx (web) ──> serviço "salas" ──> Post
 
 Sala fechada entre amigos é fácil de combinar, então o prêmio precisa ser pequeno e limitado:
 
-- **Recomendado: sem Đ.** Terminar uma partida conta como uma área do plano do dia, e há medalhas próprias.
+- **Decidido em 23/12/2026:** Đ e um acelerador por partida, até 10 aceleradores por dia. Tetos de Đ por dia e por semana a definir (seção 0.3). Contar no plano do dia e medalhas ficam para a etapa 5.
 - Só vale partida com 5 pessoas ou mais e duração mínima, com teto por dia.
 - Jogar com as mesmas pessoas muitas vezes no dia deixa de contar.
 - Todo número entra em `settings`, com status `ilustrativo`.
@@ -168,8 +213,8 @@ Sala fechada entre amigos é fácil de combinar, então o prêmio precisa ser pe
 | ----- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | **1** ✅ | Serviço de salas, bilhete, chave, sala de espera e volta depois da queda                      | 10 conexões na mesma sala; cair e voltar ao mesmo lugar                  |
 | **2** ✅ falta medir | Tela deitada, mapa do Arquivo, bonequinhos com cor e número, andar com paredes e visão                      | **Medido num celular simples**, com 10 bonecos e em rede móvel           |
-| **3** | Papéis, 3 tarefas, prender, assembleia, voto e fim de partida: **já dá para jogar**           | Partidas completas com robôs de teste e uma com pessoas de verdade       |
-| **4** | Sabotagens, dossiê, mais tarefas, observadores e regras ajustáveis                            | Nenhum lado vence muito mais que o outro nas partidas de teste           |
+| **3** ✅ | Papéis, 8 tarefas, prender, assembleia, voto e fim de partida: **já dá para jogar**           | Partidas completas com robôs de teste e uma com pessoas de verdade       |
+| **4** | Sabotagens, dossiê, texto livre com filtro e regras ajustáveis                            | Nenhum lado vence muito mais que o outro nas partidas de teste           |
 | **5** | Personalização, acessórios, medalhas, plano do dia, denúncia e painel do admin                | Regras de abuso com teste automático                                     |
 | **6** | Prédio no Mundo, convite pelo grupo dos Eventos, sons, salas públicas                         | Depois de ver o uso real                                                 |
 
@@ -184,6 +229,6 @@ Tudo chega pelo site, então **não exige APK novo**. Para o Android girar a tel
 | Criar um serviço novo no Easypanel? | **Sim, aprovado em 23/12/2026** | Etapa 1  |
 | Quantas pessoas por sala?        | **5 a 10**, com 1 infiltrado até 7 e 2 a partir de 8 | Etapa 3 |
 | Nome do jogo                     | **Infiltrados**                                   | Etapa 3  |
-| Tom                              | **Prender e afastar**, sem morte                  | Etapa 3  |
+| Tom                              | **Prender e afastar**, sem morte. **Aprovado em 23/12/2026** | Etapa 3  |
 | Conversa                         | **Frases prontas e texto com filtro**             | Etapa 3  |
-| Prêmio                           | **Plano do dia e medalhas**, sem Đ                | Etapa 5  |
+| Prêmio                           | **Decidido em 23/12/2026:** Đ + 1 acelerador por partida, até 10 por dia. Faltam os tetos de Đ | Etapa 3  |

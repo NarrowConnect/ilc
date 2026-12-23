@@ -14,6 +14,7 @@ export const REWARD_SETTING: Record<RewardSource, string> = {
   mission: 'rewards.mission_professional',
   contract: 'rewards.contract',
   research: 'research.reward_per_activity',
+  spy: 'spy.reward_per_match',
 };
 
 const SOURCE_LABEL: Record<RewardSource, string> = {
@@ -23,6 +24,7 @@ const SOURCE_LABEL: Record<RewardSource, string> = {
   mission: 'Missão',
   contract: 'Contrato',
   research: 'Pesquisa',
+  spy: 'Infiltrados',
 };
 
 /**
@@ -32,6 +34,7 @@ const SOURCE_LABEL: Record<RewardSource, string> = {
 export const OWN_CAP_SETTING: Partial<Record<RewardSource, string>> = {
   quiz_diario: 'rewards.quiz_daily_cap',
   research: 'research.reward_cap',
+  spy: 'spy.reward_daily_cap',
 };
 const OWN_CAP_SOURCES = Object.keys(OWN_CAP_SETTING) as RewardSource[];
 
@@ -43,6 +46,8 @@ export interface GrantInput {
   requestedCents: number;
   sessionId?: string;
   description: string;
+  /** Chave própria, quando o mesmo texto pode pagar mais de uma vez no dia. */
+  key?: string;
 }
 
 export interface GrantResult {
@@ -130,7 +135,9 @@ export async function grantReward(tx: Tx, input: GrantInput): Promise<GrantResul
       description: `${SOURCE_LABEL[input.source]}: ${input.description}`,
       idempotencyKey: input.sessionId
         ? `reward:session:${input.sessionId}`
-        : `reward:${input.userId}:${input.day}:${input.source}:${input.description}`,
+        : input.key
+          ? `reward:${input.key}`
+          : `reward:${input.userId}:${input.day}:${input.source}:${input.description}`,
       refType: input.sessionId ? 'activity_session' : 'reward',
       refId: input.sessionId,
       meta: { source: input.source, requestedCents: input.requestedCents },

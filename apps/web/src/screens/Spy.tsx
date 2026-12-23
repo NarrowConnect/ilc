@@ -6,6 +6,8 @@ import {
   SEAT_COLORS,
   startBlock,
   type SpyFrame,
+  type SpyTalk,
+  type SpyView,
   type TestReport,
 } from '@nd/shared';
 import {
@@ -21,9 +23,11 @@ import {
   UserMinus,
   Users,
   WifiOff,
+  Zap,
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
+import { money } from '../format';
 import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
@@ -46,6 +50,13 @@ const codeFromHash = (guest: boolean) => {
   return normalizeRoomCode(guest ? (raw.split('.')[1] ?? '') : raw).slice(0, ROOM_CODE_SIZE);
 };
 
+interface SpyPrizeRules {
+  units: number;
+  cap: number;
+  today: number;
+  cents: number;
+}
+
 /** Como a pessoa entra: pela conta de cidadão ou por um link de teste, sem conta. */
 export interface SpyAccess {
   ticket: () => Promise<{ ticket: string }>;
@@ -59,7 +70,7 @@ const CITIZEN: SpyAccess = {
   invite: (code) => `${location.origin}/infiltrados#${code}`,
 };
 
-/** Infiltrados (doc 39). Etapa 1: criar sala, entrar com chave e esperar. A partida vem nas próximas etapas. */
+/** Infiltrados (doc 39). Criar sala, entrar com chave, esperar e jogar. */
 export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
   const guest = access.guest;
   const { me } = useSession();
@@ -70,6 +81,9 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
   const explain = useExplain();
   const conn = useRef<RoomConnection | null>(null);
   const frames = useRef<((f: SpyFrame) => void) | null>(null);
+  const [game, setGame] = useState<{ view: SpyView; at: number } | null>(null);
+  const [talks, setTalks] = useState<SpyTalk[]>([]);
+  const [prize, setPrize] = useState<SpyPrizeRules | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);
   const [code, setCode] = useState(() => codeFromHash(!!guest));
   const [room, setRoom] = useState<RoomState | null>(null);
@@ -83,9 +97,15 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
         onRoom: (r) => {
           sessionStorage.setItem(KEEP, r.code);
           setRoom(r);
+          if (r.phase === 'espera') setGame(null);
           setState('dentro');
         },
         onFrame: (f) => frames.current?.(f),
+        onView: (view) => {
+          if (view.stage === 'ronda' || view.stage === 'papel') setTalks([]);
+          setGame({ view, at: performance.now() });
+        },
+        onTalk: (t) => setTalks((all) => [...all.slice(-60), t]),
         onLost: () => setState('caiu'),
         onEnd: (why, message) => {
           sessionStorage.removeItem(KEEP);
@@ -104,8 +124,11 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
     // Quem entra pelo link já teve essa resposta na tela anterior.
     if (guest) setOnline(true);
     else
-      api<{ online: boolean }>('/spy')
-        .then((r) => setOnline(r.online))
+      api<{ online: boolean; prize: SpyPrizeRules }>('/spy')
+        .then((r) => {
+          setOnline(r.online);
+          setPrize(r.prize);
+        })
         .catch(() => setOnline(false));
     const kept = sessionStorage.getItem(KEEP);
     const invited = codeFromHash(!!guest);
@@ -164,7 +187,16 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
             </main>
           }
         >
-          <Match room={room} lost={state === 'caiu'} conn={conn} frames={frames} bug={bug} panel={panel} />
+          <Match
+            room={room}
+            game={game}
+            talks={talks}
+            lost={state === 'caiu'}
+            conn={conn}
+            frames={frames}
+            bug={bug}
+            panel={panel}
+          />
         </Suspense>
         {/* Fora do desenho girado: quem escreve usa o teclado com o celular em pé. */}
         {report}
@@ -213,9 +245,19 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
               <Art id="museu" height={170} />
               <h2 className="title">Há espiões no Arquivo</h2>
               <p className="sm">
-                Junte de {ROOM_MIN_PLAYERS} a {ROOM_MAX_PLAYERS} pessoas. Por enquanto dá para montar a sala e
-                andar pelo Arquivo; papéis e tarefas estão em construção.
+                Junte de {ROOM_MIN_PLAYERS} a {ROOM_MAX_PLAYERS} pessoas. Os guardas fazem as tarefas do
+                Arquivo; os infiltrados prendem os guardas sem serem vistos. Na assembleia, todos votam em
+                quem sai.
               </p>
+              {prize && prize.units > 0 ? (
+                <p className="spy-prize">
+                  <Zap size={18} aria-hidden />
+                  <span>
+                    Cada partida terminada dá {prize.units} {prize.units > 1 ? 'aceleradores' : 'acelerador'}
+                    {prize.cents ? ` e ${money(prize.cents)}` : ''}. Hoje: {prize.today} de {prize.cap}.
+                  </span>
+                </p>
+              ) : null}
               <Button block onClick={() => enter()}>
                 <Plus size={18} /> Criar sala
               </Button>
@@ -280,7 +322,7 @@ function Lobby({
   const toast = useToast();
   const hosting = room.you === room.host;
   const me = room.players.find((p) => p.seat === room.you);
-  const blocked = startBlock(room.players, room.host, room.tools);
+  const blocked = startBlock(room.players, room.host);
   const copy = () =>
     navigator.clipboard
       .writeText(room.code)
@@ -389,7 +431,7 @@ function Lobby({
         </div>
         {hosting ? (
           <Button block disabled={lost || !!blocked} onClick={() => send({ t: 'comecar' })}>
-            Começar a ronda
+            Começar a partida
           </Button>
         ) : (
           <Button
@@ -402,8 +444,8 @@ function Lobby({
           </Button>
         )}
         <p className="sm spy-note">
-          {hosting && blocked ? `${blocked}. ` : ''}A ronda é na horizontal. Por enquanto dá para andar pelo
-          Arquivo; papéis e tarefas estão em construção.
+          {hosting && blocked ? `${blocked}. ` : ''}A partida é na horizontal e dura uns 5 minutos.{' '}
+          {room.players.some((p) => p.test) ? 'Com jogador de teste, não há prêmio.' : ''}
         </p>
         {extras}
       </main>

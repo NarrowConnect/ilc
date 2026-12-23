@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { spyActionSchemas, type SpyTalk, type SpyView } from './spy-game.js';
 
 /** Jogo dos espiões (doc 39). Etapa 1: salas com chave, sala de espera e volta depois da queda. */
 
@@ -38,6 +39,7 @@ export const roomClientSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('comecar') }),
   z.object({ t: z.literal('encerrar') }),
   /** Direção em que a pessoa quer andar. (0, 0) para. A posição é sempre do servidor. */
+  ...spyActionSchemas,
   z.object({ t: z.literal('andar'), x: z.number().min(-1).max(1), y: z.number().min(-1).max(1) }),
   /** Senta um jogador de teste. Só vale para a administração e para quem entrou por um link de teste. */
   z.object({ t: z.literal('robo') }),
@@ -57,18 +59,28 @@ export interface RoomPlayer {
 }
 /** Motivos para a conexão acabar sem que o celular deva tentar de novo. */
 export type RoomGone =
-  'saiu' | 'retirado' | 'outro_aparelho' | 'sala' | 'cheia' | 'tentativas' | 'bilhete' | 'lotado' | 'abuso';
+  | 'andamento'
+  | 'saiu'
+  | 'retirado'
+  | 'outro_aparelho'
+  | 'sala'
+  | 'cheia'
+  | 'tentativas'
+  | 'bilhete'
+  | 'lotado'
+  | 'abuso';
 /** Retrato da ronda, dez vezes por segundo. Só traz quem está à vista: o resto nunca sai do servidor. */
 export interface SpyFrame {
   t: 'q';
   /** Número do retrato. */
   n: number;
   me: [x: number, y: number];
-  seen: [seat: number, x: number, y: number][];
+  /** Lugar, com 100 ou 200 a mais para quem está preso ou observando (ver `SPY_PRISONER`). */
+  seen: [id: number, x: number, y: number][];
 }
 /** Por que a ronda ainda não pode começar. Nulo: pode. */
-export function startBlock(players: RoomPlayer[], host: number, tools: boolean): string | null {
-  if (!tools && players.length < ROOM_MIN_PLAYERS)
+export function startBlock(players: RoomPlayer[], host: number): string | null {
+  if (players.length < ROOM_MIN_PLAYERS)
     return `Faltam ${ROOM_MIN_PLAYERS - players.length} para o mínimo de ${ROOM_MIN_PLAYERS}`;
   const wait = players.filter((p) => p.seat !== host && (!p.ready || !p.online)).length;
   return wait ? `Falta ${wait === 1 ? '1 pessoa ficar pronta' : `${wait} pessoas ficarem prontas`}` : null;
@@ -87,6 +99,8 @@ export type RoomServerMessage =
     }
   | { t: 'eco'; n: number }
   | SpyFrame
+  | SpyView
+  | SpyTalk
   | { t: 'fim'; why: RoomGone; message: string }
   /** O serviço vai reiniciar. */
   | { t: 'reinicio' };

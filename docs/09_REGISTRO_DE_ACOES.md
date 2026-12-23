@@ -898,6 +898,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Jogo dos espiões, etapa 3: partida completa e prêmio
+
+- **Decisões do dono:** ninguém morre (custódia e afastamento); o prêmio é Đ e 1 acelerador por partida, até 10 aceleradores por dia; os limites de Đ por dia e por semana ele define depois; 8 tarefas que mudam a cada jogo.
+- **Feito:** papéis, 8 tarefas em lugares sorteados, prisão, aviso, sino, assembleia com frases prontas, voto, fim de partida, mapa com as tarefas, jogadores de teste que jogam de verdade e simulador de equilíbrio (doc 39, seção 0.3). Migration `0045_partidas_espioes`.
+- **Decisões tomadas na entrega (o dono pode mudar):** o Đ fica desligado até os dois tetos serem definidos; o acelerador é universal e vem ganhando ou perdendo; Đ10 por partida é ilustrativo; partida com jogador de teste não dá prêmio; cada pessoa recebe 6 das 8 tarefas.
+- **Defeito achado na conferência:** a assembleia abria com a tela vazia nos navegadores mais novos. Corrigido antes do envio.
+- **Pendente:** jogar com pessoas em celulares de verdade; tetos de Đ; etapas 4 a 6.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

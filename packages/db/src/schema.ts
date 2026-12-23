@@ -343,7 +343,15 @@ export const announcements = pgTable('announcements', {
 
 /** Origem de uma recompensa. Cada uma tem o valor-base em `rewards.<fonte>` na Configuração. */
 /** `quiz_diario` tem teto próprio (decisão de 18/12/2026) e fica fora do teto global. */
-export const REWARD_SOURCES = ['minigame', 'quiz', 'quiz_diario', 'mission', 'contract', 'research'] as const;
+export const REWARD_SOURCES = [
+  'minigame',
+  'quiz',
+  'quiz_diario',
+  'mission',
+  'contract',
+  'research',
+  'spy',
+] as const;
 export type RewardSource = (typeof REWARD_SOURCES)[number];
 
 /**
@@ -2178,6 +2186,39 @@ export const spyTestLinks = pgTable('spy_test_links', {
     .notNull()
     .default(sql`now()`),
 });
+
+/** Partidas terminadas dos Infiltrados (doc 39). A conversa e os votos não são guardados. */
+export const spyMatches = pgTable('spy_matches', {
+  id: uuid('id').primaryKey(),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+  endedAt: timestamp('ended_at', { withTimezone: true }).notNull(),
+  winner: text('winner').notNull(),
+  why: text('why').notNull(),
+  people: integer('people').notNull(),
+  test: boolean('test').notNull(),
+});
+/** O que cada cidadão fez e recebeu. Sem update: a linha nasce com o prêmio decidido. */
+export const spyPlayers = pgTable(
+  'spy_players',
+  {
+    matchId: uuid('match_id')
+      .notNull()
+      .references(() => spyMatches.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    day: date('day').notNull(),
+    role: text('role').notNull(),
+    won: boolean('won').notNull(),
+    accelerators: integer('accelerators').notNull(),
+    grantedCents: bigint('granted_cents', { mode: 'number' }).notNull(),
+    note: text('note'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.userId] }),
+    index('spy_players_user_day_idx').on(t.userId, t.day),
+  ],
+);
 
 /** Erros e melhorias relatados por quem testa o jogo, com o que o painel de teste mostrava. */
 export const spyReports = pgTable(

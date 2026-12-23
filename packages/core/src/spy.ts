@@ -1,14 +1,34 @@
-import { auditLog, getStatus, profiles, spyReports, spyTestLinks, spyTickets, users, type Db } from '@nd/db';
 import {
+  auditLog,
+  getStatus,
+  profiles,
+  rewardGrants,
+  spyMatches,
+  spyPlayers,
+  spyReports,
+  spyTestLinks,
+  spyTickets,
+  users,
+  type Db,
+} from '@nd/db';
+import {
+  ROOM_MIN_PLAYERS,
   ROOMS_BEAT_MS,
   SPY_TICKET_MS,
+  type SpyMatchRecord,
+  type SpyPrize,
   type Tester,
   type TestReport,
   type TestReportContext,
 } from '@nd/shared';
-import { and, count, desc, eq, gt, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { createHash, randomBytes } from 'node:crypto';
+import { grantAccelerator } from './accelerators.js';
 import { DomainError } from './errors.js';
+import type { Tx } from './ledger.js';
+import { grantReward, lockUserRewards } from './rewards.js';
+import { getNumber } from './settings.js';
+import { gameDate, weekStart } from './time.js';
 
 /** Jogo dos espiões (doc 39): a API entrega o bilhete e o serviço de salas o consome. */
 export const ROOMS_STATUS = 'rooms.heartbeat';
@@ -181,4 +201,146 @@ export async function setTestReportDone(db: Db, adminId: string, id: string, don
     await tx.update(spyReports).set({ doneAt }).where(eq(spyReports.id, id));
     await audit(tx, adminId, 'spy_test.report_done', id, [{ doneAt: old.doneAt }, { doneAt }]);
   });
+}
+
+// ─── Fim de partida (doc 39, seção 6) ───
+
+/**
+ * Grava a partida e paga o prêmio de cada cidadão, uma vez só: repetir o mesmo registro devolve o que já
+ * foi decidido. Quem decide valores e tetos é a Configuração; o serviço de salas só conta o que houve.
+ */
+export async function settleSpyMatch(db: Db, r: SpyMatchRecord, tz: string) {
+  const day = gameDate(r.endedAt, tz);
+  return db.transaction(async (tx) => {
+    const isNew = await tx
+      .insert(spyMatches)
+      .values({
+        id: r.id,
+        startedAt: r.startedAt,
+        endedAt: r.endedAt,
+        winner: r.winner,
+        why: r.why,
+        people: r.people,
+        test: r.test,
+      })
+      .onConflictDoNothing()
+      .returning({ id: spyMatches.id });
+    const out = new Map<string, SpyPrize>();
+    if (!isNew.length) {
+      const rows = await tx.select().from(spyPlayers).where(eq(spyPlayers.matchId, r.id));
+      for (const p of rows)
+        out.set(p.userId, {
+          accelerators: p.accelerators,
+          cents: p.grantedCents,
+          note: p.note as SpyPrize['note'],
+        });
+      return out;
+    }
+    const minSeconds = await getNumber(tx, 'spy.min_match_seconds');
+    const short = r.endedAt.getTime() - r.startedAt.getTime() < minSeconds * 1000;
+    // Sempre na mesma ordem: duas partidas que acabam juntas não travam uma à outra.
+    for (const p of [...r.players].sort((a, b) => a.userId.localeCompare(b.userId))) {
+      const no = r.test
+        ? 'teste'
+        : r.people < ROOM_MIN_PLAYERS
+          ? 'poucos'
+          : short
+            ? 'curta'
+            : p.active && p.stayed
+              ? null
+              : 'parado';
+      const prize = no ? { accelerators: 0, cents: 0, note: no } : await paySpyPrize(tx, p.userId, r.id, day);
+      await tx.insert(spyPlayers).values({
+        matchId: r.id,
+        userId: p.userId,
+        day,
+        role: p.role,
+        won: p.role === r.winner,
+        accelerators: prize.accelerators,
+        grantedCents: prize.cents,
+        note: prize.note,
+      });
+      out.set(p.userId, prize as SpyPrize);
+    }
+    return out;
+  });
+}
+
+async function paySpyPrize(tx: Tx, userId: string, matchId: string, day: string): Promise<SpyPrize> {
+  await lockUserRewards(tx, userId);
+  const [units, unitsCap, perMatch, dailyCap, weeklyCap] = await Promise.all(
+    [
+      'spy.accelerators_per_match',
+      'spy.accelerators_daily_cap',
+      'spy.reward_per_match',
+      'spy.reward_daily_cap',
+      'spy.reward_weekly_cap',
+    ].map((k) => getNumber(tx, k)),
+  );
+  const [got] = await tx
+    .select({ n: sql<number>`coalesce(sum(${spyPlayers.accelerators}), 0)::int` })
+    .from(spyPlayers)
+    .where(and(eq(spyPlayers.userId, userId), eq(spyPlayers.day, day)));
+  const accelerators = Math.max(0, Math.min(units!, unitsCap! - got!.n));
+  if (accelerators)
+    await grantAccelerator(tx, {
+      userId,
+      kind: 'universal',
+      units: accelerators,
+      reason: 'mission',
+      description: 'Partida de Infiltrados',
+      idempotencyKey: `spy:${matchId}:${userId}`,
+      refType: 'spy',
+      refId: matchId,
+    });
+
+  // Enquanto o dono não definir os dois tetos, o jogo não paga Đ.
+  const pays = perMatch! > 0 && dailyCap! > 0 && weeklyCap! > 0;
+  let cents = 0;
+  if (pays) {
+    const [week] = await tx
+      .select({ n: sql<string>`coalesce(sum(${rewardGrants.grantedCents}), 0)` })
+      .from(rewardGrants)
+      .where(
+        and(
+          eq(rewardGrants.userId, userId),
+          eq(rewardGrants.source, 'spy'),
+          sql`${rewardGrants.day} between ${weekStart(day)}::date and ${day}::date`,
+        ),
+      );
+    const g = await grantReward(tx, {
+      userId,
+      day,
+      source: 'spy',
+      requestedCents: Math.max(0, Math.min(perMatch!, weeklyCap! - Number(week!.n))),
+      description: 'partida terminada',
+      key: `spy:${matchId}:${userId}`,
+    });
+    cents = g.grantedCents;
+  }
+  const limited = accelerators < units! || (pays && cents < perMatch!);
+  return { accelerators, cents, note: limited ? 'limite' : null };
+}
+
+/** O que a tela de entrada mostra do prêmio. `cents` fica em zero enquanto os tetos não estão definidos. */
+export async function spyPrizeRules(db: Db, userId: string, tz: string, now = new Date()) {
+  const [units, cap, perMatch, dailyCap, weeklyCap] = await Promise.all(
+    [
+      'spy.accelerators_per_match',
+      'spy.accelerators_daily_cap',
+      'spy.reward_per_match',
+      'spy.reward_daily_cap',
+      'spy.reward_weekly_cap',
+    ].map((k) => getNumber(db, k)),
+  );
+  const [got] = await db
+    .select({ n: sql<number>`coalesce(sum(${spyPlayers.accelerators}), 0)::int` })
+    .from(spyPlayers)
+    .where(and(eq(spyPlayers.userId, userId), eq(spyPlayers.day, gameDate(now, tz))));
+  return {
+    units: units!,
+    cap: cap!,
+    today: got!.n,
+    cents: dailyCap! > 0 && weeklyCap! > 0 ? perMatch! : 0,
+  };
 }

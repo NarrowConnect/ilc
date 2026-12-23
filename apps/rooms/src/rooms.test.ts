@@ -166,6 +166,8 @@ describe('salas do jogo dos espiões', () => {
     expect(ana.room!.phase).toBe('espera');
     rooms.handle('id-ana', ana, { t: 'comecar' });
     expect(bia.room!.phase).toBe('ronda');
+    // Primeiro cada um lê o seu papel; só depois se anda.
+    now += 6000;
     rooms.tick(0.1);
     expect(ana.frame!.seen.map((s) => s[0])).toEqual([2, 3, 4, 5]);
 
@@ -206,11 +208,14 @@ describe('salas do jogo dos espiões', () => {
     rooms.enter({ ...person('ana'), tools: true }, ana);
     for (let i = 0; i < 9; i++) rooms.handle('id-ana', ana, { t: 'robo' });
     rooms.handle('id-ana', ana, { t: 'comecar' });
+    now += 6000;
     let left = 0;
     for (let i = 0; i < 300; i++) {
       now += 100;
+      ana.frame = null;
       rooms.tick(0.1);
-      left = Math.max(left, 9 - ana.frame!.seen.length);
+      if (!ana.frame) continue;
+      left = Math.max(left, 9 - (ana.frame as SpyFrame).seen.length);
     }
     expect(left).toBeGreaterThan(3);
     rooms.handle('id-ana', ana, { t: 'sair' });

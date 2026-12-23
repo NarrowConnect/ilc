@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SPY_TASK_KINDS, SPY_TASKS } from './spy-game.js';
 import {
   SPY_BODY,
   SPY_GRID,
@@ -16,6 +17,15 @@ import {
 } from './spy-map.js';
 
 describe('mapa do Arquivo', () => {
+  it('cada tipo de tarefa tem dois lugares, em chão livre e em salas diferentes', () => {
+    for (const kind of SPY_TASK_KINDS) {
+      const spots = SPY_TASKS.filter((t) => t.kind === kind);
+      expect(spots).toHaveLength(2);
+      expect(spyPlaceAt(spots[0]!.x, spots[0]!.y)).not.toBe(spyPlaceAt(spots[1]!.x, spots[1]!.y));
+      for (const t of spots) expect(spySolid(Math.floor(t.x), Math.floor(t.y)), t.id).toBe(false);
+    }
+  });
+
   it('é fechado por paredes e todo canto livre é alcançável a pé', () => {
     for (let x = 0; x < SPY_MAP_W; x++) expect(spySolid(x, 0) && spySolid(x, SPY_MAP_H - 1)).toBe(true);
     for (let y = 0; y < SPY_MAP_H; y++) expect(spySolid(0, y) && spySolid(SPY_MAP_W - 1, y)).toBe(true);

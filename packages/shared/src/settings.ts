@@ -170,6 +170,53 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 34',
   },
   {
+    key: 'spy.accelerators_per_match',
+    value: 1,
+    description: 'Infiltrados: aceleradores universais por partida terminada, ganhando ou perdendo',
+    status: 'aprovado',
+    ref: 'doc 39',
+  },
+  {
+    key: 'spy.accelerators_daily_cap',
+    value: 10,
+    description: 'Infiltrados: máximo de aceleradores que uma pessoa ganha por dia jogando',
+    status: 'aprovado',
+    ref: 'doc 39',
+  },
+  {
+    key: 'spy.reward_per_match',
+    value: 10_00,
+    unit: 'money',
+    description:
+      'Infiltrados: Đ por partida terminada. Só paga quando os limites diário e semanal estiverem definidos',
+    status: 'ilustrativo',
+    ref: 'doc 39',
+  },
+  {
+    key: 'spy.reward_daily_cap',
+    value: 0,
+    unit: 'money',
+    description: 'Infiltrados: teto diário de Đ, próprio do jogo. Em zero, o jogo não paga Đ',
+    status: 'pendente',
+    ref: 'doc 39',
+  },
+  {
+    key: 'spy.reward_weekly_cap',
+    value: 0,
+    unit: 'money',
+    description: 'Infiltrados: teto de Đ por semana (segunda a domingo). Em zero, o jogo não paga Đ',
+    status: 'pendente',
+    ref: 'doc 39',
+  },
+  {
+    key: 'spy.min_match_seconds',
+    value: 120,
+    unit: 'seconds',
+    description: 'Infiltrados: partida mais curta que isto não dá prêmio',
+    status: 'ilustrativo',
+    ref: 'doc 39',
+  },
+  {
     key: 'squads.rules',
     value: DEFAULT_SQUAD_RULES,
     description:

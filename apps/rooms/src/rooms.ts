@@ -9,6 +9,8 @@ import {
   startBlock,
   type RoomPlayer,
   type RoomServerMessage,
+  type SpyMatchRecord,
+  type SpyPrize,
 } from '@nd/shared';
 import { randomInt } from 'node:crypto';
 import { Match } from './match.js';
@@ -46,6 +48,8 @@ interface Room {
   emptyAt: number;
   /** A ronda em andamento. Nula na sala de espera. */
   match: Match | null;
+  /** Partidas desta sala já enviadas para gravar. */
+  settled: Set<string>;
 }
 
 const MAX_ROOMS = 300;
@@ -60,7 +64,11 @@ export class Rooms {
   private bots = 0;
   private wrong = new Map<string, number[]>();
 
-  constructor(private now: () => number = Date.now) {}
+  constructor(
+    private now: () => number = Date.now,
+    /** Grava a partida e devolve o prêmio de cada cidadão. */
+    private settle?: (r: SpyMatchRecord) => Promise<Map<string, SpyPrize>>,
+  ) {}
 
   get count() {
     return this.rooms.size;
@@ -82,6 +90,7 @@ export class Rooms {
         banned: new Set(),
         emptyAt: 0,
         match: null,
+        settled: new Set(),
       };
       this.rooms.set(room.code, room);
       this.seat(room, p, link);
@@ -107,7 +116,12 @@ export class Rooms {
       back.tools = p.tools;
       old?.end('outro_aparelho', 'Você entrou nesta sala por outro aparelho.');
       this.tell(room);
+      if (room.match) link.send(room.match.view(p.userId, this.now()));
       return true;
+    }
+    if (room.match) {
+      link.end('andamento', 'A partida já começou. Entre quando ela acabar.');
+      return false;
     }
     if (room.members.size >= room.size) {
       link.end('cheia', 'A sala está cheia.');
@@ -133,9 +147,22 @@ export class Rooms {
       return;
     }
     if (m.t === 'robo') {
-      if (!me.tools || room.members.size >= room.size) return;
+      if (!me.tools || room.match || room.members.size >= room.size) return;
       const n = ++this.bots;
       this.seat(room, { userId: `robo:${n}`, nickname: `Teste ${n}`, test: true }, null, true);
+      return;
+    }
+    if (
+      m.t === 'tarefa' ||
+      m.t === 'feita' ||
+      m.t === 'prender' ||
+      m.t === 'avisar' ||
+      m.t === 'sino' ||
+      m.t === 'voto' ||
+      m.t === 'fala'
+    ) {
+      room.match?.act(userId, m, this.now());
+      this.share(room);
       return;
     }
     if (m.t === 'andar') {
@@ -149,13 +176,15 @@ export class Rooms {
         if (m.size < room.members.size) return;
         room.size = m.size;
       } else if (m.t === 'comecar') {
-        if (room.match || startBlock(this.list(room), me.seat, !!me.tools)) return;
-        room.match = new Match();
-        for (const x of room.members.values()) room.match.add(x.userId, x.seat, !!x.bot);
+        if (room.match || startBlock(this.list(room), me.seat)) return;
+        room.match = new Match([...room.members.values()], this.now());
+        this.tell(room);
+        this.share(room);
+        return;
       } else if (m.t === 'encerrar') {
         if (!room.match) return;
-        room.match = null;
-        for (const x of room.members.values()) x.ready = !!x.bot;
+        this.toLobby(room);
+        return;
       } else {
         const out = [...room.members.values()].find((x) => x.seat === m.seat);
         if (!out || out.userId === userId) return;
@@ -185,7 +214,51 @@ export class Rooms {
     for (const room of this.rooms.values()) {
       if (!room.match) continue;
       room.match.tick(seconds, now);
-      for (const m of room.members.values()) m.link?.send(room.match.frame(m.userId));
+      this.share(room);
+      if (room.match.finished(now)) {
+        this.toLobby(room);
+        continue;
+      }
+      for (const m of room.members.values()) {
+        const f = m.link && room.match.frame(m.userId);
+        if (f) m.link!.send(f);
+      }
+    }
+  }
+
+  private toLobby(room: Room) {
+    room.match = null;
+    for (const x of room.members.values()) x.ready = !!x.bot;
+    this.tell(room);
+  }
+
+  /** Leva a cada um o que mudou na partida e, no fim, manda gravar e premiar. */
+  private share(room: Room) {
+    const match = room.match;
+    if (!match) return;
+    for (const talk of match.talks.splice(0))
+      for (const m of room.members.values()) if (match.hears(m.userId, talk)) m.link?.send(talk);
+    if (!match.dirty) return;
+    match.dirty = false;
+    for (const m of room.members.values()) m.link?.send(match.view(m.userId, this.now()));
+    if (match.over && !room.settled.has(match.id)) {
+      room.settled.add(match.id);
+      const r = match.record()!;
+      const give = (prizes: Map<string, SpyPrize>) => {
+        match.prizes = prizes;
+        match.dirty = true;
+      };
+      if (r.test) {
+        const none: SpyPrize = { accelerators: 0, cents: 0, note: 'teste' };
+        give(new Map([...room.members.keys()].map((id) => [id, none])));
+      }
+      void this.settle?.(r).then(
+        (prizes) => (r.test ? undefined : give(prizes)),
+        () => {
+          const none: SpyPrize = { accelerators: 0, cents: 0, note: 'falha' };
+          give(new Map([...room.members.keys()].map((id) => [id, none])));
+        },
+      );
     }
   }
 
@@ -216,7 +289,6 @@ export class Rooms {
     // Sala que tinha esvaziado: quem chega assume.
     if (!room.members.size) room.host = p.userId;
     room.members.set(p.userId, { ...p, seat, ready: bot, link, goneAt: 0, bot });
-    room.match?.add(p.userId, seat, bot);
     this.where.set(p.userId, room.code);
     this.tell(room);
   }
@@ -234,7 +306,7 @@ export class Rooms {
     const room = this.roomOf(userId);
     this.where.delete(userId);
     if (!room?.members.delete(userId)) return;
-    room.match?.remove(userId);
+    room.match?.remove(userId, this.now());
     // Jogadores de teste não seguram a sala aberta.
     if ([...room.members.values()].every((m) => m.bot)) {
       for (const m of room.members.values()) this.where.delete(m.userId);

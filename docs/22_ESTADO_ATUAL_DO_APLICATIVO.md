@@ -149,6 +149,12 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 - **Projetos nacionais** (`/projetos`): metas coletivas com o trabalho diário das carreiras e 100 XP na conclusão (doc 32).
 - **Conteúdo das carreiras** (`/admin/carreiras`): o admin cria, edita e desativa perguntas e textos da Biblioteca.
 
+### Infiltrados, o jogo dos espiões (doc 39)
+
+- Partidas de 5 a 10 pessoas em salas com chave, na horizontal: papéis secretos, 8 tarefas sorteadas, custódia, assembleia com voto e fim.
+- Prêmio de 1 acelerador por partida, até 10 por dia. O Đ fica desligado até o dono definir os tetos por dia e por semana.
+- Falta: sabotagens, personalização dos bonecos, medalhas e o prédio no Mundo.
+
 ## 4. O que falta (resumo)
 
 | Área | Falta |

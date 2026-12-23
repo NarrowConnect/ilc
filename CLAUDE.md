@@ -199,7 +199,9 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - habilidades das carreiras civis, com efeito em empresas, obras, pesquisa e estudo (doc 34, seção 8); efeito novo se lê por `perksOf()`;
   - medalhas (`/medalhas`), publicadas no Feed e no perfil público com permissão (doc 34, seção 9);
   - esquadrões (`/esquadrao`), com meta semanal de dias completos (doc 34, seção 10);
+  - Infiltrados (doc 39, etapas 1 a 3): salas com chave, partida completa com 8 tarefas sorteadas e prêmio próprio; o equilíbrio se mede com `pnpm --filter @nd/rooms sim`;
 - **Aguardando o dono:**
+  - tetos de Đ por dia e por semana do Infiltrados (em zero, o jogo não paga Đ; doc 39, seção 0.3);
   - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele);
   - aprovar ou ajustar os valores ilustrativos da economia (doc 19, seção 5: demanda e preços do Mercado Nacional, indicador de inflação complementar).
 - **Valores ilustrativos** ficam para o admin ajustar em Perfil → Configuração (`/admin/config`). Todo parâmetro novo entra no catálogo `packages/shared/src/settings.ts` com `unit` (quando for Đ, %, bps ou segundos) e, se precisar, uma regra em `setting-rules.ts`.
