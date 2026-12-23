@@ -158,11 +158,9 @@ describe.skipIf(!baseUrl)('serviço de salas (integração)', () => {
     const later = new Date(Date.now() + 8 * 86_400_000);
     await expect(createTesterTicket(db, t(1), later)).rejects.toMatchObject({ code: 'TEST_LINK_INVALID' });
     await revokeTestLink(db, ids[0]!, link.id);
-    for (const p of [
-      createTesterTicket(db, t(1)),
-      sendTestReport(db, { token: link.token, name: 'x' }, report),
-    ])
-      await expect(p).rejects.toMatchObject({ code: 'TEST_LINK_INVALID' });
+    const invalid = { code: 'TEST_LINK_INVALID' };
+    await expect(createTesterTicket(db, t(1))).rejects.toMatchObject(invalid);
+    await expect(sendTestReport(db, { token: link.token, name: 'x' }, report)).rejects.toMatchObject(invalid);
   });
 
   it('derruba quem não se apresenta, manda lixo, exagera ou some', async () => {
