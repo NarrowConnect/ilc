@@ -794,6 +794,27 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 23/12/2026 (proposta de layout refinado, aguardando validação)
+
+**Pedido do dono:** versão refinada do layout do app todo no Claude Design, usando a taste skill, para validar antes de mexer no código.
+
+**Entregue:** [Nação Digital: layout refinado do app](https://claude.ai/artifact/LnAnWKH8HxK6yYPqqfNEEZ), com 42 telas ligadas entre si e uma prancha com a base visual (cores, letras, botões). **Nada mudou no código do app.**
+
+**O que a proposta muda:**
+
+- dourado só na ação principal e no que é do cidadão (hoje aparece em quase tudo);
+- fim da caixa dentro de caixa: listas ficam soltas no fundo;
+- fotos do próprio Mundo 3D e do mapa do Conflito no lugar de telas só com texto;
+- uma família de letra, a Archivo: larga nos títulos, estreita nos números;
+- textos mais curtos;
+- orçamento como barra de proporção; árvore de habilidades em três colunas.
+
+**O que fica igual:** menu, caminhos, logo, tema escuro, ícones Lucide e as regras do Feed (saldo fora do Feed, imagem sem corte).
+
+**Pendente:** o dono aprovar, no todo ou por área. Depois disso, aplicar no código área por área, gerar o APK e fazer push na `main`. Nomes e números das telas são exemplos.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
