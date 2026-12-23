@@ -77,7 +77,7 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 5 (tributos):** IC retido em cada venda e ILE sobre o lucro no fechamento diário, com demonstrativo na aba Contas ([detalhes](docs/15_TRIBUTOS.md)).
 - **Fase 4c (carreiras e XP):** 5 carreiras, admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção ([detalhes](docs/21_CARREIRAS_E_XP.md)).
 - **Fase 4c (Copa e projetos):** Copa de Inteligência com pódio e Hall ([detalhes](docs/31_COPA_DE_INTELIGENCIA.md)) e projetos nacionais ([detalhes](docs/32_PROJETOS_NACIONAIS.md)). **4c completa.**
-- **Fase 7 (Conflito, 1ª fatia):** mapa de guerra 3D, combate em ciclos, bots e carreira militar ([detalhes](docs/33_CONFLITO.md)).
+- **Fase 7 (Conflito, 1ª fatia):** mapa de guerra 3D, combate em ciclos, bots, carreira militar e miniaturas do modelo do dono ([detalhes](docs/33_CONFLITO.md)).
 - **Fase 4d (SNPP):** votação popular em duas etapas, voto secreto, resultados e fila de pesquisas ([detalhes](docs/23_SNPP_PARTICIPACAO_POPULAR.md)).
 - **Fase 4b (SARC e SRR):** ILC, casos, advertências, recursos e reabilitação ([detalhes](docs/24_JUSTICA_CIVICA.md)).
 - **Fase 4a (Homologação):** fila única de decisões e indicações de mérito ao SRMC ([detalhes](docs/25_HOMOLOGACAO.md)).

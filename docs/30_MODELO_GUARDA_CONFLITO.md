@@ -2,7 +2,33 @@
 
 Guia para colocar o modelo 3D dos **guardinhas** (criado pelo dono) no modo de jogo **Conflito** (sistema militar no doc 08, Fase 7). Complementa o doc 29 (modelos 3D de artista). Aqui o foco é **uma miniatura repetida muitas vezes**, que é o caso do mapa de guerra.
 
-> **Estado atual (22/12/2026):** o mapa de guerra existe ([doc 33](33_CONFLITO.md)), com um soldado provisório feito em código e desenho por instância. Falta só o carregador do `.glb`: a troca acontece em `loadSoldier()` (`apps/web/src/conflict/soldier.ts`). Os pontos que dependem do dono estão na seção 9.
+> **Entregue em 2026-12-23.** O dono enviou o `clone_commander.blend` e as miniaturas geradas dele já estão no mapa. Como ficou está na seção 0. As seções 1 a 11 são o guia original, escrito antes do modelo chegar; onde houver diferença, vale a seção 0.
+
+## 0. Como ficou
+
+![Patentes, poses e tropas no mapa](assets/conflito/tropas.png)
+
+| Variação       | Quando aparece                                   | O que muda                                          |
+| -------------- | ------------------------------------------------ | --------------------------------------------------- |
+| **Recruta**    | Pilha sem estrela de veterania                   | Armadura simples                                    |
+| **Veterano**   | Pilha com pelo menos uma estrela                 | Ombreiras, faixa dourada no capacete, sol no peito  |
+| **Comandante** | Pilha com alguma divisão que **você** comanda    | Capa, crista dourada e tudo do veterano             |
+| **Busto**      | Escotilha da motorizada, mecanizada e blindada   | Só cabeça, peito e ombreiras                        |
+
+Cada patente tem três poses: **parado**, **marcha** e **combate**. A cor da nação vai no que era azul no original (casco, peito, ombreiras, joelhos e capa).
+
+**Otimização.** O original tem mais de 200 peças e passa de 200 mil triângulos com os modificadores. Cada peça da armadura vira a própria casca convexa, com poucos triângulos, e as proporções ficam de miniatura (cabeça maior, pernas mais curtas). Resultado: de 1.046 a 1.300 triângulos por miniatura, num arquivo único de 180 KB que só baixa ao abrir o Conflito. É mais que os 100 a 300 previstos na seção 2: com o desenho por instância e poucas dezenas de pilhas no mapa, o detalhe compensa. **Falta medir num celular de verdade.** Se pesar, baixe os números da tabela `PARTS`.
+
+**Capacete próprio.** O capacete do original (visor em T, dois respiros e antena) é o dos clone troopers de Star Wars, e a regra do projeto é arte original. As miniaturas usam um visor em faixa, sem respiros nem antena. O `.blend` original não está no repositório: **o dono precisa guardá-lo**, porque o script depende dele.
+
+**Gerar de novo:**
+
+```bash
+pip install bpy
+python -I scripts/modelos/tropas.py clone_commander.blend apps/web/src/conflict/assets/tropas.glb
+```
+
+No script: `PARTS` define peças, triângulos, cores e patentes; `POSES`, a posição de mãos, pés e capa. No jogo: `soldier.ts` carrega, `pieces.ts` monta os veículos e `war-scene.ts` escolhe patente e pose. Sem rede, o mapa mostra só as plaquinhas e tenta de novo na próxima atualização.
 
 ## 1. Onde o guardinha entra (doc 08)
 

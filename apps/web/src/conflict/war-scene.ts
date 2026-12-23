@@ -1,5 +1,4 @@
 import {
-  DIVISION_KINDS,
   hexNeighbors,
   isCapital,
   nationById,
@@ -14,8 +13,8 @@ import {
 } from '@nd/shared';
 import * as THREE from 'three';
 import { Mb } from '../world/models';
-import { loadPieces } from './pieces';
-import type { PieceGeometry } from './soldier';
+import { loadPieces, type PieceKey } from './pieces';
+import type { PieceGeometry, SoldierRank } from './soldier';
 import type { War, WarDivision } from './types';
 
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2) * 1.15;
@@ -70,6 +69,8 @@ interface Piece {
   kind: DivisionKind;
   nation: string;
   list: WarDivision[];
+  /** Só na infantaria: capa para quem comanda, dourado para a tropa com estrela. */
+  rank: SoldierRank;
   /** Província parada ou rota da marcha. */
   at: string;
   to: string | null;
@@ -91,7 +92,8 @@ export class WarView {
   private landKey = '';
   private overlay = new THREE.Group();
   private highlight = new THREE.Group();
-  private meshes = new Map<DivisionKind, { body: THREE.InstancedMesh; team: THREE.InstancedMesh }>();
+  private meshes = new Map<PieceKey, { body: THREE.InstancedMesh; team: THREE.InstancedMesh }>();
+  private loadingPieces = false;
   private pieces: Piece[] = [];
   private battleRings: THREE.Object3D[] = [];
   private textures = new Map<string, THREE.CanvasTexture>();
@@ -146,12 +148,22 @@ export class WarView {
     this.resize();
     this.focus('A', 1.25);
     this.loop();
-    void loadPieces().then((p) => this.setPieces(p));
+    this.loadModels();
   }
 
-  private setPieces(models: Record<DivisionKind, PieceGeometry>) {
+  /** Sem rede, o mapa segue só com as plaquinhas e tenta de novo na próxima atualização. */
+  private loadModels() {
+    if (this.loadingPieces || this.meshes.size) return;
+    this.loadingPieces = true;
+    loadPieces()
+      .then((p) => this.setPieces(p))
+      .catch((e: unknown) => console.warn('Miniaturas não carregaram', e))
+      .finally(() => (this.loadingPieces = false));
+  }
+
+  private setPieces(models: Record<PieceKey, PieceGeometry>) {
     if (this.disposed) return;
-    for (const kind of DIVISION_KINDS) {
+    for (const key of Object.keys(models) as PieceKey[]) {
       const make = (g: THREE.BufferGeometry) => {
         const m = new THREE.InstancedMesh(g, this.material, MAX_PIECES);
         m.count = 0;
@@ -160,7 +172,7 @@ export class WarView {
         this.scene.add(m);
         return m;
       };
-      this.meshes.set(kind, { body: make(models[kind].body), team: make(models[kind].team) });
+      this.meshes.set(key, { body: make(models[key].body), team: make(models[key].team) });
     }
     this.placePieces();
     this.invalidate();
@@ -170,6 +182,7 @@ export class WarView {
 
   setWar(w: War) {
     this.war = w;
+    this.loadModels();
     this.clock = Date.parse(w.now) - Date.now();
     const key = w.provinces.map((p) => `${p.owner}${p.details ? p.details.fort : '-'}`).join();
     if (key !== this.landKey) {
@@ -329,13 +342,24 @@ export class WarView {
         const slotKey = `${at}|${battle?.attacker === d.nation}`;
         const slot = to ? 0 : (used.get(slotKey) ?? 0);
         if (!to) used.set(slotKey, slot + 1);
-        g = { kind: d.kind, nation: d.nation, list: [], at, to, slot, label: new THREE.Sprite() };
+        g = {
+          kind: d.kind,
+          nation: d.nation,
+          list: [],
+          rank: 'recruta',
+          at,
+          to,
+          slot,
+          label: new THREE.Sprite(),
+        };
         groups.set(key, g);
         this.pieces.push(g);
       }
       g.list.push(d);
     }
     for (const g of this.pieces) {
+      if (g.list.some((d) => d.mine)) g.rank = 'comandante';
+      else if (g.list.some((d) => veterancy(d.xp) > 0)) g.rank = 'veterano';
       g.label = this.label(g);
       this.overlay.add(g.label);
       if (g.to) this.overlay.add(this.arrow(g.at, g.to, nationById(g.nation).color));
@@ -465,19 +489,21 @@ export class WarView {
   private placePieces() {
     if (!this.war || !this.meshes.size) return;
     const now = Date.now() + this.clock;
-    const count = new Map<DivisionKind, number>();
+    const count = new Map<PieceKey, number>();
     const mat = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
     const scale = new THREE.Vector3(PIECE_SCALE, PIECE_SCALE, PIECE_SCALE);
     const color = new THREE.Color();
     for (const p of this.pieces) {
-      const mesh = this.meshes.get(p.kind)!;
-      const i = count.get(p.kind) ?? 0;
-      if (i >= MAX_PIECES) continue;
-      count.set(p.kind, i + 1);
       const d = p.list[0]!;
       const battle = d.battle ? this.war.battles.find((b) => b.id === d.battle) : undefined;
+      const key: PieceKey =
+        p.kind === 'infantaria' ? `${p.rank}-${battle ? 'combate' : p.to ? 'marcha' : 'parado'}` : p.kind;
+      const mesh = this.meshes.get(key)!;
+      const i = count.get(key) ?? 0;
+      if (i >= MAX_PIECES) continue;
+      count.set(key, i + 1);
       const attacking = battle?.attacker === p.nation;
       const pos = this.spot(p.at, p.slot, battle ? (attacking ? 0.62 : -0.3) : 0);
       let yaw = battle && attacking ? Math.PI : 0;
@@ -493,11 +519,11 @@ export class WarView {
       mesh.body.setMatrixAt(i, mat);
       mesh.team.setMatrixAt(i, mat);
       mesh.team.setColorAt(i, color.set(nationById(p.nation).color));
-      p.label.position.set(pos.x, TOP + 1.22, pos.z);
+      p.label.position.set(pos.x, TOP + 1.42, pos.z);
     }
-    for (const [kind, m] of this.meshes) {
+    for (const [key, m] of this.meshes) {
       for (const x of [m.body, m.team]) {
-        x.count = count.get(kind) ?? 0;
+        x.count = count.get(key) ?? 0;
         x.instanceMatrix.needsUpdate = true;
       }
       if (m.team.instanceColor) m.team.instanceColor.needsUpdate = true;

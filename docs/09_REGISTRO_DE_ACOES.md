@@ -773,6 +773,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Miniaturas do Conflito a partir do modelo do dono
+
+- **Pedido do dono:** usar o `clone_commander.blend` nos modelos 3D, com variações e a otimização necessária.
+- **Feito:** três patentes (recruta, veterano, comandante) em três poses (parado, marcha, combate) e um tripulante nos veículos, no lugar do soldado provisório. Doc 30, seção 0.
+- **Como:** `scripts/modelos/tropas.py` lê o `.blend` e gera `tropas.glb`. Rodou no ambiente de desenvolvimento, sem usar o PC do dono.
+- **Decisões tomadas na entrega (o dono pode mudar):** capacete próprio no lugar do de Star Wars, pela regra de arte original; capa só para a tropa que o jogador comanda; estrela de veterania dá as ombreiras e o dourado.
+- **Pendente:** medir a fluidez num celular; o dono guardar o `.blend`, que não está no repositório.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

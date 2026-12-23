@@ -68,6 +68,7 @@ apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/androi
   src/ui         Componentes base (Sheet, Tabs, Field, toast…)
 packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras, empresas e Mercado Nacional
 packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
+scripts/modelos  Gera as miniaturas 3D a partir do .blend do dono (Python com bpy, doc 30)
 scripts/sim      Simulador de economia offline (`pnpm sim`, doc 19)
 packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo, mini jogos e banco inicial
 ```
@@ -181,7 +182,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Homologação (Fase 4a): fila única `/homologacao` (doc 25);
   - SIFT e SRMC (Fase 4b completa): ICF fiscal e PMC por indicação homologada, graus e certificados (doc 26);
   - Feed dos cidadãos (Fase 3, 1ª fatia): posts com imagem, curtidas, comentários, denúncia e moderação em `/moderacao`; stories, posts oficiais, perfil público `/c/<id>` com Seguir, aba Seguindo, avisos e filtro de termos; o Início é o Feed (doc 28);
-  - Conflito (Fase 7, 1ª fatia, job `war.tick`): mapa de guerra 3D, combate em ciclos, bots, comando por patente, carreira militar, serviços, árvore de habilidades e medalhas; o soldado é provisório e se troca em `apps/web/src/conflict/soldier.ts` (doc 33).
+  - Conflito (Fase 7, 1ª fatia, job `war.tick`): mapa de guerra 3D, combate em ciclos, bots, comando por patente, carreira militar, serviços, árvore de habilidades e medalhas; as miniaturas saem do modelo do dono por `scripts/modelos/tropas.py` (doc 30, seção 0) (doc 33).
   - plano do dia (`/plano`), primeiros passos, próximo passo no Início, comemorações e painel de retorno (doc 34);
   - habilidades das carreiras civis, com efeito em empresas, obras, pesquisa e estudo (doc 34, seção 8); efeito novo se lê por `perksOf()`;
   - medalhas (`/medalhas`), publicadas no Feed e no perfil público com permissão (doc 34, seção 9);
@@ -195,4 +196,4 @@ Para o detalhe, veja a última entrada de `docs/09`.
   2. **Fase 4 completa:** 4a (doc 25), 4b (docs 24 e 26), 4c com Copa e projetos nacionais (docs 21, 31 e 32) e 4d (doc 23).
   3. **Fase 5 entregue** (F5-1 a F5-12, exceto o IR, F5-3, que espera renda de cidadão empregado, e os aceleradores de área, F5-13, que dependem da Fase 4). Falta o dono aprovar os valores à luz do relatório do simulador (doc 19). **A Fase 6 completa está em `docs/16_PLANO_FASES_5_E_6.md`.**
   4. **Doc 34, etapas 7 e 8:** avisos no celular e temporadas.
-  5. **Fase 7:** trocar o soldado provisório pelo modelo do dono; depois, o que falta no doc 33, seção 8.
+  5. **Fase 7:** o que falta no doc 33, seção 8.

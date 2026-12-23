@@ -276,6 +276,7 @@
   - atributos e veterania (recruta → elite);
   - modernização pelo SNPD.
 - [~] **Recrutamento → treinamento → equipagem → mobilização.** Os centros de treinamento limitam as formações simultâneas. Não há teto fixo de divisões.
+- [x] 2026-12-23: miniaturas das tropas a partir do modelo do dono, com 3 patentes e 3 poses (doc 30, seção 0).
 - [~] **Mapa estratégico de províncias em 3D, separado do Mundo** (decisão de 17/12/2026): mapa-múndi no estilo de grande estratégia, com as peças do conflito em 3D e arte original (ver doc 08). Aberto a partir do Ministério da Defesa. Mostra a DG e as nações vizinhas (nomes provisórios na tela 16):
   - terreno e clima como modificadores;
   - controle de território que muda com as batalhas.
