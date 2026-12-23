@@ -91,11 +91,21 @@ jobs:
             *'{'*) printf '%s' "$GOOGLE_SERVICES" > "$FILE" ;;
             *) printf '%s' "$GOOGLE_SERVICES" | base64 -d > "$FILE" ;;
           esac
-          node -e '
-            const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-            const ok = j.client?.some((c) => c.client_info?.android_client_info?.package_name === "com.ilc.cidadao");
-            if (!ok) { console.error("::error::google-services.json não é do pacote com.ilc.cidadao"); process.exit(1); }
-          ' "$FILE"
+          # Diz o que veio errado sem mostrar o conteúdo. Fora da main, segue sem avisos para testar o resto.
+          if ! node -e '
+            let j = null;
+            try { j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); } catch {}
+            const names = (j?.client ?? []).map((c) => c.client_info?.android_client_info?.package_name);
+            const why = !j ? "o conteúdo não é um JSON completo"
+              : j.type === "service_account" ? "foi salva a chave privada da conta de serviço; aqui vai o google-services.json"
+              : j.installed || j.web ? "foi salvo o arquivo do cliente OAuth; aqui vai o google-services.json do Firebase"
+              : !names.length ? "o arquivo não tem nenhum app Android"
+              : names.includes("com.ilc.cidadao") ? "" : "o app cadastrado no Firebase tem outro pacote: " + names.map((n) => String(n).split("").join(" ")).join(", ");
+            if (why) { console.log("::" + process.argv[2] + "::GOOGLE_SERVICES_JSON: " + why); process.exit(1); }
+          ' "$FILE" "$([ "$GITHUB_REF" = refs/heads/main ] && echo error || echo warning)"; then
+            rm -f "$FILE"
+            [ "$GITHUB_REF" != refs/heads/main ]
+          fi
 
       - name: Compilar APK
         working-directory: apps/web/android
