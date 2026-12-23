@@ -929,6 +929,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Infiltrados: toque e tamanho de tela
+
+- **Pedido do dono:** aprimorar mais a responsividade e o toque das ações.
+- **Defeitos achados:** andando com um polegar, o outro não conseguia agir; um toque fora fechava a tarefa e perdia o progresso; puxar a janela não funcionava com o jogo girado; o botão do dossiê saía da tela em celulares pequenos. Corrigidos.
+- **Feito:** ações no instante do toque, direcional mais leve que segue o polegar, botões e tarefas que se ajustam ao tamanho da tela, assembleia compacta e tremor curto (doc 39, seção 0.8).
+- **Decisão tomada na entrega (o dono pode mudar):** a tarefa só fecha no X, puxando ou no botão voltar.
+- **Pendente:** conferir em celulares de verdade; o tremor dentro do app pede um APK novo.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

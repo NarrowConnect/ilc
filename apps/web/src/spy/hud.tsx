@@ -22,6 +22,7 @@ import { money } from '../format';
 import { Button, Sheet } from '../ui';
 import type { RoomState } from './connection';
 import { Seat } from './Meeting';
+import { tap } from './tap';
 
 /** Segundos que faltam, contados a partir de quando o servidor avisou. */
 export function useLeft(left: number, at: number) {
@@ -63,7 +64,7 @@ export function RoundAction({
 }) {
   const s = useLeft(wait, at);
   return (
-    <button className={`ma ${tone ?? ''}`} disabled={disabled || s > 0} onClick={onPress}>
+    <button className={`ma ${tone ?? ''}`} disabled={disabled || s > 0} {...tap(onPress)}>
       <i>{s > 0 ? s : icon}</i>
       <span>{label}</span>
     </button>
@@ -234,11 +235,13 @@ export function MapSheet({
                 </li>
               );
             })}
-            {tasks.map((t) => (
-              <li key={t.id} className={t.done ? 'done' : ''}>
-                {spyTask(t.id)!.name}
-              </li>
-            ))}
+            {[...tasks]
+              .sort((a, b) => +a.done - +b.done)
+              .map((t) => (
+                <li key={t.id} className={t.done ? 'done' : ''}>
+                  {spyTask(t.id)!.name}
+                </li>
+              ))}
           </ul>
           {clues.length ? (
             <>
@@ -296,7 +299,7 @@ export function SabotageSheet({
       {doors ? (
         <div className="sb-rooms">
           {SPY_ROOMS.map((r) => (
-            <button key={r.id} onClick={() => onPick('portas', r.id)}>
+            <button key={r.id} {...tap(() => onPick('portas', r.id))}>
               {r.name}
             </button>
           ))}
@@ -304,7 +307,7 @@ export function SabotageSheet({
       ) : (
         <div className="sb">
           {SABOTAGE.map((s) => (
-            <button key={s.kind} onClick={() => (s.kind === 'portas' ? setDoors(true) : onPick(s.kind))}>
+            <button key={s.kind} {...tap(() => (s.kind === 'portas' ? setDoors(true) : onPick(s.kind)))}>
               {s.icon}
               <strong>{s.name}</strong>
               <span className="sm">{s.text}</span>

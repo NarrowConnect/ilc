@@ -129,6 +129,8 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  /* cqh e cqw: a altura e a largura do jogo, que com a tela em pé não são as da tela. */
+  container-type: size;
 }
 .match.turned {
   --l: var(--safe-top);
@@ -161,6 +163,9 @@
   pointer-events: none;
 }
 .match-stick.on {
+  top: 0;
+  bottom: auto;
+  left: 0;
   margin-top: -58px;
   border-color: rgba(242, 244, 247, 0.7);
 }
@@ -267,12 +272,14 @@
   bottom: calc(var(--b) + 18px);
   display: flex;
   gap: 14px;
+  --ma: clamp(60px, 21cqh, 96px);
 }
 .ma {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 4px;
-  width: 84px;
+  width: calc(var(--ma) + 12px);
   padding: 0;
   border: 0;
   background: none;
@@ -285,12 +292,19 @@
 .ma i {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
+  width: var(--ma);
+  height: var(--ma);
   border-radius: 50%;
   background: var(--over);
   font-size: 24px;
   font-style: normal;
+  transition: transform 0.06s;
+}
+/* O polegar não precisa acertar o desenho: metade do vão entre os botões também conta. */
+.ma::after {
+  position: absolute;
+  inset: -14px -7px -18px;
+  content: '';
 }
 .ma.main:enabled i {
   background: var(--gold);
@@ -306,7 +320,7 @@
   opacity: 0.6;
 }
 .ma:active:enabled i {
-  transform: scale(0.94);
+  transform: scale(0.88);
 }
 .mc,
 .mt {
@@ -486,6 +500,7 @@
 }
 .mm svg {
   width: 100%;
+  max-height: calc(94cqh - 84px);
   border-radius: 10px;
   background: #171d2a;
 }
@@ -510,17 +525,42 @@
   color: var(--danger);
   font-weight: 700;
 }
+.mm > svg {
+  position: sticky;
+  top: 70px;
+}
 .mm li.done {
   color: var(--muted);
   text-decoration: line-through;
 }
+/*
+ * --p é o "pixel" das tarefas: cresce ou encolhe até a mais alta (208) caber na altura do jogo, já sem o
+ * título e o texto, e a largura (560) caber de lado a lado. cqh e cqw medem o jogo, girado ou não.
+ */
+.match .sheet.solid {
+  --p: clamp(0.76px, min((96cqh - 96px - var(--b)) / 208, (96cqw - var(--l) - var(--r)) / 560), 1.6px);
+  max-width: calc(560 * var(--p));
+  max-height: 98%;
+  padding-bottom: calc(var(--b) + 10px);
+}
+.match .sheet.solid .sheet-top {
+  margin-bottom: 0;
+  padding-block: 8px 2px;
+}
+.match .sheet.solid .sheet-handle {
+  margin-bottom: 2px;
+}
+.match .sheet.solid .sheet-title {
+  font-size: 20px;
+}
 .tk {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   justify-items: center;
   text-align: center;
 }
 .tk p {
+  font-size: max(14px, calc(11 * var(--p)));
   margin: 0;
 }
 @keyframes tk-miss {
@@ -559,21 +599,25 @@
 }
 .tk button {
   font: inherit;
+  touch-action: manipulation;
+}
+.tk button:active:enabled {
+  filter: brightness(1.18);
 }
 
 /* Carimbar */
 .tk-desk {
   display: grid;
-  grid-template-columns: 1fr 148px;
-  gap: 14px;
+  grid-template-columns: 1fr calc(148 * var(--p));
+  gap: calc(14 * var(--p));
   width: 100%;
 }
 .tk-paper {
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  height: 196px;
-  padding: 12px 18px;
+  height: calc(196 * var(--p));
+  padding: calc(12 * var(--p)) calc(18 * var(--p));
   border-radius: 4px;
   background: #f2ead6;
   color: #2b2417;
@@ -581,7 +625,7 @@
   animation: tk-in 0.18s;
 }
 .tk-lines {
-  margin: 12px 0;
+  margin: calc(12 * var(--p)) 0;
   background: repeating-linear-gradient(#cdbf9d 0 3px, transparent 3px 16px);
 }
 .tk-foot {
@@ -590,11 +634,11 @@
   justify-content: space-between;
 }
 .tk-sign {
-  width: 130px;
+  width: calc(130 * var(--p));
 }
 .tk-sign svg {
   display: block;
-  height: 30px;
+  height: calc(30 * var(--p));
   border-bottom: 2px solid #8b7d5e;
   fill: none;
   stroke: #27458c;
@@ -606,8 +650,8 @@
 .tk-wax {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: calc(46 * var(--p));
+  height: calc(46 * var(--p));
   border: 2px dashed #a3966f;
   border-radius: 50%;
 }
@@ -618,20 +662,20 @@
 }
 .tk-books {
   display: flex;
-  gap: 18px;
+  gap: calc(18 * var(--p));
   align-items: center;
   justify-content: center;
 }
 .tk-book {
   display: grid;
-  gap: 4px;
+  gap: calc(4 * var(--p));
   justify-items: center;
 }
 .tk-book > span {
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 72px;
+  width: calc(58 * var(--p));
+  height: calc(72 * var(--p));
   border-left: 7px solid rgb(0 0 0 / 30%);
   border-radius: 3px 6px 6px 3px;
   color: #fff;
@@ -639,15 +683,15 @@
 .tk-stamp {
   background: rgb(242 234 214 / 90%);
   position: absolute;
-  top: 66px;
+  top: calc(66 * var(--p));
   left: 50%;
-  width: 180px;
-  margin-left: -90px;
-  padding: 6px 0;
+  width: calc(180 * var(--p));
+  margin-left: calc(-90 * var(--p));
+  padding: calc(6 * var(--p)) 0;
   border: 4px solid;
   border-radius: 8px;
   color: #a8262e;
-  font-size: 24px;
+  font-size: calc(24 * var(--p));
   font-weight: 800;
   text-align: center;
   text-transform: uppercase;
@@ -659,11 +703,11 @@
 }
 .tk-judge {
   display: grid;
-  gap: 12px;
+  gap: calc(12 * var(--p));
 }
 .tk-judge button {
   display: grid;
-  gap: 4px;
+  gap: calc(4 * var(--p));
   place-content: center;
   justify-items: center;
   border: 0;
@@ -683,7 +727,7 @@
 .tk-wave,
 .tk-cam {
   width: 100%;
-  height: 130px;
+  height: calc(130 * var(--p));
   border-radius: 10px;
   background: #101826;
 }
@@ -721,15 +765,18 @@
 }
 .tk-cam small {
   position: absolute;
-  bottom: 6px;
-  left: 10px;
+  bottom: calc(6 * var(--p));
+  left: calc(10 * var(--p));
   color: #fff;
 }
 .tk-dial {
   display: grid;
-  grid-template-columns: 96px 1fr 96px;
+  grid-template-columns: calc(96 * var(--p)) 1fr calc(96 * var(--p));
   align-items: center;
   width: 100%;
+}
+.tk-dial .btn {
+  min-height: calc(50 * var(--p));
 }
 .tk-dial .hit {
   color: var(--ok);
@@ -739,15 +786,15 @@
 .tk-vault {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: calc(20 * var(--p));
   align-items: center;
   width: 100%;
 }
 .tk-lock {
   display: inline-grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: calc(64 * var(--p));
+  height: calc(64 * var(--p));
   border: 4px solid #6e7c92;
   border-radius: 50%;
   background: #333f53;
@@ -760,23 +807,23 @@
 }
 .tk-code {
   display: flex;
-  gap: 4px;
+  gap: calc(4 * var(--p));
   justify-content: center;
   width: max-content;
-  margin: 10px auto;
-  padding: 6px;
+  margin: calc(10 * var(--p)) auto;
+  padding: calc(6 * var(--p));
   border-radius: 8px;
   background: #0a1a12;
 }
 .tk-code span {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 48px;
+  width: calc(42 * var(--p));
+  height: calc(48 * var(--p));
   border-bottom: 3px solid #2f6b4b;
   color: #7df0ae;
   font-family: ui-monospace, monospace;
-  font-size: 28px;
+  font-size: calc(28 * var(--p));
   font-weight: 700;
 }
 .tk-code .ok {
@@ -785,19 +832,19 @@
 .tk-keys {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 10px;
+  gap: calc(8 * var(--p));
+  padding: calc(10 * var(--p));
   border-radius: 12px;
   background: #333f53;
 }
 .tk-keys button {
-  height: 52px;
+  height: calc(52 * var(--p));
   border: 0;
   border-bottom: 4px solid #a8b0bd;
   border-radius: 8px;
   background: #e6eaf0;
   color: #1b2433;
-  font-size: 20px;
+  font-size: calc(20 * var(--p));
   font-weight: 700;
 }
 .tk-keys button:active {
@@ -812,7 +859,7 @@
 .tk-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 14px 10px;
+  gap: calc(14 * var(--p)) calc(10 * var(--p));
   width: 100%;
 }
 .tk-grid.five {
@@ -824,11 +871,11 @@
 .tk-folder {
   position: relative;
   display: flex;
-  gap: 6px;
+  gap: calc(6 * var(--p));
   align-items: center;
   justify-content: center;
-  height: 74px;
-  margin-top: 8px;
+  height: calc(74 * var(--p));
+  margin-top: calc(8 * var(--p));
   border: 0;
   border-top: 3px solid #f3d695;
   border-radius: 0 6px 6px 6px;
@@ -837,21 +884,21 @@
 }
 .tk-folder::before {
   position: absolute;
-  top: -13px;
+  top: calc(-13 * var(--p));
   left: 0;
   width: 46%;
-  height: 11px;
+  height: calc(11 * var(--p));
   border-radius: 5px 8px 0 0;
   background: #dcb566;
   content: '';
 }
 .tk-folder span,
 .tk-spine span {
-  padding: 2px 10px;
+  padding: 2px calc(10 * var(--p));
   border-radius: 3px;
   background: #fbf6e8;
   color: #2b2417;
-  font-size: 22px;
+  font-size: calc(22 * var(--p));
   font-weight: 750;
 }
 .tk-folder.ok {
@@ -864,15 +911,15 @@
   gap: 3px;
   align-items: end;
   width: 100%;
-  height: 176px;
-  padding: 0 10px;
+  height: calc(176 * var(--p));
+  padding: 0 calc(10 * var(--p));
   border: solid #5a3f28;
   border-width: 0 8px 12px;
   background: #2a1d12;
 }
 .tk-spine {
   display: grid;
-  gap: 8px;
+  gap: calc(8 * var(--p));
   align-content: center;
   justify-items: center;
   padding: 0;
@@ -885,7 +932,7 @@
   transition: transform 0.15s;
 }
 .tk-spine span {
-  padding: 4px 6px;
+  padding: calc(4 * var(--p)) calc(6 * var(--p));
 }
 .tk-spine.ok {
   filter: brightness(0.5);
@@ -896,7 +943,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  height: 84px;
+  height: calc(84 * var(--p));
   border: 3px solid transparent;
   border-radius: 6px;
   background: #b98c56;
@@ -911,8 +958,8 @@
     #c99c64;
 }
 .tk-card.doc i {
-  width: 22px;
-  height: 22px;
+  width: calc(22 * var(--p));
+  height: calc(22 * var(--p));
   border-radius: 50%;
   background: #b5383f;
 }
@@ -921,8 +968,8 @@
   background: repeating-linear-gradient(45deg, #41618f 0 6px, #365380 6px 12px);
 }
 .tk-card.index i {
-  width: 14px;
-  height: 14px;
+  width: calc(14 * var(--p));
+  height: calc(14 * var(--p));
   border-radius: 50%;
   background: #1b2433;
 }
@@ -941,14 +988,14 @@
 /* Fios */
 .tk-wires {
   display: grid;
-  grid-template-columns: 72px 1fr 72px;
+  grid-template-columns: calc(72 * var(--p)) 1fr calc(72 * var(--p));
   width: 100%;
   border-radius: 10px;
   background: #1c2533;
 }
 .tk-wires > div:not(.tk-box) {
   display: grid;
-  gap: 8px;
+  gap: calc(4 * var(--p));
 }
 .tk-box {
   position: relative;
@@ -973,8 +1020,8 @@
 .tk-spark {
   position: absolute;
   right: 0;
-  width: 30px;
-  height: 30px;
+  width: calc(30 * var(--p));
+  height: calc(30 * var(--p));
   border-radius: 50%;
   background: radial-gradient(#fff 15%, #ffe48a 35%, transparent 70%);
   transform: translate(50%, -50%);
@@ -983,7 +1030,7 @@
 .tk-end {
   display: grid;
   place-items: center;
-  height: 46px;
+  height: calc(49 * var(--p));
   border: 3px solid transparent;
   border-radius: 10px;
   color: #10151f;
@@ -996,25 +1043,25 @@
 .tk-power {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 14px;
+  gap: calc(14 * var(--p));
   width: 100%;
-  padding: 10px;
+  padding: calc(10 * var(--p));
   border-radius: 12px;
   background: #333f53;
 }
 .tk-power button {
   position: relative;
   display: grid;
-  gap: 10px;
+  gap: calc(10 * var(--p));
   justify-items: center;
-  padding: 10px 0 18px;
+  padding: calc(10 * var(--p)) 0 calc(18 * var(--p));
   border: 0;
   border-radius: 8px;
   background: #1b2433;
 }
 .tk-power i {
-  width: 24px;
-  height: 24px;
+  width: calc(24 * var(--p));
+  height: calc(24 * var(--p));
   border: 3px solid #5f7496;
   border-radius: 50%;
 }
@@ -1028,14 +1075,14 @@
 .tk-power span {
   display: grid;
   align-items: end;
-  width: 36px;
-  height: 80px;
-  padding: 4px;
+  width: calc(36 * var(--p));
+  height: calc(80 * var(--p));
+  padding: calc(4 * var(--p));
   border-radius: 10px;
   background: #0b1018;
 }
 .tk-power span::after {
-  height: 36px;
+  height: calc(36 * var(--p));
   border-radius: 7px;
   background: #8b98ad;
   content: '';
@@ -1050,18 +1097,18 @@
 .tk-power em {
   position: absolute;
   z-index: 1;
-  bottom: 6px;
+  bottom: calc(6 * var(--p));
   left: 50%;
-  width: calc(100% + 6px);
-  height: 5px;
+  width: calc(100% + calc(6 * var(--p)));
+  height: calc(5 * var(--p));
   border-radius: 3px;
   background: #e4874f;
   pointer-events: none;
 }
 .tk-power em::after {
   position: absolute;
-  top: -3.5px;
-  right: -4px;
+  top: calc(-3.5 * var(--p));
+  right: calc(-4 * var(--p));
   border: 6px solid transparent;
   border-right-width: 0;
   border-left-color: #e4874f;
@@ -1076,7 +1123,7 @@
 .tk-note {
   display: grid;
   place-items: center;
-  height: 88px;
+  height: calc(88 * var(--p));
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -1086,8 +1133,8 @@
   background: none;
 }
 .tk-seal svg {
-  width: 66px;
-  height: 66px;
+  width: calc(66 * var(--p));
+  height: calc(66 * var(--p));
 }
 .tk-note svg {
   width: 100%;
@@ -1175,6 +1222,76 @@
   gap: 6px;
   align-content: start;
   justify-items: center;
+}
+
+.match-leave {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.match-leave :is(p, .wide) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Jogo baixo ou estreito: celular pequeno, ou navegador com a barra de endereço aberta. */
+@container (max-width: 620px) {
+  .mt-say .btn {
+    flex: auto;
+    gap: 5px;
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+}
+@container (max-height: 340px) {
+  .match .sheet-top {
+    margin-bottom: 0;
+    padding-block: 8px 2px;
+  }
+  .match .sheet-handle {
+    margin-bottom: 4px;
+  }
+  .match .sheet-title {
+    font-size: 20px;
+  }
+  .match-leave {
+    gap: 8px;
+  }
+  .mm li {
+    padding: 2px 0;
+  }
+  .mm > svg {
+    top: 50px;
+  }
+}
+@container (max-height: 400px) {
+  /* A lista de votação usa a altura toda, e o voto fica embaixo da conversa. */
+  .mt {
+    row-gap: 4px;
+  }
+  .mt-people {
+    grid-row: 2 / 4;
+    gap: 4px 6px;
+  }
+  .mt-one {
+    min-height: 44px;
+    padding-block: 0;
+    line-height: 1.15;
+  }
+  .mt footer {
+    grid-column: 2;
+    gap: 8px;
+  }
+  .mt footer .btn {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .mt :is(footer, .mt-say) .btn {
+    min-height: 44px;
+  }
 }
 
 /* Entrada, regras e aparência */

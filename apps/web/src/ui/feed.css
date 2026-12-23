@@ -45,6 +45,20 @@
   border-radius: 2px;
   background: #3a465a;
 }
+.sheet-x {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: none;
+  width: 44px;
+  height: 44px;
+}
+:is(.match, .sheet.solid) .sheet-x {
+  display: grid;
+}
+:is(.match, .sheet.solid) .sheet-title {
+  padding-right: 44px;
+}
 .sheet-title {
   padding: 4px 0 6px;
   font-size: 22px;

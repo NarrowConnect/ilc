@@ -20,6 +20,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Sheet } from '../ui';
 import { flip, newPaper, paperPlan, pick, powerPuzzle, shuffled, type Paper } from './puzzles';
 import { play } from './sound';
+import { buzz, tap } from './tap';
 
 /**
  * As tarefas (doc 39, seções 0.3 e 0.7). Só toques: arrastar confunde quando a tela está desenhada girada.
@@ -41,6 +42,7 @@ function useMiss<T>() {
     miss,
     (v: T) => {
       play('erro');
+      buzz(60);
       set(v);
     },
   ] as const;
@@ -99,6 +101,7 @@ function Stamping({ id, done }: GameProps) {
     if (mark) return;
     const right = yes === !paper.flaw;
     play(right ? 'carimbo' : 'erro');
+    if (!right) buzz(60);
     setMark({ yes, right });
   };
   const signed = paper.flaw !== 1;
@@ -150,10 +153,10 @@ function Stamping({ id, done }: GameProps) {
           ) : null}
         </div>
         <div className="tk-judge">
-          <button className="yes" disabled={!!mark} onClick={() => stamp(true)}>
+          <button className="yes" disabled={!!mark} {...tap(() => stamp(true))}>
             <Check size={24} /> Aprovar
           </button>
-          <button disabled={!!mark} onClick={() => stamp(false)}>
+          <button disabled={!!mark} {...tap(() => stamp(false))}>
             <X size={24} /> Recusar
           </button>
         </div>
@@ -317,7 +320,7 @@ function Vault({ id, done }: GameProps) {
       </div>
       <div className="tk-keys">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-          <button key={n} disabled={show} onClick={() => press(n)}>
+          <button key={n} disabled={show} {...tap(() => press(n))}>
             {n}
           </button>
         ))}
@@ -349,12 +352,12 @@ function Sorting({ id, done }: GameProps) {
                 shelf ? { background: BOOKS[i % 4]!.color, height: `${82 + ((i * 7) % 4) * 6}%` } : undefined
               }
               disabled={ok}
-              onClick={() => {
+              {...tap(() => {
                 if (order[n] !== f) return fail(f);
                 play('pasta');
                 setN(n + 1);
                 if (n + 1 === files.length) done();
-              }}
+              })}
             >
               <span>{f}</span>
               {ok ? <Check size={20} aria-label="guardada" /> : null}
@@ -395,16 +398,17 @@ function Pairs({ id, done }: GameProps) {
               key={i}
               className={`tk-card ${cardsLook} ${ok ? 'ok' : ''} ${up ? 'up' : ''}`}
               aria-label={up ? `Documento ${c + 1}` : 'Documento virado'}
-              disabled={up || open.length === 2}
-              onClick={() => {
-                const now = [...open, i];
+              disabled={up}
+              {...tap(() => {
+                // Par errado ainda aberto: o toque seguinte já vale.
+                const now = open.length === 2 ? [i] : [...open, i];
                 setOpen(now);
                 if (now.length < 2 || cards[now[0]!] !== c) return play('pasta');
                 play('certo');
                 const all = [...found, c];
                 setFound(all);
                 if (all.length === 4) done();
-              }}
+              })}
             >
               {up ? <Icon size={30} /> : <i />}
             </button>
@@ -441,7 +445,7 @@ function Wires({ id, done }: GameProps) {
         style={{ background: color }}
         disabled={joined || (side === 'd' && on === null)}
         aria-label={`Fio ${w + 1}, lado ${side === 'e' ? 'esquerdo' : 'direito'}`}
-        onClick={() => {
+        {...tap(() => {
           if (side === 'e') {
             play('tecla');
             return setOn(w);
@@ -452,7 +456,7 @@ function Wires({ id, done }: GameProps) {
           const now = [...linked, w];
           setLinked(now);
           if (now.length === WIRES.length) done();
-        }}
+        })}
       >
         <Mark size={22} />
       </button>
@@ -510,13 +514,13 @@ function Power({ id, done }: GameProps) {
             aria-label={`Chave ${i + 1}, a luz pede ${g ? 'ligada' : 'desligada'}`}
             className={now[i] === g ? 'ok' : ''}
             disabled={ready}
-            onClick={() => {
+            {...tap(() => {
               const next = flip(now, i, linked);
               setNow(next);
               const over = next.every((v, k) => v === goal[k]);
               play(over ? 'certo' : 'chave');
               if (over) done();
-            }}
+            })}
           >
             <i className={g ? 'lit' : ''} />
             <span className={now[i] ? 'up' : ''} />
@@ -587,14 +591,14 @@ function Forgery({ id, done }: GameProps) {
             key={`${n}-${i}`}
             className={`${money ? 'tk-note' : 'tk-seal'} ${miss === i ? 'no' : ''}`}
             aria-label={`${money ? 'Cédula' : 'Carimbo'} ${i + 1}, ${(money ? FAKE_NOTE : FAKE_STAMP)[how]!(i === odd)}`}
-            onClick={() => {
+            {...tap(() => {
               if (n >= ways.length) return;
               if (i !== odd) return fail(i);
               play('certo');
               setN(n + 1);
               if (n + 1 === ways.length) return done();
               setOdd(pick(SIZE));
-            }}
+            })}
           >
             {money ? <Note how={how} odd={i === odd} /> : <Seal how={how} odd={i === odd} />}
           </button>
@@ -640,7 +644,7 @@ export function TaskSheet({
   }, [finished, id, onDone]);
   const Game = task && GAME[task.kind];
   return (
-    <Sheet open={!!task} onClose={onClose} title={finished ? 'Tarefa feita' : task?.name}>
+    <Sheet solid open={!!task} onClose={onClose} title={finished ? 'Tarefa feita' : task?.name}>
       <div className="tk">{Game ? <Game key={id} id={id!} done={() => setFinished(true)} /> : null}</div>
     </Sheet>
   );

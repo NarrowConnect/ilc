@@ -33,7 +33,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -47,10 +46,13 @@ import { Meeting } from './Meeting';
 import { lockLandscape } from './landscape';
 import { play } from './sound';
 import { TaskSheet } from './Tasks';
-import { toLocal, useTurned } from './turned';
+import { Stick } from './Stick';
+import { DEAD } from './stick-math';
+import { buzz, tap } from './tap';
+import { useTurned } from './turned';
 
-const STICK = 52;
-const DEAD = 0.28;
+/** Intervalo mínimo entre avisos de direção ao servidor. */
+const SEND_MS = 60;
 const KEYS: Record<string, [number, number]> = {
   ArrowUp: [0, -1],
   KeyW: [0, -1],
@@ -129,9 +131,6 @@ export default function Match({
   const [broken, setBroken] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [hint, setHint] = useState(true);
-  const [stick, setStick] = useState<{ id: number; x: number; y: number; dx: number; dy: number } | null>(
-    null,
-  );
   const { ping } = useSyncExternalStore(debugStore.subscribe, debugStore.get);
   const hosting = room.you === room.host;
   useBack(true, () => setLeaving(true));
@@ -224,7 +223,7 @@ export default function Match({
 
   const state = v?.state;
   useEffect(() => {
-    if (state === 'preso') navigator.vibrate?.(200);
+    if (state === 'preso') buzz(200);
   }, [state]);
 
   // ─── Direção: uma só, venha do dedo ou do teclado ───
@@ -232,25 +231,32 @@ export default function Match({
   const sent = useRef({ x: 0, y: 0, at: 0 });
   const frozen = useRef(still);
   frozen.current = still;
-  const steer = useCallback((x: number, y: number) => {
-    if (frozen.current) x = y = 0;
-    const len = Math.hypot(x, y);
-    // 32 direções bastam ao dedo e poupam mensagens.
-    const a = Math.round((Math.atan2(y, x) / Math.PI) * 16) * (Math.PI / 16);
-    want.current = len < DEAD ? { x: 0, y: 0 } : { x: Math.cos(a), y: Math.sin(a) };
-    view.current?.setDir(want.current.x, want.current.y);
-  }, []);
-  useEffect(() => {
-    const t = setInterval(() => {
-      const { x, y } = want.current;
-      const s = sent.current;
-      const now = Date.now();
-      if (x === s.x && y === s.y && (!(x || y) || now - s.at < 500)) return;
-      sent.current = { x, y, at: now };
-      conn.current?.send({ t: 'andar', x, y });
-    }, 80);
-    return () => clearInterval(t);
+  const flush = useCallback(() => {
+    const { x, y } = want.current;
+    const s = sent.current;
+    const now = Date.now();
+    if (x === s.x && y === s.y && (!(x || y) || now - s.at < 500)) return;
+    // Parar e sair do lugar vão na hora; mudar de direção espera a vez.
+    if (now - s.at < SEND_MS && (x || y) && (s.x || s.y)) return;
+    sent.current = { x, y, at: now };
+    conn.current?.send({ t: 'andar', x, y });
   }, [conn]);
+  const steer = useCallback(
+    (x: number, y: number) => {
+      if (frozen.current) x = y = 0;
+      const len = Math.hypot(x, y);
+      // 32 direções bastam ao dedo e poupam mensagens.
+      const a = Math.round((Math.atan2(y, x) / Math.PI) * 16) * (Math.PI / 16);
+      want.current = len < DEAD ? { x: 0, y: 0 } : { x: Math.cos(a), y: Math.sin(a) };
+      view.current?.setDir(want.current.x, want.current.y);
+      flush();
+    },
+    [flush],
+  );
+  useEffect(() => {
+    const t = setInterval(flush, SEND_MS);
+    return () => clearInterval(t);
+  }, [flush]);
 
   useEffect(() => {
     const down = new Set<string>();
@@ -272,7 +278,6 @@ export default function Match({
     };
     const stop = () => {
       down.clear();
-      setStick(null);
       steer(0, 0);
     };
     window.addEventListener('keydown', on);
@@ -289,9 +294,7 @@ export default function Match({
 
   // Janela aberta, assembleia ou conexão caída: o boneco não segue andando sozinho.
   useEffect(() => {
-    if (!still) return;
-    setStick(null);
-    steer(0, 0);
+    if (still) steer(0, 0);
   }, [still, steer]);
 
   // ─── Cena ───
@@ -363,33 +366,10 @@ export default function Match({
     [],
   );
 
-  const touch = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.type === 'pointerdown') {
-      if (stick) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      setHint(false);
-      const box = e.currentTarget.getBoundingClientRect();
-      const at = toLocal(turned.on, e.clientX - (turned.on ? box.right : box.left), e.clientY - box.top);
-      setStick({ id: e.pointerId, ...at, dx: 0, dy: 0 });
-      from.current = { x: e.clientX, y: e.clientY };
-      return;
-    }
-    if (stick?.id !== e.pointerId) return;
-    if (e.type !== 'pointermove') {
-      setStick(null);
-      steer(0, 0);
-      return;
-    }
-    const d = toLocal(turned.on, e.clientX - from.current.x, e.clientY - from.current.y);
-    const k = Math.min(1, STICK / Math.max(1, Math.hypot(d.x, d.y)));
-    setStick({ ...stick, dx: d.x * k, dy: d.y * k });
-    steer((d.x * k) / STICK, (d.y * k) / STICK);
-  };
-  const from = useRef({ x: 0, y: 0 });
-
+  const started = useCallback(() => setHint(false), []);
   const inMeeting = v?.stage === 'assembleia' && !!v.meeting;
   const exit = (
-    <button className="iconbtn" aria-label="Sair da ronda" onClick={() => setLeaving(true)}>
+    <button className="iconbtn" aria-label="Sair da ronda" {...tap(() => setLeaving(true))}>
       <DoorOpen size={22} />
     </button>
   );
@@ -403,20 +383,7 @@ export default function Match({
       }
     >
       <canvas ref={canvas} aria-label="Arquivo Nacional visto do alto" />
-      <div
-        className="match-pad"
-        onPointerDown={touch}
-        onPointerMove={touch}
-        onPointerUp={touch}
-        onPointerCancel={touch}
-      >
-        <span
-          className={`match-stick ${stick ? 'on' : ''}`}
-          style={stick ? { left: stick.x, top: stick.y, bottom: 'auto' } : undefined}
-        >
-          <i style={stick ? { transform: `translate(${stick.dx}px, ${stick.dy}px)` } : undefined} />
-        </span>
-      </div>
+      <Stick turned={turned.on} still={still} steer={steer} onStart={started} />
 
       <div className="match-bar">
         {inMeeting ? <span /> : exit}
@@ -439,7 +406,7 @@ export default function Match({
         </div>
         <span className="match-right">
           {onRound ? (
-            <button className="iconbtn" aria-label="Mapa e tarefas" onClick={() => setMap(true)}>
+            <button className="iconbtn" aria-label="Mapa e tarefas" {...tap(() => setMap(true))}>
               <MapIcon size={20} />
             </button>
           ) : null}
@@ -587,19 +554,23 @@ export default function Match({
         }}
       />
       <Sheet open={leaving} onClose={() => setLeaving(false)} title="Sair da ronda?">
-        <div className="stack">
+        <div className="match-leave">
           {v && v.stage !== 'fim' ? <p className="sm">Quem sai antes do fim fica sem prêmio.</p> : null}
-          <Button block variant="danger" onClick={() => conn.current?.send({ t: 'sair' })}>
+          <Button variant="secondary" onClick={() => setLeaving(false)}>
+            Continuar na ronda
+          </Button>
+          <Button variant="danger" onClick={() => conn.current?.send({ t: 'sair' })}>
             <LogOut size={18} /> Sair da sala
           </Button>
           {hosting ? (
-            <Button block variant="secondary" onClick={() => conn.current?.send({ t: 'encerrar' })}>
+            <Button
+              className="wide"
+              variant="secondary"
+              onClick={() => conn.current?.send({ t: 'encerrar' })}
+            >
               Encerrar e levar todos à sala de espera
             </Button>
           ) : null}
-          <Button block variant="ghost" onClick={() => setLeaving(false)}>
-            Continuar na ronda
-          </Button>
         </div>
       </Sheet>
       {panel}

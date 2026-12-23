@@ -120,6 +120,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Layout** (doc 35): dourado só na ação principal e no que é do cidadão; sem caixa dentro de caixa; selecionado é branco; imagens do jogo com `Art`/`Thumb`; textos curtos.
 - **Barra de notificações:** nada tocável ou legível pode ficar embaixo dela. Use `--safe-top` e `--safe-bottom` (e `--safe-left` e `--safe-right` com a tela deitada); só `tokens.css` lê `safe-area-inset`.
 - **Botão voltar** (doc 35, seção 4): janela nova por cima da tela usa `Sheet`, `PageShell`, `Popover` ou `useBack(aberta, fechar)`. Nunca use `history` direto.
+- **Toque na partida** (doc 39, seção 0.8): botão da partida usa `{...tap(agir)}`, nunca `onClick`; medidas das tarefas em `--p`; altura e largura do jogo em `cqh` e `cqw`. Janela em que se perde trabalho ao fechar usa `Sheet` com `solid`.
 - **Avisos no celular** (doc 36): só o worker envia, a partir do que já aconteceu. Nunca leve saldo nem texto de outra pessoa. Assunto novo entra em `PUSH_TOPICS`.
 - Tema escuro, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
 - **Mundo:**

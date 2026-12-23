@@ -182,6 +182,20 @@ Pedido do dono em 23/12/2026: aplicar as três melhorias recomendadas.
 
 **Conferido:** as 16 tarefas e os consertos resolvidos no navegador, com acerto e com erro, em telas de 740 e 640 px. **Não conferido:** diversão com pessoas de verdade e os sons num celular.
 
+### 0.8 Toque e tamanho de tela
+
+Pedido do dono em 23/12/2026: melhorar mais a responsividade e o toque das ações.
+
+- **Dois polegares:** as ações valem quando o dedo encosta (`tap`, em `spy/tap.ts`), não no `click`, que o celular não gera para o segundo dedo. Antes, quem andava não conseguia prender, avisar nem abrir tarefa. Teclado e leitor de tela seguem agindo pelo `click`. **Botão novo da partida usa `{...tap(agir)}`.**
+- **Direcional** (`Stick.tsx`): desenha sem refazer a tela a cada movimento, a base segue o polegar e inverter pede pouco dedo. Sair do lugar e parar são avisados ao servidor na hora.
+- **Botões redondos** crescem com a tela, de 60 a 96 px, e a área de toque passa do desenho.
+- **Tarefas** crescem no tablet e encolhem em tela baixa sem rolar: tudo nelas usa `--p` no lugar de `px` (`Spy.css`). `cqh` e `cqw` medem o jogo, mesmo com o desenho girado; `vh` e `vw`, não.
+- **Janelas:** tarefa não fecha com toque fora, para não perder o que foi feito; fecha no X, puxando ou no botão voltar (`Sheet` com `solid`). Puxar para fechar também funciona com o jogo girado. Toda janela da partida tem o X, porque em celular pequeno não sobra fora para tocar. O toque que abre uma janela não a fecha mais, no app todo.
+- **Assembleia** em tela baixa mostra as 10 pessoas de uma vez. Sair da ronda traz "Continuar" sempre à vista. No mapa, as tarefas que faltam vêm primeiro.
+- **Tremor** curto ao agir e ao errar. No Android vale no navegador; no app, a partir de um **APK novo** (permissão `VIBRATE`). No iPhone não há.
+
+**Conferido** no navegador, com toque simulado de um e de dois dedos, em 568×300, 640×280, 740×360, 1024×768 e 360×740 (girado). **Não conferido:** celular de verdade.
+
 ## 1. O jogo
 
 De 5 a 10 cidadãos guardam o **Arquivo Nacional** por uma noite. A maioria é **Democrata**; 1 ou 2 são **infiltrados** de uma nação rival. A partida dura de 6 a 10 minutos.

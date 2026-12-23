@@ -9,6 +9,7 @@ import {
   useRef,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { X } from 'lucide-react';
 import { useBack } from '../router';
 import './ui.css';
 import './feed.css';
@@ -106,6 +107,8 @@ export function Tabs<T extends string>({
 /**
  * Janela que sobe de baixo. Puxar a alça para baixo, tocar fora ou Esc fecha. `title` cria o cabeçalho e
  * `tall` usa quase toda a altura, com o último filho preso embaixo (ex.: campo de comentário).
+ * `solid` não fecha com toque fora, para não perder o que se está fazendo. O X aparece nela e na partida deitada,
+ * onde quase não sobra fora para tocar.
  */
 export function Sheet({
   open,
@@ -113,15 +116,19 @@ export function Sheet({
   children,
   title,
   tall,
+  solid,
 }: {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
   title?: string;
   tall?: boolean;
+  solid?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const from = useRef<number | null>(null);
+  /** O toque começou no fundo: o que abriu a janela, ou arrastou de dentro para fora, não a fecha. */
+  const outside = useRef(false);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -137,19 +144,29 @@ export function Sheet({
     return () => before?.focus?.({ preventScroll: true });
   }, [open]);
   if (!open) return null;
+  // Dentro do desenho girado (doc 39), "para baixo" é outro lado da tela.
+  const along = (e: ReactPointerEvent) => (box.current?.closest('.turned') ? -e.clientX : e.clientY);
   const pull = (y: number) => Math.max(0, y - (from.current ?? y));
   const drop = (e: ReactPointerEvent) => {
-    const far = pull(e.clientY) > 90;
+    const far = pull(along(e)) > 70;
     from.current = null;
     if (box.current) box.current.style.transform = '';
     if (far) onClose();
   };
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div
+      className="sheet-backdrop"
+      onPointerDown={(e) => (outside.current = e.target === e.currentTarget)}
+      onClick={() => {
+        const began = outside.current;
+        outside.current = false;
+        if (began && !solid) onClose();
+      }}
+    >
       <div
         ref={box}
         tabIndex={-1}
-        className={`sheet ${tall ? 'tall' : ''}`}
+        className={`sheet ${tall ? 'tall' : ''} ${solid ? 'solid' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -159,17 +176,26 @@ export function Sheet({
           className="sheet-top"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
-            from.current = e.clientY;
+            from.current = along(e);
           }}
           onPointerMove={(e) => {
             if (from.current !== null && box.current)
-              box.current.style.transform = `translateY(${pull(e.clientY)}px)`;
+              box.current.style.transform = `translateY(${pull(along(e))}px)`;
           }}
           onPointerUp={drop}
           onPointerCancel={drop}
         >
           <div className="sheet-handle" />
           {title ? <div className="sheet-title">{title}</div> : null}
+          <button
+            className="iconbtn sheet-x"
+            aria-label="Fechar"
+            // Senão o puxar da alça toma o toque para si.
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={onClose}
+          >
+            <X size={22} />
+          </button>
         </div>
         {children}
       </div>
