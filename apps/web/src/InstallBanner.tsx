@@ -218,7 +218,12 @@ export function InstallPrompt() {
         {(offer === 'android' || update) && apk ? (
           <>
             {/* O fechamento espera o clique terminar, senão o link some antes do download. */}
-            <a className="btn btn-primary btn-block" href={apk.url} download onClick={() => setTimeout(later)}>
+            <a
+              className="btn btn-primary btn-block"
+              href={apk.url}
+              download
+              onClick={() => setTimeout(later)}
+            >
               <Download size={16} /> Baixar APK {apk.versionName}
               {mb(apk)}
             </a>

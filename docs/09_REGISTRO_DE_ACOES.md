@@ -783,6 +783,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — App se atualiza por dentro, download pelo site e APK menor (2.1.4)
+
+- **Pedido do dono:** push na `main`, validar a otimização do APK e permitir baixar o APK dentro do app, quando houver atualização, e ao acessar o site.
+- **Problema achado:** o botão "Baixar APK" que já existia **não funcionava dentro do app**, porque a janela do Android ignora downloads.
+- **Feito:** atualizador nativo, download no login e no menu Mais, e oferta de atualizar para quem abre o site com um app antigo. Detalhes no doc 11, seção 9.
+- **Otimização:** saíram do APK a cópia do site e o APK anterior; as telas de abertura viraram WebP.
+- **Pendente:** testar a atualização num celular de verdade. O primeiro teste completo do atualizador só acontece na passagem da 2.1.4 para a versão seguinte.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

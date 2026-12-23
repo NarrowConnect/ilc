@@ -264,6 +264,23 @@ O APK abre o site de produção, então atualizações da web chegam sem novo AP
 
   Se o botão do Google falhar no aparelho, filtre o Logcat por `GoogleProvider`: ele mostra o pacote, o SHA-1 e o `webClientId` mascarado. O erro `28444 Developer console is not set up correctly` quase sempre é SHA-1 ou pacote diferente no cliente Android.
 
+### Atualizar e baixar o app (APK 2.1.4 em diante)
+
+![Baixar pelo site e atualizar por dentro do app](assets/instalacao/atualizar-app.png)
+
+| Onde                                   | O que a pessoa vê                                                                                        |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| App 2.1.4 ou mais novo, desatualizado  | Janela ao abrir, com **Atualizar agora**: baixa com barra de progresso e abre o instalador do Android    |
+| App 2.1.3 ou mais antigo               | **Baixar pelo Chrome** ou copiar o endereço, porque essas versões ignoram downloads dentro do app        |
+| Site no Android, sem o app             | Convite para baixar, e o botão fixo na tela de login                                                     |
+| Site no Android, com app antigo        | Oferta de atualizar, quando o Chrome informa a versão instalada                                          |
+| Menu **Mais**                          | "Atualizar aplicativo" no app ou "Baixar o app para Android" no site, sempre à mão                       |
+
+- "Depois" cala o aviso por um dia; versão mais nova volta a avisar na hora.
+- **Segurança:** o atualizador (`ApkUpdaterPlugin.java`) só baixa por HTTPS do endereço do próprio app, em `/downloads/`; confere o SHA-256 do `version.json`, o nome do pacote e a versão. O Android confere a assinatura e pede a confirmação da pessoa.
+- **Permissão nova:** `REQUEST_INSTALL_PACKAGES`. Se o app for para a Play Store, esta permissão e o atualizador precisam sair, porque a loja não aceita apps que se atualizam por fora.
+- **Tamanho:** o APK não leva mais a cópia do site (nunca usada) nem o APK anterior. O workflow falha se passar de 12 MB.
+
 ## 10. Problemas comuns
 
 | Sintoma | Causa provável | O que fazer |

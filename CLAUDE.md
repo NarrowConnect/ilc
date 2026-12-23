@@ -109,6 +109,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Menu de baixo:** Início · Mundo · Conflito · Governo · Cidadão · Mais (doc 27). Tela nova entra numa dessas áreas; o que sobra vai para a folha **Mais**. Pendências aparecem como contador (`GET /today`) e em "Para você hoje", que abre pela linha do plano no Início.
 - **Ícones que se explicam** (doc 27): prefira ícone com número a texto. Use `Stat` e `Act` de `apps/web/src/ui/Hint.tsx`: toque longo explica; ação com consequência abre a janela de detalhes com confirmação; bloqueada, diz o motivo. Botão largo com confirmação: `ConfirmButton`. Nunca use `confirm()` do navegador.
 - **Criar conteúdo no Feed:** botão **+** abre a criação em tela cheia, com câmera ou galeria, textos por cima (`Overlays`) e menções (`MentionField`, `MentionText`). Janela de baixo é sempre `Sheet` (`title`, `tall`). Mídia sempre sem corte (`Framed`): posts em 1:1, 4:3 ou 16:9; stories em 16:9 (doc 28).
+- **App (APK):** a janela do Android ignora downloads. Para baixar algo dentro do app, use um plugin nativo (`ApkUpdaterPlugin`), nunca só um link (doc 11, seção 9).
 - Tema escuro com dourado, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
 - **Mundo:**
   - mapa em tela cheia, com o header translúcido por cima e o menu de baixo;
