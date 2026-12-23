@@ -65,16 +65,18 @@ Código: `packages/core/src/spy.ts`, `apps/api/src/routes/spy-tests.ts`, `apps/w
 
 **Oito tarefas** (pedido do dono, 23/12/2026), só com toques:
 
-| Tipo         | O que se faz                                | Lugares                    |
-| ------------ | ------------------------------------------- | -------------------------- |
-| `carimbar`   | Carimbar o lugar marcado em 6 papéis        | Carimbos, Sala de leitura  |
-| `sintonizar` | Igualar duas ondas                          | Rádio, Vigilância          |
-| `cofre`      | Decorar e digitar a senha                   | Cofre, Vigilância          |
-| `ordenar`    | Tocar as pastas em ordem                    | Fichário, Acervo           |
-| `pares`      | Juntar documentos iguais                    | Sala de leitura, Fichário  |
-| `fios`       | Ligar cada fio ao seu par                   | Depósito, Rádio            |
-| `energia`    | Deixar as chaves como o painel mostra       | Depósito, Acervo           |
-| `falso`      | Achar o selo diferente, três vezes          | Carimbos, Cofre            |
+| Tipo         | O que se faz                                                     | Lugares                    |
+| ------------ | ---------------------------------------------------------------- | -------------------------- |
+| `carimbar`   | Conferir 4 papéis e aprovar ou recusar                            | Carimbos, Sala de leitura  |
+| `sintonizar` | Igualar duas ondas, ou deixar a câmera nítida                     | Rádio, Vigilância          |
+| `cofre`      | Decorar e digitar a senha                                         | Cofre, Vigilância          |
+| `ordenar`    | Tocar as pastas, ou os livros, do menor número ao maior           | Fichário, Acervo           |
+| `pares`      | Juntar envelopes, ou fichas, com o mesmo símbolo                  | Sala de leitura, Fichário  |
+| `fios`       | Ligar cada fio ao seu par                                         | Depósito, Rádio            |
+| `energia`    | Deixar as chaves como as luzes pedem; o cabo mexe também na vizinha | Depósito, Acervo         |
+| `falso`      | Achar o carimbo, ou a cédula, com defeito, três vezes             | Carimbos, Cofre            |
+
+A aparência e os desafios mudaram na revisão da seção 0.7.
 
 **O sorteio:** cada partida escolhe um dos dois lugares de cada tipo, e cada pessoa recebe 6 dos 8 tipos. O conteúdo de cada tarefa também muda a cada vez. O servidor confere o lugar e o tempo mínimo de 3 segundos.
 
@@ -157,6 +159,28 @@ O maior desvio é a sala de 7 com 4 tarefas. As partidas de teste duram de 2 a 4
 - **Girar a tela no Android:** `LandscapePlugin`. Só vale num **APK novo**; no atual, o desenho girado continua funcionando.
 
 **Conferido:** testes automáticos de sabotagem, dossiê, texto, denúncia, mesmo grupo, aparência e convocação; todas as telas no navegador, com o celular deitado e em pé. **Não conferido:** celular de verdade, sons ouvidos por uma pessoa, giro nativo e envio ao grupo real.
+
+### 0.7 Revisão das tarefas
+
+![Tarefas com o visual de cada sala](assets/espioes/tarefas.jpg)
+
+Pedido do dono em 23/12/2026: aplicar as três melhorias recomendadas.
+
+- **Visual de cada lugar:** as 16 tarefas têm aparência própria: papéis com selo de cera, livros na estante, pastas, envelopes lacrados, câmera do corredor, cédulas de Đ, quadro de energia. O lugar vem do `id` da tarefa (`Tasks.tsx`).
+- **Resposta ao toque:** marca do carimbo no papel, faísca nos fios, tecla que afunda, erro que treme e um som curto para cada ação (`sound.ts`). Quem pede menos movimento no aparelho não vê as animações.
+- **Carimbar:** agora é decidir. Processo precisa de assinatura e selo; empréstimo, do livro certo. Há sempre pelo menos um papel para aprovar e um para recusar. Errar mostra o carimbo e troca o papel.
+- **Energia:** 5 chaves, e mexer numa mexe também na da direita. Sempre dá para resolver da esquerda para a direita em 3 toques (`puzzles.ts`, com teste). O conserto da sabotagem das luzes não tem cabo, porque é urgente.
+- **Achar o falso:** três defeitos diferentes, um por rodada.
+
+**Equilíbrio de novo** (200 partidas por tamanho, vitórias dos guardas). Os jogadores de teste demoram 2 s a mais em carimbar e energia; é uma estimativa. A espera entre prisões com 8 tarefas subiu de 1,45 para 1,6.
+
+| Regras    | Vitórias dos guardas |
+| --------- | -------------------- |
+| Padrão    | 43% a 55%            |
+| 4 tarefas | 38% a 66%            |
+| 8 tarefas | 47% a 65%            |
+
+**Conferido:** as 16 tarefas e os consertos resolvidos no navegador, com acerto e com erro, em telas de 740 e 640 px. **Não conferido:** diversão com pessoas de verdade e os sons num celular.
 
 ## 1. O jogo
 

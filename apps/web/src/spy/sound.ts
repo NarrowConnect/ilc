@@ -73,6 +73,15 @@ const SOUNDS = {
     note(620, 0, 0.32, 'square', 0.045, 880);
     note(880, 0.34, 0.32, 'square', 0.045, 620);
   },
+  // Tarefas: curtos e baixos, porque se repetem muito.
+  tecla: () => note(740, 0, 0.07, 'square', 0.03),
+  certo: () => [784, 1047].forEach((f, i) => note(f, i * 0.07, 0.16, 'sine', 0.12)),
+  erro: () => note(190, 0, 0.2, 'square', 0.05, 130),
+  carimbo: () => note(140, 0, 0.13, 'triangle', 0.3, 55),
+  pasta: () => note(300, 0, 0.09, 'triangle', 0.12, 190),
+  chave: () => note(230, 0, 0.06, 'square', 0.06, 330),
+  chiado: () => note(1500 + Math.random() * 900, 0, 0.05, 'sawtooth', 0.015),
+  faisca: () => [0, 0.04, 0.09].forEach((t) => note(1900, t, 0.035, 'square', 0.035, 700)),
   voto: () => note(520, 0, 0.12, 'square', 0.05),
   venceu: () => [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.15, 0.5)),
   perdeu: () => [392, 330, 262].forEach((f, i) => note(f, i * 0.22, 0.55)),

@@ -523,31 +523,165 @@
 .tk p {
   margin: 0;
 }
+@keyframes tk-miss {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+@keyframes tk-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(-2deg);
+  }
+}
+@keyframes tk-hit {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) scale(2);
+  }
+}
+@keyframes tk-turn {
+  from {
+    transform: rotateY(90deg);
+  }
+}
+@keyframes tk-spark {
+  to {
+    opacity: 0;
+    transform: translate(50%, -50%) scale(2.6);
+  }
+}
+.tk .no {
+  animation: tk-miss 0.15s 3;
+}
+.tk button {
+  font: inherit;
+}
+
+/* Carimbar */
+.tk-desk {
+  display: grid;
+  grid-template-columns: 1fr 148px;
+  gap: 14px;
+  width: 100%;
+}
 .tk-paper {
   position: relative;
-  width: 100%;
-  height: 176px;
-  border-radius: 10px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 196px;
+  padding: 12px 18px;
+  border-radius: 4px;
   background: #f2ead6;
+  color: #2b2417;
+  text-align: left;
+  animation: tk-in 0.18s;
 }
 .tk-lines {
-  position: absolute;
-  inset: 22px 28px;
-  background: repeating-linear-gradient(#cdbf9d 0 3px, transparent 3px 22px);
+  margin: 12px 0;
+  background: repeating-linear-gradient(#cdbf9d 0 3px, transparent 3px 16px);
 }
-.tk-mark {
-  position: absolute;
+.tk-foot {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+}
+.tk-sign {
+  width: 130px;
+}
+.tk-sign svg {
+  display: block;
+  height: 30px;
+  border-bottom: 2px solid #8b7d5e;
+  fill: none;
+  stroke: #27458c;
+  stroke-width: 2.5;
+}
+.tk-paper small {
+  color: #6b5f45;
+}
+.tk-wax {
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
-  border: 3px dashed #8d2f35;
+  width: 46px;
+  height: 46px;
+  border: 2px dashed #a3966f;
   border-radius: 50%;
-  background: #f2ead6;
-  color: #8d2f35;
-  transform: translate(-50%, -50%);
 }
-.tk-wave {
+.tk-wax.on {
+  border: 3px solid #7d2227;
+  background: #b5383f;
+  color: #f6d9c9;
+}
+.tk-books {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: center;
+}
+.tk-book {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.tk-book > span {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 72px;
+  border-left: 7px solid rgb(0 0 0 / 30%);
+  border-radius: 3px 6px 6px 3px;
+  color: #fff;
+}
+.tk-stamp {
+  background: rgb(242 234 214 / 90%);
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  width: 180px;
+  margin-left: -90px;
+  padding: 6px 0;
+  border: 4px solid;
+  border-radius: 8px;
+  color: #a8262e;
+  font-size: 24px;
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+  transform: rotate(-9deg);
+  animation: tk-hit 0.14s;
+}
+.tk-stamp.yes {
+  color: #1f7a48;
+}
+.tk-judge {
+  display: grid;
+  gap: 12px;
+}
+.tk-judge button {
+  display: grid;
+  gap: 4px;
+  place-content: center;
+  justify-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: #8f2f35;
+  color: #fff;
+  font-weight: 700;
+}
+.tk-judge .yes {
+  background: #22704a;
+}
+.tk-judge button:active {
+  transform: translateY(3px);
+}
+
+/* Sintonizar */
+.tk-wave,
+.tk-cam {
   width: 100%;
   height: 130px;
   border-radius: 10px;
@@ -566,12 +700,42 @@
 .tk-wave .hit {
   stroke: var(--ok);
 }
+.tk-cam {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #0b1018;
+}
+.tk-cam svg {
+  width: 100%;
+  height: 100%;
+  filter: blur(calc(var(--off) * 2.2px)) saturate(calc(1 - var(--off) * 0.12));
+  transform: translateX(calc(var(--off) * 5px)) scale(1.08);
+}
+.tk-snow {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(#fff 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(91deg, #000 0 2px, #9aa7bd 2px 3px, #000 3px 7px, #fff 7px 8px);
+  opacity: min(calc(var(--off) * 0.13), 0.8);
+}
+.tk-cam small {
+  position: absolute;
+  bottom: 6px;
+  left: 10px;
+  color: #fff;
+}
 .tk-dial {
   display: grid;
   grid-template-columns: 96px 1fr 96px;
   align-items: center;
   width: 100%;
 }
+.tk-dial .hit {
+  color: var(--ok);
+}
+
+/* Senha */
 .tk-vault {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -579,88 +743,242 @@
   align-items: center;
   width: 100%;
 }
+.tk-lock {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 4px solid #6e7c92;
+  border-radius: 50%;
+  background: #333f53;
+  transition: transform 0.5s;
+}
+.tk-lock.ok {
+  border-color: var(--ok);
+  color: var(--ok);
+  transform: rotate(360deg);
+}
 .tk-code {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   justify-content: center;
-  margin-top: 12px;
+  width: max-content;
+  margin: 10px auto;
+  padding: 6px;
+  border-radius: 8px;
+  background: #0a1a12;
 }
 .tk-code span {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 56px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  font-size: 26px;
+  width: 42px;
+  height: 48px;
+  border-bottom: 3px solid #2f6b4b;
+  color: #7df0ae;
+  font-family: ui-monospace, monospace;
+  font-size: 28px;
   font-weight: 700;
 }
 .tk-code .ok {
-  color: var(--ok);
+  border-color: #7df0ae;
 }
 .tk-keys {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #333f53;
 }
+.tk-keys button {
+  height: 52px;
+  border: 0;
+  border-bottom: 4px solid #a8b0bd;
+  border-radius: 8px;
+  background: #e6eaf0;
+  color: #1b2433;
+  font-size: 20px;
+  font-weight: 700;
+}
+.tk-keys button:active {
+  border-bottom-width: 0;
+  transform: translateY(4px);
+}
+.tk-keys button:disabled {
+  opacity: 0.55;
+}
+
+/* Pastas e estante */
 .tk-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: 14px 10px;
   width: 100%;
 }
 .tk-grid.five {
   grid-template-columns: repeat(5, 1fr);
 }
-.tk-cell {
-  display: grid;
-  place-items: center;
-  min-height: 78px;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 22px;
-  font-weight: 700;
+.tk-grid.three {
+  grid-template-columns: repeat(3, 1fr);
 }
-.tk-cell.up {
-  background: #f2ead6;
+.tk-folder {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  height: 74px;
+  margin-top: 8px;
+  border: 0;
+  border-top: 3px solid #f3d695;
+  border-radius: 0 6px 6px 6px;
+  background: #dcb566;
   color: #2b2417;
 }
-.tk-cell.ok {
+.tk-folder::before {
+  position: absolute;
+  top: -13px;
+  left: 0;
+  width: 46%;
+  height: 11px;
+  border-radius: 5px 8px 0 0;
+  background: #dcb566;
+  content: '';
+}
+.tk-folder span,
+.tk-spine span {
+  padding: 2px 10px;
+  border-radius: 3px;
+  background: #fbf6e8;
+  color: #2b2417;
+  font-size: 22px;
+  font-weight: 750;
+}
+.tk-folder.ok {
+  opacity: 0.4;
+  transform: translateY(5px);
+}
+.tk-shelf {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  align-items: end;
+  width: 100%;
+  height: 176px;
+  padding: 0 10px;
+  border: solid #5a3f28;
+  border-width: 0 8px 12px;
+  background: #2a1d12;
+}
+.tk-spine {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  box-shadow:
+    inset 0 14px 0 -8px #e5bc4b,
+    inset 0 -14px 0 -8px #e5bc4b;
+  color: #fff;
+  transition: transform 0.15s;
+}
+.tk-spine span {
+  padding: 4px 6px;
+}
+.tk-spine.ok {
+  filter: brightness(0.5);
+}
+
+/* Documentos e fichas viradas */
+.tk-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 84px;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #b98c56;
+}
+/* Envelope com lacre */
+.tk-card.doc:not(.up) {
+  background:
+    linear-gradient(to top right, transparent 49.5%, #96703f 49.5% 51%, transparent 51%) 0 0 / 50% 60%
+      no-repeat,
+    linear-gradient(to top left, transparent 49.5%, #96703f 49.5% 51%, transparent 51%) 100% 0 / 50% 60%
+      no-repeat,
+    #c99c64;
+}
+.tk-card.doc i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #b5383f;
+}
+/* Verso da ficha */
+.tk-card.index:not(.up) {
+  background: repeating-linear-gradient(45deg, #41618f 0 6px, #365380 6px 12px);
+}
+.tk-card.index i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #1b2433;
+}
+.tk-card.up {
+  background: #f2ead6;
+  color: #2b2417;
+  animation: tk-turn 0.14s;
+}
+.tk-card.index.up {
+  background: linear-gradient(#f7f4ea 14px, #d0656a 14px 16px, #f7f4ea 16px);
+}
+.tk-card.ok {
   border-color: var(--ok);
 }
-.tk-cell.no {
-  border-color: var(--danger);
-}
-.tk-cell svg {
-  fill: none;
-  stroke: currentColor;
-}
-.tk-cell.seal svg {
-  width: 56px;
-  height: 56px;
-  stroke-width: 3;
-}
+
+/* Fios */
 .tk-wires {
   display: grid;
   grid-template-columns: 72px 1fr 72px;
   width: 100%;
+  border-radius: 10px;
+  background: #1c2533;
 }
-.tk-wires > div {
+.tk-wires > div:not(.tk-box) {
   display: grid;
   gap: 8px;
 }
-.tk-wires > svg {
-  width: 100%;
-  height: 0;
-  min-height: 100%;
+.tk-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #4a5b78;
 }
-.tk-wires > svg path {
+.tk-box .ok {
+  color: #f0c44c;
+}
+.tk-box > svg:last-of-type {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tk-box > svg:last-of-type path {
   fill: none;
-  stroke-width: 8;
+  stroke-width: 9;
   vector-effect: non-scaling-stroke;
+}
+.tk-spark {
+  position: absolute;
+  right: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(#fff 15%, #ffe48a 35%, transparent 70%);
+  transform: translate(50%, -50%);
+  animation: tk-spark 0.4s forwards;
 }
 .tk-end {
   display: grid;
@@ -673,24 +991,30 @@
 .tk-end.on {
   border-color: #fff;
 }
+
+/* Energia */
 .tk-power {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
   width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  background: #333f53;
 }
 .tk-power button {
+  position: relative;
   display: grid;
-  gap: 12px;
+  gap: 10px;
   justify-items: center;
-  padding: 14px 0;
+  padding: 10px 0 18px;
   border: 0;
-  border-radius: 12px;
-  background: var(--surface-2);
+  border-radius: 8px;
+  background: #1b2433;
 }
 .tk-power i {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border: 3px solid #5f7496;
   border-radius: 50%;
 }
@@ -698,11 +1022,14 @@
   border-color: #f7dc8a;
   background: #f0c44c;
 }
+.tk-power .ok span {
+  box-shadow: 0 0 0 3px var(--ok);
+}
 .tk-power span {
   display: grid;
   align-items: end;
-  width: 34px;
-  height: 84px;
+  width: 36px;
+  height: 80px;
   padding: 4px;
   border-radius: 10px;
   background: #0b1018;
@@ -718,6 +1045,77 @@
 }
 .tk-power .up::after {
   background: #f2f4f7;
+}
+/* Cabo até a chave da direita */
+.tk-power em {
+  position: absolute;
+  z-index: 1;
+  bottom: 6px;
+  left: 50%;
+  width: calc(100% + 6px);
+  height: 5px;
+  border-radius: 3px;
+  background: #e4874f;
+  pointer-events: none;
+}
+.tk-power em::after {
+  position: absolute;
+  top: -3.5px;
+  right: -4px;
+  border: 6px solid transparent;
+  border-right-width: 0;
+  border-left-color: #e4874f;
+  content: '';
+}
+.tk-power.ready {
+  background: #6a5c2c;
+}
+
+/* Carimbo e cédula falsos */
+.tk-seal,
+.tk-note {
+  display: grid;
+  place-items: center;
+  height: 88px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: #f2ead6;
+}
+.tk-note {
+  background: none;
+}
+.tk-seal svg {
+  width: 66px;
+  height: 66px;
+}
+.tk-note svg {
+  width: 100%;
+  height: 100%;
+}
+:is(.tk-seal, .tk-note) svg {
+  fill: none;
+  stroke: #a8262e;
+  stroke-width: 2.5;
+}
+.tk-note svg {
+  stroke: #245c41;
+}
+.tk-note .note {
+  fill: #c8e0c4;
+}
+.tk-seal .full {
+  fill: #a8262e;
+}
+.tk-note .full {
+  fill: #245c41;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tk *,
+  .tk *::after {
+    animation-duration: 0.01ms !important;
+    transition: none !important;
+  }
 }
 
 /* Sabotagens */

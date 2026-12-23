@@ -920,6 +920,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Infiltrados: tarefas com visual, resposta e desafio
+
+- **Pedido do dono:** aplicar as três melhorias recomendadas nas tarefas.
+- **Feito:** aparência própria nos 16 lugares, animação e som em cada toque, carimbar com decisão de aprovar ou recusar, energia com chaves ligadas por cabo e três defeitos diferentes no falso (doc 39, seção 0.7).
+- **Decisões tomadas na entrega (o dono pode mudar):** o conserto das luzes não tem cabo; carimbar caiu de 6 para 4 papéis; a espera entre prisões em salas de 8 tarefas subiu de 1,45 para 1,6.
+- **Pendente:** ouvir de pessoas de verdade se as tarefas divertem, e ouvir os sons num celular.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

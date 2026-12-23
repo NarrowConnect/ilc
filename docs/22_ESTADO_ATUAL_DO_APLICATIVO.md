@@ -152,6 +152,7 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 ### Infiltrados, o jogo dos espiões (doc 39)
 
 - Partidas de 5 a 10 pessoas em salas com chave, na horizontal: papéis secretos, 8 tarefas sorteadas, custódia, assembleia com voto e fim.
+- Tarefas com o visual de cada sala, som e animação: conferir papéis, ajustar a câmera, arrumar a estante, achar a cédula falsa e outras.
 - Prêmio de 1 acelerador por partida, até 10 por dia. O Đ fica desligado até o dono definir os tetos por dia e por semana.
 - Sabotagens (luzes, portas e alarme), dossiê com pistas verdadeiras, texto livre com filtro e regras que quem cria a sala ajusta.
 - Aparência do guarda, medalhas, silenciar, denunciar, moderação e painel das partidas.

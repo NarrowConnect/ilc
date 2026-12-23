@@ -1,47 +1,194 @@
 import { SPY_RULES, spyTask, type SpyTaskKind } from '@nd/shared';
-import { Anchor, ChevronLeft, ChevronRight, Feather, Key, Landmark, Scale, Stamp, Star } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import {
+  Anchor,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Feather,
+  Key,
+  Landmark,
+  LockKeyhole,
+  LockKeyholeOpen,
+  RadioTower,
+  Scale,
+  Siren,
+  Star,
+  Vault as VaultIcon,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Sheet } from '../ui';
+import { flip, newPaper, paperPlan, pick, powerPuzzle, shuffled, type Paper } from './puzzles';
+import { play } from './sound';
 
-/** As tarefas só usam toques: arrastar confunde quando a tela está desenhada girada. */
-const pick = (n: number) => Math.floor(Math.random() * n);
+/**
+ * As tarefas (doc 39, seções 0.3 e 0.7). Só toques: arrastar confunde quando a tela está desenhada girada.
+ * Cada tipo tem dois lugares, e a aparência acompanha o lugar.
+ */
+interface GameProps {
+  id: string;
+  done: () => void;
+}
+/** Marca de erro que some sozinha, para o mesmo erro poder tremer de novo. */
+function useMiss<T>() {
+  const [miss, set] = useState<T | null>(null);
+  useEffect(() => {
+    if (miss === null) return;
+    const t = setTimeout(() => set(null), 450);
+    return () => clearTimeout(t);
+  }, [miss]);
+  return [
+    miss,
+    (v: T) => {
+      play('erro');
+      set(v);
+    },
+  ] as const;
+}
 
-/** Carimbar o lugar marcado em cada papel. */
-function Stamping({ done }: { done: () => void }) {
-  const ALL = 6;
+const BOOKS = [
+  { name: 'Leis', color: '#a8433f', Icon: Scale },
+  { name: 'Mares', color: '#2f6fa8', Icon: Anchor },
+  { name: 'Poesia', color: '#3d8a5c', Icon: Feather },
+  { name: 'Cidades', color: '#8a5fa8', Icon: Landmark },
+] as const;
+function Book({ n, label }: { n: number; label: string }) {
+  const { name, color, Icon } = BOOKS[n]!;
+  return (
+    <span className="tk-book">
+      <small>{label}</small>
+      <span style={{ background: color }}>
+        <Icon size={24} />
+      </span>
+      <b>{name}</b>
+    </span>
+  );
+}
+
+/** Conferir cada papel e carimbar aprovado ou recusado. Erro troca o papel, então chutar não compensa. */
+function Stamping({ id, done }: GameProps) {
+  const loans = id === 'carimbar-2';
+  const [plan] = useState(() => paperPlan());
   const [n, setN] = useState(0);
-  const [at, setAt] = useState({ x: 50, y: 50 });
-  const next = () => {
-    if (n >= ALL) return;
-    setN(n + 1);
-    if (n + 1 === ALL) return done();
-    setAt({ x: 14 + pick(73), y: 24 + pick(53) });
+  const [paper, setPaper] = useState<Paper>(() => newPaper(plan[0]!));
+  /** O que foi carimbado neste papel, e se estava certo. */
+  const [mark, setMark] = useState<{ yes: boolean; right: boolean } | null>(null);
+  const end = useRef(done);
+  end.current = done;
+  useEffect(() => {
+    if (!mark) return;
+    const last = mark.right && n + 1 === plan.length;
+    if (last) {
+      setN(n + 1);
+      end.current();
+      return;
+    }
+    const t = setTimeout(
+      () => {
+        const next = mark.right ? n + 1 : n;
+        setN(next);
+        setPaper(newPaper(mark.right ? plan[next]! : Math.random() < 0.5));
+        setMark(null);
+      },
+      mark.right ? 480 : 900,
+    );
+    return () => clearTimeout(t);
+    // Só o carimbo dispara a troca.
+  }, [mark]);
+  const stamp = (yes: boolean) => {
+    if (mark) return;
+    const right = yes === !paper.flaw;
+    play(right ? 'carimbo' : 'erro');
+    setMark({ yes, right });
   };
+  const signed = paper.flaw !== 1;
+  const sealed = paper.flaw !== 2;
   return (
     <>
-      <p className="sm">Carimbe o lugar marcado em cada papel.</p>
-      <div className="tk-paper" key={n}>
-        <span className="tk-lines" />
-        {n < ALL ? (
-          <button
-            className="tk-mark"
-            style={{ left: `${at.x}%`, top: `${at.y}%` }}
-            onClick={next}
-            aria-label="Carimbar aqui"
-          >
-            <Stamp size={24} />
+      <p className="sm">
+        {loans ? 'Aprove se o livro entregue é o pedido.' : 'Aprove só com assinatura e selo.'} {n} de{' '}
+        {plan.length}
+      </p>
+      <div className="tk-desk">
+        <div
+          key={`${n}-${paper.no}`}
+          className={`tk-paper ${mark && !mark.right ? 'no' : ''}`}
+          role="img"
+          aria-label={
+            loans
+              ? `Pedido: ${BOOKS[paper.book]!.name}. Entregue: ${BOOKS[paper.got]!.name}`
+              : `${signed ? 'Com' : 'Sem'} assinatura, ${sealed ? 'com' : 'sem'} selo`
+          }
+        >
+          <strong>
+            {loans ? 'Empréstimo' : 'Processo'} {paper.no}
+          </strong>
+          {loans ? (
+            <span className="tk-books">
+              <Book n={paper.book} label="Pedido" />
+              <ChevronRight size={20} />
+              <Book n={paper.got} label="Entregue" />
+            </span>
+          ) : (
+            <>
+              <span className="tk-lines" />
+              <span className="tk-foot">
+                <span className="tk-sign">
+                  <svg viewBox="0 0 120 30" aria-hidden>
+                    {signed ? (
+                      <path d="M6 22c10-26 16-22 12-6s8 2 14-6 6 14 14 4 8-12 12-2 12 6 20-4 14 8 32-2" />
+                    ) : null}
+                  </svg>
+                  <small>Assinatura</small>
+                </span>
+                <span className={`tk-wax ${sealed ? 'on' : ''}`}>{sealed ? <Star size={20} /> : null}</span>
+              </span>
+            </>
+          )}
+          {mark ? (
+            <span className={`tk-stamp ${mark.yes ? 'yes' : ''}`}>{mark.yes ? 'Aprovado' : 'Recusado'}</span>
+          ) : null}
+        </div>
+        <div className="tk-judge">
+          <button className="yes" disabled={!!mark} onClick={() => stamp(true)}>
+            <Check size={24} /> Aprovar
           </button>
-        ) : null}
+          <button disabled={!!mark} onClick={() => stamp(false)}>
+            <X size={24} /> Recusar
+          </button>
+        </div>
       </div>
-      <strong role="status">
-        {n} de {ALL}
-      </strong>
     </>
   );
 }
 
-/** Ajustar a onda até ela cobrir a outra, e segurar. */
-function Tuning({ done }: { done: () => void }) {
+/** O que a câmera do corredor mostra. Quanto mais longe do ajuste, mais chuvisco. */
+function Camera({ off }: { off: number }) {
+  return (
+    <div className="tk-cam" style={{ '--off': off } as CSSProperties} aria-hidden>
+      <svg viewBox="0 0 480 130" preserveAspectRatio="xMidYMid slice">
+        <path d="M0 0h480v130H0z" fill="#31425e" />
+        <path d="M0 0l170 34v52L0 130zM480 0L310 34v52l170 44z" fill="#465a7c" />
+        <path d="M170 34h140v52H170z" fill="#5d7398" />
+        <path d="M0 130l170-44h140l170 44z" fill="#2a3448" />
+        <path d="M220 44h40v42h-40z" fill="#c79a3d" />
+        <circle cx="253" cy="66" r="2.5" fill="#2a2010" />
+        <path d="M60 28l50 10v58l-50 14zM420 28l-50 10v58l50 14z" fill="#38496a" />
+        <g fill="#e8edf5">
+          <circle cx="196" cy="62" r="8" />
+          <path d="M184 72h24l4 28h-32z" fill="#4f8df0" />
+          <path d="M186 100h8v14h-8zM198 100h8v14h-8z" />
+        </g>
+      </svg>
+      <span className="tk-snow" />
+      <small>CAM 3{off ? '' : ', corredor norte'}</small>
+    </div>
+  );
+}
+
+/** Ajustar até a onda cobrir a outra, ou até a câmera ficar nítida, e segurar. */
+function Tuning({ id, done }: GameProps) {
+  const camera = id === 'sintonizar-2';
   const [goal] = useState(() => (Math.random() < 0.5 ? 2 + pick(3) : 9 + pick(3)));
   const [v, setV] = useState(6);
   const holding = useRef(0);
@@ -50,10 +197,14 @@ function Tuning({ done }: { done: () => void }) {
   end.current = done;
   useEffect(() => {
     if (!hit) return;
+    play('certo');
     const t = setTimeout(() => end.current(), 1200);
     return () => clearTimeout(t);
   }, [hit]);
-  const step = (d: number) => setV((x) => Math.max(1, Math.min(12, x + d)));
+  const step = (d: number) => {
+    play('chiado');
+    setV((x) => Math.max(1, Math.min(12, x + d)));
+  };
   const hold = (d: number) => ({
     onPointerDown: () => {
       step(d);
@@ -71,18 +222,39 @@ function Tuning({ done }: { done: () => void }) {
       { length: 121 },
       (_, i) => `${i ? 'L' : 'M'}${i * 4} ${60 + Math.sin((i / 120) * Math.PI * f) * 42}`,
     ).join('');
+  const off = Math.abs(v - goal);
   return (
     <>
-      <p className="sm">Ajuste até as duas ondas ficarem iguais e espere o sinal.</p>
-      <svg className="tk-wave" viewBox="0 0 480 120" preserveAspectRatio="none" aria-hidden>
-        <path d={wave(goal)} className="goal" />
-        <path d={wave(v)} className={hit ? 'hit' : ''} />
-      </svg>
+      <p className="sm">
+        {camera
+          ? 'Ajuste até a imagem ficar nítida e espere.'
+          : 'Ajuste até as duas ondas ficarem iguais e espere.'}
+      </p>
+      {camera ? (
+        <Camera off={off} />
+      ) : (
+        <svg className="tk-wave" viewBox="0 0 480 120" preserveAspectRatio="none" aria-hidden>
+          <path d={wave(goal)} className="goal" />
+          <path d={wave(v)} className={hit ? 'hit' : ''} />
+        </svg>
+      )}
       <div className="tk-dial">
         <button className="btn btn-secondary" aria-label="Menos" {...hold(-1)}>
           <ChevronLeft size={26} />
         </button>
-        <strong role="status">{hit ? 'Sinal encontrado' : 'Sem sinal'}</strong>
+        <strong role="status" className={hit ? 'hit' : ''}>
+          {camera
+            ? hit
+              ? 'Imagem nítida'
+              : off < 3
+                ? 'Quase'
+                : 'Sem imagem'
+            : hit
+              ? 'Sinal encontrado'
+              : off < 3
+                ? 'Quase'
+                : 'Sem sinal'}
+        </strong>
         <button className="btn btn-secondary" aria-label="Mais" {...hold(1)}>
           <ChevronRight size={26} />
         </button>
@@ -92,11 +264,12 @@ function Tuning({ done }: { done: () => void }) {
 }
 
 /** Decorar a senha e digitar. */
-function Vault({ done }: { done: () => void }) {
+function Vault({ id, done }: GameProps) {
   const SIZE = 4;
   const [code] = useState(() => Array.from({ length: SIZE }, () => 1 + pick(9)));
   const [show, setShow] = useState(true);
   const [typed, setTyped] = useState<number[]>([]);
+  const [miss, fail] = useMiss<true>();
   useEffect(() => {
     if (!show) return;
     const t = setTimeout(() => setShow(false), 2200);
@@ -107,18 +280,30 @@ function Vault({ done }: { done: () => void }) {
     if (code[typed.length] !== n) {
       setTyped([]);
       setShow(true);
+      fail(true);
       return;
     }
     const now = [...typed, n];
     setTyped(now);
+    play(now.length === SIZE ? 'certo' : 'tecla');
     if (now.length === SIZE) done();
   };
+  const open = typed.length === SIZE;
+  const Icon = id.startsWith('alarme')
+    ? Siren
+    : id === 'cofre-2'
+      ? open
+        ? LockKeyhole
+        : LockKeyholeOpen
+      : VaultIcon;
   return (
     <div className="tk-vault">
       <div>
-        <p className="sm">{show ? 'Decore a senha.' : 'Digite a senha. Se errar, ela aparece de novo.'}</p>
+        <span className={`tk-lock ${open ? 'ok' : ''}`}>
+          <Icon size={34} />
+        </span>
         <div
-          className="tk-code"
+          className={`tk-code ${miss ? 'no' : ''}`}
           role="status"
           aria-label={show ? code.join(' ') : `${typed.length} de ${SIZE}`}
         >
@@ -128,10 +313,11 @@ function Vault({ done }: { done: () => void }) {
             </span>
           ))}
         </div>
+        <p className="sm">{show ? 'Decore a senha.' : 'Digite. Se errar, ela aparece de novo.'}</p>
       </div>
       <div className="tk-keys">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-          <button key={n} className="btn btn-secondary" disabled={show} onClick={() => press(n)}>
+          <button key={n} disabled={show} onClick={() => press(n)}>
             {n}
           </button>
         ))}
@@ -140,42 +326,38 @@ function Vault({ done }: { done: () => void }) {
   );
 }
 
-const shuffled = <T,>(list: readonly T[]) => {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = pick(i + 1);
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
-};
-
-/** Tocar as pastas do menor número para o maior. */
-function Sorting({ done }: { done: () => void }) {
+/** Guardar as pastas, ou os livros da estante, do menor número para o maior. */
+function Sorting({ id, done }: GameProps) {
+  const shelf = id === 'ordenar-2';
   const [files] = useState(() =>
     shuffled(shuffled(Array.from({ length: 80 }, (_, i) => i + 10)).slice(0, 8)),
   );
   const [n, setN] = useState(0);
-  const [wrong, setWrong] = useState<number | null>(null);
+  const [miss, fail] = useMiss<number>();
   const order = [...files].sort((a, b) => a - b);
   return (
     <>
-      <p className="sm">Toque nas pastas do menor número para o maior.</p>
-      <div className="tk-grid">
-        {files.map((f) => {
+      <p className="sm">{shelf ? 'Toque nos livros' : 'Toque nas pastas'} do menor número para o maior.</p>
+      <div className={shelf ? 'tk-shelf' : 'tk-grid'}>
+        {files.map((f, i) => {
           const ok = order.indexOf(f) < n;
           return (
             <button
               key={f}
-              className={`tk-cell ${ok ? 'ok' : ''} ${wrong === f ? 'no' : ''}`}
+              className={`${shelf ? 'tk-spine' : 'tk-folder'} ${ok ? 'ok' : ''} ${miss === f ? 'no' : ''}`}
+              style={
+                shelf ? { background: BOOKS[i % 4]!.color, height: `${82 + ((i * 7) % 4) * 6}%` } : undefined
+              }
               disabled={ok}
               onClick={() => {
-                if (order[n] !== f) return setWrong(f);
-                setWrong(null);
+                if (order[n] !== f) return fail(f);
+                play('pasta');
                 setN(n + 1);
                 if (n + 1 === files.length) done();
               }}
             >
-              {f}
+              <span>{f}</span>
+              {ok ? <Check size={20} aria-label="guardada" /> : null}
             </button>
           );
         })}
@@ -187,7 +369,8 @@ function Sorting({ done }: { done: () => void }) {
 const SHAPES = [Landmark, Scale, Key, Feather, Anchor, Star] as const;
 
 /** Jogo da memória curto, com quatro pares. */
-function Pairs({ done }: { done: () => void }) {
+function Pairs({ id, done }: GameProps) {
+  const cardsLook = id === 'pares-2' ? 'index' : 'doc';
   const [cards] = useState(() => {
     const four = shuffled([0, 1, 2, 3, 4, 5]).slice(0, 4);
     return shuffled([...four, ...four]);
@@ -210,19 +393,20 @@ function Pairs({ done }: { done: () => void }) {
           return (
             <button
               key={i}
-              className={`tk-cell ${ok ? 'ok' : ''} ${up ? 'up' : ''}`}
+              className={`tk-card ${cardsLook} ${ok ? 'ok' : ''} ${up ? 'up' : ''}`}
               aria-label={up ? `Documento ${c + 1}` : 'Documento virado'}
               disabled={up || open.length === 2}
               onClick={() => {
                 const now = [...open, i];
                 setOpen(now);
-                if (now.length < 2 || cards[now[0]!] !== c) return;
+                if (now.length < 2 || cards[now[0]!] !== c) return play('pasta');
+                play('certo');
                 const all = [...found, c];
                 setFound(all);
                 if (all.length === 4) done();
               }}
             >
-              {up ? <Icon size={26} /> : null}
+              {up ? <Icon size={30} /> : <i />}
             </button>
           );
         })}
@@ -238,30 +422,39 @@ const WIRES = [
   { color: '#f0c44c', Icon: Key },
   { color: '#5cc08a', Icon: Feather },
 ] as const;
-function Wires({ done }: { done: () => void }) {
+function Wires({ id, done }: GameProps) {
   const [left] = useState(() => shuffled([0, 1, 2, 3]));
   const [right] = useState(() => shuffled([0, 1, 2, 3]));
   const [on, setOn] = useState<number | null>(null);
   const [linked, setLinked] = useState<number[]>([]);
+  const [miss, fail] = useMiss<number>();
+  const y = (side: number[], w: number) => side.indexOf(w) * 25 + 12.5;
+  const all = linked.length === WIRES.length;
+  const Icon = id === 'fios-2' ? RadioTower : Siren;
   const end = (w: number, side: 'e' | 'd') => {
-    const { color, Icon } = WIRES[w]!;
+    const { color, Icon: Mark } = WIRES[w]!;
+    const joined = linked.includes(w);
     return (
       <button
         key={w}
-        className={`tk-end ${side === 'e' && on === w ? 'on' : ''}`}
+        className={`tk-end ${side} ${joined ? 'joined' : ''} ${side === 'e' && on === w ? 'on' : ''} ${side === 'd' && miss === w ? 'no' : ''}`}
         style={{ background: color }}
-        disabled={linked.includes(w) || (side === 'd' && on === null)}
+        disabled={joined || (side === 'd' && on === null)}
         aria-label={`Fio ${w + 1}, lado ${side === 'e' ? 'esquerdo' : 'direito'}`}
         onClick={() => {
-          if (side === 'e') return setOn(w);
+          if (side === 'e') {
+            play('tecla');
+            return setOn(w);
+          }
           setOn(null);
-          if (on !== w) return;
-          const all = [...linked, w];
-          setLinked(all);
-          if (all.length === WIRES.length) done();
+          if (on !== w) return fail(w);
+          play('faisca');
+          const now = [...linked, w];
+          setLinked(now);
+          if (now.length === WIRES.length) done();
         }}
       >
-        <Icon size={22} />
+        <Mark size={22} />
       </button>
     );
   };
@@ -270,43 +463,64 @@ function Wires({ done }: { done: () => void }) {
       <p className="sm">Toque num fio à esquerda e depois no par dele à direita.</p>
       <div className="tk-wires">
         <div>{left.map((w) => end(w, 'e'))}</div>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          {linked.map((w) => {
-            const y1 = left.indexOf(w) * 25 + 12.5;
-            const y2 = right.indexOf(w) * 25 + 12.5;
-            return <path key={w} d={`M0 ${y1}C50 ${y1} 50 ${y2} 100 ${y2}`} stroke={WIRES[w]!.color} />;
-          })}
-        </svg>
+        <div className="tk-box">
+          <Icon size={44} className={all ? 'ok' : ''} aria-hidden />
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            {WIRES.map(({ color }, w) => {
+              const a = y(left, w);
+              const b = y(right, w);
+              return linked.includes(w) ? (
+                <path key={w} d={`M0 ${a}C50 ${a} 50 ${b} 100 ${b}`} stroke={color} className="live" />
+              ) : (
+                <path key={w} d={`M0 ${a}h${on === w ? 24 : 9}M100 ${b}h-9`} stroke={color} />
+              );
+            })}
+          </svg>
+          {linked.length ? (
+            <b key={linked.length} className="tk-spark" style={{ top: `${y(right, linked.at(-1)!)}%` }} />
+          ) : null}
+        </div>
         <div>{right.map((w) => end(w, 'd'))}</div>
       </div>
     </>
   );
 }
 
-/** Deixar as chaves como no desenho. */
-function Power({ done }: { done: () => void }) {
-  const [goal] = useState(() => shuffled([true, true, true, false, false, false]));
-  const [now, setNow] = useState(() => goal.map((g, i) => (i % 2 ? g : !g)));
+/** Deixar as chaves como as luzes pedem. Nas tarefas, o cabo leva o toque também à chave da direita. */
+function Power({ id, done }: GameProps) {
+  // Conserto da sabotagem não tem cabo: é urgente e feito no escuro.
+  const linked = id !== 'luzes';
+  const [puzzle] = useState(() => powerPuzzle(linked));
+  const { goal } = puzzle;
+  const [now, setNow] = useState(puzzle.now);
   const ready = now.every((v, i) => v === goal[i]);
   return (
     <>
-      <p className="sm">Deixe cada chave como a luz acima dela mostra.</p>
-      <div className="tk-power">
+      <p className="sm">
+        {linked
+          ? 'Deixe as chaves como as luzes pedem. O cabo mexe também na chave da direita.'
+          : 'Deixe cada chave como a luz acima dela pede.'}
+      </p>
+      <div className={`tk-power ${ready ? 'ready' : ''}`}>
         {goal.map((g, i) => (
           <button
             key={i}
             role="switch"
             aria-checked={now[i]}
             aria-label={`Chave ${i + 1}, a luz pede ${g ? 'ligada' : 'desligada'}`}
+            className={now[i] === g ? 'ok' : ''}
             disabled={ready}
             onClick={() => {
-              const next = now.map((v, k) => (k === i ? !v : v));
+              const next = flip(now, i, linked);
               setNow(next);
-              if (next.every((v, k) => v === goal[k])) done();
+              const over = next.every((v, k) => v === goal[k]);
+              play(over ? 'certo' : 'chave');
+              if (over) done();
             }}
           >
             <i className={g ? 'lit' : ''} />
             <span className={now[i] ? 'up' : ''} />
+            {linked && i < goal.length - 1 ? <em aria-hidden /> : null}
           </button>
         ))}
       </div>
@@ -314,43 +528,77 @@ function Power({ done }: { done: () => void }) {
   );
 }
 
-/** Achar o selo que tem um traço a menos, três vezes. */
-function Forgery({ done }: { done: () => void }) {
-  const ALL = 3;
+/** Os três jeitos de falsificar, um por rodada. O texto descreve a peça para quem usa leitor de tela. */
+const FAKE_STAMP = [
+  (odd: boolean) => (odd ? '7 raios' : '8 raios'),
+  (odd: boolean) => (odd ? 'miolo vazio' : 'miolo cheio'),
+  (odd: boolean) => (odd ? 'um aro' : 'dois aros'),
+];
+const FAKE_NOTE = [
+  (odd: boolean) => (odd ? 'letra sem traço' : 'letra com traço'),
+  (odd: boolean) => (odd ? 'uma listra' : 'duas listras'),
+  (odd: boolean) => (odd ? 'sem estrela' : 'com estrela'),
+];
+function Seal({ how, odd }: { how: number; odd: boolean }) {
+  const rays = how === 0 && odd ? 7 : 8;
+  return (
+    <svg viewBox="-24 -24 48 48" aria-hidden>
+      <circle r="22" />
+      {how === 2 && odd ? null : <circle r="19" strokeWidth="1.5" />}
+      <circle r="5" className={how === 1 && odd ? '' : 'full'} />
+      {Array.from({ length: rays }, (_, k) => (
+        <path key={k} d="M0-8V-15" transform={`rotate(${k * 45})`} />
+      ))}
+    </svg>
+  );
+}
+function Note({ how, odd }: { how: number; odd: boolean }) {
+  return (
+    <svg viewBox="0 0 120 60" aria-hidden>
+      <rect x="2" y="2" width="116" height="56" rx="5" className="note" />
+      <rect x="8" y="8" width="104" height="44" rx="3" strokeWidth="1.5" />
+      <circle cx="60" cy="30" r="17" />
+      <path d="M54 20h6a10 10 0 0 1 0 20h-6z" strokeWidth="4" />
+      {how === 0 && odd ? null : <path d="M48 30h13" strokeWidth="4" />}
+      <path d="M94 14v32" strokeWidth="4" />
+      {how === 1 && odd ? null : <path d="M102 14v32" strokeWidth="4" />}
+      {how === 2 && odd ? null : (
+        <path d="M24 21l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z" className="full" strokeWidth="1" />
+      )}
+    </svg>
+  );
+}
+function Forgery({ id, done }: GameProps) {
+  const money = id === 'falso-2';
+  const SIZE = money ? 6 : 10;
+  const [ways] = useState(() => shuffled([0, 1, 2]));
   const [n, setN] = useState(0);
-  const [odd, setOdd] = useState(() => pick(10));
-  const [wrong, setWrong] = useState<number | null>(null);
+  const [odd, setOdd] = useState(() => pick(SIZE));
+  const [miss, fail] = useMiss<number>();
+  const how = ways[Math.min(n, ways.length - 1)]!;
   return (
     <>
       <p className="sm">
-        Ache o que é diferente. {n} de {ALL}
+        Ache {money ? 'a cédula falsa' : 'o carimbo falso'}. {n} de {ways.length}
       </p>
-      <div className="tk-grid five">
-        {Array.from({ length: 10 }, (_, i) => {
-          const rays = i === odd ? 7 : 8;
-          return (
-            <button
-              key={`${n}-${i}`}
-              className={`tk-cell seal ${wrong === i ? 'no' : ''}`}
-              aria-label={`Selo ${i + 1}, ${rays} raios`}
-              onClick={() => {
-                if (n >= ALL) return;
-                if (i !== odd) return setWrong(i);
-                setWrong(null);
-                setN(n + 1);
-                if (n + 1 === ALL) return done();
-                setOdd(pick(10));
-              }}
-            >
-              <svg viewBox="-20 -20 40 40" aria-hidden>
-                <circle r="7" />
-                {Array.from({ length: rays }, (_, k) => (
-                  <path key={k} d="M0-10V-17" transform={`rotate(${k * 45})`} />
-                ))}
-              </svg>
-            </button>
-          );
-        })}
+      <div className={`tk-grid ${money ? 'three' : 'five'}`}>
+        {Array.from({ length: SIZE }, (_, i) => (
+          <button
+            key={`${n}-${i}`}
+            className={`${money ? 'tk-note' : 'tk-seal'} ${miss === i ? 'no' : ''}`}
+            aria-label={`${money ? 'Cédula' : 'Carimbo'} ${i + 1}, ${(money ? FAKE_NOTE : FAKE_STAMP)[how]!(i === odd)}`}
+            onClick={() => {
+              if (n >= ways.length) return;
+              if (i !== odd) return fail(i);
+              play('certo');
+              setN(n + 1);
+              if (n + 1 === ways.length) return done();
+              setOdd(pick(SIZE));
+            }}
+          >
+            {money ? <Note how={how} odd={i === odd} /> : <Seal how={how} odd={i === odd} />}
+          </button>
+        ))}
       </div>
     </>
   );
@@ -387,13 +635,13 @@ export function TaskSheet({
     if (!finished || !id) return;
     // O servidor recusa tarefa rápida demais: quem é ágil espera o que falta.
     const left = SPY_RULES.taskMinMs + 300 - (performance.now() - began.current);
-    const t = setTimeout(() => onDone(id), Math.max(500, left));
+    const t = setTimeout(() => onDone(id), Math.max(700, left));
     return () => clearTimeout(t);
   }, [finished, id, onDone]);
   const Game = task && GAME[task.kind];
   return (
     <Sheet open={!!task} onClose={onClose} title={finished ? 'Tarefa feita' : task?.name}>
-      <div className="tk">{Game ? <Game key={id} done={() => setFinished(true)} /> : null}</div>
+      <div className="tk">{Game ? <Game key={id} id={id!} done={() => setFinished(true)} /> : null}</div>
     </Sheet>
   );
 }

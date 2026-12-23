@@ -169,7 +169,7 @@ export const SPY_ROOM_RULES: SpyRoomRules = {
   open: false,
 };
 /** Menos tarefas ajudam os guardas; mais tarefas e sabotagem, os infiltrados. A espera compensa. */
-const TASK_WAIT: Record<number, number> = { 4: 0.5, 6: 1, 8: 1.45 };
+const TASK_WAIT: Record<number, number> = { 4: 0.5, 6: 1, 8: 1.6 };
 export const spyArrestMs = (people: number, r: SpyRoomRules = SPY_ROOM_RULES) =>
   SPY_ARREST_WAIT[Math.min(10, Math.max(5, people))]! *
   1000 *

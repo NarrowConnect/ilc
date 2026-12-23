@@ -343,6 +343,7 @@
 - [x] Etapa 4: sabotagens, dossiê, texto livre e regras da sala (doc 39, seção 0.4)
 - [x] Etapa 5: aparência, medalhas, plano do dia, denúncia, moderação e painel (doc 39, seção 0.5)
 - [x] Etapa 6: prédio no Mundo, salas abertas, convocação no grupo, sons e atalho para todos (doc 39, seção 0.6)
+- [x] Tarefas com visual de cada sala, som e mais desafio (doc 39, seção 0.7)
 - [ ] Admin: colocar o Arquivo Nacional no mapa em produção
 - [ ] Gerar um APK novo para o Android girar a tela sozinho
 

@@ -144,7 +144,9 @@ export class Bot {
     const t = me.tasks.find(
       (x) => !x.done && Math.hypot(spyTask(x.id)!.x - me.x, spyTask(x.id)!.y - me.y) <= 1,
     );
-    this.busyUntil = now + SPY_RULES.taskMinMs + 2_000 + m.rnd() * 6_000;
+    // Conferir papéis e as chaves com cabo levam mais tempo que as outras.
+    const slow = t && /^(carimbar|energia)/.test(t.id) ? 2_000 : 0;
+    this.busyUntil = now + SPY_RULES.taskMinMs + 2_000 + slow + m.rnd() * 6_000;
     if (!t) return;
     this.task = t.id;
     m.act(me.userId, { t: 'tarefa', id: t.id }, now);
