@@ -875,6 +875,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Decisão do dono:** pode haver um serviço a mais no Easypanel para o servidor do jogo.
 - **Feito:** serviço `apps/rooms`, bilhete de entrada, chave de 6 caracteres, sala de espera e volta ao mesmo lugar depois da queda (doc 39, seção 0). Migration `0043_salas_espioes`, `Dockerfile.rooms` e rota `/salas` no nginx.
 - **Decisão tomada na entrega:** o atalho aparece só para a administração até existir partida.
+- **Decisão do dono, no mesmo dia:** a partida é na **horizontal**, e não mais na vertical. Entrada e sala de espera seguem em pé (doc 39, seção 2).
 - **Pendente:** criar a `ilc-salas` no Easypanel (doc 11, seção 4.6), conferir num celular e decidir tom e prêmio (doc 39, seção 9).
 
 ---

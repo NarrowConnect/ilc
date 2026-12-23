@@ -1,6 +1,6 @@
 # 39. Plano: jogo dos espiões (nome provisório: "Infiltrados")
 
-Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, na vertical, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **A etapa 1 (salas) está pronta e espera o serviço no Easypanel. A partida ainda não existe.** O dono aprovou o serviço separado em 23/12/2026.
+Pedido do dono em 23/12/2026: um jogo de dedução em grupo dentro do app, com espiões entre os Democratas, em salas criadas com chave, usando os bonequinhos do Conflito com personalização. **A etapa 1 (salas) está pronta e espera o serviço no Easypanel. A partida ainda não existe.** O dono aprovou o serviço separado em 23/12/2026 e, no mesmo dia, trocou a partida da vertical para a **horizontal**.
 
 O gênero (um grupo trabalha e alguns sabotam em segredo) é livre. Nomes, arte, mapa, sons, textos e as regras próprias da seção 1 são originais; não copiamos nada do Among Us.
 
@@ -45,13 +45,25 @@ De 5 a 10 cidadãos guardam o **Arquivo Nacional** por uma noite. A maioria é *
 
 **Tarefas**, de 5 a 15 segundos cada: carimbar processos, ligar os emblemas dos ministérios (do jogo Memória), ajustar o rádio, conferir o cofre, organizar fichas. Funcionam com um polegar.
 
-## 2. Telas, sempre na vertical
+## 2. Telas: partida na horizontal
 
 - **Entrada:** Criar sala, Entrar com chave e Como jogar. Fica em **Jogos** e, depois, num prédio do Mundo.
 - **Sala:** a chave grande, com copiar e compartilhar pelo WhatsApp; os bonequinhos em fila; Estou pronto; e as regras, que só quem criou a sala muda.
-- **Partida:** câmera do alto seguindo o seu guarda. Direcional no polegar esquerdo e **um** botão de ação no direito, que muda conforme o lugar. A barra das tarefas fica no alto.
-- **Assembleia:** lista de pessoas com voto por toque e a conversa embaixo.
+- **Partida, na horizontal:** câmera do alto seguindo o seu guarda. Direcional no polegar esquerdo e **um** botão de ação no direito, que muda conforme o lugar. A barra das tarefas fica no alto.
+- **Assembleia, na horizontal:** pessoas e voto à esquerda, conversa à direita. As frases prontas vêm primeiro, porque o teclado cobre quase toda a tela deitada.
+- **Entrada e sala de espera continuam em pé**, como o resto do app: é onde se digita e se compartilha a chave.
+- **Câmera, relógio e botões do celular** ficam nas laterais quando ele deita. Faltam tokens para esses lados (`--safe-left` e `--safe-right`), ao lado dos que já existem em `tokens.css`.
 - **Voltar do celular:** sempre pergunta antes de sair da partida.
+
+### Como a tela deita
+
+| Onde                      | Situação hoje                                                             | Solução                                                             |
+| ------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| APK                       | Não trava a posição: acompanha o celular, se a pessoa deixou girar        | Plugin nativo pequeno que deita só durante a partida (**APK novo**) |
+| Android, pelo navegador   | O app instalado pelo site fica em pé (`orientation: portrait`)            | Tela cheia e pedido de giro ao navegador, quando ele aceita         |
+| iPhone                    | Não dá para contar com o giro pedido pelo site                            | Desenho girado pela própria tela                                    |
+
+**Desenho girado:** se a tela continuar em pé, a partida é desenhada deitada e a pessoa só vira o celular. Funciona em todos, inclusive no APK 2.3.0 e com o giro bloqueado, então **o jogo não depende do APK novo**; o plugin só melhora. O direcional e os toques precisam girar junto, e o texto livre da assembleia abre em pé, para acompanhar o teclado. A etapa 2 começa por aqui.
 
 ## 3. Salas e chave
 
@@ -123,7 +135,7 @@ Sala fechada entre amigos é fácil de combinar, então o prêmio precisa ser pe
 | Etapa | Entrega                                                                                       | Como saber que ficou pronta                                              |
 | ----- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | **1** ✅ | Serviço de salas, bilhete, chave, sala de espera e volta depois da queda                      | 10 conexões na mesma sala; cair e voltar ao mesmo lugar                  |
-| **2** | Mapa do Arquivo, bonequinhos com cor e número, andar com paredes e visão                      | **Medido num celular simples**, com 10 bonecos e em rede móvel           |
+| **2** | Tela deitada, mapa do Arquivo, bonequinhos com cor e número, andar com paredes e visão                      | **Medido num celular simples**, com 10 bonecos e em rede móvel           |
 | **3** | Papéis, 3 tarefas, prender, assembleia, voto e fim de partida: **já dá para jogar**           | Partidas completas com robôs de teste e uma com pessoas de verdade       |
 | **4** | Sabotagens, dossiê, mais tarefas, observadores e regras ajustáveis                            | Nenhum lado vence muito mais que o outro nas partidas de teste           |
 | **5** | Personalização, acessórios, medalhas, plano do dia, denúncia e painel do admin                | Regras de abuso com teste automático                                     |
@@ -131,7 +143,7 @@ Sala fechada entre amigos é fácil de combinar, então o prêmio precisa ser pe
 
 As etapas 1 e 2 vêm primeiro porque trazem o maior risco: conexão e fluidez no celular. Se a etapa 2 não ficar boa num aparelho simples, o caminho é trocar o 3D por imagens dos bonecos vistas do alto, sem refazer o servidor.
 
-Tudo chega pelo site, então **não exige APK novo**, salvo se quisermos travar a tela na vertical pelo Android.
+Tudo chega pelo site, então **não exige APK novo**. Para o Android girar a tela sozinho, sim (seção 2).
 
 ## 9. Decisões do dono
 
