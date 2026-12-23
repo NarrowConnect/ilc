@@ -939,6 +939,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — APK 2.4.0 e push na `main`
+
+- **Pedido do dono:** fazer os ajustes e relançar o APK. A publicação sai da `main`, então as tarefas novas e as melhorias de toque foram para lá.
+- **O que o APK 2.4.0 traz:** a tela deita sozinha na partida dos Infiltrados e os botões tremem de leve ao toque. O resto chega pelo site, sem APK novo.
+- **Ajuste:** `VIBRATE` entrou na lista de permissões conferidas (doc 38).
+- **Pendente (dono):** implantar `ilc-api`, `ilc-salas` e `ilc`, atualizar o app e testar a tela deitada e o tremor num celular.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

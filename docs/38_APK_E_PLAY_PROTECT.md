@@ -21,6 +21,8 @@ O APK publicado **já é a versão de release**, assinada com a chave de sempre.
 
 O workflow agora **para** se aparecer permissão fora da lista, se o certificado mudar, se o APK for de depuração ou se o kit do Facebook voltar.
 
+Na 2.4.0 entrou uma permissão, `VIBRATE`, para o tremor curto dos botões na partida dos Infiltrados. Ela é comum e o Android não pergunta nada à pessoa.
+
 Continua a permissão de instalar pacotes (`REQUEST_INSTALL_PACKAGES`), necessária para atualizar por dentro do app. É uma permissão que chama atenção em análises de segurança. Se os avisos continuarem depois do cadastro, a alternativa é tirá-la e atualizar pelo Chrome.
 
 ## 3. Cadastro de desenvolvedor (dono)
