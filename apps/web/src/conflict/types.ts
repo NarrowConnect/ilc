@@ -19,6 +19,13 @@ export interface WarProvince {
   supplied: boolean;
   details: { garrison: number; fort: number; fortReadyAt: number | null; defense: number } | null;
 }
+/** Temporada em curso (doc 33, seção 11). */
+export interface SeasonView {
+  number: number;
+  theme: string;
+  startedAt: string;
+  endsAt: string;
+}
 export interface War {
   cycle: number;
   now: string;
@@ -28,6 +35,7 @@ export interface War {
   provinces: WarProvince[];
   divisions: WarDivision[];
   battles: Battle[];
+  season: SeasonView | null;
   home: { material: number; reserve: number; income: number; upkeep: number };
   me: {
     soldier: boolean;

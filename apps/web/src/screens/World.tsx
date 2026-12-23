@@ -163,6 +163,8 @@ export default function World() {
       onFrame: () => setFrame((n) => n + 1),
     });
     viewRef.current = view;
+    // Só no desenvolvimento, para as conferências de tela.
+    if (import.meta.env.DEV) (window as unknown as { __world: WorldView }).__world = view;
     const ro = new ResizeObserver(() => view.resize());
     ro.observe(canvas);
     void reload().catch(() => setObjects([]));
@@ -203,7 +205,13 @@ export default function World() {
       const plot = plotByObject.get(o.id);
       const company = companyByObject.get(o.id);
       if (company)
-        marks.push({ x: o.x, y: o.y, tone: company.mine ? 'mine' : 'owned', company: company.activity });
+        marks.push({
+          x: o.x,
+          y: o.y,
+          tone: company.mine ? 'mine' : 'owned',
+          company: company.activity,
+          producing: company.producing,
+        });
       else if (plot)
         marks.push({
           x: o.x,
@@ -216,6 +224,34 @@ export default function World() {
     }
     viewRef.current?.setMarks(marks);
   }, [objects, plotByObject, companyByObject, choosing]);
+
+  // Obra minha que terminou desde a última visita: a câmera vai até ela e cai papel picado, uma vez só.
+  useEffect(() => {
+    if (!objects) return;
+    for (const p of land.plots.filter((x) => x.mine)) {
+      const key = `nd_obra:${p.cnp}`;
+      let seen: string | null = null;
+      try {
+        seen = localStorage.getItem(key);
+        localStorage.setItem(key, String(p.level));
+      } catch {
+        // Sem armazenamento, não há como saber o que já foi visto: não comemora.
+      }
+      const o = objects.find((x) => x.id === p.objectId);
+      if (seen === null || p.level <= Number(seen) || !o) continue;
+      viewRef.current?.focus(o, 1.8);
+      viewRef.current?.celebrate(o, 0.9);
+      toast(`Obra concluída! Seu terreno chegou ao nível ${p.level}`, 'ok');
+    }
+  }, [land.plots, objects, toast]);
+
+  // Com obra minha andando, o mapa se atualiza sozinho para mostrar a casa pronta.
+  const building = land.plots.some((p) => p.mine && p.building);
+  useEffect(() => {
+    if (!building) return;
+    const t = setInterval(() => !document.hidden && void reload().catch(() => {}), 60_000);
+    return () => clearInterval(t);
+  }, [building]);
 
   const explain = useExplain();
   async function claim(objectId: string | null) {
@@ -253,6 +289,10 @@ export default function World() {
   useEffect(() => {
     viewRef.current?.setGrid(!!tool);
   }, [tool]);
+
+  useEffect(() => {
+    viewRef.current?.setPaused(!!page);
+  }, [page]);
 
   const selectedId = pop?.type === 'object' ? pop.obj.id : page?.type === 'detail' ? page.id : null;
   const selected = useMemo(

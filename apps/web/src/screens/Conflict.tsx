@@ -196,6 +196,8 @@ export default function Conflict() {
       onFrame: () => setFrame((n) => n + 1),
     });
     viewRef.current = view;
+    // Só no desenvolvimento, para encenar a conquista nas conferências de tela.
+    if (import.meta.env.DEV) (window as unknown as { __war: WarView }).__war = view;
     const ro = new ResizeObserver(() => view.resize());
     ro.observe(canvas);
     void load();
@@ -213,6 +215,9 @@ export default function Conflict() {
   useEffect(() => {
     if (war) viewRef.current?.setWar(war);
   }, [war]);
+  useEffect(() => {
+    viewRef.current?.setPaused(!!page);
+  }, [page]);
   useEffect(() => {
     viewRef.current?.setHighlight(sel, targets);
   }, [sel, moving, war]);

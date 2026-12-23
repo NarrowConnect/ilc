@@ -4,8 +4,9 @@ import { api, ApiError, type Privacy } from '../api';
 import { date, OCCUPATION } from '../format';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
-import { Avatar, Button, Card, Field, Sheet, Toggle, useToast } from '../ui';
+import { Avatar, Button, Card, Field, Sheet, Tabs, Toggle, useToast } from '../ui';
 import { navigate } from '../router';
+import { qualityChoice, setQualityChoice, type QualityChoice } from '../world/quality';
 
 function PhoneSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const [phone, setPhone] = useState('');
@@ -92,6 +93,7 @@ export function Profile() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [maps, setMaps] = useState(qualityChoice);
   if (!me?.profile) return null;
   const p = me.profile;
 
@@ -193,6 +195,27 @@ export function Profile() {
             <span className="grow h">Avisos no celular</span>
             <ChevronRight size={18} color="var(--muted)" />
           </button>
+        </div>
+
+        <div className="sec">Mapas animados</div>
+        <Tabs<QualityChoice>
+          value={maps}
+          onChange={(v) => {
+            setQualityChoice(v);
+            setMaps(v);
+          }}
+          tabs={[
+            { id: 'auto', label: 'Automático' },
+            { id: 'completo', label: 'Completo' },
+            { id: 'economia', label: 'Economia' },
+          ]}
+        />
+        <div className="sm">
+          {maps === 'auto'
+            ? 'O app reduz o movimento sozinho se o aparelho ficar lento ou com pouca bateria.'
+            : maps === 'completo'
+              ? 'Tudo em movimento no Mundo e no Conflito, sempre.'
+              : 'Mapas parados: gasta menos bateria.'}
         </div>
 
         <div className="sec">Acesso</div>

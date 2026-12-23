@@ -12,17 +12,17 @@ import {
   type Terrain,
 } from '@nd/shared';
 import * as THREE from 'three';
+import { fxUniforms, QualityMeter, withFx } from '../world/fx';
 import { Mb } from '../world/models';
 import { loadPieces, type PieceKey } from './pieces';
 import type { PieceGeometry, SoldierRank } from './soldier';
 import type { War, WarDivision } from './types';
+import { HEX_R, hexXZ, TOP, WarLife, type Climate, type Fight } from './war-life';
 
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2) * 1.15;
 const VIEW_SIZE = 19;
 const MAP_W = WAR_GRID[0].length + 0.5;
 const MAP_H = (WAR_GRID.length - 1) * 0.866;
-const HEX_R = 1 / Math.sqrt(3);
-const TOP = 0.3;
 /** Quadros por segundo com tropas em marcha ou combate: só interpola posição, então 12 bastam. */
 const ANIM_MS = 80;
 const PIECE_SCALE = 1.35;
@@ -37,7 +37,6 @@ const TERRAIN_COLOR: Record<Terrain, string> = {
   costa: '#9fd0a8',
 };
 
-const hexXZ = (col: number, row: number) => ({ x: col + (row % 2 ? 0.5 : 0), z: row * 0.866 });
 /** Sorte fixa por casa: a mesma decoração em todo desenho. */
 const noise = (c: number, r: number, k = 0) => {
   const v = Math.sin(c * 127.1 + r * 311.7 + k * 74.7) * 43758.5453;
@@ -87,7 +86,21 @@ export class WarView {
   private scene = new THREE.Scene();
   private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 300);
   private sun: THREE.DirectionalLight;
-  private material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  private fx = fxUniforms();
+  private material = withFx(
+    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    this.fx,
+  );
+  private life = new WarLife(this.material);
+  private meter = new QualityMeter((q) => {
+    this.life.setQuality(q);
+    this.fx.uClouds.value = q === 2 ? 0.14 : 0;
+    this.invalidate();
+  });
+  private lastFrame = 0;
+  private paused = false;
+  /** Batalha encenada no replay: tropas e efeitos que não existem mais no estado. */
+  private staged: (Fight & { province: string }) | null = null;
   private land: THREE.Mesh | null = null;
   private landKey = '';
   private overlay = new THREE.Group();
@@ -105,6 +118,8 @@ export class WarView {
   private zoom = 1;
   private aspect = 1;
   private needsRender = true;
+  /** Só as peças mudaram: redesenha sem avisar a tela. */
+  private dirty = false;
   private lastAnim = 0;
   private raf = 0;
   private disposed = false;
@@ -132,13 +147,10 @@ export class WarView {
     this.sun.shadow.normalBias = 0.03;
     this.scene.add(this.sun, this.sun.target, this.overlay, this.highlight);
 
-    const sea = new THREE.Mesh(
-      new THREE.PlaneGeometry(MAP_W + 60, MAP_H + 60),
-      new THREE.MeshLambertMaterial({ color: '#2a6d96' }),
-    );
-    sea.rotation.x = -Math.PI / 2;
-    sea.position.set(MAP_W / 2, 0, MAP_H / 2);
-    this.scene.add(sea);
+    this.scene.add(this.life.group);
+    this.life.setQuality(this.meter.level);
+    this.fx.uClouds.value = this.meter.level === 2 ? 0.14 : 0;
+    this.renderer.shadowMap.autoUpdate = false;
 
     canvas.addEventListener('pointerdown', this.onDown);
     canvas.addEventListener('pointermove', this.onMove);
@@ -181,13 +193,22 @@ export class WarView {
   // ───────────── Estado ─────────────
 
   setWar(w: War) {
+    const before = this.war;
     this.war = w;
+    this.life.setClimate((w.season?.theme as Climate | undefined) ?? 'primavera');
     this.loadModels();
     this.clock = Date.parse(w.now) - Date.now();
     const key = w.provinces.map((p) => `${p.owner}${p.details ? p.details.fort : '-'}`).join();
     if (key !== this.landKey) {
       this.landKey = key;
       this.buildLand(w);
+      this.life.setFog(new Set(w.provinces.filter((p) => !p.details).map((p) => p.id)));
+      // Mudou de dono com o mapa aberto: a conquista acontece na frente da pessoa.
+      if (before && before.season?.number === w.season?.number)
+        for (const p of w.provinces) {
+          const old = before.provinces.find((q) => q.id === p.id)!.owner;
+          if (old !== p.owner) this.conquer(p.id, old, p.owner);
+        }
     }
     this.buildOverlay(w);
     this.invalidate();
@@ -210,6 +231,9 @@ export class WarView {
       c1.set(TERRAIN_COLOR[def.terrain]).lerp(c2.set(nationById(p.owner).color), 0.66);
       if (!seen) c1.lerp(c2.set('#1c2b38'), 0.38);
       c1.offsetHSL(0, 0, (noise(h.col, h.row) - 0.5) * 0.035);
+      // Neve no alto das montanhas; no inverno, em quase todo lugar.
+      if (def.terrain === 'montanha' && noise(h.col, h.row, 12) > 0.45) c1.lerp(c2.set('#f4f8fb'), 0.42);
+      else if (w.season?.theme === 'inverno' && def.terrain !== 'deserto') c1.lerp(c2.set('#f4f8fb'), 0.24);
       m.cyl(HEX_R, HEX_R * 1.02, TOP, `#${c1.getHexString()}`, x, 0, z, 6);
       // Fronteiras: grossas e claras entre nações, finas entre províncias.
       hexNeighbors(h.col, h.row).forEach(([c, r], i) => {
@@ -231,6 +255,11 @@ export class WarView {
       const center = CENTER.get(h.province)!;
       if (center.col === h.col && center.row === h.row) {
         if (isCapital(h.province)) this.capital(m, x, z, nationById(def.nation).color);
+        // Terra conquistada guarda a bandeira de quem a tomou.
+        if (p.owner !== def.nation) {
+          const f = new Mb().flag(0, 0, 0, 0.62, nationById(p.owner).color, '#ffffff').build();
+          m.piece(f.scale(1.7, 1.7, 1.7).translate(x + 0.55, TOP, z - 0.5));
+        }
         for (let i = 0; i < (p.details?.fort ?? 0) * 6; i++) {
           const a = (i / ((p.details?.fort ?? 1) * 6)) * Math.PI * 2;
           m.box(
@@ -375,7 +404,44 @@ export class WarView {
       this.battleRings.push(s);
       this.overlay.add(s);
     }
+    this.showFights();
     this.placePieces();
+  }
+
+  private showFights() {
+    const list: Fight[] = (this.war?.battles ?? []).map((b) => {
+      const c = CENTER.get(b.province)!;
+      return {
+        id: b.id,
+        x: c.x,
+        z: c.z,
+        attacker: b.attacker,
+        defender: b.defender,
+        ratio: b.rounds.at(-1)?.ratio ?? 50,
+      };
+    });
+    this.life.setFights(this.staged ? [this.staged, ...list] : list);
+  }
+
+  /** Cor que se espalha e bandeira que sobe. */
+  conquer(province: string, from: string, to: string) {
+    this.life.conquer(province, from, to, CENTER.get(province)!, performance.now() / 1000);
+    this.invalidate();
+  }
+
+  /** Encena uma batalha que já terminou, para o relatório de volta. `null` limpa. */
+  stage(b: { province: string; attacker: string; defender: string; ratio: number } | null) {
+    const c = b && CENTER.get(b.province)!;
+    this.staged = b && c ? { ...b, id: 'encenada', x: c.x, z: c.z } : null;
+    this.showFights();
+    this.placePieces();
+    this.invalidate();
+  }
+
+  /** Outra tela por cima do mapa: para o movimento e poupa a bateria. */
+  setPaused(on: boolean) {
+    this.paused = on;
+    this.invalidate();
   }
 
   private texture(key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
@@ -507,6 +573,12 @@ export class WarView {
       const attacking = battle?.attacker === p.nation;
       const pos = this.spot(p.at, p.slot, battle ? (attacking ? 0.62 : -0.3) : 0);
       let yaw = battle && attacking ? Math.PI : 0;
+      // Em combate, a linha avança e recua, cada pilha no seu tempo.
+      if (battle && this.meter.level) {
+        const push = Math.max(0, Math.sin(now / 420 + p.slot * 1.9 + (attacking ? 0 : 2.1)));
+        pos.z += (attacking ? -1 : 1) * push * 0.2;
+        pos.y += push * 0.05;
+      }
       if (p.to && d.departAt && d.arriveAt) {
         const t = THREE.MathUtils.clamp((now - d.departAt) / (d.arriveAt - d.departAt), 0, 1);
         const end = this.spot(p.to, 0);
@@ -521,6 +593,29 @@ export class WarView {
       mesh.team.setColorAt(i, color.set(nationById(p.nation).color));
       p.label.position.set(pos.x, TOP + 1.42, pos.z);
     }
+    if (this.staged) {
+      const f = this.staged;
+      for (let k = 0; k < 8; k++) {
+        const attacking = k < 4;
+        const key: PieceKey = k % 4 === 3 ? 'motorizada' : 'recruta-combate';
+        const mesh = this.meshes.get(key)!;
+        const i = count.get(key) ?? 0;
+        if (i >= MAX_PIECES) continue;
+        count.set(key, i + 1);
+        const push = Math.max(0, Math.sin(now / 380 + k * 1.7));
+        const pos = new THREE.Vector3(
+          f.x + ((k % 4) - 1.5) * 0.46,
+          TOP + push * 0.05,
+          f.z + (attacking ? 0.82 - push * 0.2 : -0.78 + push * 0.2),
+        );
+        q.setFromAxisAngle(up, attacking ? Math.PI : 0);
+        mat.compose(pos, q, scale);
+        mesh.body.setMatrixAt(i, mat);
+        mesh.team.setMatrixAt(i, mat);
+        mesh.team.setColorAt(i, color.set(nationById(attacking ? f.attacker : f.defender).color));
+      }
+    }
+    this.renderer.shadowMap.needsUpdate = true;
     for (const [key, m] of this.meshes) {
       for (const x of [m.body, m.team]) {
         x.count = count.get(key) ?? 0;
@@ -613,19 +708,31 @@ export class WarView {
       this.angle += (this.angleTo - this.angle) * 0.2;
       this.needsRender = true;
     } else this.angle = this.angleTo;
-    const moving = this.battleRings.length > 0 || this.pieces.some((p) => p.to);
+    const alive = (this.meter.level > 0 && !this.paused) || this.life.conquering;
+    if (alive) this.meter.tick(time);
+    const moving = this.battleRings.length > 0 || !!this.staged || this.pieces.some((p) => p.to);
     // Com movimento reduzido, a marcha ainda anda, mas em passos de um segundo.
-    if (moving && time - this.lastAnim > (this.calm ? 1000 : ANIM_MS)) {
+    if (moving && !this.paused && time - this.lastAnim > (this.calm ? 1000 : ANIM_MS)) {
       this.lastAnim = time;
       this.placePieces();
       if (!this.calm) for (const s of this.battleRings) s.scale.setScalar(0.95 + Math.sin(time / 260) * 0.07);
-      this.needsRender = true;
+      this.dirty = true;
     }
-    if (!this.needsRender) return;
-    this.needsRender = false;
-    this.updateCamera();
+    const animate = alive && time - this.lastFrame >= (this.meter.level === 1 ? 66 : 32);
+    if (!this.needsRender && !animate && !this.dirty) return;
+    if (animate) {
+      this.lastFrame = time;
+      this.fx.uTime.value = time / 1000;
+      this.life.update(performance.now() / 1000);
+    }
+    const moved = this.needsRender;
+    this.needsRender = this.dirty = false;
+    if (moved) {
+      this.updateCamera();
+      this.renderer.shadowMap.needsUpdate = true;
+    }
     this.renderer.render(this.scene, this.camera);
-    this.opts.onFrame?.();
+    if (moved) this.opts.onFrame?.();
   };
 
   /** Âncora do popup na tela. */
@@ -727,6 +834,7 @@ export class WarView {
         x.dispose();
       }
     for (const t of this.textures.values()) t.dispose();
+    this.life.dispose();
     this.renderer.dispose();
   }
 }

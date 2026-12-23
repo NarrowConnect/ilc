@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { FLAG, hash2, WATER } from './fx';
 
 /**
  * Modelos do Mundo feitos em código: formas simples com cores chapadas (estilo cartoon flat).
@@ -53,7 +54,18 @@ export const C = {
 
 const tmp = new THREE.Color();
 
-function paint(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
+/** Vidros e lâmpadas que acendem à noite: chance de estar aceso e força. */
+const GLOW: Record<string, [number, number]> = {
+  [C.window]: [0.62, 0.95],
+  [C.glass]: [0.7, 0.5],
+  [C.glassDark]: [0.6, 0.8],
+};
+const WATERS: string[] = [C.water, C.waterDeep];
+
+/** O que a peça faz com o vento e a noite (`fx.ts`). `sway` decide por vértice; sem ele, vale a cor. */
+type Sway = (x: number, y: number, z: number) => number;
+
+function paint(g: THREE.BufferGeometry, hex: string, sway?: Sway, glow?: number): THREE.BufferGeometry {
   const geo = g.index ? g.toNonIndexed() : g;
   if (geo.getAttribute('uv')) geo.deleteAttribute('uv');
   if (geo.getAttribute('uv1')) geo.deleteAttribute('uv1');
@@ -67,6 +79,20 @@ function paint(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
     c[i * 3 + 2] = tmp.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const p = geo.getAttribute('position');
+  const fx = new Float32Array(n * 2);
+  const lamp = GLOW[hex];
+  const lit =
+    glow ??
+    (lamp && hash2(p.getX(0) * 9, p.getZ(0) * 9, p.getY(0) * 9) < lamp[0]
+      ? lamp[1] * (0.75 + 0.25 * hash2(p.getX(0), p.getY(0), 3))
+      : 0);
+  const water = WATERS.includes(hex) ? WATER : 0;
+  for (let i = 0; i < n; i++) {
+    fx[i * 2] = sway ? sway(p.getX(i), p.getY(i), p.getZ(i)) : water;
+    fx[i * 2 + 1] = lit;
+  }
+  geo.setAttribute('fx', new THREE.BufferAttribute(fx, 2));
   return geo;
 }
 
@@ -74,10 +100,18 @@ function paint(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
 export class Mb {
   private parts: THREE.BufferGeometry[] = [];
 
-  add(g: THREE.BufferGeometry, color: string, x: number, y: number, z: number, rotY = 0): this {
+  add(
+    g: THREE.BufferGeometry,
+    color: string,
+    x: number,
+    y: number,
+    z: number,
+    rotY = 0,
+    fx: { sway?: Sway; glow?: number } = {},
+  ): this {
     if (rotY) g.rotateY(rotY);
     g.translate(x, y, z);
-    this.parts.push(paint(g, color));
+    this.parts.push(paint(g, color, fx.sway, fx.glow));
     return this;
   }
 
@@ -109,6 +143,8 @@ export class Mb {
       x,
       y,
       z,
+      0,
+      { glow: 0 },
     );
   }
 
@@ -167,16 +203,28 @@ export class Mb {
 
   flag(x: number, z: number, y: number, h: number, color = C.navy, accent = C.gold) {
     this.cyl(0.018, 0.022, h, C.metal, x, y, z, 6);
-    this.box(0.28, 0.17, 0.015, color, x + 0.15, y + h - 0.19, z);
-    this.box(0.08, 0.08, 0.02, accent, x + 0.15, y + h - 0.145, z);
-    return this;
+    // Dividida ao longo do pano, para a onda correr do mastro até a ponta.
+    const cloth = (w: number, hh: number, d: number, c: string, dy: number) =>
+      this.add(new THREE.BoxGeometry(w, hh, d, 6, 1, 1), c, x + 0.15, y + h - dy, z, 0, {
+        sway: (px) => FLAG + Math.max(0, (px - x) / 0.29),
+      });
+    cloth(0.28, 0.17, 0.015, color, 0.105);
+    return cloth(0.08, 0.08, 0.02, accent, 0.105);
   }
 
   tree(x: number, z: number, s = 1, y = 0) {
     this.cyl(0.04 * s, 0.06 * s, 0.22 * s, C.wood, x, y, z, 6);
-    this.ball(0.24 * s, C.leaf, x, y + 0.36 * s, z);
-    this.ball(0.16 * s, C.leafLight, x + 0.08 * s, y + 0.5 * s, z + 0.05 * s);
-    return this;
+    const wind = { sway: (_x: number, py: number) => Math.max(0, py - y - 0.15 * s) };
+    this.add(new THREE.IcosahedronGeometry(0.24 * s, 0), C.leaf, x, y + 0.36 * s, z, 0, wind);
+    return this.add(
+      new THREE.IcosahedronGeometry(0.16 * s, 0),
+      C.leafLight,
+      x + 0.08 * s,
+      y + 0.5 * s,
+      z + 0.05 * s,
+      0,
+      wind,
+    );
   }
 
   pine(x: number, z: number, s = 1, y = 0) {
@@ -193,6 +241,12 @@ export class Mb {
     const g = b.build();
     g.rotateY(rotY);
     g.translate(x, 0, z);
+    this.parts.push(g);
+    return this;
+  }
+
+  /** Junta uma peça já pronta (cor e `fx` incluídos). */
+  piece(g: THREE.BufferGeometry): this {
     this.parts.push(g);
     return this;
   }
@@ -310,7 +364,6 @@ function fabrica() {
   // Chaminé listrada
   for (let i = 0; i < 5; i++)
     m.cyl(0.11, 0.12, 0.26, i % 2 ? C.white : C.red, 1.72, 0.04 + i * 0.26, 0.35, 10);
-  m.ball(0.12, C.white, 1.72, 1.45, 0.35).ball(0.09, C.stone, 1.62, 1.57, 0.3);
   return m.box(0.5, 0.3, 0.03, C.roofDark, 0.6, 0.04, 1.66);
 }
 
@@ -677,27 +730,45 @@ function casaGrande() {
     .tree(0.12, 0.85, 0.55);
 }
 
-/** Canteiro de obra: andaime, tapume e um guindaste pequeno. */
+/** Canteiro de obra: paredes subindo, andaime, tapume listrado e material empilhado. O guindaste é à parte. */
 function obra() {
   const m = new Mb()
-    .box(0.9, 0.03, 0.9, C.dirt, 0.5, 0, 0.5)
-    .box(0.5, 0.18, 0.4, C.stoneDark, 0.45, 0.03, 0.45);
-  for (const [x, z] of [
-    [0.18, 0.2],
-    [0.72, 0.2],
-    [0.18, 0.7],
-    [0.72, 0.7],
-  ] as const)
-    m.box(0.03, 0.52, 0.03, C.orange, x, 0.03, z);
-  m.box(0.58, 0.025, 0.03, C.orange, 0.45, 0.3, 0.2)
-    .box(0.58, 0.025, 0.03, C.orange, 0.45, 0.3, 0.7)
-    .box(0.58, 0.025, 0.03, C.orange, 0.45, 0.54, 0.2)
-    .box(0.58, 0.025, 0.03, C.orange, 0.45, 0.54, 0.7)
-    .box(0.82, 0.12, 0.02, C.gold, 0.5, 0.03, 0.93)
-    .cyl(0.025, 0.03, 0.95, C.gold, 0.86, 0.03, 0.14, 6)
-    .box(0.62, 0.03, 0.04, C.gold, 0.6, 0.96, 0.14)
-    .box(0.06, 0.08, 0.06, C.dark, 0.36, 0.84, 0.14);
-  return m;
+    .box(0.92, 0.03, 0.92, C.dirt, 0.5, 0, 0.5)
+    // Paredes pela metade, com o vão da porta e um lado mais alto.
+    .box(0.52, 0.34, 0.05, C.wallPink, 0.44, 0.03, 0.24)
+    .box(0.05, 0.26, 0.42, C.wallPink, 0.2, 0.03, 0.45)
+    .box(0.05, 0.18, 0.42, C.wallPink, 0.68, 0.03, 0.45)
+    .box(0.18, 0.14, 0.05, C.wallPink, 0.28, 0.03, 0.66)
+    .box(0.12, 0.09, 0.05, C.wallPink, 0.64, 0.03, 0.66)
+    .box(0.46, 0.02, 0.4, C.stoneDark, 0.44, 0.03, 0.45);
+  // Andaime em dois andares, com tábuas de pisar.
+  for (const x of [0.12, 0.44, 0.76])
+    for (const z of [0.14, 0.76]) m.box(0.025, 0.66, 0.025, C.orange, x, 0.03, z);
+  for (const y of [0.28, 0.56])
+    for (const z of [0.14, 0.76])
+      m.box(0.68, 0.02, 0.02, C.orange, 0.44, y + 0.08, z).box(0.68, 0.018, 0.09, C.wood, 0.44, y, z);
+  // Tapume, tijolos, areia e tábuas.
+  for (let i = 0; i < 6; i++) m.box(0.14, 0.12, 0.02, i % 2 ? C.dark : C.gold, 0.13 + i * 0.148, 0.03, 0.94);
+  for (let i = 0; i < 4; i++) m.box(0.12, 0.035, 0.09, C.roofRed, 0.88, 0.03 + i * 0.037, 0.6);
+  return m.cone(0.09, 0.08, C.sand, 0.86, 0.03, 0.8, 7).box(0.2, 0.03, 0.05, C.wood, 0.86, 0.03, 0.44);
+}
+
+/** Torre do guindaste da obra, no canto do lote. */
+export function craneTower(): THREE.BufferGeometry {
+  const m = new Mb();
+  for (let i = 0; i < 6; i++) m.box(0.055, 0.2, 0.055, i % 2 ? C.gold : C.goldDark, 0, 0.03 + i * 0.2, 0);
+  return m.box(0.13, 0.05, 0.13, C.stoneDark, 0, 0, 0).build();
+}
+/** Lança com contrapeso, cabine, cabo e carga: gira em torno da torre. */
+export function craneArm(): THREE.BufferGeometry {
+  return new Mb()
+    .box(0.09, 0.1, 0.09, C.white, 0, 0, 0)
+    .box(0.06, 0.05, 0.02, C.glass, 0, 0.03, 0.05)
+    .box(0.84, 0.035, 0.045, C.gold, 0.3, 0.1, 0)
+    .box(0.12, 0.1, 0.09, C.dark, -0.16, 0.04, 0)
+    .box(0.008, 0.36, 0.008, C.dark, 0.55, -0.26, 0)
+    .box(0.16, 0.05, 0.1, C.wood, 0.55, -0.31, 0)
+    .build();
 }
 
 // ───────────────────────────── Empresas (CNE) — doc 14 ─────────────────────────────
@@ -816,7 +887,7 @@ function poste() {
     .cyl(0.06, 0.07, 0.04, C.dark, 0.5, 0, 0.5, 8)
     .cyl(0.02, 0.025, 0.72, C.dark, 0.5, 0.04, 0.5, 6)
     .box(0.2, 0.025, 0.03, C.dark, 0.58, 0.74, 0.5)
-    .cyl(0.06, 0.04, 0.05, C.gold, 0.66, 0.69, 0.5, 8);
+    .add(new THREE.CylinderGeometry(0.06, 0.04, 0.05, 8), C.gold, 0.66, 0.715, 0.5, 0, { glow: 1.4 });
 }
 
 /** Rua: liga-se às vizinhas. mask: 1 = norte (−z), 2 = leste (+x), 4 = sul (+z), 8 = oeste (−x). */

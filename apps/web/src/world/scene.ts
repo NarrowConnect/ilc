@@ -1,6 +1,8 @@
 import { footprint, WORLD_SIZE, worldKind, type WorldPlacement } from '@nd/shared';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { daylight, fxUniforms, hash2, localHour, QualityMeter, withFx } from './fx';
+import { WorldLife } from './life';
 import { C, modelGeometry, plotHouseHeight, plotHouseKind } from './models';
 
 export interface WorldObj extends WorldPlacement {
@@ -21,7 +23,8 @@ const VIEW_SIZE = 20;
 /**
  * Cena do Mundo: 3D de verdade, filmado por câmera ortográfica no ângulo isométrico (visual 2.5D).
  * O mapa é desenhado em blocos de 8×8 lotes, cada um numa única malha, para rodar bem em celulares.
- * Só redesenha quando algo muda (economiza bateria).
+ * Com o mapa à vista, a cidade se move (`life.ts`) a 30 quadros por segundo; coberto por outra tela, ou
+ * num aparelho que não aguenta, só redesenha quando algo muda (economiza bateria).
  */
 /** Marca de terreno no mapa. */
 export interface LotMark {
@@ -34,6 +37,8 @@ export interface LotMark {
   building?: boolean;
   /** Lote de empresa: modelo da atividade (fazenda, moinho, padaria) no lugar da casa. */
   company?: string;
+  /** A empresa está produzindo agora: sai fumaça da chaminé. */
+  producing?: boolean;
 }
 
 export class WorldView {
@@ -41,7 +46,21 @@ export class WorldView {
   private scene = new THREE.Scene();
   private camera: THREE.OrthographicCamera;
   private sun: THREE.DirectionalLight;
-  private material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  private fx = fxUniforms();
+  private material = withFx(
+    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    this.fx,
+  );
+  private hemi: THREE.HemisphereLight;
+  private meter = new QualityMeter((q) => {
+    this.life.setQuality(q);
+    this.applyLight();
+    this.invalidate();
+  });
+  private life = new WorldLife(this.material, this.fx);
+  private paused = false;
+  private lastFrame = 0;
+  private lastLight = 0;
   private chunks = new Map<string, THREE.Mesh>();
   private objects = new Map<string, WorldObj>();
   private occupancy = new Map<string, string>();
@@ -75,7 +94,10 @@ export class WorldView {
 
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
 
-    this.scene.add(new THREE.HemisphereLight('#ffffff', '#6f8a52', 1.25));
+    // A sombra só é refeita quando o mapa ou a vista mudam: quem anda leva uma sombra simples no chão.
+    this.renderer.shadowMap.autoUpdate = false;
+    this.hemi = new THREE.HemisphereLight('#ffffff', '#6f8a52', 1.25);
+    this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight('#fff4dc', 1.7);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -110,7 +132,9 @@ export class WorldView {
     rock.position.set(WORLD_SIZE / 2, -2.4, WORLD_SIZE / 2);
     island.add(top, base, rock);
     this.ground = top;
-    this.scene.add(island);
+    this.scene.add(island, this.lawn(), this.life.group);
+    this.life.setQuality(this.meter.level);
+    this.applyLight();
 
     this.grid = new THREE.GridHelper(WORLD_SIZE, WORLD_SIZE, '#2d5a1f', '#2d5a1f');
     this.grid.position.set(WORLD_SIZE / 2, 0.01, WORLD_SIZE / 2);
@@ -126,6 +150,69 @@ export class WorldView {
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
     this.resize();
     this.loop();
+  }
+
+  /** Gramado em manchas suaves de verde, para o chão não ser uma cor só. */
+  private lawn() {
+    const n = WORLD_SIZE * 2;
+    const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, n, n).rotateX(-Math.PI / 2).toNonIndexed();
+    const p = geo.getAttribute('position');
+    const color = new Float32Array(p.count * 3);
+    const soft = (x: number, y: number) => {
+      const [ix, iy] = [Math.floor(x), Math.floor(y)];
+      const [fx, fy] = [x - ix, y - iy];
+      const s = (t: number) => t * t * (3 - 2 * t);
+      const mix = (a: number, b: number, t: number) => a + (b - a) * s(t);
+      return mix(
+        mix(hash2(ix, iy), hash2(ix + 1, iy), fx),
+        mix(hash2(ix, iy + 1), hash2(ix + 1, iy + 1), fx),
+        fy,
+      );
+    };
+    const [light, base, dark] = ['#b3df7c', C.grass, '#86c45c'].map((h) => new THREE.Color(h)) as [
+      THREE.Color,
+      THREE.Color,
+      THREE.Color,
+    ];
+    const c = new THREE.Color();
+    for (let i = 0; i < p.count; i += 3) {
+      const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 + WORLD_SIZE;
+      const y = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3 + WORLD_SIZE;
+      const v = soft(x / 4.5, y / 4.5) * 0.7 + soft(x / 1.4, y / 1.4) * 0.3;
+      if (v > 0.5) c.copy(base).lerp(light, Math.min(1, (v - 0.5) * 2.6));
+      else c.copy(base).lerp(dark, Math.min(1, (0.5 - v) * 2.6));
+      for (let k = 0; k < 3; k++) color.set([c.r, c.g, c.b], (i + k) * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
+    const m = new THREE.Mesh(geo, this.material);
+    m.position.set(WORLD_SIZE / 2, 0.004, WORLD_SIZE / 2);
+    m.receiveShadow = true;
+    return m;
+  }
+
+  /** Luz da hora do aparelho: manhã, dia, entardecer e noite. */
+  private applyLight() {
+    const d = daylight(localHour());
+    this.scene.background = d.sky;
+    this.hemi.color.copy(d.hemi);
+    this.hemi.intensity = d.hemiPower;
+    this.sun.color.copy(d.sun);
+    this.sun.intensity = d.sunPower;
+    this.fx.uNight.value = d.night;
+    this.fx.uClouds.value = this.meter.level === 2 ? 0.17 * (1 - d.night * 0.6) : 0;
+    this.life.setNight(d.night);
+  }
+
+  /** Outra tela por cima do mapa: para o movimento e poupa a bateria. */
+  setPaused(on: boolean) {
+    this.paused = on;
+    this.invalidate();
+  }
+
+  /** Papel picado sobre um lote. Funciona mesmo no modo economia. */
+  celebrate(cell: Cell, height = 0.6) {
+    this.life.celebrate(cell.x + 0.5, cell.y + 0.5, performance.now() / 1000, height);
+    this.invalidate();
   }
 
   // ───────────── Dados ─────────────
@@ -157,6 +244,7 @@ export class WorldView {
       if (o.kind === 'rua') this.roads.add(`${o.x},${o.y}`);
     }
     for (const k of dirty) this.rebuildChunk(k);
+    if (dirty.size) this.life.setMap(list, (x, y) => this.occupancy.has(`${x},${y}`));
     this.invalidate();
   }
 
@@ -258,6 +346,14 @@ export class WorldView {
    * e terrenos de outros cidadãos (bandeirinha azul).
    */
   setMarks(marks: LotMark[]) {
+    this.life.setPlots(
+      marks.map((m) => ({
+        x: m.x,
+        y: m.y,
+        building: !!m.building && !m.company,
+        smoking: m.producing ? m.company : undefined,
+      })),
+    );
     if (this.marks) {
       this.scene.remove(this.marks);
       // A geometria das casas vem do cache de modelos: não descartar.
@@ -276,6 +372,8 @@ export class WorldView {
           const mesh = new THREE.Mesh(modelGeometry(house), this.material);
           mesh.position.set(m.x, 0.031, m.y);
           mesh.userData.shared = true;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
           g.add(mesh);
         }
         const lift = m.company ? 0.8 : plotHouseHeight(m.level ?? 0, !!m.building);
@@ -387,19 +485,39 @@ export class WorldView {
     this.needsRender = true;
   }
 
-  private loop = () => {
+  private loop = (time = 0) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
     if (Math.abs(this.angleTo - this.angle) > 0.001) {
       this.angle += (this.angleTo - this.angle) * 0.2;
       this.needsRender = true;
     } else this.angle = this.angleTo;
-    if (!this.needsRender) return;
+    // A hora anda sozinha com o mapa aberto.
+    if (time - this.lastLight > 60_000) {
+      this.lastLight = time;
+      this.applyLight();
+      this.needsRender = true;
+    }
+    const alive = (this.meter.level > 0 && !this.paused) || this.life.celebrating;
+    if (alive) this.meter.tick(time);
+    const step = this.meter.level === 1 ? 66 : 32;
+    const animate = alive && time - this.lastFrame >= step;
+    if (!this.needsRender && !animate) return;
+    if (animate) {
+      const dt = Math.min(0.2, (time - this.lastFrame) / 1000);
+      this.lastFrame = time;
+      this.fx.uTime.value = time / 1000;
+      this.life.update(performance.now() / 1000, dt);
+    }
+    const moved = this.needsRender;
     this.needsRender = false;
-    this.updateCamera();
+    if (moved) {
+      this.updateCamera();
+      this.renderer.shadowMap.needsUpdate = true;
+    }
     this.renderer.render(this.scene, this.camera);
     // Avisa a interface (popups ancorados no mapa acompanham arraste, zoom e giro).
-    this.opts.onFrame?.();
+    if (moved) this.opts.onFrame?.();
   };
 
   /** Posição na tela (px do canvas) do topo do centro de um elemento: âncora dos popups. */
@@ -505,6 +623,7 @@ export class WorldView {
     this.canvas.removeEventListener('pointercancel', this.onUp);
     this.canvas.removeEventListener('wheel', this.onWheel);
     for (const m of this.chunks.values()) m.geometry.dispose();
+    this.life.dispose();
     this.renderer.dispose();
   }
 }

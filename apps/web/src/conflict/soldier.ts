@@ -21,6 +21,8 @@ function flat(mesh: THREE.Mesh): THREE.BufferGeometry {
   const rgb = new Float32Array(c.count * 3);
   for (let i = 0; i < c.count; i++) rgb.set([c.getX(i), c.getY(i), c.getZ(i)], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+  // Sem vento nem luz da noite; o atributo existe para juntar com as peças feitas em código.
+  g.setAttribute('fx', new THREE.BufferAttribute(new Float32Array(c.count * 2), 2));
   g.computeVertexNormals();
   return g;
 }
