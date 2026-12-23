@@ -347,6 +347,8 @@
 
 **Layout refinado:** `[x]` aprovado pelo dono e aplicado no app todo em 23/12/2026 ([doc 35](35_LAYOUT_REFINADO.md)).
 
+**Avisos no celular:** `[~]` código pronto em 23/12/2026 ([doc 36](36_AVISOS_NO_CELULAR.md)); falta o dono cadastrar as chaves.
+
 ## Decisões pendentes, por fase em que bloqueiam
 
 | Decisão | Bloqueia a fase |

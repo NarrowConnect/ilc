@@ -35,6 +35,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/33_CONFLITO.md`](docs/33_CONFLITO.md)                                     | Conflito: mapa de guerra, comando e serviços militares                                              |
 | [`docs/34_PLANO_FIDELIZACAO.md`](docs/34_PLANO_FIDELIZACAO.md)                   | Plano do dia, próximo passo e plano de fidelização                                                  |
 | [`docs/35_LAYOUT_REFINADO.md`](docs/35_LAYOUT_REFINADO.md)                       | Layout refinado: regras visuais, cores e barra de notificações                                      |
+| [`docs/36_AVISOS_NO_CELULAR.md`](docs/36_AVISOS_NO_CELULAR.md)                   | Avisos no celular (Firebase e navegador) e exportar configurações                                   |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                   | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                               | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                         | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |
@@ -98,4 +99,5 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 5 (população):** a população virtual cresce por dia (4 dias = 1 ano), limita os empregos e move a demanda do Mercado ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (setores):** madeireira, serraria, mineradora e siderúrgica, com tábua e aço para as obras ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Layout refinado (2.2.0):** aplicado em todas as telas ([detalhes](docs/35_LAYOUT_REFINADO.md)).
+- **Avisos no celular (2.3.0):** código pronto, esperando as chaves ([detalhes](docs/36_AVISOS_NO_CELULAR.md)).
 - Próximo: login com Google no APK e o resto da Fase 5. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).

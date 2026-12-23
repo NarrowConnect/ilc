@@ -10,6 +10,8 @@ import {
   type Session,
 } from './api';
 
+import { dropPush } from './push';
+
 type Status = 'loading' | 'anon' | 'authed';
 interface Ctx {
   status: Status;
@@ -69,6 +71,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    // O aparelho para de receber avisos desta conta antes de a sessão acabar.
+    await dropPush();
     await apiLogout();
     setMe(null);
     setStatus('anon');

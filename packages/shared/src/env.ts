@@ -57,6 +57,42 @@ export const apiEnv = baseEnv.extend({
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().default(120),
 });
 
+/** Avisos no navegador (Web Push). Gere o par uma vez e não troque: trocar desliga os avisos de todos. */
+export const vapidEnv = z.object({
+  VAPID_PUBLIC_KEY: z.string().regex(/^[\w-]{87}=?$/, 'Chave pública inválida'),
+  VAPID_PRIVATE_KEY: z.string().regex(/^[\w-]{43}=?$/, 'Chave privada inválida'),
+  /** Contato para o serviço de avisos: um endereço https:// ou mailto:. */
+  VAPID_SUBJECT: z
+    .string()
+    .regex(/^(https:\/\/|mailto:)/)
+    .default('https://ilc.narrowconnect.com.br'),
+});
+
+const serviceAccount = z.object({
+  project_id: z.string().min(1),
+  client_email: z.string().min(3),
+  private_key: z.string().min(1),
+});
+export type ServiceAccount = z.infer<typeof serviceAccount>;
+/** Conta de serviço do Firebase: o JSON inteiro, puro ou em base64. O erro nunca mostra o conteúdo. */
+export function parseServiceAccount(raw: string): ServiceAccount | null {
+  try {
+    const text = raw.trim().startsWith('{') ? raw : Buffer.from(raw, 'base64').toString('utf8');
+    const a = serviceAccount.parse(JSON.parse(text));
+    return { ...a, private_key: a.private_key.replace(/\\n/g, '\n') };
+  } catch {
+    return null;
+  }
+}
+export const firebaseEnv = z.object({
+  FIREBASE_SERVICE_ACCOUNT: z.string().transform((raw, ctx) => {
+    const a = parseServiceAccount(raw);
+    if (a) return a;
+    ctx.addIssue({ code: 'custom', message: 'JSON da conta de serviço inválido' });
+    return z.NEVER;
+  }),
+});
+
 export const workerEnv = baseEnv
   .extend({
     BACKUP_ENABLED: bool,

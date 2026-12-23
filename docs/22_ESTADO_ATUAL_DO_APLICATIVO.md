@@ -128,6 +128,12 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 - Layout refinado em todas as telas desde a versão 2.2.0: dourado só na ação principal, imagens do próprio jogo e textos curtos.
 - O cabeçalho respeita a barra de notificações do celular em todas as telas.
 
+### Avisos no celular (doc 36)
+
+- Firebase no APK e avisos do navegador no PWA, inclusive no iPhone. A pessoa escolhe os assuntos.
+- Desligados até o dono cadastrar as chaves no worker e no GitHub.
+- O admin exporta as configurações em arquivo.
+
 ### Seguir pessoas no Feed
 
 - Botão Seguir no perfil público, contadores e abas **Para todos** e **Seguindo** no Início (doc 28, seção 6).

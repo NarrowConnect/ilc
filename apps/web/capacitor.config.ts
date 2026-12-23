@@ -18,7 +18,11 @@ const config: CapacitorConfig = {
   },
   android: { backgroundColor: '#0B1018' },
   // O app é sempre escuro: ícones claros na barra de notificações, mesmo com o celular no tema claro.
-  plugins: { SystemBars: { style: 'DARK', initialViewportFitValueHint: 'cover' } },
+  plugins: {
+    SystemBars: { style: 'DARK', initialViewportFitValueHint: 'cover' },
+    // Com o app aberto, o aviso também aparece (doc 36).
+    PushNotifications: { presentationOptions: ['alert', 'sound'] },
+  },
 };
 
 export default config;

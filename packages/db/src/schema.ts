@@ -2013,3 +2013,74 @@ export const squadDays = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] }), index('squad_days_squad_idx').on(t.squadId, t.day)],
 );
+
+// ───────────── Avisos no celular (doc 36) ─────────────
+
+/** Aparelho que aceitou avisos. `token` é o do Firebase (app) ou o endereço do Web Push (web). Nunca vai para o log. */
+export const pushDevices = pgTable(
+  'push_devices',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    platform: text('platform', { enum: ['app', 'web'] }).notNull(),
+    token: text('token').notNull().unique(),
+    p256dh: text('p256dh'),
+    auth: text('auth'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    seenAt: timestamp('seen_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('push_devices_user_idx').on(t.userId),
+    check(
+      'push_devices_web_keys',
+      sql`${t.platform} = 'app' or (${t.p256dh} is not null and ${t.auth} is not null)`,
+    ),
+  ],
+);
+
+/** Assuntos que a pessoa desligou. Sem linha: todos ligados. */
+export const pushPrefs = pgTable('push_prefs', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  off: text('off')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+});
+
+/** Fila de avisos. A chave impede o mesmo aviso de sair duas vezes. */
+export const pushOutbox = pgTable(
+  'push_outbox',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    topic: text('topic').notNull(),
+    key: text('key').notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    route: text('route').notNull(),
+    status: text('status', { enum: ['pendente', 'enviado', 'agrupado', 'descartado'] })
+      .notNull()
+      .default('pendente'),
+    attempts: integer('attempts').notNull().default(0),
+    /** Quando o fato aconteceu (não quando entrou na fila). */
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('push_outbox_user_key_uq').on(t.userId, t.key),
+    index('push_outbox_pending_idx')
+      .on(t.at)
+      .where(sql`${t.status} = 'pendente'`),
+    index('push_outbox_sent_idx').on(t.userId, t.sentAt),
+  ],
+);

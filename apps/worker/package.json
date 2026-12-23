@@ -16,9 +16,11 @@
     "@nd/db": "workspace:*",
     "@nd/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "pg-boss": "^12.42.2"
+    "pg-boss": "^12.42.2",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "@types/web-push": "^3.6.4",
     "tsx": "^4.23.16"
   }
 }

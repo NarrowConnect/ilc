@@ -36,6 +36,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Avisos do navegador e do iPhone (doc 36).
+        importScripts: ['/push-sw.js'],
         navigateFallbackDenylist: [/^\/api\//, /^\/downloads\//],
         runtimeCaching: [{ urlPattern: /^\/api\//, handler: 'NetworkOnly' }],
       },

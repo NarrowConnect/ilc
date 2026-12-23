@@ -1,6 +1,6 @@
 # 34 — Plano para fidelizar: evolução constante e gratificante
 
-Plano aprovado pelo dono em 22/12/2026, com as recomendações da seção 6. **Prontas: etapas 0 a 6** (detalhes nas seções 7 a 10). As etapas 7 e 8 vêm na ordem da seção 3.
+Plano aprovado pelo dono em 22/12/2026, com as recomendações da seção 6. **Prontas: etapas 0 a 7** (seções 7 a 10; a 7 está no [doc 36](36_AVISOS_NO_CELULAR.md) e espera as chaves do dono). Falta a etapa 8.
 
 ## 1. O problema
 

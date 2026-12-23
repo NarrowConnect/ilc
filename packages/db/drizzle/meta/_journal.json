@@ -288,6 +288,13 @@
       "when": 1797969856293,
       "tag": "0040_feed_mencoes_textos",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798026840299,
+      "tag": "0041_avisos_celular",
+      "breakpoints": true
     }
   ]
 }

@@ -42,6 +42,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Conflito: guerra, comando e serviços militares         | `docs/33_CONFLITO.md`                                                    |
 | Plano do dia, próximo passo e fidelização              | `docs/34_PLANO_FIDELIZACAO.md`                                           |
 | Layout: regras visuais e barra de notificações         | `docs/35_LAYOUT_REFINADO.md`                                             |
+| Avisos no celular e exportar configurações             | `docs/36_AVISOS_NO_CELULAR.md`                                           |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -61,7 +62,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 
 ```
 apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, builds+accelerators, companies+market, admin, config, health)
-apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), fechamento diário com ILE (cne.close_days), população (pop.daily), backup
+apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), fechamento diário com ILE (cne.close_days), população (pop.daily), avisos no celular (push.tick), backup
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
   src/screens    Telas (Feed, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
@@ -113,6 +114,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **App (APK):** a janela do Android ignora downloads. Para baixar algo dentro do app, use um plugin nativo (`ApkUpdaterPlugin`), nunca só um link (doc 11, seção 9).
 - **Layout** (doc 35): dourado só na ação principal e no que é do cidadão; sem caixa dentro de caixa; selecionado é branco; imagens do jogo com `Art`/`Thumb`; textos curtos.
 - **Barra de notificações:** nada tocável ou legível pode ficar embaixo dela. Use `--safe-top` e `--safe-bottom`; só `tokens.css` lê `safe-area-inset`.
+- **Avisos no celular** (doc 36): só o worker envia, a partir do que já aconteceu. Nunca leve saldo nem texto de outra pessoa. Assunto novo entra em `PUSH_TOPICS`.
 - Tema escuro, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
 - **Mundo:**
   - mapa em tela cheia, com o header translúcido por cima e o menu de baixo;
@@ -199,5 +201,5 @@ Para o detalhe, veja a última entrada de `docs/09`.
   1. Login nativo com Google no APK: código pronto; falta o dono criar o Client ID Android (SHA-1 da keystore) e gerar o APK 2.1.0 (doc 11, seção 9).
   2. **Fase 4 completa:** 4a (doc 25), 4b (docs 24 e 26), 4c com Copa e projetos nacionais (docs 21, 31 e 32) e 4d (doc 23).
   3. **Fase 5 entregue** (F5-1 a F5-12, exceto o IR, F5-3, que espera renda de cidadão empregado, e os aceleradores de área, F5-13, que dependem da Fase 4). Falta o dono aprovar os valores à luz do relatório do simulador (doc 19). **A Fase 6 completa está em `docs/16_PLANO_FASES_5_E_6.md`.**
-  4. **Doc 34, etapas 7 e 8:** avisos no celular e temporadas.
+  4. **Doc 34:** a etapa 7 (avisos no celular) tem o código pronto e espera as chaves do dono (doc 36, seção 5); falta a etapa 8, temporadas.
   5. **Fase 7:** o que falta no doc 33, seção 8.

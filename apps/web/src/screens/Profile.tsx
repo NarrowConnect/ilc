@@ -1,4 +1,4 @@
-import { Camera, LogOut, MessageCircle, User } from 'lucide-react';
+import { Bell, Camera, ChevronRight, LogOut, MessageCircle, User } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, ApiError, type Privacy } from '../api';
 import { date, OCCUPATION } from '../format';
@@ -186,6 +186,14 @@ export function Profile() {
             </div>
           ))}
         </Card>
+
+        <div className="list">
+          <button className="it" onClick={() => navigate('/avisos')}>
+            <Bell size={22} color="var(--muted)" />
+            <span className="grow h">Avisos no celular</span>
+            <ChevronRight size={18} color="var(--muted)" />
+          </button>
+        </div>
 
         <div className="sec">Acesso</div>
         <Card className="list">

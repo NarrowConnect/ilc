@@ -826,6 +826,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-23 — Avisos no celular e exportação das configurações (2.3.0)
+
+- **Decisão do dono:** Firebase para o APK e avisos do navegador para o PWA no iPhone.
+- **Feito:** doc 34, etapa 7. Sete assuntos que a pessoa liga e desliga, fila sem repetição, silêncio à noite, limite por dia e resumo. Detalhes no doc 36.
+- **Pedido do dono, no meio da entrega:** exportar as configurações para virarem o padrão do jogo. Botão em Configuração, com arquivo ou copiar (doc 36, seção 6).
+- **Decisões tomadas na entrega (o dono pode mudar):** silêncio das 22h às 8h, até 8 avisos por dia, o texto dos comentários não aparece no aviso, curtida não gera aviso.
+- **Problema achado e corrigido antes de publicar:** o worker não subia por causa de um import da biblioteca de envio. Os testes não pegaram; apareceu ao rodar o serviço compilado.
+- **Pendente (dono):** criar o projeto no Firebase e as chaves do navegador (doc 36, seção 5). Sem elas, os avisos ficam desligados e o resto funciona igual. Depois, gerar o APK 2.3.0 e testar num Android e num iPhone.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

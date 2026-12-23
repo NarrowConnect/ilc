@@ -69,6 +69,7 @@ export const NAV = [
       '/cidadao',
       '/carteira',
       '/perfil',
+      '/avisos',
       '/carreiras',
       '/projetos',
       '/justica',

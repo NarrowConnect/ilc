@@ -1,3 +1,4 @@
+import { DEFAULT_PUSH_RULES } from './push.js';
 import { DEFAULT_SQUAD_RULES } from './squads.js';
 import { DEFAULT_PLAN_RULES } from './plan.js';
 import { DEFAULT_CAREER_SKILLS } from './career-skills.js';
@@ -1126,5 +1127,13 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     description: 'Teto diário de XP vindo dos serviços militares',
     status: 'ilustrativo',
     ref: 'doc 33',
+  },
+  {
+    key: 'push.rules',
+    value: DEFAULT_PUSH_RULES,
+    description:
+      'Avisos no celular: horário de silêncio, máximo por pessoa em 24 horas, validade em horas e a partir de quantos sai um resumo',
+    status: 'ilustrativo',
+    ref: 'doc 36',
   },
 ];

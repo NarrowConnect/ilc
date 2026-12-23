@@ -15,6 +15,7 @@ import { Onboarding } from './screens/Onboarding';
 import { Squad } from './screens/Squad';
 import { Medals } from './screens/Medals';
 import { Plan } from './screens/Plan';
+import { Alerts } from './screens/Alerts';
 import { Profile } from './screens/Profile';
 import { Settings } from './screens/Settings';
 import { Government } from './screens/Government';
@@ -27,6 +28,7 @@ import { PublicProfile } from './screens/PublicProfile';
 const World = lazy(() => import('./screens/World'));
 const Conflict = lazy(() => import('./screens/Conflict'));
 import { useSession } from './session';
+import { listenPushTaps, syncPush } from './push';
 import { BottomNav } from './shell';
 import { Spinner } from './ui';
 import { Wins } from './Wins';
@@ -38,6 +40,13 @@ export function App() {
   useEffect(() => {
     if (status === 'authed' && me && !me.onboarded && path !== '/cadastro') navigate('/cadastro', true);
   }, [status, me, path]);
+
+  // Avisos no celular: o toque abre a tela certa e o aparelho segue registrado para esta conta.
+  useEffect(() => listenPushTaps(), []);
+  const userId = me?.onboarded ? me.user.id : null;
+  useEffect(() => {
+    if (userId) void syncPush();
+  }, [userId]);
 
   if (status === 'loading') {
     return (
@@ -58,6 +67,9 @@ export function App() {
         break;
       case '/plano':
         screen = <Plan />;
+        break;
+      case '/avisos':
+        screen = <Alerts />;
         break;
       case '/perfil':
         screen = <Profile />;

@@ -159,6 +159,9 @@ Cadastre em cada serviço, na aba de ambiente. Se faltar algo obrigatório, o se
 | `TZ_GAME` | não | **Igual à da `ilc-api`.** |
 | `BACKUP_ENABLED` | recomendada | `true` em produção. Exige `BACKUP_PASSPHRASE` e as `R2_*`. |
 | `BACKUP_PASSPHRASE` | com backup | 16 caracteres ou mais. Guarde fora do servidor. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | opcional | Avisos no navegador e no iPhone (doc 36, seção 5). |
+| `VAPID_SUBJECT` | opcional | Contato para o serviço de avisos. Padrão: o endereço do site. |
+| `FIREBASE_SERVICE_ACCOUNT` | opcional | Avisos no APK: JSON da conta de serviço em base64 (doc 36, seção 5). |
 | `BACKUP_CRON` | não | Padrão `0 3 * * *` (3h, horário de `TZ_GAME`). |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY`, `R2_SECRET`, `R2_BUCKET` | com backup | As mesmas da `ilc-api`. |
 

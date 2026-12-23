@@ -14,11 +14,15 @@ import {
   expireStaleSessions,
   gameDate,
   payGuaranteedIncome,
+  collectPush,
+  deliverPush,
+  prunePush,
 } from '@nd/core';
 import { createDb, runMigrations, seedDefaults, setStatus } from '@nd/db';
-import { EnvError, loadEnv, optionalEnv, r2Env, workerEnv } from '@nd/shared';
+import { EnvError, firebaseEnv, loadEnv, optionalEnv, r2Env, vapidEnv, workerEnv } from '@nd/shared';
 import { PgBoss } from 'pg-boss';
 import { runBackup } from './backup.js';
+import { createPushSenders } from './push.js';
 
 export const QUEUES = {
   heartbeat: 'system.heartbeat',
@@ -36,11 +40,14 @@ export const QUEUES = {
   civic: 'civic.rehab',
   copa: 'copa.tick',
   war: 'war.tick',
+  push: 'push.tick',
 } as const;
 
 try {
   const env = loadEnv(workerEnv);
   const r2 = optionalEnv(r2Env);
+  const vapid = optionalEnv(vapidEnv);
+  const firebase = optionalEnv(firebaseEnv)?.FIREBASE_SERVICE_ACCOUNT ?? null;
   if (env.BACKUP_ENABLED && !r2) throw new EnvError('BACKUP_ENABLED=true exige as variáveis R2_*');
 
   if (process.env.MIGRATE_ON_START !== 'false') await runMigrations(env.DATABASE_URL);
@@ -168,6 +175,29 @@ try {
     const n = await closePropertyTaxMonths(db, { tz: env.TZ_GAME });
     if (n > 0) console.log(`[ipi] ${n} comprovante(s) mensais gerados`);
   });
+
+  // Avisos no celular (doc 36). A tela lê daqui o que está ligado e a chave pública do navegador.
+  await setStatus(db, 'push.channels', { web: vapid?.VAPID_PUBLIC_KEY ?? null, app: !!firebase });
+  await boss.createQueue(QUEUES.push);
+  if (vapid || firebase) {
+    const senders = createPushSenders(vapid, firebase);
+    await boss.schedule(QUEUES.push, '* * * * *', null, { tz: env.TZ_GAME });
+    await boss.work(QUEUES.push, async () => {
+      await collectPush(db);
+      const r = await deliverPush(db, senders, env.TZ_GAME);
+      if (r.sent || r.failed)
+        console.log(
+          `[avisos] ${r.sent} enviado(s), ${r.failed} falha(s), ${r.removed} aparelho(s) removido(s)`,
+        );
+      await prunePush(db);
+    });
+    console.log(
+      `[worker] avisos ligados: ${[vapid && 'navegador', firebase && 'app'].filter(Boolean).join(' e ')}`,
+    );
+  } else {
+    await boss.unschedule(QUEUES.push);
+    console.log('[worker] avisos desligados (sem FIREBASE_SERVICE_ACCOUNT nem VAPID_*)');
+  }
 
   if (env.BACKUP_ENABLED && r2 && env.BACKUP_PASSPHRASE) {
     const passphrase = env.BACKUP_PASSPHRASE;

@@ -5,10 +5,13 @@ import {
   type BuildLevel,
   type SettingUnit,
 } from '@nd/shared';
-import { ChevronRight, Plus, Search, Trash2 } from 'lucide-react';
+import { ChevronRight, Copy, Download, Plus, Search, Trash2 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money } from '../format';
+import { exportSettings } from '../settings-export';
+import { detectPlatform } from '../install';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Pill, Sheet, Spinner, useToast } from '../ui';
 
@@ -43,6 +46,7 @@ const GROUP: Record<string, string> = {
   srr: 'Recursos e reabilitação',
   merit: 'Mérito',
   auth: 'Acesso',
+  push: 'Avisos no celular',
 };
 const ORDER = Object.keys(GROUP);
 const groupOf = (key: string) => key.split('.')[0]!;
@@ -94,6 +98,7 @@ export function Settings() {
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState<SettingRow | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const load = useCallback(() => {
     api<{ items: SettingRow[] }>('/admin/settings')
@@ -114,7 +119,20 @@ export function Settings() {
 
   return (
     <>
-      <TopBar title="Configuração" back />
+      <TopBar
+        title="Configuração"
+        back
+        right={
+          <button
+            className="iconbtn"
+            aria-label="Exportar"
+            disabled={!rows}
+            onClick={() => setExporting(true)}
+          >
+            <Download size={22} />
+          </button>
+        }
+      />
       <main className="page">
         <p className="sm">
           Valores <b>ilustrativos</b> ainda precisam de balanceamento; <b>pendentes</b> esperam decisão. Toda
@@ -163,6 +181,9 @@ export function Settings() {
         ))}
         {rows && !groups.length ? <Card>Nenhum parâmetro encontrado.</Card> : null}
       </main>
+      <Sheet open={exporting} onClose={() => setExporting(false)} title="Exportar configurações">
+        {rows ? <Export rows={rows} onDone={() => setExporting(false)} /> : null}
+      </Sheet>
       <Sheet open={!!editing} onClose={() => setEditing(null)}>
         {editing ? (
           <Editor
@@ -176,6 +197,72 @@ export function Settings() {
         ) : null}
       </Sheet>
     </>
+  );
+}
+
+/** Leva os valores do servidor para um arquivo, para virarem o padrão do jogo. Só valores: nenhum dado de pessoa. */
+function Export({ rows, onDone }: { rows: SettingRow[]; onDone: () => void }) {
+  const toast = useToast();
+  const data = useMemo(() => exportSettings(rows), [rows]);
+  const text = JSON.stringify(data, null, 2);
+  // A janela do app ignora downloads (doc 11, seção 9): lá, só copiar.
+  const native = Capacitor.isNativePlatform();
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Configurações copiadas', 'ok');
+      onDone();
+    } catch {
+      toast('Não foi possível copiar', 'danger');
+    }
+  };
+  const download = async () => {
+    const file = new File([text], `configuracoes-${data.exportadoEm.slice(0, 10)}.json`, {
+      type: 'application/json',
+    });
+    // No iPhone, o app da Tela de Início não baixa arquivos: abre o compartilhar.
+    if (detectPlatform() === 'ios' && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] }).catch(() => {});
+      return onDone();
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    onDone();
+  };
+
+  return (
+    <div className="stack">
+      <p className="sm" style={{ margin: 0 }}>
+        {data.mudaram.length === 0
+          ? `Os ${rows.length} valores estão iguais ao padrão do jogo.`
+          : `${data.mudaram.length} de ${rows.length} valores estão diferentes do padrão do jogo.`}{' '}
+        O arquivo leva todos, sem nenhum dado de pessoas.
+      </p>
+      {data.mudaram.length ? (
+        <div className="list" style={{ maxHeight: '34dvh', overflowY: 'auto' }}>
+          {data.mudaram.map((m) => (
+            <div className="it" key={m.chave}>
+              <span className="grow sm" style={{ overflowWrap: 'anywhere' }}>
+                {m.descricao || m.chave}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {native ? null : (
+        <Button block onClick={download}>
+          <Download size={18} /> Baixar arquivo
+        </Button>
+      )}
+      <Button block variant={native ? 'primary' : 'secondary'} onClick={copy}>
+        <Copy size={18} /> Copiar tudo
+      </Button>
+    </div>
   );
 }
 

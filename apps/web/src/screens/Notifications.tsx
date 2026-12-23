@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { ago } from '../format';
+import { pushOn } from '../push';
 import { navigate } from '../router';
 import { refreshToday } from '../today';
 import { Sheet, Spinner } from '../ui';
@@ -44,6 +45,11 @@ export function Notifications({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <Sheet open={open} onClose={onClose} title="Avisos" tall>
       <div className="talk">
+        {!pushOn() ? (
+          <button className="linkish" onClick={() => navigate('/avisos')}>
+            Receber no celular
+          </button>
+        ) : null}
         {items === null ? (
           <Spinner />
         ) : items.length === 0 ? (
