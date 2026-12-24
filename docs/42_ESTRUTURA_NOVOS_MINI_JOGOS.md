@@ -99,3 +99,11 @@ Para medir de novo, em `packages/shared`: `ARCADE_TABLE=1 pnpm exec vitest run -
 - Ficaram para depois as caixas presas da Feira e os balões especiais, que apareciam no plano.
 - A carga da própria empresa na Rota continua fora, à espera de aprovação separada.
 - Os jogos entram abertos a todos, com o interruptor `arcade.open` para fechar sem reimplantar.
+
+## 7. Miniaturas
+
+![As 24 miniaturas](assets/mini-jogos/miniaturas.jpg)
+
+- Cada jogo tem uma miniatura quadrada em `apps/web/src/art/mini/<id>.webp`, com um objeto grande por jogo. A tela usa `GameThumb`; um teste falha se faltar alguma.
+- As cenas estão em `scripts/prototipos/miniaturas.ts`. Para refazer: `node scripts/prototipos/capas.mjs <pasta> [jogo…]` e depois `python3 scripts/prototipos/capas.py <pasta>`.
+- A capa larga continua sendo a cena do próprio jogo. Nos quizzes, no Despacho e na Memória, que não têm cena 3D, a capa é a mesma arte da miniatura.

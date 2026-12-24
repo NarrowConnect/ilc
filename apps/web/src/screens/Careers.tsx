@@ -29,8 +29,8 @@ import { refreshToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
 import { CareerSkills } from './CareerSkills';
-import { MINIGAME_ART, MinigamePage, type MinigameInfo } from './Minigame';
-import { Thumb, type ArtId } from '../ui/Art';
+import { MinigamePage, type MinigameInfo } from './Minigame';
+import { GameThumb, Thumb, type ArtId } from '../ui/Art';
 
 interface Promotion {
   nextRank: number | null;
@@ -237,7 +237,7 @@ export function Careers() {
                       <div className="list" style={{ marginTop: 8 }}>
                         {gamesOf(c.id).map((g) => (
                           <button className="it" key={g.id} onClick={() => setGame(g)}>
-                            <Thumb id={MINIGAME_ART[g.id]} />
+                            <GameThumb id={g.id} />
                             <span className="grow">
                               <span className="h">{g.title}</span>
                               <span className="sm" style={{ display: 'block' }}>

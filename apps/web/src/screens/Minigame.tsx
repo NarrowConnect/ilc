@@ -102,10 +102,10 @@ interface Finish {
 }
 
 export const MINIGAME_ART: Record<AnyGame, ArtId> = {
-  quiz_diario: 'escola',
-  quiz: 'congresso',
-  despacho: 'ministerio',
-  memoria: 'museu',
+  quiz_diario: 'quizDiario',
+  quiz: 'quizConstitucional',
+  despacho: 'despacho',
+  memoria: 'memoria',
   fronteira: 'fronteira',
   obras: 'obras',
   feira: 'feira',

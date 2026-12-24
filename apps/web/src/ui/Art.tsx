@@ -31,6 +31,10 @@ import linha from '../art/jogo-linha.webp';
 import banco from '../art/jogo-banco.webp';
 import acordo from '../art/jogo-acordo.webp';
 import radar from '../art/jogo-radar.webp';
+import quizDiario from '../art/jogo-quiz-diario.webp';
+import quizConstitucional from '../art/jogo-quiz.webp';
+import despacho from '../art/jogo-despacho.webp';
+import memoria from '../art/jogo-memoria.webp';
 
 /** Fotos do próprio jogo (Mundo 3D e Conflito), usadas no lugar de ilustrações (doc 35). */
 const ART = {
@@ -67,6 +71,10 @@ const ART = {
   banco,
   acordo,
   radar,
+  quizDiario,
+  quizConstitucional,
+  despacho,
+  memoria,
 };
 export type ArtId = keyof typeof ART;
 
@@ -93,4 +101,20 @@ export const Art = ({
 /** Foto quadrada pequena, para linhas de lista. */
 export const Thumb = ({ id, size = 60 }: { id: ArtId; size?: number }) => (
   <img src={ART[id]} alt="" loading="lazy" className="thumb" style={{ width: size, height: size }} />
+);
+
+/** Miniaturas dos jogos (doc 42, seção 7): um objeto grande que diz do que o jogo trata. */
+const MINI = import.meta.glob<string>('../art/mini/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+export const GameThumb = ({ id, size = 60 }: { id: string; size?: number }) => (
+  <img
+    src={MINI[`../art/mini/${id}.webp`]}
+    alt=""
+    loading="lazy"
+    className="thumb"
+    style={{ width: size, height: size }}
+  />
 );

@@ -39,8 +39,8 @@ import { Button, Card, Field, Spinner, Tabs, useToast } from '../ui';
 import { useExplain, useHold, type HintInfo } from '../ui/Hint';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
 import { CompanyPanel, OpenCompany, type MapCompany } from './Company';
-import { MinigamePage, rewardSummary, type AnyGame, type MinigameInfo, MINIGAME_ART } from './Minigame';
-import { Art, Thumb, type ArtId } from '../ui/Art';
+import { MinigamePage, rewardSummary, type AnyGame, type MinigameInfo } from './Minigame';
+import { Art, GameThumb, type ArtId } from '../ui/Art';
 import { PlotBuild } from './PlotBuild';
 import { cityScene, play as playSound, softly, useAmbient } from '../sound';
 import './World.css';
@@ -1059,7 +1059,7 @@ function DetailPage({
             return (
               <Card key={id}>
                 <div className="row">
-                  <Thumb id={MINIGAME_ART[id as AnyGame]} size={56} />
+                  <GameThumb id={id} size={56} />
                   <div className="grow">
                     <div className="h">{gameTitle(id)}</div>
                     <div className="sm">{game ? rewardSummary(game) : 'Carregando…'}</div>

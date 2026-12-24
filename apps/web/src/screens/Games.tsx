@@ -6,7 +6,7 @@ import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Spinner } from '../ui';
-import { Art, Thumb } from '../ui/Art';
+import { Art, GameThumb } from '../ui/Art';
 import { MINIGAME_ART, MinigamePage, rewardSummary, type MinigameInfo } from './Minigame';
 import './Minigame.css';
 
@@ -83,7 +83,7 @@ export function Games() {
               disabled={!g.ready}
               onClick={() => (g.locked ? navigate('/carreiras') : setPlaying(g))}
             >
-              <Thumb id={MINIGAME_ART[g.id]} />
+              <GameThumb id={g.id} size={72} />
               <span className="grow">
                 <span className="h">{g.title}</span>
                 <span className="sm" style={{ display: 'block' }}>
@@ -98,7 +98,7 @@ export function Games() {
             </button>
           ))}
           <button className="it" onClick={() => navigate('/infiltrados')}>
-            <Thumb id="tropa" />
+            <GameThumb id="infiltrados" size={72} />
             <span className="grow">
               <span className="h">Infiltrados</span>
               <span className="sm" style={{ display: 'block' }}>
@@ -108,7 +108,7 @@ export function Games() {
             <ChevronRight size={18} color="var(--muted)" />
           </button>
           <button className="it" onClick={() => navigate('/copa')}>
-            <Thumb id="ciencia" />
+            <GameThumb id="copa" size={72} />
             <span className="grow">
               <span className="h">Copa de Inteligência</span>
               <span className="sm" style={{ display: 'block' }}>

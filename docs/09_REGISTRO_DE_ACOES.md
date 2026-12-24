@@ -1136,6 +1136,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Miniatura própria para cada jogo
+
+**Pedido do dono:** "Na aba de jogos aprimore as thumbs de cada um deles para saber o que é, em vez da foto do ministério". **Feito:** 24 miniaturas novas, uma por jogo, com um objeto grande e cor de fundo próprios, legíveis em tamanho pequeno ([doc 42](42_ESTRUTURA_NOVOS_MINI_JOGOS.md), seção "Miniaturas").
+
+- Valem na aba Jogos, no cartão da carreira e na tela do prédio no Mundo. Infiltrados e Copa também ganharam a sua.
+- Os dois quizzes, o Despacho e a Memória deixaram de usar a foto do prédio também na capa.
+- O print do dono mostrava a versão anterior do site ("0 rodadas" e foto do museu): falta o serviço `ilc` atualizado ou o aplicativo recarregado.
+
+**Pendente:** push na `main`, que espera o pedido do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
