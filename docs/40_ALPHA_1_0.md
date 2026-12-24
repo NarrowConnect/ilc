@@ -119,8 +119,40 @@ Rodadas em banco separado, com `pnpm sim`. Arquivos em [`docs/assets/simulacao/a
 - **12 ramos de pesquisa** (Etapa 4): o aplicativo tem 9 áreas. Falta decidir a correspondência.
 - **Contratos** pagos (Etapa 1).
 - Os 7 dias de teste com 6 a 10 pessoas (Etapa 6).
+- **Funcionários que valham a pena**: pedido do dono em 24/12/2026, na seção 10.
+- **Mercado Nacional**: três ajustes propostos em 24/12/2026, sem resposta do dono: melhor oferta de jogador primeiro, limite de 25% da cota diária por jogador e participação do NPC por produto no painel.
 - Novidades do Mundo e do Conflito (presença diária, terreno personalizado, temporadas): a Etapa 6 recomenda esperar o fim da avaliação.
 
 ## 9. Para publicar
 
 `ilc-api` (aplica a migration `0048` e grava os valores), depois `ilc-worker`, `ilc-salas` e `ilc`. Não precisa de APK novo. **Atenção:** os valores mudados à mão na Configuração de produção serão trocados uma vez pelos dos documentos. Se quiser guardar os atuais, use antes **Configuração → Exportar**.
+
+## 10. Próxima etapa: funcionários que valham a pena
+
+**Só anotado, nada feito no código.** Pedido do dono em 24/12/2026, a partir do achado da seção 5.
+
+**O problema hoje:** cada funcionário soma 5% à produção (`cne.staff_bonus_pct`), e a equipe pode levar até 60% da margem (`payroll.margin_pct`), até o salário de referência. Com poucos funcionários, a empresa perde ao contratar.
+
+**O que o dono pediu**
+
+1. **Folha menor:** reduzir a parte da margem que vai para os funcionários, porque o que a empresa recebe já é pouco.
+2. **Mais vantagem em contratar:** bônus por funcionário e funções que só quem tem equipe usa.
+3. **Bônus por tempo de serviço:** depois de um tempo, talvez uma semana, o dono da empresa escolhe um para o funcionário:
+   - **Produção:** aumenta a quantidade produzida;
+   - **Automático:** a produção começa sozinha;
+   - **Rapidez:** diminui o tempo de produção.
+
+**Sugestões para discutir (não aprovadas)**
+
+- Folha de até 30% da margem. O valor sai do simulador, com a meta de que contratar sempre deixe a empresa com mais lucro do que antes.
+- Uma escolha a cada 7 dias reais de serviço, até três por funcionário. Dispensar perde os bônus dele.
+- O automático só recomeça com insumo no depósito e espaço livre, e para quando faltar. Ele nunca compra insumo sozinho.
+- Teto para a soma dos bônus de rapidez e de produção da empresa, porque o nível V tem 32 vagas.
+- Todos os números em Configuração.
+
+**A decidir pelo dono**
+
+- O novo percentual da folha (hoje 60%, valor da Etapa 1).
+- Se o bônus é escolhido uma vez ou de novo a cada semana.
+- Se dá para trocar o bônus depois de escolhido.
+- Se entra durante a Alpha ou depois dos 7 dias de teste. Recomendação: depois, para comparar com o resultado do teste.

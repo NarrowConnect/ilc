@@ -378,6 +378,7 @@
 - [x] Simulações de 16, 30, 54, 120 e 365 dias. *(24/12/2026)*
 - [ ] Sete dias de teste com 6 a 10 pessoas e checklist de 12 itens.
 - [ ] Exames com dificuldade por patente, 12 ramos de pesquisa e contratos.
+- [ ] Funcionários que valham a pena: folha menor e bônus por tempo de serviço (produção, automático ou rapidez). Pedido do dono em 24/12/2026, doc 40, seção 10.
 
 ## Decisões pendentes, por fase em que bloqueiam
 

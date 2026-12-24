@@ -1000,6 +1000,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 24/12/2026: Alpha 1.0 na `main` e pedido sobre os funcionários
+
+**Envio:** a pedido do dono, a Alpha 1.0 foi para a `main` (`232fa48`). Falta o dono reimplantar no Easypanel.
+
+**Pedido do dono, anotado para as próximas etapas:** contratar precisa valer a pena. Reduzir a parte da margem que vai para a folha e dar ao funcionário um bônus por tempo de serviço, talvez uma semana, à escolha: produzir mais, começar sozinho ou produzir mais rápido. Detalhe, sugestões e decisões em aberto no doc 40, seção 10. Nada mudou no código.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
