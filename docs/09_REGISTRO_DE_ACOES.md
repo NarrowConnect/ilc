@@ -1184,6 +1184,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Push na `main` e APK 2.5.0 publicado
+
+**Decisão do dono:** "Okay pode fazer o push e publicar o apk". A `main` recebeu a grade de jogos, as miniaturas, as microinterações e a correção da tela preta. O APK 2.5.0 foi assinado e publicado no site, e a conferência da `main` passou.
+
+**Pendente:** o dono reimplantar `ilc-api`, `ilc-worker` e, por último, `ilc`; conferir num celular a troca de versão, a vibração e a página de sem conexão.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
