@@ -366,9 +366,15 @@ function ReportSheet({
 const initial = (n: string) => n.trim().charAt(0).toUpperCase();
 
 export function Round({ p, size = 36 }: { p: Post['author']; size?: number }) {
+  const src = p.hasAvatar ? `/api/v1/media/avatar/${p.userId}` : null;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   return (
     <div className="ig-avatar" style={{ width: size, height: size, fontSize: size * 0.42 }}>
-      {p.hasAvatar ? <img src={`/api/v1/media/avatar/${p.userId}`} alt="" /> : initial(p.nickname)}
+      {src && src !== failedSrc ? (
+        <img src={src} alt="" onError={() => setFailedSrc(src)} />
+      ) : (
+        initial(p.nickname)
+      )}
     </div>
   );
 }
