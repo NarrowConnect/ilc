@@ -84,6 +84,8 @@ export interface Graded {
   hits?: number;
   /** Correção que fica no servidor (a Copa só a mostra depois que a edição fecha). */
   review?: unknown;
+  /** Tempo que a partida enviada leva para ser jogada: chegar antes disso é automação. */
+  playMs?: number;
 }
 
 export class ActivityRegistry {
@@ -248,6 +250,12 @@ export async function finishSession(
     }
 
     const graded = def.grade(s.secretState, submission);
+    if (now.getTime() - s.startedAt.getTime() + FINISH_GRACE_MS < (graded.playMs ?? 0)) {
+      await close('rejected');
+      return {
+        error: new DomainError('TOO_FAST', 'Partida encerrada rápido demais e não foi validada', 422),
+      };
+    }
     const score = Math.round(Math.min(100, Math.max(0, graded.score)));
     const passed = score >= (def.passScore ?? 60);
 

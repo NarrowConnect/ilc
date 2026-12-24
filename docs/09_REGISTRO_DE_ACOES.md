@@ -1074,6 +1074,19 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Estrutura dos seis novos mini jogos
+
+**Pedido do dono:** push na `main` das correções e preparar o primeiro plano de mini jogos, com todos estruturados; os de carreira esperam. **Feito:**
+
+- push na `main` até `04f9a0c` (menção corrigida, planos e protótipos);
+- regras dos seis jogos em `packages/shared/src/arcade/`, com três níveis, e conferência no servidor em `packages/core/src/arcade.ts` ([doc 42](42_ESTRUTURA_NOVOS_MINI_JOGOS.md));
+- jogador automático que mede cada nível; por ele foram ajustados os pedidos da Feira, a meta dos Balões e o dano à carga na Rota;
+- o motor de atividades agora recusa a partida que chega antes do tempo que os próprios toques levariam.
+
+**Decisão da entrega:** os jogos novos dividem as cinco partidas pagas por dia que já existem, em vez de somar três. **Nada visível ao cidadão:** faltam as telas, a começar pelo Posto de Fronteira, e a decisão do dono de quando ligar, por causa da Alpha.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

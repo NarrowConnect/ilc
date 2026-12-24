@@ -383,8 +383,9 @@
 
 ## Novos mini jogos ([doc 41](41_PLANO_NOVOS_MINI_JOGOS.md))
 
-- [ ] Doze jogos de carreira propostos em 24/12/2026, dois por carreira, liberados ao entrar (seção 8).
-- [ ] Seis jogos propostos em 24/12/2026, do grau 1 ao 5. Esperam a aprovação do dono e o fim da Alpha.
+- [ ] Doze jogos de carreira propostos em 24/12/2026, dois por carreira, liberados ao entrar (seção 8). O dono pediu para esperar.
+- [x] Regras, níveis e conferência no servidor dos seis jogos abertos a todos (24/12/2026, [doc 42](42_ESTRUTURA_NOVOS_MINI_JOGOS.md)). Desligados.
+- [ ] Telas dos seis jogos, uma a uma, a começar pelo Posto de Fronteira. O dono decide quando ligar, por causa da Alpha.
 
 ## Decisões pendentes, por fase em que bloqueiam
 

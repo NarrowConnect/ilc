@@ -41,3 +41,4 @@ export * from './war.js';
 export * from './push.js';
 export * from './spy.js';
 export * from './spy-community.js';
+export * from './arcade.js';

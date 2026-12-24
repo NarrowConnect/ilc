@@ -1,0 +1,178 @@
+/**
+ * Jogadores automáticos: medem se cada nível é possível e quanto rende (`arcade.test.ts`).
+ * `skill` vai de 0 (distraído) a 1 (atento). Não entram no aplicativo.
+ */
+import { baloesPath, baloesShoot, baloesStart, type BaloesPublic } from './baloes.js';
+import type { Rand } from './base.js';
+import { roll } from './base.js';
+import { cargaStart, cargaTick, type CargaPublic } from './carga.js';
+import {
+  CORRIDA,
+  corridaAct,
+  corridaStart,
+  corridaTick,
+  type CorridaAction,
+  type CorridaPublic,
+} from './corrida.js';
+import { feiraMoves, feiraStart, feiraSwap, type FeiraPublic, type FeiraState } from './feira.js';
+import { fronteiraCheck, type FronteiraPublic } from './fronteira.js';
+import { OBRAS, obrasDrop, obrasHook, obrasStart, type ObrasPublic } from './obras.js';
+
+export const bots: Record<string, (pub: never, skill: number, r: Rand) => unknown[]> = {
+  fronteira: (p: FronteiraPublic, skill, r) =>
+    p.travelers.map((t) => (r() < 0.5 + skill / 2 ? (fronteiraCheck(t, p.today) ? 0 : 1) : roll(r, 2))),
+
+  obras(p: ObrasPublic, skill, r) {
+    let s = obrasStart();
+    const out: number[] = [];
+    while (!s.over && out.length < OBRAS.max) {
+      // Espera a primeira passagem pelo meio e erra alguns passos, conforme a atenção.
+      let best = 1;
+      for (let t = 1; t < 260; t++) {
+        if (Math.abs(obrasHook(p, s.floors, t) - s.x) < Math.abs(obrasHook(p, s.floors, best) - s.x))
+          best = t;
+        if (Math.abs(obrasHook(p, s.floors, best) - s.x) < 20) break;
+      }
+      const slip = Math.round((r() + r() - 1) * (1 - skill) * 16);
+      const t = Math.max(1, best + slip);
+      out.push(t);
+      s = obrasDrop(p, s, t);
+    }
+    return out;
+  },
+
+  feira(p: FeiraPublic, skill, r) {
+    let s = feiraStart(p);
+    const out: [number, number][] = [];
+    const need = (x: FeiraState) => p.orders.reduce((a, o, i) => a + Math.min(1, x.got[i]! / o.amount), 0);
+    while (!s.done) {
+      const all = feiraMoves(s.grid);
+      // Quem presta atenção escolhe a troca que mais avança os pedidos.
+      const m =
+        r() < skill
+          ? all.map((x) => ({ x, v: need(feiraSwap(p, s, x[0], x[1])) })).sort((a, b) => b.v - a.v)[0]!.x
+          : all[roll(r, all.length)]!;
+      out.push(m);
+      s = feiraSwap(p, s, m[0], m[1]);
+    }
+    return out;
+  },
+
+  baloes(p: BaloesPublic, skill, r) {
+    let s = baloesStart(p);
+    const out: number[] = [];
+    while (!s.done) {
+      let best = { aim: roll(r, 400) - 200, v: -1 };
+      if (r() < 0.25 + skill * 0.75)
+        for (let aim = -280; aim <= 280; aim += 20) {
+          const n = baloesShoot(p, s, aim);
+          const v = (n.popped - s.popped) * 10 - baloesPath(s, aim).row;
+          if (best.v < 0 ? v > -99 && (best = { aim, v: v + 100 }) : v + 100 > best.v)
+            best = { aim, v: v + 100 };
+        }
+      const aim = Math.max(-300, Math.min(300, best.aim + Math.round((r() - 0.5) * (1 - skill) * 60)));
+      out.push(aim);
+      s = baloesShoot(p, s, aim);
+    }
+    return out;
+  },
+
+  corrida(p: CorridaPublic, skill, r) {
+    const s = corridaStart();
+    const out: [number, number][] = [];
+    const act = (a: CorridaAction) => {
+      out.push([s.tick, a]);
+      corridaAct(s, a);
+    };
+    let asleep = -1;
+    while (!s.done) {
+      const row = p.rows[s.row]!;
+      const left = (s.row + 1) * CORRIDA.gap - s.dist;
+      // Uma distração por fileira, no máximo.
+      if (asleep !== s.row && left > CORRIDA.gap * 0.95 && r() > 0.9 + skill * 0.1) asleep = s.row;
+      if (asleep !== s.row) {
+        const pass = (l: number) => row[l] !== 'carrinho';
+        const value = (l: number) =>
+          row[l] === 'correio' ? 3 : row[l] === 'jornal' ? 2 : row[l] === 'livre' ? 1 : pass(l) ? 0 : -9;
+        const next = [0, 1, 2]
+          .filter((l) => Math.abs(l - s.lane) <= 1)
+          .sort((a, b) => value(b) - value(a))[0]!;
+        if (!s.moving && value(next) > value(s.lane)) act(next > s.lane ? 1 : 0);
+        const here = row[s.lane];
+        if (left < 420 && !s.jump && !s.duck && (here === 'cone' || here === 'barra'))
+          act(here === 'cone' ? 2 : 3);
+      }
+      corridaTick(p, s);
+    }
+    out.push([s.tick, -1]);
+    return out;
+  },
+
+  carga(p: CargaPublic, skill) {
+    const s = cargaStart(p);
+    const out: [number, number, number][] = [];
+    const cruise = 12 + (1 - skill) * 14;
+    const angle = (dx: number, dy: number) =>
+      (Math.round((Math.atan2(dy, dx) / (2 * Math.PI)) * 4096) + 4096) % 4096;
+    let path: [number, number][] = [];
+    let stage = -1;
+    let back = 0;
+    let last = 0;
+    while (!s.done) {
+      if (stage !== s.stage) {
+        stage = s.stage;
+        const [tx, ty] = p.stops[s.stage as 0 | 1];
+        const y0 = Math.round(s.y / 1000) * 1000;
+        if (y0 === ty) path = [[tx, ty]];
+        else {
+          // Sai pela frente até a esquina, sobe ou desce a rua e entra na quadra do destino.
+          const cols = [0, 1, 2, 3, 4, 5].map((c) => c * 1000);
+          const cost = (c: number) =>
+            Math.abs(c - s.x) +
+            Math.abs(c - tx) +
+            ((c - s.x) * Math.cos((s.heading / 4096) * 2 * Math.PI) < 0 ? 900 : 0);
+          const c = cols.sort((a, b) => cost(a) - cost(b))[0]!;
+          path = [
+            [c, y0],
+            [c, ty],
+            [tx, ty],
+          ];
+        }
+      }
+      const [gx, gy] = path[0]!;
+      const d = Math.abs(gx - s.x) + Math.abs(gy - s.y);
+      if (path.length > 1 && d < 150) {
+        path.shift();
+        continue;
+      }
+      // Mira um ponto à frente na reta em que está, para voltar ao meio da rua.
+      const flat = Math.abs(gy - s.y) < 160 && Math.abs(gx - s.x) > 160;
+      const [ax, ay] = flat
+        ? [s.x + Math.sign(gx - s.x) * Math.min(260, Math.abs(gx - s.x)), gy]
+        : [gx, s.y + Math.sign(gy - s.y) * Math.min(260, Math.abs(gy - s.y))];
+      const turn = ((angle(ax - s.x, ay - s.y) - s.heading + 6144) % 4096) - 2048;
+      let steer = Math.max(-4, Math.min(4, Math.round(turn / 45)));
+      const end = path.length === 1;
+      const limit =
+        Math.abs(turn) > 300 ? 6 : d < 180 + skill * 240 ? (end ? Math.max(0, (d - 40) / 26) : 7) : cruise;
+      let pedal = s.speed < limit - 0.6 ? 1 : s.speed > limit + 0.6 ? -1 : 0;
+      if (end && d < 90) pedal = s.speed > 0.4 ? -1 : 0;
+      if (pedal < 0 && s.speed <= 0) pedal = 0;
+      // Encostou no meio-fio: dá ré com o volante ao contrário e tenta de novo.
+      if (pedal > 0 && s.speed === 0 && s.tick > last + 30) {
+        back = 34;
+        last = s.tick + back;
+      }
+      if (back) {
+        back--;
+        pedal = -1;
+        steer = -steer;
+      }
+      if (steer !== s.steer || pedal !== s.pedal) out.push([s.tick, steer, pedal]);
+      [s.steer, s.pedal] = [steer, pedal];
+      cargaTick(p, s);
+    }
+    out.push([s.tick, 0, 9]);
+    return out;
+  },
+};

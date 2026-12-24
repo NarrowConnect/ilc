@@ -2,7 +2,7 @@
 
 Pedido do dono (24/12/2026): um plano de jogos por grau de complexidade, com corrida infinita, bolhas, combinar três, empilhar blocos, aprovar passaportes e entrega de carga dirigindo um caminhão.
 
-**Situação: proposta, nada programado.** Os nomes, valores e prédios abaixo são sugestões e esperam a aprovação do dono (seção 7). A Alpha está sem função nova até o fim da avaliação ([doc 40](40_ALPHA_1_0.md)), então a recomendação é começar depois dela.
+**Situação (24/12/2026):** o dono mandou preparar os seis jogos da seção 2. As **regras e a conferência no servidor estão prontas e testadas** ([doc 42](42_ESTRUTURA_NOVOS_MINI_JOGOS.md)); as **telas ainda não existem** e nenhum jogo aparece para o cidadão. Os jogos de carreira (seção 8) esperam. A Alpha está sem função nova até o fim da avaliação ([doc 40](40_ALPHA_1_0.md)).
 
 **Protótipos para aprovar:** [PDF](prototipo/Novos_mini_jogos_para_aprovar.pdf) com uma imagem de cada jogo. Para refazer: `node scripts/prototipos/cenas.mjs docs/assets/mini-jogos-novos jogos` e depois `node scripts/prototipos/pdf.mjs`.
 
@@ -49,13 +49,13 @@ A ordem vai do mais simples ao mais complexo, e cada jogo deixa pronta uma parte
 
 - **Como joga:** trocar dois produtos vizinhos para juntar três iguais (trigo, tábua, minério, aço). Quatro criam um carrinho que limpa a linha; cinco, uma promoção que recolhe um produto inteiro.
 - **Objetivo:** cumprir a lista de pedidos em 25 jogadas.
-- **Dificuldade:** mais tipos de produto, caixas presas e pedidos maiores.
+- **Dificuldade:** mais tipos de produto e pedidos maiores.
 - **Conferência:** o tabuleiro e as peças que caem saem do sorteio do servidor, que refaz cada troca.
 
 ### 2.4 Balões da Praça (bolhas): grau 3
 
 - **Como joga:** mirar com o dedo e soltar um balão. Três da mesma cor estouram, e o que ficar solto cai.
-- **Dificuldade:** a cada seis erros o teto desce uma linha; surgem balões que só estouram com vizinho.
+- **Dificuldade:** a cada sete erros o teto desce uma linha; mais cores e mural maior.
 - **Conferência:** o servidor recebe o ângulo de cada tiro e refaz o caminho e os encaixes.
 - **Acessível:** cada cor tem também um símbolo, para quem não distingue cores.
 
@@ -85,7 +85,7 @@ Melhor em duas etapas, com avaliação no meio:
 ## 4. Recompensa sugerida
 
 - **Dentro do teto de Đ300 por dia.** Nenhum jogo abre uma fonte de Đ por fora.
-- **Três partidas pagas por dia, somando os seis jogos.** Assim, mais jogos dão mais escolha, não mais dinheiro.
+- **As mesmas cinco partidas pagas por dia que já existem**, somando Despacho, Memória e os seis jogos. Mais jogos dão mais escolha, não mais dinheiro. A primeira ideia era somar três à parte, o que emitiria até Đ60 a mais por pessoa por dia.
 - **Đ20 × nota**, com nota mínima de 60%, igual ao Despacho e à Memória. Depois disso, treino livre.
 - **Primeira vitória da semana em cada jogo:** uma parcela de acelerador.
 - **Sem compra de vidas, sem espera forçada e sem perda por não jogar** (limites do [doc 34](34_PLANO_FIDELIZACAO.md)).
@@ -120,7 +120,7 @@ Se for para escolher só dois, a recomendação é **Posto de Fronteira** e **Me
 | ------------------------------------------ | ------------------------------------------------- |
 | Quando começar?                            | Depois da avaliação da Alpha                      |
 | Por qual jogo?                             | Posto de Fronteira                                |
-| Quantas partidas pagas por dia?            | Três, somando todos os jogos novos                |
+| Quantas partidas pagas por dia?            | As cinco de hoje, somando os jogos novos          |
 | O caminhão mexe na economia das empresas?  | Não na primeira versão                            |
 | Prédio novo para a fronteira?              | Não agora: abre no Ministério, ao lado do Despacho |
 

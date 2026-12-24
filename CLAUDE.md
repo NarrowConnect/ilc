@@ -48,6 +48,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Jogo dos espiões: plano, etapas e serviço de salas     | `docs/39_PLANO_JOGO_ESPIOES.md`                                          |
 | **Alpha 1.0: valores, questionário e checklist**       | `docs/40_ALPHA_1_0.md`                                                   |
 | Novos mini jogos: plano por complexidade (proposta)    | `docs/41_PLANO_NOVOS_MINI_JOGOS.md`                                      |
+| Novos mini jogos: regras prontas e telas que faltam    | `docs/42_ESTRUTURA_NOVOS_MINI_JOGOS.md`                                  |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -81,6 +82,7 @@ scripts/modelos  Gera as miniaturas 3D a partir do .blend do dono (Python com bp
 scripts/prototipos  Cenas e PDF dos mini jogos propostos (doc 41); fora do aplicativo
 scripts/sim      Simulador de economia offline (`pnpm sim`, doc 19)
 packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo, mini jogos e banco inicial
+  src/arcade     Regras dos seis novos mini jogos, as mesmas na tela e no servidor (`core/arcade.ts`); ainda desligados (doc 42)
 ```
 
 ### Comandos
