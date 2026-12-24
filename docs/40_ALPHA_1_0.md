@@ -162,7 +162,7 @@ Rodadas em banco separado, com `pnpm sim`. Arquivos em [`docs/assets/simulacao/a
 **Nada mudou no jogo.** Em 24/12/2026 o dono pediu as perguntas de acordo com o cargo, para validar.
 
 - São 288: 12 para cada um dos 4 exames de promoção das 6 carreiras, com o nível de conhecimento da Etapa 3 e ligadas ao trabalho do cargo que o exame abre.
-- As 72 ou mais perguntas atuais continuam na admissão e no Quiz Profissional.
+- As 75 perguntas atuais do banco inicial continuam na admissão e no Quiz Profissional.
 - O arquivo com as respostas foi entregue ao dono pela conversa. Ele fica **fora do repositório até a aprovação**, porque o repositório é público.
 
 **Depois da aprovação:** guardar a patente de cada pergunta (`career_questions`), sortear o exame pelo cargo, mostrar a patente em Conteúdo das carreiras e criar material de estudo na Biblioteca para cada nível. A Etapa 3 exige que o jogador tenha acesso antes ao que a prova cobra, e hoje há só 2 textos por carreira.
