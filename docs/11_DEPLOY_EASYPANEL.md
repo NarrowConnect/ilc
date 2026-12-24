@@ -349,3 +349,23 @@ O APK abre o site de produção, então atualizações da web chegam sem novo AP
 - Imagens: `Dockerfile` (web e alvos de CI), `Dockerfile.api`, `Dockerfile.worker` e `apps/web/nginx.conf.template`. Um teste (`packages/shared/src/dockerfiles.test.ts`) garante que os arquivos por serviço não se afastem do `Dockerfile`.
 - CI: `.github/workflows/ci.yml` (testes e build das imagens) e `android-apk.yml`.
 - Histórico e decisões: [`09_REGISTRO_DE_ACOES.md`](09_REGISTRO_DE_ACOES.md).
+
+## 12. Troca de versão sem tela preta
+
+**O que acontecia (reproduzido em 2026-12-24):** o site fica guardado no aparelho. Depois de um deploy, o service worker trocava os arquivos guardados pelos novos com a tela antiga ainda aberta. A primeira parte que ela ainda não tinha baixado (Mundo, Conflito, um jogo) já não existia, no aparelho nem no servidor, e a tela ficava preta até fechar e abrir. Como o APK abre o mesmo site, acontecia igual nele.
+
+| Situação | O que o app faz agora | Onde |
+| --- | --- | --- |
+| Versão nova chega logo ao abrir, antes do primeiro toque | Recarrega sozinho | `src/fresh.ts` |
+| Versão nova chega durante o uso | Espera a próxima troca de tela, para não perder o que a pessoa escreve ou joga | `src/router.ts` |
+| Um pedaço do app não baixa, ou a tela quebra | Recarrega uma vez; se repetir em menos de um minuto, mostra Tentar de novo | `src/fresh.ts`, `ui/Crash.tsx` |
+| O próprio app não abre | "Abrindo…" e depois um botão que limpa só os arquivos guardados (conta e avisos continuam) | `index.html` |
+| Tela aberta de antes desta correção | O service worker novo a recarrega | `public/push-sw.js` |
+| App dias no fundo | Ao voltar, pergunta se há versão nova | `src/fresh.ts` |
+| Site fora do ar ou sem internet, no APK 2.5.0 | Página de dentro do APK, que volta sozinha quando o site responde | `public/sem-conexao.html` |
+| O Android encerra a página por falta de memória, no APK 2.5.0 | A tela é refeita | `MainActivity.java` |
+
+Só as duas últimas linhas dependem do APK novo. O resto vale para todos assim que o serviço `ilc` for reimplantado.
+
+**Ordem do deploy:** `ilc-api`, `ilc-worker` e por último `ilc`, para a tela nova nunca falar com o servidor antigo.
+

@@ -7,9 +7,104 @@
     <link rel="icon" href="/logo.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Nação Digital</title>
+    <style>
+      html,
+      body {
+        background: #0b1018;
+      }
+      #abertura {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        min-height: 100vh;
+        padding: 24px;
+        color: #a3aebe;
+        font:
+          16px/1.4 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      #abertura p {
+        margin: 0;
+      }
+      #abertura button {
+        min-height: 50px;
+        padding: 0 22px;
+        border: 0;
+        border-radius: 14px;
+        background: #1d2635;
+        color: #f2f4f7;
+        font: inherit;
+        font-weight: 600;
+      }
+    </style>
+    <script>
+      // Nunca uma tela preta: cuida do caso em que o próprio app não chega a abrir (doc 11, seção 12).
+      (function () {
+        var KEY = 'nd.recarga';
+        function closed() {
+          return document.getElementById('abertura');
+        }
+        // Joga fora só os arquivos guardados; a conta e os avisos continuam.
+        function clean() {
+          var reload = function () {
+            location.reload();
+          };
+          if (!window.caches) return reload();
+          caches
+            .keys()
+            .then(function (ks) {
+              return Promise.all(
+                ks.map(function (k) {
+                  return caches.delete(k);
+                }),
+              );
+            })
+            .then(reload, reload);
+        }
+        function ask(text) {
+          if (!closed()) return;
+          document.getElementById('abertura-texto').textContent = text;
+          var b = document.getElementById('abertura-botao');
+          b.hidden = false;
+          b.onclick = clean;
+        }
+        window.addEventListener(
+          'error',
+          function (e) {
+            var t = e.target;
+            if (!t || t === window || !/^(SCRIPT|LINK)$/.test(t.tagName) || !closed()) return;
+            if (!/\/assets\//.test(t.src || t.href || '')) return;
+            try {
+              var last = Number(sessionStorage.getItem(KEY) || 0);
+              if (navigator.onLine && !(last && Date.now() - last < 60000)) {
+                sessionStorage.setItem(KEY, String(Date.now()));
+                return clean();
+              }
+            } catch (x) {
+              /* sem onde anotar: fica com o botão */
+            }
+            ask('O aplicativo não abriu. Confira a internet.');
+          },
+          true,
+        );
+        setTimeout(function () {
+          ask('Está demorando mais que o normal.');
+        }, 12000);
+      })();
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Aparece antes do app e some quando ele abre. Se o app não abrir, vira um aviso com botão. -->
+      <div id="abertura">
+        <img src="/logo.png" alt="" width="72" height="72" />
+        <p id="abertura-texto" role="status">Abrindo…</p>
+        <button id="abertura-botao" type="button" hidden>Tentar de novo</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

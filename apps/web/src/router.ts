@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createBack } from './back';
+import { reloadIfStale } from './fresh';
 
 const nav = createBack(window);
 
@@ -7,7 +8,9 @@ const nav = createBack(window);
 export function navigate(to: string, replace = false) {
   const before = location.pathname;
   nav.navigate(to, replace);
-  if (location.pathname !== before) window.scrollTo(0, 0);
+  if (location.pathname === before) return;
+  window.scrollTo(0, 0);
+  reloadIfStale();
 }
 
 /** Volta como o botão do celular: fecha a janela de cima ou vai à tela anterior. */

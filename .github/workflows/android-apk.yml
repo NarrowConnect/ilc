@@ -57,9 +57,10 @@ jobs:
         run: |
           pnpm --filter @nd/shared build
           pnpm --filter @nd/web build
-          # O app abre o site no ar (server.url), então a cópia local nunca é usada. Só o index.html fica,
-          # porque o Capacitor exige. Antes ia tudo, inclusive o APK anterior, e cada versão crescia.
-          find apps/web/dist -mindepth 1 ! -name index.html -delete
+          # O app abre o site no ar (server.url), então a cópia local nunca é usada. Ficam só o index.html,
+          # que o Capacitor exige, e a página de quando o site não responde. Antes ia tudo, inclusive o APK anterior, e cada versão crescia.
+          find apps/web/dist -mindepth 1 ! -name index.html ! -name sem-conexao.html -delete
+          test -s apps/web/dist/sem-conexao.html
           cd apps/web && npx cap sync android
 
       - name: Chave de assinatura

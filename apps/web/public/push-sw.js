@@ -1,4 +1,4 @@
-/* global self, URL */
+/* global self, URL, MessageChannel, setTimeout */
 /* Avisos do navegador e do app na Tela de Início do iPhone (doc 36). Entra no service worker do PWA. */
 self.addEventListener('push', (event) => {
   let m = {};
@@ -31,5 +31,28 @@ self.addEventListener('notificationclick', (event) => {
       await open.focus().catch(() => {});
       open.postMessage({ type: 'nd-aviso', route });
     }),
+  );
+});
+
+/*
+ * Versão nova (doc 11, seção 12): telas abertas de antes desta correção não sabem se atualizar e ficariam
+ * pretas ao procurar um arquivo que saiu. Quem não responde é recarregado aqui.
+ */
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((list) =>
+      Promise.all(
+        list.map(async (client) => {
+          const knows = await new Promise((done) => {
+            const c = new MessageChannel();
+            c.port1.onmessage = () => done(true);
+            setTimeout(() => done(false), 1500);
+            client.postMessage({ type: 'nd-versao' }, [c.port2]);
+          });
+          // Sem esperar: a recarga só anda depois que esta ativação termina.
+          if (!knows) client.navigate(client.url).catch(() => {});
+        }),
+      ),
+    ),
   );
 });

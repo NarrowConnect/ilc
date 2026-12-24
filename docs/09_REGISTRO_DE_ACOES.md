@@ -1173,6 +1173,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Tela preta depois de atualizar, e APK 2.5.0
+
+**Relato do dono:** depois de atualizar o jogo ou o APK, ele "carrega e fica tela preta", e é preciso fechar e abrir. **Causa:** a tela antiga continuava aberta enquanto os arquivos dela eram trocados pelos da versão nova. Reproduzido com a versão da `main` e corrigido em camadas ([doc 11](11_DEPLOY_EASYPANEL.md), seção 12).
+
+- Conferido no navegador: da versão da `main` para a corrigida e da corrigida para a seguinte, o Mundo abre já na versão nova.
+- APK 2.5.0: página própria para quando o site não responde, e a tela é refeita se o Android encerrar a página.
+
+**Pendente:** a parte do Android (página de sem conexão e tela refeita) só compila aqui; falta ver num celular. Push na `main` e deploy do `ilc`, que esperam o dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

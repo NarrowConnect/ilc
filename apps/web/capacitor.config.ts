@@ -14,6 +14,8 @@ const config: CapacitorConfig = {
   server: {
     url,
     androidScheme: 'https',
+    // Site fora do ar ou sem internet: página de dentro do APK, no lugar da tela preta.
+    errorPath: 'sem-conexao.html',
     allowNavigation: [new URL(url).host],
   },
   android: { backgroundColor: '#0B1018' },
