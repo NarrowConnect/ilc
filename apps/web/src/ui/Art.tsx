@@ -13,6 +13,12 @@ import orla from '../art/orla.webp';
 import praca from '../art/praca.webp';
 import tesouro from '../art/tesouro.webp';
 import tropa from '../art/tropa.webp';
+import fronteira from '../art/jogo-fronteira.webp';
+import obras from '../art/jogo-obras.webp';
+import feira from '../art/jogo-feira.webp';
+import baloes from '../art/jogo-baloes.webp';
+import corrida from '../art/jogo-corrida.webp';
+import carga from '../art/jogo-carga.webp';
 
 /** Fotos do próprio jogo (Mundo 3D e Conflito), usadas no lugar de ilustrações (doc 35). */
 const ART = {
@@ -31,6 +37,12 @@ const ART = {
   praca,
   tesouro,
   tropa,
+  fronteira,
+  obras,
+  feira,
+  baloes,
+  corrida,
+  carga,
 };
 export type ArtId = keyof typeof ART;
 

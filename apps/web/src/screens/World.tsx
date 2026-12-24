@@ -1,4 +1,5 @@
 import {
+  arcade,
   PLACEMENT_MESSAGES,
   placementProblem,
   WORLD_CATEGORIES,
@@ -37,7 +38,7 @@ import { Button, Card, Field, Spinner, Tabs, useToast } from '../ui';
 import { useExplain, useHold, type HintInfo } from '../ui/Hint';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
 import { CompanyPanel, OpenCompany, type MapCompany } from './Company';
-import { MinigamePage, rewardSummary, type MinigameInfo, MINIGAME_ART } from './Minigame';
+import { MinigamePage, rewardSummary, type AnyGame, type MinigameInfo, MINIGAME_ART } from './Minigame';
 import { Art, Thumb, type ArtId } from '../ui/Art';
 import { PlotBuild } from './PlotBuild';
 import './World.css';
@@ -80,12 +81,12 @@ type Pop =
 type Page =
   | { type: 'detail'; id: string; tab: 'info' | 'edit' }
   | { type: 'build'; cell: Cell | null }
-  | { type: 'game'; id: MinigameId }
+  | { type: 'game'; id: AnyGame }
   | { type: 'company'; objectId: string }
   | { type: 'open-company'; objectId: string }
   | null;
 
-const gameTitle = (id: string) => MINIGAMES[id as MinigameId]?.title ?? id;
+const gameTitle = (id: string) => MINIGAMES[id as MinigameId]?.title ?? arcade.arcadeGame(id)?.title ?? id;
 
 const isSingle = (kind: string) => {
   const k = worldKind(kind);
@@ -114,7 +115,7 @@ export default function World() {
   /** Escolhendo o lote do terreno: os lotes livres ficam verdes. */
   const [choosing, setChoosing] = useState(false);
   /** Mini jogos dos prédios (Escola, Ministério, Museu), como o servidor descreve. */
-  const [games, setGames] = useState<Partial<Record<MinigameId, MinigameInfo>>>({});
+  const [games, setGames] = useState<Partial<Record<AnyGame, MinigameInfo>>>({});
   const [, setFrame] = useState(0);
   // Voltar sai do modo de colocar, mover ou escolher lote antes de sair do mapa.
   useBack(!!tool, () => endTool());
@@ -648,7 +649,7 @@ export default function World() {
           onPatch={(body) => patch(selected, body)}
           onRemove={() => remove(selected)}
           onPlay={(id) => play(id)}
-          games={(worldKind(selected.kind)?.minigames ?? []).map((id) => games[id as MinigameId] ?? null)}
+          games={(worldKind(selected.kind)?.minigames ?? []).map((id) => games[id as AnyGame] ?? null)}
           onPlotChanged={() => void reload()}
         />
       ) : null}
@@ -704,7 +705,7 @@ export default function World() {
     setPage({ type, objectId });
   }
 
-  function play(id: MinigameId) {
+  function play(id: AnyGame) {
     setPop(null);
     setPage({ type: 'game', id });
   }
@@ -789,8 +790,8 @@ export default function World() {
               label="Jogar"
               primary
               about="Abre o mini jogo deste prédio. As regras e o prêmio aparecem antes de começar."
-              blocked={games[k.minigames[0] as MinigameId] ? null : 'Este jogo está desligado no momento.'}
-              onClick={() => play(k.minigames![0] as MinigameId)}
+              blocked={games[k.minigames[0] as AnyGame] ? null : 'Este jogo está desligado no momento.'}
+              onClick={() => play(k.minigames![0] as AnyGame)}
             />
           ) : null}
           {k.opens ? (
@@ -1002,7 +1003,7 @@ function DetailPage({
   onMove: () => void;
   onPatch: (body: { rot?: number; label?: string }) => Promise<WorldObj | null>;
   onRemove: () => void;
-  onPlay: (id: MinigameId) => void;
+  onPlay: (id: AnyGame) => void;
   games: (MinigameInfo | null)[];
   onPlotChanged: () => void;
 }) {
@@ -1039,7 +1040,7 @@ function DetailPage({
             return (
               <Card key={id}>
                 <div className="row">
-                  <Thumb id={MINIGAME_ART[id as MinigameId]} size={56} />
+                  <Thumb id={MINIGAME_ART[id as AnyGame]} size={56} />
                   <div className="grow">
                     <div className="h">{gameTitle(id)}</div>
                     <div className="sm">{game ? rewardSummary(game) : 'Carregando…'}</div>
@@ -1049,7 +1050,7 @@ function DetailPage({
                   block
                   style={{ marginTop: 12 }}
                   disabled={!game}
-                  onClick={() => onPlay(id as MinigameId)}
+                  onClick={() => onPlay(id as AnyGame)}
                 >
                   Jogar
                 </Button>

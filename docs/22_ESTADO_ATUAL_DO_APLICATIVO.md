@@ -39,8 +39,9 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - **Editor para admins:** colocar, mover, girar, renomear e remover, pincéis, bairro inicial carregável, tudo auditado (trava 727002).
 - **Terrenos dos cidadãos** no mapa, com o nome opcional e a casa conforme o nível.
 
-### 3.4 Mini jogos e quizzes (docs 10, 12)
+### 3.4 Mini jogos e quizzes (docs 10, 12, 42)
 - **Quiz Diário** (Escola; conhecimentos gerais; Đ10 por acerto; teto próprio de Đ50), **Quiz Constitucional** (Escola; paga aceleradores universais), **Despacho de Processos** (Ministério) e **Memória dos Emblemas** (Museu).
+- **Seis novos mini jogos em 3D** (doc 42), com três níveis e nota conferida no servidor: Posto de Fronteira (Ministério), Mestre de Obras (Residencial), Feira Nacional (Mercado), Balões da Praça (Praça), Entrega do Diário (Diário) e Rota da Carga (Fábrica).
 - Banco de conteúdo editável pelo admin; um prédio pode abrir vários jogos.
 
 ### 3.5 Aceleradores e obras (doc 13)

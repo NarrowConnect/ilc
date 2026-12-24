@@ -1,3 +1,4 @@
+import { ARCADE_GAMES } from './arcade/index.js';
 import { describe, expect, it } from 'vitest';
 import { starterWorld } from './world-template.js';
 import { cellsOf, footprint, placementProblem, WORLD_KINDS, WORLD_SIZE } from './world.js';
@@ -44,6 +45,14 @@ describe('mundo: regras de posicionamento', () => {
       'ministerio',
       'escola',
       'museu',
+      'diario',
+      'residencial',
+      'mercado',
+      'fabrica',
+      'praca',
     ]);
+    // Todo jogo novo tem o seu prédio, e o prédio aponta de volta para ele.
+    for (const g of ARCADE_GAMES)
+      expect(WORLD_KINDS.find((k) => k.kind === g.building)?.minigames).toContain(g.id);
   });
 });

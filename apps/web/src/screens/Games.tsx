@@ -6,11 +6,9 @@ import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Spinner } from '../ui';
-import { Art, Thumb, type ArtId } from '../ui/Art';
-import { MinigamePage, rewardSummary, type MinigameInfo } from './Minigame';
+import { Art, Thumb } from '../ui/Art';
+import { MINIGAME_ART, MinigamePage, rewardSummary, type MinigameInfo } from './Minigame';
 import './Minigame.css';
-
-const GAME_ART: Record<string, ArtId> = { escola: 'escola', ministerio: 'ministerio', museu: 'museu' };
 
 /** Atalho para os mini jogos dos prédios do Mundo (os mesmos que abrem pelo popup do prédio). */
 export function Games() {
@@ -56,7 +54,7 @@ export function Games() {
         {!games ? <Spinner /> : null}
         {first ? (
           <section className="card">
-            <Art id={GAME_ART[first.building] ?? 'museu'} height={180} />
+            <Art id={MINIGAME_ART[first.id]} height={180} />
             <div className="between">
               <div>
                 <h2 style={{ fontSize: 20 }}>{first.title}</h2>
@@ -71,7 +69,7 @@ export function Games() {
         <div className="list">
           {rest.map((g) => (
             <button key={g.id} className="it" disabled={!g.ready} onClick={() => setPlaying(g)}>
-              <Thumb id={GAME_ART[g.building] ?? 'museu'} />
+              <Thumb id={MINIGAME_ART[g.id]} />
               <span className="grow">
                 <span className="h">{g.title}</span>
                 <span className="sm" style={{ display: 'block' }}>

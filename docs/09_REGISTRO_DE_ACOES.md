@@ -1093,6 +1093,12 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Seis novos mini jogos com tela, ligados na branch
+
+**Pedido do dono:** "Pode implementar os jogos já e depois de refinar eles siga para os da carreira". Isso vale mais que a recomendação de esperar a Alpha. **Feito:** telas em 3D do Posto de Fronteira (Ministério), Mestre de Obras (Residencial), Feira Nacional (Mercado), Balões da Praça (Praça), Entrega do Diário (Diário) e Rota da Carga (Fábrica, na horizontal), com prédio no Mundo e lista de Jogos. Interruptor `arcade.open` na Configuração. **Prêmio:** o mesmo de antes, Đ20 × nota dentro das cinco partidas pagas do dia. **Conferido no navegador** em 390×844, 360×640 e 844×390, com partidas inteiras enviadas e notas dadas pelo servidor; a entrega da Rota foi vista com um trajeto encurtado. **Falta:** celular de verdade e o pedido do dono para ir à `main` (doc 42).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

@@ -1,7 +1,8 @@
-import { EMBLEMS, type MinigameId } from '@nd/shared';
+import { arcade, EMBLEMS, type MinigameId } from '@nd/shared';
 import { ArrowLeft, ChevronLeft, Check, RotateCcw, Trophy, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
+import { ARCADE_RULES, arcadeSummary } from '../arcade/info';
 import { useBack } from '../router';
 import { money } from '../format';
 import { Button, Card, Spinner, ProgressBar } from '../ui';
@@ -9,9 +10,14 @@ import { Art, type ArtId } from '../ui/Art';
 import { useExplain } from '../ui/Hint';
 import './Minigame.css';
 
+// Os jogos em 3D só baixam quando alguém começa uma partida.
+const ArcadePlay = lazy(() => import('../arcade/Shell'));
+
+export type AnyGame = MinigameId | arcade.ArcadeId;
+
 /** Mini jogo como o servidor descreve (GET /minigames). */
 export interface MinigameInfo {
-  id: MinigameId;
+  id: AnyGame;
   code: string;
   title: string;
   building: string;
@@ -27,9 +33,11 @@ export interface MinigameInfo {
   ownCapCents: number | null;
   ownCapLeftCents: number | null;
   ready: boolean;
+  /** Novos mini jogos: o nível em que a pessoa está neste jogo. */
+  level?: arcade.ArcadeLevel;
 }
 
-const isQuiz = (id: MinigameId) => id === 'quiz' || id === 'quiz_diario';
+const isQuiz = (id: AnyGame) => id === 'quiz' || id === 'quiz_diario';
 
 /** Resumo curto da recompensa, para listas e cartões. */
 export function rewardSummary(g: MinigameInfo): string {
@@ -38,7 +46,9 @@ export function rewardSummary(g: MinigameInfo): string {
       ? `${g.rounds} perguntas, ${money(g.perHitCents)} por acerto`
       : g.rewardKind === 'aceleradores'
         ? `${g.rounds} perguntas, 1 acelerador por acerto`
-        : `${g.rounds} rodadas, até ${money(g.baseRewardCents)}`;
+        : g.level
+          ? `Nível ${g.level}, até ${money(g.baseRewardCents)}`
+          : `${g.rounds} rodadas, até ${money(g.baseRewardCents)}`;
   if (g.paidLeft === null) return base;
   return g.paidLeft ? base : 'Já valeu hoje. Dá para treinar';
 }
@@ -71,7 +81,7 @@ interface RoundFeedback {
 interface Finish {
   score: number;
   passed: boolean;
-  feedback?: RoundFeedback[] | { pairs: number; moves: number; totalPairs: number };
+  feedback?: RoundFeedback[] | { pairs: number; moves: number; totalPairs: number } | Record<string, number>;
   reward: {
     grantedCents: number;
     capped: boolean;
@@ -83,14 +93,21 @@ interface Finish {
   accelerators: { kind: string; units: number } | null;
 }
 
-export const MINIGAME_ART: Record<MinigameId, ArtId> = {
+export const MINIGAME_ART: Record<AnyGame, ArtId> = {
   quiz_diario: 'escola',
   quiz: 'congresso',
   despacho: 'ministerio',
   memoria: 'museu',
+  fronteira: 'fronteira',
+  obras: 'obras',
+  feira: 'feira',
+  baloes: 'baloes',
+  corrida: 'corrida',
+  carga: 'carga',
 };
 
-const RULES: Record<MinigameId, string[]> = {
+const RULES: Record<AnyGame, string[]> = {
+  ...ARCADE_RULES,
   quiz_diario: [
     '5 perguntas de conhecimentos gerais do mundo real: geografia, história, português, matemática, ciências e cultura.',
     '20 segundos por pergunta. Errar não desconta nada.',
@@ -169,7 +186,8 @@ export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: (
     });
   };
 
-  useBack(true, leave);
+  // Na partida dos novos jogos, o voltar é da casca deles: pausa.
+  useBack(!(phase.step === 'play' && game.level), leave);
 
   return (
     <div className="world-page mg" role="dialog" aria-label={game.title}>
@@ -198,10 +216,28 @@ export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: (
             onDone={(s) => finish(phase.session, s)}
           />
         ) : null}
+        {phase.step === 'play' && game.level ? (
+          <Suspense
+            fallback={
+              <Card className="mg-center">
+                <Spinner />
+                <div className="sm">Abrindo o jogo…</div>
+              </Card>
+            }
+          >
+            <ArcadePlay
+              key={phase.session.sessionId}
+              id={game.id}
+              {...(phase.session.public as { level: number; board: unknown })}
+              onDone={(moves) => finish(phase.session, { moves })}
+              onQuit={onClose}
+            />
+          </Suspense>
+        ) : null}
         {phase.step === 'sending' ? (
           <Card className="mg-center">
             <Spinner />
-            <div className="sm">Conferindo suas respostas…</div>
+            <div className="sm">Conferindo a partida…</div>
           </Card>
         ) : null}
         {phase.step === 'result' ? (
@@ -522,20 +558,30 @@ function Result({
 }) {
   const { reward } = result;
   const rounds = useMemo(() => (Array.isArray(result.feedback) ? result.feedback : null), [result.feedback]);
-  const memo = !Array.isArray(result.feedback) ? result.feedback : null;
+  const data = !Array.isArray(result.feedback) ? result.feedback : null;
+  const memo = data && 'totalPairs' in data ? data : null;
+  const arc =
+    game.level && data ? arcadeSummary(game.id as arcade.ArcadeId, data as Record<string, number>) : null;
+  const played = (session.public as { level?: number }).level ?? 0;
+  const up = !!arc && result.score >= arcade.ARCADE_LEVEL_UP_SCORE && played < 3;
   return (
     <>
       <div className="mg-center">
         <div className="mg-score">
           {rounds ? `${rounds.filter((r) => r.right).length} de ${rounds.length}` : `${result.score}%`}
         </div>
+        {arc ? <div>{arc}</div> : null}
         <div className="muted">
           {result.practice
             ? 'Treino: a partida que vale hoje já foi usada'
             : result.passed
               ? memo
                 ? `${memo.pairs} de ${memo.totalPairs} pares em ${memo.moves} jogadas`
-                : 'acertos'
+                : arc
+                  ? up
+                    ? `Nível ${played + 1} aberto`
+                    : `Nível ${played}`
+                  : 'acertos'
               : `Abaixo de ${game.passScore}%, sem prêmio desta vez`}
         </div>
       </div>

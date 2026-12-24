@@ -59,8 +59,8 @@ export const WORLD_KINDS = [
     category: 'instituicao',
     w: 2,
     h: 2,
-    description: 'Prédio de escritórios com frontão. Abre o Despacho de Processos.',
-    minigames: ['despacho'],
+    description: 'Prédio de escritórios com frontão. Abre o Despacho de Processos e o Posto de Fronteira.',
+    minigames: ['despacho', 'fronteira'],
   },
   {
     kind: 'escola',
@@ -137,7 +137,8 @@ export const WORLD_KINDS = [
     category: 'instituicao',
     w: 2,
     h: 1,
-    description: 'Gráfica e comunicados oficiais da nação.',
+    description: 'Gráfica e comunicados oficiais da nação. Abre a Entrega do Diário.',
+    minigames: ['corrida'],
   },
 
   // Moradia
@@ -149,7 +150,8 @@ export const WORLD_KINDS = [
     category: 'moradia',
     w: 2,
     h: 2,
-    description: 'Prédio de apartamentos com varandas.',
+    description: 'Prédio de apartamentos com varandas. Abre o Mestre de Obras.',
+    minigames: ['obras'],
   },
 
   // Economia
@@ -167,7 +169,8 @@ export const WORLD_KINDS = [
     category: 'economia',
     w: 2,
     h: 2,
-    description: 'Galpão do mercado (SMG): compra e venda de produtos.',
+    description: 'Galpão do mercado (SMG): compra e venda de produtos. Abre a Feira Nacional.',
+    minigames: ['feira'],
   },
   {
     kind: 'fabrica',
@@ -175,7 +178,8 @@ export const WORLD_KINDS = [
     category: 'economia',
     w: 2,
     h: 2,
-    description: 'Indústria com chaminé e telhado em serra.',
+    description: 'Indústria com chaminé e telhado em serra. Abre a Rota da Carga.',
+    minigames: ['carga'],
   },
   {
     kind: 'escritorio',
@@ -193,7 +197,8 @@ export const WORLD_KINDS = [
     category: 'lazer',
     w: 3,
     h: 3,
-    description: 'Praça com fonte, canteiros e o mastro da bandeira.',
+    description: 'Praça com fonte, canteiros e o mastro da bandeira. Abre os Balões da Praça.',
+    minigames: ['baloes'],
   },
   {
     kind: 'parque',

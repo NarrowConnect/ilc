@@ -151,6 +151,13 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     unit: 'money',
   },
   {
+    key: 'arcade.open',
+    value: 1,
+    description: 'Novos mini jogos abertos aos cidadãos (1 liga, 0 desliga). A administração joga sempre',
+    status: 'aprovado',
+    ref: 'doc 42',
+  },
+  {
     key: 'limits.minigames_per_day',
     value: 5,
     description: 'Partidas pagas por dia somando os mini jogos comuns; as seguintes são treino',

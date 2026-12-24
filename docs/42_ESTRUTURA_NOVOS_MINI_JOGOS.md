@@ -1,6 +1,6 @@
-# 42 — Estrutura dos seis novos mini jogos
+# 42 — Seis novos mini jogos: regras, telas e conferência
 
-O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está o que já foi construído e o que cada jogo ainda precisa para chegar ao cidadão.
+O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está como eles foram construídos.
 
 ## 1. Situação
 
@@ -9,10 +9,13 @@ O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está
 | Regras dos seis jogos, com três níveis cada | Pronto |
 | Conferência no servidor (refaz a partida e dá a nota) | Pronto |
 | Jogador automático que mede a dificuldade | Pronto |
-| Telas, sons e efeitos | Falta, jogo a jogo |
-| Aparecer no prédio e na lista de Jogos | Falta: só quando a tela for aprovada |
+| Telas em 3D, sons e efeitos | Pronto (24/12/2026) |
+| Prédio no Mundo e lista de Jogos | Pronto |
+| Teste em celulares de verdade | **Falta** |
 
-**Nada disso está visível.** O aplicativo não registra os jogos novos, então nem uma chamada direta ao servidor abre uma partida. Um teste garante isso.
+![Os seis jogos no aplicativo](assets/mini-jogos-novos/telas.jpg)
+
+**Interruptor:** `arcade.open`, na Configuração. Em 1, todos jogam; em 0, só a administração, e os prédios mostram o jogo como desligado.
 
 ## 2. Como funciona
 
@@ -22,7 +25,7 @@ O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está
 4. O servidor refaz a partida com as mesmas regras e calcula a nota.
 
 - **Regras:** `packages/shared/src/arcade/`, um arquivo por jogo. A tela usa as mesmas funções; não pode ter regra própria.
-- **Servidor:** `packages/core/src/arcade.ts`. `registerArcade(registro, ids)` liga os jogos escolhidos.
+- **Servidor:** `packages/core/src/arcade.ts`. `registerArcade` liga os jogos ao motor de recompensas, e `arcadeOpen` lê o interruptor.
 - **Mesma conta em qualquer aparelho:** passos fixos de tempo e nada de seno ou ângulo calculado na hora, que variam entre celulares. O caminhão usa uma tabela arredondada.
 - **Toque impossível** (trocar produtos que não combinam, soltar andar depois do fim) invalida o envio.
 - **Partida rápida demais:** se os toques somam 30 segundos de jogo e chegam em 10, a partida é recusada.
@@ -63,28 +66,31 @@ Nota média do jogador automático em 100 partidas por nível: **atento / distra
 | Feira Nacional | 99 / 59 | 83 / 47 | 79 / 42 |
 | Balões da Praça | 98 / 44 | 85 / 23 | 76 / 15 |
 | Entrega do Diário | 90 / 81 | 89 / 54 | 88 / 39 |
-| Rota da Carga | 95 / 82 | 92 / 79 | 92 / 71 |
+| Rota da Carga | 96 / 82 | 94 / 79 | 94 / 71 |
 
-Isso mostra que todo nível é possível e que atenção rende mais. **Não mostra como pessoas de verdade vão se sair**: os números finais saem do teste no celular. No Posto de Fronteira e na Rota da Carga, o distraído ainda passa da nota mínima em todos os níveis; são os primeiros pontos a rever quando houver tela.
+Isso mostra que todo nível é possível e que atenção rende mais. **Não mostra como pessoas de verdade vão se sair**: os números finais saem do teste no celular. No Posto de Fronteira e na Rota da Carga, o distraído ainda passa da nota mínima em todos os níveis; são os primeiros pontos a rever depois do teste.
 
 Para medir de novo, em `packages/shared`: `ARCADE_TABLE=1 pnpm exec vitest run --silent=false src/arcade`.
 
-## 5. O que falta em cada tela
+## 5. As telas
 
-Vale para todas: instruções curtas na primeira vez, contagem 3-2-1, pausa, som e vibração que desligam, fim com nota e **Jogar de novo**, botão voltar, barra de notificações livre e botões com `tap()` ([doc 35](35_LAYOUT_REFINADO.md)). A base visual são as cenas de `scripts/prototipos/jogos.ts`.
+| Peça | Onde |
+| --- | --- |
+| Casca de todos: contagem 3-2-1, relógio que para na pausa, som, giro da tela, voltar que pausa, aviso se o 3D não abrir | `apps/web/src/arcade/Shell.tsx` e `shell.ts` |
+| Peças 3D, luz, pessoas e prédios do Mundo | `kit.ts` |
+| Cada jogo | `Fronteira`, `Obras`, `Feira`, `Baloes`, `Corrida` e `Carga` (`.tsx`) |
+| Instruções e resumo final | `info.ts` |
 
-| Etapa | Jogo | Tela | Pronto quando |
-| --- | --- | --- | --- |
-| A | Posto de Fronteira | Pessoa no balcão, documentos lado a lado, regra do dia, carimbos | Dá para ler tudo em 360×640 sem rolar |
-| B | Mestre de Obras | Prédio em 3D com câmera que sobe; toque em qualquer lugar | A nota da tela é igual à do servidor |
-| C | Feira Nacional | Tabuleiro 7×7 com arrastar; quedas animadas pelo `onStep` | Toque responde na hora; cada produto se distingue sem cor |
-| D | Balões da Praça | Mira com linha de caminho; próximo balão à vista | Cada cor tem símbolo |
-| E | Entrega do Diário | Três faixas em 3D; deslizar troca, pula e abaixa | Roda liso num celular fraco de verdade |
-| F | Rota da Carga | Na horizontal, volante e pedais; seta para o destino | Dá para dirigir com os dois polegares |
+- **Peso:** os jogos só baixam quando a pessoa toca em **Começar**. Se o celular não acompanha, a cena perde nitidez primeiro e sombra depois, sozinha.
+- **Sair do aplicativo no meio** pausa a partida. O servidor dá 3 minutos de folga além do tempo do jogo.
+- **Fronteira:** o carimbo já diz se a decisão foi certa e por quê.
+- **Obras:** aos 20 andares aparece **Entregar a obra**; quem quiser continua até 60.
+- **Feira:** desliza ou toca em duas vizinhas; depois de 7 segundos parado, mostra uma troca possível.
+- **Balões:** cada cor tem um símbolo; levar o dedo abaixo do lançador cancela o tiro.
+- **Entrega:** o gesto vale quando o dedo anda 26 pontos, sem esperar soltar.
+- **Rota:** com o celular em pé, a tela é desenhada deitada. As setas do chão evitam mandar dar meia-volta. Com o volante solto e quase alinhado, o caminhão se endireita sozinho.
 
-**Para ligar um jogo aprovado:** registrar em `registerMinigames`, incluir em `GET /minigames` e no prédio (`WorldKind.minigames`), criar a tela e testar o caminho completo no navegador.
-
-**Depois dos primeiros jogos:** desafio do dia, recorde no story, meta do esquadrão e parcela de acelerador na primeira vitória da semana (doc 41, seções 4 e 5).
+**Depois:** desafio do dia, recorde no story, meta do esquadrão e parcela de acelerador na primeira vitória da semana (doc 41, seções 4 e 5).
 
 ## 6. Decisões tomadas na entrega (o dono pode mudar)
 
@@ -92,3 +98,4 @@ Vale para todas: instruções curtas na primeira vez, contagem 3-2-1, pausa, som
 - A pessoa não escolhe o nível: joga sempre o mais alto que abriu.
 - Ficaram para depois as caixas presas da Feira e os balões especiais, que apareciam no plano.
 - A carga da própria empresa na Rota continua fora, à espera de aprovação separada.
+- Os jogos entram abertos a todos, com o interruptor `arcade.open` para fechar sem reimplantar.

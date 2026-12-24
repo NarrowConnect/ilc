@@ -91,6 +91,11 @@ export function cargaTick(p: CargaPublic, s: CargaState): void {
   s.heading =
     (s.heading + Math.trunc(s.steer * Math.min(Math.abs(s.speed), 13) * (s.speed < 0 ? -0.9 : 0.9)) + 4096) %
     4096;
+  // Volante solto, quase alinhado com a rua: o caminhão termina de se endireitar sozinho.
+  if (!s.steer && s.speed > 4) {
+    const d = ((s.heading + 512) % 1024) - 512;
+    if (Math.abs(d) <= 110) s.heading = (s.heading - Math.max(-8, Math.min(8, d)) + 4096) % 4096;
+  }
   if (Math.abs(s.steer) >= 3 && s.speed > 17) hurt(load.turn);
   const [nx, ny] = [s.x + cos(s.heading) * s.speed, s.y + sin(s.heading) * s.speed];
   if (cargaOffRoad(nx, ny) > CARGA.curb) {

@@ -431,6 +431,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
       ['quiz', false],
       ['despacho', false],
       ['memoria', true],
+      ...['fronteira', 'obras', 'feira', 'baloes', 'corrida', 'carga'].map((id) => [id, true]),
     ]);
     expect((await post('/api/v1/admin/minigames/bank', {}, u.token)).statusCode).toBe(403);
     expect((await post('/api/v1/admin/minigames/bank', {}, admin.token)).json().added).toBeGreaterThan(50);

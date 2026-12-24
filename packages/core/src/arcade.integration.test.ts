@@ -1,4 +1,4 @@
-import { activitySessions, createDb, prepareTestDatabase, seedDefaults, users } from '@nd/db';
+import { activitySessions, createDb, prepareTestDatabase, seedDefaults, settings, users } from '@nd/db';
 import { arcade } from '@nd/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -9,7 +9,6 @@ import {
   bootstrapState,
   completeOnboarding,
   finishSession,
-  registerArcade,
   registerMinigames,
   startSession,
   type ArcadePublic,
@@ -20,12 +19,7 @@ const TZ = 'America/Sao_Paulo';
 const T0 = new Date('2026-12-24T15:00:00Z');
 const at = (s: number) => new Date(T0.getTime() + s * 1000);
 const ids = arcade.ARCADE_GAMES.map((g) => g.id);
-const registry = registerArcade(new ActivityRegistry(), ids);
-
-it('nenhum dos seis está ligado no aplicativo', () => {
-  const live = registerMinigames(new ActivityRegistry()).list();
-  expect(live.some((d) => d.code.startsWith('arcade.'))).toBe(false);
-});
+const registry = registerMinigames(new ActivityRegistry());
 
 describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
   let db: ReturnType<typeof createDb>['db'];
@@ -109,6 +103,19 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
     expect(await codeOf(send)).toBe('TOO_FAST');
     const [row] = await db.select().from(activitySessions).where(eq(activitySessions.id, s.sessionId));
     expect(row!.status).toBe('rejected');
+  });
+
+  it('desligado na Configuração, só a administração joga', async () => {
+    const u = await citizen();
+    const go = () => codeOf(startSession(db, registry, u, arcadeCode('obras'), { tz: TZ, now: T0 }));
+    await db.update(settings).set({ value: 0 }).where(eq(settings.key, 'arcade.open'));
+    expect(await go()).toBe('GAME_CLOSED');
+    await db
+      .update(users)
+      .set({ roles: ['citizen', 'admin'] })
+      .where(eq(users.id, u));
+    expect(await go()).toBe('ok');
+    await db.update(settings).set({ value: 1 }).where(eq(settings.key, 'arcade.open'));
   });
 
   it('formato estranho é resposta inválida, e não erro do servidor', async () => {

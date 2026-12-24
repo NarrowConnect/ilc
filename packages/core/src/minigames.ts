@@ -1,3 +1,4 @@
+import { registerArcade } from './arcade.js';
 import { registerCareerActivities } from './careers.js';
 import { copaActivity } from './copa.js';
 import { analiseActivity } from './research-activity.js';
@@ -235,6 +236,7 @@ export function registerMinigames(registry: ActivityRegistry): ActivityRegistry 
     .register(analiseActivity)
     .register(copaActivity)
     .register(routeActivity);
+  registerArcade(registry);
   return registerCareerActivities(registry);
 }
 

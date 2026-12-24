@@ -1,4 +1,7 @@
 import {
+  arcadeCode,
+  arcadeLevel,
+  arcadeOpen,
   finishSession,
   gameDate,
   earnedOn,
@@ -10,7 +13,15 @@ import {
   rewardsToday,
   startSession,
 } from '@nd/core';
-import { CONTENT_GAMES, MINIGAME_REWARD, MINIGAMES, minigameSeconds, type MinigameId } from '@nd/shared';
+import {
+  arcade,
+  CONTENT_GAMES,
+  MINIGAME_PASS_SCORE,
+  MINIGAME_REWARD,
+  MINIGAMES,
+  minigameSeconds,
+  type MinigameId,
+} from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -83,6 +94,31 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
         };
       }),
     );
+    // Novos mini jogos (doc 42): mesma fonte, mesmo limite de partidas pagas, com nível.
+    const userId = req.user!.id;
+    if (await arcadeOpen(ctx.db, userId)) {
+      const baseRewardCents = await getNumber(ctx.db, REWARD_SETTING.minigame);
+      const news = await Promise.all(
+        arcade.ARCADE_GAMES.map(async (g) => ({
+          id: g.id,
+          code: arcadeCode(g.id),
+          title: g.title,
+          building: g.building,
+          rounds: 0,
+          seconds: g.maxSeconds,
+          passScore: MINIGAME_PASS_SCORE,
+          rewardKind: 'democratas_por_nota' as const,
+          baseRewardCents,
+          perHitCents: 0,
+          paidLeft: await paidSessionsLeft(ctx.db, ctx.activities.get(arcadeCode(g.id)), userId, day),
+          ownCapCents: null,
+          ownCapLeftCents: null,
+          ready: true,
+          level: await arcadeLevel(ctx.db, userId, g.id),
+        })),
+      );
+      return { items: [...items, ...news] };
+    }
     return { items };
   });
 

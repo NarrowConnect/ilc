@@ -93,13 +93,21 @@ export const feiraStart = (p: FeiraPublic): FeiraState => ({
   done: false,
 });
 
+/** Um passo da queda, para a animação: o que saiu, os especiais que ficaram no lugar e o tabuleiro depois. */
+export interface FeiraStep {
+  cleared: number[];
+  made: [cell: number, piece: FeiraCell][];
+  grid: FeiraCell[];
+  got: number[];
+}
+
 /** Faz a troca e resolve as quedas até o tabuleiro parar. `onStep` recebe cada passo, para a animação. */
 export function feiraSwap(
   p: FeiraPublic,
   s: FeiraState,
   cell: number,
   dir: number,
-  onStep?: (e: { cleared: number[]; grid: FeiraCell[] }) => void,
+  onStep?: (e: FeiraStep) => void,
 ): FeiraState {
   if (s.done) throw new BadPlay('a feira já fechou');
   if (dir === 0 ? cell % N === N - 1 : cell >= N * (N - 1)) throw new BadPlay('fora do tabuleiro');
@@ -151,7 +159,7 @@ export function feiraSwap(
       }
       for (let r = N - 1; r >= 0; r--) next[at(r, c)] = stay[N - 1 - r] ?? roll(rand, p.kinds);
     }
-    onStep?.({ cleared: [...gone], grid: next });
+    onStep?.({ cleared: [...gone], made: [...made], grid: next, got: [...got] });
     grid = next;
     runs = feiraRuns(grid);
     first = false;
