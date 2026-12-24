@@ -1,6 +1,8 @@
 import { ROUTE_ACTIVITY, ROUTE_SIZE, routeRisk, type RouteRound } from '@nd/shared';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
+import { buzz, play } from '../sound';
+import { celebrate } from '../ui/celebrate';
 import { Button, Card, ProgressBar, Spinner, useToast } from '../ui';
 
 const COLORS = ['#4aa8ff', '#ffc43d', '#ff6fb5'];
@@ -45,7 +47,13 @@ export function RouteGame({ onDone }: { onDone: (passed: boolean) => void }) {
     api<NonNullable<typeof result>>(`/sessions/${game.id}/finish`, {
       body: { submission: { answers: next } },
     })
-      .then(setResult)
+      .then((r) => {
+        setResult(r);
+        play(r.passed ? 'conquista' : 'perdeu');
+        if (!r.passed) return;
+        buzz([20, 60, 40]);
+        celebrate();
+      })
       .catch((e) => {
         toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
         onDone(false);

@@ -6,7 +6,7 @@ import { buzz } from '../spy/tap';
 import { ball, bake, box, C, cyl, ease, flat, put, Scene3D, THREE, town, type Placed } from './kit';
 import { cargaRoute, routeLength, type P2 } from './route';
 import { Chip, Clock, Gap, Hud } from './Shell';
-import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 import { motor } from '../sound';
 
 const { CARGA, CARGA_LOADS, cargaStart, cargaTick } = arcade;

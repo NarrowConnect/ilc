@@ -51,6 +51,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Novos mini jogos: regras, telas e conferência          | `docs/42_ESTRUTURA_NOVOS_MINI_JOGOS.md`                                  |
 | Jogos de carreira: acesso, XP e o que falta            | `docs/43_JOGOS_DE_CARREIRA.md`                                           |
 | Sons: ambiente, momentos, toques e ajustes             | `docs/44_SONS.md`                                                        |
+| Microinterações e sensação de conquista                | `docs/45_MICROINTERACOES.md`                                             |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -132,6 +133,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Toque na partida** (doc 39, seção 0.8): botão da partida usa `{...tap(agir)}`, nunca `onClick`; medidas das tarefas em `--p`; altura e largura do jogo em `cqh` e `cqw`. Janela em que se perde trabalho ao fechar usa `Sheet` com `solid`.
 - **Avisos no celular** (doc 36): só o worker envia, a partir do que já aconteceu. Nunca leve saldo nem texto de outra pessoa. Assunto novo entra em `PUSH_TOPICS`.
 - **Som** (doc 44): botões, abas e avisos já soam sozinhos. Momento importante chama `play()`, tela viva usa `useAmbient()`, e jogo novo entra em `GAME_SCENES`. Nunca toque áudio fora de `src/sound`.
+- **Microinterações** (doc 45): `Button` e `Spinner` já mostram trabalho e falha sozinhos; falha nunca vira lista vazia. Fim de jogo usa `FinaleView`, `celebrate()` só para conquista de verdade e vibração só por `buzz()`.
 - **Janela alta** (`Sheet` com `tall`): o conteúdo rola; use `.talk` para rolar só a lista e `.sheet-foot` para prender o botão principal acima da barra do celular.
 - Tema escuro, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
 - **Mundo:**

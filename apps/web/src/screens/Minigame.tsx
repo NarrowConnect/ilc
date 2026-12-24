@@ -6,9 +6,11 @@ import { ARCADE_RULES, arcadeSummary } from '../arcade/info';
 import { useBack } from '../router';
 import { money } from '../format';
 import { Button, Card, Spinner, ProgressBar } from '../ui';
-import { Art, type ArtId } from '../ui/Art';
+import { Art, GameThumb, type ArtId } from '../ui/Art';
+import { finaleOf } from '../ui/finale-rules';
+import { BEAT, Count, FinaleView } from '../ui/Finale';
 import { useExplain } from '../ui/Hint';
-import { GAME_SCENES, play, useAmbient } from '../sound';
+import { buzz, GAME_SCENES, play, useAmbient } from '../sound';
 import './Minigame.css';
 
 // Os jogos em 3D só baixam quando alguém começa uma partida.
@@ -89,6 +91,7 @@ interface RoundFeedback {
 interface Finish {
   score: number;
   passed: boolean;
+  previousBest: number | null;
   feedback?: RoundFeedback[] | { pairs: number; moves: number; totalPairs: number } | Record<string, number>;
   reward: {
     grantedCents: number;
@@ -156,7 +159,8 @@ type Phase<P> =
   | { step: 'sending' }
   | { step: 'result'; session: Session<P>; result: Finish };
 
-export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: () => void }) {
+export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; onClose: () => void }) {
+  const [game, setGame] = useState(opened);
   const [phase, setPhase] = useState<Phase<unknown>>({ step: 'intro' });
   const [today, setToday] = useState<{ earnedCents: number; capCents: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -244,7 +248,7 @@ export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: (
           <Suspense
             fallback={
               <Card className="mg-center">
-                <Spinner />
+                <Spinner quiet />
                 <div className="sm">Abrindo o jogo…</div>
               </Card>
             }
@@ -260,7 +264,7 @@ export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: (
         ) : null}
         {phase.step === 'sending' ? (
           <Card className="mg-center">
-            <Spinner />
+            <Spinner quiet />
             <div className="sm">Conferindo a partida…</div>
           </Card>
         ) : null}
@@ -269,7 +273,13 @@ export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: (
             game={game}
             session={phase.session}
             result={phase.result}
-            onAgain={() => setPhase({ step: 'intro' })}
+            onAgain={() => {
+              setPhase({ step: 'intro' });
+              // Nível e prêmio do dia podem ter mudado com esta partida.
+              api<{ items: MinigameInfo[] }>('/minigames')
+                .then((r) => setGame((g) => r.items.find((x) => x.id === g.id) ?? g))
+                .catch(() => {});
+            }}
             onClose={onClose}
           />
         ) : null}
@@ -438,6 +448,7 @@ export function QuizPlay({ session, onDone }: { session: Session<QuizPub>; onDon
   const pick = (k: number) => {
     if (picked !== null) return;
     setPicked(k);
+    buzz(10);
     setTimeout(() => {
       setPicked(null);
       answer(k);
@@ -546,6 +557,7 @@ function MemoriaPlay({ session, onDone }: { session: Session<MemoriaPub>; onDone
       const m = new Set(matched).add(a).add(b);
       setMatched(m);
       play('certo');
+      buzz(15);
       setOpen([]);
       if (m.size === cards.length) setTimeout(end, 400);
     } else setTimeout(() => setOpen([]), 700);
@@ -592,84 +604,109 @@ function Result({
   onClose: () => void;
 }) {
   const { reward } = result;
-  // Os jogos em 3D já tocam o próprio fim; aqui, só o prêmio.
-  useEffect(() => {
-    if (!game.level) play(result.passed ? 'venceu' : 'perdeu');
-    if (!reward.grantedCents && !result.accelerators) return;
-    const t = setTimeout(() => play('moeda'), game.level ? 200 : 1000);
-    return () => clearTimeout(t);
-  }, [game.level, result, reward.grantedCents]);
   const rounds = useMemo(() => (Array.isArray(result.feedback) ? result.feedback : null), [result.feedback]);
   const data = !Array.isArray(result.feedback) ? result.feedback : null;
   const memo = data && 'totalPairs' in data ? data : null;
   const arc =
     game.level && data ? arcadeSummary(game.id as arcade.ArcadeId, data as Record<string, number>) : null;
   const played = (session.public as { level?: number }).level ?? 0;
-  const up = !!arc && result.score >= arcade.ARCADE_LEVEL_UP_SCORE && played < 3;
+  const f = finaleOf({
+    score: result.score,
+    passed: result.passed,
+    passScore: game.passScore,
+    previousBest: result.previousBest,
+    rounds: rounds?.length,
+    // Só quem jogou no próprio nível abre o próximo.
+    levelUpScore: arc && played < 3 && played === game.level ? arcade.ARCADE_LEVEL_UP_SCORE : undefined,
+  });
+  const parcels = result.accelerators?.units ?? 0;
+  const prizes: { to: number; show: (n: number) => string }[] = [];
+  if (reward.grantedCents > 0) prizes.push({ to: reward.grantedCents, show: (n) => `+${money(n)}` });
+  if (parcels) prizes.push({ to: parcels, show: (n) => `+${n} ${n === 1 ? 'acelerador' : 'aceleradores'}` });
+  const xp = game.career && result.passed && game.paidLeft ? game.xp : 0;
+  // Depois do último prêmio do dia, a tela diz que o dia fechou e o botão principal é concluir.
+  const left = game.paidLeft === null ? null : game.paidLeft - (result.practice || !result.passed ? 0 : 1);
+  const capFull =
+    !game.career && game.rewardKind !== 'aceleradores' && reward.earnedTodayCents >= reward.capCents;
+  const closed = (left !== null && left <= 0) || capFull;
   return (
     <>
-      <div className="mg-center">
-        <div className="mg-score">
-          {rounds ? `${rounds.filter((r) => r.right).length} de ${rounds.length}` : `${result.score}%`}
-        </div>
-        {arc ? <div>{arc}</div> : null}
-        <div className="muted">
-          {result.practice
-            ? 'Treino: a partida que vale hoje já foi usada'
-            : result.passed
-              ? memo
-                ? `${memo.pairs} de ${memo.totalPairs} pares em ${memo.moves} jogadas`
-                : arc
-                  ? up
-                    ? `Nível ${played + 1} aberto`
-                    : `Nível ${played}`
-                  : 'acertos'
-              : `Abaixo de ${game.passScore}%, sem prêmio desta vez`}
-        </div>
-      </div>
-      {reward.grantedCents > 0 || result.accelerators ? (
-        <Card className="card-gold between">
-          <span>Você ganhou</span>
-          <b className="mid">
-            {game.rewardKind === 'aceleradores'
-              ? `${result.accelerators?.units ?? 0} ${result.accelerators?.units === 1 ? 'acelerador' : 'aceleradores'}`
-              : money(reward.grantedCents)}
-          </b>
-        </Card>
-      ) : null}
+      <FinaleView
+        f={f}
+        quiet={!!game.level}
+        art={<GameThumb id={game.id} />}
+        score={(skip) =>
+          rounds ? (
+            `${rounds.filter((r) => r.right).length} de ${rounds.length}`
+          ) : (
+            <Count to={result.score} show={(n) => `${n}%`} skip={skip} />
+          )
+        }
+        detail={
+          memo ? `${memo.pairs} de ${memo.totalPairs} pares em ${memo.moves} jogadas` : (arc ?? undefined)
+        }
+        prize={
+          prizes.length || xp
+            ? (skip) => (
+                <>
+                  {prizes.map((p) => (
+                    <b key={p.show(p.to)}>
+                      <LatePrize {...p} skip={skip} />
+                    </b>
+                  ))}
+                  {xp ? <b>até +{xp} XP</b> : null}
+                </>
+              )
+            : null
+        }
+      />
       {reward.complementaryCents ? (
         <div className="between">
           <span>Renda complementar do dia</span>
           <span className="pos">+{money(reward.complementaryCents)}</span>
         </div>
       ) : null}
-      {game.career && result.passed && game.paidLeft ? (
-        <Card className="card-gold between">
-          <span>XP de {game.career.name}</span>
-          <b className="mid">até +{game.xp}</b>
-        </Card>
-      ) : null}
       {game.rewardKind !== 'aceleradores' && !game.career ? (
         <ProgressBar
           value={reward.earnedTodayCents}
           max={Math.max(1, reward.capCents)}
+          from={reward.earnedTodayCents - reward.grantedCents}
           label={game.ownCapCents !== null ? 'Ganho hoje neste quiz' : 'Ganho hoje'}
           right={`${money(reward.earnedTodayCents)} de ${money(reward.capCents)}`}
         />
       ) : null}
-      {reward.capped ? (
+      {result.practice ? (
+        <p className="sm">Foi um treino: o prêmio de hoje já tinha saído.</p>
+      ) : closed ? (
+        <p className="sm">O prêmio deste jogo por hoje está completo. Amanhã tem mais.</p>
+      ) : reward.capped ? (
         <p className="sm">O teto diário de recompensas limitou o valor desta partida.</p>
       ) : null}
-      {rounds ? <Review game={game} session={session} rounds={rounds} /> : null}
       <div className="mg-decide">
-        <Button variant="secondary" onClick={onClose}>
-          Sair
+        <Button variant={closed ? 'primary' : 'secondary'} onClick={onClose}>
+          {closed ? 'Concluir' : 'Sair'}
         </Button>
-        <Button onClick={onAgain}>
-          <RotateCcw size={16} /> Jogar de novo
+        <Button variant={closed ? 'secondary' : 'primary'} onClick={onAgain}>
+          {result.passed || closed ? <RotateCcw size={16} /> : null}
+          {closed ? 'Treinar' : result.passed ? 'Jogar de novo' : 'Tentar de novo'}
         </Button>
       </div>
+      {rounds ? <Review game={game} session={session} rounds={rounds} /> : null}
     </>
+  );
+}
+
+/** O valor só começa a subir quando o prêmio aparece. */
+function LatePrize({ to, show, skip }: { to: number; show: (n: number) => string; skip: boolean }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setOn(true), BEAT.prize);
+    return () => clearTimeout(t);
+  }, []);
+  return on || skip ? (
+    <Count to={to} show={show} ms={600} skip={skip} />
+  ) : (
+    <span aria-hidden="true">{show(0)}</span>
   );
 }
 

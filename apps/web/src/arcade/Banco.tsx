@@ -5,7 +5,7 @@ import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, ball, box, C, cyl, drawn, ease, mesh, put, Scene3D, sign, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
-import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { BANCO, BANCO_MOVES, BANCO_NEWS, bancoCan, bancoGrade, bancoStart, bancoStep } = arcade;
 const pct = (n: number) => `${(n / 10).toFixed(1).replace('.', ',')}%`;

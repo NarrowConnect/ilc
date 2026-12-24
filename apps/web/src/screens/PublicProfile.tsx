@@ -50,7 +50,10 @@ export function PublicProfile({ userId }: { userId: string }) {
   useEffect(() => {
     api<P>(`/feed/profile/${userId}`)
       .then(setP)
-      .catch(() => setP(false));
+      .catch((e) => {
+        // Sem conexão não é o mesmo que não existir.
+        if (e instanceof ApiError && e.status === 404) setP(false);
+      });
   }, [userId]);
   return (
     <>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
 import { useAndroidBack } from './android-back';
 import { navigate, usePath } from './router';
 import { CareerAdmin } from './screens/CareerAdmin';
@@ -35,12 +35,14 @@ const Conflict = lazy(() => import('./screens/Conflict'));
 import { useSession } from './session';
 import { listenPushTaps, syncPush } from './push';
 import { BottomNav } from './shell';
-import { Spinner } from './ui';
+import { screenRetry } from './net';
+import { LoadFail, Spinner } from './ui';
+import { Crash } from './ui/Crash';
 import { Wins } from './Wins';
 import { listenTouches } from './sound';
 
 export function App() {
-  const { status, me } = useSession();
+  const { status, me, start } = useSession();
   const path = usePath();
 
   useEffect(() => {
@@ -50,6 +52,10 @@ export function App() {
   useAndroidBack(status !== 'authed' || !me?.onboarded || path === '/');
 
   useEffect(listenTouches, []);
+
+  // "Tentar de novo" monta a tela do zero.
+  const [tries, setTries] = useState(0);
+  useEffect(() => screenRetry.on(() => setTries((n) => n + 1)), []);
 
   // Avisos no celular: o toque abre a tela certa e o aparelho segue registrado para esta conta.
   useEffect(() => listenPushTaps(), []);
@@ -63,7 +69,14 @@ export function App() {
   if (status === 'loading') {
     return (
       <main className="center-page">
-        <Spinner />
+        <Spinner quiet />
+      </main>
+    );
+  }
+  if (status === 'offline') {
+    return (
+      <main className="center-page">
+        <LoadFail text="Sem conexão. Sua conta continua neste aparelho." retry={() => void start()} />
       </main>
     );
   }
@@ -97,7 +110,7 @@ export function App() {
           <Suspense
             fallback={
               <main className="center-page">
-                <Spinner />
+                <Spinner quiet />
               </main>
             }
           >
@@ -155,7 +168,7 @@ export function App() {
           <Suspense
             fallback={
               <main className="center-page">
-                <Spinner />
+                <Spinner quiet />
               </main>
             }
           >
@@ -171,7 +184,9 @@ export function App() {
     }
   return (
     <>
-      {screen}
+      <Crash key={path}>
+        <Fragment key={tries}>{screen}</Fragment>
+      </Crash>
       <Wins path={path} />
       <BottomNav path={path} />
     </>

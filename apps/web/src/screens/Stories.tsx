@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'rea
 import { api, ApiError } from '../api';
 import { ago } from '../format';
 import { navigate, useBack } from '../router';
-import { Sheet, Spinner, useToast } from '../ui';
+import { buzz } from '../sound';
+import { pop, Sheet, Spinner, useToast } from '../ui';
 import { ConfirmButton } from '../ui/Hint';
 import { Framed } from '../ui/Media';
 import { Overlays, PollCard } from '../ui/Overlays';
@@ -363,7 +364,13 @@ function StoryViewer({
             <button
               className={`story-act ${cur.liked ? 'liked' : ''}`}
               aria-pressed={cur.liked}
-              onClick={() => void like()}
+              onClick={(e) => {
+                if (!cur.liked) {
+                  pop(e.currentTarget);
+                  buzz(12);
+                }
+                void like();
+              }}
             >
               <Heart size={26} fill={cur.liked ? 'currentColor' : 'none'} />{' '}
               {cur.liked ? 'Curtido' : 'Curtir'}
@@ -393,17 +400,18 @@ function SeenBy({
   onDelete: () => Promise<void>;
 }) {
   const [items, setItems] = useState<Viewer[] | null>(null);
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!open) return;
     setItems(null);
     api<{ items: Viewer[] }>(`/feed/stories/${storyId}/viewers`)
       .then((r) => setItems(r.items))
-      .catch(() => setItems([]));
+      .catch(() => {});
   }, [open, storyId]);
+  useEffect(load, [load]);
   return (
     <Sheet open={open} onClose={onClose} title={items ? `Visto por ${items.length}` : 'Visto por'} tall>
       {items === null ? (
-        <Spinner />
+        <Spinner retry={load} />
       ) : items.length ? (
         <div className="menu-list">
           {items.map((v) => (

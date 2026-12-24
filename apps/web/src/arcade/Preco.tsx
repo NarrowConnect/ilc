@@ -23,7 +23,7 @@ import {
 } from './kit';
 import type { Person } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
-import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { PRECO } = arcade;
 const dem = (c: number) => `Đ ${(c / 100).toFixed(2).replace('.', ',')}`;

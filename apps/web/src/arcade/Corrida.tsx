@@ -6,7 +6,7 @@ import { buzz } from '../spy/tap';
 import { ball, bake, box, C, cyl, ease, mesh, person, put, Scene3D, THREE, town, walk } from './kit';
 import type { Person } from './kit';
 import { Chip, Clock, Gap, Hud, Tip } from './Shell';
-import { useStage, type GameProps, type Shell, type Stage } from './shell';
+import { useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
 const { CORRIDA, corridaAct, corridaStart, corridaTick } = arcade;
 const LANE = 1.75;

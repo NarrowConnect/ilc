@@ -5,7 +5,7 @@ import { play } from '../spy/sound';
 import { buzz } from '../spy/tap';
 import { bake, box, C, cyl, ease, flat, mat, mesh, put, Scene3D, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud, Tip } from './Shell';
-import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
 const { BALOES, baloesPath, baloesShoot, baloesStart, baloesX, baloesY } = arcade;
 const COLORS = ['#e0524a', '#f1bf3b', '#4f7fc4', '#5dbb57', '#9a7ad6'];

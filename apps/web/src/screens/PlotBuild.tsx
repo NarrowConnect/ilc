@@ -83,7 +83,7 @@ export function PlotBuild({
   const load = useCallback(() => {
     api<BuildsData>('/builds')
       .then(setData)
-      .catch(() => setData(null));
+      .catch(() => {});
   }, []);
   useEffect(load, [load]);
 

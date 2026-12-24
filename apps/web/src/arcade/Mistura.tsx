@@ -21,7 +21,7 @@ import {
   THREE,
 } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
-import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { MISTURA, MISTURA_NAMES, misturaCheck } = arcade;
 const COLORS = ['#e0524a', C.gold, '#4f7fc4', '#5dbb57', '#9a7ad6', C.orange];

@@ -23,7 +23,7 @@ import {
 } from './kit';
 import type { Person } from './kit';
 import { Clock, Gap, Hud, Chip, Tip } from './Shell';
-import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const NUMBER = ['', '#1f5fa8', '#2d7a3e', '#c0392b', '#6b3fa0', '#8a4b12', '#0f6b73', '#1b2230', '#1b2230'];
 class Field implements Stage {

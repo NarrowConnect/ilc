@@ -15,7 +15,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError } from '../api';
 import { navigate } from '../router';
 import { ago } from '../format';
-import { Button, Field, Sheet, Spinner, useToast } from '../ui';
+import { Button, Field, pop, Sheet, Spinner, useToast } from '../ui';
 import { Framed } from '../ui/Media';
 import { MentionField, MentionText } from '../ui/Mention';
 import { Overlays } from '../ui/Overlays';
@@ -23,7 +23,7 @@ import '../ui/skills.css';
 import { MedalIcon } from '../ui/MedalIcon';
 import { Round } from '../ui/Round';
 import { Stories } from './Stories';
-import { softly } from '../sound';
+import { buzz, softly } from '../sound';
 
 interface Post {
   id: string;
@@ -101,7 +101,7 @@ export function Feed({
   );
   useEffect(() => {
     setPosts(null);
-    load().catch(() => setPosts([]));
+    load().catch(() => {});
   }, [load, version]);
 
   const patch = (id: string, f: (p: Post) => Partial<Post>) =>
@@ -112,7 +112,10 @@ export function Feed({
   async function like(p: Post) {
     if (liking.current.has(p.id)) return;
     liking.current.add(p.id);
-    if (!p.likedByMe) softly('curtir');
+    if (!p.likedByMe) {
+      softly('curtir');
+      buzz(12);
+    }
     patch(p.id, (x) => ({ likedByMe: !p.likedByMe, likes: x.likes + (p.likedByMe ? -1 : 1) }));
     try {
       const r = await api<{ liked: boolean; likes: number }>(`/feed/posts/${p.id}/like`, { method: 'POST' });
@@ -224,7 +227,7 @@ export function Feed({
               Tentar carregar mais
             </Button>
           ) : (
-            <Spinner />
+            <Spinner quiet />
           )}
         </div>
       ) : null}
@@ -273,7 +276,7 @@ function Comments({
   useEffect(() => {
     setItems(null);
     setText('');
-    load().catch(() => setItems([]));
+    load().catch(() => {});
   }, [load]);
 
   const [busy, setBusy] = useState(false);
@@ -306,7 +309,7 @@ function Comments({
     <Sheet open={!!post} onClose={onClose} title="Comentários" tall>
       <div className="talk">
         {items === null ? (
-          <Spinner />
+          <Spinner retry={() => void load().catch(() => {})} />
         ) : items.length === 0 ? (
           <div className="empty">Nenhum comentário ainda. Comece a conversa.</div>
         ) : (
@@ -579,7 +582,10 @@ function PostCard({
           className={p.likedByMe ? 'on' : ''}
           aria-label={`${p.likedByMe ? 'Descurtir' : 'Curtir'}: ${p.likes}`}
           aria-pressed={p.likedByMe}
-          onClick={() => onLike(p)}
+          onClick={(e) => {
+            if (!p.likedByMe) pop(e.currentTarget);
+            onLike(p);
+          }}
         >
           <Heart size={24} fill={p.likedByMe ? 'currentColor' : 'none'} />
           {p.likes || null}

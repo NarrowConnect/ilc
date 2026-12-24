@@ -1476,3 +1476,267 @@ body {
   min-height: 44px;
   justify-content: center;
 }
+
+/* ─── Microinterações (doc 45): valem para o app inteiro, sem cada tela cuidar disso ─── */
+a,
+button,
+label,
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
+}
+/* Todo botão responde ao dedo. `:where` pesa zero: quem já tem o próprio jeito, como as partidas, manda. */
+:where(button, a.it, .opt, label.it):where(:active:not(:disabled)) {
+  opacity: 0.62;
+}
+:where(button, a.it, .opt, label.it) {
+  transition: opacity 0.12s;
+}
+.bottom-nav button svg {
+  transition: transform 0.16s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.bottom-nav button:active svg {
+  transform: scale(0.86);
+}
+.btn {
+  position: relative;
+}
+.btn:active {
+  opacity: 0.85;
+}
+/* Trabalhando: mantém a cor e o tamanho. O giro só entra depois de 0,2 s, para não piscar no que é rápido. */
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+.btn-primary[aria-busy='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+.btn[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation:
+    spin 0.8s linear infinite,
+    busy-in 0.1s 0.2s backwards;
+}
+.btn[aria-busy='true'] {
+  animation: busy-text 0.1s 0.2s forwards;
+}
+.btn[aria-busy='true'] > * {
+  animation: busy-hide 0.1s 0.2s forwards;
+}
+@keyframes busy-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes busy-text {
+  to {
+    -webkit-text-fill-color: transparent;
+  }
+}
+@keyframes busy-hide {
+  to {
+    opacity: 0;
+  }
+}
+.spinner {
+  animation:
+    spin 1s linear infinite,
+    busy-in 0.15s 0.2s backwards;
+}
+.load-fail {
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  padding: var(--s5) var(--s4);
+  text-align: center;
+  color: var(--muted);
+}
+.load-fail p {
+  margin: 0;
+}
+
+.tabs button {
+  position: relative;
+  transition:
+    color 0.15s,
+    opacity 0.12s;
+}
+.tabs button[aria-selected='true'] {
+  box-shadow: none;
+}
+.tabs button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transition: transform 0.18s ease-out;
+}
+.tabs button[aria-selected='true']::after {
+  transform: none;
+}
+.toggle {
+  transition: background 0.15s;
+}
+.toast {
+  cursor: pointer;
+  animation: toast-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes toast-in {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+.sheet-backdrop.leaving,
+.sheet-backdrop.leaving .sheet {
+  animation: none;
+  pointer-events: none;
+}
+.page {
+  animation: busy-in 0.14s ease-out;
+}
+
+/* Quem pede menos movimento no aparelho. O giro e a barra do story continuam: eles informam. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.spinner, .btn, .story-bar span),
+  *:not(.btn)::before,
+  *:not(.btn)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Fim de partida e conquistas (doc 45) */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  overflow: hidden;
+  pointer-events: none;
+}
+.turned > .confetti {
+  position: absolute;
+}
+.confetti i {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  width: 9px;
+  height: 13px;
+  border-radius: 2px;
+}
+.finale {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding-top: 4px;
+  text-align: center;
+}
+.finale > * {
+  margin: 0;
+}
+.finale-art {
+  width: 104px;
+  height: 104px;
+}
+.finale-art img {
+  width: 100%;
+  height: 100%;
+}
+.finale.lost .finale-art {
+  filter: saturate(0.5) brightness(0.8);
+}
+.finale-stars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  color: #3a465b;
+}
+.finale-stars > span {
+  position: relative;
+  display: inline-flex;
+}
+.finale-stars > span:nth-child(2) {
+  margin-bottom: 12px;
+}
+.finale-stars .lit {
+  position: absolute;
+  inset: 0;
+  color: var(--gold);
+  animation: star-in 0.42s cubic-bezier(0.2, 1.5, 0.5, 1) backwards;
+}
+@keyframes star-in {
+  from {
+    transform: scale(2.4) rotate(-40deg);
+    opacity: 0;
+  }
+}
+.finale-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  animation: rise-in 0.3s ease-out backwards;
+}
+.finale-tags span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 14px;
+  font-weight: 680;
+}
+.finale-tags svg {
+  color: var(--gold);
+}
+.finale-prize {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 16px;
+  border-radius: var(--r);
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 28px;
+  font-stretch: 92%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  animation: rise-in 0.36s cubic-bezier(0.2, 1.4, 0.5, 1) backwards;
+}
+@keyframes rise-in {
+  from {
+    transform: translateY(18px) scale(0.92);
+    opacity: 0;
+  }
+}
+.finale-next {
+  color: var(--muted);
+  font-size: 15px;
+}
+.finale.now * {
+  animation: none !important;
+}
+.toast-win {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--gold);
+  color: var(--ink);
+}

@@ -67,6 +67,7 @@
   white-space: nowrap;
 }
 .arc-chip b {
+  display: inline-block;
   font-size: 18px;
   font-weight: 780;
   font-variant-numeric: tabular-nums;

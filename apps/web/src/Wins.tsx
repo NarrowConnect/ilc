@@ -3,7 +3,8 @@ import { PlanIcon } from './planIcons';
 import { navigate } from './router';
 import { useToday } from './today';
 import { Button, Sheet } from './ui';
-import { play } from './sound';
+import { buzz, play } from './sound';
+import { celebrate } from './ui/celebrate';
 
 const KEY = 'nd.wins';
 const read = (): string[] => {
@@ -34,7 +35,10 @@ export function Wins({ path }: { path: string }) {
   const win = CALM.includes(path) ? today?.plan.wins.find((w) => !seen.includes(w.id)) : undefined;
   const won = win?.id;
   useEffect(() => {
-    if (won) play('conquista');
+    if (!won) return;
+    play('conquista');
+    buzz([20, 60, 40]);
+    celebrate();
   }, [won]);
   if (!win) return null;
   const close = () => {

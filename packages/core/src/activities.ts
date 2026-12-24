@@ -1,7 +1,7 @@
 import { activitySessions, type Db, type RewardSource } from '@nd/db';
 import type { AcceleratorKind } from '@nd/shared';
 import { randomBytes } from 'node:crypto';
-import { and, eq, gt, lt, sql } from 'drizzle-orm';
+import { and, eq, gt, lt, sql, max } from 'drizzle-orm';
 import { grantAccelerator } from './accelerators.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
@@ -176,6 +176,8 @@ export interface FinishResult {
   sessionId: string;
   score: number;
   passed: boolean;
+  /** Melhor nota anterior da pessoa nesta atividade e no mesmo nível; nulo na primeira partida. */
+  previousBest: number | null;
   feedback?: unknown;
   reward: GrantResult;
   /** Partida além do limite diário pago: só treino. */
@@ -298,6 +300,17 @@ export async function finishSession(
       sessionId: s.id,
       description: def.title,
     });
+    const [best] = await tx
+      .select({ score: max(activitySessions.score) })
+      .from(activitySessions)
+      .where(
+        and(
+          eq(activitySessions.userId, userId),
+          eq(activitySessions.activity, s.activity),
+          eq(activitySessions.status, 'completed'),
+          sql`${activitySessions.publicState}->>'level' is not distinct from ${(s.publicState as { level?: number }).level?.toString() ?? null}`,
+        ),
+      );
     await tx
       .update(activitySessions)
       .set({ status: 'completed', finishedAt: now, score, rewardCents: reward.grantedCents, practice })
@@ -313,7 +326,16 @@ export async function finishSession(
         practice,
       });
     return {
-      result: { sessionId: s.id, score, passed, feedback: graded.feedback, reward, practice, accelerators },
+      result: {
+        sessionId: s.id,
+        score,
+        passed,
+        previousBest: best?.score ?? null,
+        feedback: graded.feedback,
+        reward,
+        practice,
+        accelerators,
+      },
     };
   });
   // Encerrar por tempo precisa ficar gravado: por isso o erro sai depois do commit.

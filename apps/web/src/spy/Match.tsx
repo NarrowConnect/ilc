@@ -50,6 +50,7 @@ import { TaskSheet } from './Tasks';
 import { Stick } from './Stick';
 import { DEAD } from './stick-math';
 import { buzz, tap } from './tap';
+import { celebrate } from '../ui/celebrate';
 import { useTurned } from './turned';
 import { useAmbient } from '../sound';
 
@@ -206,7 +207,11 @@ export default function Match({
     if (v.stage !== o?.stage) {
       if (v.stage === 'papel') play(v.role === 'guarda' ? 'papelGuarda' : 'papelInfiltrado');
       if (v.stage === 'assembleia') play('sino');
-      if (v.stage === 'fim' && v.end) play(v.end.winner === v.role ? 'venceu' : 'perdeu');
+      if (v.stage === 'fim' && v.end) {
+        const won = v.end.winner === v.role;
+        play(won ? 'venceu' : 'perdeu');
+        if (won) celebrate();
+      }
     }
     // Quem acabou de voltar de uma queda não ouve tudo de uma vez.
     if (!o) return;

@@ -1,3 +1,5 @@
+import { loadFailed, noteWrite } from './net';
+
 /** Cliente da API: access token só em memória; a sessão é restaurada pelo cookie httpOnly de refresh. */
 export class ApiError extends Error {
   constructor(
@@ -11,7 +13,9 @@ export class ApiError extends Error {
 }
 
 let accessToken: string | null = null;
-let refreshing: Promise<boolean> | null = null;
+/** `offline`: não deu para perguntar ao servidor. A sessão pode continuar valendo. */
+export type Refresh = 'ok' | 'lost' | 'offline';
+let refreshing: Promise<Refresh> | null = null;
 let onSessionLost: (() => void) | null = null;
 
 export function setSessionLostHandler(fn: () => void) {
@@ -35,35 +39,44 @@ async function parse(res: Response) {
 }
 
 /** Troca o refresh token (cookie) por um novo access token. Chamadas simultâneas compartilham a mesma troca. */
-export function refreshSession(): Promise<boolean> {
+export function refreshSession(): Promise<Refresh> {
   refreshing ??= fetch('/api/v1/auth/refresh', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'X-ND-Client': 'web' },
   })
     .then(async (r) => {
-      if (!r.ok) return false;
+      if (!r.ok) return r.status >= 500 ? ('offline' as const) : ('lost' as const);
       const b = await r.json();
       accessToken = b.accessToken;
-      return true;
+      return 'ok' as const;
     })
-    .catch(() => false)
+    .catch(() => 'offline' as const)
     .finally(() => {
       refreshing = null;
     });
   return refreshing;
 }
 
-export async function api<T = unknown>(
-  path: string,
-  opts: {
-    method?: string;
-    body?: unknown;
-    form?: FormData;
-    headers?: Record<string, string>;
-    retry?: boolean;
-  } = {},
-): Promise<T> {
+interface Opts {
+  method?: string;
+  body?: unknown;
+  form?: FormData;
+  headers?: Record<string, string>;
+  retry?: boolean;
+}
+
+const OFFLINE = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
+
+export function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
+  const writes = !!opts.body || !!opts.form || (!!opts.method && opts.method !== 'GET');
+  const p = send<T>(path, opts);
+  if (writes) noteWrite(p);
+  else p.catch(loadFailed.emit);
+  return p;
+}
+
+async function send<T>(path: string, opts: Opts): Promise<T> {
   const headers: Record<string, string> = { ...opts.headers };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -72,9 +85,13 @@ export async function api<T = unknown>(
     headers,
     credentials: 'same-origin',
     body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
+  }).catch(() => {
+    throw new ApiError(0, 'SEM_CONEXAO', OFFLINE);
   });
   if (res.status === 401 && opts.retry !== false && !path.startsWith('/auth/')) {
-    if (await refreshSession()) return api<T>(path, { ...opts, retry: false });
+    const r = await refreshSession();
+    if (r === 'ok') return send<T>(path, { ...opts, retry: false });
+    if (r === 'offline') throw new ApiError(0, 'SEM_CONEXAO', OFFLINE);
     accessToken = null;
     onSessionLost?.();
   }

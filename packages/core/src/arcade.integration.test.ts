@@ -99,6 +99,17 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
     expect(await arcadeLevel(db, u, 'fronteira')).toBe(3);
   });
 
+  it('conta a melhor nota anterior, só da mesma pessoa e do mesmo nível', async () => {
+    const u = await citizen();
+    expect((await border(u, 0, 4)).previousBest).toBeNull();
+    const second = await border(u, 100, 5);
+    expect(second.previousBest).toBeLessThan(second.score);
+    expect((await border(u, 200)).previousBest).toBe(second.score);
+    // Subiu de nível: a comparação recomeça.
+    expect((await border(u, 300)).previousBest).toBeNull();
+    expect((await border(await citizen(), 0)).previousBest).toBeNull();
+  });
+
   it('divide as cinco partidas pagas do dia com os mini jogos atuais; depois é treino', async () => {
     const u = await citizen();
     for (let i = 0; i < 5; i++) expect((await border(u, i * 100)).reward.grantedCents).toBe(20_00);

@@ -52,6 +52,10 @@ export const SOUNDS = {
     note(1319, 0, 0.1, 'triangle', 0.1);
     note(1976, 0.07, 0.32, 'triangle', 0.1);
   },
+  // As três estrelas do fim de uma partida, cada uma acima da anterior.
+  estrela1: ({ note }) => note(784, 0, 0.3, 'triangle', 0.13),
+  estrela2: ({ note }) => note(988, 0, 0.32, 'triangle', 0.13),
+  estrela3: ({ note }) => [1319, 1976].forEach((f, i) => note(f, i * 0.05, 0.5, 'triangle', 0.1)),
   bau: ({ note, hiss }) => {
     hiss(420, 0, 0.18, 0.12, { to: 900 });
     [659, 784, 988, 1319].forEach((f, i) => note(f, 0.14 + i * 0.07, 0.35, 'sine', 0.11));

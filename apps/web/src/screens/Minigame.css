@@ -285,3 +285,9 @@
 .game-tile.dim .thumb {
   opacity: 0.45;
 }
+.mg-card.ok {
+  animation: won 0.32s ease-out;
+}
+.mg-opt.on {
+  animation: rise-in 0.16s ease-out;
+}

@@ -5,7 +5,7 @@ import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, ease, put, Scene3D, sign, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
-import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const H = 3.4;
 const W = 4;

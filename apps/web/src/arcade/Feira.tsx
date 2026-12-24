@@ -14,7 +14,7 @@ import { buzz } from '../spy/tap';
 import { goods } from './goods';
 import { sprites } from './kit';
 import { Chip, Clock, Gap, Hud, Tip } from './Shell';
-import { useShell, type GameProps } from './shell';
+import { useShell, type GameProps } from './shell-context';
 
 const { FEIRA, feiraMoves, feiraStart, feiraSwap } = arcade;
 const N = 7;

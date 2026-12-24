@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { buzz } from '../sound';
 import { Button, Sheet } from './index';
 
 /**
@@ -111,7 +112,10 @@ export function useHold(info: HintInfo | null) {
       if (e.button !== 0) return;
       from.current = { x: e.clientX, y: e.clientY };
       clearTimeout(timer.current);
-      timer.current = setTimeout(open, HOLD_MS);
+      timer.current = setTimeout(() => {
+        buzz(12);
+        open();
+      }, HOLD_MS);
     },
     // Rolar a tela a partir do botão não é segurar.
     onPointerMove: (e: React.PointerEvent) => {

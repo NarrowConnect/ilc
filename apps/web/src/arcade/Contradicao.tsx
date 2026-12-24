@@ -6,7 +6,7 @@ import { buzz, tap } from '../spy/tap';
 import { bake, box, C, ease, HAIRS, person, put, Scene3D, SKINS, THREE } from './kit';
 import type { Person } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
-import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const SHIRTS = [C.roofTeal, C.orange, C.purple, '#4f7fc4', C.pink];
 /** Sala do tribunal: juiz ao fundo e a testemunha na frente. */

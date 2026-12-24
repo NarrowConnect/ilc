@@ -60,7 +60,7 @@ export function SpyTest() {
             <p className="sm">{error ?? 'As salas estão fechadas agora. Tente mais tarde.'}</p>
           </Card>
         ) : !link ? (
-          <Spinner />
+          <Spinner quiet />
         ) : (
           <form
             className="card stack"

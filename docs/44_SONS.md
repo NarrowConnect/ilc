@@ -59,3 +59,5 @@ Em Perfil, seção **Som**: sons do aplicativo (chave geral), som ambiente, toqu
 ## 7. O que falta
 
 - **Ouvir em celular de verdade.** O volume foi medido, não escutado: o equilíbrio e o timbre de cada som dependem do ouvido do dono.
+
+A vibração tem chave própria, em Perfil → Som e vibração, e não depende do som ([doc 45](45_MICROINTERACOES.md)).

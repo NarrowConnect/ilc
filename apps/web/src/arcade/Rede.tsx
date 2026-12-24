@@ -5,7 +5,7 @@ import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, ball, box, C, cyl, ease, flat, mesh, put, Scene3D, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud, Tip } from './Shell';
-import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const PIPE = { dry: ['#a7b1c0', '#8390a6'], wet: ['#35a8e6', '#1f7fb8'] } as const;
 function pipe(mask: number, wet: boolean): THREE.BufferGeometry {

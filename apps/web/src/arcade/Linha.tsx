@@ -19,7 +19,7 @@ import {
   type Person,
 } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
-import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
 const { LINHA, LINHA_FLAWS, linhaAt } = arcade;
 /** Peça da linha: 0 boa, 1 dente quebrado, 2 ferrugem, 3 sem furo. */

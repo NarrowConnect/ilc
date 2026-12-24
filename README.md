@@ -44,6 +44,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/42_ESTRUTURA_NOVOS_MINI_JOGOS.md`](docs/42_ESTRUTURA_NOVOS_MINI_JOGOS.md) | Seis novos mini jogos: regras, telas em 3D, conferência e dificuldade medida                        |
 | [`docs/43_JOGOS_DE_CARREIRA.md`](docs/43_JOGOS_DE_CARREIRA.md)                   | Dois jogos por carreira: quem joga, XP, dificuldade medida e o que falta                            |
 | [`docs/44_SONS.md`](docs/44_SONS.md)                                             | Sons do app: ambiente, telas, momentos, toques e ajustes                                            |
+| [`docs/45_MICROINTERACOES.md`](docs/45_MICROINTERACOES.md)                       | Review de microinterações, fim de partida e sensação de conquista                                   |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                   | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                               | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                         | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

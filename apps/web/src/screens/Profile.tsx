@@ -7,7 +7,7 @@ import { TopBar } from '../shell';
 import { Avatar, Button, Card, Field, Sheet, Tabs, Toggle, useToast } from '../ui';
 import { navigate } from '../router';
 import { qualityChoice, setQualityChoice, type QualityChoice } from '../world/quality';
-import { play, setPrefs, usePrefs } from '../sound';
+import { buzz, canBuzz, play, setPrefs, usePrefs } from '../sound';
 
 function PhoneSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const [phone, setPhone] = useState('');
@@ -277,7 +277,7 @@ function SoundCard() {
   ] as const;
   return (
     <>
-      <div className="sec">Som</div>
+      <div className="sec">{canBuzz() ? 'Som e vibração' : 'Som'}</div>
       <Card className="list">
         {rows.map(([k, label]) =>
           k === 'on' || p.on ? (
@@ -309,6 +309,19 @@ function SoundCard() {
               style={{ accentColor: 'var(--gold)' }}
             />
           </label>
+        ) : null}
+        {canBuzz() ? (
+          <div className="it">
+            <div className="grow h">Vibração</div>
+            <Toggle
+              label="Vibração"
+              checked={p.vibrate}
+              onChange={(v) => {
+                setPrefs({ vibrate: v });
+                buzz(30);
+              }}
+            />
+          </div>
         ) : null}
       </Card>
     </>

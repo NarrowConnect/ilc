@@ -226,7 +226,7 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
         <Suspense
           fallback={
             <main className="center-page">
-              <Spinner />
+              <Spinner quiet />
             </main>
           }
         >
@@ -286,7 +286,7 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
       />
       <main className="page">
         {online === null || state === 'entrando' ? (
-          <Spinner />
+          <Spinner quiet />
         ) : !online ? (
           <Card>
             <h2 className="title">Salas fechadas</h2>

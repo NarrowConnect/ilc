@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { ago } from '../format';
 import { pushOn } from '../push';
@@ -29,7 +29,7 @@ const TEXT = {
 /** Avisos de curtida, comentário e novo seguidor. Abrir marca tudo como lido. */
 export function Notifications({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [items, setItems] = useState<Item[] | null>(null);
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!open) return;
     setItems(null);
     api<{ items: Item[] }>('/feed/notifications')
@@ -40,8 +40,9 @@ export function Notifications({ open, onClose }: { open: boolean; onClose: () =>
           void refreshToday();
         }
       })
-      .catch(() => setItems([]));
+      .catch(() => {});
   }, [open]);
+  useEffect(load, [load]);
   return (
     <Sheet open={open} onClose={onClose} title="Avisos" tall>
       <div className="talk">
@@ -51,7 +52,7 @@ export function Notifications({ open, onClose }: { open: boolean; onClose: () =>
           </button>
         ) : null}
         {items === null ? (
-          <Spinner />
+          <Spinner retry={load} />
         ) : items.length === 0 ? (
           <div className="empty">Nada por aqui ainda.</div>
         ) : (

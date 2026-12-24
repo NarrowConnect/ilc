@@ -26,7 +26,7 @@ import { Linha } from './Linha';
 import { Banco } from './Banco';
 import { Acordo } from './Acordo';
 import { Radar } from './Radar';
-import { ShellContext, useShell, type GameProps } from './shell';
+import { ShellContext, useShell, type GameProps } from './shell-context';
 import { useAmbient } from '../sound';
 import './arcade.css';
 
@@ -186,13 +186,28 @@ export default function ArcadePlay({
 
 /** Linha do alto, ao lado do botão de pausa. */
 export const Hud = ({ children }: { children: ReactNode }) => <div className="arc-hud">{children}</div>;
-export const Chip = ({ icon, children, note }: { icon?: ReactNode; children: ReactNode; note?: string }) => (
-  <div className="arc-chip">
-    {icon}
-    <b>{children}</b>
-    {note ? <small>{note}</small> : null}
-  </div>
-);
+export function Chip({ icon, children, note }: { icon?: ReactNode; children: ReactNode; note?: string }) {
+  // Número que sobe dá um pulo: o ponto é visto sem a pessoa parar de olhar o jogo.
+  const el = useRef<HTMLElement>(null);
+  const last = useRef(children);
+  useEffect(() => {
+    const was = last.current;
+    last.current = children;
+    if (typeof children !== 'number' || typeof was !== 'number' || children <= was) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.current?.animate([{ transform: 'scale(1.5)', color: '#f3d27a' }, { transform: 'none' }], {
+      duration: 320,
+      easing: 'ease-out',
+    });
+  }, [children]);
+  return (
+    <div className="arc-chip">
+      {icon}
+      <b ref={el}>{children}</b>
+      {note ? <small>{note}</small> : null}
+    </div>
+  );
+}
 export const Gap = () => <span className="grow" />;
 /** Dica que some depois de uns segundos de jogo. */
 export function Tip({ children, high }: { children: ReactNode; high?: boolean }) {

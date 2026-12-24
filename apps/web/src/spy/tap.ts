@@ -1,4 +1,5 @@
 import type { MouseEvent, PointerEvent } from 'react';
+import { buzz } from '../sound';
 
 /**
  * Ação que vale no instante em que o dedo encosta. O `click` do celular chega tarde e não vem para o
@@ -42,5 +43,4 @@ export function tap(act: () => void) {
   };
 }
 
-/** Tremor curto, onde o aparelho permite. */
-export const buzz = (ms: number) => void navigator.vibrate?.(ms);
+export { buzz };

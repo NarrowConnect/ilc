@@ -88,7 +88,7 @@ export function Games() {
         const g = r.items.find((x) => `#${x.id}` === location.hash);
         if (g?.ready && !g.locked) setPlaying((p) => p ?? g);
       })
-      .catch(() => setGames([]));
+      .catch(() => {});
     api<{ earnedCents: number; capCents: number }>('/rewards/today')
       .then(setToday)
       .catch(() => setToday(null));

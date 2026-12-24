@@ -9,7 +9,8 @@ import { Button, Card, Sheet, Spinner, useToast } from '../ui';
 import { Act, Stat } from '../ui/Hint';
 import { Art, type ArtId } from '../ui/Art';
 import { NextStep } from '../ui/NextStep';
-import { play } from '../sound';
+import { buzz, play } from '../sound';
+import { celebrate } from '../ui/celebrate';
 
 const parcels = (n: number) => `${n} parcela${n === 1 ? '' : 's'}`;
 
@@ -62,6 +63,8 @@ export function Plan() {
       const r = await api<{ units: number }>(path, { body: {} });
       setGot({ units: r.units, title });
       play('bau');
+      buzz([20, 60, 40]);
+      celebrate();
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível receber', 'danger');
     } finally {

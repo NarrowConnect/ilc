@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   api,
+  ApiError,
   logout as apiLogout,
   refreshSession,
   setAccessToken,
@@ -12,7 +13,8 @@ import {
 
 import { dropPush } from './push';
 
-type Status = 'loading' | 'anon' | 'authed';
+/** `offline`: há conta neste aparelho, mas o servidor não respondeu. Não é o mesmo que ter saído. */
+type Status = 'loading' | 'anon' | 'authed' | 'offline';
 interface Ctx {
   status: Status;
   me: Me | null;
@@ -21,6 +23,8 @@ interface Ctx {
   signIn: (s: Session) => Promise<void>;
   reload: () => Promise<Me | null>;
   signOut: () => Promise<void>;
+  /** Tenta abrir a sessão de novo, depois de ficar sem conexão. */
+  start: () => Promise<void>;
 }
 
 const SessionCtx = createContext<Ctx | null>(null);
@@ -41,12 +45,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMe(m);
       setStatus('authed');
       return m;
-    } catch {
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 0 || e.status >= 500)) {
+        setStatus((s) => (s === 'authed' ? s : 'offline'));
+        return null;
+      }
       setMe(null);
       setStatus('anon');
       return null;
     }
   }, []);
+
+  const start = useCallback(async () => {
+    setStatus('loading');
+    const r = await refreshSession();
+    if (r === 'ok') await reload();
+    else setStatus(r === 'offline' ? 'offline' : 'anon');
+  }, [reload]);
 
   useEffect(() => {
     setSessionLostHandler(() => {
@@ -56,11 +71,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     api<PublicConfig>('/config')
       .then(setConfig)
       .catch(() => {});
-    void refreshSession().then(async (ok) => {
-      if (ok) await reload();
-      else setStatus('anon');
-    });
-  }, [reload]);
+    void start();
+  }, [start]);
 
   const signIn = useCallback(
     async (s: Session) => {
@@ -79,7 +91,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <SessionCtx.Provider value={{ status, me, config, signIn, reload, signOut }}>
+    <SessionCtx.Provider value={{ status, me, config, signIn, reload, signOut, start }}>
       {children}
     </SessionCtx.Provider>
   );

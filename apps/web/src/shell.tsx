@@ -30,7 +30,7 @@ import { UpdateSheet, useApkDownload, useApkUpdate } from './InstallBanner';
 import { navigate, pressBack, useBack } from './router';
 import { useSession } from './session';
 import { useToday } from './today';
-import { Sheet } from './ui';
+import { glide, Sheet } from './ui';
 import { Thumb, type ArtId } from './ui/Art';
 import { useHold } from './ui/Hint';
 
@@ -283,7 +283,8 @@ export function BottomNav({ path }: { path: string }) {
               icon={<Icon />}
               aria-current={on(match, path) ? 'page' : undefined}
               aria-label={n ? `${label} (${n} pendente${n > 1 ? 's' : ''})` : label}
-              onClick={() => navigate(p)}
+              // Tocar de novo na área em que se está volta ao topo.
+              onClick={() => (path === p ? window.scrollTo({ top: 0, behavior: glide() }) : navigate(p))}
             >
               <span className="nav-ico">
                 <Icon size={24} strokeWidth={1.8} />

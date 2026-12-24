@@ -5,7 +5,7 @@ import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, ease, flat, lerp, put, Scene3D, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud, Tip } from './Shell';
-import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
 const { OBRAS, obrasDrop, obrasHook, obrasStart } = arcade;
 const U = 3.1 / OBRAS.width;

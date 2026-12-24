@@ -18,7 +18,7 @@ export function Medals() {
   useEffect(() => {
     api<{ items: AchievementView[] }>('/medals')
       .then((r) => setItems(r.items))
-      .catch(() => setItems([]));
+      .catch(() => {});
   }, []);
   const share = async (m: AchievementView) => {
     try {

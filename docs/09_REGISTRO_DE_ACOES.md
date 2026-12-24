@@ -1158,6 +1158,21 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Review de microinterações e sensação de conquista
+
+**Pedidos do dono:** "Pode depois fazer um Review de micro interações em todo aplicativo?" e "Aprimore esses feedbacks visuais e também nos jogos também pra dar uma sensação de recompensa de conquista a finalizar e pegar na psicologia essa questão". **Feito** ([doc 45](45_MICROINTERACOES.md)):
+
+- **Erros achados no review e corrigidos:** sem internet, o app ia para o login; Mundo ou Conflito que não baixava deixava a tela em branco; falha de leitura aparecia como lista vazia ou carregando sem fim.
+- **App inteiro:** resposta ao toque, botão que mostra o trabalho e não repete o pedido, janela que desce ao fechar, abas, avisos, vibração com ajuste e menos movimento para quem pede.
+- **Fim de partida:** nota, estrelas, prêmio e festa em etapas, com recorde pessoal (`previousBest`, calculado no servidor) e o próximo passo mais perto.
+- `arcade/shell.ts` virou `shell-context.ts`: no Windows se confundia com `Shell.tsx`.
+
+**Decisões tomadas na entrega (o dono pode mudar):** 80% e 95% para 2 e 3 estrelas; estrelas não pagam nem ficam guardadas; confete só com motivo; com o prêmio do dia completo, o botão principal é Concluir; vibração ligada por padrão.
+
+**Pendente:** sentir a vibração e o ritmo num celular de verdade; as três recomendações do doc 45, seção 5; push na `main`, que espera o pedido do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

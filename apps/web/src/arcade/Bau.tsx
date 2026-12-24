@@ -5,7 +5,7 @@ import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, ease, flat, put, Scene3D, sign, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud, Tip } from './Shell';
-import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const COLORS = ['#c08850', C.roofBlue, '#e58a3c', C.purple, C.roofTeal];
 const SMALL = 0.56;

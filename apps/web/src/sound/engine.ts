@@ -11,21 +11,30 @@ export interface SoundPrefs {
   ambient: boolean;
   /** Toques em botões, abas e janelas. */
   touch: boolean;
+  /** Tremor do aparelho nos momentos importantes e nos jogos. Não depende da chave geral do som. */
+  vibrate: boolean;
   /** De 0 a 1. */
   volume: number;
 }
 const KEY = 'nd_som';
 /** Escolha antiga, de quando só o Infiltrados tinha som. */
 const OLD_KEY = 'nd_som_infiltrados';
-const DEFAULTS: SoundPrefs = { on: true, ambient: true, touch: true, volume: 0.7 };
+const DEFAULTS: SoundPrefs = { on: true, ambient: true, touch: true, vibrate: true, volume: 0.7 };
 export function readPrefs(store: Pick<Storage, 'getItem'>): SoundPrefs {
   try {
     const raw = store.getItem(KEY);
     if (!raw) return { ...DEFAULTS, on: store.getItem(OLD_KEY) !== '0' };
     const p = JSON.parse(raw) as Partial<SoundPrefs>;
-    const flag = (k: 'on' | 'ambient' | 'touch') => (typeof p[k] === 'boolean' ? p[k] : DEFAULTS[k]);
+    const flag = (k: 'on' | 'ambient' | 'touch' | 'vibrate') =>
+      typeof p[k] === 'boolean' ? p[k] : DEFAULTS[k];
     const v = typeof p.volume === 'number' && p.volume >= 0 && p.volume <= 1 ? p.volume : DEFAULTS.volume;
-    return { on: flag('on'), ambient: flag('ambient'), touch: flag('touch'), volume: v };
+    return {
+      on: flag('on'),
+      ambient: flag('ambient'),
+      touch: flag('touch'),
+      vibrate: flag('vibrate'),
+      volume: v,
+    };
   } catch {
     return DEFAULTS;
   }

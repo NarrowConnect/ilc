@@ -22,7 +22,7 @@ import {
 } from './kit';
 import type { Person } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
-import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { ACORDO, ACORDO_STORIES, acordoReact } = arcade;
 /** O motivo da briga, em miniatura, no meio da mesa. A ordem segue ACORDO_STORIES. */

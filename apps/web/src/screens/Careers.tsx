@@ -1,3 +1,6 @@
+import { play } from '../sound';
+import { celebrate } from '../ui/celebrate';
+import { Count } from '../ui/Finale';
 import {
   ACCELERATOR_LABEL,
   careerSkillPoints,
@@ -569,12 +572,12 @@ function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: 
     if (next.length < game.rounds.length) return;
     setBusy(true);
     try {
-      setResult(
-        await api<Played>(`/sessions/${game.id}/finish`, {
-          method: 'POST',
-          body: { submission: { answers: next } },
-        }),
-      );
+      const r = await api<Played>(`/sessions/${game.id}/finish`, {
+        body: { submission: { answers: next } },
+      });
+      setResult(r);
+      play(r.score === 100 ? 'conquista' : 'certo');
+      if (r.score === 100) celebrate('pequeno');
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
       onClose();
@@ -591,7 +594,13 @@ function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: 
         {!game ? (
           <Spinner />
         ) : result ? (
-          <Card title={`Nota ${result.score}%`}>
+          <Card
+            title={
+              <>
+                Nota <Count to={result.score} show={(n) => `${n}%`} />
+              </>
+            }
+          >
             {result.practice ? <p className="sm">Partida de treino: sem XP e sem acelerador.</p> : null}
             {result.accelerators ? (
               <p className="sm">

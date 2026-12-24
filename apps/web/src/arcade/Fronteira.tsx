@@ -21,7 +21,7 @@ import {
 } from './kit';
 import type { Person } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
-import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 type Traveler = arcade.Traveler;
 /** As datas da partida são dias contados a partir daqui. */

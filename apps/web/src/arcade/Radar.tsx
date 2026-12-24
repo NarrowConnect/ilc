@@ -5,7 +5,7 @@ import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, ball, box, C, cyl, drawn, ease, flat, mesh, put, Scene3D, sign, THREE } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
-import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell';
+import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
 const { RADAR, RADAR_KINDS, radarAnswer, radarWhy } = arcade;
 const R = 1.8;
