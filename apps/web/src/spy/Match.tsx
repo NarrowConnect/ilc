@@ -327,16 +327,14 @@ export default function Match({
           : r,
       );
     };
-    const wake = setInterval(() => conn.current?.ping(), 2000);
     const t = setTimeout(() => setHint(false), 5000);
     return () => {
-      clearInterval(wake);
       clearTimeout(t);
       frames.current = null;
       view.current = null;
       v.dispose();
     };
-  }, [frames, conn]);
+  }, [frames]);
   useEffect(() => view.current?.setPing(ping), [ping]);
   useEffect(() => view.current?.resize(), [turned]);
   useEffect(() => {

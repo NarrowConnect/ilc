@@ -7,9 +7,11 @@ export const ROOMS_PATH = '/salas';
 const MAX_BYTES = 2048;
 /** Ritmo sustentado, com folga para o que a rede móvel segura e entrega de uma vez. */
 const MAX_PER_SECOND = 20;
-const MAX_BURST = 100;
+const MAX_BURST = 300;
 /** Celular que não dá conta de receber: pula retratos em vez de acumular atraso. */
-const MAX_WAITING = 8192;
+const MAX_WAITING = 2048;
+/** Quantas conferências seguidas sem resposta até desligar: uma só é comum ao trocar de antena. */
+const MAX_MISSED = 2;
 const MAX_CONNECTIONS = 2000;
 /** A entrada falhou aqui dentro (banco fora do ar ou de outra versão): tentar de novo é válido. */
 export const CLOSE_LOGIN = 1011;
@@ -29,7 +31,7 @@ export interface RoomsServerOptions {
 }
 
 export function createRoomsServer(opts: RoomsServerOptions) {
-  const { login, check, helloMs = 5000, pingMs = 15_000, rooms = new Rooms() } = opts;
+  const { login, check, helloMs = 5000, pingMs = 10_000, rooms = new Rooms() } = opts;
   const http = createServer((req, res) => {
     const send = (status: number, body: object) => {
       res.writeHead(status, { 'content-type': 'application/json' });
@@ -46,11 +48,10 @@ export function createRoomsServer(opts: RoomsServerOptions) {
       .then((db) => send(200, { status: 'ok', rooms: rooms.count, db }));
   });
   const wss = new WebSocketServer({ server: http, path: ROOMS_PATH, maxPayload: MAX_BYTES });
-  const alive = new WeakSet<WebSocket>();
+  const missed = new WeakMap<WebSocket, number>();
 
   wss.on('connection', (ws) => {
-    alive.add(ws);
-    ws.on('pong', () => alive.add(ws));
+    ws.on('pong', () => missed.set(ws, 0));
     ws.on('error', () => ws.terminate());
     const link: Link = {
       send: (m) => {
@@ -84,6 +85,7 @@ export function createRoomsServer(opts: RoomsServerOptions) {
     };
 
     ws.on('message', (data) => {
+      missed.set(ws, 0);
       const now = Date.now();
       credit = Math.min(MAX_BURST, credit + ((now - creditAt) / 1000) * MAX_PER_SECOND);
       creditAt = now;
@@ -122,8 +124,12 @@ export function createRoomsServer(opts: RoomsServerOptions) {
   // Rede móvel cai sem avisar: quem não responde ao ping é desconectado.
   const ping = setInterval(() => {
     for (const ws of wss.clients) {
-      if (!alive.delete(ws)) ws.terminate();
-      else ws.ping();
+      const n = missed.get(ws) ?? 0;
+      if (n >= MAX_MISSED) ws.terminate();
+      else {
+        missed.set(ws, n + 1);
+        ws.ping();
+      }
     }
   }, pingMs);
   const sweep = setInterval(() => rooms.sweep(), 1000);

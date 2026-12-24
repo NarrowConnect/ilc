@@ -22,7 +22,7 @@ server {
     client_max_body_size 10m;
   }
 
-  # Jogo dos espiões: conexão aberta (WebSocket). O serviço confere cada celular a cada 15 s.
+  # Jogo dos espiões: conexão aberta (WebSocket). O serviço confere cada celular a cada 10 s.
   location = /salas {
     proxy_pass $rooms_upstream;
     proxy_http_version 1.1;
@@ -31,6 +31,9 @@ server {
     proxy_set_header Host $host;
     proxy_read_timeout 75s;
     proxy_send_timeout 75s;
+    proxy_socket_keepalive on;
+    # Cada retrato da ronda sai na hora, sem esperar juntar.
+    proxy_buffering off;
   }
 
   # Diz ao app se o site alcança o serviço de salas e se ele conversa com o banco (doc 11, seção 4.6).

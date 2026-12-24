@@ -1087,6 +1087,12 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Infiltrados: conexão mais estável
+
+**Relato do dono:** a conexão não está tão estável. **Achado:** o celular só percebia a queda quando o sistema fechava a conexão; com a rede morta em silêncio, a partida congelava. O pedido de volta podia ficar pendurado, ações feitas na queda se perdiam e uma rede que soltava tudo de uma vez podia ser expulsa por excesso de mensagens. **Corrigido** em `apps/web/src/spy/connection.ts`, `motion.ts` e `apps/rooms/src/server.ts` (doc 39, seção 0), com testes. **Medido** no navegador, congelando o serviço de salas por 9 segundos no meio da ronda: percebeu em 7,3 s e voltou à mesma ronda em 0,2 s. **Falta:** medir em rede móvel de verdade. **Reimplantar:** `ilc` e `ilc-salas`.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

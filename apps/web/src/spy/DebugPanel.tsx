@@ -31,13 +31,8 @@ export function DebugPanel({
     const size = () => setView(viewText());
     size();
     window.addEventListener('resize', size);
-    conn.current?.ping();
-    const t = setInterval(() => conn.current?.ping(), 2000);
-    return () => {
-      window.removeEventListener('resize', size);
-      clearInterval(t);
-    };
-  }, [open, conn]);
+    return () => window.removeEventListener('resize', size);
+  }, [open]);
   const full = !!room && room.players.length >= room.size;
   return (
     <Sheet open={open} onClose={onClose} title="Painel de teste" tall>
