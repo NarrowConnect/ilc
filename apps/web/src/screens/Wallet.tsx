@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { api, type StatementItem, type Wallet as WalletT } from '../api';
-import { amount, money, when } from '../format';
+import { amount, dayText, money, when } from '../format';
 import { TopBar } from '../shell';
 import { Button, Card, Pill, Spinner, Tabs } from '../ui';
 import { useExplain } from '../ui/Hint';
@@ -30,6 +30,13 @@ const REASON_ICON: Record<string, typeof Coins> = {
   company_withdrawal: Store,
 };
 
+interface IrData {
+  period: { start: string; end: string };
+  incomeCents: number;
+  dueCents: number;
+  statements: { start: string; end: string; incomeCents: number; dueCents: number; paidCents: number }[];
+}
+
 interface IpiData {
   bps: number;
   properties: {
@@ -37,7 +44,7 @@ interface IpiData {
     purpose: 'residencial' | 'empresa';
     baseCents: number;
     exempt: boolean;
-    monthlyDueCents: number;
+    dueCents: number;
   }[];
   statements: {
     month: string;
@@ -74,6 +81,7 @@ export function Wallet() {
   const [tab, setTab] = useState<'extrato' | 'aceleradores' | 'certificados' | 'patrimonio'>('extrato');
   const [acc, setAcc] = useState<AccData | null>(null);
   const [ipi, setIpi] = useState<IpiData | null>(null);
+  const [ir, setIr] = useState<IrData | null>(null);
   const [merit, setMerit] = useState<{
     awards: { id: number; certificate: string; title: string; pmc: number }[];
   } | null>(null);
@@ -96,6 +104,9 @@ export function Wallet() {
   }, []);
 
   useEffect(() => {
+    api<IrData>('/wallet/income-tax')
+      .then(setIr)
+      .catch(() => undefined);
     api<IpiData>('/wallet/property-tax')
       .then(setIpi)
       .catch(() => undefined);
@@ -312,8 +323,39 @@ export function Wallet() {
           </Card>
         )}
 
+        {tab === 'patrimonio' && ir && (
+          <Card title="Imposto sobre a Renda" className="list">
+            <div className="it">
+              <div className="grow">
+                <div className="h">Renda profissional: {money(ir.incomeCents)}</div>
+                <div className="sm">
+                  Missões, contratos e pesquisa. Período até {dayText(ir.period.end)}. Mini jogos, quizzes e
+                  renda garantida não contam.
+                </div>
+              </div>
+              {ir.dueCents > 0 ? (
+                <span className="neg">{money(ir.dueCents)}</span>
+              ) : (
+                <Pill tone="ok">Isento</Pill>
+              )}
+            </div>
+            {ir.statements.map((r) => (
+              <div className="it" key={r.start}>
+                <div className="grow">
+                  <div className="h">Período de {dayText(r.start)}</div>
+                  <div className="sm">Renda {money(r.incomeCents)}</div>
+                </div>
+                <span className="neg">{money(r.paidCents)}</span>
+              </div>
+            ))}
+          </Card>
+        )}
+
         {tab === 'patrimonio' && ipi && ipi.properties.length > 0 && (
-          <Card title={`IPI, ${(ipi.bps / 100).toLocaleString('pt-BR')}% ao mês`} className="list">
+          <Card
+            title={`IPI, ${(ipi.bps / 100).toLocaleString('pt-BR')}% por período de 30 dias`}
+            className="list"
+          >
             {ipi.properties.map((p) => (
               <div className="it" key={p.plotId}>
                 <div className="grow">
@@ -323,14 +365,14 @@ export function Wallet() {
                 {p.exempt ? (
                   <Pill tone="ok">Isenta (1ª residência)</Pill>
                 ) : (
-                  <span className="neg">{money(p.monthlyDueCents)}/mês</span>
+                  <span className="neg">{money(p.dueCents)}</span>
                 )}
               </div>
             ))}
             {ipi.statements.map((r) => (
               <div className="it" key={`${r.plotId}:${r.month}`}>
                 <div className="grow">
-                  <div className="h">Comprovante {r.month}</div>
+                  <div className="h">Período de {dayText(r.month)}</div>
                   <div className="sm">
                     {r.purpose === 'empresa' ? 'Lote de empresa' : 'Residência'}, base {money(r.baseCents)}
                     {r.pendingCents > 0 ? `, pendente ${money(r.pendingCents)} (sem confisco)` : ''}

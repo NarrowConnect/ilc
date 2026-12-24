@@ -15,15 +15,17 @@ import {
   MISSIONS,
   careerById,
   rankRulesSchema,
+  readingSeconds,
   type CareerDef,
   type RankRules,
   type XpSource,
 } from '@nd/shared';
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry, Rng } from './activities.js';
 import { careerSkillRules, careerSkillsOf, perksOf } from './career-skills.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
+import { grantReward, lockUserRewards } from './rewards.js';
 import { getNumber, getSettings } from './settings.js';
 import { gameDate } from './time.js';
 
@@ -74,8 +76,7 @@ const CAP_SETTING: Record<XpSource, string | null> = {
   quiz: 'xp.daily_cap_quiz',
   trabalho: 'xp.daily_cap_work',
   biblioteca: 'xp.daily_cap_library',
-  // Projeto nacional concluído: pago uma vez por projeto, fora do teto diário (doc 32).
-  projeto: null,
+  projeto: 'xp.daily_cap_project',
   militar: 'xp.daily_cap_military',
 };
 
@@ -387,8 +388,10 @@ export async function setCareerStatus(
     const m = await memberOf(tx, userId, careerId);
     if (!m || m.status !== 'ativo')
       throw new DomainError('CAREER_NOT_MEMBER', 'Você não está ativo nesta carreira', 409);
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'career-rank:' + careerId}))`);
     await tx.update(careerMembers).set({ status, updatedAt: now }).where(eq(careerMembers.id, m.id));
     await audit(tx, userId, `career.${status}`, careerId, { status: 'ativo' }, { status });
+    await fillVacancies(tx, requireCareer(careerId), now);
     return { career: careerId, status };
   });
 }
@@ -399,7 +402,12 @@ export interface PromotionCheck {
   days: { have: number; need: number; ok: boolean };
   missions: { have: number; need: number; ok: boolean };
   exam: { ok: boolean; needPct: number; lastScore: number | null };
-  vacancy: { ok: boolean; taken: number; slots: number };
+  /** `ahead`: quantas pessoas habilitadas esperam a vaga antes desta. */
+  vacancy: { ok: boolean; taken: number; slots: number; ahead: number };
+  /** Cumpriu tudo e só espera a vaga: XP e exame continuam valendo. */
+  waiting: boolean;
+  /** Já está na fila da vaga. */
+  queued: boolean;
   eligible: boolean;
 }
 
@@ -416,7 +424,9 @@ async function promotionCheck(
     return {
       ...none,
       exam: { ok: false, needPct: 0, lastScore: null },
-      vacancy: { ok: false, taken: 0, slots: 0 },
+      vacancy: { ok: false, taken: 0, slots: 0, ahead: 0 },
+      waiting: false,
+      queued: false,
       eligible: false,
     };
   const rules = await rankRules(db);
@@ -435,7 +445,7 @@ async function promotionCheck(
   const missionsDone = md?.n ?? 0;
   const days = Math.floor((now.getTime() - m.rankSince.getTime()) / D);
   const pct = await getNumber(db, 'careers.promotion_pass_pct');
-  const validDays = await getNumber(db, 'careers.exam_valid_days');
+  // A aprovação vale enquanto a pessoa estiver nesta patente: não vence na espera por uma vaga.
   const [pass] = await db
     .select()
     .from(careerExamAttempts)
@@ -445,10 +455,7 @@ async function promotionCheck(
         eq(careerExamAttempts.career, career.id),
         eq(careerExamAttempts.kind, 'promocao'),
         eq(careerExamAttempts.passed, true),
-        gte(
-          careerExamAttempts.createdAt,
-          new Date(Math.max(m.rankSince.getTime(), now.getTime() - validDays * D)),
-        ),
+        gte(careerExamAttempts.createdAt, m.rankSince),
       ),
     )
     .orderBy(desc(careerExamAttempts.createdAt))
@@ -465,16 +472,38 @@ async function promotionCheck(
       ),
     );
   const takenN = taken?.n ?? 0;
+  const [queue] = slots
+    ? await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(careerMembers)
+        .where(
+          and(
+            eq(careerMembers.career, career.id),
+            eq(careerMembers.rank, m.rank),
+            eq(careerMembers.status, 'ativo'),
+            isNotNull(careerMembers.qualifiedAt),
+            sql`${careerMembers.id} <> ${m.id}`,
+            m.qualifiedAt
+              ? sql`(${careerMembers.qualifiedAt}, ${careerMembers.id}) < (${m.qualifiedAt.toISOString()}::timestamptz, ${m.id}::uuid)`
+              : sql`true`,
+          ),
+        )
+    : [];
+  const ahead = queue?.n ?? 0;
   const out: PromotionCheck = {
     nextRank: next,
     xp: { have: xp, need: rules.xp[next]!, ok: xp >= rules.xp[next]! },
     days: { have: days, need: rules.minDays[next]!, ok: days >= rules.minDays[next]! },
     missions: { have: missionsDone, need: rules.missions[next]!, ok: missionsDone >= rules.missions[next]! },
     exam: { ok: !!pass, needPct: pct, lastScore: pass?.score ?? null },
-    vacancy: { ok: slots === 0 || takenN < slots, taken: takenN, slots },
+    vacancy: { ok: slots === 0 || takenN + ahead < slots, taken: takenN, slots, ahead },
+    waiting: false,
+    queued: !!m.qualifiedAt,
     eligible: false,
   };
-  out.eligible = out.xp.ok && out.missions.ok && out.days.ok && out.exam.ok && out.vacancy.ok;
+  const qualified = out.xp.ok && out.missions.ok && out.days.ok && out.exam.ok;
+  out.eligible = qualified && out.vacancy.ok;
+  out.waiting = qualified && !out.vacancy.ok;
   return out;
 }
 
@@ -482,10 +511,75 @@ async function promotionCheck(
 export const careerPromotion = (db: Conn, userId: string, careerId: string, now = new Date()) =>
   promotionCheck(db, userId, requireCareer(careerId), now);
 
-/** Promove quando XP, tempo na patente, exame e vaga estão em dia. O cargo de comando depende de vaga. */
+async function setRank(
+  tx: Tx,
+  m: typeof careerMembers.$inferSelect,
+  rank: number,
+  now: Date,
+  fromQueue = false,
+) {
+  await tx
+    .update(careerMembers)
+    .set({ rank, rankSince: now, qualifiedAt: null, updatedAt: now })
+    .where(eq(careerMembers.id, m.id));
+  await audit(
+    tx,
+    fromQueue ? null : m.userId,
+    'career.promoted',
+    m.career,
+    { rank: m.rank },
+    { rank, userId: m.userId, fromQueue },
+  );
+}
+
+/**
+ * Preenche as vagas abertas por ordem de habilitação (doc 40, etapa 3): quem esperava é promovido
+ * sem precisar estar no app. Do topo para baixo, porque uma promoção libera a vaga de baixo.
+ * Precisa rodar com a trava `career-rank` da carreira.
+ */
+async function fillVacancies(tx: Tx, career: CareerDef, now: Date): Promise<number> {
+  let promoted = 0;
+  for (let rank = career.ranks.length - 2; rank >= 0; rank--) {
+    const waiting = await tx
+      .select()
+      .from(careerMembers)
+      .where(
+        and(
+          eq(careerMembers.career, career.id),
+          eq(careerMembers.rank, rank),
+          eq(careerMembers.status, 'ativo'),
+          isNotNull(careerMembers.qualifiedAt),
+        ),
+      )
+      .orderBy(asc(careerMembers.qualifiedAt), asc(careerMembers.id));
+    for (const m of waiting) {
+      const chk = await promotionCheck(tx, m.userId, career, now);
+      if (!chk.eligible) break;
+      await setRank(tx, m, rank + 1, now, true);
+      promoted++;
+    }
+  }
+  return promoted;
+}
+
+/** Rodado pelo worker: preenche vagas que abriram por saída, licença ou mudança de configuração. */
+export async function fillCareerVacancies(db: Db, now = new Date()): Promise<number> {
+  let n = 0;
+  for (const c of CAREERS)
+    n += await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'career-rank:' + c.id}))`);
+      return fillVacancies(tx, c, now);
+    });
+  return n;
+}
+
+/**
+ * Promove quando XP, missões, tempo na patente, exame e vaga estão em dia. Quem cumpriu tudo e não
+ * achou vaga entra na fila, por ordem de chegada, e não perde o XP nem a aprovação no exame.
+ */
 export async function promoteCareer(db: Db, userId: string, careerId: string, now = new Date()) {
   const career = requireCareer(careerId);
-  return db.transaction(async (tx) => {
+  const out = await db.transaction(async (tx) => {
     // Trava por carreira: duas promoções simultâneas não passam da última vaga.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'career-rank:' + careerId}))`);
     const m = await memberOf(tx, userId, careerId);
@@ -509,14 +603,26 @@ export async function promoteCareer(db: Db, userId: string, careerId: string, no
       );
     if (!chk.exam.ok)
       throw new DomainError('PROMO_EXAM', `Passe no exame de promoção (mínimo ${chk.exam.needPct}%)`, 409);
-    if (!chk.vacancy.ok) throw new DomainError('PROMO_VACANCY', 'Não há vaga nesta patente agora', 409);
-    await tx
-      .update(careerMembers)
-      .set({ rank: chk.nextRank, rankSince: now, updatedAt: now })
-      .where(eq(careerMembers.id, m.id));
-    await audit(tx, userId, 'career.promoted', careerId, { rank: m.rank }, { rank: chk.nextRank });
-    return { career: careerId, rank: chk.nextRank, name: career.ranks[chk.nextRank] };
+    if (!chk.vacancy.ok) {
+      if (!m.qualifiedAt) {
+        await tx.update(careerMembers).set({ qualifiedAt: now }).where(eq(careerMembers.id, m.id));
+        await audit(tx, userId, 'career.qualified', careerId, null, { nextRank: chk.nextRank });
+      }
+      return { waiting: true as const, ahead: chk.vacancy.ahead };
+    }
+    await setRank(tx, m, chk.nextRank, now);
+    // A patente que ficou livre atrás pode ser de alguém que esperava.
+    await fillVacancies(tx, career, now);
+    return { career: careerId, rank: chk.nextRank, name: career.ranks[chk.nextRank]! };
   });
+  // O erro sai depois do commit: o lugar na fila precisa ficar gravado.
+  if ('waiting' in out)
+    throw new DomainError(
+      'PROMO_VACANCY',
+      `Você está habilitado e aguarda uma vaga${out.ahead ? ` (${out.ahead} na sua frente)` : ''}. Seu XP e sua aprovação continuam valendo.`,
+      409,
+    );
+  return out;
 }
 
 /** Visão do cidadão: todas as carreiras, a dele, XP e o que falta para promover. */
@@ -689,7 +795,23 @@ export async function libraryOpen(db: Db, userId: string, itemId: string, now = 
     body: i.body,
     question: i.question,
     options: order.map((k) => i.options[k]!),
+    /** Tempo de leitura pedido antes de responder. */
+    readSeconds: await readTime(db, i),
   };
+}
+
+/** Tempo mínimo de um conteúdo, pelo tamanho do texto e pelo tipo. */
+async function readTime(db: Conn, i: LibItem): Promise<number> {
+  const factors = (await getSettings(db, ['library.time_factor_pct']))['library.time_factor_pct'] as Record<
+    string,
+    number
+  >;
+  return readingSeconds(
+    `${i.body} ${i.question}`,
+    await getNumber(db, 'library.words_per_minute'),
+    factors[i.kind] ?? 100,
+    await getNumber(db, 'library.min_read_seconds'),
+  );
 }
 
 function rngFromText(text: string): Rng {
@@ -729,9 +851,13 @@ export async function libraryComplete(
       .for('update');
     if (!p) throw new DomainError('NOT_OPENED', 'Abra o conteúdo antes de concluir', 409);
     if (p.completedAt) throw new DomainError('ALREADY_DONE', 'Você já concluiu este conteúdo', 409);
-    const minSec = await getNumber(tx, 'library.min_read_seconds');
-    if (now.getTime() < p.openedAt.getTime() + minSec * 1000)
-      throw new DomainError('TOO_FAST', 'Leia o conteúdo com calma antes de responder', 422);
+    const left = p.openedAt.getTime() + (await readTime(tx, i)) * 1000 - now.getTime();
+    if (left > 0)
+      throw new DomainError(
+        'TOO_FAST',
+        `Leia o conteúdo com calma antes de responder: faltam ${Math.ceil(left / 1000)} s`,
+        422,
+      );
     const right = i.options[i.correct] === answer;
     if (!right) return { right: false, explanation: i.explanation, xpGranted: 0, capped: false, done: false };
     const xpTable = (await getSettings(tx, ['library.xp_by_kind']))['library.xp_by_kind'] as Record<
@@ -868,6 +994,11 @@ export async function missionsToday(db: Db, userId: string, careerId: string, tz
     .where(and(eq(missionClaims.userId, userId), eq(missionClaims.day, day)));
   const done = new Set(claimed.map((c) => c.missionId));
   const xp = await getNumber(db, 'xp.work_per_task');
+  const paidLeft = Math.max(
+    0,
+    (await getNumber(db, 'limits.missions_paid_per_day')) - (await missionsPaidOn(db, userId, day)),
+  );
+  const rewardCents = await getNumber(db, 'rewards.mission_professional');
   const items = [];
   for (const m of MISSIONS.filter((x) => x.career === careerId)) {
     const have = await missionProgress(db, userId, m, day, tz);
@@ -880,12 +1011,24 @@ export async function missionsToday(db: Db, userId: string, careerId: string, tz
       ready: have >= m.target,
       claimed: done.has(m.id),
       xp,
+      /** Quanto a missão ainda paga hoje (0: só XP). */
+      rewardCents: paidLeft > 0 && !m.paidElsewhere ? rewardCents : 0,
     });
   }
   return { day, items };
 }
 
-/** Cumpre a missão do dia: o servidor confere o progresso e dá o XP de trabalho (com teto diário). */
+/** Quantas missões já valeram Đ no dia, somando todas as carreiras. */
+async function missionsPaidOn(db: Conn, userId: string, day: string): Promise<number> {
+  const r = await db.execute<{ n: string }>(sql`select count(*) as n from reward_grants
+    where user_id = ${userId} and day = ${day}::date and source = 'mission' and requested_cents > 0`);
+  return Number(r.rows[0]?.n ?? 0);
+}
+
+/**
+ * Cumpre a missão do dia: o servidor confere o progresso e dá o XP de trabalho (com teto diário).
+ * A primeira missão do dia também paga Đ, dentro do teto global (doc 40, etapa 1).
+ */
 export async function claimMission(db: Db, userId: string, missionId: string, tz: string, now = new Date()) {
   const m = MISSIONS.find((x) => x.id === missionId);
   if (!m) throw new DomainError('NOT_FOUND', 'Missão não encontrada', 404);
@@ -922,6 +1065,18 @@ export async function claimMission(db: Db, userId: string, missionId: string, tz
     await tx
       .insert(missionClaims)
       .values({ userId, career: m.career, missionId, day, xpGranted: xp, createdAt: now });
-    return { missionId, xpGranted: xp, capped: xp === 0 };
+    await lockUserRewards(tx, userId);
+    const pays =
+      !m.paidElsewhere &&
+      (await missionsPaidOn(tx, userId, day)) < (await getNumber(tx, 'limits.missions_paid_per_day'));
+    const reward = await grantReward(tx, {
+      userId,
+      day,
+      source: 'mission',
+      requestedCents: pays ? await getNumber(tx, 'rewards.mission_professional') : 0,
+      description: m.title,
+      key: `mission:${missionId}:${userId}:${day}`,
+    });
+    return { missionId, xpGranted: xp, capped: xp === 0, rewardCents: reward.grantedCents };
   });
 }

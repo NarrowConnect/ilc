@@ -10,14 +10,15 @@ import {
   type Db,
 } from '@nd/db';
 import {
+  consumedShare,
   effectSum,
   parcelsRoom,
-  passivePpPerHour,
   reductionSeconds,
   researchSlots,
   techSchema,
   validateTree,
   type AcceleratorKind,
+  type ResearchSlot,
   type TechDef,
 } from '@nd/shared';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
@@ -35,8 +36,10 @@ import { getNumber, getSettings } from './settings.js';
  * - Árvore nacional em `technologies`. Efeitos só valem depois de desbloqueados e só são lidos
  *   por aqui (`techEffects`/`unlockedTechs`), nunca direto da tabela.
  * - Um projeto por tecnologia: financiado (Đ do Ministério de C&T para o Tesouro) entra na fila;
- *   com vaga vira ativo. PP passivo das instalações entra pelo job `research.tick`, proporcional ao
- *   tempo. Desbloqueia com PP completo e prazo mínimo vencido. Nada vira Đ, XP nem PMC.
+ *   com vaga vira ativo. Cada vaga dá PP passivo só ao projeto ligado a ela, pelo job
+ *   `research.tick`, proporcional ao tempo.
+ * - Suspenso, o projeto libera a vaga e guarda PP e tempo; retomado, continua de onde parou.
+ *   Desbloqueia com PP completo e prazo mínimo vencido. Nada vira Đ, XP nem PMC.
  */
 
 type Conn = Db | Tx;
@@ -87,63 +90,78 @@ export async function techEffect(
   return effectSum(await unlockedTechs(db), kind, target);
 }
 
-interface Capacity {
-  slots: number;
-  ppPerHour: number;
-  speedPct: number;
-  facilities: number;
-}
-async function capacity(db: Conn): Promise<Capacity> {
+type Project = typeof researchProjects.$inferSelect;
+const OPEN = ['fila', 'ativo', 'suspenso'] as const;
+
+/** Todas as vagas de pesquisa do país agora. */
+async function allSlots(db: Conn): Promise<ResearchSlot[]> {
   const s = await getSettings(db, ['research.slots_base', 'research.facility_slots', 'research.pp_per_hour']);
-  const kinds = (
-    await db
-      .select({ kind: researchFacilities.kind })
-      .from(researchFacilities)
-      .where(eq(researchFacilities.active, true))
-  ).map((f) => f.kind);
+  const facilities = await db
+    .select({ id: researchFacilities.id, kind: researchFacilities.kind, name: researchFacilities.name })
+    .from(researchFacilities)
+    .where(eq(researchFacilities.active, true))
+    .orderBy(asc(researchFacilities.createdAt), asc(researchFacilities.id));
   const unlocked = await unlockedTechs(db);
-  const speedPct = effectSum(unlocked, 'research_speed_pct');
-  return {
-    slots: researchSlots(
-      s['research.slots_base'] as number,
-      kinds,
-      s['research.facility_slots'] as Record<string, number>,
-      effectSum(unlocked, 'research_slots'),
-    ),
-    ppPerHour: passivePpPerHour(kinds, s['research.pp_per_hour'] as Record<string, number>, speedPct),
-    speedPct,
-    facilities: kinds.length,
-  };
+  return researchSlots({
+    base: s['research.slots_base'] as number,
+    extra: effectSum(unlocked, 'research_slots'),
+    facilities,
+    slotsPerKind: s['research.facility_slots'] as Record<string, number>,
+    ppPerHour: s['research.pp_per_hour'] as Record<string, number>,
+    speedPct: effectSum(unlocked, 'research_speed_pct'),
+  });
 }
 
 const lockQueue = (tx: Tx) => tx.execute(sql`select pg_advisory_xact_lock(hashtext('research:queue'))`);
 
-/** Promove projetos da fila (por ordem de financiamento) enquanto houver vaga. */
-async function promote(tx: Tx, now: Date): Promise<number> {
-  const cap = await capacity(tx);
-  const [{ n } = { n: 0 }] = await tx
-    .select({ n: sql<number>`count(*)::int` })
+const activeProjects = (tx: Conn) =>
+  tx
+    .select()
     .from(researchProjects)
-    .where(eq(researchProjects.status, 'ativo'));
-  let free = cap.slots - n;
-  if (free <= 0) return 0;
+    .where(eq(researchProjects.status, 'ativo'))
+    .orderBy(asc(researchProjects.fundedAt), asc(researchProjects.id));
+
+/**
+ * Liga projetos a vagas livres: primeiro os ativos que perderam a vaga (instalação desligada), depois a
+ * fila, por ordem de financiamento. Quem volta de uma suspensão tem os prazos empurrados pelo tempo parado.
+ */
+async function promote(tx: Tx, now: Date): Promise<number> {
+  const slots = await allSlots(tx);
+  const active = await activeProjects(tx);
+  const taken = new Set(active.map((p) => p.slot));
+  const free = slots.filter((s) => !taken.has(s.key));
+  const homeless = active.filter((p) => !slots.some((s) => s.key === p.slot));
+  for (const p of homeless) {
+    const slot = free.shift();
+    if (!slot) break;
+    await tx
+      .update(researchProjects)
+      .set({ slot: slot.key, lastTickAt: now })
+      .where(eq(researchProjects.id, p.id));
+  }
+  const room = Math.min(free.length, slots.length - active.length);
+  if (room <= 0) return 0;
   const queued = await tx
     .select()
     .from(researchProjects)
     .where(eq(researchProjects.status, 'fila'))
     .orderBy(asc(researchProjects.fundedAt), asc(researchProjects.id))
-    .limit(free);
-  for (const p of queued) {
+    .limit(room);
+  for (const [i, p] of queued.entries()) {
+    const paused = p.startedAt && p.suspendedAt ? now.getTime() - p.suspendedAt.getTime() : null;
+    const later = (d: Date) => new Date(d.getTime() + paused!);
     await tx
       .update(researchProjects)
       .set({
         status: 'ativo',
-        startedAt: now,
+        slot: free[i]!.key,
+        suspendedAt: null,
         lastTickAt: now,
-        finishNotBefore: new Date(now.getTime() + p.baseSeconds * 1000),
+        startedAt: paused === null ? now : later(p.startedAt!),
+        finishNotBefore:
+          paused === null ? new Date(now.getTime() + p.baseSeconds * 1000) : later(p.finishNotBefore!),
       })
       .where(eq(researchProjects.id, p.id));
-    free--;
   }
   return queued.length;
 }
@@ -185,9 +203,7 @@ export async function startResearch(db: Db, actorId: string, techId: string, now
     const [open] = await tx
       .select({ id: researchProjects.id })
       .from(researchProjects)
-      .where(
-        and(eq(researchProjects.technologyId, techId), inArray(researchProjects.status, ['fila', 'ativo'])),
-      );
+      .where(and(eq(researchProjects.technologyId, techId), inArray(researchProjects.status, [...OPEN])));
     if (open) throw new DomainError('PROJECT_OPEN', 'Esta pesquisa já está em andamento', 409);
     // SNPP (doc 23): com a trava ligada, pesquisa civil só começa depois de aprovada pela população.
     if (row.regime === 'civil' && (await getNumber(tx, 'snpp.require_vote_civil')) === 1) {
@@ -249,24 +265,42 @@ export async function startResearch(db: Db, actorId: string, techId: string, now
   });
 }
 
-/** Cancela um projeto que ainda está na fila e devolve a parte configurada do custo. */
-export async function cancelResearch(db: Db, actorId: string, projectId: string) {
+async function lockedProject(tx: Tx, projectId: string): Promise<Project> {
+  await lockQueue(tx);
+  const [p] = await tx
+    .select()
+    .from(researchProjects)
+    .where(eq(researchProjects.id, projectId))
+    .for('update');
+  if (!p) throw new DomainError('PROJECT_NOT_FOUND', 'Projeto não encontrado', 404);
+  return p;
+}
+
+/** Tempo de pesquisa já cumprido, sem contar o que ficou suspenso. */
+const elapsedOf = (p: Project, now: Date) =>
+  p.startedAt ? Math.max(0, ((p.suspendedAt ?? now).getTime() - p.startedAt.getTime()) / 1000) : 0;
+
+/**
+ * Cancela de vez um projeto (só a administração). Devolve o custo que ainda não foi consumido: tudo, se a
+ * pesquisa não começou; depois disso, a parte que falta de PP ou de tempo, a menor. PP não vira saldo e
+ * os aceleradores usados não voltam.
+ */
+export async function cancelResearch(db: Db, actorId: string, projectId: string, now = new Date()) {
   const refundPct = await getNumber(db, 'research.cancel_refund_pct');
   return db.transaction(async (tx) => {
-    await lockQueue(tx);
-    const [p] = await tx
-      .select()
-      .from(researchProjects)
-      .where(eq(researchProjects.id, projectId))
-      .for('update');
-    if (!p) throw new DomainError('PROJECT_NOT_FOUND', 'Projeto não encontrado', 404);
-    if (p.status !== 'fila')
-      throw new DomainError(
-        'PROJECT_NOT_QUEUED',
-        'Só dá para cancelar um projeto que ainda está na fila',
-        409,
-      );
-    const refund = Math.floor((p.costCents * refundPct) / 100);
+    const p = await lockedProject(tx, projectId);
+    if (!(OPEN as readonly string[]).includes(p.status))
+      throw new DomainError('PROJECT_CLOSED', 'Esta pesquisa já terminou ou foi cancelada', 409);
+    const ppMilli = await ppOf(tx, p.id);
+    const consumed = p.startedAt
+      ? consumedShare({
+          ppMilli,
+          ppGoal: p.ppGoal,
+          elapsedSeconds: elapsedOf(p, now) + p.reducedSeconds,
+          baseSeconds: p.baseSeconds,
+        })
+      : 0;
+    const refund = Math.floor((p.costCents * (1 - consumed) * refundPct) / 100);
     if (refund > 0)
       await transfer(tx, {
         from: await systemAccountId(tx, 'treasury'),
@@ -278,10 +312,71 @@ export async function cancelResearch(db: Db, actorId: string, projectId: string)
         refType: 'research_project',
         refId: p.id,
       });
-    await tx.update(researchProjects).set({ status: 'cancelado' }).where(eq(researchProjects.id, p.id));
-    await audit(tx, actorId, 'research.cancelled', p.id, { status: 'fila' }, { refundCents: refund });
+    await tx
+      .update(researchProjects)
+      .set({ status: 'cancelado', slot: null })
+      .where(eq(researchProjects.id, p.id));
+    await audit(
+      tx,
+      actorId,
+      'research.cancelled',
+      p.id,
+      { status: p.status, ppProgress: Math.floor(ppMilli / 1000) },
+      { refundCents: refund, consumedPct: Math.round(consumed * 100) },
+    );
+    await promote(tx, now);
     return { refundCents: refund };
   });
+}
+
+/** Suspende uma pesquisa em andamento: guarda PP e tempo e libera a vaga para a próxima da fila. */
+export async function suspendResearch(db: Db, actorId: string, projectId: string, now = new Date()) {
+  return db.transaction(async (tx) => {
+    const p = await lockedProject(tx, projectId);
+    if (p.status !== 'ativo')
+      throw new DomainError('PROJECT_NOT_ACTIVE', 'Só dá para suspender uma pesquisa em andamento', 409);
+    const slot = (await allSlots(tx)).find((s) => s.key === p.slot);
+    await creditPassive(tx, p, slot?.ppPerHour ?? 0, now);
+    await tx
+      .update(researchProjects)
+      .set({ status: 'suspenso', slot: null, suspendedAt: now, lastTickAt: now })
+      .where(eq(researchProjects.id, p.id));
+    await audit(tx, actorId, 'research.suspended', p.id, { status: 'ativo' }, { status: 'suspenso' });
+    await promote(tx, now);
+    return { ok: true };
+  });
+}
+
+/** Retoma uma pesquisa suspensa: ocupa uma vaga livre ou espera na fila, na ordem do financiamento. */
+export async function resumeResearch(db: Db, actorId: string, projectId: string, now = new Date()) {
+  return db.transaction(async (tx) => {
+    const p = await lockedProject(tx, projectId);
+    if (p.status !== 'suspenso')
+      throw new DomainError('PROJECT_NOT_SUSPENDED', 'Esta pesquisa não está suspensa', 409);
+    await tx.update(researchProjects).set({ status: 'fila' }).where(eq(researchProjects.id, p.id));
+    await promote(tx, now);
+    const [fresh] = await tx.select().from(researchProjects).where(eq(researchProjects.id, p.id));
+    await audit(tx, actorId, 'research.resumed', p.id, { status: 'suspenso' }, { status: fresh!.status });
+    return { status: fresh!.status };
+  });
+}
+
+/** PP passivo da vaga desde o último registro, proporcional ao tempo. */
+async function creditPassive(tx: Tx, p: Project, ppPerHour: number, now: Date) {
+  const last = p.lastTickAt ?? p.startedAt ?? now;
+  const seconds = Math.max(0, (now.getTime() - last.getTime()) / 1000);
+  const room = Math.max(0, p.ppGoal * 1000 - (await ppOf(tx, p.id)));
+  const gained = Math.min(room, Math.round((ppPerHour * seconds * 1000) / 3600));
+  if (gained > 0)
+    await tx
+      .insert(researchPpEvents)
+      .values({
+        projectId: p.id,
+        source: 'passivo',
+        ppMilli: gained,
+        idempotencyKey: `tick:${p.id}:${last.toISOString()}`,
+      })
+      .onConflictDoNothing();
 }
 
 async function ppOf(db: Conn, projectId: string): Promise<number> {
@@ -298,7 +393,7 @@ async function unlockIfReady(tx: Tx, p: typeof researchProjects.$inferSelect, no
   if ((await ppOf(tx, p.id)) < p.ppGoal * 1000) return false;
   await tx
     .update(researchProjects)
-    .set({ status: 'concluido', completedAt: now })
+    .set({ status: 'concluido', completedAt: now, slot: null })
     .where(eq(researchProjects.id, p.id));
   await tx
     .insert(unlockedTechnologies)
@@ -359,28 +454,11 @@ export async function researchTick(db: Db, now = new Date()): Promise<number> {
   return db.transaction(async (tx) => {
     await lockQueue(tx);
     let unlocked = 0;
-    const cap = await capacity(tx);
-    const active = await tx
-      .select()
-      .from(researchProjects)
-      .where(eq(researchProjects.status, 'ativo'))
-      .orderBy(asc(researchProjects.fundedAt));
-    const share = active.length ? cap.ppPerHour / active.length : 0;
-    for (const p of active) {
-      const last = p.lastTickAt ?? p.startedAt ?? now;
-      const seconds = Math.max(0, (now.getTime() - last.getTime()) / 1000);
-      const room = Math.max(0, p.ppGoal * 1000 - (await ppOf(tx, p.id)));
-      const gained = Math.min(room, Math.round((share * seconds * 1000) / 3600));
-      if (gained > 0)
-        await tx
-          .insert(researchPpEvents)
-          .values({
-            projectId: p.id,
-            source: 'passivo',
-            ppMilli: gained,
-            idempotencyKey: `tick:${p.id}:${last.toISOString()}`,
-          })
-          .onConflictDoNothing();
+    // Projeto que perdeu a vaga ganha outra antes de contar o tempo dela.
+    await promote(tx, now);
+    const slots = new Map((await allSlots(tx)).map((x) => [x.key, x.ppPerHour]));
+    for (const p of await activeProjects(tx)) {
+      await creditPassive(tx, p, slots.get(p.slot ?? '') ?? 0, now);
       await tx.update(researchProjects).set({ lastTickAt: now }).where(eq(researchProjects.id, p.id));
       if (await unlockIfReady(tx, { ...p, lastTickAt: now }, now)) unlocked++;
     }
@@ -453,16 +531,18 @@ export async function accelerateResearch(
 }
 
 export interface TechView extends TechDef {
-  state: 'bloqueada' | 'disponivel' | 'fila' | 'ativa' | 'desbloqueada';
+  state: 'bloqueada' | 'disponivel' | 'fila' | 'ativa' | 'suspensa' | 'desbloqueada';
   project: ProjectView | null;
 }
 export interface ProjectView {
   id: string;
   technologyId: string;
-  status: 'fila' | 'ativo';
+  status: 'fila' | 'ativo' | 'suspenso';
   ppProgress: number;
   ppGoal: number;
+  /** PP por hora da vaga em que está. */
   passiveShare: number;
+  slotName: string | null;
   finishNotBefore: string | null;
   parcelsUsed: number;
   parcelsRoom: number;
@@ -471,10 +551,10 @@ export interface ProjectView {
 
 /** Painel da pesquisa: árvore com estado, vagas, fila e o indicador nacional de saúde. */
 export async function researchOverview(db: Db, now = new Date()) {
-  const [techs, unlocked, cap, maxParcels, healthBase] = await Promise.all([
+  const [techs, unlocked, slots, maxParcels, healthBase] = await Promise.all([
     allTechs(db),
     unlockedTechs(db),
-    capacity(db),
+    allSlots(db),
     getNumber(db, 'accelerators.max_parcels_per_project'),
     getNumber(db, 'research.health_base'),
   ]);
@@ -482,9 +562,10 @@ export async function researchOverview(db: Db, now = new Date()) {
   const open = await db
     .select()
     .from(researchProjects)
-    .where(inArray(researchProjects.status, ['fila', 'ativo']))
+    .where(inArray(researchProjects.status, [...OPEN]))
     .orderBy(asc(researchProjects.fundedAt), asc(researchProjects.id));
   const activeCount = open.filter((p) => p.status === 'ativo').length;
+  const slotOf = (p: Project) => (p.status === 'ativo' ? slots.find((s) => s.key === p.slot) : undefined);
   const projects: ProjectView[] = [];
   let pos = 0;
   for (const p of open) {
@@ -492,10 +573,11 @@ export async function researchOverview(db: Db, now = new Date()) {
     projects.push({
       id: p.id,
       technologyId: p.technologyId,
-      status: p.status as 'fila' | 'ativo',
+      status: p.status as ProjectView['status'],
       ppProgress: Math.floor(pp / 1000),
       ppGoal: p.ppGoal,
-      passiveShare: p.status === 'ativo' && activeCount ? cap.ppPerHour / activeCount : 0,
+      passiveShare: slotOf(p)?.ppPerHour ?? 0,
+      slotName: slotOf(p)?.name ?? null,
       finishNotBefore: p.finishNotBefore?.toISOString() ?? null,
       parcelsUsed: p.parcelsUsed,
       parcelsRoom: parcelsRoom(p.parcelsUsed, maxParcels),
@@ -509,7 +591,9 @@ export async function researchOverview(db: Db, now = new Date()) {
       : project
         ? project.status === 'ativo'
           ? 'ativa'
-          : 'fila'
+          : project.status === 'suspenso'
+            ? 'suspensa'
+            : 'fila'
         : t.prereqs.every((p) => unlockedSet.has(p)) && t.active
           ? 'disponivel'
           : 'bloqueada';
@@ -518,10 +602,15 @@ export async function researchOverview(db: Db, now = new Date()) {
   const [recent] = await db.select({ n: sql<number>`count(*)::int` }).from(unlockedTechnologies);
   return {
     now: now.toISOString(),
-    slots: cap.slots,
+    slots: slots.length,
+    slotList: slots.map((s) => ({
+      name: s.name,
+      ppPerHour: s.ppPerHour,
+      technologyId: open.find((p) => p.status === 'ativo' && p.slot === s.key)?.technologyId ?? null,
+    })),
     slotsUsed: activeCount,
-    ppPerHour: cap.ppPerHour,
-    facilities: cap.facilities,
+    // Só vaga ocupada produz.
+    ppPerHour: projects.reduce((n, p) => n + p.passiveShare, 0),
     healthIndex: Math.min(100, healthBase + effectSum(unlocked, 'health_index_pts')),
     unlockedCount: recent?.n ?? 0,
     tree,
@@ -558,7 +647,7 @@ export async function setFacilityActive(db: Db, actorId: string, id: string, act
     if (!f) throw new DomainError('FACILITY_NOT_FOUND', 'Instalação não encontrada', 404);
     await tx.update(researchFacilities).set({ active }).where(eq(researchFacilities.id, id));
     await audit(tx, actorId, 'research.facility_updated', id, { active: f.active }, { active });
-    if (active) await promote(tx, new Date());
+    await promote(tx, new Date());
     return { ok: true };
   });
 }
@@ -620,7 +709,8 @@ async function activePpRules(db: Conn, userId: string) {
     perksOf(db, userId),
   ]);
   return {
-    perActivity: Math.round(per * (1 + perks.analysisPct / 100) * 10) / 10,
+    // O teto maior também vale por partida: três partidas certas enchem o limite do dia.
+    perActivity: Math.round(per * (1 + (perks.analysisPct + perks.ppCapPct) / 100) * 10) / 10,
     dailyCap: Math.floor(cap * (1 + perks.ppCapPct / 100)),
   };
 }

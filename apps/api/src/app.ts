@@ -27,6 +27,7 @@ import { eventRoutes } from './routes/events.js';
 import { feedRoutes } from './routes/feed.js';
 import { pushRoutes } from './routes/push.js';
 import { todayRoutes } from './routes/today.js';
+import { surveyRoutes } from './routes/survey.js';
 import { walletRoutes } from './routes/wallet.js';
 import { worldRoutes } from './routes/world.js';
 
@@ -52,6 +53,7 @@ export async function buildApp(deps: AppDeps) {
         await v1.register(authRoutes, { ...ctx, prefix: '/auth' });
         await v1.register(meRoutes, ctx);
         await v1.register(walletRoutes, ctx);
+        await v1.register(surveyRoutes, ctx);
         await v1.register(activityRoutes, ctx);
         await v1.register(worldRoutes, ctx);
         await v1.register(buildRoutes, ctx);

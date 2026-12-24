@@ -22,6 +22,7 @@ import {
   makeTruce,
   nationById,
   NATIONS,
+  laborPool,
   neighborsOf,
   ORDER_MESSAGES,
   orderFortify,
@@ -39,6 +40,7 @@ import {
   servicesSchema,
   STAFF_RANK,
   suppliedProvinces,
+  syncHomeReserve,
   warCycle,
   warRulesSchema,
   type DivisionKind,
@@ -64,6 +66,7 @@ import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { FINISH_GRACE_MS, rngFromSeed, type ActivityDefinition } from './activities.js';
 import { careerPromotion, grantXp, xpTotal } from './careers.js';
 import { militaryStats } from './achievements.js';
+import { latestPopulation } from './companies.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
 import { getSettings } from './settings.js';
@@ -81,11 +84,23 @@ const CAREER = 'militar';
 const MAX_CATCH_UP = 96;
 
 export async function warConfig(db: Conn): Promise<WarConfig> {
-  const s = await getSettings(db, ['war.rules', 'war.divisions', 'war.bot_aggression']);
+  const s = await getSettings(db, [
+    'war.rules',
+    'war.divisions',
+    'war.bot_aggression',
+    'war.manpower_pct',
+    'pop.size',
+    'pop.active_share_pct',
+  ]);
+  const workers = laborPool(
+    await latestPopulation(db, Number(s['pop.size'])),
+    Number(s['pop.active_share_pct']),
+  );
   return {
     rules: warRulesSchema.parse(s['war.rules']),
     specs: divisionSpecsSchema.parse(s['war.divisions']),
     botAggression: Number(s['war.bot_aggression']),
+    homeCapacity: Math.floor((workers * Number(s['war.manpower_pct'])) / 100),
   };
 }
 
@@ -184,6 +199,7 @@ export async function warOverview(db: Db, userId: string, isAdmin: boolean, tz: 
   let [row] = await db.select().from(warState);
   if (!row) row = await db.transaction((tx) => lockWar(tx, cfg, now));
   const s = row.state;
+  syncHomeReserve(s, cfg);
   const m = await soldier(db, userId);
   const rank = m?.rank ?? null;
   const skills = await skillsOf(db, userId);
@@ -235,7 +251,7 @@ export async function warOverview(db: Db, userId: string, isAdmin: boolean, tz: 
         attack: Math.round(attackOf(s, cfg, [d as never]).total * 10) / 10,
       })),
     battles: s.battles.map((b) => ({ ...b, rounds: seen.has(b.province) ? b.rounds : [] })),
-    home: { ...home, ...incomePerCycle(s, cfg, HOME_NATION) },
+    home: { ...home, ...incomePerCycle(s, cfg, HOME_NATION), capacity: cfg.homeCapacity ?? 0 },
     me: {
       soldier: !!m,
       rank,

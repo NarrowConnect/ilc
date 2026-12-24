@@ -1,10 +1,10 @@
 import { EFFECT_KINDS, RESEARCH_AREAS, type AcceleratorKind, type ResearchArea } from '@nd/shared';
-import { FlaskConical, Lock, Zap } from 'lucide-react';
+import { FlaskConical, Lock, X, Zap } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money, when } from '../format';
 import { Thumb } from '../ui/Art';
-import { useExplain } from '../ui/Hint';
+import { Act, useExplain } from '../ui/Hint';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, useToast } from '../ui';
 
 interface Effect {
@@ -14,10 +14,11 @@ interface Effect {
 }
 interface Project {
   id: string;
-  status: 'fila' | 'ativo';
+  status: 'fila' | 'ativo' | 'suspenso';
   ppProgress: number;
   ppGoal: number;
   passiveShare: number;
+  slotName: string | null;
   finishNotBefore: string | null;
   parcelsRoom: number;
   position: number | null;
@@ -33,7 +34,7 @@ interface Tech {
   regime: 'civil' | 'rotina' | 'militar' | 'estrategica';
   prereqs: string[];
   effects: Effect[];
-  state: 'desbloqueada' | 'ativa' | 'fila' | 'disponivel' | 'bloqueada';
+  state: 'desbloqueada' | 'ativa' | 'fila' | 'suspensa' | 'disponivel' | 'bloqueada';
   project: Project | null;
 }
 interface Overview {
@@ -42,7 +43,7 @@ interface Overview {
   ppPerHour: number;
   healthIndex: number;
   unlockedCount: number;
-  facilities: unknown[];
+  slotList: { name: string; ppPerHour: number; technologyId: string | null }[];
   tree: Tech[];
   accelerators: Record<AcceleratorKind, number>;
 }
@@ -51,6 +52,7 @@ const STATE: Record<Tech['state'], { label: string; tone: 'ok' | 'gold' | 'info'
   desbloqueada: { label: 'Desbloqueada', tone: 'ok' },
   ativa: { label: 'Em pesquisa', tone: 'gold' },
   fila: { label: 'Na fila', tone: 'info' },
+  suspensa: { label: 'Suspensa', tone: 'warn' },
   disponivel: { label: 'Disponível', tone: 'warn' },
   bloqueada: { label: 'Bloqueada', tone: 'muted' },
 };
@@ -97,7 +99,11 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
         {(
           [
             [`${data.slotsUsed}/${data.slots}`, 'Vagas', 'Quantas pesquisas o país toca ao mesmo tempo.'],
-            [data.ppPerHour, 'Pontos/h', 'Pontos de pesquisa que as instalações somam por hora.'],
+            [
+              data.ppPerHour.toLocaleString('pt-BR'),
+              'Pontos/h',
+              'Pontos de pesquisa que as vagas ocupadas somam por hora. Cada vaga produz só para a pesquisa dela.',
+            ],
             [
               data.healthIndex,
               'Saúde',
@@ -116,6 +122,19 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
           </button>
         ))}
       </div>
+      <Card title="Vagas de pesquisa" className="list">
+        {data.slotList.map((s, i) => (
+          <div className="it" key={i}>
+            <div className="grow">
+              <div style={{ fontSize: 14 }}>{s.name}</div>
+              <div className="sm">
+                {s.technologyId ? (names.get(s.technologyId) ?? s.technologyId) : 'Livre'}
+              </div>
+            </div>
+            <span className="num sm">{s.ppPerHour.toLocaleString('pt-BR')} PP/h</span>
+          </div>
+        ))}
+      </Card>
       <Analysis tree={data.tree} onDone={load} />
       {areas.map((area) => (
         <section key={area}>
@@ -149,13 +168,20 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
                         <ProgressBar
                           value={t.project.ppProgress}
                           max={t.project.ppGoal}
-                          label={t.project.status === 'fila' ? `Fila nº ${t.project.position}` : 'Progresso'}
+                          label={
+                            t.project.status === 'fila'
+                              ? `Fila nº ${t.project.position}`
+                              : (t.project.slotName ?? 'Progresso guardado')
+                          }
                           right={`${t.project.ppProgress}/${t.project.ppGoal} PP`}
                         />
-                        {t.project.finishNotBefore ? (
+                        {t.project.status === 'ativo' && t.project.finishNotBefore ? (
                           <div className="sm">Não conclui antes de {when(t.project.finishNotBefore)}</div>
                         ) : null}
-                        {t.regime !== 'militar' && t.regime !== 'estrategica' && t.project.parcelsRoom > 0 ? (
+                        {t.project.status === 'ativo' &&
+                        t.regime !== 'militar' &&
+                        t.regime !== 'estrategica' &&
+                        t.project.parcelsRoom > 0 ? (
                           <Button
                             disabled={busy || (data.accelerators[accKind] ?? 0) < 1}
                             onClick={() =>
@@ -187,19 +213,62 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
                         Iniciar pesquisa
                       </Button>
                     ) : null}
-                    {isAdmin && t.project?.status === 'fila' ? (
-                      <Button
-                        variant="ghost"
-                        disabled={busy}
-                        onClick={() =>
-                          run(
-                            () => api(`/admin/research/projects/${t.project!.id}`, { method: 'DELETE' }),
-                            'Projeto cancelado',
-                          )
-                        }
-                      >
-                        Cancelar
-                      </Button>
+                    {isAdmin && t.project ? (
+                      <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                        {t.project.status === 'ativo' ? (
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() =>
+                              run(
+                                () =>
+                                  api(`/admin/research/projects/${t.project!.id}/suspend`, {
+                                    method: 'POST',
+                                  }),
+                                'Pesquisa suspensa: o progresso ficou guardado',
+                              )
+                            }
+                          >
+                            Suspender
+                          </Button>
+                        ) : t.project.status === 'suspenso' ? (
+                          <Button
+                            disabled={busy}
+                            onClick={() =>
+                              run(
+                                () =>
+                                  api(`/admin/research/projects/${t.project!.id}/resume`, {
+                                    method: 'POST',
+                                  }),
+                                'Pesquisa retomada',
+                              )
+                            }
+                          >
+                            Retomar
+                          </Button>
+                        ) : null}
+                        <Act
+                          className="btn btn-ghost"
+                          disabled={busy}
+                          info={{
+                            icon: <X />,
+                            title: `Cancelar ${t.name}`,
+                            text: 'Os pontos de todos que contribuíram se perdem e os aceleradores não voltam. Volta ao ministério só a parte do custo que ainda não foi consumida. Para parar por um tempo, prefira suspender.',
+                            action: {
+                              label: 'Cancelar de vez',
+                              danger: true,
+                              run: () =>
+                                run(
+                                  () =>
+                                    api(`/admin/research/projects/${t.project!.id}`, { method: 'DELETE' }),
+                                  'Projeto cancelado',
+                                ),
+                            },
+                          }}
+                        >
+                          Cancelar
+                        </Act>
+                      </div>
                     ) : null}
                   </div>
                 </div>
@@ -207,7 +276,7 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
           </div>
         </section>
       ))}
-      {isAdmin && <Facilities onChange={load} count={data.facilities.length} />}
+      {isAdmin && <Facilities onChange={load} count={data.slotList.length} />}
     </>
   );
 }

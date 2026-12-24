@@ -26,7 +26,9 @@ import {
   startSession,
   checkLedger,
   closeCompanyDays,
-  closePropertyTaxMonths,
+  applyAlphaConfig,
+  closeIncomeTaxPeriods,
+  closePropertyTaxPeriods,
   completeDueRuns,
   completeOnboarding,
   economySnapshot,
@@ -39,6 +41,8 @@ import {
   citizenAccountId,
   placeObject,
   populationDaily,
+  releaseFromReserve,
+  updateMarketReferences,
   systemAccountId,
   transfer,
   startRun,
@@ -96,14 +100,15 @@ if (!base) {
   process.exit(2);
 }
 
-const url = await prepareTestDatabase(base, 'sim');
+const url = await prepareTestDatabase(base, `sim_${DAYS}_${BOTS}_${SEED}`);
 const { db, pool } = createDb(url);
-await seedDefaults(db);
-await bootstrapState(db);
 
 const dayStart = (d: number, t0: Date) => new Date(t0.getTime() + d * 86_400_000);
 // 00:00 do dia de jogo de hoje (o Brasil não usa horário de verão: UTC−3).
 const t0 = new Date(`${gameDate(new Date(), TZ)}T03:00:00Z`);
+await seedDefaults(db);
+await applyAlphaConfig(db, { tz: TZ, now: t0 });
+await bootstrapState(db);
 
 const [admin] = await db
   .insert(users)
@@ -207,13 +212,13 @@ async function walletOf(userId: string): Promise<number> {
 
 /**
  * Renda de atividades (quizzes, missões, mini jogos) dos bots. Modelada como uma recompensa
- * diária por perfil, dentro do teto diário real (`rewards.daily_cap`); o servidor real paga
+ * diária por perfil, dentro do teto global de Đ300 da Alpha (doc 40); o servidor real paga
  * pelas partidas, que o simulador não joga.
  */
-const REWARD_DAILY: Record<Profile, number> = { ativo: 60_00, especulador: 40_00, ocioso: 10_00 };
+const REWARD_DAILY: Record<Profile, number> = { ativo: 200_00, especulador: 100_00, ocioso: 0 };
 async function dailyRewards(date: string) {
   const treasury = await systemAccountId(db, 'treasury');
-  for (const b of bots)
+  for (const b of bots.filter((x) => REWARD_DAILY[x.profile] > 0))
     await db.transaction(async (tx) =>
       transfer(tx, {
         from: treasury,
@@ -312,6 +317,8 @@ interface Row {
   population: number;
   circulationCents: number;
   treasuryCents: number;
+  reserveCents: number;
+  npcFundCents: number;
   issuedCents: number;
   taxCents: number;
   salaryCents: number;
@@ -334,9 +341,11 @@ const violations: string[] = [];
 async function metrics(day: number, now: Date): Promise<Row> {
   const q = async (s: ReturnType<typeof sql>) => Number((await db.execute<{ v: string }>(s)).rows[0]?.v ?? 0);
   const ledger = await checkLedger(db);
-  const treasury = await q(
-    sql`select balance_cents as v from account_balances ab join accounts a on a.id = ab.account_id where a.code = 'treasury'`,
-  );
+  const account = (code: string) =>
+    q(
+      sql`select balance_cents as v from account_balances ab join accounts a on a.id = ab.account_id where a.code = ${code}`,
+    );
+  const treasury = await account('treasury');
   const negative = await q(
     sql`select count(*) as v from account_balances ab join accounts a on a.id = ab.account_id where ab.balance_cents < 0 and a.kind <> 'bcd_issuance'`,
   );
@@ -363,6 +372,8 @@ async function metrics(day: number, now: Date): Promise<Row> {
       sql`select coalesce(sum(ab.balance_cents),0) as v from account_balances ab join accounts a on a.id = ab.account_id where a.kind in ('citizen','business')`,
     ),
     treasuryCents: treasury,
+    reserveCents: await account('bcd_reserve'),
+    npcFundCents: await account('npc_fund'),
     issuedCents: ledger.issuedCents,
     taxCents: await q(
       sql`select coalesce(sum(amount_cents),0) as v from ledger_entries where reason = 'tax'`,
@@ -397,9 +408,12 @@ for (let d = 0; d < DAYS; d++) {
   // Rotina diária (o que os jobs do worker fazem à meia-noite e de hora em hora).
   await payGuaranteedIncome(db, date);
   await dailyRewards(date);
+  await releaseFromReserve(db, { tz: TZ, now: start });
   await populationDaily(db, { tz: TZ, now: start });
+  await updateMarketReferences(db, { tz: TZ, now: start });
   await closeCompanyDays(db, { tz: TZ, now: new Date(start.getTime() + 60_000) });
-  await closePropertyTaxMonths(db, { tz: TZ, now: new Date(start.getTime() + 60_000) });
+  await closePropertyTaxPeriods(db, { tz: TZ, now: new Date(start.getTime() + 60_000) });
+  await closeIncomeTaxPeriods(db, { tz: TZ, now: new Date(start.getTime() + 60_000) });
   await economySnapshot(db, { tz: TZ, now: new Date(start.getTime() + 60_000) });
   for (let s = 0; s < STEPS_PER_DAY; s++) {
     const now = new Date(start.getTime() + ((s * 24) / STEPS_PER_DAY) * 3_600_000 + 5 * 60_000);

@@ -192,7 +192,9 @@ describe.skipIf(!baseUrl)('habilidades das carreiras civis (integração)', () =
     expect(q.opened).toBeLessThan(p.opened);
     const m = (await marketToday(db, opts)).find((i) => i.product === 'trigo')!;
     expect(p.buy.totalCents).toBe(m.supplyPriceCents * 200);
-    expect(q.buy.totalCents).toBe(Math.max(m.priceCents * 200, Math.ceil(m.supplyPriceCents * 200 * 0.98)));
+    expect(q.buy.totalCents).toBe(
+      Math.max(m.referenceCents * 200, Math.ceil(m.supplyPriceCents * 200 * 0.98)),
+    );
     expect(q.run.baseSeconds).toBe(q.co.recipe.seconds);
     expect(q.run.baseSeconds).toBeLessThan(p.run.baseSeconds);
     expect(q.run.bonusPct).toBe(p.run.bonusPct + 3);
@@ -218,7 +220,9 @@ describe.skipIf(!baseUrl)('habilidades das carreiras civis (integração)', () =
       opts,
     );
     const m = (await marketToday(db, opts)).find((i) => i.product === 'trigo')!;
-    expect(r.totalCents).toBe(m.priceCents * 100);
+    // O desconto para na referência, que já é mais do que o Mercado paga para comprar de volta.
+    expect(r.totalCents).toBe(m.referenceCents * 100);
+    expect(m.priceCents).toBeLessThan(m.referenceCents);
     await db.update(settings).set({ value: DEFAULT_CAREER_SKILLS }).where(eq(settings.key, 'careers.skills'));
   });
 

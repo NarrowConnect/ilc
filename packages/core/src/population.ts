@@ -6,8 +6,9 @@ import { getSettings } from './settings.js';
 import { gameDate } from './time.js';
 
 /**
- * População virtual (doc 16, F5-6). O primeiro dia gravado fixa a base (`pop.size`); cada dia
- * seguinte cresce de forma composta (`pop.growth_bps_per_year`, `pop.days_per_year` dias = 1 ano).
+ * População virtual (doc 16, F5-6). O primeiro dia gravado fixa a base (`pop.size`); depois
+ * ela cresce de forma composta a cada ano virtual completo (`pop.growth_bps_per_year`,
+ * `pop.days_per_year` dias = 1 ano).
  * O job `pop.daily` é idempotente (chave = dia) e recupera dias atrasados.
  */
 

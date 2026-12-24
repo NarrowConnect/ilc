@@ -28,7 +28,7 @@ describe('estabilidade econômica (regras puras)', () => {
   });
   it('preço com evento e variação da cesta', () => {
     expect(eventPrice(20, -3000)).toBe(14);
-    expect(eventPrice(1, -9000)).toBe(1);
+    expect(eventPrice(1, -9000)).toBe(0.1);
     expect(changeBps(100, 103)).toBe(300);
     const prices = { trigo: 20, farinha: 50, pao: 30, madeira: 30, tabua: 80, minerio: 40, aco: 150 };
     expect(basketValue(prices, { trigo: 2, aco: 1 })).toBe(190);

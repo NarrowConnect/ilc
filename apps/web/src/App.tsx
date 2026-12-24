@@ -19,6 +19,7 @@ import { SpyTestAdmin } from './screens/SpyTestAdmin';
 import { Squad } from './screens/Squad';
 import { Medals } from './screens/Medals';
 import { Plan } from './screens/Plan';
+import { AlphaAdmin } from './screens/AlphaAdmin';
 import { Alerts } from './screens/Alerts';
 import { Profile } from './screens/Profile';
 import { Settings } from './screens/Settings';
@@ -106,6 +107,9 @@ export function App() {
         break;
       case '/admin/jogos':
         screen = me.user.roles.includes('admin') ? <MinigameAdmin /> : <Home />;
+        break;
+      case '/admin/alpha':
+        screen = me.user.roles.includes('admin') ? <AlphaAdmin /> : <Home />;
         break;
       case '/admin/testes':
         screen = me.user.roles.includes('admin') ? <SpyTestAdmin /> : <Home />;

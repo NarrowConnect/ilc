@@ -336,6 +336,7 @@ export function orderTrain(
   now: number,
 ): OrderProblem | null {
   if (supports.length > 2 || new Set(supports).size !== supports.length) return 'BAD_SUPPORT';
+  syncHomeReserve(s, cfg);
   const n = s.nations[nation]!;
   const spec = cfg.specs[kind];
   const cost = trainCost(cfg, kind, supports);
@@ -648,6 +649,19 @@ export function warCycle(s: WarState, cfg: WarConfig, now: number, rng: WarRng) 
   return { events, finished };
 }
 
+/** Efetivo ocupado por uma nação: divisões prontas e em treinamento. */
+export const manpowerInUse = (s: Pick<WarState, 'divisions'>, cfg: WarConfig, nation: string) =>
+  s.divisions.filter((d) => d.nation === nation).reduce((n, d) => n + cfg.specs[d.kind].manpower, 0);
+
+/** Na DG, a reserva é a capacidade da população menos o efetivo já ocupado. */
+export function syncHomeReserve(s: WarState, cfg: WarConfig) {
+  if (cfg.homeCapacity === undefined) return;
+  s.nations[HOME_NATION]!.reserve = Math.max(
+    0,
+    round1(cfg.homeCapacity - manpowerInUse(s, cfg, HOME_NATION)),
+  );
+}
+
 function economy(s: WarState, cfg: WarConfig) {
   for (const n of NATIONS) {
     const st = s.nations[n.id]!;
@@ -657,7 +671,9 @@ function economy(s: WarState, cfg: WarConfig) {
     const cap = Math.max(st.material, income * cfg.rules.stockCycles);
     st.material = round1(Math.max(0, Math.min(cap, st.material + income - upkeep)));
     // A reserva tem limite pelo território: população não é infinita.
-    st.reserve = round1(Math.min(own * 25, st.reserve + own * cfg.rules.reservePerProvince));
+    const byPopulation = n.id === HOME_NATION && cfg.homeCapacity !== undefined;
+    if (byPopulation) syncHomeReserve(s, cfg);
+    else st.reserve = round1(Math.min(own * 25, st.reserve + own * cfg.rules.reservePerProvince));
     const fed = suppliedProvinces(s, n.id);
     for (const d of s.divisions.filter((x) => x.nation === n.id && x.status === 'pronta')) {
       if (!supplied(s, d, fed)) {
@@ -665,10 +681,11 @@ function economy(s: WarState, cfg: WarConfig) {
         continue;
       }
       d.org = round1(clamp(d.org + (d.supports.includes('comunicacoes') ? 9 : 6)));
-      if (d.integrity < 100 && st.material >= 2 && st.reserve >= 0.2) {
+      if (d.integrity < 100 && st.material >= 2 && (byPopulation || st.reserve >= 0.2)) {
         d.integrity = round1(clamp(d.integrity + 2));
         st.material = round1(st.material - 2);
-        st.reserve = round1(st.reserve - 0.2);
+        // Na DG o efetivo da divisão inteira já está ocupado: recompor não gasta de novo.
+        if (!byPopulation) st.reserve = round1(st.reserve - 0.2);
       }
     }
   }

@@ -337,6 +337,13 @@
       "when": 1798054879932,
       "tag": "0047_aparencia_soldado",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798080485153,
+      "tag": "0048_alpha_1_0",
+      "breakpoints": true
     }
   ]
 }

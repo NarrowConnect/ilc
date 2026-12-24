@@ -1,9 +1,14 @@
 import {
+  applyAlphaConfig,
   bootstrapState,
   completeDueBuilds,
   closeCompanyDays,
   populationDaily,
-  closePropertyTaxMonths,
+  closeIncomeTaxPeriods,
+  closePropertyTaxPeriods,
+  fillCareerVacancies,
+  releaseFromReserve,
+  updateMarketReferences,
   economySnapshot,
   researchTick,
   closeDueCycles,
@@ -34,6 +39,8 @@ export const QUEUES = {
   closeDays: 'cne.close_days',
   population: 'pop.daily',
   ipi: 'tax.monthly_ipi',
+  market: 'market.references',
+  careers: 'careers.vacancies',
   snapshot: 'econ.snapshot',
   research: 'research.tick',
   snpp: 'snpp.close',
@@ -65,6 +72,7 @@ try {
   await setStatus(db, 'worker.heartbeat', { at: new Date().toISOString(), backup: env.BACKUP_ENABLED });
 
   // PRBC: renda garantida à 00:00 no fuso do jogo. Idempotente por cidadão e data.
+  await applyAlphaConfig(db, { tz: env.TZ_GAME });
   await bootstrapState(db);
   await boss.createQueue(QUEUES.prbc, { retryLimit: 5, retryDelay: 300 });
   await boss.schedule(QUEUES.prbc, '0 0 * * *', null, { tz: env.TZ_GAME });
@@ -120,7 +128,6 @@ try {
   });
   await populationDaily(db, { tz: env.TZ_GAME });
 
-  // IPI (doc 16, F5-9): fecha os meses encerrados; idempotente por terreno e mês, roda de hora em hora.
   // Estabilidade (doc 16, F5-11): retrato diário da economia, faixa de inflação e alerta de mudança de faixa.
   await boss.createQueue(QUEUES.snapshot);
   await boss.schedule(QUEUES.snapshot, '30 * * * *', null, { tz: env.TZ_GAME });
@@ -169,11 +176,32 @@ try {
     if (n > 0) console.log(`[pnr] ${n} caso(s) reabilitado(s)`);
   });
 
+  // IPI e IR (docs 15 e 40): fecham os períodos fiscais encerrados; idempotentes, rodam de hora em hora.
   await boss.createQueue(QUEUES.ipi);
   await boss.schedule(QUEUES.ipi, '20 * * * *', null, { tz: env.TZ_GAME });
   await boss.work(QUEUES.ipi, async () => {
-    const n = await closePropertyTaxMonths(db, { tz: env.TZ_GAME });
-    if (n > 0) console.log(`[ipi] ${n} comprovante(s) mensais gerados`);
+    const n = await closePropertyTaxPeriods(db, { tz: env.TZ_GAME });
+    if (n > 0) console.log(`[ipi] ${n} comprovante(s) gerados`);
+    const ir = await closeIncomeTaxPeriods(db, { tz: env.TZ_GAME });
+    if (ir > 0) console.log(`[ir] ${ir} demonstrativo(s) gerados`);
+  });
+
+  // Mercado (doc 40): referência do dia pelas negociações entre jogadores e liberação da Reserva do BCD.
+  await boss.createQueue(QUEUES.market);
+  await boss.schedule(QUEUES.market, '15 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.market, async () => {
+    const n = await updateMarketReferences(db, { tz: env.TZ_GAME });
+    if (n > 0) console.log(`[mercado] ${n} referência(s) de preço atualizada(s)`);
+    const freed = await releaseFromReserve(db, { tz: env.TZ_GAME });
+    if (freed > 0) console.log(`[bcd] ${freed} liberação(ões) da Reserva`);
+  });
+
+  // Carreiras (doc 40, etapa 3): quem aguarda vaga é promovido, por ordem de habilitação, quando ela abre.
+  await boss.createQueue(QUEUES.careers);
+  await boss.schedule(QUEUES.careers, '25 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.careers, async () => {
+    const n = await fillCareerVacancies(db);
+    if (n > 0) console.log(`[carreiras] ${n} promoção(ões) da fila de vagas`);
   });
 
   // Avisos no celular (doc 36). A tela lê daqui o que está ligado e a chave pública do navegador.

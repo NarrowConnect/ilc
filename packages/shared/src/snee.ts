@@ -38,7 +38,7 @@ export function inflationBand(bps: number, bands: InflationBands): InflationBand
 
 /** Valor da cesta: soma de preço × peso. */
 export function basketValue(prices: Record<ProductId, number>, weights: Record<string, number>): number {
-  return PRODUCT_IDS.reduce((s, p) => s + (prices[p] ?? 0) * (weights[p] ?? 0), 0);
+  return Math.round(PRODUCT_IDS.reduce((s, p) => s + (prices[p] ?? 0) * (weights[p] ?? 0), 0));
 }
 
 /** Variação em pontos-base (arredondada). Sem base, 0. */
@@ -59,10 +59,10 @@ export const ECON_EVENT_KINDS = {
 export type EconEventKind = keyof typeof ECON_EVENT_KINDS;
 export const ECON_EVENT_KIND_IDS = Object.keys(ECON_EVENT_KINDS) as [EconEventKind, ...EconEventKind[]];
 
-/** Preço de referência com os eventos ativos (soma dos efeitos em bps). Nunca abaixo de 1 centavo. */
+/** Preço de referência com os eventos ativos (soma dos efeitos em bps). Nunca chega a zero. */
 export function eventPrice(baseCents: number, effectBps: number): number {
   if (baseCents <= 0) return baseCents;
-  return Math.max(1, Math.round((baseCents * (10_000 + effectBps)) / 10_000));
+  return Math.max(0.001, Math.round((baseCents * (10_000 + effectBps)) / 10) / 1000);
 }
 
 export const EVENT_EFFECT_MIN_BPS = -9000;

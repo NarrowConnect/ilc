@@ -4,7 +4,6 @@ import {
   prepareTestDatabase,
   researchPpEvents,
   seedDefaults,
-  settings,
   technologies,
   unlockedTechnologies,
   users,
@@ -29,7 +28,9 @@ import {
   placeObject,
   researchOverview,
   researchTick,
+  resumeResearch,
   startResearch,
+  suspendResearch,
   startRun,
   systemAccountId,
   transfer,
@@ -51,11 +52,6 @@ describe.skipIf(!baseUrl)('pesquisa e desenvolvimento (integração)', () => {
     const url = await prepareTestDatabase(baseUrl!, 'research');
     ({ db, pool } = createDb(url));
     await seedDefaults(db);
-    // Ritmo de teste: 60 e 40 PP/h (o padrão da Configuração é menor, calibrado na simulação).
-    await db
-      .update(settings)
-      .set({ value: { universidade: 60, laboratorio: 40 } })
-      .where(eq(settings.key, 'research.pp_per_hour'));
     await bootstrapState(db);
     const [u] = await db
       .insert(users)
@@ -68,7 +64,7 @@ describe.skipIf(!baseUrl)('pesquisa e desenvolvimento (integração)', () => {
 
   it('o seed carrega a árvore e não sobrescreve o que o admin editou', async () => {
     const [m] = await db.select().from(technologies).where(eq(technologies.id, 'medicina_avancada'));
-    expect(m).toMatchObject({ ppGoal: 1000 });
+    expect(m).toMatchObject({ ppGoal: 600, baseSeconds: 48 * 3600 });
     await updateTech(db, admin, 'educacao_basica', { costCents: 123_00 });
     await seedDefaults(db);
     const [e] = await db.select().from(technologies).where(eq(technologies.id, 'educacao_basica'));
@@ -93,39 +89,49 @@ describe.skipIf(!baseUrl)('pesquisa e desenvolvimento (integração)', () => {
     await updateTech(db, admin, 'rede_eletrica', { costCents: 800_00 });
   });
 
-  it('fila com 1 vaga, PP passivo proporcional ao tempo, prazo mínimo e desbloqueio com efeito', async () => {
-    await createFacility(db, admin, { kind: 'universidade', name: 'Universidade Nacional' }); // +1 vaga, 60 PP/h
+  it('cada vaga alimenta só a pesquisa dela; prazo mínimo e desbloqueio com efeito (doc 40)', async () => {
+    await createFacility(db, admin, { kind: 'universidade', name: 'Universidade Nacional' }); // +1 vaga, 12 PP/h
+    const h = (n: number) => new Date(T0.getTime() + n * H);
     const ov0 = await researchOverview(db, T0);
-    expect(ov0.slots).toBe(2); // base 1 + universidade 1
+    expect(ov0.slots).toBe(2); // básica 1 + universidade 1
+    expect(ov0.ppPerHour).toBe(0); // vaga vazia não produz
 
-    // Educação básica (300 PP, 4 h) e rede elétrica (400 PP, 6 h) correm juntas;
     const a = await startResearch(db, admin, 'educacao_basica', T0);
     const b = await startResearch(db, admin, 'rede_eletrica', T0);
     expect([a.status, b.status]).toEqual(['ativo', 'ativo']);
     expect(await codeOf(startResearch(db, admin, 'educacao_basica', T0))).toBe('PROJECT_OPEN');
     const fundsBefore = await balanceOf(db, await systemAccountId(db, 'treasury'));
+    const at = async (n: number, id: string) =>
+      (await researchOverview(db, h(n))).tree.find((t) => t.id === id)!;
 
-    // Tick de 1 h: 60 PP/h divididos por 2 projetos = 30 PP cada.
-    await researchTick(db, new Date(T0.getTime() + 1 * H));
-    let ov = await researchOverview(db, new Date(T0.getTime() + 1 * H));
-    expect(ov.tree.find((t) => t.id === 'educacao_basica')!.project!.ppProgress).toBe(30);
-    // Repetir o mesmo instante não duplica.
-    await researchTick(db, new Date(T0.getTime() + 1 * H));
-    ov = await researchOverview(db, new Date(T0.getTime() + 1 * H));
-    expect(ov.tree.find((t) => t.id === 'educacao_basica')!.project!.ppProgress).toBe(30);
+    // 1 h: 12 PP na da universidade e 4 PP na básica. Repetir o instante não duplica.
+    await researchTick(db, h(1));
+    await researchTick(db, h(1));
+    expect((await at(1, 'educacao_basica')).project).toMatchObject({
+      ppProgress: 12,
+      slotName: 'Universidade Nacional',
+    });
+    expect((await at(1, 'rede_eletrica')).project).toMatchObject({ ppProgress: 4, slotName: 'Vaga básica' });
 
-    // Passam 5 h sem ninguém conectado: um único tick soma as 5 h (mas o prazo de 4 h já passou).
-    // O PP passa a ser dividido por 2 só enquanto os dois correm: aqui 30 PP/h cada → +150 → 180 < 300.
-    await researchTick(db, new Date(T0.getTime() + 6 * H));
-    ov = await researchOverview(db, new Date(T0.getTime() + 6 * H));
-    expect(ov.tree.find((t) => t.id === 'educacao_basica')!.project!.ppProgress).toBe(180);
-    expect(ov.tree.find((t) => t.id === 'educacao_basica')!.state).toBe('ativa');
+    // 9 h: a meta de 100 PP encheu, mas o prazo de 12 h ainda não venceu.
+    await researchTick(db, h(9));
+    expect(await at(9, 'educacao_basica')).toMatchObject({ state: 'ativa', project: { ppProgress: 100 } });
+    expect((await at(9, 'rede_eletrica')).project!.ppProgress).toBe(36);
 
-    // Mais 4 h: 120 PP, completa 300 e o prazo já venceu: desbloqueia sozinha.
-    expect(await researchTick(db, new Date(T0.getTime() + 10 * H))).toBeGreaterThanOrEqual(1);
-    ov = await researchOverview(db, new Date(T0.getTime() + 10 * H));
-    expect(ov.tree.find((t) => t.id === 'educacao_basica')!.state).toBe('desbloqueada');
-    expect(await db.select().from(unlockedTechnologies)).not.toHaveLength(0);
+    // Suspensa por 10 h: não soma PP nem tempo. Ao voltar, fica com a melhor vaga livre.
+    const bid = (await at(9, 'rede_eletrica')).project!.id;
+    expect(await codeOf(resumeResearch(db, admin, bid, h(9)))).toBe('PROJECT_NOT_SUSPENDED');
+    await suspendResearch(db, admin, bid, h(10));
+    expect(await researchTick(db, h(12))).toBe(1); // Educação básica conclui no prazo
+    await researchTick(db, h(20));
+    expect(await at(20, 'rede_eletrica')).toMatchObject({ state: 'suspensa', project: { ppProgress: 40 } });
+    expect(await resumeResearch(db, admin, bid, h(20))).toEqual({ status: 'ativo' });
+    await researchTick(db, h(21));
+    const back = (await at(21, 'rede_eletrica')).project!;
+    expect(back).toMatchObject({ ppProgress: 52, slotName: 'Universidade Nacional' });
+    expect(new Date(back.finishNotBefore!).getTime()).toBe(h(22).getTime()); // 12 h + 10 h parada
+    expect((await at(21, 'educacao_basica')).state).toBe('desbloqueada');
+    expect(await db.select().from(unlockedTechnologies)).toHaveLength(1);
 
     // PP nunca vai para a carteira nem cria Đ: só o financiamento moveu dinheiro.
     expect(await balanceOf(db, await systemAccountId(db, 'treasury'))).toBe(fundsBefore);
@@ -134,25 +140,18 @@ describe.skipIf(!baseUrl)('pesquisa e desenvolvimento (integração)', () => {
     expect((await checkLedger(db)).ok).toBe(true);
   });
 
-  it('fila promove quando abre vaga; cancelar na fila devolve o custo; acelerador encurta o prazo', async () => {
-    const now = new Date(T0.getTime() + 10 * H);
-    // Hoje há 2 vagas (base + universidade); rede_eletrica ainda corre. Enche a segunda vaga e deixa uma na fila.
-    const pend = await researchOverview(db, now);
-    const free = pend.slots - pend.slotsUsed;
-    const first = await startResearch(db, admin, 'mecanizacao_agricola', now); // educacao_basica desbloqueada
-    expect(first.status).toBe(free > 0 ? 'ativo' : 'fila');
-    const queuedTech = free > 0 ? 'automacao_industrial' : 'computacao_basica';
-    if (queuedTech === 'automacao_industrial') {
-      // exige rede_eletrica ainda não pronta
-      expect(await codeOf(startResearch(db, admin, queuedTech, now))).toBe('PREREQ_MISSING');
-    }
+  it('cancelar devolve o que não foi consumido; acelerador encurta o prazo', async () => {
+    const now = new Date(T0.getTime() + 21 * H);
+    // As 2 vagas ficam ocupadas (rede_eletrica e mecanizacao_agricola); a terceira espera.
+    expect((await startResearch(db, admin, 'mecanizacao_agricola', now)).status).toBe('ativo');
+    expect(await codeOf(startResearch(db, admin, 'automacao_industrial', now))).toBe('PREREQ_MISSING');
     const q = await startResearch(db, admin, 'computacao_basica', now);
     expect(q.status).toBe('fila');
     const treasury = await ministryAccountId(db, 'ciencia');
     const before = await balanceOf(db, treasury);
-    await cancelResearch(db, admin, q.id);
-    expect(await balanceOf(db, treasury)).toBe(before + 2_000_00);
-    expect(await codeOf(cancelResearch(db, admin, q.id))).toBe('PROJECT_NOT_QUEUED');
+    await cancelResearch(db, admin, q.id, now);
+    expect(await balanceOf(db, treasury)).toBe(before + 2_000_00); // na fila, volta tudo
+    expect(await codeOf(cancelResearch(db, admin, q.id))).toBe('PROJECT_CLOSED');
     // Aceleradores só em pesquisa ativa e civil; sem parcelas recusa.
     const act = (await researchOverview(db, now)).tree.find((t) => t.id === 'mecanizacao_agricola')!;
     const [u] = await db.insert(users).values({ email: 'cid-pq@teste.dev' }).returning();
@@ -183,13 +182,23 @@ describe.skipIf(!baseUrl)('pesquisa e desenvolvimento (integração)', () => {
       }),
     );
     const r1 = await accelerateResearch(db, u!.id, act.project!.id, 'pesquisa', 3, now);
-    expect(r1.reducedSeconds).toBe(Math.floor((12 * 3600 * 3) / 15));
+    expect(r1.reducedSeconds).toBe(Math.floor((24 * 3600 * 3) / 15));
     expect(await codeOf(accelerateResearch(db, u!.id, act.project!.id, 'pesquisa', 3, now))).toBe(
       'ACCELERATOR_PROJECT_CAP',
     );
     expect(await codeOf(accelerateResearch(db, u!.id, act.project!.id, 'producao', 1, now))).toBe(
       'ACCELERATOR_WRONG_AREA',
     );
+
+    // Depois de 6 h de 24 h, mais 4,8 h aceleradas: 45% consumidos, volta 55% do custo.
+    const later = new Date(now.getTime() + 6 * H);
+    const cost = act.costCents;
+    const had = await balanceOf(db, treasury);
+    expect(await cancelResearch(db, admin, act.project!.id, later)).toEqual({
+      refundCents: Math.floor(cost * 0.55),
+    });
+    expect(await balanceOf(db, treasury)).toBe(had + Math.floor(cost * 0.55));
+    expect((await startResearch(db, admin, 'mecanizacao_agricola', later)).status).toBe('ativo');
     expect((await checkLedger(db)).ok).toBe(true);
   });
 

@@ -19,6 +19,7 @@ export const SYSTEM_ACCOUNTS = {
   bcd_issuance: { kind: 'bcd_issuance', name: 'BCD — Emissão', allowNegative: true },
   bcd_reserve: { kind: 'bcd_reserve', name: 'BCD — Reserva', allowNegative: false },
   treasury: { kind: 'treasury', name: 'Tesouro Nacional', allowNegative: false },
+  npc_fund: { kind: 'npc_fund', name: 'Fundo do Mercado Nacional', allowNegative: false },
 } as const satisfies Record<string, { kind: AccountKind; name: string; allowNegative: boolean }>;
 export type SystemAccount = keyof typeof SYSTEM_ACCOUNTS;
 

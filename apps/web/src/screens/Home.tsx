@@ -39,6 +39,7 @@ import { PlanStrip, stepOf } from './Plan';
 import { Notifications } from './Notifications';
 import { useToday } from '../today';
 import { Sheet } from '../ui';
+import { SurveyInvite } from './Survey';
 import { PlanIcon } from '../planIcons';
 import { NextStep } from '../ui/NextStep';
 
@@ -102,6 +103,7 @@ export function Home() {
       <main className="page">
         <AppUpdatePrompt />
         <InstallPrompt />
+        <SurveyInvite />
         <Feed
           version={version}
           following={tab === 'seguindo'}

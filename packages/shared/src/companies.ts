@@ -92,10 +92,19 @@ export function runInput(recipeQty: number, multiplier: number): number {
 export function dailyDemand(population: number, per1000: number): number {
   return Math.floor((population / 1000) * per1000);
 }
-/** Preço de compra no Mercado Nacional: referência + margem (bps, 100 = 1%). */
+/** Preços unitários do Mercado Nacional têm três casas depois do centavo; o total é que vira centavo inteiro. */
+export const roundPrice = (cents: number) => Math.round(cents * 1000) / 1000;
+/** Preço a que o Mercado Nacional vende: referência + margem (bps, 100 = 1%). */
 export function supplyPrice(referenceCents: number, marginBps: number): number {
-  return Math.ceil((referenceCents * (10_000 + marginBps)) / 10_000);
+  return roundPrice((referenceCents * (10_000 + marginBps)) / 10_000);
 }
+/** Preço a que o Mercado Nacional compra: referência − margem. */
+export function buybackPrice(referenceCents: number, marginBps: number): number {
+  return roundPrice((referenceCents * Math.max(0, 10_000 - marginBps)) / 10_000);
+}
+/** Total de uma operação com o Mercado Nacional: o centavo quebrado nunca cria dinheiro para quem negocia. */
+export const sellTotal = (unitCents: number, qty: number) => Math.floor(roundPrice(unitCents * qty));
+export const buyTotal = (unitCents: number, qty: number) => Math.ceil(roundPrice(unitCents * qty));
 
 /** Imposto sobre um valor, em pontos-base (500 = 5%). Arredonda para baixo, a favor do contribuinte. */
 export function taxOn(amountCents: number, bps: number): number {
@@ -138,6 +147,21 @@ export function maxStaff(byLevel: number[], level: number): number {
   return byLevel[Math.min(level, byLevel.length) - 1] ?? 0;
 }
 
+/**
+ * Folha de um dia (doc 40, etapa 1): até `pct` % da margem já realizada no período (vendas − IC −
+ * insumos), descontado o que a folha do período já levou, e nunca mais que os salários de
+ * referência. Sem margem não há folha: o salário nunca dá prejuízo à empresa.
+ */
+export function marginPayroll(
+  marginCents: number,
+  alreadyPaidCents: number,
+  referenceCents: number,
+  pct: number,
+): number {
+  const room = Math.floor((Math.max(0, marginCents) * Math.max(0, pct)) / 100) - alreadyPaidCents;
+  return Math.max(0, Math.min(referenceCents, room));
+}
+
 /** Bônus de produção dos funcionários ativos (soma simples, em %). */
 export function staffBonus(activeStaff: number, bonusPctEach: number): number {
   return Math.max(0, activeStaff) * Math.max(0, bonusPctEach);
@@ -167,8 +191,27 @@ export const categoriesSchema = z
   .refine((r) => PRODUCT_IDS.every((p) => p in r), 'Falta a categoria de algum produto');
 
 /**
- * Faixa de preço aceita numa ordem: estratégico e essencial só aceitam ± `bandPct` da referência;
- * comum é livre. Devolve a mensagem de erro, ou null se o preço vale.
+ * Um número por categoria (faixa de preço, margem do Mercado Nacional).
+ */
+export const perCategoryNumbers = (max: number) =>
+  z.object({
+    common: z.number({ error: 'Valor inválido' }).int('Use números inteiros').min(0).max(max),
+    essential: z.number({ error: 'Valor inválido' }).int('Use números inteiros').min(0).max(max),
+    strategic: z.number({ error: 'Valor inválido' }).int('Use números inteiros').min(0).max(max),
+  });
+export type PerCategory = Record<ProductCategory, number>;
+
+/** Menor e maior preço aceitos numa ordem, em centavos inteiros dentro da faixa. */
+export function priceBand(refCents: number, bandPct: number): { min: number; max: number } {
+  return {
+    min: Math.max(1, Math.ceil(roundPrice((refCents * (100 - bandPct)) / 100))),
+    max: Math.max(1, Math.floor(roundPrice((refCents * (100 + bandPct)) / 100))),
+  };
+}
+
+/**
+ * Faixa de preço aceita numa ordem: ± `bandPct` da referência vigente, conforme a categoria.
+ * Devolve a mensagem de erro, ou null se o preço vale.
  */
 export function priceBandError(
   category: ProductCategory,
@@ -176,19 +219,26 @@ export function priceBandError(
   refCents: number,
   bandPct: number,
 ): string | null {
-  if (category === 'common') return null;
-  const lo = Math.ceil((refCents * (100 - bandPct)) / 100);
-  const hi = Math.floor((refCents * (100 + bandPct)) / 100);
+  const { min: lo, max: hi } = priceBand(refCents, bandPct);
   if (limitCents < lo || limitCents > hi)
     return `Preço fora da faixa regulada (${CATEGORY_NAMES[category].toLowerCase()}): entre ${lo} e ${hi} centavos por unidade.`;
   return null;
 }
 
-/** Preço de referência: média ponderada pelo volume das últimas negociações; sem negócio, a semente. */
-export function referencePrice(trades: { qty: number; totalCents: number }[], seedCents: number): number {
+/**
+ * Nova referência do dia: média ponderada das negociações válidas, limitada a ±`maxStepPct` %
+ * da anterior. Com menos negociações que `minTrades`, a anterior continua valendo.
+ */
+export function referencePrice(
+  trades: { qty: number; totalCents: number }[],
+  previousCents: number,
+  opts: { minTrades: number; maxStepPct: number },
+): number {
   const qty = trades.reduce((a, t) => a + t.qty, 0);
-  if (qty <= 0) return seedCents;
-  return Math.max(1, Math.round(trades.reduce((a, t) => a + t.totalCents, 0) / qty));
+  if (qty <= 0 || trades.length < opts.minTrades) return previousCents;
+  const avg = trades.reduce((a, t) => a + t.totalCents, 0) / qty;
+  const step = (previousCents * opts.maxStepPct) / 100;
+  return Math.max(0.001, roundPrice(Math.min(previousCents + step, Math.max(previousCents - step, avg))));
 }
 
 /**
@@ -207,8 +257,8 @@ export function npcSupply(
 }
 
 /**
- * Crescimento da população virtual (doc 16, F5-6): composto por dia de jogo. `daysPerYear` dias
- * reais valem um ano simulado. Calculado desde o dia 0 (sem acumular arredondamento).
+ * Crescimento da população virtual: composto e aplicado uma vez a cada ano virtual completo
+ * (`daysPerYear` dias reais; doc 40, etapa 2). Calculado desde o dia 0, sem acumular arredondamento.
  */
 export function populationAt(
   baseTotal: number,
@@ -218,7 +268,7 @@ export function populationAt(
 ): number {
   if (dayIndex <= 0 || daysPerYear <= 0) return baseTotal;
   const yearly = 1 + growthBpsPerYear / 10_000;
-  return Math.floor(baseTotal * Math.pow(yearly, dayIndex / daysPerYear) + 1e-9);
+  return Math.floor(baseTotal * Math.pow(yearly, Math.floor(dayIndex / daysPerYear)) + 1e-9);
 }
 
 /** Mão de obra: a parte ativa da população, e quantos postos ainda cabem nela. */

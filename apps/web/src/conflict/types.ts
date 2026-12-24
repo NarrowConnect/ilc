@@ -36,7 +36,7 @@ export interface War {
   divisions: WarDivision[];
   battles: Battle[];
   season: SeasonView | null;
-  home: { material: number; reserve: number; income: number; upkeep: number };
+  home: { material: number; reserve: number; capacity: number; income: number; upkeep: number };
   me: {
     soldier: boolean;
     rank: number | null;

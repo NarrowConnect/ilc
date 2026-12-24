@@ -42,3 +42,9 @@ export function ago(iso: string, now = Date.now()) {
   if (min < 7 * 1440) return `${Math.floor(min / 1440)} d`;
   return date(iso);
 }
+
+/** Preço por unidade: até três casas (o total de cada operação é que fecha em centavos). */
+export const unitPrice = (cents: number) =>
+  `Đ ${(cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}`;
+/** Dia de jogo (AAAA-MM-DD) como 24/12/2026. */
+export const dayText = (day: string) => day.split('-').reverse().join('/');

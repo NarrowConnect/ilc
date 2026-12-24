@@ -146,6 +146,8 @@ export const despachoActivity: ActivityDefinition<DespachoPublic, DespachoSecret
   title: MINIGAMES.despacho.title,
   source: MINIGAMES.despacho.source,
   passScore: MINIGAME_REWARD.despacho.passScore,
+  dailyLimitSetting: 'limits.minigames_per_day',
+  dailyLimitScope: 'source',
   minSeconds: MINIGAMES.despacho.minSeconds,
   maxSeconds: minigameSeconds('despacho'),
   async start(rng, { db }) {
@@ -192,6 +194,8 @@ export const memoriaActivity: ActivityDefinition<MemoriaPublic, MemoriaSecret> =
   title: MINIGAMES.memoria.title,
   source: MINIGAMES.memoria.source,
   passScore: MINIGAME_REWARD.memoria.passScore,
+  dailyLimitSetting: 'limits.minigames_per_day',
+  dailyLimitScope: 'source',
   minSeconds: MINIGAMES.memoria.minSeconds,
   maxSeconds: minigameSeconds('memoria'),
   start(rng) {

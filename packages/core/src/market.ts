@@ -1,6 +1,7 @@
-import { companies, marketOrders, marketTrades, type Db } from '@nd/db';
+import { companies, marketOrders, marketReferences, marketTrades, type Db } from '@nd/db';
 import {
   PRODUCT_IDS,
+  priceBand,
   priceBandError,
   referencePrice,
   taxOn,
@@ -8,8 +9,9 @@ import {
   type ProductId,
 } from '@nd/shared';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, lt, ne, sql } from 'drizzle-orm';
 import {
+  baseReferences,
   committedBuys,
   companyConfig,
   lockCompany,
@@ -20,6 +22,7 @@ import {
 } from './companies.js';
 import { DomainError } from './errors.js';
 import { balanceOf, systemAccountId, transfer, type Tx } from './ledger.js';
+import { getSettings } from './settings.js';
 import { gameDate } from './time.js';
 
 /**
@@ -35,22 +38,61 @@ async function lockProduct(tx: Tx, product: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'market:' + product}))`);
 }
 
-/** Preço de referência: média ponderada das últimas negociações; sem negócio, a semente do Mercado Nacional. */
-export async function productReference(
-  db: Db | Tx,
-  product: ProductId,
-  cfg: { prices: Record<ProductId, number>; refWindowTrades: number },
-): Promise<number> {
-  const rows = await db
-    .select({ qty: marketTrades.qty, totalCents: marketTrades.totalCents })
-    .from(marketTrades)
-    .where(eq(marketTrades.product, product))
-    .orderBy(desc(marketTrades.createdAt))
-    .limit(cfg.refWindowTrades);
-  return referencePrice(
-    rows.map((r) => ({ qty: r.qty, totalCents: Number(r.totalCents) })),
-    cfg.prices[product],
-  );
+/** Quantas negociações recentes olhar para achar as que valem, depois do limite por par de empresas. */
+const REF_SCAN = 10;
+
+/**
+ * Atualiza a referência do dia (doc 40, etapa 2): média ponderada das últimas negociações válidas entre
+ * jogadores, com no máximo ±5% por dia real. Com poucas negociações, a anterior continua valendo.
+ * As operações do Mercado Nacional não entram. Negociações repetidas entre as mesmas duas empresas no
+ * mesmo dia contam só até `market.ref_pair_trades`, para ninguém combinar o preço sozinho.
+ */
+export async function updateMarketReferences(db: Db, opts: Opts): Promise<number> {
+  const today = gameDate(opts.now ?? new Date(), opts.tz);
+  const s = await getSettings(db, [
+    'market.reference_prices',
+    'market.ref_window_trades',
+    'market.ref_max_step_pct',
+    'market.ref_pair_trades',
+  ]);
+  const window = s['market.ref_window_trades'] as number;
+  const perPair = s['market.ref_pair_trades'] as number;
+  const previous = await baseReferences(db, s['market.reference_prices'] as Record<ProductId, number>);
+  let changed = 0;
+  for (const product of PRODUCT_IDS) {
+    const [done] = await db
+      .select({ day: marketReferences.day })
+      .from(marketReferences)
+      .where(and(eq(marketReferences.product, product), eq(marketReferences.day, today)));
+    if (done) continue;
+    const rows = await db
+      .select()
+      .from(marketTrades)
+      .where(and(eq(marketTrades.product, product), lt(marketTrades.day, today)))
+      .orderBy(desc(marketTrades.createdAt), desc(marketTrades.id))
+      .limit(window * REF_SCAN);
+    const seen = new Map<string, number>();
+    const valid = rows
+      .filter((r) => {
+        const pair = `${[r.buyerCompanyId, r.sellerCompanyId].sort().join(':')}:${r.day}`;
+        const n = (seen.get(pair) ?? 0) + 1;
+        seen.set(pair, n);
+        return n <= perPair;
+      })
+      .slice(0, window)
+      .map((r) => ({ qty: r.qty, totalCents: Number(r.totalCents) }));
+    const next = referencePrice(valid, previous[product], {
+      minTrades: window,
+      maxStepPct: s['market.ref_max_step_pct'] as number,
+    });
+    if (next === previous[product]) continue;
+    const res = await db
+      .insert(marketReferences)
+      .values({ day: today, product, priceMilli: Math.round(next * 1000), trades: valid.length })
+      .onConflictDoNothing();
+    changed += res.rowCount ?? 0;
+  }
+  return changed;
 }
 
 export interface OrderInput {
@@ -101,25 +143,23 @@ export async function placeOrder(
   return db.transaction(async (tx) => {
     await lockProduct(tx, product);
     const c = await ownCompany(tx, userId, input.companyId);
+    // O limite de ordens é por jogador: pedidos ao mesmo tempo contam um depois do outro.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'orders:' + userId}))`);
     await lockCompany(tx, c.id);
 
     const category: ProductCategory = cfg.categories[product];
-    const band = priceBandError(
-      category,
-      limitPriceCents,
-      await productReference(tx, product, cfg),
-      cfg.bandPct,
-    );
+    const band = priceBandError(category, limitPriceCents, cfg.prices[product], cfg.bandsPct[category]);
     if (band) throw new DomainError('PRICE_BAND', band, 422);
 
     const [open] = await tx
       .select({ n: sql<number>`count(*)::int` })
       .from(marketOrders)
-      .where(and(eq(marketOrders.companyId, c.id), eq(marketOrders.status, 'aberta')));
+      .innerJoin(companies, eq(companies.id, marketOrders.companyId))
+      .where(and(eq(companies.ownerUserId, userId), eq(marketOrders.status, 'aberta')));
     if ((open?.n ?? 0) >= cfg.maxOpenOrders)
       throw new DomainError(
         'TOO_MANY_ORDERS',
-        `Limite de ${cfg.maxOpenOrders} ordens abertas por empresa. Cancele alguma.`,
+        `Limite de ${cfg.maxOpenOrders} ordens abertas por jogador. Cancele alguma.`,
         409,
       );
 
@@ -130,7 +170,7 @@ export async function placeOrder(
     } else {
       const free =
         (await balanceOf(tx, c.accountId)) -
-        (await taxReserve(tx, c.id, cfg.ileBps, today)) -
+        (await taxReserve(tx, c.id, cfg, today)) -
         (await committedBuys(tx, c.id));
       if (qty * limitPriceCents > free)
         throw new DomainError(
@@ -314,6 +354,9 @@ export interface BookView {
   category: ProductCategory;
   referenceCents: number;
   bandPct: number;
+  /** Menor e maior preço aceitos numa ordem, em centavos. */
+  minCents: number;
+  maxCents: number;
   /** Ofertas de venda, da mais barata para a mais cara. */
   asks: BookLevel[];
   /** Ofertas de compra, da mais cara para a mais barata. */
@@ -348,11 +391,15 @@ export async function marketBook(db: Db, product: ProductId): Promise<BookView> 
     .where(eq(marketTrades.product, product))
     .orderBy(desc(marketTrades.createdAt))
     .limit(5);
+  const bandPct = cfg.bandsPct[cfg.categories[product]];
+  const band = priceBand(cfg.prices[product], bandPct);
   return {
     product,
     category: cfg.categories[product],
-    referenceCents: await productReference(db, product, cfg),
-    bandPct: cfg.bandPct,
+    referenceCents: cfg.prices[product],
+    bandPct,
+    minCents: band.min,
+    maxCents: band.max,
     asks: await levels('venda'),
     bids: await levels('compra'),
     last: last.map((t) => ({ priceCents: t.unitPriceCents, qty: t.qty, at: t.createdAt.toISOString() })),

@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 500_00,
     unit: 'money',
     description: 'Capital inicial por cidadão (Đ500)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '9.2',
   },
   {
@@ -59,6 +59,26 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     status: 'aprovado',
     ref: '9.1',
   },
+  {
+    key: 'bcd.initial_split_bps',
+    value: { reserva: 8000, tesouro: 1500, npc: 500 },
+    description: 'Distribuição da emissão inicial: Reserva do BCD, Tesouro e fundo do Mercado Nacional',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 2',
+  },
+  {
+    key: 'bcd.release_rules',
+    value: {
+      treasuryFloorCents: 200_000_00,
+      treasuryReleaseCents: 500_000_00,
+      npcFloorCents: 50_000_00,
+      npcReleaseCents: 100_000_00,
+    },
+    description:
+      'Liberação da Reserva do BCD: quando o Tesouro ou o fundo do Mercado fica abaixo do piso, recebe esta parcela (não é emissão)',
+    status: 'ilustrativo',
+    ref: 'doc 40, etapa 2',
+  },
 
   // Renda cidadã (PRBC — Modelo C)
   {
@@ -79,12 +99,12 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'economy.daily_reward_cap',
-    value: 120_00,
+    value: 300_00,
     unit: 'money',
     description:
-      'Teto global diário de recompensas econômicas, somando todas as fontes (provisório; renda complementar fica fora)',
-    status: 'pendente',
-    ref: '10.3',
+      'Teto global diário das recompensas recorrentes que criam dinheiro, somando todas as fontes (renda cidadã, vendas, salários e premiações ficam fora)',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 1',
   },
   {
     key: 'economy.weekly_goal_days',
@@ -100,7 +120,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 20_00,
     unit: 'money',
     description: 'Minigame comum',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '10.2',
   },
   {
@@ -117,7 +137,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 10_00,
     description:
       'Quiz Diário: Đ por acerto (5 perguntas). Fica fora do teto global: tem teto próprio (rewards.quiz_daily_cap)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12, cap. 02',
     unit: 'money',
   },
@@ -131,17 +151,38 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     unit: 'money',
   },
   {
+    key: 'limits.minigames_per_day',
+    value: 5,
+    description: 'Partidas pagas por dia somando os mini jogos comuns; as seguintes são treino',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 1',
+  },
+  {
+    key: 'limits.missions_paid_per_day',
+    value: 1,
+    description: 'Missões profissionais que pagam Đ por dia; as seguintes rendem só XP',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 1',
+  },
+  {
+    key: 'limits.contracts_paid_per_day',
+    value: 2,
+    description: 'Contratos pagos por dia (reservado: ainda não há atividade de contrato)',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 1',
+  },
+  {
     key: 'limits.quiz_diario_per_day',
     value: 1,
     description: 'Partidas pagas do Quiz Diário por dia (5 perguntas cada); as seguintes são treino',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12, cap. 02',
   },
   {
     key: 'limits.quiz_constitucional_per_day',
     value: 1,
     description: 'Partidas do Quiz Constitucional que dão aceleradores por dia (5 perguntas cada)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12, cap. 04',
   },
 
@@ -150,7 +191,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'accelerators.parcel_divisor',
     value: 15,
     description: 'Cada parcela tira duração ÷ 15 (5 parcelas = 1/3 da duração)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12, cap. 04',
   },
   {
@@ -158,7 +199,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: DEFAULT_CAREER_SKILLS,
     description:
       'Habilidades das carreiras civis: XP por ponto, custo de cada degrau e quanto cada degrau soma ao efeito, em % (máximo 20 por degrau)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 34 §8',
   },
   {
@@ -243,7 +284,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'accelerators.max_parcels_per_project',
     value: 5,
     description: 'Teto de parcelas aplicadas num mesmo projeto, somando todos os cidadãos (5 = 1/3)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12, cap. 04',
   },
 
@@ -253,7 +294,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 100_00,
     unit: 'money',
     description: 'Preço do lote para abrir empresa (pago ao Tesouro)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 14',
   },
   {
@@ -274,7 +315,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ],
     description:
       'Níveis da empresa: o nível I é o capital inicial (vai para a conta da empresa); os seguintes custam o valor (pago ao Tesouro) e multiplicam a produção',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '12.3',
   },
   {
@@ -305,7 +346,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
       },
     },
     description: 'Receita de um ciclo de produção por atividade (insumo, produto e duração em segundos)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '12.2 / 12.4',
   },
   {
@@ -347,6 +388,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: '11.3',
   },
   {
+    key: 'payroll.margin_pct',
+    value: 60,
+    unit: 'pct',
+    description: 'Folha das empresas: até quanto da margem realizada no período vai para a equipe',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 1',
+  },
+  {
     key: 'bankruptcy.grace_days',
     value: 7,
     description:
@@ -373,7 +422,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'pop.size',
     value: 100_000,
     description: 'População virtual da DG (base da demanda do Mercado Nacional)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 03, Fase 5',
   },
   {
@@ -381,14 +430,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 200,
     unit: 'bps',
     description: 'Crescimento anual da população virtual (100 = 1%), composto por dia de jogo',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F5-6',
   },
   {
     key: 'pop.days_per_year',
     value: 4,
     description: 'Quantos dias reais valem um ano simulado',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 03, Fase 5',
   },
   {
@@ -396,14 +445,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 60,
     unit: 'pct',
     description: 'Parte da população em idade ativa: é a mão de obra que as empresas podem contratar',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F5-6',
   },
   {
     key: 'market.reference_prices',
     value: { trigo: 20, farinha: 50, pao: 40, madeira: 30, tabua: 80, minerio: 40, aco: 150 },
     description: 'Preço de referência por unidade, em centavos (o Mercado Nacional paga esse valor)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 14',
   },
   {
@@ -418,29 +467,44 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
       aco: 'strategic',
     },
     description: 'Categoria de cada produto no Mercado entre jogadores: strategic, essential ou common',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F5-4',
   },
   {
-    key: 'market.price_band_pct',
-    value: 30,
+    key: 'market.price_bands_pct',
+    value: { common: 30, essential: 20, strategic: 15 },
+    description: 'Faixa de preço das ordens em torno da referência vigente, por categoria do produto (%)',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 2',
+  },
+  {
+    key: 'market.ref_max_step_pct',
+    value: 5,
     unit: 'pct',
-    description: 'Faixa de preço das ordens de produto essencial ou estratégico, em torno da referência',
-    status: 'ilustrativo',
-    ref: 'doc 16, F5-4',
+    description: 'Quanto a referência de um produto pode mudar por dia real, para cima ou para baixo',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 2',
+  },
+  {
+    key: 'market.ref_pair_trades',
+    value: 3,
+    description:
+      'Negociações entre as mesmas duas empresas no dia que contam para a referência (evita preço combinado)',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 2',
   },
   {
     key: 'market.max_open_orders',
     value: 10,
     description: 'Máximo de ordens abertas por empresa no Mercado entre jogadores',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F5-4',
   },
   {
     key: 'market.ref_window_trades',
     value: 20,
     description: 'Quantas negociações recentes entram no preço de referência de um produto',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F5-4',
   },
   {
@@ -448,14 +512,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: { trigo: 10, farinha: 10, pao: 20, madeira: 0, tabua: 10, minerio: 0, aco: 8 },
     description:
       'Consumo diário por mil habitantes: quanto o Mercado Nacional compra por dia (somando todos)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 14',
   },
   {
     key: 'market.npc_supply_per_day',
     value: { trigo: 2000, farinha: 1000, pao: 0, madeira: 1500, tabua: 0, minerio: 1500, aco: 0 },
     description: 'Quanto o Mercado Nacional vende por dia a empresas que precisam de insumo',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 14',
   },
   {
@@ -476,12 +540,11 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 16, F5-5',
   },
   {
-    key: 'market.supply_margin_bps',
-    value: 2000,
-    unit: 'bps',
-    description: 'Margem do Mercado Nacional ao vender insumo (sobre o preço de referência)',
-    status: 'ilustrativo',
-    ref: 'doc 14',
+    key: 'market.npc_margins_bps',
+    value: { common: 2000, essential: 1500, strategic: 1000 },
+    description: 'Margem do Mercado Nacional por categoria: compra abaixo e vende acima da referência',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 2',
   },
 
   // Construção no terreno (CNP)
@@ -506,7 +569,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ],
     description:
       'Níveis da construção no terreno: custo em Đ (pago ao Tesouro), materiais do estoque das empresas do dono e duração real de cada obra',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '13.2 / doc 12, cap. 04',
   },
   {
@@ -514,7 +577,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 100_00,
     unit: 'money',
     description: 'Missão profissional',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '10.2',
   },
   {
@@ -522,7 +585,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 40_00,
     unit: 'money',
     description: 'Contrato avulso pago por NPC/Tesouro',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '10.2',
   },
 
@@ -583,29 +646,6 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
 
   // Carreiras
-  {
-    key: 'academy.admission_questions',
-    value: 10,
-    description: 'Questões da prova de admissão',
-    status: 'ilustrativo',
-    ref: '8.1',
-  },
-  {
-    key: 'academy.admission_pass_pct',
-    value: 60,
-    unit: 'pct',
-    description: 'Aproveitamento mínimo na admissão (%)',
-    status: 'ilustrativo',
-    ref: '8.1',
-  },
-  {
-    key: 'payroll.base_pct',
-    value: 60,
-    unit: 'pct',
-    description: 'Parte fixa do salário (%); o resto é variável por metas',
-    status: 'pendente',
-    ref: '11.2',
-  },
 
   // Tributos
   {
@@ -617,15 +657,16 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
       { upTo: null, rateBps: 1500 },
     ],
     description: 'IR progressivo mensal (faixas em centavos, alíquota em pontos-base)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '14.2',
   },
   {
     key: 'tax.ile_bps',
     value: 1000,
     unit: 'bps',
-    description: 'ILE — imposto sobre o lucro da empresa, cobrado no fechamento diário (doc 15)',
-    status: 'ilustrativo',
+    description:
+      'ILE — imposto sobre o lucro da empresa, provisionado por dia e cobrado a cada período fiscal',
+    status: 'aprovado',
     ref: '14.1',
   },
   {
@@ -633,16 +674,30 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 500,
     unit: 'bps',
     description: 'IC — imposto sobre a comercialização, retido em cada venda da empresa (doc 15)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '14.1',
   },
   {
     key: 'tax.ipi_monthly_bps',
     value: 50,
     unit: 'bps',
-    description: 'Imposto sobre Patrimônio Imobiliário (0,5% ao mês)',
-    status: 'ilustrativo',
+    description: 'Imposto sobre Patrimônio Imobiliário (0,5% por período fiscal)',
+    status: 'aprovado',
     ref: '14.1',
+  },
+  {
+    key: 'tax.period_days',
+    value: 30,
+    description: 'Duração do período fiscal: ILE, IPI e IR fecham a cada tantos dias reais',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 2',
+  },
+  {
+    key: 'tax.period_anchor',
+    value: '2026-12-24',
+    description: 'Primeiro dia do primeiro período fiscal. Nada antes dele é cobrado',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 2',
   },
 
   // Orçamento público (SNOP) — doc 16, F5-10
@@ -662,7 +717,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     },
     description:
       'Dotação do orçamento por ministério, em pontos-base (soma 10.000 = 100%). A sobra de centavos vai para a reserva',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F5-10',
   },
   {
@@ -670,7 +725,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 5_000_00,
     unit: 'money',
     description: 'Despesa pública acima deste valor precisa da aprovação de outro administrador',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F5-10',
   },
 
@@ -679,22 +734,22 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'research.slots_base',
     value: 1,
     description: 'Vagas de pesquisa simultâneas sem nenhuma instalação',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F6-2',
   },
   {
     key: 'research.facility_slots',
     value: { universidade: 1, laboratorio: 1 },
     description: 'Vagas de pesquisa que cada instalação ativa abre, por tipo',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F6-2',
   },
   {
     key: 'research.pp_per_hour',
-    value: { universidade: 12, laboratorio: 8 },
+    value: { basica: 4, universidade: 12, laboratorio: 8 },
     description:
-      'Pontos de Pesquisa (PP) por hora de cada instalação ativa, divididos entre os projetos ativos',
-    status: 'ilustrativo',
+      'Pontos de Pesquisa (PP) por hora da vaga básica e de cada instalação ativa, para a pesquisa ligada a ela',
+    status: 'aprovado',
     ref: 'doc 16, F6-4',
   },
   {
@@ -702,14 +757,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 250,
     description:
       'Teto diário nacional de PP ativo por projeto (soma de todos os cidadãos): mantém o PP ativo como complemento do passivo',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 20, simulação',
   },
   {
     key: 'research.health_base',
     value: 50,
     description: 'Indicador nacional de saúde sem nenhuma tecnologia (0 a 100)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16 §4.6',
   },
   {
@@ -717,45 +772,44 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 20_00,
     unit: 'money',
     description: 'Análise de Dados: Đ por partida paga, proporcional à nota. O Đ vem do Tesouro, nunca de PP',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 20',
   },
   {
     key: 'research.reward_cap',
     value: 40_00,
     unit: 'money',
-    description:
-      'Teto diário próprio do Đ da pesquisa (fora do teto global de recompensas, como o Quiz Diário)',
-    status: 'ilustrativo',
+    description: 'Teto diário do Đ da pesquisa, contado também dentro do teto global de recompensas',
+    status: 'aprovado',
     ref: 'doc 16, Q6.3',
   },
   {
     key: 'research.pp_per_activity',
     value: 50,
     description: 'PP que uma partida paga de Análise de Dados dá ao projeto escolhido, proporcional à nota',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 20',
   },
   {
     key: 'research.active_pp_daily_cap',
     value: 150,
     description: 'Teto diário de PP ativo por cidadão (evita farm e deixa o PP passivo dominante)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F6-7',
   },
   {
     key: 'limits.research_per_day',
     value: 3,
     description: 'Partidas pagas de Análise de Dados por dia; as seguintes são treino (sem PP e sem Đ)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 20',
   },
   {
     key: 'research.cancel_refund_pct',
     value: 100,
     unit: 'pct',
-    description: 'Parte do custo devolvida ao cancelar um projeto que ainda está na fila',
-    status: 'ilustrativo',
+    description: 'Cancelamento de uma pesquisa: devolução da parte do custo que ainda não foi consumida',
+    status: 'aprovado',
     ref: 'doc 16, Q6.4',
   },
 
@@ -770,7 +824,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     },
     description:
       'Patentes (iguais em todas as carreiras): XP mínimo, dias mínimos na patente anterior, vagas por patente (0 = sem limite) e missões exigidas na patente anterior',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 01 §8.2',
   },
   {
@@ -800,14 +854,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'careers.exam_retry_hours',
     value: 12,
     description: 'Intervalo mínimo entre duas tentativas do mesmo exame, em horas',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12',
   },
   {
     key: 'careers.exam_valid_days',
     value: 30,
     description: 'Dias em que uma aprovação (admissão ou promoção) ainda vale para ingressar ou promover',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 21',
   },
   {
@@ -821,7 +875,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'xp.daily_cap_quiz',
     value: 50,
     description: 'Teto diário de XP vindo do Quiz Profissional (por carreira)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12',
   },
   {
@@ -835,7 +889,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'xp.daily_cap_work',
     value: 100,
     description: 'Teto diário de XP vindo de trabalho (por carreira)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12',
   },
   {
@@ -849,23 +903,38 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'library.min_read_seconds',
     value: 20,
     unit: 'seconds',
-    description: 'Tempo mínimo entre abrir um conteúdo da Biblioteca e concluí-lo',
+    description:
+      'Piso do tempo de leitura na Biblioteca; o tempo exigido cresce com o tamanho e o tipo do conteúdo',
     status: 'ilustrativo',
     ref: 'doc 21',
+  },
+  {
+    key: 'library.words_per_minute',
+    value: 220,
+    description: 'Ritmo de leitura usado para calcular o tempo mínimo de cada conteúdo da Biblioteca',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 3',
+  },
+  {
+    key: 'library.time_factor_pct',
+    value: { leitura: 60, artigo: 70, exercicio: 80, material: 90, modulo: 100 },
+    description: 'Quanto do tempo de leitura calculado é exigido, por tipo de conteúdo (%)',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 3',
   },
   {
     key: 'xp.daily_cap_library',
     value: 60,
     description:
       'Teto diário de XP vindo da Biblioteca (por carreira); passado o teto, o conteúdo fica para outro dia',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12',
   },
   {
     key: 'limits.career_quiz_per_day',
     value: 2,
     description: 'Partidas recompensadas do Quiz Profissional por dia; as seguintes são treino',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12',
   },
 
@@ -930,14 +999,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 3,
     description:
       'Quantos maiores contribuintes de PP ativo são indicados ao SRMC quando uma tecnologia desbloqueia',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F6-9',
   },
   {
     key: 'research.nominee_min_pp',
     value: 20,
     description: 'PP ativo mínimo que o cidadão precisa ter dado ao projeto para ser indicado',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F6-9',
   },
 
@@ -1005,7 +1074,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'econ.inflation_bands_bps',
     value: { stable: 200, attention: 500, instability: 1000 },
     description: 'Limites mensais de inflação: estável ≤2%, atenção ≤5%, instabilidade ≤10%, acima é crise',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: '17.1',
   },
 
@@ -1014,7 +1083,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: { trigo: 3, farinha: 3, pao: 5, madeira: 1, tabua: 2, minerio: 1, aco: 2 },
     description:
       'Cesta de preços da inflação: peso de cada produto (o índice soma preço de referência × peso; 0 tira o produto da cesta)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 16, F5-11',
   },
 
@@ -1106,7 +1175,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 16,
     description:
       'Dias entre o início de uma edição e o da seguinte (4 anos simulados). A primeira é aberta por um admin; 0 desliga a abertura automática',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 12',
   },
   {
@@ -1132,15 +1201,22 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   {
     key: 'xp.national_project',
     value: 100,
-    description: 'XP por projeto nacional concluído, para quem contribuiu o mínimo (fora do teto diário)',
+    description: 'XP por projeto nacional concluído, uma vez por projeto, para quem contribuiu o mínimo',
     status: 'aprovado',
     ref: 'doc 12',
+  },
+  {
+    key: 'xp.daily_cap_project',
+    value: 100,
+    description: 'Teto diário de XP vindo de projetos nacionais',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 3',
   },
   {
     key: 'projects.min_contributions',
     value: 3,
     description: 'Contribuições mínimas de uma pessoa para receber o XP de um projeto nacional',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 32',
   },
   // Conflito e carreira militar (Fase 7, doc 33)
@@ -1149,7 +1225,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: DEFAULT_WAR_RULES,
     description:
       'Regras da guerra: ciclo (minutos), frente, guarnição, produção, formação, marcha, fortificação, mobilização, trégua, exaustão, comando e visão por patente',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 33',
   },
   {
@@ -1157,8 +1233,16 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: DEFAULT_DIVISION_SPECS,
     description:
       'Divisões: ataque, defesa, mobilidade, custo e manutenção em material bélico, efetivo e horas de formação',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 33',
+  },
+  {
+    key: 'war.manpower_pct',
+    value: 1,
+    unit: 'pct',
+    description: 'Capacidade de efetivo militar da DG: parte da população economicamente ativa (%)',
+    status: 'aprovado',
+    ref: 'doc 40, etapa 5',
   },
   {
     key: 'war.bot_aggression',
@@ -1172,7 +1256,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: DEFAULT_SERVICES,
     description:
       'Serviços militares: duração (minutos), XP, material entregue, chance de sucesso (%) e horas de hospital se falhar',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 33',
   },
   {
@@ -1180,14 +1264,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: DEFAULT_PROGRESS,
     description:
       'Evolução militar: XP por ponto de habilidade, custo por posição na árvore, bônus de sequência (% por dia e máximo de dias) e operação da semana (serviços e material)',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 33',
   },
   {
     key: 'xp.daily_cap_military',
     value: 80,
     description: 'Teto diário de XP vindo dos serviços militares',
-    status: 'ilustrativo',
+    status: 'aprovado',
     ref: 'doc 33',
   },
   {
@@ -1211,5 +1295,29 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
       'Avisos no celular: horário de silêncio, máximo por pessoa em 24 horas, validade em horas e a partir de quantos sai um resumo',
     status: 'ilustrativo',
     ref: 'doc 36',
+  },
+
+  // Alpha 1.0 (doc 40): questionário dos jogadores
+  {
+    key: 'survey.enabled',
+    value: 1,
+    description: 'Questionário de avaliação da Alpha: 1 = ligado, 0 = desligado',
+    status: 'aprovado',
+    ref: 'doc 40',
+  },
+  {
+    key: 'survey.every_days',
+    value: 2,
+    description:
+      'Dias de uso entre um convite e outro para o questionário (dias em que a pessoa abriu o app)',
+    status: 'aprovado',
+    ref: 'doc 40',
+  },
+  {
+    key: 'survey.start_day',
+    value: '2026-12-24',
+    description: 'Dia em que começa a contagem dos dias de uso para o questionário',
+    status: 'aprovado',
+    ref: 'doc 40',
   },
 ];

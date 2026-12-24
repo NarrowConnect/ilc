@@ -1,9 +1,11 @@
+import { ALPHA_VERSION } from '@nd/shared';
 import {
   BarChart3,
   Bug,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  ClipboardList,
   Download,
   Flag,
   Gamepad2,
@@ -154,6 +156,12 @@ const MORE_ADMIN = [
     Icon: ClipboardCheck,
   },
   { path: '/moderacao', label: 'Moderação', about: 'Denúncias do Feed e dos Infiltrados.', Icon: Flag },
+  {
+    path: '/admin/alpha',
+    label: 'Alpha 1.0',
+    about: 'Respostas do questionário e checklist de validação.',
+    Icon: ClipboardList,
+  },
   {
     path: '/admin/economia',
     label: 'Painel de economia',
@@ -343,6 +351,9 @@ export function BottomNav({ path }: { path: string }) {
             </a>
           ) : null}
         </div>
+        <p className="sm" style={{ margin: '12px 0 0' }}>
+          {ALPHA_VERSION}. Os valores podem mudar durante os testes.
+        </p>
       </Sheet>
       <UpdateSheet apk={update} open={updating} onClose={() => setUpdating(false)} />
     </>

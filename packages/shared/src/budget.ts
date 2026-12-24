@@ -62,3 +62,22 @@ export function splitAllocation(totalCents: number, bps: Record<string, number>)
   out.reserva += totalCents - used;
   return out;
 }
+
+/** Distribuição da emissão inicial do BCD, em pontos-base (soma 10.000). */
+export const splitSchema = z
+  .object({
+    reserva: z.number().int().min(0),
+    tesouro: z.number().int().min(0),
+    npc: z.number().int().min(0),
+  })
+  .refine((v) => v.reserva + v.tesouro + v.npc === 10_000, 'A soma precisa dar 10.000 (100%)');
+export type IssuanceSplit = z.infer<typeof splitSchema>;
+
+/** Pisos e parcelas da liberação da Reserva do BCD, em centavos. */
+export const releaseRulesSchema = z.object({
+  treasuryFloorCents: z.number().int().min(0),
+  treasuryReleaseCents: z.number().int().min(0),
+  npcFloorCents: z.number().int().min(0),
+  npcReleaseCents: z.number().int().min(0),
+});
+export type ReleaseRules = z.infer<typeof releaseRulesSchema>;

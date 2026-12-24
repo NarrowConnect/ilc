@@ -154,9 +154,13 @@ describe.skipIf(!baseUrl)('motor de recompensas (integração)', () => {
     expect(tomorrow.reward.complementaryCents).toBe(10_00);
   });
 
+  const setCap = (value: number) =>
+    db.update(settings).set({ value }).where(eq(settings.key, 'economy.daily_reward_cap'));
+
   it('o teto diário vale somando todas as fontes', async () => {
     const u = await citizen();
-    // Đ30 + Đ30 + Đ30 (quiz) = Đ90; a missão vale Đ100 mas só cabem Đ30 até o teto de Đ120.
+    // Teto de Đ120 só neste teste: Đ90 de quiz; a missão vale Đ100 mas só cabem Đ30.
+    await setCap(120_00);
     for (let i = 0; i < 3; i++) await playSoma(u, { startAt: at(i * 20), finishAt: at(i * 20 + 10) });
     const m1 = await startSession(db, registry, u, 'teste.missao', { tz: TZ, now: at(100) });
     const r = await finishSession(db, registry, u, m1.sessionId, {}, { now: at(101) });
@@ -166,6 +170,7 @@ describe.skipIf(!baseUrl)('motor de recompensas (integração)', () => {
     const after = await playSoma(u, { startAt: at(200), finishAt: at(210) });
     expect(after.reward.grantedCents).toBe(0);
     const t = await rewardsToday(db, u, '2026-12-17');
+    await setCap(300_00);
     expect(t.earnedCents).toBe(120_00);
     expect(t.remainingCents).toBe(0);
     expect(t.complementaryPaid).toBe(true);
@@ -183,7 +188,7 @@ describe.skipIf(!baseUrl)('motor de recompensas (integração)', () => {
       .select({ total: sql<string>`sum(${rewardGrants.grantedCents})` })
       .from(rewardGrants)
       .where(and(eq(rewardGrants.userId, u), eq(rewardGrants.day, '2026-12-17')));
-    expect(Number(row!.total)).toBe(120_00);
+    expect(Number(row!.total)).toBe(300_00); // teto global da Alpha
   });
 
   it('não aceita a mesma partida duas vezes (anti-replay)', async () => {

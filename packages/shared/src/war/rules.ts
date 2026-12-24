@@ -74,6 +74,11 @@ export const warRulesSchema = z.object({
 export type WarRules = z.infer<typeof warRulesSchema>;
 
 export interface WarConfig {
+  /**
+   * Pontos de efetivo da DG, vindos da população (doc 40, etapa 5). As divisões prontas e em treinamento
+   * ocupam a capacidade. Sem este valor, a DG usa a reserva por território, como as outras nações.
+   */
+  homeCapacity?: number;
   rules: WarRules;
   specs: DivisionSpecs;
   /** Chance de um bot declarar guerra (0 desliga; 1 é o normal). */

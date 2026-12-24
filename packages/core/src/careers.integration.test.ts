@@ -26,6 +26,7 @@ import {
   completeOnboarding,
   createCareerQuestion,
   finishSession,
+  fillCareerVacancies,
   joinCareer,
   promoteCareer,
   registerMinigames,
@@ -228,6 +229,18 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
     expect(await codeOf(promoteCareer(db, b, 'economista', T0))).toBe('PROMO_VACANCY');
     const [m] = await db.select().from(careerMembers).where(eq(careerMembers.userId, b));
     expect(m!.rank).toBe(0);
+    // Esperar não custa nada: o XP e a aprovação ficam, e a vaga nova vai para quem está na fila.
+    expect(m!.qualifiedAt).not.toBeNull();
+    expect(await fillCareerVacancies(db, T0)).toBe(0);
+    await setRanks({
+      xp: [0, 10, 20, 30, 40],
+      minDays: [0, 0, 0, 0, 0],
+      vacancies: [0, 2, 0, 0, 0],
+      missions: [0, 0, 0, 0, 0],
+    });
+    expect(await fillCareerVacancies(db, T0)).toBe(1);
+    const [up] = await db.select().from(careerMembers).where(eq(careerMembers.userId, b));
+    expect(up).toMatchObject({ rank: 1, qualifiedAt: null });
   });
 
   it('Biblioteca: XP uma vez por conteúdo, só pela conclusão, com tempo mínimo e teto diário', async () => {

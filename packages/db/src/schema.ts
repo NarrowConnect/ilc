@@ -190,6 +190,8 @@ export const ACCOUNT_KINDS = [
   'treasury',
   'bcd_reserve',
   'bcd_issuance',
+  // Fundo de operação do Mercado Nacional (doc 40, etapa 2)
+  'npc_fund',
 ] as const;
 export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 
@@ -254,6 +256,8 @@ export const LEDGER_REASONS = [
   'research_funding',
   // Copa Nacional de Inteligência (doc 31)
   'copa_prize',
+  // Distribuição e liberação da Reserva do BCD (doc 40, etapa 2)
+  'bcd_allocation',
 ] as const;
 export type LedgerReason = (typeof LEDGER_REASONS)[number];
 
@@ -678,7 +682,10 @@ export const npcMarketTrades = pgTable(
     product: text('product', { enum: PRODUCT_VALUES }).notNull(),
     side: text('side', { enum: ['venda', 'compra'] }).notNull(),
     qty: integer('qty').notNull(),
+    /** Preço unitário arredondado ao centavo; o exato está em `unitPriceMilli`. */
     unitPriceCents: integer('unit_price_cents').notNull(),
+    /** Preço unitário em milésimos de centavo. */
+    unitPriceMilli: bigint('unit_price_milli', { mode: 'number' }),
     totalCents: bigint('total_cents', { mode: 'number' }).notNull(),
     /** IC retido na venda (doc 15). Compra não paga IC. */
     taxCents: bigint('tax_cents', { mode: 'number' }).notNull().default(0),
@@ -850,6 +857,67 @@ export const populationDays = pgTable('population_days', {
  * Comprovantes do IPI (doc 16, F5-9): um por terreno e mês, só inserção.
  * `paidCents < dueCents` registra a pendência de quem não tinha saldo; nada é confiscado.
  */
+/** Fechamento do ILE por período fiscal (doc 40, etapa 2). Só inserção. */
+export const companyTaxPeriods = pgTable(
+  'company_tax_periods',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    periodStart: date('period_start').notNull(),
+    periodEnd: date('period_end').notNull(),
+    /** Lucro tributável do período (pode ser negativo: não há imposto). */
+    profitCents: bigint('profit_cents', { mode: 'number' }).notNull(),
+    bps: integer('bps').notNull(),
+    dueCents: bigint('due_cents', { mode: 'number' }).notNull(),
+    paidCents: bigint('paid_cents', { mode: 'number' }).notNull(),
+    ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [uniqueIndex('company_tax_periods_uq').on(t.companyId, t.periodStart)],
+);
+
+/** Fechamento do IR por cidadão e período fiscal (doc 40, etapa 2). Só inserção. */
+export const incomeTaxStatements = pgTable(
+  'income_tax_statements',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    periodStart: date('period_start').notNull(),
+    periodEnd: date('period_end').notNull(),
+    /** Renda profissional do período: missões, contratos e atividades de pesquisa. */
+    incomeCents: bigint('income_cents', { mode: 'number' }).notNull(),
+    dueCents: bigint('due_cents', { mode: 'number' }).notNull(),
+    paidCents: bigint('paid_cents', { mode: 'number' }).notNull(),
+    ledgerEntryId: bigint('ledger_entry_id', { mode: 'number' }).references(() => ledgerEntries.id),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [uniqueIndex('income_tax_statements_uq').on(t.userId, t.periodStart)],
+);
+
+/** Preço de referência de cada produto, um por dia em que mudou. Sem linha, vale o da Configuração. */
+export const marketReferences = pgTable(
+  'market_references',
+  {
+    day: date('day').notNull(),
+    product: text('product', { enum: PRODUCT_VALUES }).notNull(),
+    /** Milésimos de centavo. */
+    priceMilli: bigint('price_milli', { mode: 'number' }).notNull(),
+    trades: integer('trades').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [primaryKey({ columns: [t.product, t.day] })],
+);
+
 export const propertyTaxStatements = pgTable(
   'property_tax_statements',
   {
@@ -860,7 +928,7 @@ export const propertyTaxStatements = pgTable(
     plotId: uuid('plot_id')
       .notNull()
       .references(() => plots.id),
-    /** Mês de competência, AAAA-MM. */
+    /** Competência: primeiro dia do período fiscal (AAAA-MM-DD). Antes da Alpha era o mês (AAAA-MM). */
     month: text('month').notNull(),
     purpose: text('purpose', { enum: ['residencial', 'empresa'] }).notNull(),
     baseCents: bigint('base_cents', { mode: 'number' }).notNull(),
@@ -1014,7 +1082,11 @@ export const researchProjects = pgTable(
     technologyId: text('technology_id')
       .notNull()
       .references(() => technologies.id),
-    status: text('status', { enum: ['fila', 'ativo', 'concluido', 'cancelado'] }).notNull(),
+    status: text('status', { enum: ['fila', 'ativo', 'suspenso', 'concluido', 'cancelado'] }).notNull(),
+    /** Vaga que o projeto ocupa: `basica`, `extra:<n>` ou o id da instalação ligada a ele. */
+    slot: text('slot'),
+    /** Suspenso desde: na retomada, os prazos andam para a frente pelo tempo parado. */
+    suspendedAt: timestamp('suspended_at', { withTimezone: true }),
     fundedBy: uuid('funded_by').references(() => users.id),
     costCents: bigint('cost_cents', { mode: 'number' }).notNull(),
     ppGoal: integer('pp_goal').notNull(),
@@ -1035,7 +1107,7 @@ export const researchProjects = pgTable(
     // Um projeto não encerrado por tecnologia.
     uniqueIndex('research_projects_open_uq')
       .on(t.technologyId)
-      .where(sql`${t.status} in ('fila','ativo')`),
+      .where(sql`${t.status} in ('fila','ativo','suspenso')`),
     index('research_projects_status_idx').on(t.status, t.fundedAt),
   ],
 );
@@ -1114,6 +1186,8 @@ export const careerMembers = pgTable(
     rankSince: timestamp('rank_since', { withTimezone: true })
       .notNull()
       .default(sql`now()`),
+    /** Cumpriu tudo para a próxima patente e espera uma vaga desde este momento. */
+    qualifiedAt: timestamp('qualified_at', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
       .default(sql`now()`),
@@ -2287,3 +2361,42 @@ export const spyReports = pgTable(
   },
   (t) => [index('spy_reports_created_idx').on(t.createdAt), index('spy_reports_link_idx').on(t.linkId)],
 );
+
+// ───────────── Alpha 1.0: questionário e checklist (doc 40) ─────────────
+
+/** Respostas do questionário dos jogadores. Só inserção; só a administração lê. */
+export const surveyAnswers = pgTable(
+  'survey_answers',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    survey: text('survey').notNull(),
+    /** Dias de uso da pessoa quando respondeu. */
+    usageDays: integer('usage_days').notNull(),
+    answers: jsonb('answers').$type<Record<string, string | number>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    // Uma resposta por marca de uso: dois envios do mesmo convite não viram duas avaliações.
+    uniqueIndex('survey_answers_user_days_uq').on(t.survey, t.userId, t.usageDays),
+    index('survey_answers_created_idx').on(t.survey, t.createdAt),
+  ],
+);
+
+/** Checklist de validação da Alpha. `geral` guarda as observações da avaliação como um todo. */
+export const alphaChecks = pgTable('alpha_checks', {
+  item: text('item').primaryKey(),
+  done: boolean('done').notNull().default(false),
+  responsible: text('responsible').notNull().default(''),
+  checkedOn: date('checked_on'),
+  version: text('version').notNull().default(''),
+  notes: text('notes').notNull().default(''),
+  updatedBy: uuid('updated_by').references(() => users.id),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});

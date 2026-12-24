@@ -102,7 +102,9 @@ describe('população virtual (F5-6)', () => {
     expect(populationAt(100_000, 0, 200, 4)).toBe(100_000);
     expect(populationAt(100_000, 4, 200, 4)).toBe(102_000);
     expect(populationAt(100_000, 8, 200, 4)).toBe(104_040);
-    expect(populationAt(100_000, 1, 200, 4)).toBeGreaterThan(100_000);
+    // Cresce no fim de cada ano virtual, não um pouco por dia.
+    expect(populationAt(100_000, 3, 200, 4)).toBe(100_000);
+    expect(populationAt(100_000, 7, 200, 4)).toBe(102_000);
     expect(populationAt(100_000, 3, 0, 4)).toBe(100_000);
   });
   it('mão de obra é a fatia ativa', () => {

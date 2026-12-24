@@ -9,6 +9,8 @@ import {
   type CompanyLevel,
   type ProductId,
   type Recipe,
+  buyTotal,
+  sellTotal,
   taxOn,
   withCut,
 } from '@nd/shared';
@@ -39,7 +41,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
-import { money } from '../format';
+import { dayText, money, unitPrice } from '../format';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
 import { Thumb, type ArtId } from '../ui/Art';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
@@ -98,6 +100,9 @@ interface CompanyView {
   objectId: string | null;
   today: StatementView;
   taxReserveCents: number;
+  taxPeriod: { start: string; end: string };
+  taxPeriods: { start: string; end: string; profitCents: number; dueCents: number; paidCents: number }[];
+  payrollMarginPct: number;
   statements: StatementView[];
   staff: StaffView[];
   staffCap: number;
@@ -123,6 +128,8 @@ interface BookData {
   category: 'strategic' | 'essential' | 'common';
   referenceCents: number;
   bandPct: number;
+  minCents: number;
+  maxCents: number;
   asks: { priceCents: number; qty: number }[];
   bids: { priceCents: number; qty: number }[];
 }
@@ -133,7 +140,7 @@ interface StaffView {
   status: 'ativo' | 'suspenso';
   hiredDay: string;
 }
-/** Demonstrativo de um dia (doc 15). `closed: false` é o dia de hoje, com ILE estimado. */
+/** Demonstrativo de um dia (doc 15). `closed: false` é o dia de hoje, com o ILE só provisionado. */
 interface StatementView {
   day: string;
   revenueCents: number;
@@ -148,6 +155,7 @@ interface StatementView {
 }
 interface MarketProduct {
   product: ProductId;
+  referenceCents: number;
   priceCents: number;
   supplyPriceCents: number;
   demand: number;
@@ -781,7 +789,8 @@ function Market({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDo
               <Stat
                 icon={<Coins />}
                 label={`O Mercado paga por ${PRODUCTS[m.product].unit}`}
-                value={money(m.priceCents)}
+                value={unitPrice(m.priceCents)}
+                text={`A referência entre jogadores é ${unitPrice(m.referenceCents)}. O Mercado Nacional compra abaixo dela e vende acima: negociar com outros cidadãos rende mais.`}
               />
               <Stat
                 icon={<Store />}
@@ -843,8 +852,8 @@ function Market({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDo
             {isInput && m.supply > 0 ? (
               <>
                 <div className="sm" style={{ marginTop: 12 }}>
-                  Comprar insumo: {money(m.supplyPriceCents)} / {PRODUCTS[m.product].unit}, ainda vende hoje{' '}
-                  {m.supplyLeft.toLocaleString('pt-BR')}
+                  Comprar insumo: {unitPrice(m.supplyPriceCents)} / {PRODUCTS[m.product].unit}, ainda vende
+                  hoje {m.supplyLeft.toLocaleString('pt-BR')}
                 </div>
                 <div className="row" style={{ gap: 8, marginTop: 6 }}>
                   <input
@@ -902,7 +911,9 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
   useEffect(loadBook, [product, c.orders.length, c.stock[product]]);
   const n = Number(qty);
   const cents = Math.round(Number(price.replace(',', '.')) * 100);
-  const valid = Number.isInteger(n) && n > 0 && Number.isFinite(cents) && cents > 0;
+  const filled = Number.isInteger(n) && n > 0 && Number.isFinite(cents) && cents > 0;
+  const inBand = !book || (cents >= book.minCents && cents <= book.maxCents);
+  const valid = filled && inBand;
   const category = { strategic: 'Estratégico', essential: 'Essencial', common: 'Comum' } as const;
   return (
     <Card title="Mercado entre jogadores">
@@ -925,8 +936,8 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
       {book ? (
         <>
           <div className="sm">
-            {category[book.category]}, referência {money(book.referenceCents)}/{PRODUCTS[product].unit}
-            {book.category !== 'common' ? `, faixa ±${book.bandPct}%` : ', preço livre'}
+            {category[book.category]}, referência {unitPrice(book.referenceCents)}/{PRODUCTS[product].unit}.
+            Aceita de {money(book.minCents)} a {money(book.maxCents)} (±{book.bandPct}%).
           </div>
           <div className="row" style={{ gap: 12, margin: '8px 0' }}>
             <div className="grow">
@@ -964,7 +975,7 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
           Comprar
         </button>
       </div>
-      <div className="row" style={{ gap: 8, marginTop: 8 }}>
+      <div className="row" style={{ gap: 8, marginTop: 8, alignItems: 'flex-end' }}>
         <Field label="Quantidade">
           <input className="input" inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} />
         </Field>
@@ -994,7 +1005,11 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
                 { icon: <Coins />, label: 'Total', value: money(n * cents) },
               ]
             : [],
-          blocked: valid ? null : 'Preencha a quantidade e o preço limite.',
+          blocked: valid
+            ? null
+            : filled && book
+              ? `O preço precisa ficar entre ${money(book.minCents)} e ${money(book.maxCents)}.`
+              : 'Preencha a quantidade e o preço limite.',
           action: {
             label: 'Enviar ordem',
             run: () =>
@@ -1060,7 +1075,7 @@ function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
         {c.taxReserveCents > 0 ? (
           <>
             <div className="it">
-              <div className="grow sm">Reservado para o ILE</div>
+              <div className="grow sm">Reservado para o ILE do período</div>
               <span className="num sm">− {money(c.taxReserveCents)}</span>
             </div>
             <div className="it">
@@ -1072,7 +1087,8 @@ function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
       </Card>
       <p className="sm">
         O caixa da empresa é separado da sua carteira. Aporte para comprar insumo ou subir de nível; retire o
-        lucro quando quiser. O ILE estimado do dia fica reservado até o fechamento (veja em Contas).
+        lucro quando quiser. O ILE do período fica reservado até o fechamento, em {dayText(c.taxPeriod.end)}{' '}
+        (veja em Contas).
       </p>
       <Field label="Valor (Đ)">
         <input
@@ -1095,11 +1111,10 @@ function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
   );
 }
 
-/** Equipe: funcionários da população virtual. O salário sai do caixa da empresa na virada do dia (doc 16, F5-1). */
+/** Equipe: funcionários da população virtual. A folha sai da margem das vendas (doc 40, etapa 1). */
 function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
   const { busy, run } = useAction(onDone);
   const active = c.staff.filter((x) => x.status === 'ativo');
-  const payroll = active.reduce((a, x) => a + x.dailyWageCents, 0);
   const full = c.staff.length >= c.staffCap;
   return (
     <>
@@ -1112,9 +1127,9 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
         />
         <Stat
           icon={<Coins />}
-          label="Folha por dia"
-          value={money(payroll)}
-          text="Sai do caixa da empresa na virada do dia. Sem caixa, o funcionário fica suspenso e não rende bônus."
+          label="Folha de hoje"
+          value={money(c.today.salariesCents)}
+          text={`A equipe recebe até ${c.payrollMarginPct}% do que sobra das vendas depois do IC e dos insumos, limitado ao salário de referência. Sem margem, não há folha: contratar nunca dá prejuízo.`}
         />
         <Stat
           icon={<TrendingUp />}
@@ -1131,7 +1146,7 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
               <div className="grow">
                 <div style={{ fontSize: 14 }}>{x.title}</div>
                 <div className="sm">
-                  {money(x.dailyWageCents)}/dia, {x.status === 'ativo' ? 'ativo' : 'suspenso (sem caixa)'}
+                  Referência de {money(x.dailyWageCents)}/dia{x.status === 'ativo' ? '' : ', suspenso'}
                 </div>
               </div>
               {x.status === 'suspenso' ? (
@@ -1149,7 +1164,7 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
                 info={{
                   icon: <UserMinus />,
                   title: `Dispensar ${x.title.toLowerCase()}`,
-                  text: `A empresa deixa de pagar ${money(x.dailyWageCents)} por dia e perde o bônus deste funcionário.`,
+                  text: 'A folha diminui e a empresa perde o bônus deste funcionário.',
                   action: {
                     label: 'Dispensar',
                     danger: true,
@@ -1168,9 +1183,9 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
         info={{
           icon: <UserPlus />,
           title: 'Contratar funcionário',
-          text: 'O salário sai do caixa da empresa toda virada do dia. Você pode dispensar quando quiser.',
+          text: `O salário sai só do que sobrar das vendas: até ${c.payrollMarginPct}% da margem para a equipe toda. Você pode dispensar quando quiser.`,
           rows: [
-            { icon: <Coins />, label: 'Salário por dia', value: money(c.staffWageCents) },
+            { icon: <Coins />, label: 'Salário máximo por dia', value: money(c.staffWageCents) },
             { icon: <TrendingUp />, label: 'Produção', value: `+${c.staffBonusEachPct}%` },
           ],
           blocked: full ? 'Não há vagas neste nível. Suba a empresa de nível para contratar mais.' : null,
@@ -1188,10 +1203,13 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
 
 /** Custo do insumo com o desconto do economista (a mesma conta do servidor). */
 const supplyTotal = (qty: number, m: MarketProduct, cutPct: number) =>
-  Math.min(qty * m.supplyPriceCents, Math.max(qty * m.priceCents, withCut(qty * m.supplyPriceCents, cutPct)));
-const gross = (qty: number, m: MarketProduct) => qty * m.priceCents;
+  Math.min(
+    buyTotal(m.supplyPriceCents, qty),
+    Math.max(buyTotal(m.referenceCents, qty), withCut(buyTotal(m.supplyPriceCents, qty), cutPct)),
+  );
+const gross = (qty: number, m: MarketProduct) => sellTotal(m.priceCents, qty);
 const pct = (bps: number) => `${(bps / 100).toLocaleString('pt-BR')}%`;
-/** Caixa livre: o saldo menos o ILE reservado dos dias ainda não fechados. */
+/** Caixa livre: o saldo menos o ILE reservado do período aberto. */
 const freeCash = (c: CompanyView) => Math.max(0, c.balanceCents - c.taxReserveCents - c.committedCents);
 const dayLabel = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR', {
@@ -1200,7 +1218,7 @@ const dayLabel = (d: string) =>
     month: '2-digit',
   });
 
-/** Contas: o demonstrativo de hoje (estimado) e os dias já fechados, com o ILE pago (doc 15). */
+/** Contas: o demonstrativo de hoje (estimado) e os dias já fechados e o ILE de cada período (docs 15 e 40). */
 function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
   const row = (label: string, v: number, opts: { minus?: boolean; strong?: boolean } = {}) => (
     <div className="it">
@@ -1215,9 +1233,9 @@ function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
   return (
     <>
       <p className="sm">
-        Toda venda retém o IC ({pct(data.config.icBps)}). No fim do dia a empresa fecha as contas: se houve
-        lucro (já descontados os salários), paga o ILE ({pct(data.config.ileBps)} do resultado) ao Tesouro.
-        Prejuízo não paga ILE.
+        Toda venda retém o IC ({pct(data.config.icBps)}). O ILE ({pct(data.config.ileBps)} do lucro) é cobrado
+        uma vez por período fiscal. O atual vai de {dayText(c.taxPeriod.start)} a {dayText(c.taxPeriod.end)}.
+        Período sem lucro não paga ILE.
       </p>
       <Card title="Hoje (parcial)" className="list">
         {row('Vendas', t.revenueCents)}
@@ -1225,11 +1243,26 @@ function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
         {row('Insumos comprados', t.inputsCents, { minus: true })}
         {row('Salários', t.salariesCents, { minus: true })}
         {row('Resultado', t.resultCents, { strong: true })}
-        {row(`ILE estimado (${pct(t.ileBps)})`, t.ileDueCents, { minus: true })}
+        {row(`Provisão do ILE (${pct(t.ileBps)})`, t.ileDueCents, { minus: true })}
         <div className="sm" style={{ marginTop: 6 }}>
-          Fecha depois da meia-noite. O ILE estimado fica reservado no caixa até lá.
+          O dia fecha depois da meia-noite. Reservado para o ILE do período: {money(c.taxReserveCents)}.
         </div>
       </Card>
+      {c.taxPeriods.length ? (
+        <Card title="ILE por período" className="list">
+          {c.taxPeriods.map((p) => (
+            <div className="it" key={p.start}>
+              <div className="grow sm">
+                {dayText(p.start)} a {dayText(p.end)}, lucro {money(p.profitCents)}
+              </div>
+              <span className="num sm">
+                {money(p.paidCents)}
+                {p.paidCents < p.dueCents ? ` de ${money(p.dueCents)}` : ''}
+              </span>
+            </div>
+          ))}
+        </Card>
+      ) : null}
       {c.events.length ? (
         <Card title="Histórico da empresa" className="list">
           {c.events.map((e, i) => (
@@ -1265,8 +1298,7 @@ function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
                 <div style={{ textAlign: 'right' }}>
                   <div className="num">{money(s.resultCents)}</div>
                   <div className="sm">
-                    ILE {money(s.ilePaidCents)}
-                    {s.ilePaidCents < s.ileDueCents ? ` de ${money(s.ileDueCents)}` : ''}
+                    {s.ilePaidCents > 0 ? `ILE ${money(s.ilePaidCents)}` : `Provisão ${money(s.ileDueCents)}`}
                   </div>
                 </div>
               </div>

@@ -4,7 +4,9 @@ import {
   companyEvents,
   companyStaff,
   companyStatements,
+  companyTaxPeriods,
   marketOrders,
+  marketReferences,
   marketTrades,
   npcMarketTrades,
   plots,
@@ -18,6 +20,8 @@ import {
 import {
   ACTIVITY_IDS,
   COMPANY_ACTIVITIES,
+  buybackPrice,
+  buyTotal,
   categoriesSchema,
   companyLevelsSchema,
   companyNameSchema,
@@ -26,11 +30,16 @@ import {
   dayResult,
   eventPrice,
   laborPool,
+  marginPayroll,
   maxStaff,
   npcSupply,
+  perCategoryNumbers,
+  sellTotal,
   staffBonus,
   staffByLevelSchema,
   taxOn,
+  taxPeriodAt,
+  taxPeriodOf,
   wagesSchema,
   type DayFigures,
   parcelsRoom,
@@ -46,13 +55,15 @@ import {
   type AcceleratorKind,
   type ActivityId,
   type CompanyLevel,
+  type PerCategory,
   type PerProduct,
   type ProductCategory,
   type ProductId,
   type Recipe,
+  type TaxPeriod,
 } from '@nd/shared';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lte, ne, sql } from 'drizzle-orm';
 import { useAccelerator } from './accelerators.js';
 import { activeEventEffects } from './econ-events.js';
 import { DomainError } from './errors.js';
@@ -79,21 +90,29 @@ export interface CompanyConfig {
   activeBonusPct: number;
   population: number;
   activeSharePct: number;
+  /** Referência vigente de cada produto (centavos, com fração), já com os eventos econômicos. */
   prices: PerProduct;
   demandPer1000: PerProduct;
   supplyPerDay: PerProduct;
   supplyDecayPer1000: number;
   supplyFloorPct: number;
-  supplyMarginBps: number;
+  /** Margens do Mercado Nacional por categoria: quanto compra abaixo e quanto vende acima da referência. */
+  buyMarginsBps: PerCategory;
+  supplyMarginsBps: PerCategory;
   /** IC sobre cada venda (doc 15). */
   icBps: number;
-  /** ILE sobre o lucro do dia (doc 15). */
+  /** ILE sobre o lucro de cada período fiscal. */
   ileBps: number;
+  /** Período fiscal: início do primeiro e duração em dias (doc 40, etapa 2). */
+  taxAnchor: string;
+  taxPeriodDays: number;
+  /** Folha: até quanto da margem realizada (%). */
+  payrollMarginPct: number;
   graceDays: number;
   recoveryDays: number;
   liquidationDiscountPct: number;
   categories: Record<ProductId, ProductCategory>;
-  bandPct: number;
+  bandsPct: PerCategory;
   maxOpenOrders: number;
   refWindowTrades: number;
   maxStaffByLevel: number[];
@@ -114,7 +133,7 @@ function parsed<T>(
 }
 
 /** População de hoje: a do último dia gravado pelo job `pop.daily`; sem registro, a base `pop.size`. */
-async function latestPopulation(db: Conn, fallback: number): Promise<number> {
+export async function latestPopulation(db: Conn, fallback: number): Promise<number> {
   const [r] = await db
     .select({ total: populationDays.total })
     .from(populationDays)
@@ -132,6 +151,20 @@ export async function employedNow(db: Conn): Promise<number> {
   return r?.n ?? 0;
 }
 
+/**
+ * Referência gravada mais recente de cada produto (centavos, com fração). Produto que ainda não teve
+ * negociações suficientes entre jogadores fica com o preço inicial da Configuração.
+ */
+export async function baseReferences(db: Conn, seed: Record<ProductId, number>): Promise<PerProduct> {
+  const rows = await db
+    .selectDistinctOn([marketReferences.product])
+    .from(marketReferences)
+    .orderBy(marketReferences.product, desc(marketReferences.day));
+  const out = { ...seed } as PerProduct;
+  for (const r of rows) out[r.product as ProductId] = Number(r.priceMilli) / 1000;
+  return out;
+}
+
 export async function companyConfig(db: Conn): Promise<CompanyConfig> {
   const s = await getSettings(db, [
     'cne.lot_price',
@@ -144,7 +177,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'market.reference_prices',
     'market.npc_demand_per_1000',
     'market.npc_supply_per_day',
-    'market.supply_margin_bps',
+    'market.npc_margins_bps',
     'market.npc_supply_decay_per_1000',
     'market.npc_supply_floor_pct',
     'tax.ic_bps',
@@ -153,7 +186,10 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'bankruptcy.recovery_days',
     'bankruptcy.liquidation_discount_pct',
     'market.product_categories',
-    'market.price_band_pct',
+    'market.price_bands_pct',
+    'tax.period_anchor',
+    'tax.period_days',
+    'payroll.margin_pct',
     'market.max_open_orders',
     'market.ref_window_trades',
     'cne.max_staff_by_level',
@@ -169,8 +205,12 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     s['market.reference_prices'],
     'market.reference_prices',
   ) as PerProduct;
+  const current = await baseReferences(db, basePrices);
+  const margins = parsed(perCategoryNumbers(10_000), s['market.npc_margins_bps'], 'market.npc_margins_bps');
+  // Pesquisa que barateia o insumo: encolhe a margem de venda do Mercado Nacional.
+  const supplyCut = 100 - Math.min(100, await techEffect(db, 'market_supply_cost_pct'));
   const prices = Object.fromEntries(
-    PRODUCT_IDS.map((p) => [p, eventPrice(basePrices[p], effects[p] ?? 0)]),
+    PRODUCT_IDS.map((p) => [p, eventPrice(current[p], effects[p] ?? 0)]),
   ) as PerProduct;
   return {
     lotPriceCents: s['cne.lot_price'] as number,
@@ -191,15 +231,19 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
       s['market.npc_supply_per_day'],
       'market.npc_supply_per_day',
     ) as PerProduct,
-    supplyMarginBps: Math.round(
-      ((s['market.supply_margin_bps'] as number) *
-        (100 - Math.min(100, await techEffect(db, 'market_supply_cost_pct')))) /
-        100,
-    ),
+    buyMarginsBps: margins,
+    supplyMarginsBps: {
+      common: Math.round((margins.common * supplyCut) / 100),
+      essential: Math.round((margins.essential * supplyCut) / 100),
+      strategic: Math.round((margins.strategic * supplyCut) / 100),
+    },
     supplyDecayPer1000: s['market.npc_supply_decay_per_1000'] as number,
     supplyFloorPct: s['market.npc_supply_floor_pct'] as number,
     icBps: s['tax.ic_bps'] as number,
     ileBps: s['tax.ile_bps'] as number,
+    taxAnchor: s['tax.period_anchor'] as string,
+    taxPeriodDays: s['tax.period_days'] as number,
+    payrollMarginPct: s['payroll.margin_pct'] as number,
     graceDays: s['bankruptcy.grace_days'] as number,
     recoveryDays: s['bankruptcy.recovery_days'] as number,
     liquidationDiscountPct: s['bankruptcy.liquidation_discount_pct'] as number,
@@ -208,7 +252,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
       s['market.product_categories'],
       'market.product_categories',
     ) as Record<ProductId, ProductCategory>,
-    bandPct: s['market.price_band_pct'] as number,
+    bandsPct: parsed(perCategoryNumbers(100), s['market.price_bands_pct'], 'market.price_bands_pct'),
     maxOpenOrders: s['market.max_open_orders'] as number,
     refWindowTrades: s['market.ref_window_trades'] as number,
     maxStaffByLevel: parsed(staffByLevelSchema, s['cne.max_staff_by_level'], 'cne.max_staff_by_level'),
@@ -619,7 +663,7 @@ export async function upgradeCompany(
     const level = cfg.levels.find((l) => l.level === fresh!.level + 1);
     if (!level) throw new DomainError('MAX_LEVEL', 'A empresa já está no nível máximo.', 409);
     const next = { ...level, costCents: withCut(level.costCents, (await perksOf(tx, userId)).upgradePct) };
-    await ensureFreeCash(tx, c, next.costCents, cfg.ileBps, gameDate(opts.now ?? new Date(), opts.tz));
+    await ensureFreeCash(tx, c, next.costCents, cfg, gameDate(opts.now ?? new Date(), opts.tz));
     if (next.costCents > 0)
       await transfer(tx, {
         from: c.accountId,
@@ -650,7 +694,10 @@ export async function upgradeCompany(
 export interface MarketProductView {
   product: ProductId;
   priceCents: number;
+  /** A que preço o Mercado Nacional vende. `priceCents` é a que preço ele compra. */
   supplyPriceCents: number;
+  /** Referência vigente entre jogadores. */
+  referenceCents: number;
   demand: number;
   demandLeft: number;
   supply: number;
@@ -718,8 +765,9 @@ export async function marketToday(db: Conn, opts: { tz: string; now?: Date }): P
       const supply = supplyToday[p];
       return {
         product: p,
-        priceCents: cfg.prices[p],
-        supplyPriceCents: supplyPrice(cfg.prices[p], cfg.supplyMarginBps),
+        referenceCents: cfg.prices[p],
+        priceCents: buybackPrice(cfg.prices[p], cfg.buyMarginsBps[cfg.categories[p]]),
+        supplyPriceCents: supplyPrice(cfg.prices[p], cfg.supplyMarginsBps[cfg.categories[p]]),
         demand,
         demandLeft: Math.max(0, demand - (await tradedToday(db, day, p, 'venda'))),
         supply,
@@ -739,7 +787,8 @@ export interface TradeInput {
 
 /**
  * Vende ao (ou compra do) Mercado Nacional. A cota do dia é nacional, por produto e lado,
- * sob trava própria. O Tesouro paga as vendas e recebe as compras: nenhum Đ nasce aqui.
+ * sob trava própria. O fundo do Mercado Nacional paga as vendas e recebe as compras: nenhum Đ nasce
+ * aqui, e sem saldo no fundo o Mercado para de comprar até ser reabastecido.
  */
 export async function tradeWithMarket(
   db: Db,
@@ -780,19 +829,26 @@ export async function tradeWithMarket(
           : `Hoje o Mercado Nacional ainda vende só ${left}.`,
         409,
       );
+    const category = cfg.categories[input.product];
+    const reference = cfg.prices[input.product];
     const unit = sell
-      ? cfg.prices[input.product]
-      : supplyPrice(cfg.prices[input.product], cfg.supplyMarginBps);
-    // Desconto do economista: sobre o total, e nunca abaixo do preço a que o Mercado compra de volta.
+      ? buybackPrice(reference, cfg.buyMarginsBps[category])
+      : supplyPrice(reference, cfg.supplyMarginsBps[category]);
+    // Desconto do economista: sobre o total, e nunca abaixo da referência do produto.
+    const full = buyTotal(unit, input.qty);
     const total = sell
-      ? unit * input.qty
+      ? sellTotal(unit, input.qty)
       : Math.min(
-          unit * input.qty,
-          Math.max(
-            cfg.prices[input.product] * input.qty,
-            withCut(unit * input.qty, (await perksOf(tx, userId)).supplyPct),
-          ),
+          full,
+          Math.max(buyTotal(reference, input.qty), withCut(full, (await perksOf(tx, userId)).supplyPct)),
         );
+    const fund = await systemAccountId(tx, 'npc_fund');
+    if (sell && total > (await balanceOf(tx, fund)))
+      throw new DomainError(
+        'MARKET_NO_FUNDS',
+        'O fundo do Mercado Nacional não cobre esta compra agora. Venda uma parte menor ou anuncie no Mercado entre jogadores.',
+        409,
+      );
     if (total <= 0) throw new DomainError('MARKET_NO_PRICE', 'Este produto está sem preço no Mercado.', 409);
     const key = randomUUID();
     const label = `${input.qty} × ${input.product}`;
@@ -804,10 +860,9 @@ export async function tradeWithMarket(
         reason: 'venda',
         key: `npc:${key}`,
       });
-    const treasury = await systemAccountId(tx, 'treasury');
     const t = await transfer(tx, {
-      from: sell ? treasury : c.accountId,
-      to: sell ? c.accountId : treasury,
+      from: sell ? fund : c.accountId,
+      to: sell ? c.accountId : fund,
       amountCents: total,
       reason: sell ? 'market_sale' : 'market_purchase',
       description: `${sell ? 'Venda ao' : 'Compra do'} Mercado Nacional: ${label}`,
@@ -815,12 +870,12 @@ export async function tradeWithMarket(
       refType: 'company',
       refId: c.id,
     });
-    // IC: retido na venda e devolvido ao Tesouro como tributo (transferência, não retirada de moeda).
+    // IC: retido na venda e recolhido ao Tesouro.
     const tax = sell ? taxOn(total, cfg.icBps) : 0;
     if (tax > 0)
       await transfer(tx, {
         from: c.accountId,
-        to: treasury,
+        to: await systemAccountId(tx, 'treasury'),
         amountCents: tax,
         reason: 'tax',
         description: `IC da venda: ${label}`,
@@ -843,7 +898,8 @@ export async function tradeWithMarket(
       product: input.product,
       side: input.side,
       qty: input.qty,
-      unitPriceCents: unit,
+      unitPriceCents: Math.round(unit),
+      unitPriceMilli: Math.round(unit * 1000),
       totalCents: total,
       taxCents: tax,
       ledgerEntryId: t.entryId,
@@ -872,7 +928,7 @@ export async function moveCompanyMoney(
         tx,
         c,
         amountCents,
-        (await companyConfig(tx)).ileBps,
+        await companyConfig(tx),
         gameDate(opts.now ?? new Date(), opts.tz),
       );
     const citizen = await citizenAccountId(tx, userId);
@@ -950,32 +1006,10 @@ async function staffViews(db: Conn, companyId: string): Promise<StaffView[]> {
   }));
 }
 
-/** A folha de um dia (funcionários ativos) precisa caber no caixa livre, depois de reservar o ILE. */
-async function ensurePayrollCash(
-  tx: Tx,
-  c: { id: string; accountId: string },
-  extraWageCents: number,
-  ileBps: number,
-  today: string,
-) {
-  const [r] = await tx
-    .select({ total: sql<number>`coalesce(sum(${companyStaff.dailyWageCents}), 0)::bigint` })
-    .from(companyStaff)
-    .where(and(eq(companyStaff.companyId, c.id), eq(companyStaff.status, 'ativo')));
-  const need = Number(r?.total ?? 0) + extraWageCents;
-  const free =
-    (await balanceOf(tx, c.accountId)) -
-    (await taxReserve(tx, c.id, ileBps, today)) -
-    (await committedBuys(tx, c.id));
-  if (need > free)
-    throw new DomainError(
-      'NO_PAYROLL_CASH',
-      'O caixa não cobre a folha de um dia. Aporte dinheiro na empresa antes de contratar.',
-      409,
-    );
-}
-
-/** Contrata um funcionário da população virtual, com o salário de referência da atividade. */
+/**
+ * Contrata um funcionário da população virtual. O salário é a referência da atividade e o teto do dia:
+ * a folha sai só da margem realizada (`marginPayroll`), então não é preciso ter caixa para contratar.
+ */
 export async function hireStaff(
   db: Db,
   userId: string,
@@ -1007,7 +1041,6 @@ export async function hireStaff(
         409,
       );
     const wage = cfg.wages[c.activity];
-    await ensurePayrollCash(tx, c, wage, cfg.ileBps, today);
     const [row] = await tx
       .insert(companyStaff)
       .values({
@@ -1076,14 +1109,12 @@ export async function reactivateStaff(
   staffId: string,
   opts: { tz: string; now?: Date },
 ): Promise<void> {
-  const cfg = await companyConfig(db);
   const today = gameDate(opts.now ?? new Date(), opts.tz);
   await db.transaction(async (tx) => {
     const { staff, company } = await ownStaff(tx, userId, staffId);
     await lockCompany(tx, company.id);
     if (staff.status !== 'suspenso')
       throw new DomainError('STAFF_NOT_SUSPENDED', 'Este funcionário não está suspenso.', 409);
-    await ensurePayrollCash(tx, company, staff.dailyWageCents, cfg.ileBps, today);
     await tx
       .update(companyStaff)
       .set({ status: 'ativo', hiredDay: today, endedDay: null })
@@ -1162,13 +1193,13 @@ async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: s
     .set({ status: 'dispensado', endedDay: day })
     .where(and(eq(companyStaff.companyId, c.id), sql`${companyStaff.status} <> 'dispensado'`));
 
-  const treasury = await systemAccountId(tx, 'treasury');
+  const fund = await systemAccountId(tx, 'npc_fund');
   const stock = await stockOf(tx, c.id);
   let proceeds = 0;
   for (const product of PRODUCT_IDS) {
     const qty = stock[product];
     if (qty <= 0) continue;
-    proceeds += Math.floor((cfg.prices[product] * qty * (100 - cfg.liquidationDiscountPct)) / 100);
+    proceeds += sellTotal((cfg.prices[product] * (100 - cfg.liquidationDiscountPct)) / 100, qty);
     await moveStock(tx, {
       companyId: c.id,
       product,
@@ -1179,9 +1210,10 @@ async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: s
       refId: c.id,
     });
   }
+  proceeds = Math.min(proceeds, await balanceOf(tx, fund));
   if (proceeds > 0)
     await transfer(tx, {
-      from: treasury,
+      from: fund,
       to: c.accountId,
       amountCents: proceeds,
       reason: 'market_sale',
@@ -1191,6 +1223,8 @@ async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: s
       refId: c.id,
       meta: { discountPct: cfg.liquidationDiscountPct },
     });
+  // O ILE do período em curso é acertado antes de devolver o caixa.
+  await chargeIle(tx, c, taxPeriodOf(day, cfg.taxAnchor, cfg.taxPeriodDays), cfg);
   const cash = await balanceOf(tx, c.accountId);
   const owner = await citizenAccountId(tx, c.ownerUserId);
   if (cash > 0 && owner)
@@ -1248,8 +1282,10 @@ export interface StatementView {
   closed: boolean;
 }
 
-/** Movimento de um dia da empresa, a partir das operações com o Mercado (só inserção). */
-export async function dayFigures(db: Conn, companyId: string, day: string): Promise<DayFigures> {
+/** Vendas, IC e insumos da empresa entre dois dias (inclusive), a partir das operações com o Mercado. */
+async function tradeFigures(db: Conn, companyId: string, from: string | null, to: string) {
+  const span = (day: typeof npcMarketTrades.day | typeof marketTrades.day) =>
+    from ? sql`${day} between ${from}::date and ${to}::date` : sql`${day} <= ${to}::date`;
   const [r] = await db
     .select({
       revenue: sql<number>`coalesce(sum(${npcMarketTrades.totalCents}) filter (where ${npcMarketTrades.side} = 'venda'), 0)::bigint`,
@@ -1257,7 +1293,7 @@ export async function dayFigures(db: Conn, companyId: string, day: string): Prom
       inputs: sql<number>`coalesce(sum(${npcMarketTrades.totalCents}) filter (where ${npcMarketTrades.side} = 'compra'), 0)::bigint`,
     })
     .from(npcMarketTrades)
-    .where(and(eq(npcMarketTrades.companyId, companyId), eq(npcMarketTrades.day, day)));
+    .where(and(eq(npcMarketTrades.companyId, companyId), span(npcMarketTrades.day)));
   const [m] = await db
     .select({
       revenue: sql<number>`coalesce(sum(${marketTrades.totalCents}) filter (where ${marketTrades.sellerCompanyId} = ${companyId}), 0)::bigint`,
@@ -1267,17 +1303,50 @@ export async function dayFigures(db: Conn, companyId: string, day: string): Prom
     .from(marketTrades)
     .where(
       and(
-        eq(marketTrades.day, day),
+        span(marketTrades.day),
         sql`(${marketTrades.sellerCompanyId} = ${companyId} or ${marketTrades.buyerCompanyId} = ${companyId})`,
       ),
     );
-  const payroll = await payrollFor(db, companyId, day);
   return {
     revenueCents: Number(r?.revenue ?? 0) + Number(m?.revenue ?? 0),
     salesTaxCents: Number(r?.tax ?? 0) + Number(m?.tax ?? 0),
     inputsCents: Number(r?.inputs ?? 0) + Number(m?.inputs ?? 0),
-    salariesCents: payroll.reduce((a, w) => a + w.dailyWageCents, 0),
   };
+}
+
+type TaxCfg = Pick<CompanyConfig, 'taxAnchor' | 'taxPeriodDays' | 'payrollMarginPct' | 'ileBps'>;
+
+/** Folhas já pagas entre dois dias. */
+async function paidSalaries(db: Conn, companyId: string, from: string | null, to: string): Promise<number> {
+  const [r] = await db
+    .select({ n: sql<number>`coalesce(sum(${companyStatements.salariesCents}), 0)::bigint` })
+    .from(companyStatements)
+    .where(
+      and(
+        eq(companyStatements.companyId, companyId),
+        from ? gte(companyStatements.day, from) : undefined,
+        lte(companyStatements.day, to),
+      ),
+    );
+  return Number(r?.n ?? 0);
+}
+
+/** Movimento de um dia da empresa e a folha que a margem acumulada até ele permite. */
+export async function dayFigures(db: Conn, companyId: string, day: string, cfg: TaxCfg): Promise<DayFigures> {
+  const crew = (await payrollFor(db, companyId, day)).filter((w) => w.status !== 'suspenso');
+  let salariesCents = 0;
+  if (crew.length > 0) {
+    // Desde o início das regras da Alpha: insumo comprado num mês e vendido no outro continua contando.
+    const from = day >= cfg.taxAnchor ? cfg.taxAnchor : null;
+    const total = await tradeFigures(db, companyId, from, day);
+    salariesCents = marginPayroll(
+      total.revenueCents - total.salesTaxCents - total.inputsCents,
+      await paidSalaries(db, companyId, from, day),
+      crew.reduce((a, w) => a + w.dailyWageCents, 0),
+      cfg.payrollMarginPct,
+    );
+  }
+  return { ...(await tradeFigures(db, companyId, day, day)), salariesCents };
 }
 
 function openDayView(day: string, f: DayFigures, ileBps: number): StatementView {
@@ -1285,33 +1354,53 @@ function openDayView(day: string, f: DayFigures, ileBps: number): StatementView 
   return { day, ...f, resultCents: dayResult(f), ileBps, ileDueCents: due, ilePaidCents: 0, closed: false };
 }
 
-/** Dias com movimento ou folha que ainda não têm demonstrativo (inclui hoje). */
-async function openDays(db: Conn, companyId: string, today: string): Promise<string[]> {
-  const rows = await db.execute<{ day: string }>(sql`
-    select day from (
-      select t.day::text as day from npc_market_trades t where t.company_id = ${companyId}
-      union
-      select t.day::text as day from market_trades t where t.buyer_company_id = ${companyId} or t.seller_company_id = ${companyId}
-      union
-      select d::date::text as day from company_staff s,
-        generate_series(s.hired_day, least(coalesce(s.ended_day - 1, ${today}::date), ${today}::date), interval '1 day') d
-      where s.company_id = ${companyId}
-    ) x
-    where not exists (select 1 from company_statements st where st.company_id = ${companyId} and st.day::text = x.day)
-    order by day`);
-  return rows.rows.map((r) => r.day);
+/** Períodos fiscais com movimento e ainda sem fechamento, do mais antigo até o de hoje. */
+async function openPeriods(db: Conn, companyId: string, today: string, cfg: TaxCfg): Promise<TaxPeriod[]> {
+  const current = taxPeriodOf(today, cfg.taxAnchor, cfg.taxPeriodDays);
+  const [last] = await db
+    .select({ start: companyTaxPeriods.periodStart })
+    .from(companyTaxPeriods)
+    .where(eq(companyTaxPeriods.companyId, companyId))
+    .orderBy(desc(companyTaxPeriods.periodStart))
+    .limit(1);
+  const [co] = await db
+    .select({ createdAt: companies.createdAt })
+    .from(companies)
+    .where(eq(companies.id, companyId));
+  const since = (day: string) => taxPeriodOf(day, cfg.taxAnchor, cfg.taxPeriodDays).index;
+  const born = co ? since(co.createdAt.toISOString().slice(0, 10)) - 1 : 0;
+  const first = Math.max(0, born, last ? since(last.start) + 1 : 0);
+  const out: TaxPeriod[] = [];
+  for (let i = first; i <= current.index; i++) out.push(taxPeriodAt(i, cfg.taxAnchor, cfg.taxPeriodDays));
+  return out;
 }
 
-/** ILE estimado de todos os dias ainda não fechados: essa parte do caixa fica reservada. */
-export async function taxReserve(
-  db: Conn,
-  companyId: string,
-  ileBps: number,
-  today: string,
-): Promise<number> {
+/** Lucro do período até agora e o ILE que ele gera, descontado o que já foi cobrado por dia. */
+async function periodIle(db: Conn, companyId: string, p: TaxPeriod, cfg: TaxCfg) {
+  const f = await tradeFigures(db, companyId, p.start, p.end);
+  const profit =
+    f.revenueCents - f.salesTaxCents - f.inputsCents - (await paidSalaries(db, companyId, p.start, p.end));
+  const [old] = await db
+    .select({ n: sql<number>`coalesce(sum(${companyStatements.ilePaidCents}), 0)::bigint` })
+    .from(companyStatements)
+    .where(
+      and(
+        eq(companyStatements.companyId, companyId),
+        gte(companyStatements.day, p.start),
+        lte(companyStatements.day, p.end),
+      ),
+    );
+  return {
+    profitCents: profit,
+    dueCents: Math.max(0, taxOn(Math.max(0, profit), cfg.ileBps) - Number(old?.n ?? 0)),
+  };
+}
+
+/** Provisão do ILE: o que já é devido nos períodos abertos. Essa parte do caixa fica reservada. */
+export async function taxReserve(db: Conn, companyId: string, cfg: TaxCfg, today: string): Promise<number> {
   let total = 0;
-  for (const day of await openDays(db, companyId, today))
-    total += dayIle(await dayFigures(db, companyId, day), ileBps);
+  for (const p of await openPeriods(db, companyId, today, cfg))
+    total += (await periodIle(db, companyId, p, cfg)).dueCents;
   return total;
 }
 
@@ -1337,24 +1426,28 @@ async function ensureFreeCash(
   tx: Tx,
   c: { id: string; accountId: string },
   amountCents: number,
-  ileBps: number,
+  cfg: TaxCfg,
   today: string,
 ) {
-  const reserve = (await taxReserve(tx, c.id, ileBps, today)) + (await committedBuys(tx, c.id));
+  const reserve = (await taxReserve(tx, c.id, cfg, today)) + (await committedBuys(tx, c.id));
   if (reserve <= 0) return;
   const free = (await balanceOf(tx, c.accountId)) - reserve;
   if (amountCents > free)
     throw new DomainError(
       'TAX_RESERVE',
-      `Đ ${(reserve / 100).toFixed(2).replace('.', ',')} do caixa estão reservados (ILE do dia e ordens de compra abertas). Disponível agora: Đ ${(Math.max(0, free) / 100).toFixed(2).replace('.', ',')}.`,
+      `Đ ${(reserve / 100).toFixed(2).replace('.', ',')} do caixa estão reservados (ILE do período e ordens de compra abertas). Disponível agora: Đ ${(Math.max(0, free) / 100).toFixed(2).replace('.', ',')}.`,
       409,
     );
 }
 
+/** Dias fechados por rodada do job. */
+const CLOSE_BATCH = 500;
+
 /**
  * Fechamento diário (job `cne.close_days`): para cada empresa e dia passado com movimento e sem
- * demonstrativo, calcula o resultado, cobra o ILE do caixa para o Tesouro e grava o demonstrativo.
- * Idempotente: o índice único (empresa, dia) e a chave do ledger impedem cobrança dupla.
+ * demonstrativo, paga a folha que a margem permite, provisiona o ILE e grava o demonstrativo. Quando um
+ * período fiscal termina, o ILE dele é cobrado de uma vez sobre o lucro acumulado.
+ * Idempotente: os índices únicos (empresa e dia, empresa e período) impedem cobrança dupla.
  */
 export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date }): Promise<number> {
   const today = gameDate(opts.now ?? new Date(), opts.tz);
@@ -1376,7 +1469,7 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
     ) x
     where not exists (select 1 from company_statements st where st.company_id = x.company_id and st.day::text = x.day)
     order by day
-    limit 500`);
+    limit ${CLOSE_BATCH}`);
   let closed = 0;
   for (const p of pending.rows) {
     const done = await db.transaction(async (tx) => {
@@ -1388,26 +1481,11 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
       if (exists) return false;
       const [c] = await tx.select().from(companies).where(eq(companies.id, p.company_id));
       if (!c || c.status === 'encerrada') return false;
-      const projected = await dayFigures(tx, c.id, p.day);
-      // Folha: paga na ordem de contratação enquanto o caixa cobrir; quem não couber fica suspenso.
-      let salaries = 0;
-      const crew = await payrollFor(tx, c.id, p.day);
-      let cash = await balanceOf(tx, c.accountId);
-      const paidIds: string[] = [];
-      for (const w of crew) {
-        if (w.status === 'suspenso') continue;
-        if (w.dailyWageCents <= cash) {
-          cash -= w.dailyWageCents;
-          salaries += w.dailyWageCents;
-          paidIds.push(w.id);
-        } else {
-          await tx
-            .update(companyStaff)
-            .set({ status: 'suspenso', endedDay: p.day })
-            .where(eq(companyStaff.id, w.id));
-        }
-      }
-      if (salaries > 0) {
+      // Folha: até 60% da margem realizada, dividida entre os ativos. Nunca passa do caixa.
+      const projected = await dayFigures(tx, c.id, p.day, cfg);
+      const salaries = Math.min(projected.salariesCents, await balanceOf(tx, c.accountId));
+      const staff = (await payrollFor(tx, c.id, p.day)).filter((w) => w.status !== 'suspenso').length;
+      if (salaries > 0)
         await transfer(tx, {
           from: c.accountId,
           to: await systemAccountId(tx, 'treasury'),
@@ -1417,45 +1495,114 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
           idempotencyKey: `payroll:${c.id}:${p.day}`,
           refType: 'company',
           refId: c.id,
-          meta: { day: p.day, staff: paidIds.length },
+          meta: { day: p.day, staff },
         });
-      }
       const f: DayFigures = { ...projected, salariesCents: salaries };
-      const { ileBps } = cfg;
-      const due = dayIle(f, ileBps);
-      // O caixa nunca fica negativo: se faltar, cobra o que houver (a reserva evita isso na prática).
-      const paid = Math.min(due, await balanceOf(tx, c.accountId));
-      let entryId: number | null = null;
-      if (paid > 0) {
-        const t = await transfer(tx, {
-          from: c.accountId,
-          to: await systemAccountId(tx, 'treasury'),
-          amountCents: paid,
-          reason: 'tax',
-          description: `ILE de ${p.day}: ${c.name}`,
-          idempotencyKey: `ile:${c.id}:${p.day}`,
-          refType: 'company',
-          refId: c.id,
-          meta: { tax: 'ILE', bps: ileBps, baseCents: dayResult(f), day: p.day },
-        });
-        entryId = t.entryId;
-      }
       await tx.insert(companyStatements).values({
         companyId: c.id,
         day: p.day,
         ...f,
         resultCents: dayResult(f),
-        ileBps,
-        ileDueCents: due,
-        ilePaidCents: paid,
-        ledgerEntryId: entryId,
+        ileBps: cfg.ileBps,
+        // Só a provisão: a cobrança acontece no fechamento do período fiscal.
+        ileDueCents: dayIle(f, cfg.ileBps),
+        ilePaidCents: 0,
+        ledgerEntryId: null,
       });
       await advanceSolvency(tx, c.id, p.day, cfg);
       return true;
     });
     if (done) closed++;
   }
+  // Com lista cheia ainda há dias para trás: os períodos esperam a próxima rodada.
+  if (pending.rows.length < CLOSE_BATCH) await closeIlePeriods(db, cfg, today);
   return closed;
+}
+
+/** Cobra o ILE de um período e grava o fechamento. Uma vez por empresa e período. */
+async function chargeIle(
+  tx: Tx,
+  c: { id: string; name: string; accountId: string },
+  p: TaxPeriod,
+  cfg: TaxCfg,
+): Promise<boolean> {
+  if (p.index < 0) return false;
+  const [exists] = await tx
+    .select({ id: companyTaxPeriods.id })
+    .from(companyTaxPeriods)
+    .where(and(eq(companyTaxPeriods.companyId, c.id), eq(companyTaxPeriods.periodStart, p.start)));
+  if (exists) return false;
+  const { profitCents, dueCents } = await periodIle(tx, c.id, p, cfg);
+  // O caixa nunca fica negativo: se faltar, cobra o que houver (a reserva evita isso na prática).
+  const paid = Math.min(dueCents, await balanceOf(tx, c.accountId));
+  let entryId: number | null = null;
+  if (paid > 0)
+    entryId = (
+      await transfer(tx, {
+        from: c.accountId,
+        to: await systemAccountId(tx, 'treasury'),
+        amountCents: paid,
+        reason: 'tax',
+        description: `ILE de ${p.start} a ${p.end}: ${c.name}`,
+        idempotencyKey: `ile:${c.id}:periodo:${p.start}`,
+        refType: 'company',
+        refId: c.id,
+        meta: { tax: 'ILE', bps: cfg.ileBps, baseCents: profitCents, periodStart: p.start, periodEnd: p.end },
+      })
+    ).entryId;
+  await tx.insert(companyTaxPeriods).values({
+    companyId: c.id,
+    periodStart: p.start,
+    periodEnd: p.end,
+    profitCents,
+    bps: cfg.ileBps,
+    dueCents,
+    paidCents: paid,
+    ledgerEntryId: entryId,
+  });
+  return true;
+}
+
+/** Fecha os períodos fiscais encerrados de todas as empresas em atividade. */
+async function closeIlePeriods(db: Db, cfg: TaxCfg, today: string): Promise<number> {
+  const rows = await db.select({ id: companies.id }).from(companies).where(ne(companies.status, 'encerrada'));
+  let closed = 0;
+  for (const { id } of rows)
+    for (const p of await openPeriods(db, id, today, cfg)) {
+      if (p.end >= today) continue;
+      const done = await db.transaction(async (tx) => {
+        await lockCompany(tx, id);
+        const [c] = await tx.select().from(companies).where(eq(companies.id, id));
+        return c && c.status !== 'encerrada' ? chargeIle(tx, c, p, cfg) : false;
+      });
+      if (done) closed++;
+    }
+  return closed;
+}
+
+export interface TaxPeriodView {
+  start: string;
+  end: string;
+  profitCents: number;
+  dueCents: number;
+  paidCents: number;
+}
+
+/** Últimos fechamentos do ILE de uma empresa. */
+export async function companyTaxPeriodViews(db: Conn, companyId: string): Promise<TaxPeriodView[]> {
+  const rows = await db
+    .select()
+    .from(companyTaxPeriods)
+    .where(eq(companyTaxPeriods.companyId, companyId))
+    .orderBy(desc(companyTaxPeriods.periodStart))
+    .limit(6);
+  return rows.map((r) => ({
+    start: r.periodStart,
+    end: r.periodEnd,
+    profitCents: r.profitCents,
+    dueCents: r.dueCents,
+    paidCents: r.paidCents,
+  }));
 }
 
 export async function companyStatementViews(
@@ -1508,8 +1655,13 @@ export interface CompanyView {
   createdAt: string;
   /** Movimento de hoje e o ILE estimado (o demonstrativo fecha amanhã). */
   today: StatementView;
-  /** Parte do caixa guardada para o ILE dos dias ainda não fechados. */
+  /** Parte do caixa guardada para o ILE do período fiscal aberto. */
   taxReserveCents: number;
+  /** Período fiscal de hoje e os últimos fechamentos do ILE. */
+  taxPeriod: TaxPeriod;
+  taxPeriods: TaxPeriodView[];
+  /** Folha: até quanto da margem realizada (%). */
+  payrollMarginPct: number;
   /** Últimos demonstrativos fechados. */
   statements: StatementView[];
   /** Equipe (F5-1): funcionários, vagas, salário de referência e bônus por funcionário ativo. */
@@ -1599,8 +1751,11 @@ export async function myCompanies(
       recent: runs.filter((r) => r.status === 'concluida').map((r) => runView(r, cfg.maxParcels)),
       objectId,
       createdAt: c.createdAt.toISOString(),
-      today: openDayView(today, await dayFigures(db, c.id, today), cfg.ileBps),
-      taxReserveCents: await taxReserve(db, c.id, cfg.ileBps, today),
+      today: openDayView(today, await dayFigures(db, c.id, today, cfg), cfg.ileBps),
+      taxReserveCents: await taxReserve(db, c.id, cfg, today),
+      taxPeriod: taxPeriodOf(today, cfg.taxAnchor, cfg.taxPeriodDays),
+      taxPeriods: await companyTaxPeriodViews(db, c.id),
+      payrollMarginPct: cfg.payrollMarginPct,
       statements: await companyStatementViews(db, c.id, 7),
       staff: await staffViews(db, c.id),
       staffCap: maxStaff(cfg.maxStaffByLevel, c.level),

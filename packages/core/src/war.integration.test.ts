@@ -264,17 +264,19 @@ describe.skipIf(!baseUrl)('Conflito e carreira militar (integração)', () => {
     const civil = await citizen(null);
     expect(await codeOf(learnSkill(db, civil, 'passo_firme', t))).toBe('NOT_SOLDIER');
     expect(await codeOf(learnSkill(db, u, 'passo_firme', t))).toBe('NO_POINTS');
-    await db.transaction((tx) =>
-      grantXp(tx, {
-        userId: u,
-        career: 'militar',
-        source: 'projeto',
-        xp: 460,
-        day: '2029-01-01',
-        key: `t:${u}`,
-        description: 't',
-      }),
-    );
+    // O XP de projeto também respeita o teto do dia: 6 dias para juntar 460.
+    for (let d = 1; d <= 6; d++)
+      await db.transaction((tx) =>
+        grantXp(tx, {
+          userId: u,
+          career: 'militar',
+          source: 'projeto',
+          xp: d < 6 ? 80 : 60,
+          day: `2029-01-0${d}`,
+          key: `t:${u}:${d}`,
+          description: 't',
+        }),
+      );
     expect(await codeOf(learnSkill(db, u, 'mochila_cheia', t))).toBe('SKILL_LOCKED');
     // 6 pontos: o ramo Liderança inteiro custa 1+1+2+2. Dois cliques juntos contam uma vez.
     const twice = await Promise.all([1, 2].map(() => codeOf(learnSkill(db, u, 'exemplo', t))));

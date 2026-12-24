@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   attackOf,
+  manpowerInUse,
+  syncHomeReserve,
   declareWar,
   defenseOf,
   incomePerCycle,
@@ -174,4 +176,27 @@ describe('motor da guerra', () => {
       expect(home).toBeGreaterThanOrEqual(3);
     }
   }, 30_000);
+});
+
+describe('efetivo da DG vindo da população (doc 40, etapa 5)', () => {
+  it('a reserva é a capacidade menos o que as divisões ocupam, e recompor não a gasta', () => {
+    const c: WarConfig = { ...cfg, homeCapacity: 600 };
+    const s = initialWarState(c, 0);
+    syncHomeReserve(s, c);
+    const used = manpowerInUse(s, c, HOME_NATION);
+    expect(used).toBeGreaterThan(0);
+    expect(s.nations[HOME_NATION]!.reserve).toBe(600 - used);
+    for (const d of s.divisions.filter((x) => x.nation === HOME_NATION)) d.integrity = 60;
+    run(s, 0, 20, seeded(3), c);
+    expect(s.nations[HOME_NATION]!.reserve).toBe(600 - manpowerInUse(s, c, HOME_NATION));
+  });
+
+  it('sem gente livre não se forma divisão nova', () => {
+    const c: WarConfig = { ...cfg, homeCapacity: 0 };
+    const s = initialWarState(c, 0);
+    syncHomeReserve(s, c);
+    s.nations[HOME_NATION]!.material = 10_000;
+    expect(s.nations[HOME_NATION]!.reserve).toBe(0);
+    expect(orderTrain(s, c, HOME_NATION, 'infantaria', [], 0)).toBe('NO_RESERVE');
+  });
 });

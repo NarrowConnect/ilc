@@ -2,13 +2,14 @@ import { pushRulesSchema } from './push.js';
 import { squadRulesSchema } from './squads.js';
 import {
   categoriesSchema,
+  perCategoryNumbers,
   companyLevelsSchema,
   perProductSchema,
   recipesSchema,
   staffByLevelSchema,
   wagesSchema,
 } from './companies.js';
-import { allocationSchema } from './budget.js';
+import { allocationSchema, releaseRulesSchema, splitSchema } from './budget.js';
 import { rankRulesSchema } from './careers.js';
 import { perCategorySchema } from './civic.js';
 import { copaPrizesSchema } from './copa.js';
@@ -37,6 +38,11 @@ const blockedWords = (v: unknown) =>
       ? 'No máximo 200 termos'
       : null
     : 'Use termos de 2 a 40 caracteres';
+const isDay = (v: unknown): string | null =>
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
+    ? null
+    : 'Use uma data no formato AAAA-MM-DD';
+
 const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'feed.blocked_words': blockedWords,
   'budget.allocation_bps': bySchema(allocationSchema),
@@ -64,6 +70,13 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'cne.max_staff_by_level': bySchema(staffByLevelSchema),
   'jobs.reference_wages': bySchema(wagesSchema),
   'market.product_categories': bySchema(categoriesSchema),
+  'market.price_bands_pct': bySchema(perCategoryNumbers(100)),
+  'market.npc_margins_bps': bySchema(perCategoryNumbers(10_000)),
+  'bcd.initial_split_bps': bySchema(splitSchema),
+  'bcd.release_rules': bySchema(releaseRulesSchema),
+  'tax.period_anchor': isDay,
+  'survey.start_day': isDay,
+  'survey.enabled': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'market.reference_prices': bySchema(perProductSchema),
   'market.npc_demand_per_1000': bySchema(perProductSchema),
   'market.npc_supply_per_day': bySchema(perProductSchema),
@@ -75,6 +88,8 @@ const MIN: Record<string, number> = {
   'bankruptcy.grace_days': 1,
   'pop.days_per_year': 1,
   'market.ref_window_trades': 1,
+  'tax.period_days': 1,
+  'survey.every_days': 1,
   'market.max_open_orders': 1,
   'bankruptcy.recovery_days': 1,
   'accelerators.max_parcels_per_project': 0,
@@ -100,10 +115,10 @@ export function validateSettingValue(key: string, value: unknown, current: unkno
     if (!Number.isFinite(value)) return 'Número inválido';
     if (value < (MIN[key] ?? 0)) return `O mínimo é ${MIN[key] ?? 0}`;
     if (Number.isInteger(current) && !Number.isInteger(value)) return 'Use um número inteiro';
-    if (key === 'academy.admission_pass_pct' && value > 100) return 'O máximo é 100%';
+    if (key === 'payroll.margin_pct' && value > 100) return 'O máximo é 100%';
     if (key === 'pop.active_share_pct' && value > 100) return 'O máximo é 100%';
     if (key === 'market.npc_supply_floor_pct' && value > 100) return 'O máximo é 100%';
-    if (key === 'market.price_band_pct' && value > 100) return 'O máximo é 100%';
+    if (key === 'market.ref_max_step_pct' && value > 100) return 'O máximo é 100%';
     if (key === 'bankruptcy.liquidation_discount_pct' && value > 100) return 'O máximo é 100%';
     if (key.startsWith('tax.') && key.endsWith('_bps') && value > 10_000) return 'O máximo é 100%';
   }

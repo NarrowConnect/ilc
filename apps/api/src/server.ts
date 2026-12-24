@@ -1,4 +1,10 @@
-import { ActivityRegistry, bootstrapState, registerMinigames, seedMinigameBankIfEmpty } from '@nd/core';
+import {
+  ActivityRegistry,
+  applyAlphaConfig,
+  bootstrapState,
+  registerMinigames,
+  seedMinigameBankIfEmpty,
+} from '@nd/core';
 import { createDb, getStatus, runMigrations, seedDefaults } from '@nd/db';
 import { apiEnv, EnvError, loadEnv, optionalEnv, r2Env, resendEnv, wahaEnv } from '@nd/shared';
 import { sql } from 'drizzle-orm';
@@ -27,6 +33,7 @@ try {
   if (process.env.MIGRATE_ON_START !== 'false') await runMigrations(env.DATABASE_URL);
   const { db, pool } = createDb(env.DATABASE_URL);
   await seedDefaults(db);
+  const alpha = await applyAlphaConfig(db, { tz: env.TZ_GAME });
   const boot = await bootstrapState(db);
 
   // Só um grupo recebe convocações: um número de pessoa aqui desliga o envio em vez de escrever para ela.
@@ -67,6 +74,7 @@ try {
       activities: registerMinigames(new ActivityRegistry()),
     },
   });
+  if (alpha.applied) app.log.info(`Valores da Alpha 1.0 gravados: ${alpha.changed} mudança(s)`);
   if (boot.genesisCreated) app.log.info('Emissão inicial do BCD registrada');
   const bank = await seedMinigameBankIfEmpty(db);
   if (bank) app.log.info(`Banco inicial dos mini jogos carregado (${bank} itens)`);

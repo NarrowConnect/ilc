@@ -22,6 +22,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { navigate } from '../router';
+import { money } from '../format';
 import { TopBar } from '../shell';
 import { refreshToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
@@ -35,7 +36,9 @@ interface Promotion {
   days: { have: number; need: number; ok: boolean };
   missions: { have: number; need: number; ok: boolean };
   exam: { ok: boolean; needPct: number; lastScore: number | null };
-  vacancy: { ok: boolean; taken: number; slots: number };
+  vacancy: { ok: boolean; taken: number; slots: number; ahead: number };
+  waiting: boolean;
+  queued: boolean;
   eligible: boolean;
 }
 interface Career {
@@ -394,7 +397,7 @@ function PromotionStats({ p }: { p: Promotion }) {
         label="Vaga"
         value={p.vacancy.slots ? `${p.vacancy.taken}/${p.vacancy.slots}` : 'Livre'}
         tone={p.vacancy.ok ? 'ok' : 'danger'}
-        text="As patentes mais altas têm um número limitado de vagas."
+        text="As patentes mais altas têm um número limitado de vagas. Quem cumpre tudo entra na fila, por ordem de chegada, sem perder XP nem a aprovação no exame."
       />
     </div>
   );
@@ -439,8 +442,28 @@ function PromoteButton({
     p.xp.ok ? null : `${p.xp.need - p.xp.have} XP`,
     p.missions.ok ? null : `${p.missions.need - p.missions.have} missão(ões)`,
     p.days.ok ? null : `${p.days.need - p.days.have} dia(s) na patente`,
-    p.vacancy.ok ? null : 'uma vaga livre',
   ].filter(Boolean);
+  if (p.waiting && p.queued)
+    return (
+      <span className="sm">
+        <Users size={14} /> Habilitado, aguardando vaga
+        {p.vacancy.ahead ? ` (${p.vacancy.ahead} na frente)` : ''}
+      </span>
+    );
+  if (p.waiting)
+    return (
+      <ConfirmButton
+        disabled={busy}
+        info={{
+          icon: <Users />,
+          title: `Fila para ${name}`,
+          text: 'Você cumpriu tudo, mas não há vaga agora. Na fila, a promoção sai sozinha quando a vaga abrir. Seu XP e sua aprovação continuam valendo.',
+          action: { label: 'Entrar na fila', run: promote },
+        }}
+      >
+        Entrar na fila
+      </ConfirmButton>
+    );
   return (
     <ConfirmButton
       disabled={busy}
@@ -567,6 +590,7 @@ interface LibOpen {
   question: string;
   options: string[];
   done: boolean;
+  readSeconds: number;
 }
 
 /** Biblioteca: leia, responda a pergunta de compreensão e ganhe XP uma vez por conteúdo. */
@@ -611,6 +635,11 @@ function Library({ career, onClose }: { career: Career; onClose: () => void }) {
             <p className="lbl" style={{ marginTop: 12 }}>
               {open.question}
             </p>
+            {open.done ? null : (
+              <p className="sm">
+                Leia com calma: a resposta vale a partir de {open.readSeconds} s de leitura.
+              </p>
+            )}
             {msg ? <p className="sm">{msg}</p> : null}
             <div className="stack">
               {open.options.map((o) => (
@@ -668,6 +697,7 @@ interface MissionItem {
   ready: boolean;
   claimed: boolean;
   xp: number;
+  rewardCents: number;
 }
 
 /** Missões profissionais do dia: o servidor confere o que você fez no jogo. */
@@ -680,10 +710,14 @@ function Missions({ career, onClose }: { career: Career; onClose: () => void }) 
   useEffect(load, [load]);
   const claim = async (id: string) => {
     try {
-      const r = await api<{ xpGranted: number; capped: boolean }>(`/missions/${id}/claim`, {
-        method: 'POST',
-      });
-      toast(r.capped ? 'Missão cumprida (teto de XP do dia atingido)' : `+${r.xpGranted} XP`, 'ok');
+      const r = await api<{ xpGranted: number; capped: boolean; rewardCents: number }>(
+        `/missions/${id}/claim`,
+        {
+          method: 'POST',
+        },
+      );
+      const got = [r.xpGranted ? `+${r.xpGranted} XP` : '', r.rewardCents ? `+${money(r.rewardCents)}` : ''];
+      toast(got.filter(Boolean).join(' e ') || 'Missão cumprida (tetos do dia atingidos)', 'ok');
       load();
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
@@ -713,7 +747,7 @@ function Missions({ career, onClose }: { career: Career; onClose: () => void }) 
                   <Pill tone="ok">Cumprida</Pill>
                 ) : (
                   <Button disabled={!m.ready} onClick={() => claim(m.id)}>
-                    +{m.xp} XP
+                    +{m.xp} XP{m.rewardCents ? ` e ${money(m.rewardCents)}` : ''}
                   </Button>
                 )}
               </div>

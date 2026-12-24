@@ -247,9 +247,9 @@ function Intro({
         <p className="muted" style={{ margin: '6px 0 0' }}>
           Cerca de {Math.ceil(game.seconds / 60)} min.{' '}
           {game.paidLeft === 0
-            ? 'A partida de hoje já valeu; agora é treino, sem prêmio.'
+            ? 'As partidas com prêmio de hoje já valeram; agora é treino.'
             : capLeft !== null && game.rewardKind !== 'aceleradores'
-              ? `Ainda dá para ganhar ${money(capLeft)} hoje${game.ownCapCents !== null ? ' neste quiz' : ''}.`
+              ? `Ainda dá para ganhar ${money(capLeft)} hoje${game.ownCapCents !== null ? ' neste quiz' : ''}.${game.rewardKind === 'democratas_por_nota' && game.paidLeft ? ` Partidas com prêmio: ${game.paidLeft}.` : ''}`
               : game.paidLeft
                 ? `${game.paidLeft} partida vale prêmio hoje.`
                 : ''}
@@ -272,7 +272,7 @@ function Intro({
             text:
               game.rewardKind === 'aceleradores'
                 ? 'Cada acelerador tira 1/15 do tempo de uma obra, produção ou pesquisa. Tudo é conferido no servidor.'
-                : `Tudo é conferido no servidor.${game.ownCapCents !== null ? ` Este quiz tem teto próprio de ${money(game.ownCapCents)} por dia e não conta no teto geral.` : ''}`,
+                : `Tudo é conferido no servidor.${game.ownCapCents !== null ? ` Este quiz paga até ${money(game.ownCapCents)} por dia, dentro do teto geral.` : ''}`,
           })
         }
       >

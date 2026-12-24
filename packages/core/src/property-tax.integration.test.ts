@@ -6,7 +6,7 @@ import {
   bootstrapState,
   checkLedger,
   citizenAccountId,
-  closePropertyTaxMonths,
+  closePropertyTaxPeriods,
   completeOnboarding,
   ipiDue,
   myPropertyTax,
@@ -19,10 +19,10 @@ import {
 const baseUrl = process.env.TEST_DATABASE_URL;
 const TZ = 'America/Sao_Paulo';
 const T0 = new Date('2026-12-18T12:00:00Z');
-/** Os terrenos nascem com a data real do banco; fechamos o mês bem depois. */
+/** Os terrenos nascem com a data real do banco; fechamos os períodos bem depois. */
 const LATER = new Date(Date.now() + 75 * 86_400_000);
 
-describe.skipIf(!baseUrl)('IPI mensal (integração)', () => {
+describe.skipIf(!baseUrl)('IPI por período de 30 dias (integração)', () => {
   let db: ReturnType<typeof createDb>['db'];
   let pool: ReturnType<typeof createDb>['pool'];
   let admin: string;
@@ -91,19 +91,19 @@ describe.skipIf(!baseUrl)('IPI mensal (integração)', () => {
     const view = await myPropertyTax(db, u, TZ);
     expect(view.properties.find((p) => p.purpose === 'residencial')).toMatchObject({
       exempt: true,
-      monthlyDueCents: 0,
+      dueCents: 0,
     });
     const emp = view.properties.find((p) => p.purpose === 'empresa')!;
     expect(emp.baseCents).toBe(100_00); // lote Đ100, empresa no nível I
-    expect(emp.monthlyDueCents).toBe(50); // 0,5% de Đ100
+    expect(emp.dueCents).toBe(50); // 0,5% de Đ100
 
     const before = await balanceOf(db, (await citizenAccountId(db, u))!);
-    const written = await closePropertyTaxMonths(db, { tz: TZ, now: LATER });
+    const written = await closePropertyTaxPeriods(db, { tz: TZ, now: LATER });
     expect(written).toBeGreaterThan(0);
     const rows = await db.select().from(propertyTaxStatements).where(eq(propertyTaxStatements.userId, u));
     expect(rows.every((r) => r.purpose === 'empresa' && r.dueCents === 50 && r.paidCents === 50)).toBe(true);
     expect(await balanceOf(db, (await citizenAccountId(db, u))!)).toBe(before - 50 * rows.length);
-    expect(await closePropertyTaxMonths(db, { tz: TZ, now: LATER })).toBe(0);
+    expect(await closePropertyTaxPeriods(db, { tz: TZ, now: LATER })).toBe(0);
 
     await expect(db.execute(sql`update property_tax_statements set paid_cents = 0`)).rejects.toThrow();
     await expect(db.delete(propertyTaxStatements)).rejects.toThrow();
@@ -111,7 +111,7 @@ describe.skipIf(!baseUrl)('IPI mensal (integração)', () => {
 
   it('segundo imóvel residencial paga; sem saldo cobra o que houver, registra pendência e não confisca', async () => {
     const u = await citizen();
-    // Segundo terreno residencial, casa grande: base Đ6.000 (500 + 1.500 + 4.000) → IPI Đ30/mês.
+    // Segundo terreno residencial, casa grande: base Đ6.000 (500 + 1.500 + 4.000) → IPI de Đ30 por período.
     const [second] = await db
       .insert(plots)
       .values({ cnp: `CNP-IPI-${u.slice(0, 6)}`, ownerUserId: u, status: 'construido', level: 3 })
@@ -123,13 +123,13 @@ describe.skipIf(!baseUrl)('IPI mensal (integração)', () => {
     expect(view.properties.find((p) => p.plotId === second!.id)).toMatchObject({
       exempt: false,
       baseCents: 6000_00,
-      monthlyDueCents: 30_00,
+      dueCents: 30_00,
     });
 
     // Deixa só Đ10 na carteira: o IPI de Đ30 é pago em parte, nunca negativa.
     const bal = await balanceOf(db, (await citizenAccountId(db, u))!);
     await move(u, bal - 10_00, false, 'ipi-drain');
-    await closePropertyTaxMonths(db, { tz: TZ, now: LATER });
+    await closePropertyTaxPeriods(db, { tz: TZ, now: LATER });
     const rows = await db
       .select()
       .from(propertyTaxStatements)

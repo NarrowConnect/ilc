@@ -28,15 +28,16 @@ const SOURCE_LABEL: Record<RewardSource, string> = {
 };
 
 /**
- * Fontes com teto diário próprio: não somam no teto global (`economy.daily_reward_cap`)
- * e são limitadas só pelo próprio setting. Quiz Diário: decisão do dono de 18/12/2026.
+ * Fontes com teto diário próprio. Desde a Alpha 1.0 (doc 40) o teto próprio vale JUNTO com o
+ * global (`economy.daily_reward_cap`): o cidadão recebe até o menor dos dois.
  */
 export const OWN_CAP_SETTING: Partial<Record<RewardSource, string>> = {
   quiz_diario: 'rewards.quiz_daily_cap',
   research: 'research.reward_cap',
   spy: 'spy.reward_daily_cap',
 };
-const OWN_CAP_SOURCES = Object.keys(OWN_CAP_SETTING) as RewardSource[];
+/** Premiação de partida em grupo: fica fora do teto global e tem limites próprios (doc 39). */
+const OUTSIDE_GLOBAL: RewardSource[] = ['spy'];
 
 export interface GrantInput {
   userId: string;
@@ -67,8 +68,8 @@ export async function lockUserRewards(tx: Tx, userId: string): Promise<void> {
 }
 
 /**
- * Quanto o cidadão ganhou no dia. Sem `source`: o que conta no teto global (exclui as fontes
- * com teto próprio). Com uma fonte de teto próprio: só ela.
+ * Quanto o cidadão ganhou no dia. Sem `source`: o que conta no teto global.
+ * Com uma fonte de teto próprio: só ela.
  */
 export async function earnedOn(
   db: Conn,
@@ -79,7 +80,7 @@ export async function earnedOn(
   const scope =
     source && OWN_CAP_SETTING[source]
       ? eq(rewardGrants.source, source)
-      : notInArray(rewardGrants.source, OWN_CAP_SOURCES);
+      : notInArray(rewardGrants.source, OUTSIDE_GLOBAL);
   const [r] = await db
     .select({ total: sql<string>`coalesce(sum(${rewardGrants.grantedCents}), 0)` })
     .from(rewardGrants)
@@ -111,7 +112,7 @@ export async function payComplementaryIncome(tx: Tx, userId: string, day: string
 
 /**
  * Único caminho para pagar recompensas. Deve rodar dentro de uma transação.
- * Aplica o teto global diário somando as fontes (ou o teto próprio da fonte, ver `OWN_CAP_SETTING`), registra a decisão em `reward_grants`
+ * Aplica o teto global diário somando as fontes e, quando existe, o teto próprio da fonte (`OWN_CAP_SETTING`). Registra a decisão em `reward_grants`
  * e paga a renda complementar do dia.
  */
 export async function grantReward(tx: Tx, input: GrantInput): Promise<GrantResult> {
@@ -119,8 +120,20 @@ export async function grantReward(tx: Tx, input: GrantInput): Promise<GrantResul
     throw new Error('requestedCents inválido');
   await lockUserRewards(tx, input.userId);
 
-  const capCents = await getNumber(tx, OWN_CAP_SETTING[input.source] ?? 'economy.daily_reward_cap');
-  const before = await earnedOn(tx, input.userId, input.day, input.source);
+  // Sobra de cada teto que vale para a fonte; paga até a menor.
+  const own = OWN_CAP_SETTING[input.source];
+  const caps: { capCents: number; before: number }[] = [];
+  if (own)
+    caps.push({
+      capCents: await getNumber(tx, own),
+      before: await earnedOn(tx, input.userId, input.day, input.source),
+    });
+  if (!OUTSIDE_GLOBAL.includes(input.source))
+    caps.push({
+      capCents: await getNumber(tx, 'economy.daily_reward_cap'),
+      before: await earnedOn(tx, input.userId, input.day),
+    });
+  const { capCents, before } = caps.reduce((a, b) => (b.capCents - b.before < a.capCents - a.before ? b : a));
   const grantedCents = Math.max(0, Math.min(input.requestedCents, capCents - before));
 
   let ledgerEntryId: number | undefined;

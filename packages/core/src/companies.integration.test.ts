@@ -1,6 +1,8 @@
 import {
   companies,
+  companyStaff,
   companyStatements,
+  companyTaxPeriods,
   createDb,
   prepareTestDatabase,
   plots,
@@ -20,6 +22,7 @@ import {
   checkLedger,
   citizenAccountId,
   closeCompanyDays,
+  companyConfig,
   companyStatementViews,
   completeDueRuns,
   completeOnboarding,
@@ -44,6 +47,7 @@ import {
   tradeWithMarket,
   transfer,
   upgradeCompany,
+  updateMarketReferences,
 } from './index.js';
 
 const baseUrl = process.env.TEST_DATABASE_URL;
@@ -91,6 +95,12 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
         idempotencyKey: key,
       }),
     );
+  /** Suspensão por falta de caixa: só existe em empresas de antes da Alpha, mas a recuperação segue valendo. */
+  const suspend = (companyId: string) =>
+    db
+      .update(companyStaff)
+      .set({ status: 'suspenso', endedDay: '2026-12-18' })
+      .where(eq(companyStaff.companyId, companyId));
   const wallet = async (userId: string) => balanceOf(db, (await citizenAccountId(db, userId))!);
   const codeOf = (p: Promise<unknown>) => p.then(() => 'ok').catch((e: { code?: string }) => e.code);
 
@@ -98,6 +108,7 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     const url = await prepareTestDatabase(baseUrl!, 'companies');
     ({ db, pool } = createDb(url));
     await seedDefaults(db);
+    await db.update(settings).set({ value: '2026-12-01' }).where(eq(settings.key, 'tax.period_anchor'));
     await bootstrapState(db);
     const [u] = await db
       .insert(users)
@@ -194,7 +205,7 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     await expect(db.delete(stockEntries).where(eq(stockEntries.companyId, id))).rejects.toThrow();
   });
 
-  it('Mercado Nacional: vende a preço de referência, cota diária, compra insumo com margem; moinho com bônus de atividade', async () => {
+  it('Mercado Nacional: compra abaixo e vende acima da referência, com fundo próprio, cota diária; moinho com bônus de atividade', async () => {
     const farmer = await citizen();
     await fund(farmer, 1000_00, 'f3');
     await placeObject(db, admin, { kind: 'lote', x: 9, y: 5 });
@@ -203,17 +214,26 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     await completeDueRuns(db, at(8 * H));
     const day2 = at(9 * H);
 
-    // Trigo: Đ0,20 por kg; demanda do dia = 100 mil ÷ 1000 × 10 = 1.000 kg.
+    // Trigo: referência Đ0,20 por kg, margem de 20%; demanda do dia = 100 mil ÷ 1000 × 10 = 1.000 kg.
     const before = await marketToday(db, opts(day2));
     const trigo = before.find((p) => p.product === 'trigo')!;
-    expect(trigo).toMatchObject({ priceCents: 20, supplyPriceCents: 24, demand: 1000, supply: 2000 });
+    expect(trigo).toMatchObject({
+      referenceCents: 20,
+      priceCents: 16,
+      supplyPriceCents: 24,
+      demand: 1000,
+      supply: 2000,
+    });
+    const npc = await db.transaction((tx) => systemAccountId(tx, 'npc_fund'));
+    const fundBefore = await balanceOf(db, npc);
     const sold = await tradeWithMarket(
       db,
       farmer,
       { companyId: farm.id, product: 'trigo', qty: 60, side: 'venda' },
       opts(day2),
     );
-    expect(sold.totalCents).toBe(12_00);
+    expect(sold.totalCents).toBe(9_60);
+    expect(await balanceOf(db, npc)).toBe(fundBefore - 9_60);
     expect(
       await codeOf(
         tradeWithMarket(
@@ -302,31 +322,31 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     const treasury = await db.transaction((tx) => systemAccountId(tx, 'treasury'));
     const treasuryBefore = await balanceOf(db, treasury);
 
-    // 100 kg × Đ0,20 = Đ20; IC 5% = Đ1 volta ao Tesouro.
+    // 100 kg × Đ0,16 = Đ16, pagos pelo fundo dos NPCs; IC de 5% = Đ0,80 vai ao Tesouro.
     const sale = await tradeWithMarket(
       db,
       u,
       { companyId: id, product: 'trigo', qty: 100, side: 'venda' },
       opts(sameDay),
     );
-    expect(sale).toEqual({ qty: 100, totalCents: 20_00, taxCents: 1_00, netCents: 19_00 });
-    expect(await balanceOf(db, treasury)).toBe(treasuryBefore - 19_00);
+    expect(sale).toEqual({ qty: 100, totalCents: 16_00, taxCents: 80, netCents: 15_20 });
+    expect(await balanceOf(db, treasury)).toBe(treasuryBefore + 80);
 
-    // Resultado do dia Đ19 → ILE estimado Đ1,90, reservado no caixa.
+    // Resultado de Đ15,20: provisão de Đ1,52 do ILE, reservada no caixa.
     const [v] = await myCompanies(db, u, opts(sameDay));
-    expect(v!.balanceCents).toBe(519_00);
-    expect(v!.taxReserveCents).toBe(1_90);
+    expect(v!.balanceCents).toBe(515_20);
+    expect(v!.taxReserveCents).toBe(1_52);
     expect(v!.today).toMatchObject({
-      revenueCents: 20_00,
-      salesTaxCents: 1_00,
+      revenueCents: 16_00,
+      salesTaxCents: 80,
       inputsCents: 0,
       salariesCents: 0,
-      resultCents: 19_00,
-      ileDueCents: 1_90,
+      resultCents: 15_20,
+      ileDueCents: 1_52,
       closed: false,
     });
-    expect(await codeOf(moveCompanyMoney(db, u, id, 'retirar', 519_00, opts(sameDay)))).toBe('TAX_RESERVE');
-    await moveCompanyMoney(db, u, id, 'retirar', 517_10, opts(sameDay)); // sobra exatamente a reserva
+    expect(await codeOf(moveCompanyMoney(db, u, id, 'retirar', 515_20, opts(sameDay)))).toBe('TAX_RESERVE');
+    await moveCompanyMoney(db, u, id, 'retirar', 513_68, opts(sameDay)); // sobra exatamente a reserva
 
     // O dia só fecha depois que acaba.
     expect(await closeCompanyDays(db, opts(sameDay))).toBe(0);
@@ -336,15 +356,15 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     const [st] = await companyStatementViews(db, id, 7);
     expect(st).toMatchObject({
       day: '2026-12-18',
-      resultCents: 19_00,
+      resultCents: 15_20,
       ileBps: 1000,
-      ileDueCents: 1_90,
-      ilePaidCents: 1_90,
+      ileDueCents: 1_52,
+      ilePaidCents: 0,
       closed: true,
     });
     const [after] = await myCompanies(db, u, opts(nextDay));
-    expect(after!.balanceCents).toBe(0);
-    expect(after!.taxReserveCents).toBe(0);
+    expect(after!.balanceCents).toBe(1_52);
+    expect(after!.taxReserveCents).toBe(1_52);
     expect(after!.today.revenueCents).toBe(0);
 
     // Dia só com compra de insumo (prejuízo) também fecha, com ILE zero.
@@ -362,14 +382,39 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     expect((await checkLedger(db)).ok).toBe(true);
   });
 
-  it('funcionários NPC: contratar, bônus, folha no fechamento, suspensão sem caixa e reativação (F5-1)', async () => {
+  it('ILE: uma cobrança só, no fim do período fiscal de 30 dias (doc 40)', async () => {
+    const [co] = await db.select().from(companies).where(eq(companies.name, 'Lavoura Real'));
+    // O período vai de 01/12 a 30/12: no último dia nada é cobrado.
+    const paid = () => db.select().from(companyTaxPeriods).where(eq(companyTaxPeriods.companyId, co!.id));
+    await closeCompanyDays(db, opts(new Date('2026-12-30T15:00:00Z')));
+    expect(await paid()).toHaveLength(0);
+    const jan = opts(new Date('2027-01-01T15:00:00Z'));
+    await Promise.all([closeCompanyDays(db, jan), closeCompanyDays(db, jan)]);
+    expect(await paid()).toMatchObject([
+      {
+        periodStart: '2026-12-01',
+        periodEnd: '2026-12-30',
+        profitCents: 15_20,
+        dueCents: 1_52,
+        paidCents: 1_52,
+      },
+    ]);
+    expect(await balanceOf(db, co!.accountId)).toBe(0);
+    await expect(db.delete(companyTaxPeriods)).rejects.toThrow();
+    // Prejuízo no período não gera imposto.
+    const [mill] = await db.select().from(companies).where(eq(companies.name, 'Moinho Bom'));
+    const rows = await db.select().from(companyTaxPeriods).where(eq(companyTaxPeriods.companyId, mill!.id));
+    expect(rows[0]).toMatchObject({ profitCents: -24_00, dueCents: 0, paidCents: 0 });
+    expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('funcionários NPC: bônus e folha de até 60% da margem realizada, sem margem não há folha (doc 40)', async () => {
     const u = await citizen();
     await fund(u, 2000_00, 'f7');
     await placeObject(db, admin, { kind: 'lote', x: 17, y: 5 });
     const { id } = await openCompany(db, u, { name: 'Sítio Equipe', activity: 'fazenda' });
     const treasury = await db.transaction((tx) => systemAccountId(tx, 'treasury'));
     const stranger = await citizen();
-    const treasuryBefore = await balanceOf(db, treasury);
 
     const a = await hireStaff(db, u, id, opts());
     await hireStaff(db, u, id, opts());
@@ -377,41 +422,36 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     expect(await codeOf(hireStaff(db, u, id, opts()))).toBe('STAFF_FULL'); // nível I = 2 vagas
     expect(await codeOf(hireStaff(db, stranger, id, opts()))).toBe('COMPANY_NOT_FOUND');
 
+    // Sem venda não há margem: a equipe não custa nada e ninguém é suspenso.
     const [v] = await myCompanies(db, u, opts());
-    expect(v).toMatchObject({ staffCap: 2, staffWageCents: 45_00, bonusNowPct: 10 });
-    expect(v!.today.salariesCents).toBe(90_00);
-    expect(v!.today.resultCents).toBe(-90_00);
+    expect(v).toMatchObject({ staffCap: 2, payrollMarginPct: 60, bonusNowPct: 10 });
+    expect(v!.today).toMatchObject({ salariesCents: 0, resultCents: 0 });
     expect((await startRun(db, u, id, opts())).outputQty).toBe(110); // 100 kg + 2 × 5%
-
-    // O dia fecha com a folha: Đ90 para o Tesouro, resultado negativo, ILE zero.
     const day2 = at(30 * H);
+    await completeDueRuns(db, day2);
     await closeCompanyDays(db, opts(day2));
-    const [st] = await companyStatementViews(db, id, 7);
-    expect(st).toMatchObject({
-      day: '2026-12-18',
-      salariesCents: 90_00,
-      resultCents: -90_00,
-      ileDueCents: 0,
+    expect((await myCompanies(db, u, opts(day2)))[0]!.staff.map((x) => x.status)).toEqual(['ativo', 'ativo']);
+
+    // 100 kg × Đ0,16 = Đ16, menos o IC de Đ0,80: margem Đ15,20 e folha de Đ9,12 (60%).
+    await tradeWithMarket(db, u, { companyId: id, product: 'trigo', qty: 100, side: 'venda' }, opts(day2));
+    expect((await myCompanies(db, u, opts(day2)))[0]!.today).toMatchObject({
+      salariesCents: 9_12,
+      resultCents: 6_08,
+      ileDueCents: 60,
     });
-    expect(await balanceOf(db, treasury)).toBe(treasuryBefore + 90_00);
-    expect(await closeCompanyDays(db, opts(day2))).toBe(0);
-
-    // Sem caixa, ninguém é pago "no vermelho": os dois ficam suspensos.
-    const [mid] = await myCompanies(db, u, opts(day2));
-    await moveCompanyMoney(db, u, id, 'retirar', mid!.balanceCents, opts(day2));
-    await closeCompanyDays(db, opts(at(54 * H)));
-    const [s2] = await companyStatementViews(db, id, 7);
-    expect(s2).toMatchObject({ day: '2026-12-19', salariesCents: 0 });
-    const [susp] = await myCompanies(db, u, opts(at(54 * H)));
-    expect(susp!.staff.map((x) => x.status)).toEqual(['suspenso', 'suspenso']);
-    expect(await codeOf(reactivateStaff(db, u, a.id, opts(at(54 * H))))).toBe('NO_PAYROLL_CASH');
-
-    await moveCompanyMoney(db, u, id, 'aportar', 100_00, opts(at(54 * H)));
-    await reactivateStaff(db, u, a.id, opts(at(54 * H)));
-    await fireStaff(db, u, susp!.staff[1]!.id, opts(at(54 * H)));
-    const [end] = await myCompanies(db, u, opts(at(54 * H)));
-    expect(end!.staff.map((x) => x.status)).toEqual(['ativo']);
-    expect(end!.bonusNowPct).toBe(5);
+    const before = await balanceOf(db, treasury);
+    const day3 = at(54 * H);
+    await closeCompanyDays(db, opts(day3));
+    expect(await balanceOf(db, treasury)).toBe(before + 9_12);
+    expect(await closeCompanyDays(db, opts(day3))).toBe(0);
+    // O dia seguinte não paga de novo sobre a mesma margem.
+    await closeCompanyDays(db, opts(at(78 * H)));
+    expect((await companyStatementViews(db, id, 7))[0]).toMatchObject({
+      day: '2026-12-20',
+      salariesCents: 0,
+    });
+    await fireStaff(db, u, a.id, opts(at(78 * H)));
+    expect((await myCompanies(db, u, opts(at(78 * H))))[0]!.bonusNowPct).toBe(5);
     expect((await checkLedger(db)).ok).toBe(true);
   });
 
@@ -427,6 +467,7 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     await startRun(db, u, id, opts());
     await completeDueRuns(db, at(8 * H)); // 100 kg de trigo em estoque
     await hireStaff(db, u, id, opts());
+    await suspend(id);
     await moveCompanyMoney(db, u, id, 'retirar', 500_00, opts(at(9 * H))); // caixa zerado
     const walletBefore = await wallet(u);
 
@@ -468,6 +509,7 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     await fund(u, 1000_00, 'f9');
     const { id } = await openCompany(db, u, { name: 'Horta Firme', activity: 'fazenda', objectId: lot.id });
     const w = await hireStaff(db, u, id, opts());
+    await suspend(id);
     await moveCompanyMoney(db, u, id, 'retirar', 500_00, opts());
     await closeCompanyDays(db, opts(at(54 * H))); // 18 e 19/12: 2 dias seguidos → recuperação
     let [v] = await myCompanies(db, u, opts(at(54 * H)));
@@ -501,7 +543,7 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     const treasury = await db.transaction((tx) => systemAccountId(tx, 'treasury'));
     const T = opts(at(9 * H));
 
-    // Venda de 60 kg a Đ0,22 trava o estoque; faixa livre (trigo é "comum").
+    // Venda de 60 kg a Đ0,22 trava o estoque; trigo é "comum", faixa de ±30%.
     const ask = await placeOrder(
       db,
       seller,
@@ -524,7 +566,7 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     const own = await placeOrder(
       db,
       seller,
-      { companyId: a.id, side: 'compra', product: 'trigo', qty: 10, limitPriceCents: 30 },
+      { companyId: a.id, side: 'compra', product: 'trigo', qty: 10, limitPriceCents: 26 },
       T,
     );
     expect(own.filledQty).toBe(0);
@@ -551,8 +593,8 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     // O dinheiro comprometido não pode ser retirado.
     expect(await codeOf(moveCompanyMoney(db, buyer, b.id, 'retirar', 500_00 - 13_20, T))).toBe('TAX_RESERVE');
 
-    // Referência passa a vir das negociações; cancelar devolve o que sobrou.
-    expect((await marketBook(db, 'trigo')).referenceCents).toBe(22);
+    // Uma negociação só não mexe na referência (precisa de 20); cancelar devolve o que sobrou.
+    expect(await marketBook(db, 'trigo')).toMatchObject({ referenceCents: 20, minCents: 14, maxCents: 26 });
     expect((await myOrders(db, b.id)).length).toBe(1);
     await cancelOrder(db, buyer, bid.order.id);
     expect(await codeOf(cancelOrder(db, buyer, bid.order.id))).toBe('ORDER_CLOSED');
@@ -560,7 +602,7 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     expect(await myOrders(db, a.id)).toHaveLength(0); // a venda executou por inteiro
     expect((await myCompanies(db, seller, T))[0]!.stock.trigo).toBe(40); // 100 − 60 vendidos
 
-    // Faixa regulada: farinha é essencial (ref. Đ0,50, ±30%).
+    // Faixa regulada: farinha é essencial (ref. Đ0,50, ±20%).
     await db.insert(stockEntries).values({
       companyId: a.id,
       product: 'farinha',
@@ -668,7 +710,7 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
       { companyId: b.id, product: 'tabua', qty: 70, side: 'venda' },
       opts(at(16 * H)),
     );
-    expect(sale.totalCents).toBe(70 * 80);
+    expect(sale.totalCents).toBe(70 * 68); // Đ0,80 menos a margem de 15%
     // Aço (estratégico) exige preço dentro da faixa de ±30% da referência de Đ1,50.
     await db
       .insert(stockEntries)
@@ -684,5 +726,68 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
       ),
     ).toBe('PRICE_BAND');
     expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('até 10 ordens abertas por jogador, somando as empresas (doc 40)', async () => {
+    const lot = await placeObject(db, admin, { kind: 'lote', x: 31, y: 5 });
+    const u = await citizen();
+    await fund(u, 1000_00, 'f14');
+    const { id } = await openCompany(db, u, { name: 'Ordens SA', activity: 'moinho', objectId: lot.id });
+    const one = () =>
+      codeOf(
+        placeOrder(
+          db,
+          u,
+          { companyId: id, side: 'compra', product: 'trigo', qty: 1, limitPriceCents: 15 },
+          opts(),
+        ),
+      );
+    const all = await Promise.all(Array.from({ length: 12 }, one));
+    expect(all.filter((x) => x === 'ok')).toHaveLength(10);
+    expect(all.filter((x) => x === 'TOO_MANY_ORDERS')).toHaveLength(2);
+  });
+
+  it('referência: últimas 20 negociações válidas, no máximo 5% por dia e sem combinação entre duas empresas', async () => {
+    const [a, b, c2, d] = await db.select().from(companies).limit(4);
+    const [real] = await db.select().from(marketTrades).limit(1);
+    const trade = (n: number, buyer: string, seller: string, day: string) =>
+      db.insert(marketTrades).values(
+        Array.from({ length: n }, () => ({
+          day,
+          id: crypto.randomUUID(),
+          product: 'pao' as const,
+          qty: 10,
+          unitPriceCents: 60,
+          totalCents: 600,
+          taxCents: 30,
+          buyerCompanyId: buyer,
+          sellerCompanyId: seller,
+          buyOrderId: real!.buyOrderId,
+          sellOrderId: real!.sellOrderId,
+          ledgerEntryId: real!.ledgerEntryId,
+        })),
+      );
+    const cfg = async () => (await companyConfig(db)).prices.pao;
+    const start = await cfg();
+    // 25 negociações entre as mesmas duas empresas no mesmo dia: só 3 contam, a referência não anda.
+    await trade(25, a!.id, b!.id, '2028-01-01');
+    await updateMarketReferences(db, { tz: TZ, now: new Date('2028-01-02T15:00:00Z') });
+    expect(await cfg()).toBe(start);
+    for (const day of ['2028-01-03', '2028-01-04']) {
+      for (const [x, y] of [
+        [a!, c2!],
+        [a!, d!],
+        [b!, c2!],
+        [b!, d!],
+      ])
+        await trade(3, x!.id, y!.id, day);
+    }
+    await updateMarketReferences(db, { tz: TZ, now: new Date('2028-01-05T15:00:00Z') });
+    const next = await cfg();
+    expect(next).toBeGreaterThan(start);
+    expect(next).toBeLessThanOrEqual(start * 1.05 + 0.001);
+    // Rodar de novo no mesmo dia não soma outros 5%.
+    await updateMarketReferences(db, { tz: TZ, now: new Date('2028-01-05T20:00:00Z') });
+    expect(await cfg()).toBe(next);
   });
 });

@@ -30,6 +30,8 @@ import {
   createFacility,
   listFacilities,
   researchTick,
+  resumeResearch,
+  suspendResearch,
   setFacilityActive,
   startResearch,
   updateTech,
@@ -73,9 +75,11 @@ import { revokeAllForUser } from '../auth/tokens.js';
 import type { DomainContext } from '../context.js';
 import { ApiError } from '../errors.js';
 import type { AuthGuards } from '../plugins/auth.js';
+import { alphaAdminRoutes } from './survey.js';
 
 export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { guards: AuthGuards }) {
   app.addHook('preHandler', ctx.guards.admin);
+  await alphaAdminRoutes(app, ctx);
   const reason = z.string().trim().min(5, 'Informe o motivo').max(500);
 
   /** Bloqueio derruba todas as sessões: incrementa token_version e revoga os refresh tokens. */
@@ -288,6 +292,14 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
   app.delete('/research/projects/:id', async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     return cancelResearch(ctx.db, req.user!.id, id);
+  });
+  app.post('/research/projects/:id/suspend', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return suspendResearch(ctx.db, req.user!.id, id);
+  });
+  app.post('/research/projects/:id/resume', async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return resumeResearch(ctx.db, req.user!.id, id);
   });
   app.patch('/research/technologies/:id', async (req) => {
     const { id } = z.object({ id: z.string().min(2).max(41) }).parse(req.params);

@@ -14,6 +14,8 @@ import { Act, ConfirmButton, useExplain } from '../ui/Hint';
 
 interface Portal {
   treasuryCents: number;
+  reserveCents: number;
+  npcFundCents: number;
   allocatedCents: number;
   spentCents: number;
   ministries: {
@@ -216,6 +218,10 @@ function Budget({
           </button>
         ))}
       </div>
+      <p className="sm" style={{ margin: 0 }}>
+        A Reserva do Banco Central guarda {money(portal.reserveCents)} e o fundo do Mercado Nacional tem{' '}
+        {money(portal.npcFundCents)} para comprar dos produtores.
+      </p>
       <p className="sm" style={{ margin: 0 }}>
         Os ministérios já receberam {money(portal.allocatedCents)} e gastaram {money(portal.spentCents)}.
       </p>

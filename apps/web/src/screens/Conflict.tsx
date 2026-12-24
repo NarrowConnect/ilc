@@ -1102,9 +1102,9 @@ function Command(ctx: Ctx) {
           />
           <Stat
             icon={<Users />}
-            label="Efetivo na reserva"
-            value={n(Math.round(war.home.reserve))}
-            text="Pessoas prontas para formar novas divisões."
+            label="Efetivo livre"
+            value={`${n(Math.round(war.home.reserve))}/${n(war.home.capacity)}`}
+            text="Pontos de efetivo que a população oferece. Cada divisão, pronta ou em treinamento, ocupa uma parte."
           />
           <Stat
             icon={<Dumbbell />}

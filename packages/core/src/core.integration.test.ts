@@ -61,7 +61,10 @@ describe.skipIf(!baseUrl)('core (integração)', () => {
     expect((await bootstrapState(db)).genesisCreated).toBe(true);
     expect((await bootstrapState(db)).genesisCreated).toBe(false);
     const treasury = await systemAccountId(db, 'treasury');
-    expect(await balanceOf(db, treasury)).toBe(10_000_000_00);
+    // Emissão de Đ10 milhões: 80% Reserva, 15% Tesouro e 5% fundo do Mercado Nacional (doc 40, etapa 2).
+    expect(await balanceOf(db, treasury)).toBe(1_500_000_00);
+    expect(await balanceOf(db, await systemAccountId(db, 'bcd_reserve'))).toBe(8_000_000_00);
+    expect(await balanceOf(db, await systemAccountId(db, 'npc_fund'))).toBe(500_000_00);
   });
 
   it('emite a cidadania: DG-000001, Đ500 e 1 terreno; repetir não duplica', async () => {

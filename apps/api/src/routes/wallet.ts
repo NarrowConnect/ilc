@@ -1,4 +1,4 @@
-import { budgetPortal, economyStatus, myPropertyTax, statement, walletSummary } from '@nd/core';
+import { budgetPortal, economyStatus, myIncomeTax, myPropertyTax, statement, walletSummary } from '@nd/core';
 import { announcements } from '@nd/db';
 import { desc } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -27,7 +27,12 @@ export async function walletRoutes(app: FastifyInstance, ctx: DomainContext & { 
     return statement(ctx.db, s.accountId, q);
   });
 
-  /** IPI: imóveis, valor mensal estimado e comprovantes (doc 16, F5-9). */
+  /** IR: renda profissional do período, valor estimado e demonstrativos (doc 40, etapa 2). */
+  app.get('/wallet/income-tax', { preHandler: ctx.guards.citizen }, async (req) =>
+    myIncomeTax(ctx.db, req.user!.id, ctx.tz),
+  );
+
+  /** IPI: imóveis, valor por período e comprovantes (doc 16, F5-9). */
   app.get('/wallet/property-tax', { preHandler: ctx.guards.citizen }, async (req) =>
     myPropertyTax(ctx.db, req.user!.id, ctx.tz),
   );

@@ -1,7 +1,7 @@
 import { activitySessions, type Db, type RewardSource } from '@nd/db';
 import type { AcceleratorKind } from '@nd/shared';
 import { randomBytes } from 'node:crypto';
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import { grantAccelerator } from './accelerators.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
@@ -53,6 +53,8 @@ export interface ActivityDefinition<Pub = unknown, Secret = unknown> {
    * treino: valem para a renda complementar, mas não pagam Đ nem aceleradores.
    */
   dailyLimitSetting?: string;
+  /** `source`: o limite soma todas as atividades da mesma fonte, contando só as que pagaram. */
+  dailyLimitScope?: 'activity' | 'source';
   /** Đ pedidos ao motor. Padrão: valor-base da fonte × nota, se passar da nota mínima. */
   rewardCents?(tx: Tx, graded: Graded): number | Promise<number>;
   /** Aceleradores ganhos pela partida (parcelas). Padrão: nenhum. */
@@ -189,13 +191,17 @@ export async function paidSessionsLeft(
 ): Promise<number | null> {
   if (!def.dailyLimitSetting) return null;
   const limit = await getNumber(db, def.dailyLimitSetting);
+  // Limite somado da fonte (mini jogos comuns): só contam as partidas que pagaram.
+  const shared = def.dailyLimitScope === 'source';
   const [r] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(activitySessions)
     .where(
       and(
         eq(activitySessions.userId, userId),
-        eq(activitySessions.activity, def.code),
+        shared
+          ? and(eq(activitySessions.source, def.source), gt(activitySessions.rewardCents, 0))
+          : eq(activitySessions.activity, def.code),
         eq(activitySessions.day, day),
         eq(activitySessions.status, 'completed'),
         eq(activitySessions.practice, false),

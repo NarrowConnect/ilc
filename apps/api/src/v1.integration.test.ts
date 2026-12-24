@@ -405,7 +405,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
 
     expect((await get('/api/v1/rewards/today', u.token)).json()).toMatchObject({
       earnedCents: 30_00,
-      capCents: 120_00,
+      capCents: 300_00,
       complementaryPaid: true,
       weekActiveDays: 1,
     });

@@ -20,7 +20,7 @@ import { gameDate } from './time.js';
  * Projetos nacionais (Fase 4c, doc 32): uma meta coletiva de dias de trabalho.
  * - Contribuir exige ter cumprido uma missão da carreira no dia: o trabalho é real, não um clique.
  * - Uma contribuição por cidadão e dia, somando todos os projetos.
- * - Na conclusão, quem contribuiu o mínimo recebe o XP do projeto, uma vez, fora do teto diário.
+ * - Na conclusão, quem contribuiu o mínimo recebe o XP do projeto, uma vez por projeto, com teto diário próprio.
  * - Não paga Đ nem PMC.
  */
 

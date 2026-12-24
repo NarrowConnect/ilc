@@ -116,36 +116,82 @@ export function effectSum(unlocked: Pick<TechDef, 'effects'>[], kind: EffectKind
   return sum;
 }
 
-/** Vagas de pesquisa: base + instalações ativas + efeitos. */
-export function researchSlots(
-  base: number,
-  facilityKinds: string[],
-  perKind: Record<string, number>,
-  effectSlots: number,
-) {
-  return Math.max(0, base + facilityKinds.reduce((s, k) => s + (perKind[k] ?? 0), 0) + effectSlots);
+export interface ResearchSlot {
+  /** `basica:<n>`, `extra:<n>` ou `<id da instalação>:<n>`. */
+  key: string;
+  name: string;
+  ppPerHour: number;
 }
 
-/** PP por hora de todas as instalações ativas, com o bônus de velocidade (%). */
-export function passivePpPerHour(facilityKinds: string[], perKind: Record<string, number>, speedPct: number) {
-  const raw = facilityKinds.reduce((s, k) => s + (perKind[k] ?? 0), 0);
-  return (raw * (100 + speedPct)) / 100;
+/**
+ * Vagas de pesquisa (doc 40, etapa 4): as básicas, as liberadas por tecnologias e as de cada instalação
+ * em funcionamento. Cada vaga produz só para a pesquisa ligada a ela. Da que mais produz para a que menos.
+ */
+export function researchSlots(input: {
+  base: number;
+  extra: number;
+  facilities: { id: string; kind: string; name: string }[];
+  slotsPerKind: Record<string, number>;
+  ppPerHour: Record<string, number>;
+  speedPct: number;
+}): ResearchSlot[] {
+  const rate = (pp: number) => (pp * (100 + input.speedPct)) / 100;
+  const out: ResearchSlot[] = [];
+  for (const f of input.facilities) {
+    const n = input.slotsPerKind[f.kind] ?? 0;
+    for (let i = 0; i < n; i++)
+      out.push({ key: `${f.id}:${i}`, name: f.name, ppPerHour: rate((input.ppPerHour[f.kind] ?? 0) / n) });
+  }
+  for (let i = 0; i < input.base; i++)
+    out.push({ key: `basica:${i}`, name: 'Vaga básica', ppPerHour: rate(input.ppPerHour.basica ?? 0) });
+  for (let i = 0; i < input.extra; i++)
+    out.push({ key: `extra:${i}`, name: 'Vaga nacional', ppPerHour: rate(input.ppPerHour.basica ?? 0) });
+  return out.sort((a, b) => b.ppPerHour - a.ppPerHour);
+}
+
+/**
+ * Parte já consumida do custo de uma pesquisa em curso: o maior entre o PP e o tempo cumpridos (0 a 1).
+ * No cancelamento só volta o que ainda não foi consumido.
+ */
+export function consumedShare(p: {
+  ppMilli: number;
+  ppGoal: number;
+  elapsedSeconds: number;
+  baseSeconds: number;
+}): number {
+  return Math.min(1, Math.max(0, p.ppMilli / (p.ppGoal * 1000), p.elapsedSeconds / p.baseSeconds));
 }
 
 export const FACILITY_KINDS = { universidade: 'Universidade', laboratorio: 'Laboratório' } as const;
 export type FacilityKind = keyof typeof FACILITY_KINDS;
 
 const H = 3600;
-const D = 86_400;
-const tech = (t: Omit<TechDef, 'active' | 'effects'> & { effects?: TechEffect[] }): TechDef => ({
+/**
+ * Níveis de complexidade (doc 40, etapa 4): meta de PP e prazo mínimo de cada um. São pontos de partida,
+ * não limites: o admin pode dar a um projeto excepcional uma meta maior.
+ */
+export const COMPLEXITY = {
+  1: { name: 'Básica', ppGoal: 100, baseSeconds: 12 * H },
+  2: { name: 'Intermediária', ppGoal: 300, baseSeconds: 24 * H },
+  3: { name: 'Avançada', ppGoal: 600, baseSeconds: 48 * H },
+  4: { name: 'Complexa', ppGoal: 1200, baseSeconds: 96 * H },
+  5: { name: 'Estratégica', ppGoal: 2400, baseSeconds: 168 * H },
+} as const;
+type SeedTech = Omit<TechDef, 'active' | 'effects' | 'ppGoal' | 'baseSeconds' | 'tier'> & {
+  tier: keyof typeof COMPLEXITY;
+  effects?: TechEffect[];
+};
+const tech = (t: SeedTech): TechDef => ({
   active: true,
   effects: [],
+  ppGoal: COMPLEXITY[t.tier].ppGoal,
+  baseSeconds: COMPLEXITY[t.tier].baseSeconds,
   ...t,
 });
 
 /**
- * Primeira leva (ilustrativa, doc 16 §4.5). O exemplo canônico do doc 01 §21.4 é a Medicina
- * avançada, com meta de 1.000 PP. Efeitos sem regra ainda (energia renovável, satélites,
+ * Primeira leva (ilustrativa, doc 16 §4.5). Meta de PP e prazo saem do nível de
+ * complexidade. Efeitos sem regra ainda (energia renovável, satélites,
  * comunicações seguras) são reservados.
  */
 export const SEED_TECHS: TechDef[] = [
@@ -155,9 +201,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Educação básica',
     description: 'Alfabetização e formação técnica em todo o país.',
     tier: 1,
-    ppGoal: 300,
     costCents: 500_00,
-    baseSeconds: 4 * H,
     regime: 'rotina',
     prereqs: [],
     effects: [{ kind: 'research_speed_pct', target: '', value: 5 }],
@@ -168,9 +212,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Rede elétrica',
     description: 'Eletrificação das cidades e das fábricas.',
     tier: 1,
-    ppGoal: 400,
     costCents: 800_00,
-    baseSeconds: 6 * H,
     regime: 'rotina',
     prereqs: [],
   }),
@@ -180,9 +222,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Universidades avançadas',
     description: 'Mais vagas e mais ritmo nos centros de pesquisa.',
     tier: 2,
-    ppGoal: 800,
     costCents: 2_000_00,
-    baseSeconds: 1 * D,
     regime: 'rotina',
     prereqs: ['educacao_basica'],
     effects: [
@@ -196,9 +236,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Mecanização agrícola',
     description: 'Máquinas no campo: mais trigo por ciclo.',
     tier: 2,
-    ppGoal: 500,
     costCents: 1_500_00,
-    baseSeconds: 12 * H,
     regime: 'civil',
     prereqs: ['educacao_basica'],
     effects: [{ kind: 'production_multiplier_pct', target: 'fazenda', value: 10 }],
@@ -209,9 +247,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Automação industrial',
     description: 'Linhas automatizadas no moinho e na padaria.',
     tier: 2,
-    ppGoal: 750,
     costCents: 2_500_00,
-    baseSeconds: 1 * D,
     regime: 'civil',
     prereqs: ['educacao_basica', 'rede_eletrica'],
     effects: [
@@ -225,9 +261,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Ferrovias modernas',
     description: 'Logística mais barata: o Mercado cobra menos margem nos insumos.',
     tier: 2,
-    ppGoal: 900,
     costCents: 3_000_00,
-    baseSeconds: 2 * D,
     regime: 'civil',
     prereqs: ['rede_eletrica'],
     effects: [{ kind: 'market_supply_cost_pct', target: '*', value: 15 }],
@@ -238,9 +272,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Medicina avançada',
     description: 'Hospitais e vacinas: sobe o indicador nacional de saúde.',
     tier: 3,
-    ppGoal: 1000,
     costCents: 4_000_00,
-    baseSeconds: 3 * D,
     regime: 'civil',
     prereqs: ['universidades_avancadas'],
     effects: [{ kind: 'health_index_pts', target: '', value: 10 }],
@@ -251,9 +283,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Energia renovável',
     description: 'Fontes limpas para a indústria (efeito reservado).',
     tier: 2,
-    ppGoal: 1100,
     costCents: 3_500_00,
-    baseSeconds: 3 * D,
     regime: 'civil',
     prereqs: ['rede_eletrica'],
   }),
@@ -263,9 +293,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Computação básica',
     description: 'Base do setor tecnológico (efeito reservado).',
     tier: 2,
-    ppGoal: 600,
     costCents: 2_000_00,
-    baseSeconds: 12 * H,
     regime: 'civil',
     prereqs: ['educacao_basica'],
   }),
@@ -274,10 +302,8 @@ export const SEED_TECHS: TechDef[] = [
     area: 'ciencia',
     name: 'Satélites',
     description: 'Observação do território (efeito reservado para a Fase 7).',
-    tier: 3,
-    ppGoal: 2500,
+    tier: 4,
     costCents: 8_000_00,
-    baseSeconds: 5 * D,
     regime: 'estrategica',
     prereqs: ['computacao_basica', 'energia_renovavel'],
   }),
@@ -287,9 +313,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Comunicações seguras',
     description: 'Comunicações protegidas das forças de defesa (reservada).',
     tier: 2,
-    ppGoal: 1200,
     costCents: 5_000_00,
-    baseSeconds: 2 * D,
     regime: 'militar',
     prereqs: ['computacao_basica'],
     effects: [{ kind: 'unlock_item', target: 'comunicacoes_seguras', value: 1 }],
@@ -300,9 +324,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Formação técnica',
     description: 'Cursos técnicos ligados às empresas.',
     tier: 2,
-    ppGoal: 1200,
     costCents: 1500_00,
-    baseSeconds: 1 * D,
     regime: 'rotina',
     prereqs: ['educacao_basica'],
     effects: [{ kind: 'research_speed_pct', target: '', value: 5 }],
@@ -313,9 +335,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Pós-graduação',
     description: 'Mestrados e doutorados: mais pesquisadores e mais ritmo.',
     tier: 3,
-    ppGoal: 3500,
     costCents: 6000_00,
-    baseSeconds: 4 * D,
     regime: 'rotina',
     prereqs: ['universidades_avancadas', 'formacao_tecnica'],
     effects: [
@@ -329,9 +349,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Irrigação',
     description: 'Água no campo o ano todo: colheitas mais fartas.',
     tier: 2,
-    ppGoal: 900,
     costCents: 1800_00,
-    baseSeconds: 1 * D,
     regime: 'civil',
     prereqs: ['mecanizacao_agricola'],
     effects: [{ kind: 'production_multiplier_pct', target: 'fazenda', value: 6 }],
@@ -342,9 +360,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Agricultura de precisão',
     description: 'Sensores e dados guiam o plantio.',
     tier: 3,
-    ppGoal: 3000,
     costCents: 5500_00,
-    baseSeconds: 4 * D,
     regime: 'civil',
     prereqs: ['irrigacao', 'computacao_basica'],
     effects: [{ kind: 'production_multiplier_pct', target: 'fazenda', value: 12 }],
@@ -355,9 +371,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Manejo florestal',
     description: 'Colheita de madeira sem esgotar a floresta.',
     tier: 2,
-    ppGoal: 800,
     costCents: 1500_00,
-    baseSeconds: 1 * D,
     regime: 'civil',
     prereqs: ['educacao_basica'],
     effects: [
@@ -371,9 +385,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Logística industrial',
     description: 'Fluxo de peças e insumos dentro da fábrica.',
     tier: 2,
-    ppGoal: 1100,
     costCents: 2200_00,
-    baseSeconds: 1 * D,
     regime: 'civil',
     prereqs: ['automacao_industrial'],
     effects: [{ kind: 'run_time_reduction_pct', target: '*', value: 8 }],
@@ -384,9 +396,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Metalurgia avançada',
     description: 'Ligas e fornos melhores para mina e siderúrgica.',
     tier: 2,
-    ppGoal: 1300,
     costCents: 2600_00,
-    baseSeconds: 2 * D,
     regime: 'civil',
     prereqs: ['automacao_industrial'],
     effects: [
@@ -400,9 +410,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Indústria integrada',
     description: 'Fábricas conectadas por dados, da serra ao aço.',
     tier: 3,
-    ppGoal: 4000,
     costCents: 8000_00,
-    baseSeconds: 5 * D,
     regime: 'civil',
     prereqs: ['logistica_industrial', 'computacao_basica'],
     effects: [
@@ -416,9 +424,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Rodovias modernas',
     description: 'Estradas melhores aproximam o campo do Mercado.',
     tier: 1,
-    ppGoal: 500,
     costCents: 1000_00,
-    baseSeconds: 8 * H,
     regime: 'civil',
     prereqs: [],
     effects: [{ kind: 'market_supply_cost_pct', target: '*', value: 5 }],
@@ -429,9 +435,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Portos modernos',
     description: 'Escoamento mais barato para o Mercado Nacional.',
     tier: 3,
-    ppGoal: 3500,
     costCents: 6500_00,
-    baseSeconds: 4 * D,
     regime: 'civil',
     prereqs: ['ferrovias_modernas'],
     effects: [{ kind: 'market_supply_cost_pct', target: '*', value: 10 }],
@@ -442,9 +446,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Cidades inteligentes',
     description: 'Trânsito e serviços coordenados por dados.',
     tier: 3,
-    ppGoal: 4500,
     costCents: 9000_00,
-    baseSeconds: 5 * D,
     regime: 'civil',
     prereqs: ['ferrovias_modernas', 'computacao_basica'],
     effects: [{ kind: 'run_time_reduction_pct', target: '*', value: 7 }],
@@ -455,9 +457,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Saneamento básico',
     description: 'Água tratada e esgoto: a base da saúde pública.',
     tier: 1,
-    ppGoal: 450,
     costCents: 900_00,
-    baseSeconds: 8 * H,
     regime: 'civil',
     prereqs: ['educacao_basica'],
     effects: [{ kind: 'health_index_pts', target: '', value: 6 }],
@@ -468,9 +468,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Vacinação em massa',
     description: 'Campanhas nacionais de imunização.',
     tier: 2,
-    ppGoal: 1400,
     costCents: 3000_00,
-    baseSeconds: 2 * D,
     regime: 'civil',
     prereqs: ['saneamento'],
     effects: [{ kind: 'health_index_pts', target: '', value: 8 }],
@@ -481,9 +479,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Biotecnologia',
     description: 'Terapias e diagnósticos de nova geração.',
     tier: 3,
-    ppGoal: 4000,
     costCents: 8500_00,
-    baseSeconds: 5 * D,
     regime: 'civil',
     prereqs: ['medicina_avancada'],
     effects: [{ kind: 'health_index_pts', target: '', value: 10 }],
@@ -494,9 +490,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Hidrelétricas',
     description: 'Mais energia firme para as fábricas.',
     tier: 2,
-    ppGoal: 1000,
     costCents: 2400_00,
-    baseSeconds: 1 * D,
     regime: 'civil',
     prereqs: ['rede_eletrica'],
     effects: [{ kind: 'production_multiplier_pct', target: '*', value: 4 }],
@@ -507,9 +501,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Rede elétrica inteligente',
     description: 'Distribuição que reduz perdas e esperas.',
     tier: 3,
-    ppGoal: 3200,
     costCents: 7000_00,
-    baseSeconds: 4 * D,
     regime: 'civil',
     prereqs: ['energia_renovavel', 'computacao_basica'],
     effects: [{ kind: 'run_time_reduction_pct', target: '*', value: 8 }],
@@ -520,9 +512,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Redes de dados',
     description: 'Conexão rápida em todo o país.',
     tier: 2,
-    ppGoal: 1200,
     costCents: 2500_00,
-    baseSeconds: 1 * D,
     regime: 'civil',
     prereqs: ['computacao_basica'],
     effects: [{ kind: 'research_speed_pct', target: '', value: 5 }],
@@ -532,10 +522,8 @@ export const SEED_TECHS: TechDef[] = [
     area: 'computacao',
     name: 'Inteligência artificial',
     description: 'Modelos que ajudam a pesquisar e a produzir.',
-    tier: 3,
-    ppGoal: 5000,
+    tier: 4,
     costCents: 10000_00,
-    baseSeconds: 6 * D,
     regime: 'civil',
     prereqs: ['redes_de_dados', 'universidades_avancadas'],
     effects: [
@@ -549,9 +537,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Criptografia',
     description: 'Proteção de dados do cidadão e do Estado (reservada).',
     tier: 2,
-    ppGoal: 1300,
     costCents: 2800_00,
-    baseSeconds: 2 * D,
     regime: 'rotina',
     prereqs: ['computacao_basica'],
     effects: [{ kind: 'unlock_item', target: 'criptografia', value: 1 }],
@@ -562,9 +548,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Doutrina de defesa',
     description: 'Princípios, organização e cadeia de comando (abstrata).',
     tier: 1,
-    ppGoal: 800,
     costCents: 2000_00,
-    baseSeconds: 12 * H,
     regime: 'militar',
     prereqs: ['educacao_basica'],
     effects: [{ kind: 'unlock_item', target: 'doutrina_defesa', value: 1 }],
@@ -575,9 +559,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Ciberdefesa',
     description: 'Proteção das redes do Estado (abstrata, reservada).',
     tier: 2,
-    ppGoal: 1800,
     costCents: 4500_00,
-    baseSeconds: 3 * D,
     regime: 'militar',
     prereqs: ['comunicacoes_seguras'],
     effects: [{ kind: 'unlock_item', target: 'ciberdefesa', value: 1 }],
@@ -588,9 +570,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Logística de defesa',
     description: 'Abastecimento e transporte das forças (abstrata).',
     tier: 2,
-    ppGoal: 1600,
     costCents: 4000_00,
-    baseSeconds: 2 * D,
     regime: 'militar',
     prereqs: ['doutrina_defesa', 'ferrovias_modernas'],
     effects: [{ kind: 'unlock_item', target: 'logistica_defesa', value: 1 }],
@@ -600,10 +580,8 @@ export const SEED_TECHS: TechDef[] = [
     area: 'defesa',
     name: 'Inteligência estratégica',
     description: 'Análise de cenários nacionais (reservada).',
-    tier: 3,
-    ppGoal: 4500,
+    tier: 5,
     costCents: 12000_00,
-    baseSeconds: 6 * D,
     regime: 'estrategica',
     prereqs: ['ciberdefesa', 'satelites'],
     effects: [{ kind: 'unlock_item', target: 'inteligencia_estrategica', value: 1 }],
@@ -614,9 +592,7 @@ export const SEED_TECHS: TechDef[] = [
     name: 'Astronomia',
     description: 'Observatórios e catálogos do céu.',
     tier: 1,
-    ppGoal: 700,
     costCents: 1200_00,
-    baseSeconds: 12 * H,
     regime: 'civil',
     prereqs: ['educacao_basica'],
     effects: [{ kind: 'research_speed_pct', target: '', value: 3 }],
@@ -626,10 +602,8 @@ export const SEED_TECHS: TechDef[] = [
     area: 'ciencia',
     name: 'Lançadores orbitais',
     description: 'Acesso nacional ao espaço (reservada).',
-    tier: 3,
-    ppGoal: 5000,
+    tier: 4,
     costCents: 12000_00,
-    baseSeconds: 7 * D,
     regime: 'estrategica',
     prereqs: ['satelites'],
     effects: [{ kind: 'unlock_item', target: 'lancadores_orbitais', value: 1 }],
@@ -639,10 +613,8 @@ export const SEED_TECHS: TechDef[] = [
     area: 'ciencia',
     name: 'Estação orbital',
     description: 'Pesquisa em microgravidade (reservada).',
-    tier: 3,
-    ppGoal: 6000,
+    tier: 5,
     costCents: 15000_00,
-    baseSeconds: 7 * D,
     regime: 'estrategica',
     prereqs: ['lancadores_orbitais', 'pos_graduacao'],
     effects: [{ kind: 'unlock_item', target: 'estacao_orbital', value: 1 }],

@@ -246,6 +246,8 @@ export async function pendingExpenses(db: Db) {
 /** Portal da Transparência: agregados e despesas pagas, sem dados pessoais. */
 export async function budgetPortal(db: Db) {
   const treasuryCents = await balanceOf(db, await systemAccountId(db, 'treasury'));
+  const reserveCents = await balanceOf(db, await systemAccountId(db, 'bcd_reserve'));
+  const npcFundCents = await balanceOf(db, await systemAccountId(db, 'npc_fund'));
   const alloc = await db
     .select({
       ministry: budgetAllocations.ministry,
@@ -291,6 +293,8 @@ export async function budgetPortal(db: Db) {
     .limit(20);
   return {
     treasuryCents,
+    reserveCents,
+    npcFundCents,
     allocatedCents: ministries.reduce((s, m) => s + m.allocatedCents, 0),
     spentCents: ministries.reduce((s, m) => s + m.spentCents, 0),
     ministries,

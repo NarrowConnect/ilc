@@ -16,7 +16,6 @@ import {
   EVENT_EFFECT_MAX_BPS,
   EVENT_EFFECT_MIN_BPS,
   inflationBand,
-  PRODUCT_IDS,
   type EconEventKind,
   type InflationBand,
   type InflationBands,
@@ -26,7 +25,6 @@ import { and, asc, desc, eq, gt, gte, inArray, lte, ne, sql } from 'drizzle-orm'
 import { companyConfig } from './companies.js';
 import { DomainError } from './errors.js';
 import { balanceOf, systemAccountId } from './ledger.js';
-import { productReference } from './market.js';
 import { getSettings } from './settings.js';
 import { gameDate } from './time.js';
 
@@ -57,9 +55,7 @@ export async function economySnapshot(db: Db, opts: { tz: string; now?: Date }):
   const weights = s['snee.basket'] as Record<string, number>;
   const bands = s['econ.inflation_bands_bps'] as InflationBands;
   const cfg = await companyConfig(db);
-  const prices = {} as Record<ProductId, number>;
-  for (const p of PRODUCT_IDS) prices[p] = await productReference(db, p, cfg);
-  const basket = basketValue(prices, weights);
+  const basket = basketValue(cfg.prices, weights);
 
   const [from] = await db
     .select()

@@ -140,6 +140,8 @@ export interface MissionDef {
   description: string;
   metric: MissionMetric;
   target: number;
+  /** A atividade já paga Đ por conta própria: a missão rende só XP, sem pagar duas vezes. */
+  paidElsewhere?: boolean;
 }
 
 export const MISSIONS: MissionDef[] = [
@@ -156,6 +158,7 @@ export const MISSIONS: MissionDef[] = [
     career: 'cientista',
     title: 'Analisar dados de pesquisa',
     description: 'Conclua uma Análise de Dados paga hoje (aba Ciência, em Governo).',
+    paidElsewhere: true,
     metric: { activity: 'pesquisa.analise' },
     target: 1,
   },
@@ -200,3 +203,17 @@ export const MISSIONS: MissionDef[] = [
     target: 1,
   },
 ];
+
+/** Tempo mínimo de leitura de um conteúdo: palavras ÷ ritmo × fator do tipo, com um piso. */
+export function readingSeconds(
+  text: string,
+  wordsPerMinute: number,
+  factorPct: number,
+  floorSeconds: number,
+) {
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  return Math.max(
+    floorSeconds,
+    Math.ceil((words / Math.max(1, wordsPerMinute)) * 60 * (Math.max(0, factorPct) / 100)),
+  );
+}

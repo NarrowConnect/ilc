@@ -1437,3 +1437,42 @@ body {
   height: var(--safe-top);
   background: var(--bg);
 }
+
+/* Questionário da Alpha (doc 40) */
+.survey-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.survey-invite .grow {
+  flex: 1 1 170px;
+}
+.survey-q {
+  border: 0;
+  padding: 0;
+  margin: 0 0 20px;
+  min-width: 0;
+}
+.survey-q legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.survey-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.survey-score {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.survey-options .chip,
+.survey-score .chip {
+  min-height: 44px;
+  justify-content: center;
+}

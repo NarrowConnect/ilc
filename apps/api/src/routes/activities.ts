@@ -42,6 +42,8 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
   app.get('/minigames', citizen, async (req) => {
     const stats = await minigameContentStats(ctx.db);
     const day = gameDate(new Date(), ctx.tz);
+    const globalCap = await getNumber(ctx.db, 'economy.daily_reward_cap');
+    const globalEarned = await earnedOn(ctx.db, req.user!.id, day);
     const perHit = await getNumber(ctx.db, 'rewards.quiz_daily_per_hit');
     const items = await Promise.all(
       (Object.keys(MINIGAMES) as MinigameId[]).map(async (id) => {
@@ -65,12 +67,18 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
           perHitCents: rule.kind === 'democratas_por_acerto' ? perHit : 0,
           /** Partidas pagas que ainda restam hoje (null = só o teto diário geral). */
           paidLeft: await paidSessionsLeft(ctx.db, ctx.activities.get(m.code), req.user!.id, day),
-          /** Teto próprio do jogo (fora do teto geral) e quanto ainda cabe nele hoje; null = usa o teto geral. */
+          /** Teto próprio do jogo e quanto ainda cabe hoje, contando também o teto geral; null = só o teto geral. */
           ownCapCents,
           ownCapLeftCents:
             ownCapCents === null
               ? null
-              : Math.max(0, ownCapCents - (await earnedOn(ctx.db, req.user!.id, day, m.source))),
+              : Math.max(
+                  0,
+                  Math.min(
+                    ownCapCents - (await earnedOn(ctx.db, req.user!.id, day, m.source)),
+                    globalCap - globalEarned,
+                  ),
+                ),
           ready: !hasContent || stats[id as keyof typeof stats] >= m.rounds,
         };
       }),

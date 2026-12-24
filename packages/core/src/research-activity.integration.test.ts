@@ -24,6 +24,7 @@ import {
   researchOverview,
   RESEARCH_ACTIVITY_CODE,
   startResearch,
+  updateTech,
   startSession,
 } from './index.js';
 
@@ -85,6 +86,8 @@ describe.skipIf(!baseUrl)('PP ativo: Análise de Dados (integração)', () => {
     admin = u!.id;
     await distributeBudget(db, admin, { amountCents: 1_000_000_00, key: 'pa-dist' });
     await createFacility(db, admin, { kind: 'universidade', name: 'Universidade Teste' });
+    // Meta alta para o projeto não encher no meio dos testes.
+    await updateTech(db, admin, 'educacao_basica', { ppGoal: 1000 });
     await startResearch(db, admin, 'educacao_basica', T0);
     project = (await researchOverview(db, T0)).tree.find((t) => t.id === 'educacao_basica')!.project!.id;
   });
@@ -131,7 +134,7 @@ describe.skipIf(!baseUrl)('PP ativo: Análise de Dados (integração)', () => {
     expect((await play(u, true, T0)).ppGranted).toBe(20);
     expect((await play(u, true, T0)).ppGranted).toBe(0);
     expect((await activePpToday(db, u, DAY)).remainingPp).toBe(0);
-    // 4ª partida do dia: treino (limite de 3 pagas) — sem PP e sem Đ.
+    // 4ª partida do dia: treino (limite de 3 com PP) — sem PP e sem Đ.
     await setSetting(db, admin, 'research.active_pp_daily_cap', 1000);
     const r = await play(u, true, T0);
     expect(r.practice).toBe(true);

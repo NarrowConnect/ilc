@@ -150,10 +150,10 @@ describe.skipIf(!baseUrl)('mini jogos (integração)', () => {
     expect(r.passed).toBe(true);
     expect(r.reward.grantedCents).toBe(20_00);
     expect(r.accelerators).toBeNull();
-    // Teto próprio (Đ50), fora do teto global: o geral do dia continua zerado.
+    // Teto próprio (Đ50), dentro do teto global de Đ300.
     expect(r.reward.capCents).toBe(50_00);
     expect(r.reward.earnedTodayCents).toBe(20_00);
-    expect((await rewardsToday(db, u, '2026-12-17')).earnedCents).toBe(0);
+    expect((await rewardsToday(db, u, '2026-12-17')).earnedCents).toBe(20_00);
 
     const s2 = await startSession(db, registry, u, MINIGAMES.quiz_diario.code, { tz: TZ, now: at(40) });
     const r2 = await finishSession(
@@ -172,8 +172,8 @@ describe.skipIf(!baseUrl)('mini jogos (integração)', () => {
       await codeOf(finishSession(db, registry, u, s3.sessionId, { answers: [0, 1] }, { now: at(100) })),
     ).toBe('BAD_SUBMISSION');
 
-    // No dia seguinte volta a pagar, mesmo com o teto global esgotado (zerado aqui).
-    await db.update(settings).set({ value: 0 }).where(eq(settings.key, 'economy.daily_reward_cap'));
+    // No dia seguinte volta a pagar, até onde o teto global deixar (Đ30 aqui).
+    await db.update(settings).set({ value: 30_00 }).where(eq(settings.key, 'economy.daily_reward_cap'));
     const next = new Date(T0.getTime() + 24 * 3600 * 1000);
     const s4 = await startSession(db, registry, u, MINIGAMES.quiz_diario.code, { tz: TZ, now: next });
     const r4 = await finishSession(
@@ -185,8 +185,8 @@ describe.skipIf(!baseUrl)('mini jogos (integração)', () => {
       { now: new Date(next.getTime() + 30_000) },
     );
     expect(r4.practice).toBe(false);
-    expect(r4.reward.grantedCents).toBe(50_00);
-    await db.update(settings).set({ value: 120_00 }).where(eq(settings.key, 'economy.daily_reward_cap'));
+    expect(r4.reward.grantedCents).toBe(30_00);
+    await db.update(settings).set({ value: 300_00 }).where(eq(settings.key, 'economy.daily_reward_cap'));
   });
 
   it('despacho: deferir/indeferir pela norma, Đ20 × nota', async () => {
