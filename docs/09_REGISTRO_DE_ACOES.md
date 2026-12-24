@@ -1008,6 +1008,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 24/12/2026: Perguntas dos exames por cargo e proposta dos 12 ramos de pesquisa
+
+**Exames:** a pedido do dono, foram escritas 288 perguntas para os exames de promoção, por carreira e cargo. Entregues para validação, fora do repositório, que é público. Entram no jogo só depois de aprovadas (doc 40, seção 11).
+
+**Pesquisa:** o dono definiu 9 ramos civis e 3 militares. A proposta de correspondência e os três passos estão no doc 40, seção 12. Nada mudou no código.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

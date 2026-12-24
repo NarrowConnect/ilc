@@ -115,8 +115,8 @@ Rodadas em banco separado, com `pnpm sim`. Arquivos em [`docs/assets/simulacao/a
 
 ## 8. Pendente
 
-- **Exames com dificuldade crescente por patente** (Etapa 3): dependem de perguntas novas.
-- **12 ramos de pesquisa** (Etapa 4): o aplicativo tem 9 áreas. Falta decidir a correspondência.
+- **Exames com dificuldade crescente por patente** (Etapa 3): 288 perguntas escritas em 24/12/2026, na seção 11. Esperam a aprovação do dono.
+- **12 ramos de pesquisa** (Etapa 4): 9 civis e 3 militares, como pediu o dono. Proposta na seção 12, à espera de aprovação.
 - **Contratos** pagos (Etapa 1).
 - Os 7 dias de teste com 6 a 10 pessoas (Etapa 6).
 - **Funcionários que valham a pena**: pedido do dono em 24/12/2026, na seção 10.
@@ -156,3 +156,42 @@ Rodadas em banco separado, com `pnpm sim`. Arquivos em [`docs/assets/simulacao/a
 - Se o bônus é escolhido uma vez ou de novo a cada semana.
 - Se dá para trocar o bônus depois de escolhido.
 - Se entra durante a Alpha ou depois dos 7 dias de teste. Recomendação: depois, para comparar com o resultado do teste.
+
+## 11. Exames por cargo: perguntas à espera de validação
+
+**Nada mudou no jogo.** Em 24/12/2026 o dono pediu as perguntas de acordo com o cargo, para validar.
+
+- São 288: 12 para cada um dos 4 exames de promoção das 6 carreiras, com o nível de conhecimento da Etapa 3 e ligadas ao trabalho do cargo que o exame abre.
+- As 72 ou mais perguntas atuais continuam na admissão e no Quiz Profissional.
+- O arquivo com as respostas foi entregue ao dono pela conversa. Ele fica **fora do repositório até a aprovação**, porque o repositório é público.
+
+**Depois da aprovação:** guardar a patente de cada pergunta (`career_questions`), sortear o exame pelo cargo, mostrar a patente em Conteúdo das carreiras e criar material de estudo na Biblioteca para cada nível. A Etapa 3 exige que o jogador tenha acesso antes ao que a prova cobra, e hoje há só 2 textos por carreira.
+
+## 12. Proposta: 12 ramos de pesquisa, 9 civis e 3 militares
+
+**Só proposta, nada feito no código.** O dono definiu a divisão em 24/12/2026: 9 civis e 3 militares. Hoje são 9 áreas e 37 tecnologias. A proposta chega a **48, com 4 por ramo**.
+
+| Ramo | Tipo | O que já existe | O que falta criar |
+| --- | --- | --- | --- |
+| Indústria | Civil | 4 tecnologias | – |
+| Agricultura | Civil | Mecanização, Irrigação e Agricultura de precisão | Armazenagem de grãos |
+| Saúde | Civil | 4 tecnologias | – |
+| Educação | Civil | 4 tecnologias | – |
+| Infraestrutura | Civil | 4 tecnologias | – |
+| Energia | Civil | 4 tecnologias | – |
+| Computação | Civil | 4 tecnologias | – |
+| Meio ambiente | Civil | Manejo florestal (vem de Agricultura) | Reciclagem, Proteção dos rios, Recuperação de áreas |
+| Ciência espacial | Civil | 4 tecnologias | – |
+| Exército | Militar | Doutrina de defesa, Logística de defesa e Ciberdefesa | Engenharia de campanha |
+| Marinha | Militar | Comunicações seguras | Construção naval, Patrulha costeira, Frota oceânica |
+| Força Aérea | Militar | Inteligência estratégica | Transporte aéreo, Vigilância aérea, Aviação avançada |
+
+**Realização em três passos**
+
+1. **Reorganizar:** a área Defesa vira os três ramos militares e Agricultura e Meio Ambiente se separa em dois. As tecnologias só mudam de ramo: ficam o progresso, os custos e os pré-requisitos.
+2. **Criar as 11 tecnologias novas**, sempre abstratas, sem dados de armamento real. Pré-requisitos entre civis e militares: Construção naval pede Metalurgia avançada; Transporte aéreo pede Automação industrial.
+3. **Dar efeito aos ramos militares no Conflito.** Hoje as 5 tecnologias de defesa não mudam nada na guerra, que só tem divisões terrestres. Efeitos pequenos: Exército gasta menos material, Marinha protege o suprimento no litoral, Força Aérea enxerga mais longe no mapa.
+
+**Regras que continuam:** pesquisa militar é reservada à administração, não recebe aceleradores e não vai a voto popular.
+
+**A decidir pelo dono:** se a distribuição acima está certa e quando fazer. Recomendação: passo 1 já, passos 2 e 3 depois dos 7 dias de teste.
