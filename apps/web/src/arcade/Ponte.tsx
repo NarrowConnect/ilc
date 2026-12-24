@@ -6,6 +6,7 @@ import { buzz, tap } from '../spy/tap';
 import { bake, ball, box, C, cyl, ease, mesh, put, Scene3D, sign, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell';
+import { motor } from '../sound';
 
 const { PONTE, PONTE_BEAMS, ponteCost, ponteNodes, ponteStress, ponteWorst } = arcade;
 const THICK = [0, 0.05, 0.085, 0.125];
@@ -41,6 +42,7 @@ class Span implements Stage {
   private bridge = new THREE.Group();
   private truck: THREE.Mesh;
   private stress: number[][];
+  private engine = motor();
   private trip: {
     t: number;
     sizes: number[];
@@ -131,6 +133,7 @@ class Span implements Stage {
   }
   private drive(dt: number, now: number) {
     const t = this.trip;
+    this.engine.set(t ? (t.fail !== null && t.fail > 0 ? 0.1 : 0.45) : null);
     if (!t) return;
     const last = t.t;
     t.t += t.fail === null ? dt : t.fail > 0 ? 0 : -dt * 1.2;
@@ -147,7 +150,7 @@ class Span implements Stage {
     if (t.fail === null && use.some((u) => u > 1 + 1e-6)) {
       t.fail = 900;
       this.sag = -0.22;
-      play('erro');
+      play('racha');
       buzz(160);
     }
     if (t.fail !== null && t.fail <= 0 && x < -3.8) this.sag = 0;
@@ -195,7 +198,10 @@ class Span implements Stage {
     return best;
   }
   resize = () => this.s.resize();
-  dispose = () => this.s.dispose();
+  dispose = () => {
+    this.engine.stop();
+    this.s.dispose();
+  };
 }
 
 export function Ponte({ board }: GameProps<arcade.PontePublic>) {
@@ -231,7 +237,7 @@ export function Ponte({ board }: GameProps<arcade.PontePublic>) {
       n = 1;
     } else {
       setSay(null);
-      play('tecla');
+      play('metal');
     }
     setSizes(plan(n));
     span.current.size(i, n);

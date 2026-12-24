@@ -51,6 +51,7 @@ import { Stick } from './Stick';
 import { DEAD } from './stick-math';
 import { buzz, tap } from './tap';
 import { useTurned } from './turned';
+import { useAmbient } from '../sound';
 
 /** Intervalo mínimo entre avisos de direção ao servidor. */
 const SEND_MS = 60;
@@ -193,6 +194,8 @@ export default function Match({
     const t = setInterval(() => play('alarme'), 1500);
     return () => clearInterval(t);
   }, [sab?.kind]);
+
+  useAmbient('arquivo');
 
   // Sons e avisos: só do que esta pessoa já sabe pela própria tela.
   const before = useRef<SpyView | null>(null);

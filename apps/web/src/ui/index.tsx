@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { X } from 'lucide-react';
 import { useBack } from '../router';
+import { softly } from '../sound';
 import './ui.css';
 import './feed.css';
 
@@ -137,6 +138,11 @@ export function Sheet({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   useBack(open, onClose);
+  useEffect(() => {
+    if (!open) return;
+    softly('abre');
+    return () => softly('fecha');
+  }, [open]);
   // Quem abriu a janela recebe o foco de volta.
   useEffect(() => {
     if (!open) return;
@@ -233,6 +239,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((text: ReactNode, tone: ToastTone = 'info') => {
     const id = Date.now() + Math.random();
     setItems((xs) => [...xs, { id, text, tone }]);
+    // Dinheiro entrando soa como moeda; o resto, conforme deu certo ou não.
+    softly(
+      tone === 'danger'
+        ? 'erro'
+        : tone === 'info'
+          ? 'aviso'
+          : String(text).includes('+Đ')
+            ? 'moeda'
+            : 'certo',
+    );
     setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), 3500);
   }, []);
   return (

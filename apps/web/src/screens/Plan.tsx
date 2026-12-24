@@ -9,6 +9,7 @@ import { Button, Card, Sheet, Spinner, useToast } from '../ui';
 import { Act, Stat } from '../ui/Hint';
 import { Art, type ArtId } from '../ui/Art';
 import { NextStep } from '../ui/NextStep';
+import { play } from '../sound';
 
 const parcels = (n: number) => `${n} parcela${n === 1 ? '' : 's'}`;
 
@@ -60,6 +61,7 @@ export function Plan() {
     try {
       const r = await api<{ units: number }>(path, { body: {} });
       setGot({ units: r.units, title });
+      play('bau');
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível receber', 'danger');
     } finally {

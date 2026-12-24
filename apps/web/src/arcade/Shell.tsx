@@ -27,6 +27,7 @@ import { Banco } from './Banco';
 import { Acordo } from './Acordo';
 import { Radar } from './Radar';
 import { ShellContext, useShell, type GameProps } from './shell';
+import { useAmbient } from '../sound';
 import './arcade.css';
 
 const GAMES: Record<string, ComponentType<GameProps<never>>> = {
@@ -100,6 +101,8 @@ export default function ArcadePlay({
     () => spent.current + (since.current === null ? 0 : performance.now() - since.current),
     [],
   );
+
+  useAmbient(paused ? 'silencio' : null);
 
   const sent = useRef(false);
   const finish = useCallback(

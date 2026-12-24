@@ -80,6 +80,7 @@ import { Act, Stat, useExplain, useHold, type HintInfo } from '../ui/Hint';
 import { NextStep } from '../ui/NextStep';
 import { markWin } from '../Wins';
 import { PageShell, PopAction, Popover } from './World';
+import { play, softly, useAmbient, warScene } from '../sound';
 import './Conflict.css';
 
 type HqTab = 'servicos' | 'evolucao' | 'comando' | 'nacoes' | 'diario';
@@ -186,6 +187,7 @@ export default function Conflict() {
       return;
     }
     setSel(p);
+    if (p) softly('aba');
   };
 
   useEffect(() => {
@@ -285,6 +287,8 @@ export default function Conflict() {
       })
     : null;
 
+  useAmbient(war ? warScene(war.season?.theme, war.battles.length) : null);
+
   function startMove(d: WarDivision) {
     setPage(null);
     setSel(null);
@@ -308,6 +312,7 @@ export default function Conflict() {
     order({ action: 'marchar', division: mover!.id, to: sel }, 'Ordem dada. A tropa está em marcha').then(
       (ok) => {
         if (ok) {
+          play(target?.hostile ? 'ataque' : 'marcha');
           setMoving(null);
           setSel(null);
         }

@@ -43,6 +43,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - **Quiz Diário** (Escola; conhecimentos gerais; Đ10 por acerto; teto próprio de Đ50), **Quiz Constitucional** (Escola; paga aceleradores universais), **Despacho de Processos** (Ministério) e **Memória dos Emblemas** (Museu).
 - **Seis novos mini jogos em 3D** (doc 42), com três níveis e nota conferida no servidor: Posto de Fronteira (Ministério), Mestre de Obras (Residencial), Feira Nacional (Mercado), Balões da Praça (Praça), Entrega do Diário (Diário) e Rota da Carga (Fábrica).
 - **Dois jogos para cada carreira** (doc 43), liberados ao entrar: Dados da Nação e Mistura Certa (cientista), Rede da Cidade e Ponte Firme (engenheiro), Carga Encaixada e Linha de Montagem (industrial), Preço Justo e Mesa do Banco (economista), Contradição e Acordo na Mesa (jurista), Campo Seguro e Vigia do Radar (militar). Rendem XP e cumprem a missão do dia, sem pagar Đ por partida.
+- **Sons em todo o app** (doc 44): ambiente no Mundo, no Conflito e nos jogos, sons de momentos e de toque, com chaves e volume em Perfil.
 - Banco de conteúdo editável pelo admin; um prédio pode abrir vários jogos.
 
 ### 3.5 Aceleradores e obras (doc 13)

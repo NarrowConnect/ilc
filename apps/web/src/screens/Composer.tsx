@@ -60,6 +60,7 @@ import { EditableOverlays, PollCard } from '../ui/Overlays';
 import { ColorTools, CropTools } from '../ui/PhotoTools';
 import { Round } from '../ui/Round';
 import { Stage, type Photo, type Spot } from '../ui/Stage';
+import { play } from '../sound';
 
 const err = (e: unknown) => (e instanceof ApiError ? e.message : 'Não foi possível concluir');
 const NEW: FeedOverlay = { text: '', x: 0.5, y: 0.5, size: 'm', color: 'branco', box: false };
@@ -286,6 +287,7 @@ export function Composer({
         fd.append('file', image);
         await api(`${base}/${id}/image`, { form: fd });
       }
+      play('publicado');
       toast(isStory ? 'Story publicado por 24 h' : 'Publicado', 'ok');
       onDone();
       onClose();

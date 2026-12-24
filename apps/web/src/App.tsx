@@ -37,6 +37,7 @@ import { listenPushTaps, syncPush } from './push';
 import { BottomNav } from './shell';
 import { Spinner } from './ui';
 import { Wins } from './Wins';
+import { listenTouches } from './sound';
 
 export function App() {
   const { status, me } = useSession();
@@ -47,6 +48,8 @@ export function App() {
   }, [status, me, path]);
 
   useAndroidBack(status !== 'authed' || !me?.onboarded || path === '/');
+
+  useEffect(listenTouches, []);
 
   // Avisos no celular: o toque abre a tela certa e o aparelho segue registrado para esta conta.
   useEffect(() => listenPushTaps(), []);

@@ -7,6 +7,7 @@ import { ball, bake, box, C, cyl, ease, flat, put, Scene3D, THREE, town, type Pl
 import { cargaRoute, routeLength, type P2 } from './route';
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell';
+import { motor } from '../sound';
 
 const { CARGA, CARGA_LOADS, cargaStart, cargaTick } = arcade;
 /** Uma quadra tem 7 metros de cena. */
@@ -57,6 +58,7 @@ function truck(load: arcade.CargaLoad) {
 
 class Drive implements Stage {
   private s: Scene3D;
+  private engine = motor();
   st: arcade.CargaState;
   private old: arcade.CargaState;
   moves: number[][] = [];
@@ -212,6 +214,7 @@ class Drive implements Stage {
     const s = this.st;
     const { live, clock } = this.shell();
     const t = clock() / CARGA.tickMs;
+    this.engine.set(live && !s.done ? Math.min(1, Math.abs(s.speed) / CARGA.top) : null);
     while (live && !s.done && s.tick < Math.floor(t)) {
       if (this.steer !== s.steer || this.pedal !== s.pedal) {
         [s.steer, s.pedal] = [this.steer, this.pedal];
@@ -270,7 +273,10 @@ class Drive implements Stage {
     this.s.light([x - 7, 15, z + 6], [x, 0, z]);
   }
   resize = () => this.s.resize();
-  dispose = () => this.s.dispose();
+  dispose = () => {
+    this.engine.stop();
+    this.s.dispose();
+  };
 }
 
 export function Carga({ board }: GameProps<arcade.CargaPublic>) {

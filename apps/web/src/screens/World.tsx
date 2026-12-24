@@ -31,6 +31,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { useSession } from '../session';
+import { localHour } from '../world/fx';
 import { useBack } from '../router';
 import { navigate } from '../router';
 import { TopBar } from '../shell';
@@ -41,6 +42,7 @@ import { CompanyPanel, OpenCompany, type MapCompany } from './Company';
 import { MinigamePage, rewardSummary, type AnyGame, type MinigameInfo, MINIGAME_ART } from './Minigame';
 import { Art, Thumb, type ArtId } from '../ui/Art';
 import { PlotBuild } from './PlotBuild';
+import { cityScene, play as playSound, softly, useAmbient } from '../sound';
 import './World.css';
 
 /** Terreno (CNP) visto no mapa; o nome do dono só vem com a permissão dele. */
@@ -141,6 +143,14 @@ export default function World() {
       return list.some((x) => x.id === o.id) ? list.map((x) => (x.id === o.id ? o : x)) : [...list, o];
     });
 
+  // A cidade tem som de dia e de noite; muda sozinha com a hora.
+  const [hour, setHour] = useState(localHour);
+  useEffect(() => {
+    const t = setInterval(() => setHour(localHour()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  useAmbient(cityScene(hour));
+
   // Toque no mapa: com ferramenta ativa posiciona; sem ferramenta abre o popup da parte tocada.
   const onTapRef = useRef<(c: Cell | null) => void>(() => {});
   onTapRef.current = (cell) => {
@@ -157,6 +167,7 @@ export default function World() {
       return;
     }
     const obj = viewRef.current?.objectAt(cell) ?? null;
+    if (obj) softly('aba');
     if (obj) setPop({ type: 'object', obj });
     else if (isAdmin) setPop({ type: 'empty', cell });
     else setPop(null);
@@ -249,6 +260,7 @@ export default function World() {
       if (seen === null || p.level <= Number(seen) || !o) continue;
       viewRef.current?.focus(o, 1.8);
       viewRef.current?.celebrate(o, 0.9);
+      playSound('obra');
       toast(`Obra concluída! Seu terreno chegou ao nível ${p.level}`, 'ok');
     }
   }, [land.plots, objects, toast]);

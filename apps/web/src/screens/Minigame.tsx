@@ -8,6 +8,7 @@ import { money } from '../format';
 import { Button, Card, Spinner, ProgressBar } from '../ui';
 import { Art, type ArtId } from '../ui/Art';
 import { useExplain } from '../ui/Hint';
+import { GAME_SCENES, play, useAmbient } from '../sound';
 import './Minigame.css';
 
 // Os jogos em 3D só baixam quando alguém começa uma partida.
@@ -204,6 +205,10 @@ export function MinigamePage({ game, onClose }: { game: MinigameInfo; onClose: (
       action: { label: 'Sair', danger: true, run: onClose },
     });
   };
+
+  useAmbient(
+    game.level ? GAME_SCENES[game.id as arcade.ArcadeId] : game.id === 'despacho' ? 'reparticao' : 'sala',
+  );
 
   // Na partida dos novos jogos, o voltar é da casca deles: pausa.
   useBack(!(phase.step === 'play' && game.level), leave);
@@ -472,6 +477,7 @@ function DespachoPlay({ session, onDone }: { session: Session<DespachoPub>; onDo
   const decisions = useRef<(string | null)[]>([]);
   const decide = (v: string | null) => {
     decisions.current[i] = v;
+    play(v === null ? 'erro' : 'carimbo');
     if (i + 1 < cases.length) setI(i + 1);
     else onDone({ decisions: cases.map((_, k) => decisions.current[k] ?? null) });
   };
@@ -530,6 +536,7 @@ function MemoriaPlay({ session, onDone }: { session: Session<MemoriaPub>; onDone
 
   const flip = (k: number) => {
     if (open.length === 2 || open.includes(k) || matched.has(k) || done.current) return;
+    play('pasta');
     flips.current.push(k);
     const next = [...open, k];
     setOpen(next);
@@ -538,6 +545,7 @@ function MemoriaPlay({ session, onDone }: { session: Session<MemoriaPub>; onDone
     if (cards[a] === cards[b]) {
       const m = new Set(matched).add(a).add(b);
       setMatched(m);
+      play('certo');
       setOpen([]);
       if (m.size === cards.length) setTimeout(end, 400);
     } else setTimeout(() => setOpen([]), 700);
@@ -556,6 +564,7 @@ function MemoriaPlay({ session, onDone }: { session: Session<MemoriaPub>; onDone
           return (
             <button
               key={k}
+              data-som="proprio"
               className={`mg-card ${up ? 'up' : ''} ${matched.has(k) ? 'ok' : ''}`}
               aria-label={up ? emblemName(id) : `Carta ${k + 1}`}
               onClick={() => flip(k)}
@@ -583,6 +592,13 @@ function Result({
   onClose: () => void;
 }) {
   const { reward } = result;
+  // Os jogos em 3D já tocam o próprio fim; aqui, só o prêmio.
+  useEffect(() => {
+    if (!game.level) play(result.passed ? 'venceu' : 'perdeu');
+    if (!reward.grantedCents && !result.accelerators) return;
+    const t = setTimeout(() => play('moeda'), game.level ? 200 : 1000);
+    return () => clearTimeout(t);
+  }, [game.level, result, reward.grantedCents]);
   const rounds = useMemo(() => (Array.isArray(result.feedback) ? result.feedback : null), [result.feedback]);
   const data = !Array.isArray(result.feedback) ? result.feedback : null;
   const memo = data && 'totalPairs' in data ? data : null;

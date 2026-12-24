@@ -210,6 +210,7 @@ export function Linha({ board, level }: GameProps<arcade.LinhaPublic>) {
     grip.current = null;
     if (!belt.current?.toss(g.i, Math.sign(e.clientX - g.x))) return;
     moves.current.push(g.i);
+    play('lanca');
     if (board.pieces[g.i]!.flaw) {
       setCaught((n) => n + 1);
       play('certo');

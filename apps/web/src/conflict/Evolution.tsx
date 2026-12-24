@@ -27,7 +27,7 @@ import {
   Target,
   Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { navigate } from '../router';
 import { LookSheet } from '../spy/sheets';
 import { Button, Card, ProgressBar, Sheet } from '../ui';
@@ -37,6 +37,7 @@ import { MedalIcon as Icon } from '../ui/MedalIcon';
 import '../ui/skills.css';
 import { SERVICE_ICON } from './icons';
 import type { War } from './types';
+import { play } from '../sound';
 
 export const RANKS = CAREERS.find((c) => c.id === 'militar')!.ranks;
 const days = (n: number) => `${n} dia${n === 1 ? '' : 's'}`;
@@ -384,6 +385,9 @@ export function Celebration({
   onRepeat: (service: string) => void;
   onSkills: () => void;
 }) {
+  useEffect(() => {
+    if (done) play(done.before.me.rank !== done.after.me.rank ? 'promocao' : 'conquista');
+  }, [done]);
   if (!done) return null;
   const { before: a, after: b, service } = done;
   const p = b.progress;

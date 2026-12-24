@@ -248,7 +248,7 @@ export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
   const add = (n: number) => {
     const at = mix.indexOf(null);
     if (!shell.live || end || at < 0) return;
-    play('tecla');
+    play('vidro');
     show(mix.map((v, i) => (i === at ? n : v)));
   };
   const drop = (i: number) => {

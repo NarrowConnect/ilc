@@ -1123,6 +1123,19 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Sons de ambiente, telas, momentos e toques
+
+**Pedido do dono:** "Depois de terminar essa etapa adicionei sons ambientes e nas telas e momentos e de interação". **Feito:** som no app inteiro, criado pelo próprio aparelho, sem arquivos ([doc 44](44_SONS.md)).
+
+- **Ambiente** no Mundo (dia e noite), no Conflito (clima da temporada e batalhas), nos mini jogos e na ronda do Infiltrados.
+- **Telas, momentos e toques:** uma assinatura por área do menu, sons para patente, conquista, baú, obra, prêmio, marcha e ataque, e toque em botões, abas e chaves.
+- **Perfil > Som:** chave geral, ambiente, toques e volume.
+- O motor de som, que era só do Infiltrados, virou de todo o app (`apps/web/src/sound`).
+
+**Pendente:** ouvir em celular de verdade e ajustar o que incomodar; o push na `main` espera o pedido do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

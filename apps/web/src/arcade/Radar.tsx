@@ -185,7 +185,7 @@ export function Radar({ board }: GameProps<arcade.RadarPublic>) {
         setPicked(null);
         setAt(at + 1);
         scope.current?.next(at + 1);
-        play('pista');
+        play('sonar');
       },
       ok ? 800 : 2100,
     );

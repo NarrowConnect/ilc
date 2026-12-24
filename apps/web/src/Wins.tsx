@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PlanIcon } from './planIcons';
 import { navigate } from './router';
 import { useToday } from './today';
 import { Button, Sheet } from './ui';
+import { play } from './sound';
 
 const KEY = 'nd.wins';
 const read = (): string[] => {
@@ -31,6 +32,10 @@ export function Wins({ path }: { path: string }) {
   const [, bump] = useState(0);
   const seen = read();
   const win = CALM.includes(path) ? today?.plan.wins.find((w) => !seen.includes(w.id)) : undefined;
+  const won = win?.id;
+  useEffect(() => {
+    if (won) play('conquista');
+  }, [won]);
   if (!win) return null;
   const close = () => {
     markWin(win.id);

@@ -1,0 +1,114 @@
+import { getPrefs, liveBus, pen, wakeSound, type Pen } from './engine';
+
+/** Efeitos curtos: jogos, momentos e toques. */
+export const SOUNDS = {
+  papelGuarda: ({ note }) => [392, 494, 587].forEach((f, i) => note(f, i * 0.14, 0.4)),
+  papelInfiltrado: ({ note }) => [233, 220, 175].forEach((f, i) => note(f, i * 0.2, 0.5, 'sawtooth', 0.07)),
+  feita: ({ note }) => [660, 880].forEach((f, i) => note(f, i * 0.09, 0.2)),
+  pista: ({ note }) => [784, 988, 1175].forEach((f, i) => note(f, i * 0.07, 0.28, 'sine', 0.13)),
+  preso: ({ note }) => {
+    note(320, 0, 0.5, 'square', 0.07, 90);
+    note(120, 0.06, 0.45, 'triangle', 0.2, 60);
+  },
+  sino: ({ note }) =>
+    [0, 0.5].forEach((t) => [880, 1320, 1760].forEach((f, i) => note(f, t, 1.1, 'sine', 0.14 / (i + 1)))),
+  luzes: ({ note }) => note(420, 0, 0.7, 'sawtooth', 0.06, 55),
+  portas: ({ note }) => [0, 0.12].forEach((t) => note(150, t, 0.16, 'square', 0.08, 70)),
+  alarme: ({ note }) => {
+    note(620, 0, 0.32, 'square', 0.045, 880);
+    note(880, 0.34, 0.32, 'square', 0.045, 620);
+  },
+  // Tarefas e jogos: curtos e baixos, porque se repetem muito.
+  tecla: ({ note }) => note(740, 0, 0.07, 'square', 0.07),
+  certo: ({ note }) => [784, 1047].forEach((f, i) => note(f, i * 0.07, 0.16, 'sine', 0.12)),
+  erro: ({ note }) => note(190, 0, 0.2, 'square', 0.11, 130),
+  carimbo: ({ note, hiss }) => {
+    note(140, 0, 0.13, 'triangle', 0.3, 55);
+    hiss(900, 0, 0.05, 0.12);
+  },
+  pasta: ({ note }) => note(300, 0, 0.09, 'triangle', 0.12, 190),
+  chave: ({ note }) => note(230, 0, 0.06, 'square', 0.12, 330),
+  chiado: ({ note }) => note(1500 + Math.random() * 900, 0, 0.05, 'sawtooth', 0.04),
+  faisca: ({ note }) => [0, 0.04, 0.09].forEach((t) => note(1900, t, 0.035, 'square', 0.06, 700)),
+  voto: ({ note }) => note(520, 0, 0.12, 'square', 0.1),
+  venceu: ({ note }) => [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.15, 0.5)),
+  perdeu: ({ note }) => [392, 330, 262].forEach((f, i) => note(f, i * 0.22, 0.55)),
+  vidro: ({ note }) => {
+    note(1850, 0, 0.18, 'sine', 0.12);
+    note(2790, 0.01, 0.12, 'sine', 0.03);
+  },
+  lanca: ({ hiss }) => hiss(700, 0, 0.22, 0.35, { to: 2200 }),
+  metal: ({ note }) => {
+    note(620, 0, 0.14, 'triangle', 0.16);
+    note(1490, 0, 0.09, 'triangle', 0.045);
+  },
+  racha: ({ note, hiss }) => {
+    hiss(1600, 0, 0.12, 0.25, { to: 500 });
+    note(95, 0.03, 0.4, 'triangle', 0.25, 45);
+  },
+  sonar: ({ note }) => note(1180, 0, 0.55, 'sine', 0.12, 1120),
+  // Momentos: o que vale a pena notar.
+  moeda: ({ note }) => {
+    note(1319, 0, 0.1, 'triangle', 0.1);
+    note(1976, 0.07, 0.32, 'triangle', 0.1);
+  },
+  bau: ({ note, hiss }) => {
+    hiss(420, 0, 0.18, 0.12, { to: 900 });
+    [659, 784, 988, 1319].forEach((f, i) => note(f, 0.14 + i * 0.07, 0.35, 'sine', 0.11));
+  },
+  conquista: ({ note }) => {
+    [523, 659, 784].forEach((f, i) => note(f, i * 0.11, 0.3));
+    [1047, 1319, 1568].forEach((f) => note(f, 0.36, 0.8, 'sine', 0.07));
+  },
+  promocao: ({ note, hiss }) => {
+    [0, 0.13, 0.26].forEach((t) => hiss(210, t, 0.1, 0.3, { type: 'lowpass' }));
+    [392, 523, 659, 784].forEach((f, i) => note(f, 0.4 + i * 0.15, 0.35, 'sawtooth', 0.055));
+    [523, 659, 784, 1047].forEach((f) => note(f, 1.02, 1, 'triangle', 0.075));
+  },
+  obra: ({ note, hiss }) => {
+    [0, 0.18, 0.36].forEach((t) => {
+      hiss(1300, t, 0.05, 0.2);
+      note(170, t, 0.09, 'triangle', 0.2, 100);
+    });
+    [784, 988, 1319].forEach((f, i) => note(f, 0.6 + i * 0.09, 0.4, 'sine', 0.1));
+  },
+  marcha: ({ note, hiss }) =>
+    [0, 0.2, 0.4, 0.5, 0.6].forEach((t) => {
+      note(110, t, 0.12, 'triangle', 0.2, 70);
+      hiss(1700, t, 0.06, 0.07);
+    }),
+  ataque: ({ note, hiss }) => {
+    [294, 392, 392, 587].forEach((f, i) => note(f, i * 0.13, i === 3 ? 0.55 : 0.15, 'sawtooth', 0.06));
+    hiss(120, 0.4, 0.7, 0.35, { type: 'lowpass', to: 50 });
+  },
+  publicado: ({ note, hiss }) => {
+    hiss(500, 0, 0.3, 0.09, { to: 2600 });
+    note(880, 0.2, 0.25, 'sine', 0.09, 1175);
+  },
+  curtir: ({ note }) => {
+    note(520, 0, 0.08, 'sine', 0.12, 780);
+    note(1040, 0.07, 0.13, 'sine', 0.08);
+  },
+  aviso: ({ note }) => [880, 1175].forEach((f, i) => note(f, i * 0.11, 0.28, 'sine', 0.09)),
+  // Toques da interface: quase um sussurro.
+  toque: ({ note }) => note(660, 0, 0.04, 'sine', 0.09, 560),
+  confirma: ({ note }) => [523, 784].forEach((f, i) => note(f, i * 0.05, 0.11, 'sine', 0.065)),
+  aba: ({ note }) => note(880, 0, 0.05, 'sine', 0.08, 990),
+  liga: ({ note }) => [587, 880].forEach((f, i) => note(f, i * 0.05, 0.08, 'sine', 0.06)),
+  desliga: ({ note }) => [880, 587].forEach((f, i) => note(f, i * 0.05, 0.08, 'sine', 0.06)),
+  abre: ({ hiss }) => hiss(500, 0, 0.14, 0.2, { to: 1500 }),
+  fecha: ({ hiss }) => hiss(1300, 0, 0.12, 0.18, { to: 450 }),
+  areaInicio: ({ note }) => [523, 659].forEach((f, i) => note(f, i * 0.07, 0.22, 'sine', 0.06)),
+  areaMundo: ({ note }) => [587, 880].forEach((f, i) => note(f, i * 0.07, 0.26, 'sine', 0.06)),
+  areaConflito: ({ note }) => [147, 220].forEach((f, i) => note(f, i * 0.09, 0.24, 'triangle', 0.14)),
+  areaGoverno: ({ note }) => [392, 494].forEach((f, i) => note(f, i * 0.08, 0.3, 'sine', 0.07)),
+  areaCidadao: ({ note }) => [659, 784].forEach((f, i) => note(f, i * 0.07, 0.22, 'sine', 0.06)),
+} satisfies Record<string, (p: Pen) => void>;
+export type Sound = keyof typeof SOUNDS;
+
+export function play(s: Sound) {
+  if (!getPrefs().on || document.hidden) return;
+  wakeSound();
+  const b = liveBus();
+  if (b) SOUNDS[s](pen(b, b.fx));
+}

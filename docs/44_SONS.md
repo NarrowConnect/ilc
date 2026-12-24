@@ -1,0 +1,61 @@
+# 44 — Sons do aplicativo
+
+Som de fundo, das telas, dos momentos e dos toques, pedido do dono em 24/12/2026. Tudo é feito na hora pelo próprio aparelho: não há arquivo de áudio, nada a baixar e nenhum som copiado.
+
+## 1. O que toca
+
+| Tipo      | Onde                                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ambiente  | Mundo, Conflito, mini jogos e a ronda do Infiltrados                                                                                                   |
+| Telas     | Uma assinatura curta para cada área do menu; janela que abre e fecha                                                                                   |
+| Momentos  | Patente nova, conquista, baú do plano do dia, obra pronta, prêmio em Đ ou acelerador, fim de partida, marcha, ataque, publicação, curtida e avisos       |
+| Interação | Botão comum, botão principal, aba, chave de ligar e desligar, toque no prédio e na província, cartas da Memória, carimbo do Despacho e peças dos jogos |
+
+**Ambiente por lugar:**
+
+- **Mundo:** de dia, pássaros, carros e um sino ao longe; das 18h30 às 6h, grilos e coruja. Vale a hora do aparelho, como a luz do mapa.
+- **Conflito:** vento, mar e tambores distantes. Muda com o tema da temporada: vento seco na estiagem, chuva e trovão nas tempestades, sopro no inverno. Com batalha no mapa, ouve-se a artilharia ao longe.
+- **Mini jogos:** cada um tem o fundo do seu lugar, como repartição, obra, feira, rua, laboratório, fábrica, água ou radar.
+- **Rota da Carga e Ponte Firme** têm o motor do caminhão; no primeiro, o tom acompanha a velocidade.
+
+## 2. Regras
+
+- Nada toca antes do primeiro toque na tela: é regra dos navegadores.
+- Com o app fora da tela, tudo silencia.
+- Só toca um fundo por vez. O jogo aberto por cima do Mundo cala a cidade, e a pausa cala o jogo.
+- Início, Governo, Cidadão, Carteira e as outras telas de leitura não têm fundo, só toques.
+- Nos jogos, os botões não têm som de interface por cima do som do jogo.
+- No Infiltrados, nenhum som revela o que a pessoa não veria.
+
+## 3. Ajustes de quem usa
+
+Em Perfil, seção **Som**: sons do aplicativo (chave geral), som ambiente, toques e avisos, e o volume. A escolha fica no aparelho. O botão de som dos jogos e da sala do Infiltrados é a mesma chave geral; quem já tinha desligado lá continua sem som.
+
+## 4. Como o código se organiza
+
+| Arquivo                            | O que faz                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------------------- |
+| `apps/web/src/sound/engine.ts`     | Preferências, liberação pelo toque, volume, limitador e as duas ferramentas de desenho |
+| `apps/web/src/sound/effects.ts`    | Os efeitos curtos e `play(nome)`                                                       |
+| `apps/web/src/sound/ambient.ts`    | As cenas, `useAmbient(cena)` e o motor do caminhão                                     |
+| `apps/web/src/sound/touch.ts`      | Um ouvido só, no app inteiro, escolhe o som pelo tipo da peça tocada                   |
+| `apps/web/src/sound/sound.test.ts` | Confere limites de volume, duração e se todo jogo tem fundo                            |
+
+- **Tela nova já nasce com som de toque.** Peça com som próprio leva `data-som="proprio"`.
+- **Aviso (`toast`) já tem som** conforme o tom: certo, erro ou informação.
+- **Jogo novo** precisa de uma linha em `GAME_SCENES`.
+
+## 5. Conferência
+
+- Todos os efeitos e fundos foram calculados no navegador para medir volume: nenhum estoura, e os fundos ficam abaixo dos momentos.
+- No navegador: silêncio antes do primeiro toque; cidade no Mundo; guerra no Conflito; nada em Governo; radar no Vigia do Radar e silêncio na pausa; nada com a chave geral desligada.
+
+## 6. Decisões tomadas na entrega (o dono pode mudar)
+
+- Som ligado de início, em 70% do volume.
+- Sem música contínua, só ambiente: música em repetição cansa em sessões longas.
+- Os sons do app não seguem a chave de silencioso do aparelho em todos os celulares; por isso há a chave geral no Perfil.
+
+## 7. O que falta
+
+- **Ouvir em celular de verdade.** O volume foi medido, não escutado: o equilíbrio e o timbre de cada som dependem do ouvido do dono.

@@ -7,6 +7,7 @@ import { TopBar } from '../shell';
 import { Avatar, Button, Card, Field, Sheet, Tabs, Toggle, useToast } from '../ui';
 import { navigate } from '../router';
 import { qualityChoice, setQualityChoice, type QualityChoice } from '../world/quality';
+import { play, setPrefs, usePrefs } from '../sound';
 
 function PhoneSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const [phone, setPhone] = useState('');
@@ -197,6 +198,8 @@ export function Profile() {
           </button>
         </div>
 
+        <SoundCard />
+
         <div className="sec">Mapas animados</div>
         <Tabs<QualityChoice>
           value={maps}
@@ -260,6 +263,54 @@ export function Profile() {
           toast('Celular confirmado', 'ok');
         }}
       />
+    </>
+  );
+}
+
+/** Som do aparelho (doc 44): vale só neste celular, por isso não vai para o servidor. */
+function SoundCard() {
+  const p = usePrefs();
+  const rows = [
+    ['on', 'Sons do aplicativo'],
+    ['ambient', 'Som ambiente'],
+    ['touch', 'Toques e avisos'],
+  ] as const;
+  return (
+    <>
+      <div className="sec">Som</div>
+      <Card className="list">
+        {rows.map(([k, label]) =>
+          k === 'on' || p.on ? (
+            <div className="it" key={k}>
+              <div className="grow h">{label}</div>
+              <Toggle
+                label={label}
+                checked={p[k]}
+                onChange={(v) => {
+                  setPrefs({ [k]: v });
+                  if (v) play('liga');
+                }}
+              />
+            </div>
+          ) : null,
+        )}
+        {p.on ? (
+          <label className="it">
+            <span className="h">Volume</span>
+            <input
+              className="grow"
+              type="range"
+              min={5}
+              max={100}
+              step={5}
+              value={Math.round(p.volume * 100)}
+              onChange={(e) => setPrefs({ volume: Number(e.target.value) / 100 })}
+              onPointerUp={() => play('certo')}
+              style={{ accentColor: 'var(--gold)' }}
+            />
+          </label>
+        ) : null}
+      </Card>
     </>
   );
 }

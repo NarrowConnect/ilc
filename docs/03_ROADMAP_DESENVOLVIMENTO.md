@@ -387,6 +387,7 @@
 - [x] Segundo jogo de cada carreira (24/12/2026, doc 43).
 - [x] Regras, níveis e conferência no servidor dos seis jogos abertos a todos (24/12/2026, [doc 42](42_ESTRUTURA_NOVOS_MINI_JOGOS.md)).
 - [x] Telas dos seis jogos, ligadas a pedido do dono (24/12/2026), com o interruptor `arcade.open`.
+- [x] Sons de ambiente, telas, momentos e toques (24/12/2026, [doc 44](44_SONS.md)).
 
 ## Decisões pendentes, por fase em que bloqueiam
 

@@ -23,6 +23,7 @@ import '../ui/skills.css';
 import { MedalIcon } from '../ui/MedalIcon';
 import { Round } from '../ui/Round';
 import { Stories } from './Stories';
+import { softly } from '../sound';
 
 interface Post {
   id: string;
@@ -111,6 +112,7 @@ export function Feed({
   async function like(p: Post) {
     if (liking.current.has(p.id)) return;
     liking.current.add(p.id);
+    if (!p.likedByMe) softly('curtir');
     patch(p.id, (x) => ({ likedByMe: !p.likedByMe, likes: x.likes + (p.likedByMe ? -1 : 1) }));
     try {
       const r = await api<{ liked: boolean; likes: number }>(`/feed/posts/${p.id}/like`, { method: 'POST' });
@@ -573,6 +575,7 @@ function PostCard({
       )}
       <div className="ig-actions">
         <button
+          data-som="proprio"
           className={p.likedByMe ? 'on' : ''}
           aria-label={`${p.likedByMe ? 'Descurtir' : 'Curtir'}: ${p.likes}`}
           aria-pressed={p.likedByMe}
