@@ -218,9 +218,10 @@ export async function meRoutes(app: FastifyInstance, ctx: DomainContext & { guar
       .from(profiles)
       .innerJoin(users, eq(users.id, profiles.userId))
       .where(eq(profiles.userId, userId));
-    const url = p?.key && ctx.r2
-      ? ctx.r2.publicUrl(p.key) ?? (await ctx.r2.signedGetUrl(p.key, 300))
-      : p?.googlePicture;
+    const url =
+      p?.key && ctx.r2
+        ? (ctx.r2.publicUrl(p.key) ?? (await ctx.r2.signedGetUrl(p.key, 300)))
+        : p?.googlePicture;
     if (!url) throw new ApiError(404, 'NOT_FOUND', 'Sem avatar');
     reply.header('Cache-Control', 'private, max-age=240');
     return reply.redirect(url);

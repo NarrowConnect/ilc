@@ -125,7 +125,10 @@ export async function mentionPeople(db: Db, userId: string, query: string) {
     )
     .orderBy(sql`${nick} <> ${q}`, asc(nick))
     .limit(8);
-  return rows.map(({ avatarKey, googlePicture, ...r }) => ({ ...r, hasAvatar: !!(avatarKey || googlePicture) }));
+  return rows.map(({ avatarKey, googlePicture, ...r }) => ({
+    ...r,
+    hasAvatar: !!(avatarKey || googlePicture),
+  }));
 }
 
 const startOfDay = (now: Date) => new Date(now.getTime() - DAY);
