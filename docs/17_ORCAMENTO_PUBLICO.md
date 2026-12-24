@@ -1,5 +1,7 @@
 # 17 — Orçamento público (SNOP) e Portal da Transparência
 
+> **Alpha 1.0 (24/12/2026):** a emissão inicial se divide em 80% Reserva, 15% Tesouro e 5% fundo do Mercado Nacional. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+
 Entregue em 19/12/2026 (Fase 5, F5-10). Plano de origem: `docs/16_PLANO_FASES_5_E_6.md`. Regras: doc 01 §14.4 e §16.
 
 ## 1. Regras

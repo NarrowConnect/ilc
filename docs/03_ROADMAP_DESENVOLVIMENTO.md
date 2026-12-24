@@ -106,7 +106,7 @@
 **Status (17/12/2026):** motor pronto e testado (59 testes no total, incluindo os três obrigatórios). Detalhes e como plugar um mini jogo: [`06_FASE2_MOTOR_RECOMPENSAS.md`](06_FASE2_MOTOR_RECOMPENSAS.md).
 
 **Decisões a tomar:**
-- valor do teto diário: Đ120 provisório, ajustável no admin;
+- valor do teto diário: Đ300, definido em 23/12/2026 (doc 40);
 - tabela de recompensas por mini jogo;
 - desenho do Mundo e dos mini jogos.
 
@@ -371,11 +371,18 @@
 
 **Eventos da Democracia:** `[x]` 23/12/2026 ([doc 37](37_EVENTOS_DA_DEMOCRACIA.md)).
 
+## Alpha 1.0 ([doc 40](40_ALPHA_1_0.md))
+
+- [x] Valores e regras das etapas 1 a 5. *(24/12/2026)*
+- [x] Questionário dos jogadores e painel da administração. *(24/12/2026)*
+- [x] Simulações de 16, 30, 54, 120 e 365 dias. *(24/12/2026)*
+- [ ] Sete dias de teste com 6 a 10 pessoas e checklist de 12 itens.
+- [ ] Exames com dificuldade por patente, 12 ramos de pesquisa e contratos.
+
 ## Decisões pendentes, por fase em que bloqueiam
 
 | Decisão | Bloqueia a fase |
 |---|---|
-| Teto diário de recompensas (Đ120 provisório); a tabela por mini jogo foi decidida em 17/12/2026 (tabela atual) | 2 / 5 |
 | Política de moderação do feed | 3 |
 | Estrutura das carreiras, salários e comissões | 4 |
 | Alíquotas, preços, custos, emissão inicial e orçamento (IC 5% e ILE 10% em uso como ilustrativos, doc 15) | 5 |

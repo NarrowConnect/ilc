@@ -1,0 +1,42 @@
+{
+  "days": 16,
+  "bots": 30,
+  "seed": 1,
+  "seconds": 44,
+  "final": {
+    "day": 15,
+    "date": "2027-01-08",
+    "companies": 20,
+    "recovering": 0,
+    "closed": 0,
+    "employed": 0,
+    "population": 106120,
+    "circulationCents": 8217607,
+    "treasuryCents": 131066291,
+    "reserveCents": 800000000,
+    "npcFundCents": 49266102,
+    "issuedCents": 1000000000,
+    "taxCents": 83291,
+    "salaryCents": 0,
+    "basketCents": 940,
+    "inflationBps": 0,
+    "band": "estavel",
+    "gdpCents": 142780,
+    "ledgerOk": true,
+    "techsUnlocked": 5,
+    "researchProjects": 5,
+    "ppActive": 4,
+    "ppPassive": 496,
+    "healthIndex": 50,
+    "researchSpentCents": 550000,
+    "researchRewardCents": 112000
+  },
+  "inflationBps": {
+    "min": 0,
+    "max": 0
+  },
+  "bandsSeen": [
+    "estavel"
+  ],
+  "violations": []
+}

@@ -1,5 +1,7 @@
 # 33 — Conflito: guerra, comando e serviços militares (Fase 7, 1ª fatia)
 
+> **Alpha 1.0 (24/12/2026):** o efetivo da DG vem da população: 1% da população ativa. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+
 Entregue em 22/12/2026. O guia de design é o [doc 08](08_DEFESA_SISTEMA_MILITAR.md). Todos os valores são **ilustrativos** e se ajustam em Perfil → Configuração (`war.*` e `xp.daily_cap_military`).
 
 ![Mapa com batalha](assets/conflito/mapa-batalha.png)

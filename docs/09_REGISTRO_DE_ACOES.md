@@ -979,6 +979,27 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 24/12/2026: Alpha 1.0, valores das etapas, questionário e checklist
+
+**Pedidos do dono:** deixar o aplicativo fixo com base nos seis documentos de rebalanceamento; um questionário para os jogadores a cada dois dias de uso; e o checklist de validação.
+
+**O que foi feito:**
+
+- regras e valores das etapas 1 a 5 no servidor e nas telas, gravados uma vez no banco com auditoria (`applyAlphaConfig`, migration `0048`);
+- questionário de 8 perguntas no Início, com respostas sem nome para a administração;
+- tela **Alpha 1.0** (`/admin/alpha`) com respostas, checklist e valores fora dos documentos;
+- simulações de 16, 30, 54, 120 e 365 dias em banco separado, sem nenhuma falha contábil.
+
+**Achados:** impostos recolhem muito menos do que as recompensas distribuem, e contratar funcionário rende pouco. Detalhe no doc 40, seção 5.
+
+**Decisões tomadas na entrega, que o dono pode mudar:** doc 40, seção 7. **Pendente:** doc 40, seção 8. As novidades do Mundo e do Conflito pedidas em 23/12 ficaram para depois da avaliação, como recomenda a Etapa 6.
+
+**Para publicar:** `ilc-api`, `ilc-worker`, `ilc-salas` e `ilc`, nesta ordem. Os valores mudados à mão na Configuração de produção serão trocados uma vez pelos dos documentos.
+
+**Não conferido:** celular de verdade e jogadores reais. O checklist começa em 0 de 12.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

@@ -46,6 +46,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Eventos da Democracia e convocação no grupo            | `docs/37_EVENTOS_DA_DEMOCRACIA.md`                                       |
 | APK, Play Protect e desenvolvedor verificado           | `docs/38_APK_E_PLAY_PROTECT.md`                                          |
 | Jogo dos espiões: plano, etapas e serviço de salas     | `docs/39_PLANO_JOGO_ESPIOES.md`                                          |
+| **Alpha 1.0: valores, questionário e checklist**       | `docs/40_ALPHA_1_0.md`                                                   |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -202,9 +203,11 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - medalhas (`/medalhas`), publicadas no Feed e no perfil público com permissão (doc 34, seção 9);
   - esquadrões (`/esquadrao`), com meta semanal de dias completos (doc 34, seção 10);
   - Infiltrados (doc 39, completo): salas abertas ou com chave, 8 tarefas sorteadas, sabotagens, dossiê, aparência, moderação e prédio no Mundo (`WorldKind.opens`); o equilíbrio se mede com `pnpm --filter @nd/rooms sim`;
+  - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; questionário a cada dois dias de uso e painel `/admin/alpha`. Sem função nova antes do fim da avaliação;
 - **Aguardando o dono:**
   - tetos de Đ por dia e por semana do Infiltrados (em zero, o jogo não paga Đ; doc 39, seção 0.3);
-  - teto diário de recompensas (Đ120 é provisório; o Quiz Diário tem teto próprio de Đ50, fora dele);
+  - os 7 dias de teste da Alpha e o checklist, que começa em 0 de 12 (doc 40);
+  - as decisões da entrega da Alpha (doc 40, seção 7) e a dificuldade dos exames por patente;
   - aprovar ou ajustar os valores ilustrativos da economia (doc 19, seção 5: demanda e preços do Mercado Nacional, indicador de inflação complementar).
 - **Valores ilustrativos** ficam para o admin ajustar em Perfil → Configuração (`/admin/config`). Todo parâmetro novo entra no catálogo `packages/shared/src/settings.ts` com `unit` (quando for Đ, %, bps ou segundos) e, se precisar, uma regra em `setting-rules.ts`.
 - **Próximos passos:**

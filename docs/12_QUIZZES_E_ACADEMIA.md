@@ -1,5 +1,7 @@
 # 12 — Sistema Nacional de Quizzes e Academia Nacional
 
+> **Alpha 1.0 (24/12/2026):** o Quiz Diário (até Đ50) conta dentro do teto global de Đ300. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+
 Resumo do documento [`referencias/Nacao_Digital_Sistema_de_Quizzes_e_Academia_Nacional.pdf`](referencias/Nacao_Digital_Sistema_de_Quizzes_e_Academia_Nacional.pdf), de 17/12/2026, recebido do dono em 18/12/2026. Ele define o aprendizado e a progressão profissional e é referência das **Fases 4c (carreiras e Academia) e 5 (aceleradores)**.
 
 **Princípio:** o cidadão não precisa saber para começar; ele começa para aprender. O estudo é ilimitado; as recompensas são regulamentadas. Ninguém é punido por errar ou por não participar.

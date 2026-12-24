@@ -1,5 +1,7 @@
 # 14 — Empresas (CNE), produção e Mercado Nacional
 
+> **Alpha 1.0 (24/12/2026):** a folha é de até 60% da margem realizada, o Mercado Nacional tem fundo e margens próprias, toda categoria tem faixa de preço e o limite é de 10 ordens abertas por jogador. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+
 Segunda frente da Fase 5. O cidadão abre uma empresa num lote do mapa, produz com ciclos de tempo real e vende ao **Mercado Nacional**, que representa a população virtual. Base: doc 01, seção 12 (SNDE), e as decisões do dono de 18/12/2026.
 
 ## 1. Decisões do dono (18/12/2026)

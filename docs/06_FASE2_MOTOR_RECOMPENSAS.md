@@ -1,5 +1,7 @@
 # Fase 2 — Motor de recompensas
 
+> **Alpha 1.0 (24/12/2026):** o teto global é de Đ300 por dia e inclui o Quiz Diário e a pesquisa. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+
 Status em 17/12/2026: pronto e testado. Ainda não há nenhum mini jogo: o catálogo de atividades sobe vazio.
 
 ## Mudança de escopo

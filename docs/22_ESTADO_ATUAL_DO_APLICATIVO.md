@@ -98,6 +98,12 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - **ICF** (conformidade fiscal) de 0 a 100, classes A–E com tratamento por classe, sobre a mesma máquina de casos, defesa e recursos do SARC. Independente do ILC.
 - **PMC** (mérito): só por indicação **homologada** (pesquisa ou cidadão), com categoria I–V (5/10/25/50/100), graus I–VI, certificado `MC-000001` e concessões imutáveis. Não vira Đ e não dá privilégio. Indicar e ver o PMC em `/justica`; homologar em `/homologacao`.
 
+### 3.10f Alpha 1.0 (doc 40)
+
+- Valores das etapas 1 a 5 do rebalanceamento de 23/12/2026, gravados uma vez e auditados: teto de Đ300 por dia, folha de até 60% da margem, impostos a cada 30 dias, vagas de pesquisa e efetivo vindo da população.
+- Questionário de 8 perguntas a cada dois dias de uso, sem efeito no jogo. A administração lê sem nomes.
+- Painel **Alpha 1.0** com respostas, checklist de 12 itens e valores fora dos documentos.
+
 ### 3.11 Operação
 - **Worker (11 jobs):** heartbeat, renda diária (PRBC), expiração de sessões, conclusão de obras e de ciclos, fechamento diário com ILE, população, retrato da economia, pesquisa, IPI mensal e backup.
 - **CI:** jobs `check` (testes e imagens Docker) e `apk` (Gradle).
@@ -176,7 +182,7 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 ## 5. Pendências do dono (ações fora do código)
 
 1. Aprovar ou ajustar os valores ilustrativos (economia: doc 19 §5; pesquisa: doc 20; carreiras: doc 21).
-2. Definir o teto diário global de recompensas (Đ120 é provisório).
+2. Fazer os sete dias de teste da Alpha e marcar o checklist (doc 40).
 3. Criar o Client ID Android (SHA-1 da keystore existente, alias `ilc`) e disparar o workflow `android-apk.yml`.
 4. Reimplantar `ilc-api`, `ilc-worker` e `ilc` no Easypanel (as migrations 0011 a 0024 rodam quando a API sobe).
 5. Corrigir o serviço, o domínio ou o HTTPS do `ilc` se o `ERR_CONNECTION_ABORTED` persistir.

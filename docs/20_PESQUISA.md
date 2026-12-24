@@ -1,5 +1,7 @@
 # 20 — Pesquisa e Desenvolvimento (Fase 6, Fatia A)
 
+> **Alpha 1.0 (24/12/2026):** cada vaga produz só para a pesquisa dela, com complexidade de I a V, e a administração pode suspender, retomar e cancelar. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+
 Plano completo: `docs/16_PLANO_FASES_5_E_6.md`. Esta é a fatia A (núcleo + aceleradores + tela). PP ativo (F6-7), mundo 3D das instalações (F6-2), SNPP (F6-9) e conteúdo completo (F6-11) ficam para as próximas fatias.
 
 ## 1. Como funciona

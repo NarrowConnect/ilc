@@ -1,5 +1,7 @@
 # 21 — Carreiras, XP, Biblioteca e Missões (Fase 4c)
 
+> **Alpha 1.0 (24/12/2026):** há missão paga de Đ100, fila de promoção e tempo mínimo de leitura. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+
 Fontes: doc 01 §8, doc 12 (Quizzes e Academia) e roadmap 03 (Fase 4c). **A cidadania é livre; a carreira é opcional; a evolução é conquistada.** XP não é moeda, não se compra, não se converte em Đ e não diminui.
 
 ## 1. O que existe

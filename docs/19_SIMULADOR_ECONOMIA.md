@@ -1,5 +1,7 @@
 # 19 — Simulador de economia offline
 
+> **Alpha 1.0 (24/12/2026):** os bots seguem os valores da Alpha e o simulador cobra o IR e atualiza as referências. Resultados novos no doc 40, seção 5. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+
 Entregue em 19/12/2026 (Fase 5, F5-12, o pacote que fecha a fase). Plano: `docs/16_PLANO_FASES_5_E_6.md`.
 
 ## 1. Como rodar

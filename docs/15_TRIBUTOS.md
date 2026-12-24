@@ -1,5 +1,7 @@
 # 15 — Tributos das empresas (IC e ILE)
 
+> **Alpha 1.0 (24/12/2026):** ILE, IPI e IR são cobrados a cada 30 dias reais; o ILE do dia é só provisão. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+
 Terceira frente da Fase 5. As empresas passam a devolver parte do que ganham ao Tesouro, como pede o doc 01 (seção 14): o dinheiro circula do BCD ao Tesouro, aos cidadãos e às empresas e volta pelos tributos. Tributo é **transferência**, não retirada de moeda.
 
 ## 1. Decisões do dono (18/12/2026)

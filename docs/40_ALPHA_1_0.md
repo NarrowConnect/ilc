@@ -1,0 +1,126 @@
+# 40 — Alpha 1.0: valores das etapas, questionário e checklist
+
+Versão de teste **Nação Digital — Alpha 1.0**. Este documento reúne o que os seis documentos de rebalanceamento de 23/12/2026 pediram, o que ficou no aplicativo e o que ainda espera teste com pessoas. Os originais estão em [`docs/referencias/alpha/`](referencias/alpha/).
+
+## 1. Como os valores ficam fixos
+
+- Todo valor das etapas está no catálogo `packages/shared/src/settings.ts` como `aprovado`. A lista das 81 chaves é `ALPHA_KEYS` (`packages/shared/src/alpha.ts`).
+- Na **primeira vez** que o servidor novo sobe, `applyAlphaConfig` grava esses valores por cima do que houver no banco, com antes e depois na auditoria. Isso acontece uma vez só. Depois, a administração volta a poder mudar tudo em Configuração.
+- O dia dessa primeira subida é o começo do primeiro período fiscal e da contagem do questionário.
+- **Mais → Alpha 1.0 → Valores** lista o que alguém mudou depois. Assim dá para saber se um teste usou os valores planejados.
+
+## 2. O que mudou no jogo
+
+### Etapa 1: recompensas e empresas
+
+- Teto de **Đ300 por dia** para todas as recompensas repetidas juntas. Antes o Quiz Diário ficava fora. Vendas, salários e prêmios especiais não contam.
+- Mini jogo Đ20, 5 pagos por dia. Quiz Diário Đ10 por acerto, até Đ50, 1 pago. **Missão profissional Đ100**, 1 paga por dia.
+- Folha das empresas: até **60% da margem realizada**, dividida entre a equipe. Sem margem não há folha, e ninguém é suspenso por falta de caixa.
+- Contratos (Đ40) ainda não existem no jogo: o limite está reservado.
+
+### Etapa 2: mercado, impostos e população
+
+- Ordens entre jogadores aceitas só na faixa da categoria: comum ±30%, essencial ±20%, estratégico ±15%. Até 10 ordens abertas por jogador.
+- A referência vem das últimas 20 negociações válidas e anda no máximo 5% por dia real. Duas empresas contam no máximo 3 negociações por dia entre si, para não combinarem preço.
+- O Mercado Nacional compra abaixo e vende acima da referência (20%, 15% e 10%) e usa um **fundo próprio**. Com o fundo vazio, ele não compra.
+- **ILE, IPI e IR a cada 30 dias reais.** O ILE do dia é só uma provisão, reservada no caixa. O IR é progressivo e vale para missões, contratos e pesquisa.
+- População de 100.000, com 2% a mais no fim de cada ano virtual (4 dias reais).
+- Banco Central: emissão de Đ10 milhões dividida em 80% Reserva, 15% Tesouro e 5% fundo do Mercado Nacional.
+
+### Etapa 3: carreiras
+
+- Quem cumpre todos os requisitos e não acha vaga **entra na fila**, por ordem, sem perder XP nem a aprovação no exame. A vaga que abre é preenchida sozinha.
+- A leitura da Biblioteca tem tempo mínimo antes de concluir. O XP de projeto também tem teto diário.
+
+### Etapa 4: pesquisa
+
+- Cada vaga produz só para a pesquisa ligada a ela: básica 4 PP/h, laboratório 8, universidade 12.
+- Complexidade I a V: 100, 300, 600, 1.200 e 2.400 PP; 12, 24, 48, 96 e 168 horas.
+- A administração pode **suspender** (guarda PP e tempo e libera a vaga), **retomar** e **cancelar**. O cancelamento devolve só a parte do custo ainda não consumida.
+
+### Etapa 5: militar
+
+- Os números das divisões não mudaram.
+- O efetivo da DG vem da população: 100.000 × 60% × 1% = **600 pontos**. Divisões prontas e em treinamento ocupam essa capacidade.
+
+## 3. Questionário dos jogadores
+
+- As 8 perguntas do documento, com o texto original. Escolhas e nota são obrigatórias; os textos podem ficar em branco.
+- O convite aparece no Início a cada **dois dias de uso**: dias em que a pessoa abriu o aplicativo, não dias do calendário. "Agora não" esconde o convite até o dia seguinte.
+- Responder não dá nem tira Đ, XP ou pontuação cívica e fiscal.
+- A administração lê em **Mais → Alpha 1.0 → Respostas**, sem o nome de quem respondeu. O banco guarda a conta só para controlar o intervalo.
+- Ligar, desligar e mudar o intervalo: `survey.enabled` e `survey.every_days`, em Configuração.
+
+## 4. Checklist de validação
+
+O checklist que vale é o de **Mais → Alpha 1.0 → Checklist**, com responsável, data, versão e observações. Ele começa em **0 de 12**. A tabela mostra o que os testes automáticos já provam e o que só a equipe pode confirmar.
+
+| Item | Provado por teste automático | Falta a equipe confirmar |
+| --- | --- | --- |
+| Teto diário de recompensas | Soma de todas as fontes e pedidos simultâneos param em Đ300 | Uso normal durante os 7 dias |
+| Cadeias sem prejuízo inevitável | Toda receita dá lucro comprando e vendendo só ao Mercado Nacional | Se o lucro parece justo |
+| Transações sem duplicação | Repetição e simultaneidade; o livro de contas fecha todo dia simulado | Queda de internet no celular |
+| NPCs sem substituir jogadores | Preço pior que o dos jogadores; oferta recua com a produção deles | Se os jogadores negociam entre si |
+| XP e promoções | Requisitos, tetos, fila e vagas | Ritmo da progressão |
+| Pesquisas: PP e tempo | Vagas, prazos, tetos, suspender, retomar e cancelar | Ritmo com cientistas de verdade |
+| Cinco parcelas por projeto | Limite em obra, produção e pesquisa | — |
+| Recrutamento e mão de obra | Reserva igual à capacidade menos o ocupado; sem gente não treina | Uso em guerra real |
+| Combates e tréguas | Motor de guerra, milhares de ciclos | Equilíbrio entre divisões |
+| Progressão do cidadão comum | Recompensas não exigem carreira | Precisa de jogadores sem carreira |
+| Sem penalidade por inatividade ou opinião | Questionário não mexe em nada | Voltar depois de dias fora |
+| Dados preservados após desconexão | Estado fica no servidor | Precisa de celulares de verdade |
+
+## 5. Simulações de longo prazo
+
+Rodadas em banco separado, com `pnpm sim`. Arquivos em [`docs/assets/simulacao/alpha/`](assets/simulacao/alpha/).
+
+| Dias | Participantes | Empresas ativas | População | Circulando | Impostos | Tesouro | Reserva | Fundo NPC | Tecnologias | Falhas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 16 | 30 | 20 | 106.120 | Đ82.176 | Đ832 | Đ1.310.662 | Đ8.000.000 | Đ492.661 | 5 | 0 |
+| 30 | 30 | 20 | 114.868 | Đ141.353 | Đ1.482 | Đ1.200.776 | Đ8.000.000 | Đ486.770 | 7 | 0 |
+| 54 | 30 | 20 | 129.360 | Đ240.916 | Đ3.787 | Đ968.681 | Đ8.000.000 | Đ476.302 | 9 | 0 |
+| 120 | 20 | 15 | 177.584 | Đ395.337 | Đ10.465 | Đ481.814 | Đ8.000.000 | Đ438.647 | 16 | 0 |
+| 365 | 12 | 9 | 606.199 | Đ708.417 | Đ29.195 | Đ391.375 | Đ6.500.000 | Đ319.406 | 32 | 0 |
+
+**O que elas mostram**
+
+- O livro de contas fechou em todos os dias, sem conta negativa e sem Đ fora do Banco Central.
+- **O dinheiro entra bem mais rápido do que sai.** Em 120 dias com 20 participantes, os impostos recolheram cerca de Đ10 mil, e o dinheiro em circulação passou de Đ395 mil. Para 6 a 10 testadores isso não é problema. Antes de abrir para muita gente, vale criar mais gastos ou reduzir recompensas.
+- **Contratar rende pouco.** Um funcionário soma 5% à produção e pode custar até 60% da margem. Poucos participantes contrataram.
+
+- **A Reserva funcionou e é finita.** Em 365 dias com 12 participantes ela socorreu o Tesouro três vezes (Đ1,5 milhão). O simulador também distribui Đ30 mil aos ministérios a cada 5 dias, e isso pesa mais do que as recompensas.
+- **A população passa de 600 mil em um ano real**, porque são 91 anos virtuais a 2%. A demanda do Mercado Nacional e o efetivo militar crescem junto. Se for demais, reduza `pop.growth_bps_per_year`.
+
+**O que elas não mostram:** os participantes simulados negociam só com o Mercado Nacional. Por isso a referência não anda e a inflação fica em zero. O preço entre jogadores só pode ser avaliado com pessoas. A Copa, as carreiras e a guerra também não são jogadas pelo simulador: são cobertas pelos testes automáticos.
+
+## 6. Respostas às dúvidas técnicas dos documentos
+
+| Dúvida | Resposta |
+| --- | --- |
+| Manutenção das divisões | É material por ciclo de 30 minutos: 48 ciclos por dia |
+| Sexto valor de visão (99) | São civil + 5 patentes. 99 é a patente mais alta, que vê o mapa todo |
+| Hospital | Só quando um serviço de risco falha. Fecha os serviços por algumas horas; não tira Đ nem XP |
+| Agressividade dos bots | 0 desliga, 1 é o normal, até 10. Multiplica a chance de declarar guerra |
+| Três indicações com mínimo de 20 PP | Os maiores contribuintes de cada pesquisa são indicados ao mérito (SRMC); a administração decide |
+| Habilidades em três níveis | Os percentuais se somam: 5% + 5% + 10% = 20% |
+
+## 7. Decisões tomadas na entrega (o dono pode mudar)
+
+- Pesquisa e Quiz Diário contam no teto de Đ300. Os Infiltrados ficam fora, com limites próprios ainda em zero.
+- Só partidas que pagaram contam nas 5 do dia.
+- A missão de análise do cientista dá só XP, porque a própria análise já paga Đ.
+- A folha também não passa do salário de referência da equipe.
+- A Reserva repõe o Tesouro abaixo de Đ200 mil (libera Đ500 mil) e o fundo do Mercado abaixo de Đ50 mil (libera Đ100 mil), uma vez por dia. Os documentos não traziam esses números: `bcd.release_rules` segue `ilustrativo`.
+- Empresa que encerra paga na hora o ILE do período aberto.
+
+## 8. Pendente
+
+- **Exames com dificuldade crescente por patente** (Etapa 3): dependem de perguntas novas.
+- **12 ramos de pesquisa** (Etapa 4): o aplicativo tem 9 áreas. Falta decidir a correspondência.
+- **Contratos** pagos (Etapa 1).
+- Os 7 dias de teste com 6 a 10 pessoas (Etapa 6).
+- Novidades do Mundo e do Conflito (presença diária, terreno personalizado, temporadas): a Etapa 6 recomenda esperar o fim da avaliação.
+
+## 9. Para publicar
+
+`ilc-api` (aplica a migration `0048` e grava os valores), depois `ilc-worker`, `ilc-salas` e `ilc`. Não precisa de APK novo. **Atenção:** os valores mudados à mão na Configuração de produção serão trocados uma vez pelos dos documentos. Se quiser guardar os atuais, use antes **Configuração → Exportar**.

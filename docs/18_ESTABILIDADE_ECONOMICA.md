@@ -1,5 +1,7 @@
 # 18 — Estabilidade econômica (SNEE) e eventos
 
+> **Alpha 1.0 (24/12/2026):** a referência de preço anda no máximo 5% por dia e a população cresce em degraus, no fim de cada ano virtual. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+
 Entregue em 19/12/2026 (Fase 5, F5-11). Plano: `docs/16_PLANO_FASES_5_E_6.md`. Regras: doc 01 §17.
 
 ## 1. O que existe
