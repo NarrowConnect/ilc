@@ -149,7 +149,7 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
     // Sem pesquisa no país a missão não tinha como sair; o jogo a cumpre.
     expect((await play(0, 2)).passed).toBe(false);
     expect(await xpTotal(db, u, 'cientista')).toBe(0);
-    expect(await mission()).toMatchObject({ ready: false, game: { id: 'dados' } });
+    expect(await mission()).toMatchObject({ ready: false, games: [{ id: 'dados' }, { id: 'mistura' }] });
     expect((await play(100, 6)).reward.grantedCents).toBe(0);
     await play(200, 6);
     expect(await xpTotal(db, u, 'cientista')).toBe(20);
@@ -169,9 +169,17 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
     for (const g of arcade.CAREER_GAMES) {
       await db
         .insert(careerMembers)
-        .values({ userId: u, career: g.career!, rank: 0, joinedAt: T0, rankSince: T0 });
+        .values({ userId: u, career: g.career!, rank: 0, joinedAt: T0, rankSince: T0 })
+        .onConflictDoNothing();
       const s = await startSession(db, registry, u, arcadeCode(g.id), { tz: TZ, now: T0 });
-      const bad = finishSession(db, registry, u, s.sessionId, { moves: [{ a: 1 }] }, { now: at(30) });
+      const bad = finishSession(
+        db,
+        registry,
+        u,
+        s.sessionId,
+        { moves: [{ a: 1 }] },
+        { now: at(g.minSeconds + 2) },
+      );
       expect(await codeOf(bad), g.id).toBe('BAD_SUBMISSION');
     }
   });

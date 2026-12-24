@@ -97,7 +97,8 @@ export const WORLD_KINDS = [
     w: 2,
     h: 2,
     unique: true,
-    description: 'Cofre nacional dourado: emissão e estabilidade do Democrata.',
+    description: 'Cofre nacional dourado: emissão e estabilidade do Democrata. Abre a Mesa do Banco.',
+    minigames: ['banco'],
   },
   {
     kind: 'tribunal',
@@ -105,8 +106,8 @@ export const WORLD_KINDS = [
     category: 'instituicao',
     w: 2,
     h: 2,
-    description: 'Prédio de recursos e decisões, com balança no topo. Abre a Contradição.',
-    minigames: ['contradicao'],
+    description: 'Prédio de recursos e decisões, com balança no topo. Abre a Contradição e o Acordo na Mesa.',
+    minigames: ['contradicao', 'acordo'],
   },
   {
     kind: 'academia',
@@ -114,8 +115,8 @@ export const WORLD_KINDS = [
     category: 'instituicao',
     w: 2,
     h: 2,
-    description: 'Formação e carreiras, com torre de biblioteca. Abre o Campo Seguro.',
-    minigames: ['campo'],
+    description: 'Formação e carreiras, com torre de biblioteca. Abre o Campo Seguro e o Vigia do Radar.',
+    minigames: ['campo', 'radar'],
   },
   {
     kind: 'universidade',
@@ -124,8 +125,8 @@ export const WORLD_KINDS = [
     w: 3,
     h: 2,
     description:
-      'Campus com cúpula e biblioteca. Cada universidade ativa dá vagas e PP por hora à pesquisa. Abre a Rede da Cidade.',
-    minigames: ['rede'],
+      'Campus com cúpula e biblioteca. Cada universidade ativa dá vagas e PP por hora à pesquisa. Abre a Rede da Cidade e a Ponte Firme.',
+    minigames: ['rede', 'ponte'],
   },
   {
     kind: 'laboratorio',
@@ -134,8 +135,8 @@ export const WORLD_KINDS = [
     w: 2,
     h: 2,
     description:
-      'Laboratório com antena e átomo no topo. Cada laboratório ativo soma vagas e PP à pesquisa. Abre o Dados da Nação.',
-    minigames: ['dados'],
+      'Laboratório com antena e átomo no topo. Cada laboratório ativo soma vagas e PP à pesquisa. Abre o Dados da Nação e a Mistura Certa.',
+    minigames: ['dados', 'mistura'],
   },
   {
     kind: 'diario',
@@ -186,8 +187,8 @@ export const WORLD_KINDS = [
     w: 2,
     h: 2,
     description:
-      'Indústria com chaminé e telhado em serra. Abre a Rota da Carga. Também abre a Carga Encaixada.',
-    minigames: ['carga', 'bau'],
+      'Indústria com chaminé e telhado em serra. Abre a Rota da Carga. Também abre a Carga Encaixada e a Linha de Montagem.',
+    minigames: ['carga', 'bau', 'linha'],
   },
   {
     kind: 'escritorio',

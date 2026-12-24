@@ -22,6 +22,12 @@ import { dadosAnswer, type DadosPublic } from './dados.js';
 import { fronteiraCheck, type FronteiraPublic } from './fronteira.js';
 import { OBRAS, obrasDrop, obrasHook, obrasStart, type ObrasPublic } from './obras.js';
 import { PRECO, precoSell, type PrecoPublic } from './preco.js';
+import { ACORDO, ACORDO_PLANS, ACORDO_STORIES, acordoReact, acordoSum, type AcordoPublic } from './acordo.js';
+import { bancoBest, bancoCan, bancoStart, bancoStep, type BancoPublic } from './banco.js';
+import type { LinhaPublic } from './linha.js';
+import { MISTURA, misturaCheck, type MisturaPublic } from './mistura.js';
+import { PONTE, ponteCost, ponteWorst, type PontePublic } from './ponte.js';
+import { radarAnswer, type RadarPublic } from './radar.js';
 import { redeTurn, type RedePublic, type RedeSecret } from './rede.js';
 
 export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: never) => unknown[]> = {
@@ -89,6 +95,89 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
     }
     return out;
   },
+
+  mistura(p: MisturaPublic, skill, r) {
+    const out: number[][] = [];
+    const mix = () => {
+      for (;;) {
+        const g = Array.from({ length: MISTURA.slots }, () => roll(r, p.colors));
+        if (p.repeat || new Set(g).size === g.length) return g;
+      }
+    };
+    while (out.length < MISTURA.tries) {
+      // Quem presta atenção só testa o que ainda pode ser a resposta.
+      const seen = r() < 0.15 + skill * 0.85 ? out : out.slice(-1);
+      let g = mix();
+      for (let k = 0; k < 4000; k++, g = mix())
+        if (
+          seen.every((o) => {
+            const [a, b] = [misturaCheck(p.formula, o), misturaCheck(g, o)];
+            return a.right === b.right && a.near === b.near;
+          })
+        )
+          break;
+      out.push(g);
+      if (misturaCheck(p.formula, g).right === MISTURA.slots) break;
+    }
+    return out;
+  },
+
+  ponte(p: PontePublic, skill, r) {
+    const worst = ponteWorst(p);
+    let sizes = worst.map(() => 1);
+    const out: number[][] = [];
+    while (out.length < PONTE.tests) {
+      out.push(sizes);
+      if (sizes.every((s, i) => worst[i]! <= s + 1e-6)) break;
+      // Reforça o que ficou vermelho; quem se distrai esquece umas e engrossa outras à toa.
+      sizes = sizes.map((s, i) => {
+        const red = worst[i]! > s + 1e-6;
+        return Math.min(3, s + (r() < 0.8 + skill * 0.2 ? Number(red) : roll(r, 2)));
+      });
+      while (ponteCost(p, sizes) > p.budget) {
+        const i = roll(r, sizes.length);
+        if (sizes[i]! > 1) sizes = sizes.map((s, k) => (k === i ? s - 1 : s));
+      }
+    }
+    return out;
+  },
+
+  linha: (p: LinhaPublic, skill, r) =>
+    p.pieces.flatMap((q, i) => (r() < (q.flaw ? 0.6 + skill * 0.35 : (1 - skill) * 0.08) ? [i] : [])),
+
+  banco(p: BancoPublic, skill, r) {
+    let s = bancoStart(p);
+    return p.rounds.map((q, i) => {
+      const can = q.options.filter((m) => bancoCan(s, m));
+      const m = r() < 0.15 + skill * 0.8 ? bancoBest(p, s, i) : can[roll(r, can.length)]!;
+      s = bancoStep(p, s, i, m);
+      return m;
+    });
+  },
+
+  acordo(p: AcordoPublic, skill, r) {
+    // Começa pelo que o texto sugere e corrige o palpite com cada reação.
+    const guess = [0, 1].map((k) =>
+      ACORDO_STORIES[p.story]!.topics.map((t) => t.lean[k]!.map((l) => 20 + l * 6)),
+    );
+    const left = [...ACORDO_PLANS];
+    const out: number[][] = [];
+    const sum = (k: number, plan: number[]) => plan.reduce((a, o, t) => a + guess[k]![t]![o]!, 0);
+    while (out.length < ACORDO.tries) {
+      left.sort((a, b) => Math.min(sum(0, b), sum(1, b)) - Math.min(sum(0, a), sum(1, a)));
+      const plan = left.splice(r() < skill ? 0 : roll(r, left.length), 1)[0]!;
+      out.push(plan);
+      if (acordoReact(p, plan).every((x) => x.ok)) break;
+      for (const k of [0, 1] as const) {
+        const miss = (acordoSum(p.sides[k], plan) - sum(k, plan)) / 3;
+        plan.forEach((o, t) => (guess[k]![t]![o]! += miss));
+      }
+    }
+    return out;
+  },
+
+  radar: (p: RadarPublic, skill, r) =>
+    p.contacts.map((c) => (r() < 0.3 + skill * 0.63 ? radarAnswer(p, c) : roll(r, 3))),
 
   fronteira: (p: FronteiraPublic, skill, r) =>
     p.travelers.map((t) => (r() < 0.5 + skill / 2 ? (fronteiraCheck(t, p.today) ? 0 : 1) : roll(r, 2))),

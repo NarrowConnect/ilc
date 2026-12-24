@@ -8,6 +8,17 @@ import {
   baloes,
   baloesShoot,
   baloesStart,
+  acordoReact,
+  ACORDO_PLANS,
+  bancoStart,
+  bancoStep,
+  linhaAt,
+  LINHA,
+  misturaCheck,
+  ponteNeed,
+  ponteStress,
+  PONTE_BEAMS,
+  radarAnswer,
   feira,
   feiraMoves,
   feiraStart,
@@ -36,7 +47,7 @@ describe('novos mini jogos: regras (doc 41)', () => {
   it('cada jogo abre num prédio que existe no Mundo', () => {
     const kinds = new Set(WORLD_KINDS.map((k) => k.kind));
     for (const g of ALL_ARCADE) expect(kinds.has(g.building), g.id).toBe(true);
-    expect(new Set(ALL_ARCADE.map((g) => g.id)).size).toBe(12);
+    expect(new Set(ALL_ARCADE.map((g) => g.id)).size).toBe(18);
   });
 
   for (const g of ALL_ARCADE) {
@@ -79,6 +90,83 @@ describe('novos mini jogos: regras (doc 41)', () => {
       const { pub, secret } = g.setup(seeded(i), 3);
       for (const all of [0, 1]) expect(g.replay(pub, secret, Array(7).fill(all)).score).toBeLessThan(60);
       expect(JSON.stringify(pub)).not.toContain('broken');
+    }
+  });
+
+  it('dois jogos por carreira', () => {
+    const per = new Map<string, number>();
+    for (const g of ALL_ARCADE) if (g.career) per.set(g.career, (per.get(g.career) ?? 0) + 1);
+    expect([...per.values()]).toEqual([2, 2, 2, 2, 2, 2]);
+  });
+
+  it('Mistura Certa: conta cor repetida uma vez só', () => {
+    expect(misturaCheck([0, 1, 2, 3], [0, 2, 1, 5])).toEqual({ right: 1, near: 2 });
+    expect(misturaCheck([0, 0, 1, 2], [0, 3, 0, 0])).toEqual({ right: 1, near: 1 });
+    expect(misturaCheck([4, 4, 4, 4], [4, 4, 4, 4])).toEqual({ right: 4, near: 0 });
+  });
+
+  it('Ponte Firme: as forças respeitam o equilíbrio e a ponte mínima cabe no material', () => {
+    const plain = { tops: [1.5, 1.5, 1.5, 1.5], rust: [], load: 10 };
+    const s = ponteStress(plain);
+    // Peso no meio: metade em cada apoio. Na ponta, a diagonal leva 0,5 / sen, e está apertada (1,3).
+    const sin = 1.5 / Math.sqrt(1.5 ** 2 + 0.8 ** 2);
+    expect(s[2]![7]).toBeCloseTo((0.5 / sin) * 1.3, 6);
+    expect(s[2]![0]).toBeCloseTo((0.5 * 0.8) / 1.5, 6);
+    // Ponte igual dos dois lados, esforço igual dos dois lados.
+    PONTE_BEAMS.slice(7).forEach((_, i) => expect(s[2]![7 + i]).toBeCloseTo(s[2]![14 - i]!, 6));
+    const g = ALL_ARCADE.find((x) => x.id === 'ponte')!;
+    for (let i = 1; i < 60; i++) {
+      const pub = g.setup(seeded(i), ((i % 3) + 1) as 1 | 2 | 3).pub as never;
+      expect(g.replay(pub, null, [ponteNeed(pub)]).score).toBe(100);
+      expect(() => g.replay(pub, null, [Array(15).fill(3)])).toThrow(BadPlay);
+    }
+  });
+
+  it('Linha de Montagem: toda peça sai da esteira antes do fim', () => {
+    const g = ALL_ARCADE.find((x) => x.id === 'linha')!;
+    for (const level of ARCADE_LEVELS) {
+      const pub = g.setup(seeded(level), level).pub as { pieces: unknown[] };
+      expect(linhaAt(pub as never, pub.pieces.length - 1, LINHA.ms)).toBeGreaterThanOrEqual(LINHA.length);
+    }
+  });
+
+  it('Mesa do Banco: medida sem reserva é recusada', () => {
+    const g = ALL_ARCADE.find((x) => x.id === 'banco')!;
+    const pub = {
+      start: { inf: 40, jobs: 940 },
+      force: 10,
+      rounds: Array(8).fill({ news: 0, options: [2, 3, 5] }),
+    };
+    expect(bancoStep(pub, bancoStart(pub), 0, 2)).toEqual({ inf: 42, jobs: 940, reserve: 2 });
+    expect(() => g.replay(pub, null, [2, 2, 2, 2])).toThrow(BadPlay);
+    expect(() => g.replay(pub, null, [0])).toThrow(BadPlay);
+  });
+
+  it('Acordo na Mesa: sempre há saída, e menos saídas a cada nível', () => {
+    const g = ALL_ARCADE.find((x) => x.id === 'acordo')!;
+    for (let i = 1; i < 60; i++) {
+      const level = ((i % 3) + 1) as 1 | 2 | 3;
+      const pub = g.setup(seeded(i), level).pub as never;
+      expect(ACORDO_PLANS.filter((p) => acordoReact(pub, p).every((x) => x.ok))).toHaveLength(5 - level);
+    }
+  });
+
+  it('Vigia do Radar: a tela mostra o mesmo que a regra, e resposta única não passa', () => {
+    const g = ALL_ARCADE.find((x) => x.id === 'radar')!;
+    for (let i = 1; i < 150; i++) {
+      const pub = g.setup(seeded(i), ((i % 3) + 1) as 1 | 2 | 3).pub as Parameters<typeof radarAnswer>[0];
+      const { ux, uy, off, half } = pub.lane;
+      for (const c of pub.contacts) {
+        // Dez segundos de voo sem sair da tela nem trocar de lado do corredor.
+        for (const t of [0, 10]) {
+          const [x, y] = [c.x + c.dx * t, c.y + c.dy * t];
+          expect(Math.sqrt(x * x + y * y)).toBeLessThan(980);
+          expect(Math.abs((ux * y - uy * x) / 1000 - off) < half).toBe(c.inside);
+        }
+      }
+      expect([0, 1, 2].map((k) => pub.contacts.filter((c) => radarAnswer(pub, c) === k).length)).toEqual([
+        3, 3, 4,
+      ]);
     }
   });
 

@@ -25,6 +25,12 @@ import bau from '../art/jogo-bau.webp';
 import preco from '../art/jogo-preco.webp';
 import contradicao from '../art/jogo-contradicao.webp';
 import campo from '../art/jogo-campo.webp';
+import mistura from '../art/jogo-mistura.webp';
+import ponte from '../art/jogo-ponte.webp';
+import linha from '../art/jogo-linha.webp';
+import banco from '../art/jogo-banco.webp';
+import acordo from '../art/jogo-acordo.webp';
+import radar from '../art/jogo-radar.webp';
 
 /** Fotos do próprio jogo (Mundo 3D e Conflito), usadas no lugar de ilustrações (doc 35). */
 const ART = {
@@ -55,6 +61,12 @@ const ART = {
   preco,
   contradicao,
   campo,
+  mistura,
+  ponte,
+  linha,
+  banco,
+  acordo,
+  radar,
 };
 export type ArtId = keyof typeof ART;
 

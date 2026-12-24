@@ -126,7 +126,7 @@ Se for para escolher só dois, a recomendação é **Posto de Fronteira** e **Me
 
 ## 8. Jogos de carreira: dois por carreira, liberados ao entrar
 
-Pedido do dono (24/12/2026): ideias de jogos que combinem com cada carreira, duas para cada, liberadas ao entrar nela. **A primeira leva, um jogo por carreira, está pronta ([doc 43](43_JOGOS_DE_CARREIRA.md)); a segunda ainda é ideia.** Somam-se aos seis jogos da seção 2, que continuam abertos a todos.
+Pedido do dono (24/12/2026): ideias de jogos que combinem com cada carreira, duas para cada, liberadas ao entrar nela. **As duas levas estão prontas ([doc 43](43_JOGOS_DE_CARREIRA.md)).** Somam-se aos seis jogos da seção 2, que continuam abertos a todos.
 
 **Protótipos para aprovar:** [PDF](prototipo/Jogos_de_carreira_para_aprovar.pdf) com uma imagem de cada jogo. Para refazer: `node scripts/prototipos/cenas.mjs docs/assets/jogos-de-carreira carreiras` e depois `node scripts/prototipos/pdf.mjs carreiras`.
 

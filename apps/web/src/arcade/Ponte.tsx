@@ -1,0 +1,296 @@
+import { arcade } from '@nd/shared';
+import { Hammer, Truck } from 'lucide-react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { play } from '../spy/sound';
+import { buzz, tap } from '../spy/tap';
+import { bake, ball, box, C, cyl, ease, mesh, put, Scene3D, sign, THREE, town } from './kit';
+import { Chip, Clock, Gap, Hud } from './Shell';
+import { useShell, useStage, type GameProps, type Stage } from './shell';
+
+const { PONTE, PONTE_BEAMS, ponteCost, ponteNodes, ponteStress, ponteWorst } = arcade;
+const THICK = [0, 0.05, 0.085, 0.125];
+const TONE = { new: '#dfe6ee', rust: '#8f4d25', ok: '#4fae6a', edge: '#e5b53a', bad: '#d9534b' };
+const tone = (use: number) => (use > 1 + 1e-6 ? 'bad' : use > 0.85 ? 'edge' : 'ok');
+const SIDE = 0.78;
+const RUN = 4200;
+
+function lorry() {
+  const g = new THREE.Group();
+  for (const z of [-0.42, 0.42])
+    for (const x of [-0.8, -0.35, 0.9])
+      put(cyl(0.19, 0.19, 0.16, '#232935'), x, 0.19, z, g).rotation.x = Math.PI / 2;
+  put(box(2.4, 0.12, 0.72, '#2c3442'), 0, 0.3, 0, g);
+  put(box(0.68, 0.68, 0.92, C.red, 0.12), 0.88, 0.7, 0, g);
+  put(box(0.06, 0.27, 0.78, C.glass, 0.03), 1.21, 0.84, 0, g);
+  put(box(0.3, 0.24, 0.95, C.glass, 0.03), 0.95, 0.84, 0, g);
+  put(box(1.65, 0.4, 0.95, '#a8764c', 0.03), -0.36, 0.58, 0, g);
+  for (const x of [-0.8, -0.35, 0.1]) put(box(0.38, 0.3, 0.7, C.goldDark, 0.05), x, 0.86, 0, g);
+  return bake(g);
+}
+
+/** O vão, a treliça dos dois lados e o caminhão. */
+class Span implements Stage {
+  private s: Scene3D;
+  private nodes: [number, number][];
+  private beams: {
+    m: THREE.Mesh[];
+    r: number;
+    mats: THREE.MeshLambertMaterial;
+    tag: ReturnType<typeof sign>;
+  }[];
+  private bridge = new THREE.Group();
+  private truck: THREE.Mesh;
+  private stress: number[][];
+  private trip: {
+    t: number;
+    sizes: number[];
+    fail: number | null;
+    back: number;
+    done: (ok: boolean) => void;
+  } | null = null;
+  private sag = 0;
+  constructor(
+    host: HTMLElement,
+    private p: arcade.PontePublic,
+  ) {
+    const s = (this.s = new Scene3D(host, { sky: ['#6fbbe8', '#e6f3f0'], shadow: 9 }));
+    s.light([-5, 10, 9]);
+    s.onSize = () =>
+      s.fit(
+        [0, 0.2, 1],
+        [
+          [-4.1, -0.5, 0.8],
+          [4.1, 2.1, 0.8],
+        ],
+        64,
+        78,
+        34,
+      );
+    s.onSize();
+    this.nodes = ponteNodes(p);
+    this.stress = ponteStress(p);
+    const g = new THREE.Group();
+    put(box(90, 0.2, 50, '#4fb4e0'), 0, -2.7, -10, g);
+    for (const k of [-1, 1]) {
+      put(box(14, 3.6, 5.4, '#b98a5e', 0.15), k * 10.4, -1.98, -0.4, g);
+      put(box(14.1, 0.24, 5.5, C.grass, 0.08), k * 10.4, -0.18, -0.4, g);
+      put(box(14, 0.08, 1.5, C.asphalt, 0.01), k * 10.3, -0.02, 0, g);
+      put(box(1.1, 2.8, 2, '#cfc6b3', 0.06), k * 3.66, -1.65, 0, g);
+    }
+    for (const [x, k] of [
+      [-11, 8],
+      [-1, 9],
+      [10, 8],
+    ] as const)
+      put(mesh(new THREE.ConeGeometry(k, k * 0.7, 7), '#8fb6c2'), x, 0, -24, g);
+    s.scene.add(bake(g));
+    s.scene.add(
+      town([
+        { kind: 'casa', x: -5.7, z: -1.9, s: 1.4 },
+        { kind: 'arvore', x: -4.3, z: -2, s: 1.2 },
+        { kind: 'fabrica', x: 5.9, z: -2, s: 1.15 },
+        { kind: 'pinheiro', x: 4.3, z: -2.1, s: 1.2 },
+        { kind: 'pinheiro', x: -7.6, z: -2.1, s: 1.3 },
+        { kind: 'arvore', x: 8, z: -2, s: 1.3 },
+      ]),
+    );
+    const deck = new THREE.Group();
+    put(box(6.5, 0.1, 1.4, '#a56b3e', 0.02), 0, -0.02, 0, deck);
+    for (const z of [-SIDE, SIDE]) for (const [x, y] of this.nodes) put(ball(0.14, '#f3f1ea'), x, y, z, deck);
+    this.bridge.add(bake(deck));
+    this.beams = PONTE_BEAMS.map(([a, b], i) => {
+      const [p1, p2] = [this.nodes[a]!, this.nodes[b]!];
+      const mats = new THREE.MeshLambertMaterial({ color: p.rust.includes(i) ? TONE.rust : TONE.new });
+      const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      const m = [-SIDE, SIDE].map((z) => {
+        const c = cyl(1, 1, len, mats, 12);
+        c.rotation.z = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) - Math.PI / 2;
+        return put(c, (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, z, this.bridge);
+      });
+      const tag = put(
+        sign('', 0.68, 0.3, { size: 84, bg: '#7d1f24' }),
+        (p1[0] + p2[0]) / 2,
+        (p1[1] + p2[1]) / 2,
+        SIDE + 0.2,
+        this.bridge,
+      );
+      tag.castShadow = tag.visible = false;
+      tag.renderOrder = 5;
+      return { m, r: THICK[1]!, mats, tag };
+    });
+    s.scene.add(this.bridge);
+    this.truck = put(lorry(), -6.6, 0.03, 0, s.scene);
+    s.run((dt, now) => {
+      this.beams.forEach((b) => {
+        const k = ease(b.m[0]!.scale.x, b.r, dt, 60);
+        b.m.forEach((m) => m.scale.set(k, 1, k));
+      });
+      this.drive(dt, now);
+      this.bridge.position.y = ease(this.bridge.position.y, this.sag, dt, 90);
+    });
+  }
+  private drive(dt: number, now: number) {
+    const t = this.trip;
+    if (!t) return;
+    const last = t.t;
+    t.t += t.fail === null ? dt : t.fail > 0 ? 0 : -dt * 1.2;
+    if (t.fail !== null && t.fail > 0) t.fail -= dt;
+    const x = -6.6 + (t.t / RUN) * 13.2;
+    this.truck.position.x = x;
+    this.truck.position.y =
+      0.03 + Math.abs(Math.sin(now / 60)) * 0.012 + (Math.abs(x) < 3.2 ? this.bridge.position.y : 0);
+    // Esforço no ponto onde o caminhão está: entre dois nós, a carga se divide.
+    const at = Math.max(0, Math.min(4, x / PONTE.span + 2));
+    const [i, k] = [Math.min(3, Math.floor(at)), at - Math.min(3, Math.floor(at))];
+    const use = t.sizes.map((s, b) => (this.stress[i]![b]! * (1 - k) + this.stress[i + 1]![b]! * k) / s);
+    if (t.fail === null) use.forEach((u, b) => this.beams[b]!.mats.color.set(TONE[tone(u)]));
+    if (t.fail === null && use.some((u) => u > 1 + 1e-6)) {
+      t.fail = 900;
+      this.sag = -0.22;
+      play('erro');
+      buzz(160);
+    }
+    if (t.fail !== null && t.fail <= 0 && x < -3.8) this.sag = 0;
+    if (t.t >= RUN || (t.fail !== null && t.t <= 0 && last > 0)) {
+      const ok = t.fail === null;
+      this.trip = null;
+      this.read(t.sizes);
+      t.done(ok);
+    }
+  }
+  /** Depois do teste: a cor e a medida de cada viga no pior momento. */
+  private read(sizes: number[]) {
+    ponteWorst(this.p).forEach((w, i) => {
+      const use = w / sizes[i]!;
+      const b = this.beams[i]!;
+      b.mats.color.set(TONE[tone(use)]);
+      b.tag.visible = use > 1 + 1e-6;
+      if (b.tag.visible) b.tag.set(`${Math.ceil(use * 100)}%`);
+    });
+  }
+  size(i: number, n: number) {
+    const b = this.beams[i]!;
+    b.r = THICK[n]!;
+    b.tag.visible = false;
+    b.mats.color.set(this.p.rust.includes(i) ? TONE.rust : TONE.new);
+  }
+  go(sizes: number[], done: (ok: boolean) => void) {
+    this.beams.forEach((b) => (b.tag.visible = false));
+    this.trip = { t: 1, sizes, fail: null, back: 0, done };
+  }
+  /** Viga mais perto do dedo, no lado da frente. */
+  pick(e: { clientX: number; clientY: number }) {
+    const q = this.s.touch(e, [0, 0, 1], SIDE);
+    if (!q) return -1;
+    let best = -1;
+    let near = 0.42;
+    PONTE_BEAMS.forEach(([a, b], i) => {
+      const [p1, p2] = [this.nodes[a]!, this.nodes[b]!];
+      const [dx, dy] = [p2[0] - p1[0], p2[1] - p1[1]];
+      // Perto dos nós várias vigas se encontram: só vale o meio de cada uma.
+      const k = Math.max(0.2, Math.min(0.8, ((q.x - p1[0]) * dx + (q.y - p1[1]) * dy) / (dx * dx + dy * dy)));
+      const d = Math.hypot(q.x - p1[0] - dx * k, q.y - p1[1] - dy * k);
+      if (d < near) [best, near] = [i, d];
+    });
+    return best;
+  }
+  resize = () => this.s.resize();
+  dispose = () => this.s.dispose();
+}
+
+export function Ponte({ board }: GameProps<arcade.PontePublic>) {
+  const shell = useShell();
+  const [host, span] = useStage((el) => new Span(el, board));
+  const [sizes, setSizes] = useState<number[]>(() => PONTE_BEAMS.map(() => 1));
+  const [tests, setTests] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [say, setSay] = useState<string | null>(null);
+  const moves = useRef<number[][]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const used = Math.round((ponteCost(board, sizes) / board.budget) * 100);
+  const press = (e: PointerEvent<HTMLDivElement>) => {
+    if (!shell.live || busy || !span.current) return;
+    let at = { clientX: e.clientX, clientY: e.clientY };
+    if (shell.turned) {
+      // Tela girada: desfaz o giro para a conta do toque.
+      const r = e.currentTarget.getBoundingClientRect();
+      at = {
+        clientX: r.left + ((e.clientY - r.top) / r.height) * r.width,
+        clientY: r.top + ((r.right - e.clientX) / r.width) * r.height,
+      };
+    }
+    const i = span.current.pick(at);
+    if (i < 0) return;
+    let n = (sizes[i]! % PONTE.sizes) + 1;
+    const plan = (v: number) => sizes.map((s, k) => (k === i ? v : s));
+    if (n > 1 && ponteCost(board, plan(n)) > board.budget) {
+      setSay('Falta material: afine outra viga');
+      play('erro');
+      if (sizes[i] === 1) return;
+      n = 1;
+    } else {
+      setSay(null);
+      play('tecla');
+    }
+    setSizes(plan(n));
+    span.current.size(i, n);
+  };
+  const test = () => {
+    if (!shell.live || busy || !span.current) return;
+    setBusy(true);
+    setSay(null);
+    play('pasta');
+    moves.current.push(sizes);
+    const n = tests + 1;
+    setTests(n);
+    span.current.go(sizes, (ok) => {
+      if (ok || n >= PONTE.tests) {
+        setSay(ok ? 'A ponte aguentou!' : 'Acabaram os testes');
+        play(ok ? 'venceu' : 'perdeu');
+        timer.current = setTimeout(() => shell.finish(moves.current), 1700);
+        return;
+      }
+      setBusy(false);
+      setSay('Vermelho passou do limite. O número diz quanto a viga sofreu');
+    });
+  };
+  return (
+    <>
+      <div className="ca-host" ref={host} onPointerDown={press} />
+      <Hud>
+        <Clock seconds={200} onEnd={() => shell.finish(moves.current)} />
+        <Chip icon={<Hammer size={20} />} note="do material">
+          {used}%
+        </Chip>
+        <Gap />
+        <Chip icon={<Truck size={20} />}>{board.load.toFixed(1).replace('.', ',')} t</Chip>
+        <Chip note={`de ${PONTE.tests}`}>Teste {Math.min(PONTE.tests, busy ? tests : tests + 1)}</Chip>
+      </Hud>
+      <div className="po-foot">
+        <div className="po-key">
+          <span>
+            <i style={{ background: TONE.rust }} />
+            Ferrugem
+          </span>
+          <span>
+            <i style={{ background: TONE.ok }} />
+            Firme
+          </span>
+          <span>
+            <i style={{ background: TONE.edge }} />
+            No limite
+          </span>
+          <span>
+            <i style={{ background: TONE.bad }} />
+            Reforçar
+          </span>
+        </div>
+        <p role="status">{say ?? (busy ? 'Observe a cor das vigas' : 'Toque numa viga para engrossar')}</p>
+        <button className="ca-btn main" disabled={busy} {...tap(test)}>
+          Testar
+        </button>
+      </div>
+    </>
+  );
+}

@@ -1051,7 +1051,7 @@ export async function missionsToday(db: Db, userId: string, careerId: string, tz
   const items = [];
   for (const m of MISSIONS.filter((x) => x.career === careerId)) {
     const own = await missionProgress(db, userId, m, day, tz);
-    const game = arcade.CAREER_GAMES.find((g) => g.career === m.career && m.metric !== 'career_quiz');
+    const games = arcade.CAREER_GAMES.filter((g) => g.career === m.career && m.metric !== 'career_quiz');
     const byGame = own < m.target && (await wonCareerGame(db, userId, m, day));
     const have = byGame ? m.target : own;
     items.push({
@@ -1064,8 +1064,8 @@ export async function missionsToday(db: Db, userId: string, careerId: string, tz
       claimed: done.has(m.id),
       route: m.route ?? null,
       blocked: have >= m.target || done.has(m.id) ? null : await missionBlocked(db, userId, m),
-      /** Jogo que também cumpre a missão. */
-      game: gamesOpen && game ? { id: game.id, title: game.title } : null,
+      /** Jogos que também cumprem a missão. */
+      games: gamesOpen ? games.map((g) => ({ id: g.id, title: g.title })) : [],
       xp: byGame ? 0 : xp,
       /** Quanto a missão ainda paga hoje (0: só XP). */
       rewardCents: paidLeft > 0 && (byGame || !m.paidElsewhere) ? rewardCents : 0,

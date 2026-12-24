@@ -62,6 +62,36 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'O número diz quantas minas há nas oito casas em volta.',
     'Dá para resolver sem chutar. No terceiro erro, a operação para.',
   ],
+  mistura: [
+    'Descubra a ordem secreta de quatro frascos em até 8 testes.',
+    'Luz verde: um frasco no lugar certo. Amarela: está na fórmula, mas em outro lugar.',
+    'As luzes não dizem qual frasco é. Toque num frasco da estante para tirar.',
+  ],
+  ponte: [
+    'Toque numa viga para trocar a grossura, de 1 a 3, sem passar do material.',
+    'Mande o caminhão. Viga vermelha não aguentou; a com ferrugem aguenta metade.',
+    'São 3 testes. Vale mais a ponte firme com pouco material e poucos testes.',
+  ],
+  linha: [
+    'As peças passam na esteira por 60 segundos, cada vez mais rápido.',
+    'Deslize para o lado as que têm defeito. Deixe as boas passarem.',
+    'Tirar uma peça boa também custa pontos.',
+  ],
+  banco: [
+    'Em 8 rodadas, mantenha a inflação entre 2% e 5% e o emprego acima de 93%.',
+    'Leia a notícia e escolha uma medida. As duas valem no fim da rodada.',
+    'É uma simulação à parte: não mexe na economia do jogo.',
+  ],
+  acordo: [
+    'Monte uma proposta com uma saída para cada assunto.',
+    'A barra mostra quanto falta para cada vizinho aceitar e o que mais incomoda.',
+    'Você tem 6 propostas para achar o que serve aos dois.',
+  ],
+  radar: [
+    'Identifique 10 contatos em 60 segundos: Amigo, Civil ou Desconhecido.',
+    'Confira a senha, a velocidade e, na tela, se ele voa dentro do corredor azul.',
+    'Se algo não bate com as regras do alto, é Desconhecido. Aqui ninguém atira.',
+  ],
 };
 /** Resumo depois da partida, com os números que o servidor contou. */
 export function arcadeSummary(id: arcade.ArcadeId, s: Record<string, number>): string {
@@ -81,6 +111,18 @@ export function arcadeSummary(id: arcade.ArcadeId, s: Record<string, number>): s
   if (id === 'contradicao') return `${s.hits} de ${s.total} contradições achadas`;
   if (id === 'campo')
     return `${s.through ? 'Caminho aberto' : 'O caminho não chegou ao abrigo'}, ${s.errors} ${s.errors === 1 ? 'erro' : 'erros'}`;
+  if (id === 'mistura')
+    return s.solved ? `Fórmula certa no teste ${s.solved}` : `A fórmula não saiu em ${s.tries} testes`;
+  if (id === 'ponte')
+    return s.held
+      ? `A ponte aguentou no teste ${s.held}, com ${s.used}% do material`
+      : `${s.sound} de 15 vigas firmes`;
+  if (id === 'linha')
+    return `${s.caught} de ${s.total} defeitos achados${s.wrong ? `, ${s.wrong} ${s.wrong === 1 ? 'peça boa perdida' : 'peças boas perdidas'}` : ''}`;
+  if (id === 'banco') return `${s.good} de ${s.rounds} rodadas com tudo na faixa boa`;
+  if (id === 'acordo')
+    return s.done ? `Acordo fechado na proposta ${s.done}` : `Sem acordo em ${s.tries} propostas`;
+  if (id === 'radar') return `${s.hits} de ${s.total} contatos certos`;
   return s.delivered
     ? `${s.cargo}% da carga inteira, em ${s.seconds} segundos`
     : 'A carga não chegou ao destino';

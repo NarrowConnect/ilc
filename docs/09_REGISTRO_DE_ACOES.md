@@ -1111,6 +1111,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Segundo jogo de cada carreira
+
+**Pedido do dono:** "Pode seguir com o próximo de cada carreira". **Feito:** Mistura Certa, Ponte Firme, Linha de Montagem, Mesa do Banco, Acordo na Mesa e Vigia do Radar, com regras, conferência no servidor e tela em 3D conforme os protótipos ([doc 43](43_JOGOS_DE_CARREIRA.md)).
+
+- Cada carreira passa a ter dois jogos no cartão, na missão e na janela "Você liberou…"; saiu o "Em breve".
+- O Banco Central ganhou seu primeiro jogo. O Vigia do Radar também abre pelos Serviços do Conflito.
+- Cada jogo rende 20 XP por dia, então são até 40, dentro do teto de XP de trabalho.
+
+**Pendente:** o teste em celular de verdade e o push na `main`, que espera o pedido do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

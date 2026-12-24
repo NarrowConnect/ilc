@@ -37,6 +37,26 @@ export const cyl = (a: number, b: number, h: number, c: Paint, seg = 20) =>
 export const ball = (r: number, c: Paint) => mesh(new THREE.SphereGeometry(r, 20, 14), c);
 export const cap = (r: number, l: number, c: Paint) => mesh(new THREE.CapsuleGeometry(r, l, 5, 14), c);
 
+/** Barra entre dois pontos. */
+export function rod(a: [number, number, number], b: [number, number, number], r: number, c: Paint) {
+  const [p, q] = [new THREE.Vector3(...a), new THREE.Vector3(...b)];
+  const m = cyl(r, r, p.distanceTo(q), c, 12);
+  m.position.copy(p).add(q).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.sub(p).normalize());
+  return m;
+}
+/** Imagem desenhada na hora, para telas, mostradores e símbolos. */
+export function drawn(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d')!);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return new THREE.MeshBasicMaterial({ map: t, transparent: true });
+}
+
 const city = new THREE.MeshLambertMaterial({ vertexColors: true });
 const cityGeo = (kind: string, mask = 0) => {
   const g = modelGeometry(kind, mask).clone();
@@ -277,7 +297,12 @@ export function sprites(items: THREE.Object3D[], size = 160, half = 0.36): strin
 }
 
 /** Placa com texto, que pode mudar. A imagem é refeita só quando o texto muda. */
-export function sign(text: string, w: number, h: number, o: { color?: string; size?: number } = {}) {
+export function sign(
+  text: string,
+  w: number,
+  h: number,
+  o: { color?: string; size?: number; bg?: string } = {},
+) {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = Math.round((256 * h) / w);
@@ -286,11 +311,19 @@ export function sign(text: string, w: number, h: number, o: { color?: string; si
   map.anisotropy = 4;
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ map, transparent: true }),
+    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
   );
+  // Texto por último: outra peça transparente atrás dele não abre um buraco no fundo.
+  m.renderOrder = 3;
   const set = (t: string, color = o.color ?? '#fff') => {
     const x = c.getContext('2d')!;
     x.clearRect(0, 0, c.width, c.height);
+    if (o.bg) {
+      x.fillStyle = o.bg;
+      x.beginPath();
+      x.roundRect(2, 2, c.width - 4, c.height - 4, 34);
+      x.fill();
+    }
     x.fillStyle = color;
     x.textAlign = 'center';
     x.textBaseline = 'middle';

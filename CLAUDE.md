@@ -183,7 +183,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - terrenos dos cidadãos (CNP) no mapa;
   - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`);
   - seis mini jogos em 3D nos prédios (doc 42), com três níveis e o interruptor `arcade.open`; jogo novo entra em `ARCADE_GAMES`, e a tela nunca tem regra própria;
-  - um jogo por carreira (doc 43), em `CAREER_GAMES`: só para quem está nela, rende XP e cumpre a missão, nunca paga Đ por partida;
+  - dois jogos por carreira (doc 43), em `CAREER_GAMES`: só para quem está nela, rendem XP e cumprem a missão, nunca pagam Đ por partida;
   - aceleradores proporcionais (inventário append-only) e obras com duração real no terreno;
   - empresas (CNE) da cadeia agrícola num lote comprado do Estado, ciclos de produção e Mercado Nacional da população virtual (doc 14);
   - tributos das empresas: IC na venda e ILE no fechamento diário, com demonstrativo (doc 15);

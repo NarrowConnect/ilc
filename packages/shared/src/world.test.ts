@@ -45,6 +45,7 @@ describe('mundo: regras de posicionamento', () => {
       'ministerio',
       'escola',
       'museu',
+      'banco_central',
       'tribunal',
       'academia',
       'universidade',

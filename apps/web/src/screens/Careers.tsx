@@ -116,16 +116,17 @@ export function Careers() {
     api<Data>('/careers').then(setData);
     void loadGames().catch(() => setGames([]));
   }, [loadGames]);
-  const gameOf = (id: string, list = games) => list.find((g) => g.career?.id === id && !g.locked);
-  /** Entrou na carreira: mostra o jogo que acabou de abrir. */
+  const gamesOf = (id: string, list = games) => list.filter((g) => g.career?.id === id && !g.locked);
+  /** Entrou na carreira: mostra os jogos que acabaram de abrir. */
   const joined = async (c: Career) => {
-    const g = gameOf(c.id, await loadGames().catch(() => []));
+    const list = gamesOf(c.id, await loadGames().catch(() => []));
+    const g = list[0];
     if (g)
       explain({
         icon: <Gamepad2 />,
-        title: `Você liberou ${g.title}`,
-        text: `O jogo da carreira ${c.name}. Ganhar uma vez por dia rende ${g.xp} XP e cumpre a missão da carreira.`,
-        action: { label: 'Jogar', run: () => setGame(g) },
+        title: `Você liberou ${list.map((x) => x.title).join(' e ')}`,
+        text: `${list.length > 1 ? 'Os jogos' : 'O jogo'} da carreira ${c.name}. A primeira vitória do dia em cada um rende ${g.xp} XP, e ganhar cumpre a missão da carreira.`,
+        action: { label: `Jogar ${g.title}`, run: () => setGame(g) },
       });
   };
   useEffect(load, [load]);
@@ -174,7 +175,7 @@ export function Careers() {
     ) : (
       <Missions
         career={sub.career}
-        onGame={() => setGame(gameOf(sub.career.id) ?? null)}
+        onGame={(id) => setGame(games.find((g) => g.id === id) ?? null)}
         onQuiz={() => {
           setSub(null);
           setPlay({ career: sub.career, mode: 'quiz' });
@@ -232,26 +233,21 @@ export function Careers() {
                       right={c.member.nextXp ? `${c.member.xp} de ${c.member.nextXp}` : c.member.xp}
                     />
                     <PromotionStats p={c.member.promotion} />
-                    {gameOf(c.id) ? (
-                      <>
-                        <div className="list" style={{ marginTop: 8 }}>
-                          <button className="it" onClick={() => setGame(gameOf(c.id)!)}>
-                            <Thumb id={MINIGAME_ART[gameOf(c.id)!.id]} />
+                    {gamesOf(c.id).length ? (
+                      <div className="list" style={{ marginTop: 8 }}>
+                        {gamesOf(c.id).map((g) => (
+                          <button className="it" key={g.id} onClick={() => setGame(g)}>
+                            <Thumb id={MINIGAME_ART[g.id]} />
                             <span className="grow">
-                              <span className="h">{gameOf(c.id)!.title}</span>
+                              <span className="h">{g.title}</span>
                               <span className="sm" style={{ display: 'block' }}>
-                                {gameOf(c.id)!.paidLeft
-                                  ? `${gameOf(c.id)!.xp} XP e a missão de hoje`
-                                  : 'XP de hoje garantido'}
+                                {g.paidLeft ? `${g.xp} XP e a missão de hoje` : 'XP de hoje garantido'}
                               </span>
                             </span>
                             <Gamepad2 size={20} color="var(--muted)" />
                           </button>
-                        </div>
-                        <p className="sm" style={{ margin: '2px 0 0' }}>
-                          Em breve: {NEXT_GAME[c.id]}
-                        </p>
-                      </>
+                        ))}
+                      </div>
                     ) : null}
                     <div className="tiles" style={{ margin: '12px 0' }}>
                       <Act
@@ -753,16 +749,6 @@ function Library({ career, onClose }: { career: Career; onClose: () => void }) {
   );
 }
 
-/** Segundo jogo de cada carreira, ainda por fazer (doc 43, seção 7). */
-const NEXT_GAME: Record<string, string> = {
-  cientista: 'Mistura Certa',
-  engenheiro: 'Ponte Firme',
-  industrial: 'Linha de Montagem',
-  economista: 'Mesa do Banco',
-  jurista: 'Acordo na Mesa',
-  militar: 'Vigia do Radar',
-};
-
 interface MissionItem {
   id: string;
   title: string;
@@ -773,8 +759,8 @@ interface MissionItem {
   claimed: boolean;
   /** Onde se cumpre; null é o Quiz Profissional desta tela. */
   route: string | null;
-  /** Jogo da carreira, que também cumpre a missão. */
-  game: { id: string; title: string } | null;
+  /** Jogos da carreira, que também cumprem a missão. */
+  games?: { id: string; title: string }[];
   blocked: string | null;
   xp: number;
   rewardCents: number;
@@ -789,7 +775,7 @@ function Missions({
 }: {
   career: Career;
   onQuiz: () => void;
-  onGame: () => void;
+  onGame: (id: string) => void;
   onClose: () => void;
 }) {
   const toast = useToast();
@@ -839,10 +825,18 @@ function Missions({
                         .join(' e ') ||
                         'Conta para a promoção')}
                   </div>
-                  {m.game && !m.ready && !m.claimed ? (
-                    <button className="linkish" onClick={onGame}>
-                      Ou ganhe uma partida de {m.game.title}
-                    </button>
+                  {m.games?.length && !m.ready && !m.claimed ? (
+                    <div className="sm">
+                      Ou ganhe uma partida de{' '}
+                      {m.games.map((g, i) => (
+                        <span key={g.id}>
+                          {i ? ' ou ' : ''}
+                          <button className="linkish" onClick={() => onGame(g.id)}>
+                            {g.title}
+                          </button>
+                        </span>
+                      ))}
+                    </div>
                   ) : null}
                 </div>
                 {m.claimed ? (

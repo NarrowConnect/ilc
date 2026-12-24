@@ -999,6 +999,16 @@ function Services({
           </span>
           <ChevronRight size={18} color="var(--muted)" />
         </button>
+        <button className="it" onClick={() => navigate('/jogos#radar')}>
+          <Thumb id="radar" />
+          <span className="grow">
+            <span className="h">Treino: Vigia do Radar</span>
+            <span className="sm" style={{ display: 'block' }}>
+              Identifique os contatos na tela e ganhe XP militar
+            </span>
+          </span>
+          <ChevronRight size={18} color="var(--muted)" />
+        </button>
       </div>
       {hospitalUntil ? (
         <Card>

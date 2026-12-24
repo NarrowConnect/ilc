@@ -20,6 +20,12 @@ import { Fronteira } from './Fronteira';
 import { Obras } from './Obras';
 import { Preco } from './Preco';
 import { Rede } from './Rede';
+import { Mistura } from './Mistura';
+import { Ponte } from './Ponte';
+import { Linha } from './Linha';
+import { Banco } from './Banco';
+import { Acordo } from './Acordo';
+import { Radar } from './Radar';
 import { ShellContext, useShell, type GameProps } from './shell';
 import './arcade.css';
 
@@ -36,6 +42,12 @@ const GAMES: Record<string, ComponentType<GameProps<never>>> = {
   preco: Preco,
   contradicao: Contradicao,
   campo: Campo,
+  mistura: Mistura,
+  ponte: Ponte,
+  linha: Linha,
+  banco: Banco,
+  acordo: Acordo,
+  radar: Radar,
 };
 
 /** Casca dos novos mini jogos (doc 42): contagem, relógio, pausa, som, giro da tela e fim. */
