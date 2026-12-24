@@ -78,6 +78,7 @@ apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/androi
 packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras, empresas e Mercado Nacional
 packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
 scripts/modelos  Gera as miniaturas 3D a partir do .blend do dono (Python com bpy, doc 30)
+scripts/prototipos  Cenas e PDF dos mini jogos propostos (doc 41); fora do aplicativo
 scripts/sim      Simulador de economia offline (`pnpm sim`, doc 19)
 packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo, mini jogos e banco inicial
 ```

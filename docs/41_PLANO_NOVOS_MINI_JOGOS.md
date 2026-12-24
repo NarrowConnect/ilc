@@ -4,6 +4,8 @@ Pedido do dono (24/12/2026): um plano de jogos por grau de complexidade, com cor
 
 **Situação: proposta, nada programado.** Os nomes, valores e prédios abaixo são sugestões e esperam a aprovação do dono (seção 7). A Alpha está sem função nova até o fim da avaliação ([doc 40](40_ALPHA_1_0.md)), então a recomendação é começar depois dela.
 
+**Protótipos para aprovar:** [PDF](prototipo/Novos_mini_jogos_para_aprovar.pdf) com uma imagem de cada jogo. Para refazer: `node scripts/prototipos/cenas.mjs docs/assets/mini-jogos-novos` e depois `node scripts/prototipos/pdf.mjs`.
+
 ## 1. O que define o grau
 
 Desenhar o jogo é só parte do trabalho. No nosso app o servidor decide a recompensa, então ele precisa **conferir a partida**, e isso pesa tanto quanto a tela.

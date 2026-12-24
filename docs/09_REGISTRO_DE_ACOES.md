@@ -1056,6 +1056,12 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Protótipos dos seis mini jogos
+
+**Pedido do dono:** prévia de cada jogo em imagem modelada e um PDF para aprovar. **Feito:** seis cenas em 3D com as peças do Mundo (`docs/assets/mini-jogos-novos/`) e o PDF `docs/prototipo/Novos_mini_jogos_para_aprovar.pdf`, com espaço para resposta em cada jogo e nas decisões gerais. As cenas saem de `scripts/prototipos` e não entram no aplicativo. **Falta:** a resposta do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
