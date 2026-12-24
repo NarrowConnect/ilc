@@ -1,5 +1,5 @@
 /* global document, console, process */
-// Gera as imagens: node scripts/prototipos/cenas.mjs <pasta> [jogo…]. Sobe o próprio servidor.
+// Gera as imagens: node scripts/prototipos/cenas.mjs <pasta> [jogos|carreiras|nome…]. Sobe o próprio servidor.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -8,7 +8,24 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const aqui = import.meta.dirname;
 const [out, ...only] = process.argv.slice(2);
-const todos = ['fronteira', 'obras', 'feira', 'baloes', 'corrida', 'caminhao'];
+const grupos = {
+  jogos: ['fronteira', 'obras', 'feira', 'baloes', 'corrida', 'caminhao'],
+  carreiras: [
+    'dados',
+    'mistura',
+    'rede',
+    'ponte',
+    'carga',
+    'linha',
+    'preco',
+    'banco',
+    'contradicao',
+    'acordo',
+    'campo',
+    'radar',
+  ],
+};
+const todos = only.length ? only.flatMap((n) => grupos[n] ?? n) : Object.values(grupos).flat();
 (async () => {
   const web = path.join(aqui, '../../apps/web');
   const s = spawn(
@@ -22,8 +39,8 @@ const todos = ['fronteira', 'obras', 'feira', 'baloes', 'corrida', 'caminhao'];
     const b = await chromium.launch({
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
-    for (const j of only.length ? only : todos) {
-      const deitado = j === 'caminhao';
+    for (const j of todos) {
+      const deitado = ['caminhao', 'ponte'].includes(j);
       const p = await b.newPage({
         viewport: deitado ? { width: 844, height: 390 } : { width: 390, height: 844 },
         deviceScaleFactor: 2,

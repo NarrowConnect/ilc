@@ -1068,6 +1068,12 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Protótipos dos doze jogos de carreira
+
+**Pedido do dono:** PDF com as imagens de protótipo dos jogos de carreira. **Feito:** doze cenas em 3D (`docs/assets/jogos-de-carreira/`) e o PDF `docs/prototipo/Jogos_de_carreira_para_aprovar.pdf`, com 14 páginas e espaço para resposta. As peças comuns das cenas foram separadas em `scripts/prototipos/kit.ts`. **Falta:** a resposta do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
