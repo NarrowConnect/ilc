@@ -64,7 +64,12 @@ class Queue implements Stage {
   constructor(host: HTMLElement, list: Traveler[]) {
     const s = (this.s = new Scene3D(host, { sky: ['#7fc3ea', '#e9f4ee'], shadow: 6 }));
     s.light([-4, 9, 7], [0, 1, 0]);
-    s.onSize = () => s.look([0, 3.1, 8.2], [0, 1.85, 0], s.aspect < 1 ? 40 : 34);
+    s.onSize = () => {
+      // O rosto fica sempre abaixo da regra do dia: em tela baixa, o balcão esconde as pernas.
+      const free = 1 - 290 / Math.max(290, host.clientHeight);
+      const y = Math.max(1.85, 2.9 - 2.98 * free);
+      s.look([0, y + 1.25, 8.2], [0, y, 0], 40);
+    };
     s.onSize();
     const g = new THREE.Group();
     put(box(40, 0.2, 40, C.grass), 0, -0.1, -14, g);
