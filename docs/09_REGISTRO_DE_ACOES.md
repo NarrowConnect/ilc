@@ -1050,6 +1050,12 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Plano de novos mini jogos
+
+**Pedido do dono:** plano de jogos por grau de complexidade (corrida infinita, bolhas, combinar três, empilhar blocos, passaportes e caminhão de carga). **Feito:** [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md), com seis jogos em cinco graus, base comum, recompensa dentro do teto de Đ300 e etapas. **Nada programado:** espera as decisões da seção 7 do doc.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

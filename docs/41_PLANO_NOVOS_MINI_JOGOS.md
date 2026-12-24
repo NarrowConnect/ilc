@@ -1,0 +1,123 @@
+# 41 — Plano de novos mini jogos
+
+Pedido do dono (24/12/2026): um plano de jogos por grau de complexidade, com corrida infinita, bolhas, combinar três, empilhar blocos, aprovar passaportes e entrega de carga dirigindo um caminhão.
+
+**Situação: proposta, nada programado.** Os nomes, valores e prédios abaixo são sugestões e esperam a aprovação do dono (seção 7). A Alpha está sem função nova até o fim da avaliação ([doc 40](40_ALPHA_1_0.md)), então a recomendação é começar depois dela.
+
+## 1. O que define o grau
+
+Desenhar o jogo é só parte do trabalho. No nosso app o servidor decide a recompensa, então ele precisa **conferir a partida**, e isso pesa tanto quanto a tela.
+
+| Grau  | Tela                          | Conferência no servidor                          |
+| ----- | ----------------------------- | ------------------------------------------------ |
+| **1** | Toque e texto, sem animação   | Compara respostas com o gabarito guardado        |
+| **2** | Um movimento, uma regra       | Refaz poucos toques                              |
+| **3** | Tabuleiro com várias regras   | Refaz a partida inteira, jogada a jogada         |
+| **4** | Ação contínua, em tempo real  | Refaz a corrida passo a passo, com o mesmo resultado em qualquer celular |
+| **5** | Direção, 3D e ligação com a economia | Tudo do grau 4, mais as regras de carga e empresas |
+
+## 2. Os seis jogos
+
+| Ordem | Jogo (nome provisório)      | Grau | Prédio                | Partida     | Reaproveita                             |
+| ----- | --------------------------- | ---- | --------------------- | ----------- | --------------------------------------- |
+| 1     | **Posto de Fronteira**      | 1    | Ministério            | 90 s        | Despacho, banco de conteúdo e admin     |
+| 2     | **Mestre de Obras**         | 2    | Edifício residencial  | até errar   | Peças 3D dos prédios do Mundo           |
+| 3     | **Feira Nacional**          | 3    | Mercado Nacional      | 25 jogadas  | Produtos das empresas como peças        |
+| 4     | **Balões da Praça**         | 3    | Praça Cívica          | 30 balões   | Tabuleiro e efeitos da Feira            |
+| 5     | **Entrega do Diário**       | 4    | Diário Oficial        | 60 a 90 s   | Cidade 3D, ruas e árvores               |
+| 6     | **Rota da Carga**           | 5    | Fábrica               | 2 a 3 min   | Cidade 3D, motor da Entrega, empresas   |
+
+A ordem vai do mais simples ao mais complexo, e cada jogo deixa pronta uma parte do seguinte.
+
+### 2.1 Posto de Fronteira (aprovar passaportes): grau 1
+
+- **Como joga:** chega um viajante com dois ou três documentos. A pessoa compara foto, nome, validade e motivo com a regra do dia e carimba **Aprovar** ou **Recusar**.
+- **O que muda do Despacho:** lá se lê uma norma e se decide um caso. Aqui se procura o erro entre documentos, com fila e relógio.
+- **Dificuldade:** no nível 1 só a validade importa; no 2 entram nome e foto; no 3 a regra muda no meio do turno.
+- **Conferência:** igual à do Despacho. O erro escondido fica só no servidor.
+- **Cuidado:** países fictícios e nenhum traço ligado a povo, religião ou nacionalidade real. O que reprova é sempre o documento, nunca a pessoa.
+
+### 2.2 Mestre de Obras (empilhar blocos): grau 2
+
+- **Como joga:** o andar balança de um lado ao outro, e um toque o solta. O que sobra para fora cai, e o próximo andar fica mais estreito.
+- **Dificuldade:** a velocidade sobe; encaixe perfeito três vezes seguidas devolve largura.
+- **Conferência:** o servidor recebe o momento de cada toque e recalcula a largura de todos os andares.
+
+### 2.3 Feira Nacional (combinar três): grau 3
+
+- **Como joga:** trocar dois produtos vizinhos para juntar três iguais (trigo, tábua, minério, aço). Quatro criam um carrinho que limpa a linha; cinco, uma promoção que recolhe um produto inteiro.
+- **Objetivo:** cumprir a lista de pedidos em 25 jogadas.
+- **Dificuldade:** mais tipos de produto, caixas presas e pedidos maiores.
+- **Conferência:** o tabuleiro e as peças que caem saem do sorteio do servidor, que refaz cada troca.
+
+### 2.4 Balões da Praça (bolhas): grau 3
+
+- **Como joga:** mirar com o dedo e soltar um balão. Três da mesma cor estouram, e o que ficar solto cai.
+- **Dificuldade:** a cada seis erros o teto desce uma linha; surgem balões que só estouram com vizinho.
+- **Conferência:** o servidor recebe o ângulo de cada tiro e refaz o caminho e os encaixes.
+- **Acessível:** cada cor tem também um símbolo, para quem não distingue cores.
+
+### 2.5 Entrega do Diário (corrida infinita): grau 4
+
+- **Como joga:** a pessoa corre pelas ruas da cidade entregando jornais. Deslizar troca de faixa, pula e abaixa.
+- **Dificuldade:** a velocidade cresce com a distância, e os obstáculos passam a vir combinados.
+- **Conferência:** as contas usam números inteiros e passos fixos, para o servidor chegar ao mesmo ponto que o celular. É a parte difícil deste grau.
+- **Desempenho:** precisa rodar liso em celular fraco, com sombra e detalhe reduzidos quando faltar fôlego.
+
+### 2.6 Rota da Carga (dirigir o caminhão): grau 5
+
+Melhor em duas etapas, com avaliação no meio:
+
+1. **Entrega avulsa.** Caminhão visto de cima, na horizontal, com volante e pedais na tela. Buscar a carga, seguir a rota e estacionar. Freada brusca e batida estragam parte da carga; a nota junta carga inteira e tempo. Cargas: tábua (firme), trigo (derrama) e vidro (frágil).
+2. **Carga da empresa.** Entregar um lote que a própria empresa produziu. **Só com aprovação à parte**, porque mexe na economia. Sugestão: entregar bem dá um bônus pequeno e com teto, e **não dirigir nunca atrasa nem perde a mercadoria**.
+
+## 3. Base comum (antes do segundo jogo)
+
+- **Casca do jogo:** início, pausa, contagem, som, vibração, fim e botão voltar, no padrão das telas atuais.
+- **Conferência por repetição:** as regras ficam em `packages/shared`, iguais no celular e no servidor. O celular envia só os toques; o servidor refaz e dá a nota.
+- **Sem conexão no meio:** a partida termina no aparelho e envia o resultado dentro do prazo da sessão.
+- **Ferramenta de teste:** um jogador automático mede se cada nível é possível e quanto rende, como já fazemos no Infiltrados.
+
+**Limite conhecido:** refazer a partida prova que ela seguiu as regras, não que foi uma pessoa quem jogou. Quem limita um robô é o tempo mínimo, o número de partidas pagas e o teto diário.
+
+## 4. Recompensa sugerida
+
+- **Dentro do teto de Đ300 por dia.** Nenhum jogo abre uma fonte de Đ por fora.
+- **Três partidas pagas por dia, somando os seis jogos.** Assim, mais jogos dão mais escolha, não mais dinheiro.
+- **Đ20 × nota**, com nota mínima de 60%, igual ao Despacho e à Memória. Depois disso, treino livre.
+- **Primeira vitória da semana em cada jogo:** uma parcela de acelerador.
+- **Sem compra de vidas, sem espera forçada e sem perda por não jogar** (limites do [doc 34](34_PLANO_FIDELIZACAO.md)).
+
+Os números entram na Configuração, como todos os outros, e passam antes pelo simulador ([doc 19](19_SIMULADOR_ECONOMIA.md)).
+
+## 5. O que faz voltar
+
+- **Desafio do dia:** o mesmo tabuleiro para todos, com tabela entre quem a pessoa segue. Só posição, sem Đ.
+- **Três níveis por jogo**, abertos por desempenho.
+- **Recorde no story:** compartilhar o resultado como figurinha, só se a pessoa quiser.
+- **Esquadrão:** uma meta semanal somada entre os membros.
+
+## 6. Etapas
+
+| Etapa | Entrega                                                  | Avança se                                          |
+| ----- | -------------------------------------------------------- | -------------------------------------------------- |
+| A     | Posto de Fronteira                                       | As pessoas jogam mais de uma vez por semana        |
+| B     | Base comum + Mestre de Obras                             | Celular e servidor dão a mesma nota em todos os testes |
+| C     | Feira Nacional + desafio do dia                          | A economia segue dentro do previsto no simulador   |
+| D     | Balões da Praça                                          | —                                                  |
+| E     | Entrega do Diário                                        | Roda liso em celular fraco de verdade              |
+| F     | Rota da Carga, entrega avulsa                            | O dono decide se liga às empresas                  |
+
+Se for para escolher só dois, a recomendação é **Posto de Fronteira** e **Mestre de Obras**: são os mais baratos de fazer, cabem em partidas curtas e combinam com o tema.
+
+**Arte e nomes:** tudo original. Os gêneros são livres, mas nome, personagem, fase e visual de jogos existentes não entram.
+
+## 7. Decisões do dono
+
+| Pergunta                                   | Recomendação                                      |
+| ------------------------------------------ | ------------------------------------------------- |
+| Quando começar?                            | Depois da avaliação da Alpha                      |
+| Por qual jogo?                             | Posto de Fronteira                                |
+| Quantas partidas pagas por dia?            | Três, somando todos os jogos novos                |
+| O caminhão mexe na economia das empresas?  | Não na primeira versão                            |
+| Prédio novo para a fronteira?              | Não agora: abre no Ministério, ao lado do Despacho |

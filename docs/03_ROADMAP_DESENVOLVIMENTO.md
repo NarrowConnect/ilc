@@ -381,6 +381,10 @@
 - [ ] Exames com dificuldade por patente, 12 ramos de pesquisa e contratos.
 - [ ] Funcionários que valham a pena: folha menor e bônus por tempo de serviço (produção, automático ou rapidez). Pedido do dono em 24/12/2026, doc 40, seção 10.
 
+## Novos mini jogos ([doc 41](41_PLANO_NOVOS_MINI_JOGOS.md))
+
+- [ ] Seis jogos propostos em 24/12/2026, do grau 1 ao 5. Esperam a aprovação do dono e o fim da Alpha.
+
 ## Decisões pendentes, por fase em que bloqueiam
 
 | Decisão | Bloqueia a fase |

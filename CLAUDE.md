@@ -47,6 +47,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | APK, Play Protect e desenvolvedor verificado           | `docs/38_APK_E_PLAY_PROTECT.md`                                          |
 | Jogo dos espiões: plano, etapas e serviço de salas     | `docs/39_PLANO_JOGO_ESPIOES.md`                                          |
 | **Alpha 1.0: valores, questionário e checklist**       | `docs/40_ALPHA_1_0.md`                                                   |
+| Novos mini jogos: plano por complexidade (proposta)    | `docs/41_PLANO_NOVOS_MINI_JOGOS.md`                                      |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |

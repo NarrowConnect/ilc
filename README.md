@@ -40,6 +40,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/38_APK_E_PLAY_PROTECT.md`](docs/38_APK_E_PLAY_PROTECT.md)                 | APK, Play Protect e desenvolvedor verificado                                                        |
 | [`docs/39_PLANO_JOGO_ESPIOES.md`](docs/39_PLANO_JOGO_ESPIOES.md)                 | Jogo dos espiões: plano, etapas e serviço de salas                                                  |
 | [`docs/40_ALPHA_1_0.md`](docs/40_ALPHA_1_0.md)                                   | Alpha 1.0: valores das etapas, questionário, checklist e simulações                                 |
+| [`docs/41_PLANO_NOVOS_MINI_JOGOS.md`](docs/41_PLANO_NOVOS_MINI_JOGOS.md)         | Plano de novos mini jogos por grau de complexidade (proposta)                                       |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                   | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                               | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                         | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |
