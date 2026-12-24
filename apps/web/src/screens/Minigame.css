@@ -225,3 +225,63 @@
 .mg-center {
   padding: 28px 0 8px;
 }
+
+/* Aba Jogos: grade de miniaturas por grupo. */
+.game-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: var(--s4) var(--s3);
+}
+.game-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.game-tile .h {
+  margin-top: 6px;
+  /* "Constitucional" inteiro também na coluna de um celular estreito. */
+  font-size: clamp(12.5px, 3.65vw, 14px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.game-tile .sm {
+  font-size: 13px;
+}
+.game-pic {
+  position: relative;
+  display: block;
+}
+.game-pic .thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 16px;
+}
+.game-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(10, 14, 22, 0.86);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.game-tile.dim .thumb {
+  opacity: 0.45;
+}

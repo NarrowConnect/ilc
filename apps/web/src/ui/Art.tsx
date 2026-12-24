@@ -109,12 +109,13 @@ const MINI = import.meta.glob<string>('../art/mini/*.webp', {
   query: '?url',
   import: 'default',
 });
-export const GameThumb = ({ id, size = 60 }: { id: string; size?: number }) => (
+/** Sem `size`, o tamanho vem do lugar (a grade da aba Jogos). */
+export const GameThumb = ({ id, size }: { id: string; size?: number }) => (
   <img
     src={MINI[`../art/mini/${id}.webp`]}
     alt=""
     loading="lazy"
     className="thumb"
-    style={{ width: size, height: size }}
+    style={size ? { width: size, height: size } : undefined}
   />
 );

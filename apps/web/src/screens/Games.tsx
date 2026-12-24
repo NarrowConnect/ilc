@@ -1,5 +1,5 @@
-import { ChevronRight, Lock, Settings2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Lock, Settings2, Zap } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { money } from '../format';
 import { navigate } from '../router';
@@ -9,6 +9,68 @@ import { Button, Spinner } from '../ui';
 import { Art, GameThumb } from '../ui/Art';
 import { MINIGAME_ART, MinigamePage, rewardSummary, type MinigameInfo } from './Minigame';
 import './Minigame.css';
+
+/** Uma partida agora ainda rende Đ, acelerador ou XP. */
+const worthToday = (g: MinigameInfo) => g.ready && g.paidLeft !== 0 && g.ownCapLeftCents !== 0;
+
+/** O prêmio da próxima partida, curto, por cima da miniatura. */
+function Prize({ g }: { g: MinigameInfo }) {
+  if (g.xp !== undefined) return <>{g.xp} XP</>;
+  if (g.rewardKind === 'aceleradores')
+    return (
+      <>
+        <Zap size={13} /> {g.rounds}
+      </>
+    );
+  const cents = g.rewardKind === 'democratas_por_acerto' ? g.perHitCents * g.rounds : g.baseRewardCents;
+  return <>Đ {(cents / 100).toLocaleString('pt-BR')}</>;
+}
+
+function Tile({
+  id,
+  title,
+  about,
+  note,
+  badge,
+  dim,
+  disabled,
+  onClick,
+}: {
+  id: string;
+  title: string;
+  about: string;
+  note?: string;
+  badge?: ReactNode;
+  dim?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      className={`game-tile ${dim ? 'dim' : ''}`}
+      aria-label={`${title}. ${about}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span className="game-pic">
+        <GameThumb id={id} />
+        {badge ? <span className="game-badge num">{badge}</span> : null}
+      </span>
+      <span className="h">{title}</span>
+      {note ? <span className="sm">{note}</span> : null}
+    </button>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode[] }) {
+  if (!children.length) return null;
+  return (
+    <section className="game-group">
+      <h2 className="sec">{title}</h2>
+      <div className="game-grid">{children}</div>
+    </section>
+  );
+}
 
 /** Atalho para os mini jogos dos prédios do Mundo (os mesmos que abrem pelo popup do prédio). */
 export function Games() {
@@ -33,11 +95,25 @@ export function Games() {
   };
   useEffect(load, []);
 
-  // Os de carreira que a pessoa pode jogar vêm antes; os fechados ficam no fim, com cadeado.
-  const [first, ...open] = (games ?? []).filter((g) => !g.career);
-  const mine = (games ?? []).filter((g) => g.career && !g.locked);
-  const shut = (games ?? []).filter((g) => g.locked);
-  const rest = [...mine, ...open, ...shut];
+  const all = games ?? [];
+  // Cada jogo aparece uma vez só, no grupo que diz por que abrir agora.
+  const pays = all.filter((g) => !g.locked && worthToday(g));
+  const [first, ...worth] = pays;
+  const train = all.filter((g) => !g.locked && !worthToday(g));
+  const shut = all.filter((g) => g.locked).sort((a, b) => a.career!.name.localeCompare(b.career!.name));
+  const tile = (g: MinigameInfo) => (
+    <Tile
+      key={g.id}
+      id={g.id}
+      title={g.title}
+      about={g.ready ? rewardSummary(g) : 'Sem conteúdo'}
+      note={g.locked ? g.career!.name : g.level ? `Nível ${g.level}` : undefined}
+      badge={g.locked ? <Lock size={14} /> : worthToday(g) ? <Prize g={g} /> : undefined}
+      dim={g.locked}
+      disabled={!g.ready}
+      onClick={() => (g.locked ? navigate('/carreiras') : setPlaying(g))}
+    />
+  );
   return (
     <>
       <TopBar
@@ -63,61 +139,37 @@ export function Games() {
         {!games ? <Spinner /> : null}
         {first ? (
           <section className="card">
-            <Art id={MINIGAME_ART[first.id]} height={180} />
+            <Art id={MINIGAME_ART[first.id]} height={150} />
             <div className="between">
               <div>
                 <h2 style={{ fontSize: 20 }}>{first.title}</h2>
-                <div className="sm">{first.ready ? rewardSummary(first) : 'Sem conteúdo'}</div>
+                <div className="sm">{rewardSummary(first)}</div>
               </div>
-              <Button disabled={!first.ready} onClick={() => setPlaying(first)}>
-                Jogar
-              </Button>
+              <Button onClick={() => setPlaying(first)}>Jogar</Button>
             </div>
           </section>
         ) : null}
-        <div className="list">
-          {rest.map((g) => (
-            <button
-              key={g.id}
-              className="it"
-              disabled={!g.ready}
-              onClick={() => (g.locked ? navigate('/carreiras') : setPlaying(g))}
-            >
-              <GameThumb id={g.id} size={72} />
-              <span className="grow">
-                <span className="h">{g.title}</span>
-                <span className="sm" style={{ display: 'block' }}>
-                  {g.ready ? rewardSummary(g) : 'Sem conteúdo'}
-                </span>
-              </span>
-              {g.locked ? (
-                <Lock size={17} color="var(--muted)" />
-              ) : (
-                <ChevronRight size={18} color="var(--muted)" />
-              )}
-            </button>
-          ))}
-          <button className="it" onClick={() => navigate('/infiltrados')}>
-            <GameThumb id="infiltrados" size={72} />
-            <span className="grow">
-              <span className="h">Infiltrados</span>
-              <span className="sm" style={{ display: 'block' }}>
-                Partida em grupo, de 5 a 10 pessoas
-              </span>
-            </span>
-            <ChevronRight size={18} color="var(--muted)" />
-          </button>
-          <button className="it" onClick={() => navigate('/copa')}>
-            <GameThumb id="copa" size={72} />
-            <span className="grow">
-              <span className="h">Copa de Inteligência</span>
-              <span className="sm" style={{ display: 'block' }}>
-                Prova nacional, com pódio
-              </span>
-            </span>
-            <ChevronRight size={18} color="var(--muted)" />
-          </button>
-        </div>
+        <Group title="Valem prêmio hoje">{worth.map(tile)}</Group>
+        {games ? (
+          <Group title="Em grupo">
+            <Tile
+              id="infiltrados"
+              title="Infiltrados"
+              about="Partida em grupo"
+              note="5 a 10 pessoas"
+              onClick={() => navigate('/infiltrados')}
+            />
+            <Tile
+              id="copa"
+              title="Copa de Inteligência"
+              about="Prova nacional, com pódio"
+              note="Prova nacional"
+              onClick={() => navigate('/copa')}
+            />
+          </Group>
+        ) : null}
+        <Group title="Para treinar">{train.map(tile)}</Group>
+        <Group title="De outras carreiras">{shut.map(tile)}</Group>
       </main>
       {playing ? (
         <MinigamePage

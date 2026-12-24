@@ -107,3 +107,14 @@ Para medir de novo, em `packages/shared`: `ARCADE_TABLE=1 pnpm exec vitest run -
 - Cada jogo tem uma miniatura quadrada em `apps/web/src/art/mini/<id>.webp`, com um objeto grande por jogo. A tela usa `GameThumb`; um teste falha se faltar alguma.
 - As cenas estão em `scripts/prototipos/miniaturas.ts`. Para refazer: `node scripts/prototipos/capas.mjs <pasta> [jogo…]` e depois `python3 scripts/prototipos/capas.py <pasta>`.
 - A capa larga continua sendo a cena do próprio jogo. Nos quizzes, no Despacho e na Memória, que não têm cena 3D, a capa é a mesma arte da miniatura.
+
+## 8. Aba Jogos
+
+![Aba Jogos em grade](assets/mini-jogos/aba-jogos.jpg)
+
+- Cada jogo aparece uma vez, no grupo que diz por que abrir agora. O jogo muda de grupo sozinho quando o prêmio do dia acaba.
+- **Destaque:** o primeiro jogo que ainda paga hoje. Sem nenhum, o destaque some.
+- **Valem prêmio hoje:** com o prêmio da próxima partida por cima da miniatura.
+- **Em grupo:** Infiltrados e Copa de Inteligência.
+- **Para treinar:** os que já pagaram hoje.
+- **De outras carreiras:** com cadeado e o nome da carreira; o toque abre Carreiras.

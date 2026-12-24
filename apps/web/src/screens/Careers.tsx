@@ -237,7 +237,7 @@ export function Careers() {
                       <div className="list" style={{ marginTop: 8 }}>
                         {gamesOf(c.id).map((g) => (
                           <button className="it" key={g.id} onClick={() => setGame(g)}>
-                            <GameThumb id={g.id} />
+                            <GameThumb id={g.id} size={60} />
                             <span className="grow">
                               <span className="h">{g.title}</span>
                               <span className="sm" style={{ display: 'block' }}>

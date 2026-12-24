@@ -1148,6 +1148,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Aba Jogos em grade
+
+**Pedido do dono:** "Tem como otimizar o layout da seleção de jogos como aumentou a coleção?". **Feito:** a lista de uma linha por jogo virou uma grade de três colunas, em grupos: Valem prêmio hoje, Em grupo, Para treinar e De outras carreiras ([doc 42](42_ESTRUTURA_NOVOS_MINI_JOGOS.md), seção "Aba Jogos").
+
+- O prêmio da próxima partida (Đ, XP ou aceleradores) aparece por cima da miniatura, e o destaque do topo é sempre um jogo que ainda paga.
+
+**Pendente:** push na `main`, que espera o pedido do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
