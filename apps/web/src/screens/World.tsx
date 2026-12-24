@@ -86,6 +86,13 @@ type Page =
   | { type: 'open-company'; objectId: string }
   | null;
 
+/** Por que o jogo do prédio não abre agora; null = abre. */
+const shut = (g: MinigameInfo | undefined) =>
+  !g
+    ? 'Este jogo está desligado no momento.'
+    : g.locked
+      ? `Este jogo é de quem está na carreira ${g.career!.name}. Entre nela em Cidadão, Carreiras.`
+      : null;
 const gameTitle = (id: string) => MINIGAMES[id as MinigameId]?.title ?? arcade.arcadeGame(id)?.title ?? id;
 
 const isSingle = (kind: string) => {
@@ -790,7 +797,7 @@ export default function World() {
               label="Jogar"
               primary
               about="Abre o mini jogo deste prédio. As regras e o prêmio aparecem antes de começar."
-              blocked={games[k.minigames[0] as AnyGame] ? null : 'Este jogo está desligado no momento.'}
+              blocked={shut(games[k.minigames[0] as AnyGame])}
               onClick={() => play(k.minigames![0] as AnyGame)}
             />
           ) : null}
@@ -1049,7 +1056,7 @@ function DetailPage({
                 <Button
                   block
                   style={{ marginTop: 12 }}
-                  disabled={!game}
+                  disabled={!game || game.locked}
                   onClick={() => onPlay(id as AnyGame)}
                 >
                   Jogar

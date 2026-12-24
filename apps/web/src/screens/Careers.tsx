@@ -9,6 +9,7 @@ import {
   BookOpen,
   CalendarCheck,
   DoorOpen,
+  Gamepad2,
   Gauge,
   GraduationCap,
   LibraryBig,
@@ -26,8 +27,9 @@ import { money } from '../format';
 import { TopBar } from '../shell';
 import { refreshToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
-import { Act, ConfirmButton, Stat } from '../ui/Hint';
+import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
 import { CareerSkills } from './CareerSkills';
+import { MINIGAME_ART, MinigamePage, type MinigameInfo } from './Minigame';
 import { Thumb, type ArtId } from '../ui/Art';
 
 interface Promotion {
@@ -99,9 +101,33 @@ export function Careers() {
   const [play, setPlay] = useState<{ career: Career; mode: Mode } | null>(null);
   const [sub, setSub] = useState<{ career: Career; view: 'library' | 'missions' | 'skills' } | null>(null);
   const [busy, setBusy] = useState(false);
+  const explain = useExplain();
+  const [games, setGames] = useState<MinigameInfo[]>([]);
+  const [game, setGame] = useState<MinigameInfo | null>(null);
+  const loadGames = useCallback(
+    () =>
+      api<{ items: MinigameInfo[] }>('/minigames').then(({ items }) => {
+        setGames(items);
+        return items;
+      }),
+    [],
+  );
   const load = useCallback(() => {
     api<Data>('/careers').then(setData);
-  }, []);
+    void loadGames().catch(() => setGames([]));
+  }, [loadGames]);
+  const gameOf = (id: string, list = games) => list.find((g) => g.career?.id === id && !g.locked);
+  /** Entrou na carreira: mostra o jogo que acabou de abrir. */
+  const joined = async (c: Career) => {
+    const g = gameOf(c.id, await loadGames().catch(() => []));
+    if (g)
+      explain({
+        icon: <Gamepad2 />,
+        title: `Você liberou ${g.title}`,
+        text: `O jogo da carreira ${c.name}. Ganhar uma vez por dia rende ${g.xp} XP e cumpre a missão da carreira.`,
+        action: { label: 'Jogar', run: () => setGame(g) },
+      });
+  };
   useEffect(load, [load]);
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
@@ -120,6 +146,17 @@ export function Careers() {
     }
   };
 
+  if (game)
+    return (
+      <MinigamePage
+        game={game}
+        onClose={() => {
+          setGame(null);
+          load();
+          void refreshToday();
+        }}
+      />
+    );
   if (sub?.view === 'skills' && data)
     return (
       <CareerSkills
@@ -137,6 +174,7 @@ export function Careers() {
     ) : (
       <Missions
         career={sub.career}
+        onGame={() => setGame(gameOf(sub.career.id) ?? null)}
         onQuiz={() => {
           setSub(null);
           setPlay({ career: sub.career, mode: 'quiz' });
@@ -194,6 +232,27 @@ export function Careers() {
                       right={c.member.nextXp ? `${c.member.xp} de ${c.member.nextXp}` : c.member.xp}
                     />
                     <PromotionStats p={c.member.promotion} />
+                    {gameOf(c.id) ? (
+                      <>
+                        <div className="list" style={{ marginTop: 8 }}>
+                          <button className="it" onClick={() => setGame(gameOf(c.id)!)}>
+                            <Thumb id={MINIGAME_ART[gameOf(c.id)!.id]} />
+                            <span className="grow">
+                              <span className="h">{gameOf(c.id)!.title}</span>
+                              <span className="sm" style={{ display: 'block' }}>
+                                {gameOf(c.id)!.paidLeft
+                                  ? `${gameOf(c.id)!.xp} XP e a missão de hoje`
+                                  : 'XP de hoje garantido'}
+                              </span>
+                            </span>
+                            <Gamepad2 size={20} color="var(--muted)" />
+                          </button>
+                        </div>
+                        <p className="sm" style={{ margin: '2px 0 0' }}>
+                          Em breve: {NEXT_GAME[c.id]}
+                        </p>
+                      </>
+                    ) : null}
                     <div className="tiles" style={{ margin: '12px 0' }}>
                       <Act
                         className="tile"
@@ -332,11 +391,13 @@ export function Careers() {
                               rows: [{ icon: <Medal />, label: 'Primeira patente', value: c.ranks[0] }],
                               action: {
                                 label: 'Entrar',
-                                run: () =>
-                                  act(
+                                run: async () => {
+                                  const ok = await act(
                                     () => api(`/careers/${c.id}/join`, { method: 'POST' }),
                                     'Você entrou na carreira',
-                                  ),
+                                  );
+                                  if (ok) void joined(c);
+                                },
                               },
                             }
                           : {
@@ -692,6 +753,16 @@ function Library({ career, onClose }: { career: Career; onClose: () => void }) {
   );
 }
 
+/** Segundo jogo de cada carreira, ainda por fazer (doc 43, seção 7). */
+const NEXT_GAME: Record<string, string> = {
+  cientista: 'Mistura Certa',
+  engenheiro: 'Ponte Firme',
+  industrial: 'Linha de Montagem',
+  economista: 'Mesa do Banco',
+  jurista: 'Acordo na Mesa',
+  militar: 'Vigia do Radar',
+};
+
 interface MissionItem {
   id: string;
   title: string;
@@ -702,13 +773,25 @@ interface MissionItem {
   claimed: boolean;
   /** Onde se cumpre; null é o Quiz Profissional desta tela. */
   route: string | null;
+  /** Jogo da carreira, que também cumpre a missão. */
+  game: { id: string; title: string } | null;
   blocked: string | null;
   xp: number;
   rewardCents: number;
 }
 
 /** Missões profissionais do dia: o servidor confere o que você fez no jogo. */
-function Missions({ career, onQuiz, onClose }: { career: Career; onQuiz: () => void; onClose: () => void }) {
+function Missions({
+  career,
+  onQuiz,
+  onGame,
+  onClose,
+}: {
+  career: Career;
+  onQuiz: () => void;
+  onGame: () => void;
+  onClose: () => void;
+}) {
   const toast = useToast();
   const [items, setItems] = useState<MissionItem[] | null>(null);
   const load = useCallback(() => {
@@ -750,8 +833,17 @@ function Missions({ career, onQuiz, onClose }: { career: Career; onQuiz: () => v
                     right={`${m.have}/${m.target}`}
                   />
                   <div className="sm" style={{ marginTop: 6 }}>
-                    {m.blocked ?? `Vale +${m.xp} XP${m.rewardCents ? ` e ${money(m.rewardCents)}` : ''}`}
+                    {m.blocked ??
+                      ([m.xp ? `+${m.xp} XP` : '', m.rewardCents ? money(m.rewardCents) : '']
+                        .filter(Boolean)
+                        .join(' e ') ||
+                        'Conta para a promoção')}
                   </div>
+                  {m.game && !m.ready && !m.claimed ? (
+                    <button className="linkish" onClick={onGame}>
+                      Ou ganhe uma partida de {m.game.title}
+                    </button>
+                  ) : null}
                 </div>
                 {m.claimed ? (
                   <Pill tone="ok">Cumprida</Pill>

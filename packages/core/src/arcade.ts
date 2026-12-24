@@ -1,9 +1,12 @@
-import { activitySessions, users, type Db } from '@nd/db';
-import { arcade, MINIGAME_PASS_SCORE } from '@nd/shared';
+import { activitySessions, careerMembers, users, xpEvents, type Db } from '@nd/db';
+import { arcade, careerById, MINIGAME_PASS_SCORE } from '@nd/shared';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry } from './activities.js';
+import { grantXp } from './careers.js';
 import { DomainError } from './errors.js';
 import { getNumber } from './settings.js';
+
+type Conn = Pick<Db, 'select'>;
 
 /**
  * Novos mini jogos (doc 41) no motor de atividades: o servidor monta a partida, o aparelho joga
@@ -43,20 +46,63 @@ export async function arcadeOpen(db: Db, userId: string): Promise<boolean> {
   return !!u?.roles.includes('admin');
 }
 
+/** Jogo de carreira (doc 43): só quem está ativo nela joga; licença e saída fecham o jogo. */
+export async function inCareer(db: Conn, userId: string, career: string): Promise<boolean> {
+  const [m] = await db
+    .select({ status: careerMembers.status })
+    .from(careerMembers)
+    .where(and(eq(careerMembers.userId, userId), eq(careerMembers.career, career)));
+  return m?.status === 'ativo';
+}
+const xpKey = (id: string, userId: string, day: string) => `xp:jogo:${id}:${userId}:${day}`;
+/** O jogo já rendeu XP hoje? */
+export async function careerGameDone(db: Conn, userId: string, id: string, day: string): Promise<boolean> {
+  const [e] = await db
+    .select({ id: xpEvents.id })
+    .from(xpEvents)
+    .where(eq(xpEvents.idempotencyKey, xpKey(id, userId, day)));
+  return !!e;
+}
+
 function arcadeActivity(g: arcade.ArcadeGame): ActivityDefinition<ArcadePublic, ArcadeSecret> {
   return {
     code: arcadeCode(g.id),
     title: g.title,
     source: 'minigame',
     passScore: MINIGAME_PASS_SCORE,
-    // As mesmas partidas pagas dos mini jogos de hoje: jogo novo não emite Đ a mais por dia.
-    dailyLimitSetting: 'limits.minigames_per_day',
-    dailyLimitScope: 'source',
+    ...(g.career
+      ? {
+          // Jogo de carreira não paga Đ: rende XP na primeira partida do dia que passa da nota.
+          rewardCents: () => 0,
+          async onFinish(tx, info) {
+            if (!info.passed) return;
+            await grantXp(tx, {
+              userId: info.userId,
+              career: g.career!,
+              source: 'trabalho',
+              xp: await getNumber(tx, 'xp.career_game'),
+              day: info.day,
+              key: xpKey(g.id, info.userId, info.day),
+              description: `Jogo da carreira: ${g.title}`,
+            });
+          },
+        }
+      : {
+          // As mesmas partidas pagas dos mini jogos de hoje: jogo novo não emite Đ a mais por dia.
+          dailyLimitSetting: 'limits.minigames_per_day',
+          dailyLimitScope: 'source',
+        }),
     minSeconds: g.minSeconds,
     maxSeconds: g.maxSeconds + arcade.ARCADE_SLACK_SECONDS,
     async start(rng, { db, userId }) {
       if (!(await arcadeOpen(db, userId)))
         throw new DomainError('GAME_CLOSED', 'Este jogo está fechado no momento', 409);
+      if (g.career && !(await inCareer(db, userId, g.career)))
+        throw new DomainError(
+          'CAREER_NOT_MEMBER',
+          `Este jogo é de quem está na carreira ${careerById(g.career)!.name}`,
+          403,
+        );
       const level = await arcadeLevel(db, userId, g.id);
       const { pub, secret } = g.setup(rng, level);
       return { public: { level, board: pub }, secret: { board: pub, key: secret } };
@@ -76,6 +122,6 @@ function arcadeActivity(g: arcade.ArcadeGame): ActivityDefinition<ArcadePublic, 
 }
 
 export function registerArcade(registry: ActivityRegistry): ActivityRegistry {
-  for (const g of arcade.ARCADE_GAMES) registry.register(arcadeActivity(g));
+  for (const g of arcade.ALL_ARCADE) registry.register(arcadeActivity(g));
   return registry;
 }

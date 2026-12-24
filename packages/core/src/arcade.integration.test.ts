@@ -1,4 +1,12 @@
-import { activitySessions, createDb, prepareTestDatabase, seedDefaults, settings, users } from '@nd/db';
+import {
+  activitySessions,
+  careerMembers,
+  createDb,
+  prepareTestDatabase,
+  seedDefaults,
+  settings,
+  users,
+} from '@nd/db';
 import { arcade } from '@nd/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -7,8 +15,12 @@ import {
   arcadeCode,
   arcadeLevel,
   bootstrapState,
+  claimMission,
   completeOnboarding,
   finishSession,
+  missionsToday,
+  setCareerStatus,
+  xpTotal,
   registerMinigames,
   startSession,
   type ArcadePublic,
@@ -116,6 +128,52 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
       .where(eq(users.id, u));
     expect(await go()).toBe('ok');
     await db.update(settings).set({ value: 1 }).where(eq(settings.key, 'arcade.open'));
+  });
+
+  it('jogo de carreira: só para quem está nela, com XP uma vez por dia e sem Đ', async () => {
+    const u = await citizen();
+    const start = (id: string, s: number) =>
+      startSession(db, registry, u, arcadeCode(id), { tz: TZ, now: at(s) });
+    expect(await codeOf(start('dados', 0))).toBe('CAREER_NOT_MEMBER');
+    await db
+      .insert(careerMembers)
+      .values({ userId: u, career: 'cientista', rank: 0, joinedAt: T0, rankSince: T0 });
+    const play = async (s: number, right: number) => {
+      const g = await start('dados', s);
+      const { board } = g.public as { board: arcade.DadosPublic };
+      const moves = board.rounds.map((q, i) => (i < right ? arcade.dadosAnswer(q) : null));
+      return finishSession(db, registry, u, g.sessionId, { moves }, { now: at(s + 40) });
+    };
+    const mission = async () =>
+      (await missionsToday(db, u, 'cientista', TZ, T0)).items.find((m) => m.id === 'cientista.analise')!;
+    // Sem pesquisa no país a missão não tinha como sair; o jogo a cumpre.
+    expect((await play(0, 2)).passed).toBe(false);
+    expect(await xpTotal(db, u, 'cientista')).toBe(0);
+    expect(await mission()).toMatchObject({ ready: false, game: { id: 'dados' } });
+    expect((await play(100, 6)).reward.grantedCents).toBe(0);
+    await play(200, 6);
+    expect(await xpTotal(db, u, 'cientista')).toBe(20);
+    expect(await mission()).toMatchObject({ ready: true, xp: 0, blocked: null });
+    const won = await claimMission(db, u, 'cientista.analise', TZ, T0);
+    expect(won).toMatchObject({ xpGranted: 0, capped: false });
+    expect(won.rewardCents).toBeGreaterThan(0);
+    expect(await xpTotal(db, u, 'cientista')).toBe(20);
+    expect(await codeOf(claimMission(db, u, 'cientista.quiz', TZ, T0))).toBe('MISSION_NOT_READY');
+    // De licença, o jogo fecha.
+    await setCareerStatus(db, u, 'cientista', 'licenca', T0);
+    expect(await codeOf(start('dados', 400))).toBe('CAREER_NOT_MEMBER');
+  });
+
+  it('todos os jogos de carreira abrem e recusam envio estranho', async () => {
+    const u = await citizen();
+    for (const g of arcade.CAREER_GAMES) {
+      await db
+        .insert(careerMembers)
+        .values({ userId: u, career: g.career!, rank: 0, joinedAt: T0, rankSince: T0 });
+      const s = await startSession(db, registry, u, arcadeCode(g.id), { tz: TZ, now: T0 });
+      const bad = finishSession(db, registry, u, s.sessionId, { moves: [{ a: 1 }] }, { now: at(30) });
+      expect(await codeOf(bad), g.id).toBe('BAD_SUBMISSION');
+    }
   });
 
   it('formato estranho é resposta inválida, e não erro do servidor', async () => {

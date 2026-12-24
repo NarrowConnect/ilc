@@ -1099,6 +1099,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Primeiro jogo de cada carreira
+
+**Pedido do dono:** depois dos seis jogos abertos, seguir para os da carreira. **Feito:** Dados da Nação, Rede da Cidade, Carga Encaixada, Preço Justo, Contradição e Campo Seguro, com regras, conferência no servidor e tela em 3D ([doc 43](43_JOGOS_DE_CARREIRA.md)).
+
+- Só joga quem tem a carreira ativa; ao entrar nela, abre a janela "Você liberou…".
+- Rende 20 XP na primeira partida do dia com nota mínima (`xp.career_game`, ilustrativo) e cumpre a missão própria da carreira. Não paga Đ por partida.
+- Aparece no cartão da carreira, na missão, em Jogos, nos prédios do Mundo e nos Serviços do Conflito.
+
+**Pendente:** a segunda leva de seis jogos, o teste em celular de verdade e o push na `main`, que espera o pedido do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

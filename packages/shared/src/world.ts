@@ -105,7 +105,8 @@ export const WORLD_KINDS = [
     category: 'instituicao',
     w: 2,
     h: 2,
-    description: 'Prédio de recursos e decisões, com balança no topo.',
+    description: 'Prédio de recursos e decisões, com balança no topo. Abre a Contradição.',
+    minigames: ['contradicao'],
   },
   {
     kind: 'academia',
@@ -113,7 +114,8 @@ export const WORLD_KINDS = [
     category: 'instituicao',
     w: 2,
     h: 2,
-    description: 'Formação e carreiras, com torre de biblioteca.',
+    description: 'Formação e carreiras, com torre de biblioteca. Abre o Campo Seguro.',
+    minigames: ['campo'],
   },
   {
     kind: 'universidade',
@@ -121,7 +123,9 @@ export const WORLD_KINDS = [
     category: 'instituicao',
     w: 3,
     h: 2,
-    description: 'Campus com cúpula e biblioteca. Cada universidade ativa dá vagas e PP por hora à pesquisa.',
+    description:
+      'Campus com cúpula e biblioteca. Cada universidade ativa dá vagas e PP por hora à pesquisa. Abre a Rede da Cidade.',
+    minigames: ['rede'],
   },
   {
     kind: 'laboratorio',
@@ -129,7 +133,9 @@ export const WORLD_KINDS = [
     category: 'instituicao',
     w: 2,
     h: 2,
-    description: 'Laboratório com antena e átomo no topo. Cada laboratório ativo soma vagas e PP à pesquisa.',
+    description:
+      'Laboratório com antena e átomo no topo. Cada laboratório ativo soma vagas e PP à pesquisa. Abre o Dados da Nação.',
+    minigames: ['dados'],
   },
   {
     kind: 'diario',
@@ -169,8 +175,9 @@ export const WORLD_KINDS = [
     category: 'economia',
     w: 2,
     h: 2,
-    description: 'Galpão do mercado (SMG): compra e venda de produtos. Abre a Feira Nacional.',
-    minigames: ['feira'],
+    description:
+      'Galpão do mercado (SMG): compra e venda de produtos. Abre a Feira Nacional. Também abre o Preço Justo.',
+    minigames: ['feira', 'preco'],
   },
   {
     kind: 'fabrica',
@@ -178,8 +185,9 @@ export const WORLD_KINDS = [
     category: 'economia',
     w: 2,
     h: 2,
-    description: 'Indústria com chaminé e telhado em serra. Abre a Rota da Carga.',
-    minigames: ['carga'],
+    description:
+      'Indústria com chaminé e telhado em serra. Abre a Rota da Carga. Também abre a Carga Encaixada.',
+    minigames: ['carga', 'bau'],
   },
   {
     kind: 'escritorio',

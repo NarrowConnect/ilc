@@ -24,8 +24,8 @@ export interface MinigameInfo {
   rounds: number;
   seconds: number;
   passScore: number;
-  /** democratas_por_acerto (Quiz Diário) | aceleradores (Constitucional) | democratas_por_nota */
-  rewardKind: 'democratas_por_acerto' | 'aceleradores' | 'democratas_por_nota';
+  /** democratas_por_acerto (Quiz Diário) | aceleradores (Constitucional) | democratas_por_nota | xp (carreira) */
+  rewardKind: 'democratas_por_acerto' | 'aceleradores' | 'democratas_por_nota' | 'xp';
   baseRewardCents: number;
   perHitCents: number;
   /** Partidas pagas que ainda restam hoje; null = só o teto diário geral. */
@@ -35,12 +35,19 @@ export interface MinigameInfo {
   ready: boolean;
   /** Novos mini jogos: o nível em que a pessoa está neste jogo. */
   level?: arcade.ArcadeLevel;
+  /** Jogo de carreira (doc 43): de quem é, quanto XP dá e se está fechado para a pessoa. */
+  career?: { id: string; name: string };
+  xp?: number;
+  locked?: boolean;
 }
 
 const isQuiz = (id: AnyGame) => id === 'quiz' || id === 'quiz_diario';
 
 /** Resumo curto da recompensa, para listas e cartões. */
 export function rewardSummary(g: MinigameInfo): string {
+  if (g.locked) return `Abre na carreira ${g.career!.name}`;
+  if (g.xp !== undefined)
+    return g.paidLeft ? `Nível ${g.level}, ${g.xp} XP hoje` : 'XP de hoje garantido. Dá para treinar';
   const base =
     g.rewardKind === 'democratas_por_acerto'
       ? `${g.rounds} perguntas, ${money(g.perHitCents)} por acerto`
@@ -104,6 +111,12 @@ export const MINIGAME_ART: Record<AnyGame, ArtId> = {
   baloes: 'baloes',
   corrida: 'corrida',
   carga: 'carga',
+  dados: 'dados',
+  rede: 'rede',
+  bau: 'bau',
+  preco: 'preco',
+  contradicao: 'contradicao',
+  campo: 'campo',
 };
 
 const RULES: Record<AnyGame, string[]> = {
@@ -269,8 +282,9 @@ function Intro({
 }) {
   const explain = useExplain();
   const capLeft = game.ownCapLeftCents ?? (today ? Math.max(0, today.capCents - today.earnedCents) : null);
-  const prize =
-    game.rewardKind === 'democratas_por_acerto'
+  const prize = game.career
+    ? `${game.xp} XP de ${game.career.name}`
+    : game.rewardKind === 'democratas_por_acerto'
       ? `${money(game.perHitCents)} por acerto`
       : game.rewardKind === 'aceleradores'
         ? '1 acelerador por acerto'
@@ -282,19 +296,24 @@ function Intro({
         <h2 className="title">{prize}</h2>
         <p className="muted" style={{ margin: '6px 0 0' }}>
           Cerca de {Math.ceil(game.seconds / 60)} min.{' '}
-          {game.paidLeft === 0
-            ? 'As partidas com prêmio de hoje já valeram; agora é treino.'
-            : capLeft !== null && game.rewardKind !== 'aceleradores'
-              ? `Ainda dá para ganhar ${money(capLeft)} hoje${game.ownCapCents !== null ? ' neste quiz' : ''}.${game.rewardKind === 'democratas_por_nota' && game.paidLeft ? ` Partidas com prêmio: ${game.paidLeft}.` : ''}`
-              : game.paidLeft
-                ? `${game.paidLeft} partida vale prêmio hoje.`
-                : ''}
+          {game.career
+            ? game.paidLeft
+              ? 'Ganhar uma vez hoje também cumpre a missão da carreira.'
+              : 'O XP de hoje já valeu; agora é treino.'
+            : game.paidLeft === 0
+              ? 'As partidas com prêmio de hoje já valeram; agora é treino.'
+              : capLeft !== null && game.rewardKind !== 'aceleradores'
+                ? `Ainda dá para ganhar ${money(capLeft)} hoje${game.ownCapCents !== null ? ' neste quiz' : ''}.${game.rewardKind === 'democratas_por_nota' && game.paidLeft ? ` Partidas com prêmio: ${game.paidLeft}.` : ''}`
+                : game.paidLeft
+                  ? `${game.paidLeft} partida vale prêmio hoje.`
+                  : ''}
         </p>
       </div>
       <ul className="mg-rules">
         {RULES[game.id].map((r) => (
           <li key={r}>{r}</li>
         ))}
+        {game.career ? <li>Nota mínima de {game.passScore}% para valer o XP do dia.</li> : null}
         {game.rewardKind === 'democratas_por_nota' ? (
           <li>Nota mínima de {game.passScore}% para receber. O prêmio acompanha a nota.</li>
         ) : null}
@@ -305,8 +324,9 @@ function Intro({
           explain({
             icon: <Trophy />,
             title: 'Como o prêmio funciona',
-            text:
-              game.rewardKind === 'aceleradores'
+            text: game.career
+              ? 'O jogo da carreira não paga Đ. A primeira partida do dia com nota mínima rende XP, dentro do teto diário de trabalho, e deixa a missão da carreira pronta para resgatar. Tudo é conferido no servidor.'
+              : game.rewardKind === 'aceleradores'
                 ? 'Cada acelerador tira 1/15 do tempo de uma obra, produção ou pesquisa. Tudo é conferido no servidor.'
                 : `Tudo é conferido no servidor.${game.ownCapCents !== null ? ` Este quiz paga até ${money(game.ownCapCents)} por dia, dentro do teto geral.` : ''}`,
           })
@@ -601,7 +621,13 @@ function Result({
           <span className="pos">+{money(reward.complementaryCents)}</span>
         </div>
       ) : null}
-      {game.rewardKind !== 'aceleradores' ? (
+      {game.career && result.passed && game.paidLeft ? (
+        <Card className="card-gold between">
+          <span>XP de {game.career.name}</span>
+          <b className="mid">até +{game.xp}</b>
+        </Card>
+      ) : null}
+      {game.rewardKind !== 'aceleradores' && !game.career ? (
         <ProgressBar
           value={reward.earnedTodayCents}
           max={Math.max(1, reward.capCents)}

@@ -1,4 +1,4 @@
-import { ChevronRight, Settings2 } from 'lucide-react';
+import { ChevronRight, Lock, Settings2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { money } from '../format';
@@ -20,7 +20,12 @@ export function Games() {
 
   const load = () => {
     api<{ items: MinigameInfo[] }>('/minigames')
-      .then((r) => setGames(r.items))
+      .then((r) => {
+        setGames(r.items);
+        // Atalho de outras telas: /jogos#campo já abre o jogo.
+        const g = r.items.find((x) => `#${x.id}` === location.hash);
+        if (g?.ready && !g.locked) setPlaying((p) => p ?? g);
+      })
       .catch(() => setGames([]));
     api<{ earnedCents: number; capCents: number }>('/rewards/today')
       .then(setToday)
@@ -28,7 +33,11 @@ export function Games() {
   };
   useEffect(load, []);
 
-  const [first, ...rest] = games ?? [];
+  // Os de carreira que a pessoa pode jogar vêm antes; os fechados ficam no fim, com cadeado.
+  const [first, ...open] = (games ?? []).filter((g) => !g.career);
+  const mine = (games ?? []).filter((g) => g.career && !g.locked);
+  const shut = (games ?? []).filter((g) => g.locked);
+  const rest = [...mine, ...open, ...shut];
   return (
     <>
       <TopBar
@@ -68,7 +77,12 @@ export function Games() {
         ) : null}
         <div className="list">
           {rest.map((g) => (
-            <button key={g.id} className="it" disabled={!g.ready} onClick={() => setPlaying(g)}>
+            <button
+              key={g.id}
+              className="it"
+              disabled={!g.ready}
+              onClick={() => (g.locked ? navigate('/carreiras') : setPlaying(g))}
+            >
               <Thumb id={MINIGAME_ART[g.id]} />
               <span className="grow">
                 <span className="h">{g.title}</span>
@@ -76,7 +90,11 @@ export function Games() {
                   {g.ready ? rewardSummary(g) : 'Sem conteúdo'}
                 </span>
               </span>
-              <ChevronRight size={18} color="var(--muted)" />
+              {g.locked ? (
+                <Lock size={17} color="var(--muted)" />
+              ) : (
+                <ChevronRight size={18} color="var(--muted)" />
+              )}
             </button>
           ))}
           <button className="it" onClick={() => navigate('/infiltrados')}>
@@ -106,6 +124,7 @@ export function Games() {
           game={playing}
           onClose={() => {
             setPlaying(null);
+            if (location.hash) navigate('/jogos');
             load();
           }}
         />

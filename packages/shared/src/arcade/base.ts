@@ -28,6 +28,8 @@ export interface ArcadeGame<Pub = unknown, Secret = unknown> {
   title: string;
   /** Prédio do Mundo que abre o jogo. */
   building: string;
+  /** Carreira que abre o jogo; sem ela, é de todos. */
+  career?: string;
   grade: 1 | 2 | 3 | 4 | 5;
   landscape?: boolean;
   minSeconds: number;

@@ -154,6 +154,8 @@ export class Scene3D {
       this.sun.shadow.normalBias = 0.04;
     }
     this.scene.add(this.sun, this.sun.target);
+    // Só no desenvolvimento: a conferência no navegador sabe onde está cada peça.
+    if (import.meta.env.DEV) Object.assign(window, { arcadeStage: this });
     this.resize();
   }
   look(p: [number, number, number], t: [number, number, number], fov = this.cam.fov) {
@@ -163,6 +165,47 @@ export class Scene3D {
       this.cam.fov = fov;
       this.cam.updateProjectionMatrix();
     }
+  }
+  /**
+   * Enquadra os pontos no espaço livre entre o que está no alto e embaixo da tela (em pixels),
+   * em qualquer formato de celular. `dir` é de onde a câmera olha.
+   */
+  fit(dir: [number, number, number], pts: [number, number, number][], top: number, bottom: number, fov = 34) {
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    if (!w || !h) return;
+    const at = pts.map((p) => new THREE.Vector3(...p));
+    const mid = new THREE.Box3().setFromPoints(at).getCenter(new THREE.Vector3());
+    const d = new THREE.Vector3(...dir).normalize();
+    const view = new THREE.Box2();
+    this.cam.clearViewOffset();
+    this.cam.fov = fov;
+    this.cam.aspect = w / h;
+    this.cam.updateProjectionMatrix();
+    const free = Math.max(120, h - top - bottom);
+    for (let far = 3; far < 90; far *= 1.03) {
+      this.cam.position.copy(mid).addScaledVector(d, far);
+      this.cam.lookAt(mid);
+      this.cam.updateMatrixWorld();
+      view.setFromPoints(
+        at.map((p) => {
+          const q = p.clone().project(this.cam);
+          return new THREE.Vector2(q.x, q.y);
+        }),
+      );
+      if (view.max.x - view.min.x < (2 * (w - 20)) / w && view.max.y - view.min.y < (2 * free) / h) break;
+    }
+    const c = view.getCenter(new THREE.Vector2());
+    this.cam.setViewOffset(w, h, (c.x * w) / 2, (((bottom - top) / h - c.y) * h) / 2, w, h);
+  }
+  /** Onde o dedo toca um plano da cena (jogos em pé). */
+  touch(e: { clientX: number; clientY: number }, normal: [number, number, number], shift: number) {
+    const r = this.canvas.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(
+      new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2),
+      this.cam,
+    );
+    return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(...normal), -shift), new THREE.Vector3());
   }
   light(from: [number, number, number], to: [number, number, number] = [0, 0, 0]) {
     this.sun.position.set(...from);
@@ -231,6 +274,32 @@ export function sprites(items: THREE.Object3D[], size = 160, half = 0.36): strin
   r.dispose();
   r.forceContextLoss();
   return out;
+}
+
+/** Placa com texto, que pode mudar. A imagem é refeita só quando o texto muda. */
+export function sign(text: string, w: number, h: number, o: { color?: string; size?: number } = {}) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = Math.round((256 * h) / w);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map, transparent: true }),
+  );
+  const set = (t: string, color = o.color ?? '#fff') => {
+    const x = c.getContext('2d')!;
+    x.clearRect(0, 0, c.width, c.height);
+    x.fillStyle = color;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `800 ${o.size ?? 110}px ${getComputedStyle(document.body).fontFamily}`;
+    x.fillText(t, c.width / 2, c.height * 0.54, c.width * 0.96);
+    map.needsUpdate = true;
+  };
+  set(text);
+  return Object.assign(m, { set });
 }
 
 export const SKINS = ['#f0c39c', '#c98d62', '#9c6440', '#7d4f34'];

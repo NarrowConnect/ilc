@@ -893,6 +893,13 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 12',
   },
   {
+    key: 'xp.career_game',
+    value: 20,
+    description: 'XP do jogo da carreira, uma vez por dia por jogo, com nota mínima de 60%',
+    status: 'ilustrativo',
+    ref: 'doc 43',
+  },
+  {
     key: 'xp.daily_cap_work',
     value: 100,
     description: 'Teto diário de XP vindo de trabalho (por carreira)',

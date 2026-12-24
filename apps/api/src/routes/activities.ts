@@ -2,6 +2,8 @@ import {
   arcadeCode,
   arcadeLevel,
   arcadeOpen,
+  careerGameDone,
+  inCareer,
   finishSession,
   gameDate,
   earnedOn,
@@ -15,6 +17,7 @@ import {
 } from '@nd/core';
 import {
   arcade,
+  careerById,
   CONTENT_GAMES,
   MINIGAME_PASS_SCORE,
   MINIGAME_REWARD,
@@ -117,7 +120,31 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
           level: await arcadeLevel(ctx.db, userId, g.id),
         })),
       );
-      return { items: [...items, ...news] };
+      // Jogos de carreira (doc 43): quem está fora vê com cadeado.
+      const xp = await getNumber(ctx.db, 'xp.career_game');
+      const careers = await Promise.all(
+        arcade.CAREER_GAMES.map(async (g) => ({
+          id: g.id,
+          code: arcadeCode(g.id),
+          title: g.title,
+          building: g.building,
+          rounds: 0,
+          seconds: g.maxSeconds,
+          passScore: MINIGAME_PASS_SCORE,
+          rewardKind: 'xp' as const,
+          baseRewardCents: 0,
+          perHitCents: 0,
+          paidLeft: (await careerGameDone(ctx.db, userId, g.id, day)) ? 0 : 1,
+          ownCapCents: null,
+          ownCapLeftCents: null,
+          ready: true,
+          level: await arcadeLevel(ctx.db, userId, g.id),
+          xp,
+          career: { id: g.career!, name: careerById(g.career!)!.name },
+          locked: !(await inCareer(ctx.db, userId, g.career!)),
+        })),
+      );
+      return { items: [...items, ...news, ...careers] };
     }
     return { items };
   });

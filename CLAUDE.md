@@ -49,6 +49,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | **Alpha 1.0: valores, questionário e checklist**       | `docs/40_ALPHA_1_0.md`                                                   |
 | Novos mini jogos: plano por complexidade (proposta)    | `docs/41_PLANO_NOVOS_MINI_JOGOS.md`                                      |
 | Novos mini jogos: regras, telas e conferência          | `docs/42_ESTRUTURA_NOVOS_MINI_JOGOS.md`                                  |
+| Jogos de carreira: acesso, XP e o que falta            | `docs/43_JOGOS_DE_CARREIRA.md`                                           |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -182,6 +183,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - terrenos dos cidadãos (CNP) no mapa;
   - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`);
   - seis mini jogos em 3D nos prédios (doc 42), com três níveis e o interruptor `arcade.open`; jogo novo entra em `ARCADE_GAMES`, e a tela nunca tem regra própria;
+  - um jogo por carreira (doc 43), em `CAREER_GAMES`: só para quem está nela, rende XP e cumpre a missão, nunca paga Đ por partida;
   - aceleradores proporcionais (inventário append-only) e obras com duração real no terreno;
   - empresas (CNE) da cadeia agrícola num lote comprado do Estado, ciclos de produção e Mercado Nacional da população virtual (doc 14);
   - tributos das empresas: IC na venda e ILE no fechamento diário, com demonstrativo (doc 15);

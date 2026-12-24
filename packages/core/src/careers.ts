@@ -12,6 +12,8 @@ import {
 import {
   CAREER_ACTIVITY,
   CAREERS,
+  MINIGAME_PASS_SCORE,
+  arcade,
   MISSIONS,
   careerById,
   rankRulesSchema,
@@ -992,6 +994,19 @@ async function missionProgress(
           and ${userId} in (b.owner_user_id, s.owner_user_id)) as n`);
 }
 
+/**
+ * A missão própria da carreira também se cumpre ganhando o jogo dela no dia (doc 43). O XP já veio
+ * da partida, então o resgate por esse caminho não rende XP de novo.
+ */
+async function wonCareerGame(db: Conn, userId: string, m: (typeof MISSIONS)[number], day: string) {
+  if (m.metric === 'career_quiz') return false;
+  const codes = arcade.CAREER_GAMES.filter((g) => g.career === m.career).map((g) => `arcade.${g.id}`);
+  const r = await db.execute(sql`select 1 from activity_sessions
+    where user_id = ${userId} and day = ${day}::date and status = 'completed'
+      and score >= ${MINIGAME_PASS_SCORE} and activity in ${codes} limit 1`);
+  return r.rows.length > 0;
+}
+
 /** Por que a missão não pode ser cumprida agora (null: pode). Evita missão que parece quebrada. */
 async function missionBlocked(db: Conn, userId: string, m: (typeof MISSIONS)[number]) {
   const has = async (q: ReturnType<typeof sql>) => (await db.execute(q)).rows.length > 0;
@@ -1032,9 +1047,13 @@ export async function missionsToday(db: Db, userId: string, careerId: string, tz
     (await getNumber(db, 'limits.missions_paid_per_day')) - (await missionsPaidOn(db, userId, day)),
   );
   const rewardCents = await getNumber(db, 'rewards.mission_professional');
+  const gamesOpen = (await getNumber(db, 'arcade.open')) > 0;
   const items = [];
   for (const m of MISSIONS.filter((x) => x.career === careerId)) {
-    const have = await missionProgress(db, userId, m, day, tz);
+    const own = await missionProgress(db, userId, m, day, tz);
+    const game = arcade.CAREER_GAMES.find((g) => g.career === m.career && m.metric !== 'career_quiz');
+    const byGame = own < m.target && (await wonCareerGame(db, userId, m, day));
+    const have = byGame ? m.target : own;
     items.push({
       id: m.id,
       title: m.title,
@@ -1045,9 +1064,11 @@ export async function missionsToday(db: Db, userId: string, careerId: string, tz
       claimed: done.has(m.id),
       route: m.route ?? null,
       blocked: have >= m.target || done.has(m.id) ? null : await missionBlocked(db, userId, m),
-      xp,
+      /** Jogo que também cumpre a missão. */
+      game: gamesOpen && game ? { id: game.id, title: game.title } : null,
+      xp: byGame ? 0 : xp,
       /** Quanto a missão ainda paga hoje (0: só XP). */
-      rewardCents: paidLeft > 0 && !m.paidElsewhere ? rewardCents : 0,
+      rewardCents: paidLeft > 0 && (byGame || !m.paidElsewhere) ? rewardCents : 0,
     });
   }
   return { day, items };
@@ -1087,22 +1108,25 @@ export async function claimMission(db: Db, userId: string, missionId: string, tz
         ),
       );
     if (dup) throw new DomainError('MISSION_DONE', 'Esta missão já foi cumprida hoje', 409);
-    if ((await missionProgress(tx, userId, m, day, tz)) < m.target)
+    const own = (await missionProgress(tx, userId, m, day, tz)) >= m.target;
+    if (!own && !(await wonCareerGame(tx, userId, m, day)))
       throw new DomainError('MISSION_NOT_READY', 'Ainda falta cumprir o que a missão pede', 409);
-    const xp = await grantWorkXp(
-      tx,
-      userId,
-      m.career,
-      day,
-      `xp:missao:${missionId}:${userId}:${day}`,
-      `Missão: ${m.title}`,
-    );
+    const xp = own
+      ? await grantWorkXp(
+          tx,
+          userId,
+          m.career,
+          day,
+          `xp:missao:${missionId}:${userId}:${day}`,
+          `Missão: ${m.title}`,
+        )
+      : 0;
     await tx
       .insert(missionClaims)
       .values({ userId, career: m.career, missionId, day, xpGranted: xp, createdAt: now });
     await lockUserRewards(tx, userId);
     const pays =
-      !m.paidElsewhere &&
+      (!own || !m.paidElsewhere) &&
       (await missionsPaidOn(tx, userId, day)) < (await getNumber(tx, 'limits.missions_paid_per_day'));
     const reward = await grantReward(tx, {
       userId,
@@ -1112,6 +1136,6 @@ export async function claimMission(db: Db, userId: string, missionId: string, tz
       description: m.title,
       key: `mission:${missionId}:${userId}:${day}`,
     });
-    return { missionId, xpGranted: xp, capped: xp === 0, rewardCents: reward.grantedCents };
+    return { missionId, xpGranted: xp, capped: own && xp === 0, rewardCents: reward.grantedCents };
   });
 }

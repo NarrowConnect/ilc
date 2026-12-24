@@ -19,6 +19,12 @@ import feira from '../art/jogo-feira.webp';
 import baloes from '../art/jogo-baloes.webp';
 import corrida from '../art/jogo-corrida.webp';
 import carga from '../art/jogo-carga.webp';
+import dados from '../art/jogo-dados.webp';
+import rede from '../art/jogo-rede.webp';
+import bau from '../art/jogo-bau.webp';
+import preco from '../art/jogo-preco.webp';
+import contradicao from '../art/jogo-contradicao.webp';
+import campo from '../art/jogo-campo.webp';
 
 /** Fotos do próprio jogo (Mundo 3D e Conflito), usadas no lugar de ilustrações (doc 35). */
 const ART = {
@@ -43,6 +49,12 @@ const ART = {
   baloes,
   corrida,
   carga,
+  dados,
+  rede,
+  bau,
+  preco,
+  contradicao,
+  campo,
 };
 export type ArtId = keyof typeof ART;
 

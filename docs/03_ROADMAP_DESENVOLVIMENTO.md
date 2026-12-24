@@ -383,7 +383,8 @@
 
 ## Novos mini jogos ([doc 41](41_PLANO_NOVOS_MINI_JOGOS.md))
 
-- [ ] Doze jogos de carreira propostos em 24/12/2026, dois por carreira, liberados ao entrar (seção 8). O dono pediu para começar depois dos seis abertos a todos.
+- [x] Primeiro jogo de cada carreira, liberado ao entrar (24/12/2026, [doc 43](43_JOGOS_DE_CARREIRA.md)).
+- [ ] Segundo jogo de cada carreira (doc 43, seção 7).
 - [x] Regras, níveis e conferência no servidor dos seis jogos abertos a todos (24/12/2026, [doc 42](42_ESTRUTURA_NOVOS_MINI_JOGOS.md)).
 - [x] Telas dos seis jogos, ligadas a pedido do dono (24/12/2026), com o interruptor `arcade.open`.
 

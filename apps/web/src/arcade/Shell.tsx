@@ -9,11 +9,17 @@ import { tap } from '../spy/tap';
 import { useTurned } from '../spy/turned';
 import { Button } from '../ui';
 import { Baloes } from './Baloes';
+import { Bau } from './Bau';
+import { Campo } from './Campo';
 import { Carga } from './Carga';
+import { Contradicao } from './Contradicao';
 import { Corrida } from './Corrida';
+import { Dados } from './Dados';
 import { Feira } from './Feira';
 import { Fronteira } from './Fronteira';
 import { Obras } from './Obras';
+import { Preco } from './Preco';
+import { Rede } from './Rede';
 import { ShellContext, useShell, type GameProps } from './shell';
 import './arcade.css';
 
@@ -24,6 +30,12 @@ const GAMES: Record<string, ComponentType<GameProps<never>>> = {
   baloes: Baloes,
   corrida: Corrida,
   carga: Carga,
+  dados: Dados,
+  rede: Rede,
+  bau: Bau,
+  preco: Preco,
+  contradicao: Contradicao,
+  campo: Campo,
 };
 
 /** Casca dos novos mini jogos (doc 42): contagem, relógio, pausa, som, giro da tela e fim. */

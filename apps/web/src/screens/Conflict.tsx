@@ -64,7 +64,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Art } from '../ui/Art';
+import { Art, Thumb } from '../ui/Art';
 import { api, ApiError } from '../api';
 import { Celebration, Evolution, nextStep, RANKS, type Done } from '../conflict/Evolution';
 import { KIND_ABOUT, KIND_ICON, SERVICE_ICON, SUPPORT_ICON } from '../conflict/icons';
@@ -988,6 +988,18 @@ function Services({
   return (
     <>
       <Art id="tropa" bleed height={170} />
+      <div className="list">
+        <button className="it" onClick={() => navigate('/jogos#campo')}>
+          <Thumb id="campo" />
+          <span className="grow">
+            <span className="h">Treino: Campo Seguro</span>
+            <span className="sm" style={{ display: 'block' }}>
+              Abra um caminho para os civis e ganhe XP militar
+            </span>
+          </span>
+          <ChevronRight size={18} color="var(--muted)" />
+        </button>
+      </div>
       {hospitalUntil ? (
         <Card>
           <div className="war-line">

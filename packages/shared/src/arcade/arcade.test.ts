@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_KINDS } from '../world.js';
 import {
+  ALL_ARCADE,
   ARCADE_GAMES,
   ARCADE_LEVELS,
   BadPlay,
@@ -18,11 +19,11 @@ import { bots } from './bots.js';
 /** Poucas partidas bastam para o teste; a tabela do doc 42 usa mais. */
 const PLAYS = process.env.ARCADE_TABLE ? 100 : 8;
 const run = (id: string, level: 1 | 2 | 3, skill: number, seed: number) => {
-  const g = ARCADE_GAMES.find((x) => x.id === id)!;
+  const g = ALL_ARCADE.find((x) => x.id === id)!;
   const { pub, secret } = g.setup(seeded(seed), level);
   // O que o servidor guarda passa pelo banco como JSON.
   const wire = JSON.parse(JSON.stringify({ pub, secret })) as { pub: unknown; secret: unknown };
-  const moves = bots[id]!(pub as never, skill, seeded(seed * 31 + 7));
+  const moves = bots[id]!(pub as never, skill, seeded(seed * 31 + 7), secret as never);
   return { g, ...wire, moves, out: g.replay(wire.pub, wire.secret, moves) };
 };
 const mean = (id: string, level: 1 | 2 | 3, skill: number) => {
@@ -34,11 +35,11 @@ const mean = (id: string, level: 1 | 2 | 3, skill: number) => {
 describe('novos mini jogos: regras (doc 41)', () => {
   it('cada jogo abre num prédio que existe no Mundo', () => {
     const kinds = new Set(WORLD_KINDS.map((k) => k.kind));
-    for (const g of ARCADE_GAMES) expect(kinds.has(g.building), g.id).toBe(true);
-    expect(new Set(ARCADE_GAMES.map((g) => g.id)).size).toBe(6);
+    for (const g of ALL_ARCADE) expect(kinds.has(g.building), g.id).toBe(true);
+    expect(new Set(ALL_ARCADE.map((g) => g.id)).size).toBe(12);
   });
 
-  for (const g of ARCADE_GAMES) {
+  for (const g of ALL_ARCADE) {
     it(`${g.title}: refazer os mesmos toques dá a mesma nota`, () => {
       const a = run(g.id, 2, 0.8, 42);
       expect(a.g.replay(a.pub, a.secret, JSON.parse(JSON.stringify(a.moves)))).toEqual(a.out);

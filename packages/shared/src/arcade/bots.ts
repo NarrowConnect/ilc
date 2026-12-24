@@ -15,10 +15,81 @@ import {
   type CorridaPublic,
 } from './corrida.js';
 import { feiraMoves, feiraStart, feiraSwap, type FeiraPublic, type FeiraState } from './feira.js';
+import { BAU_VIEW, bauDrop, bauFill, bauStart, type BauPublic } from './bau.js';
+import { campoCan, campoOpen, campoSafe, campoStart, type CampoPublic } from './campo.js';
+import { contradicaoAnswer, type ContradicaoPublic } from './contradicao.js';
+import { dadosAnswer, type DadosPublic } from './dados.js';
 import { fronteiraCheck, type FronteiraPublic } from './fronteira.js';
 import { OBRAS, obrasDrop, obrasHook, obrasStart, type ObrasPublic } from './obras.js';
+import { PRECO, precoSell, type PrecoPublic } from './preco.js';
+import { redeTurn, type RedePublic, type RedeSecret } from './rede.js';
 
-export const bots: Record<string, (pub: never, skill: number, r: Rand) => unknown[]> = {
+export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: never) => unknown[]> = {
+  dados: (p: DadosPublic, skill, r) =>
+    p.rounds.map((q) => (r() < 0.35 + skill * 0.6 ? dadosAnswer(q) : roll(r, q.bars.length))),
+
+  rede(p: RedePublic, skill, r, secret: RedeSecret) {
+    const out: number[] = [];
+    p.pipes.forEach((m, c) => {
+      if (r() > 0.75 + skill * 0.25) return;
+      for (; m !== secret.solved[c]; m = redeTurn(m)) out.push(c);
+    });
+    return out;
+  },
+
+  bau(p: BauPublic, skill, r) {
+    let s = bauStart(p);
+    const out: number[][] = [];
+    for (;;) {
+      const all: { m: number[]; v: number; n: typeof s }[] = [];
+      for (let slot = 0; slot < BAU_VIEW; slot++)
+        for (const turn of [0, 1])
+          for (let x = 0; x < p.w; x++) {
+            const n = bauDrop(p, s, slot, turn, x);
+            if (!n) continue;
+            // Buraco tapado não volta; degrau atrapalha a próxima; frágil fica para o fim.
+            const holes = n.top.reduce((a, b) => a + b, 0) - n.placed.reduce((a, o) => a + o.w * o.h, 0);
+            const steps = n.top.slice(1).reduce((a, t, i) => a + Math.abs(t - n.top[i]!), 0);
+            const last = n.placed.at(-1)!;
+            const soft = p.boxes[last.box]!.fragile && last.y + last.h < p.h ? 6 : 0;
+            const v = bauFill(p, n) * 20 - holes * 6 - steps - Math.max(...n.top) - soft;
+            all.push({ m: [slot, turn, x], v, n });
+          }
+      if (!all.length) return out;
+      all.sort((a, b) => b.v - a.v);
+      const go = r() < 0.4 + skill * 0.6 ? all[0]! : all[roll(r, all.length)]!;
+      out.push(go.m);
+      s = go.n;
+    }
+  },
+
+  preco: (p: PrecoPublic, skill, r) =>
+    p.days.map((d) => {
+      // Quem presta atenção chega perto do melhor preço; quem não presta copia o vizinho ou chuta.
+      let best = 0;
+      const cash = (m: number) => precoSell(d, PRECO.min + m * PRECO.step).cash;
+      for (let m = 0; m <= 24; m++) if (cash(m) > cash(best)) best = m;
+      const near = (d.rivals[0] - PRECO.min) / PRECO.step;
+      const m = r() < skill ? best + roll(r, 5) - 2 : near + roll(r, 9) - 4;
+      return Math.max(0, Math.min(24, m));
+    }),
+
+  contradicao: (p: ContradicaoPublic, skill, r) =>
+    p.cases.map((c) => (r() < 0.35 + skill * 0.6 ? contradicaoAnswer(c) : roll(r, c.lines.length))),
+
+  campo(p: CampoPublic, skill, r) {
+    let s = campoStart(p);
+    const out: number[] = [];
+    while (!s.over) {
+      const can = s.open.map((_, c) => c).filter((c) => campoCan(p, s, c));
+      const safe = campoSafe(p, s);
+      const c = safe.length && r() < 0.35 + skill * 0.62 ? Math.min(...safe) : can[roll(r, can.length)]!;
+      out.push(c);
+      s = campoOpen(p, s, c);
+    }
+    return out;
+  },
+
   fronteira: (p: FronteiraPublic, skill, r) =>
     p.travelers.map((t) => (r() < 0.5 + skill / 2 ? (fronteiraCheck(t, p.today) ? 0 : 1) : roll(r, 2))),
 
