@@ -1027,6 +1027,21 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Editor de foto e stories em tela cheia
+
+**Pedido do dono:** posts e stories mais editáveis, stories muito parecidos com o Instagram, corte e edição da foto antes de publicar e visualização otimizada. A decisão de "imagem nunca cortada" mudou: **cortar é opção, a foto inteira é o padrão**.
+
+**Feito (doc 28, seção 9):**
+
+- editor de foto com corte, giro, filtros, ajustes, textos e figurinhas; legenda editável depois de publicada, com auditoria;
+- story em 9:16 com elementos que movem, giram e crescem, desenho, fundos e enquete;
+- visualizador em tela cheia com gestos, "Visto por", curtida e anel de visto;
+- Feed com carregamento automático e perfil em mural. Migration `0049_feed_stories_editor`.
+
+**Conferido:** testes automáticos e o caminho completo no navegador, em 390×844 e 360×640, com o envio da foto simulado. **Falta:** testar em celular de verdade (Android e iPhone) e com o armazenamento de imagens real.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

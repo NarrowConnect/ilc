@@ -1,80 +1,108 @@
-import { OVERLAY_COLORS, type FeedMention, type FeedOverlay } from '@nd/shared';
-import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { OVERLAY_COLORS, type FeedMention, type FeedOverlay, type StoryPoll } from '@nd/shared';
+import type { CSSProperties } from 'react';
 import { MentionText } from './Mention';
 
-const look = (o: FeedOverlay): CSSProperties => ({
-  left: `${o.x * 100}%`,
-  top: `${o.y * 100}%`,
-  ...(o.box
+export const overlayInk = (o: Pick<FeedOverlay, 'color' | 'box'>): CSSProperties =>
+  o.box
     ? { background: OVERLAY_COLORS[o.color], color: o.color === 'preto' ? '#fff' : '#0b0b0b' }
-    : { color: OVERLAY_COLORS[o.color] }),
-});
-const cls = (o: FeedOverlay) => `ov ov-${o.size} ${o.box ? 'box' : ''}`;
+    : { color: OVERLAY_COLORS[o.color] };
+const at = (o: { x: number; y: number; scale?: number | undefined; rot?: number | undefined }) =>
+  ({
+    left: `${o.x * 100}%`,
+    top: `${o.y * 100}%`,
+    '--k': o.scale ?? 1,
+    '--rot': `${o.rot ?? 0}deg`,
+  }) as CSSProperties;
+const cls = (o: FeedOverlay) => `ov ov-${o.size} ${o.box ? 'box' : ''} font-${o.font ?? 'forte'}`;
 
 /** Textos por cima da mídia. O tamanho acompanha a moldura, então a prévia é igual ao resultado. */
 export const Overlays = ({ items, mentions }: { items: FeedOverlay[]; mentions: FeedMention[] }) => (
   <>
     {items.map((o, i) => (
-      <div key={i} className={cls(o)} style={look(o)}>
+      <div key={i} className={cls(o)} style={{ ...at(o), ...overlayInk(o) }}>
         <MentionText text={o.text} mentions={mentions} />
       </div>
     ))}
   </>
 );
 
-const clamp = (v: number) => Math.round(Math.min(0.95, Math.max(0.05, v)) * 1000) / 1000;
-
-/** Versão do editor: arrastar move, tocar edita, setas movem pelo teclado. */
+const STEP: Record<string, [number, number]> = {
+  ArrowLeft: [-0.03, 0],
+  ArrowRight: [0.03, 0],
+  ArrowUp: [0, -0.03],
+  ArrowDown: [0, 0.03],
+};
+/** No editor, quem cuida do toque é a área toda (`Stage`); aqui fica o teclado: setas movem, + e - mudam o tamanho. */
 export function EditableOverlays({
   items,
-  onMove,
-  onEdit,
+  onKey,
+  onOpen,
 }: {
   items: FeedOverlay[];
-  onMove: (i: number, x: number, y: number) => void;
-  onEdit: (i: number) => void;
+  onKey: (i: number, dx: number, dy: number, zoom: number) => void;
+  onOpen: (i: number) => void;
 }) {
-  const drag = useRef<{ x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
-  const down = (o: FeedOverlay) => (e: PointerEvent<HTMLButtonElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY, ox: o.x, oy: o.y, moved: false };
-  };
-  const move = (i: number) => (e: PointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    if (!d) return;
-    const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
-    if (!d.moved && Math.hypot(dx, dy) < 6) return;
-    d.moved = true;
-    const box = e.currentTarget.parentElement!.getBoundingClientRect();
-    onMove(i, clamp(d.ox + dx / box.width), clamp(d.oy + dy / box.height));
-  };
-  const keys = (i: number, o: FeedOverlay) => (e: KeyboardEvent) => {
-    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    onMove(i, clamp(o.x + step[0]! * 0.03), clamp(o.y + step[1]! * 0.03));
-  };
   return (
     <>
       {items.map((o, i) => (
         <button
           key={i}
+          data-t={i}
           className={`${cls(o)} edit`}
-          style={look(o)}
-          aria-label={`Texto: ${o.text}. Toque para editar, arraste para mover`}
-          onPointerDown={down(o)}
-          onPointerMove={move(i)}
-          onPointerCancel={() => (drag.current = null)}
-          onClick={() => {
-            const moved = drag.current?.moved;
-            drag.current = null;
-            if (!moved) onEdit(i);
+          style={{ ...at(o), ...overlayInk(o) }}
+          aria-label={`${o.text}. Toque para editar, arraste para mover, use dois dedos para girar e mudar o tamanho`}
+          onClick={(e) => e.detail === 0 && onOpen(i)}
+          onKeyDown={(e) => {
+            const zoom = e.key === '+' ? 1.15 : e.key === '-' ? 1 / 1.15 : 1;
+            const step = STEP[e.key];
+            if (!step && zoom === 1) return;
+            e.preventDefault();
+            onKey(i, step?.[0] ?? 0, step?.[1] ?? 0, zoom);
           }}
-          onKeyDown={keys(i, o)}
         >
           {o.text}
         </button>
       ))}
     </>
+  );
+}
+
+/** Enquete do story. Sem `onVote` é só a figura (editor ou autor). */
+export function PollCard({
+  poll,
+  votes,
+  myVote,
+  onVote,
+  edit,
+}: {
+  poll: StoryPoll;
+  votes?: [number, number] | null;
+  myVote?: number | null;
+  onVote?: ((option: 0 | 1) => void) | undefined;
+  edit?: boolean;
+}) {
+  const total = votes ? votes[0] + votes[1] : 0;
+  return (
+    <div className={`poll ${edit ? 'edit' : ''}`} style={at(poll)} data-t={edit ? 'poll' : undefined}>
+      <b>{poll.question}</b>
+      <div>
+        {poll.options.map((o, i) => {
+          const pct = votes && total ? Math.round((votes[i]! / total) * 100) : 0;
+          return (
+            <button
+              key={i}
+              type="button"
+              disabled={!onVote}
+              className={myVote === i ? 'on' : ''}
+              onClick={() => onVote?.(i as 0 | 1)}
+            >
+              {votes ? <i style={{ width: `${pct}%` }} /> : null}
+              <span>{o}</span>
+              {votes ? <em>{pct}%</em> : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

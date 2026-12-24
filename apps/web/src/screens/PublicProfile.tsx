@@ -7,7 +7,8 @@ import { navigate } from '../router';
 import { Act } from '../ui/Hint';
 import { MedalIcon } from '../ui/MedalIcon';
 import '../ui/skills.css';
-import { Feed, Round } from './Feed';
+import { Round } from '../ui/Round';
+import { Feed } from './Feed';
 
 interface P {
   userId: string;
@@ -127,7 +128,7 @@ export function PublicProfile({ userId }: { userId: string }) {
                 ) : null}
               </section>
             ) : null}
-            <Feed authorId={userId} />
+            <Feed authorId={userId} grid />
           </>
         )}
       </main>

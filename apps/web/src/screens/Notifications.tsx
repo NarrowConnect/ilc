@@ -5,7 +5,7 @@ import { pushOn } from '../push';
 import { navigate } from '../router';
 import { refreshToday } from '../today';
 import { Sheet, Spinner } from '../ui';
-import { Round } from './Feed';
+import { Round } from '../ui/Round';
 
 interface Item {
   id: string;
@@ -62,10 +62,7 @@ export function Notifications({ open, onClose }: { open: boolean; onClose: () =>
               style={{ width: '100%', padding: '8px 0', opacity: n.read ? 0.65 : 1 }}
               onClick={() => navigate(`/c/${n.actorId}`)}
             >
-              <Round
-                size={42}
-                p={{ userId: n.actorId, nickname: n.actor, citizenNo: '', hasAvatar: n.hasAvatar }}
-              />
+              <Round size={42} p={{ userId: n.actorId, nickname: n.actor, hasAvatar: n.hasAvatar }} />
               <span className="grow talk-text">
                 <b>{n.actor}</b> {TEXT[n.kind]}
                 {n.story ? ' num story' : ''}

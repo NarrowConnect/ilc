@@ -2,6 +2,11 @@ import {
   addComment,
   createOfficialPost,
   createStory,
+  editPost,
+  likeStory,
+  storyViewers,
+  viewStory,
+  voteStory,
   listFeedNotifications,
   listStories,
   markFeedNotificationsRead,
@@ -26,7 +31,7 @@ import {
   setPostImage,
   toggleLike,
 } from '@nd/core';
-import { ACHIEVEMENT_IDS, FEED_ASPECTS, overlaysSchema } from '@nd/shared';
+import { ACHIEVEMENT_IDS, FEED_ASPECTS, overlaysSchema, pollSchema, STORY_BG_IDS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -101,6 +106,14 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
     return reply.redirect(ctx.r2.publicUrl(key) ?? (await ctx.r2.signedGetUrl(key, 300)));
   });
 
+  app.patch(
+    '/feed/posts/:id',
+    { ...citizen, config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (req) => {
+      const { body } = z.object({ body: z.string().max(2000) }).parse(req.body);
+      return editPost(ctx.db, req.user!.id, id(req), body);
+    },
+  );
   app.delete('/feed/posts/:id', citizen, async (req) => removeOwnPost(ctx.db, req.user!.id, id(req)));
   app.post('/feed/posts/:id/like', citizen, async (req) => toggleLike(ctx.db, req.user!.id, id(req)));
   app.get('/feed/posts/:id/comments', citizen, async (req) => ({
@@ -140,9 +153,14 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
     { ...citizen, config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
     async (req) => {
       const b = z
-        .object({ body: z.string().max(400).default(''), overlays: overlaysSchema.default([]) })
+        .object({
+          body: z.string().max(400).default(''),
+          overlays: overlaysSchema.default([]),
+          bg: z.enum(STORY_BG_IDS).optional(),
+          poll: pollSchema.optional(),
+        })
         .parse(req.body ?? {});
-      return createStory(ctx.db, req.user!.id, b.body, new Date(), b.overlays);
+      return createStory(ctx.db, req.user!.id, b.body, new Date(), b.overlays, { bg: b.bg, poll: b.poll });
     },
   );
   app.post(
@@ -170,6 +188,18 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
     reply.header('Cache-Control', 'private, max-age=240');
     return reply.redirect(ctx.r2.publicUrl(key) ?? (await ctx.r2.signedGetUrl(key, 300)));
   });
+  app.post('/feed/stories/:id/view', citizen, async (req) => viewStory(ctx.db, req.user!.id, id(req)));
+  app.put('/feed/stories/:id/like', citizen, async (req) => {
+    const { liked } = z.object({ liked: z.boolean() }).parse(req.body);
+    return likeStory(ctx.db, req.user!.id, id(req), liked);
+  });
+  app.post('/feed/stories/:id/vote', citizen, async (req) => {
+    const { option } = z.object({ option: z.union([z.literal(0), z.literal(1)]) }).parse(req.body);
+    return voteStory(ctx.db, req.user!.id, id(req), option);
+  });
+  app.get('/feed/stories/:id/viewers', citizen, async (req) => ({
+    items: await storyViewers(ctx.db, req.user!.id, id(req)),
+  }));
   app.delete('/feed/stories/:id', citizen, async (req) => removeOwnStory(ctx.db, req.user!.id, id(req)));
 
   // Sugestões de @

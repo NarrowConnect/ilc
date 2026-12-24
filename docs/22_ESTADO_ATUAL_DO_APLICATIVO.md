@@ -111,13 +111,15 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 
 ### Feed dos cidadãos (doc 28)
 
-O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denunciam. A moderação (admin) decide as denúncias e pode abrir caso no SARC. Curtidas não afetam ILC, PMC, XP nem Đ. A criação é pelo botão + (modal estilo Instagram, mídia 1:1, 4:3 ou 16:9 sem corte; stories em 16:9). Também há stories de 24 h, publicações oficiais por ministério, perfil público, avisos de curtida e comentário e filtro de termos. Faltam push nativo e seguir pessoas.
+O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denunciam. A moderação (admin) decide as denúncias e pode abrir caso no SARC. Curtidas não afetam ILC, PMC, XP nem Đ. A criação é pelo botão + (editor em tela cheia; a foto entra inteira e cortar é opção; stories em 9:16). Também há stories de 24 h, publicações oficiais por ministério, perfil público, avisos de curtida e comentário e filtro de termos. Faltam push nativo e seguir pessoas.
 
 ### Navegação (doc 27)
 
 **Plano do dia (doc 34):** próximo passo no Início, três áreas por dia valendo acelerador, sete primeiros passos, comemorações e painel de quantos cidadãos voltam.
 
 **Habilidades civis (doc 34, seção 8):** 30 habilidades nas cinco carreiras, com efeito em obras, empresas, pesquisa e estudo.
+
+**Editor e stories (doc 28, seção 9):** corte, filtros, ajustes, figurinhas, desenho e enquete; story em tela cheia com gestos, "Visto por" e curtida; legenda editável; perfil em mural.
 
 **Feed (doc 28, seção 7):** visual limpo, câmera ou galeria, textos por cima da foto e menções com @.
 
@@ -169,7 +171,7 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 
 | Área | Falta |
 | --- | --- |
-| **Fase 3 — Feed e comunidade** | Notificação push, carrossel e recorte de imagem, resumo semanal por ministério. |
+| **Fase 3 — Feed e comunidade** | Notificação push, carrossel, resumo semanal por ministério. |
 | **Fase 4a — restante** | Mais origens na fila de homologação (certificados, conteúdo), catálogo de tipos de evento de pontuação, contador de pendências. |
 | **Fase 4b — restante** | Detecção automática de inconsistências fiscais, ICF por empresa, Ordem Nacional do Mérito, CIA e papéis de admin separados. |
 | **Fase 4c — restante** | Folha dos servidores com IR na fonte, revisão do conteúdo por especialistas. |

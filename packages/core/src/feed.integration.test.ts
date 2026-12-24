@@ -1,10 +1,24 @@
-import { createDb, feedPosts, settings, prepareTestDatabase, profiles, seedDefaults, users } from '@nd/db';
+import {
+  auditLog,
+  createDb,
+  feedPosts,
+  settings,
+  prepareTestDatabase,
+  profiles,
+  seedDefaults,
+  users,
+} from '@nd/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   addComment,
   createOfficialPost,
   createStory,
+  editPost,
+  likeStory,
+  storyViewers,
+  viewStory,
+  voteStory,
   feedNotificationCount,
   listFeedNotifications,
   listStories,
@@ -371,5 +385,71 @@ describe.skipIf(!baseUrl)('Feed dos cidadãos (integração)', () => {
     // Sem foto, a publicação não guarda texto de imagem.
     const p = await createPost(db, ids.dora!, 'só texto', new Date(), '1:1', false, { overlays: [ov('x')] });
     expect((await listFeed(db, ids.dora!)).items.find((i) => i.id === p.id)!.overlays).toEqual([]);
+  });
+
+  it('editar a legenda: só o autor, com filtro, auditoria e sem mexer no que está em análise', async () => {
+    const t = new Date(Date.now() + 5 * 86_400_000);
+    const { id } = await createPost(db, ids.bia!, 'antes', t);
+    await expect(editPost(db, ids.ana!, id, 'invasão')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(editPost(db, ids.bia!, id, '  ')).rejects.toMatchObject({ code: 'TEXT_REQUIRED' });
+    const before = await feedNotificationCount(db, ids.ana!);
+    expect(await editPost(db, ids.bia!, id, 'depois, @ana')).toMatchObject({ edited: true });
+    expect(await editPost(db, ids.bia!, id, 'de novo, @ana')).toMatchObject({ body: 'de novo, @ana' });
+    expect(await feedNotificationCount(db, ids.ana!)).toBe(before + 1); // só na primeira citação
+    expect((await listFeed(db, ids.ana!)).items.find((p) => p.id === id)).toMatchObject({
+      body: 'de novo, @ana',
+      edited: true,
+    });
+    const log = await db.select().from(auditLog).where(eq(auditLog.entityId, id));
+    expect(log.map((l) => l.oldData)).toContainEqual({ body: 'antes' });
+    await reportContent(db, ids.caio!, { targetType: 'post', targetId: id, reason: 'motivo do teste' });
+    await expect(editPost(db, ids.bia!, id, 'esconder')).rejects.toMatchObject({ code: 'UNDER_REVIEW' });
+  });
+
+  it('story: visto por, curtida e enquete, com voto único e resultado só para quem votou', async () => {
+    const t = new Date(Date.now() + 6 * 86_400_000);
+    const poll = {
+      question: 'Praça ou escola?',
+      options: ['Praça', 'Escola'] as [string, string],
+      x: 0.5,
+      y: 0.6,
+    };
+    const { id } = await createStory(db, ids.ana!, '', t, [], { bg: 'mata', poll });
+    const see = async (who: string) => {
+      const g = (await listStories(db, ids[who]!, t)).find((x) => x.userId === ids.ana)!;
+      return { g, s: g.items.find((x) => x.id === id)! };
+    };
+    expect((await see('bia')).g.seen).toBe(false);
+    expect((await see('bia')).s).toMatchObject({
+      aspect: '9:16',
+      bg: 'mata',
+      seen: false,
+      views: null,
+      poll: { myVote: null, votes: null },
+    });
+    await viewStory(db, ids.bia!, id, t);
+    await viewStory(db, ids.bia!, id, t);
+    await viewStory(db, ids.ana!, id, t); // o autor não conta
+    expect((await see('bia')).g.seen).toBe(true);
+    expect((await see('ana')).s).toMatchObject({ views: 1, poll: { votes: [0, 0] } });
+    expect(await voteStory(db, ids.bia!, id, 1, t)).toEqual({ vote: 1, votes: [0, 1] });
+    await expect(voteStory(db, ids.bia!, id, 0, t)).rejects.toMatchObject({ code: 'ALREADY_VOTED' });
+    await expect(voteStory(db, ids.ana!, id, 0, t)).rejects.toMatchObject({ code: 'OWN_STORY' });
+    await likeStory(db, ids.caio!, id, true, t); // curtir sem ter marcado como visto também conta
+    expect((await storyViewers(db, ids.ana!, id)).map((v) => [v.nickname, v.liked])).toEqual([
+      ['caio', true],
+      ['bia', false],
+    ]);
+    await expect(storyViewers(db, ids.bia!, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const late = new Date(t.getTime() + 25 * 3_600_000);
+    await expect(voteStory(db, ids.caio!, id, 0, late)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await db
+      .update(settings)
+      .set({ value: ['proibido'] })
+      .where(eq(settings.key, 'feed.blocked_words'));
+    await expect(
+      createStory(db, ids.ana!, '', t, [], { poll: { ...poll, question: 'É proibido?' } }),
+    ).rejects.toMatchObject({ code: 'CONTENT_BLOCKED' });
+    await db.update(settings).set({ value: [] }).where(eq(settings.key, 'feed.blocked_words'));
   });
 });

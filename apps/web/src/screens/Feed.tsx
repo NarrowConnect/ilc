@@ -2,17 +2,18 @@ import type { FeedAspect, FeedMention, FeedOverlay } from '@nd/shared';
 import {
   Ellipsis,
   Flag,
+  Grid3x3,
   Heart,
   MessageCircle,
-  Plus,
+  Pencil,
+  Rows3,
   SendHorizontal,
   Trash2,
   UserRound,
-  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
-import { navigate, useBack } from '../router';
+import { navigate } from '../router';
 import { ago } from '../format';
 import { Button, Field, Sheet, Spinner, useToast } from '../ui';
 import { Framed } from '../ui/Media';
@@ -20,12 +21,15 @@ import { MentionField, MentionText } from '../ui/Mention';
 import { Overlays } from '../ui/Overlays';
 import '../ui/skills.css';
 import { MedalIcon } from '../ui/MedalIcon';
+import { Round } from '../ui/Round';
+import { Stories } from './Stories';
 
 interface Post {
   id: string;
   body: string;
   hasImage: boolean;
   aspect: FeedAspect;
+  edited: boolean;
   createdAt: string;
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
   ministry: string | null;
@@ -55,18 +59,23 @@ export function Feed({
   version = 0,
   onNewStory,
   tabs,
+  grid = false,
 }: {
   authorId?: string;
   following?: boolean;
   version?: number;
   onNewStory?: () => void;
   tabs?: ReactNode;
+  /** Perfil: começa como mural de fotos, com a lista a um toque. */
+  grid?: boolean;
 } = {}) {
   const toast = useToast();
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [open, setOpen] = useState<Post | null>(null);
   const [menu, setMenu] = useState<Post | null>(null);
+  const [edit, setEdit] = useState<Post | null>(null);
+  const [mural, setMural] = useState(grid);
   const [report, setReport] = useState<{ type: 'post' | 'comment' | 'story'; id: string } | null>(null);
 
   // Cada aba/perfil é uma leva: a resposta atrasada de outra não entra na lista atual.
@@ -94,16 +103,48 @@ export function Feed({
     load().catch(() => setPosts([]));
   }, [load, version]);
 
+  const patch = (id: string, f: (p: Post) => Partial<Post>) =>
+    setPosts((cur) => cur?.map((x) => (x.id === id ? { ...x, ...f(x) } : x)) ?? cur);
+
+  /** A curtida aparece na hora e o servidor confirma depois. Um pedido por vez em cada publicação. */
+  const liking = useRef(new Set<string>());
   async function like(p: Post) {
+    if (liking.current.has(p.id)) return;
+    liking.current.add(p.id);
+    patch(p.id, (x) => ({ likedByMe: !p.likedByMe, likes: x.likes + (p.likedByMe ? -1 : 1) }));
     try {
       const r = await api<{ liked: boolean; likes: number }>(`/feed/posts/${p.id}/like`, { method: 'POST' });
-      setPosts(
-        (cur) => cur?.map((x) => (x.id === p.id ? { ...x, likedByMe: r.liked, likes: r.likes } : x)) ?? cur,
-      );
+      patch(p.id, () => ({ likedByMe: r.liked, likes: r.likes }));
     } catch (e) {
+      patch(p.id, () => ({ likedByMe: p.likedByMe, likes: p.likes }));
       toast(err(e), 'danger');
+    } finally {
+      liking.current.delete(p.id);
     }
   }
+
+  // Chegando perto do fim, a próxima leva já vem. Se falhar, o botão fica para tentar de novo.
+  const tail = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const el = tail.current;
+    if (!cursor || failed || !el) return;
+    let asked = false;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting || asked) return;
+        asked = true;
+        load(cursor).catch(() => setFailed(true));
+      },
+      { rootMargin: '900px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [cursor, failed, load, mural]);
+  const openTile = (id: string) => {
+    setMural(false);
+    requestAnimationFrame(() => document.getElementById(`post-${id}`)?.scrollIntoView({ block: 'start' }));
+  };
 
   async function remove(p: Post) {
     try {
@@ -132,12 +173,58 @@ export function Feed({
           </div>
         </div>
       ) : (
-        posts.map((p) => <PostCard key={p.id} p={p} onLike={like} onComments={setOpen} onMenu={setMenu} />)
+        <>
+          {grid ? (
+            <div className="mural-tabs" role="tablist">
+              <button role="tab" aria-selected={mural} aria-label="Mural" onClick={() => setMural(true)}>
+                <Grid3x3 size={22} />
+              </button>
+              <button role="tab" aria-selected={!mural} aria-label="Lista" onClick={() => setMural(false)}>
+                <Rows3 size={22} />
+              </button>
+            </div>
+          ) : null}
+          {mural ? (
+            <div className="mural">
+              {posts.map((p) => (
+                <button
+                  key={p.id}
+                  aria-label={p.body || p.medal?.name || 'Publicação'}
+                  onClick={() => openTile(p.id)}
+                >
+                  {p.hasImage ? (
+                    <img
+                      src={`/api/v1/media/feed/${p.id}`}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => (e.currentTarget.hidden = true)}
+                    />
+                  ) : p.medal ? (
+                    <MedalIcon id={p.medal.icon} size={34} />
+                  ) : (
+                    <span>{p.body}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          ) : (
+            posts.map((p) => (
+              <PostCard key={p.id} p={p} onLike={like} onComments={setOpen} onMenu={setMenu} />
+            ))
+          )}
+        </>
       )}
       {cursor ? (
-        <Button block variant="ghost" onClick={() => load(cursor)}>
-          Ver mais
-        </Button>
+        <div ref={tail}>
+          {failed ? (
+            <Button block variant="ghost" onClick={() => setFailed(false)}>
+              Tentar carregar mais
+            </Button>
+          ) : (
+            <Spinner />
+          )}
+        </div>
       ) : null}
 
       <Comments
@@ -152,8 +239,10 @@ export function Feed({
         post={menu}
         onClose={() => setMenu(null)}
         onRemove={remove}
+        onEdit={setEdit}
         onReport={(id) => setReport({ type: 'post', id })}
       />
+      <EditCaption post={edit} onClose={() => setEdit(null)} onSaved={(id, r) => patch(id, () => r)} />
       <ReportSheet target={report} onClose={() => setReport(null)} />
     </>
   );
@@ -283,11 +372,13 @@ function PostMenu({
   post,
   onClose,
   onRemove,
+  onEdit,
   onReport,
 }: {
   post: Post | null;
   onClose: () => void;
   onRemove: (p: Post) => Promise<void>;
+  onEdit: (p: Post) => void;
   onReport: (id: string) => void;
 }) {
   const [sure, setSure] = useState(false);
@@ -303,6 +394,11 @@ function PostMenu({
           <button onClick={run(() => navigate(`/c/${post.author.userId}`))}>
             <UserRound size={20} /> Ver perfil de {post.author.nickname}
           </button>
+          {post.mine && !post.ministry ? (
+            <button onClick={run(() => onEdit(post))}>
+              <Pencil size={20} /> Editar legenda
+            </button>
+          ) : null}
           {post.mine ? (
             <button className="danger" onClick={sure ? run(() => void onRemove(post)) : () => setSure(true)}>
               <Trash2 size={20} /> {sure ? 'Toque de novo para apagar' : 'Apagar publicação'}
@@ -314,6 +410,52 @@ function PostMenu({
           )}
         </div>
       ) : null}
+    </Sheet>
+  );
+}
+
+/** Muda a legenda de uma publicação no ar. A foto não muda depois de publicada. */
+function EditCaption({
+  post,
+  onClose,
+  onSaved,
+}: {
+  post: Post | null;
+  onClose: () => void;
+  onSaved: (id: string, r: Pick<Post, 'body' | 'mentions' | 'edited'>) => void;
+}) {
+  const toast = useToast();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setText(post?.body ?? ''), [post]);
+  async function save() {
+    if (!post) return;
+    setBusy(true);
+    try {
+      const r = await api<Pick<Post, 'body' | 'mentions' | 'edited'>>(`/feed/posts/${post.id}`, {
+        method: 'PATCH',
+        body: { body: text },
+      });
+      onSaved(post.id, r);
+      onClose();
+    } catch (e) {
+      toast(err(e), 'danger');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Sheet open={!!post} onClose={onClose} title="Editar legenda" solid>
+      <div className="caption">
+        <MentionField multiline rows={5} maxLength={500} aria-label="Legenda" value={text} onText={setText} />
+      </div>
+      <Button
+        block
+        disabled={busy || text.trim() === post?.body || (!text.trim() && !post?.hasImage && !post?.medal)}
+        onClick={() => void save()}
+      >
+        Salvar
+      </Button>
     </Sheet>
   );
 }
@@ -363,22 +505,6 @@ function ReportSheet({
   );
 }
 
-const initial = (n: string) => n.trim().charAt(0).toUpperCase();
-
-export function Round({ p, size = 36 }: { p: Post['author']; size?: number }) {
-  const src = p.hasAvatar ? `/api/v1/media/avatar/${p.userId}` : null;
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  return (
-    <div className="ig-avatar" style={{ width: size, height: size, fontSize: size * 0.42 }}>
-      {src && src !== failedSrc ? (
-        <img src={src} alt="" onError={() => setFailedSrc(src)} />
-      ) : (
-        initial(p.nickname)
-      )}
-    </div>
-  );
-}
-
 /** Publicação no estilo de rede social: cabeçalho, imagem em largura total, ações e legenda. */
 function PostCard({
   p,
@@ -392,6 +518,8 @@ function PostCard({
   onMenu: (p: Post) => void;
 }) {
   const [burst, setBurst] = useState(false);
+  const [more, setMore] = useState(false);
+  const long = p.body.length > 140 || p.body.split('\n').length > 3;
   const last = useRef(0);
   function tap() {
     const now = Date.now();
@@ -403,7 +531,7 @@ function PostCard({
     last.current = now;
   }
   return (
-    <article className="ig-post">
+    <article className="ig-post" id={`post-${p.id}`}>
       <header className="ig-head">
         <button className="ig-who" onClick={() => navigate(`/c/${p.author.userId}`)}>
           <Round p={p.author} />
@@ -411,7 +539,10 @@ function PostCard({
             <span className="ig-name">{p.author.nickname}</span>
             {p.ministry ? <span className="ig-official">Oficial, {p.ministry}</span> : null}
           </span>
-          <span className="ig-time">{ago(p.createdAt)}</span>
+          <span className="ig-time">
+            {ago(p.createdAt)}
+            {p.edited ? ', editado' : ''}
+          </span>
         </button>
         <span className="grow" />
         <button className="ghost-ico" aria-label="Opções da publicação" onClick={() => onMenu(p)}>
@@ -452,211 +583,25 @@ function PostCard({
         </button>
         <button aria-label={`Comentários: ${p.comments}`} onClick={() => onComments(p)}>
           <MessageCircle size={24} />
-          {p.comments || null}
         </button>
       </div>
       {(p.hasImage || p.medal) && p.body ? (
-        <p className="ig-cap">
-          <b>{p.author.nickname}</b> <MentionText text={p.body} mentions={p.mentions} />
-        </p>
+        <>
+          <p className={`ig-cap ${long && !more ? 'cut' : ''}`}>
+            <b>{p.author.nickname}</b> <MentionText text={p.body} mentions={p.mentions} />
+          </p>
+          {long && !more ? (
+            <button className="ig-more" onClick={() => setMore(true)}>
+              mais
+            </button>
+          ) : null}
+        </>
+      ) : null}
+      {p.comments ? (
+        <button className="ig-more" onClick={() => onComments(p)}>
+          {p.comments === 1 ? 'Ver 1 comentário' : `Ver os ${p.comments} comentários`}
+        </button>
       ) : null}
     </article>
-  );
-}
-
-interface StoryGroup {
-  userId: string;
-  nickname: string;
-  hasAvatar: boolean;
-  mine: boolean;
-  items: {
-    id: string;
-    body: string;
-    hasImage: boolean;
-    aspect: FeedAspect;
-    mentions: FeedMention[];
-    overlays: FeedOverlay[];
-    createdAt: string;
-    mine: boolean;
-  }[];
-}
-
-/** Faixa de stories (24 h): o seu primeiro, com "+" para criar; toque abre o visualizador em tela cheia. */
-function Stories({
-  version,
-  onNew,
-  onReport,
-}: {
-  version: number;
-  onNew?: (() => void) | undefined;
-  onReport: (id: string) => void;
-}) {
-  const [groups, setGroups] = useState<StoryGroup[] | null>(null);
-  const [view, setView] = useState<StoryGroup | null>(null);
-
-  const load = useCallback(() => {
-    api<{ items: StoryGroup[] }>('/feed/stories')
-      .then((r) => setGroups(r.items))
-      .catch(() => setGroups([]));
-  }, []);
-  useEffect(load, [load, version]);
-
-  const mine = groups?.find((g) => g.mine);
-  return (
-    <>
-      <div className="strip" aria-label="Stories">
-        <button className="strip-item" onClick={() => (mine ? setView(mine) : onNew?.())}>
-          <span className={`strip-ring ${mine ? '' : 'plus'}`}>
-            {mine ? <Round p={{ ...mine, citizenNo: '' }} size={58} /> : <Plus size={26} />}
-          </span>
-          <span className="strip-t">Seu story</span>
-        </button>
-        {(groups ?? [])
-          .filter((g) => !g.mine)
-          .map((g) => (
-            <button key={g.userId} className="strip-item" onClick={() => setView(g)}>
-              <span className="strip-ring">
-                <Round p={{ ...g, citizenNo: '' }} size={58} />
-              </span>
-              <span className="strip-t">{g.nickname}</span>
-            </button>
-          ))}
-      </div>
-      {view ? (
-        <StoryViewer
-          key={view.userId}
-          group={view}
-          onClose={() => setView(null)}
-          onEnd={() => {
-            // Como nas redes: acabou um, abre o da próxima pessoa. O seu não emenda nos outros.
-            const list = groups ?? [];
-            const at = list.findIndex((g) => g.userId === view.userId);
-            setView(view.mine ? null : (list[at + 1] ?? null));
-          }}
-          onChanged={() => {
-            setView(null);
-            load();
-          }}
-          onNew={onNew}
-          onReport={(id) => {
-            setView(null);
-            onReport(id);
-          }}
-        />
-      ) : null}
-    </>
-  );
-}
-
-const STORY_MS = 5000;
-
-/** Visualizador em tela cheia: barras de progresso, avanço automático e toque nas laterais. */
-function StoryViewer({
-  group,
-  onClose,
-  onEnd,
-  onChanged,
-  onNew,
-  onReport,
-}: {
-  group: StoryGroup;
-  onClose: () => void;
-  onEnd: () => void;
-  onChanged: () => void;
-  onNew?: (() => void) | undefined;
-  onReport: (id: string) => void;
-}) {
-  useBack(true, onClose);
-  const [i, setI] = useState(0);
-  const cur = group.items[i]!;
-  const next = useCallback(() => (i + 1 < group.items.length ? setI(i + 1) : onEnd()), [i, group, onEnd]);
-  // Segurar o dedo pausa. O fim da barra é o relógio: pausada a animação, o tempo também para.
-  const [hold, setHold] = useState(false);
-  const since = useRef(0);
-  const press = {
-    onPointerDown: () => {
-      since.current = Date.now();
-      setHold(true);
-    },
-    onPointerUp: () => setHold(false),
-    onPointerLeave: () => setHold(false),
-    onPointerCancel: () => setHold(false),
-  };
-  /** Toque curto navega; soltar depois de segurar só retoma. */
-  const tapped = (go: () => void) => (e: { detail: number }) => {
-    if (e.detail === 0 || Date.now() - since.current < 350) go();
-  };
-
-  async function del() {
-    await api(`/feed/stories/${cur.id}`, { method: 'DELETE' }).catch(() => {});
-    onChanged();
-  }
-  return (
-    <div className="story-view" role="dialog" aria-modal="true" aria-label={`Story de ${group.nickname}`}>
-      <div className="story-bars">
-        {group.items.map((s, k) => (
-          <span key={s.id} className="story-bar">
-            <span
-              className={k < i ? 'full' : k === i ? 'run' : ''}
-              style={
-                k === i
-                  ? { animationDuration: `${STORY_MS}ms`, animationPlayState: hold ? 'paused' : 'running' }
-                  : undefined
-              }
-              onAnimationEnd={next}
-            />
-          </span>
-        ))}
-      </div>
-      <div className="story-top">
-        <Round p={{ ...group, citizenNo: '' }} size={32} />
-        <b>{group.mine ? 'Você' : group.nickname}</b>
-        <span className="sm">{ago(cur.createdAt)}</span>
-        <span className="grow" />
-        {group.mine ? (
-          <>
-            {onNew ? (
-              <button
-                className="ghost-ico"
-                aria-label="Adicionar outro story"
-                onClick={() => {
-                  onClose();
-                  onNew();
-                }}
-              >
-                <Plus size={18} />
-              </button>
-            ) : null}
-            <button className="ghost-ico" aria-label="Apagar story" onClick={del}>
-              <Trash2 size={16} />
-            </button>
-          </>
-        ) : (
-          <button className="ghost-ico" aria-label="Denunciar story" onClick={() => onReport(cur.id)}>
-            <Flag size={16} />
-          </button>
-        )}
-        <button className="ghost-ico" aria-label="Fechar" onClick={onClose}>
-          <X size={18} />
-        </button>
-      </div>
-      <div className="story-stage">
-        <Framed
-          src={cur.hasImage ? `/api/v1/media/story/${cur.id}` : null}
-          aspect="16:9"
-          className={cur.hasImage ? '' : 'frame-text-bg'}
-        >
-          {cur.body ? <div className={`frame-text ${cur.hasImage ? 'over' : ''}`}>{cur.body}</div> : null}
-          <Overlays items={cur.overlays} mentions={cur.mentions} />
-        </Framed>
-        <button
-          className="story-hit left"
-          aria-label="Story anterior"
-          onClick={tapped(() => setI(Math.max(0, i - 1)))}
-          {...press}
-        />
-        <button className="story-hit right" aria-label="Próximo story" onClick={tapped(next)} {...press} />
-      </div>
-    </div>
   );
 }

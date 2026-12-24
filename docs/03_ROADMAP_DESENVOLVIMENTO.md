@@ -120,6 +120,7 @@
 - [x] Feed com paginação por cursor, posts com imagem (WebP/R2), curtidas, comentários (2026-12-20, doc 28).
 - [x] Stories de 24 h (2026-12-20, doc 28).
 - [x] Publicações oficiais por ministério e comunicados (selo Oficial, doc 28).
+- [x] Editor de foto, story em tela cheia com elementos e enquete, legenda editável e mural do perfil (2026-12-24, doc 28, seção 9).
 - [x] Denúncia e fila de moderação (`/moderacao`, abre caso no SARC); filtro automático por lista de termos (`feed.blocked_words`) entregue (doc 28).
 - [ ] Notificações: avisos de curtida e comentário entregues (sino do Início); faltam tempo real (SSE) e push nativo.
 - [ ] **Regra:** curtidas e popularidade **não** alteram ILC nem PMC. Postar pode contar como atividade só se a regra for aprovada.

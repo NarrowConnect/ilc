@@ -1,4 +1,4 @@
-import type { FeedOverlay, FinishedBattle, ServicePay, WarState } from '@nd/shared';
+import type { FeedOverlay, FinishedBattle, ServicePay, StoryPoll, WarState } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
@@ -1629,7 +1629,7 @@ export const feedPosts = pgTable(
       .references(() => users.id),
     body: text('body').notNull(),
     imageKey: text('image_key'),
-    /** Moldura da mídia: 1:1, 4:3 ou 16:9 (a imagem é encaixada, sem corte). */
+    /** Moldura da mídia (`FEED_ASPECTS`). A foto entra inteira, a não ser que o autor a corte. */
     aspect: text('aspect').notNull().default('1:1'),
     /** Publicação oficial: id do ministério (autor é o admin que publicou). */
     ministry: text('ministry'),
@@ -1643,6 +1643,8 @@ export const feedPosts = pgTable(
       .notNull()
       .default('publicado'),
     removedReason: text('removed_reason'),
+    /** Última vez que o autor mudou a legenda. O texto anterior fica na auditoria. */
+    editedAt: timestamp('edited_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .default(sql`now()`),
@@ -1742,6 +1744,9 @@ export const feedStories = pgTable(
     mentions: jsonb('mentions').$type<{ userId: string; name: string }[]>().notNull().default([]),
     /** Textos por cima da mídia (`overlaySchema`). */
     overlays: jsonb('overlays').$type<FeedOverlay[]>().notNull().default([]),
+    /** Fundo do story sem foto (`STORY_BGS`). */
+    bg: text('bg'),
+    poll: jsonb('poll').$type<StoryPoll>(),
     status: text('status', { enum: ['publicado', 'removido'] })
       .notNull()
       .default('publicado'),
@@ -1751,6 +1756,26 @@ export const feedStories = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },
   (t) => [index('feed_stories_exp_idx').on(t.expiresAt, t.authorId)],
+);
+
+/** Quem viu cada story (só o autor lê a lista), com a curtida e o voto na enquete. */
+export const feedStoryViews = pgTable(
+  'feed_story_views',
+  {
+    storyId: uuid('story_id')
+      .notNull()
+      .references(() => feedStories.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    liked: boolean('liked').notNull().default(false),
+    /** Resposta da enquete: 0 ou 1. Não muda depois de dada. */
+    vote: integer('vote'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [primaryKey({ columns: [t.storyId, t.userId] })],
 );
 
 /** Avisos de curtida e comentário nas publicações da pessoa. */

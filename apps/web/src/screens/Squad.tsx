@@ -20,7 +20,7 @@ import { TopBar } from '../shell';
 import { refreshToday } from '../today';
 import { Button, Card, Field, Sheet, Spinner, Toggle, useToast } from '../ui';
 import { Act, ConfirmButton, Stat } from '../ui/Hint';
-import { Round } from './Feed';
+import { Round } from '../ui/Round';
 
 interface Overview {
   rules: SquadRules;

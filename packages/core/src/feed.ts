@@ -7,6 +7,7 @@ import {
   feedPosts,
   feedReports,
   feedStories,
+  feedStoryViews,
   profiles,
   users,
   type Db,
@@ -21,6 +22,10 @@ import {
   type FeedAspect,
   type FeedMention,
   type FeedOverlay,
+  type MediaAspect,
+  STORY_ASPECT,
+  type StoryBg,
+  type StoryPoll,
 } from '@nd/shared';
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { openCase } from './civic.js';
@@ -192,6 +197,60 @@ export async function postImageKey(db: Db, postId: string): Promise<string | nul
   return p && p.status === 'publicado' ? p.key : null;
 }
 
+/**
+ * O autor muda a legenda. A foto e os elementos não mudam depois de publicados. Com denúncia aberta, a
+ * edição espera a decisão, e o texto anterior fica na auditoria: editar não apaga a prova.
+ */
+export async function editPost(db: Db, userId: string, postId: string, body: string, now = new Date()) {
+  const [first] = await db.select().from(feedPosts).where(eq(feedPosts.id, postId));
+  if (!first || first.authorId !== userId || first.status !== 'publicado')
+    throw new DomainError('NOT_FOUND', 'Publicação não encontrada', 404);
+  if (first.ministry) throw new DomainError('OFFICIAL_POST', 'Publicação oficial não pode ser editada', 422);
+  // A legenda só pode ficar vazia quando há foto ou medalha para mostrar.
+  const text = (first.imageKey || first.medal) && !body.trim() ? '' : clean(body, POST_MAX, 'da publicação');
+  const mentions = await checkTexts(db, [text, ...first.overlays.map((o) => o.text)]);
+  return db.transaction(async (tx) => {
+    const [p] = await tx.select().from(feedPosts).where(eq(feedPosts.id, postId)).for('update');
+    if (!p || p.status !== 'publicado') throw new DomainError('NOT_FOUND', 'Publicação não encontrada', 404);
+    const [reported] = await tx
+      .select({ id: feedReports.id })
+      .from(feedReports)
+      .where(
+        and(
+          eq(feedReports.targetType, 'post'),
+          eq(feedReports.targetId, postId),
+          eq(feedReports.status, 'aberta'),
+        ),
+      )
+      .limit(1);
+    if (reported)
+      throw new DomainError(
+        'UNDER_REVIEW',
+        'A moderação está analisando esta publicação. Edite depois.',
+        409,
+      );
+    if (text === p.body) return { body: p.body, mentions: p.mentions, edited: !!p.editedAt };
+    await tx.update(feedPosts).set({ body: text, mentions, editedAt: now }).where(eq(feedPosts.id, postId));
+    const already = new Set(p.mentions.map((m) => m.userId));
+    await notifyMentions(
+      tx,
+      userId,
+      mentions.filter((m) => !already.has(m.userId)),
+      { postId },
+    );
+    await tx.insert(auditLog).values({
+      actorId: userId,
+      actorKind: 'user',
+      action: 'feed.post_edited',
+      entity: 'feed',
+      entityId: postId,
+      oldData: { body: p.body },
+      newData: { body: text },
+    });
+    return { body: text, mentions, edited: true };
+  });
+}
+
 /** O autor retira a própria publicação. */
 export async function removeOwnPost(db: Db, userId: string, postId: string) {
   const r = await db
@@ -213,6 +272,7 @@ export interface FeedPost {
   body: string;
   hasImage: boolean;
   aspect: FeedAspect;
+  edited: boolean;
   createdAt: string;
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
   /** Nome do ministério quando é publicação oficial. */
@@ -308,6 +368,7 @@ export async function listFeed(
     body: r.p.body,
     hasImage: !!r.p.imageKey,
     aspect: r.p.aspect as FeedAspect,
+    edited: !!r.p.editedAt,
     createdAt: r.p.createdAt.toISOString(),
     author: {
       userId: r.p.authorId,
@@ -464,8 +525,9 @@ export async function reportContent(
 }
 
 /** Tudo que foi escrito, inclusive por cima da mídia: é o que a moderação lê. */
-const written = (c: { body: string; overlays: FeedOverlay[] }) =>
-  [c.body, ...c.overlays.map((o) => o.text)].filter(Boolean).join('\n');
+const written = (c: { body: string; overlays: FeedOverlay[]; poll?: StoryPoll | null }) =>
+  [c.body, ...c.overlays.map((o) => o.text), ...pollTexts(c.poll)].filter(Boolean).join('\n');
+const pollTexts = (p?: StoryPoll | null) => (p ? [p.question, ...p.options] : []);
 
 /** Fila de moderação (admin): um item por alvo, com todas as denúncias abertas. */
 export async function moderationQueue(db: Db) {
@@ -650,12 +712,13 @@ export async function createStory(
   body: string,
   now = new Date(),
   overlays: FeedOverlay[] = [],
+  extra: { bg?: StoryBg | undefined; poll?: StoryPoll | undefined } = {},
 ) {
   const text = body.trim();
   if (text.length > 150)
     throw new DomainError('TEXT_TOO_LONG', 'O texto do story passa de 150 caracteres', 422);
   await requireProfile(db, userId);
-  const mentions = await checkTexts(db, [text, ...overlays.map((o) => o.text)]);
+  const mentions = await checkTexts(db, [text, ...overlays.map((o) => o.text), ...pollTexts(extra.poll)]);
   const [hours, max] = await Promise.all([
     getNumber(db, 'feed.story_hours'),
     getNumber(db, 'feed.max_stories_per_day'),
@@ -674,6 +737,9 @@ export async function createStory(
         body: text,
         mentions,
         overlays,
+        aspect: STORY_ASPECT,
+        bg: extra.bg ?? null,
+        poll: extra.poll ?? null,
         createdAt: now,
         expiresAt: new Date(now.getTime() + hours * 3_600_000),
       })
@@ -708,7 +774,99 @@ export async function removeOwnStory(db: Db, userId: string, storyId: string) {
   return { ok: true };
 }
 
-/** Stories ativos agrupados por autor (o próprio viewer primeiro). Sem story vazio. */
+/** Story no ar para esta pessoa: publicado, dentro do prazo e não escondido por denúncias. */
+async function liveStory(db: Db | Tx, viewerId: string, storyId: string, now: Date) {
+  const hideAt = await getNumber(db, 'feed.reports_to_hide');
+  const [st] = await db
+    .select()
+    .from(feedStories)
+    .where(and(eq(feedStories.id, storyId), storyVisible(viewerId, hideAt, now)));
+  if (!st) throw new DomainError('NOT_FOUND', 'Este story não está mais no ar', 404);
+  return st;
+}
+const storyVisible = (viewerId: string, hideAt: number, now: Date) =>
+  and(
+    eq(feedStories.status, 'publicado'),
+    gt(feedStories.expiresAt, now),
+    or(
+      eq(feedStories.authorId, viewerId),
+      sql`(select count(*) from ${feedReports} r where r.target_type = 'story' and r.target_id = ${feedStories.id} and r.status = 'aberta') < ${hideAt}`,
+    ),
+  );
+
+/** Marca o story como visto. O próprio autor não conta. */
+export async function viewStory(db: Db, userId: string, storyId: string, now = new Date()) {
+  const st = await liveStory(db, userId, storyId, now);
+  if (st.authorId !== userId)
+    await db.insert(feedStoryViews).values({ storyId, userId, createdAt: now }).onConflictDoNothing();
+  return { ok: true };
+}
+
+/** Curte ou descurte um story. Só o autor fica sabendo, na lista de quem viu. */
+export async function likeStory(db: Db, userId: string, storyId: string, liked: boolean, now = new Date()) {
+  const st = await liveStory(db, userId, storyId, now);
+  if (st.authorId === userId) throw new DomainError('OWN_STORY', 'Este story é seu', 422);
+  await db
+    .insert(feedStoryViews)
+    .values({ storyId, userId, liked, createdAt: now })
+    .onConflictDoUpdate({ target: [feedStoryViews.storyId, feedStoryViews.userId], set: { liked } });
+  return { liked };
+}
+
+async function pollResult(db: Db, storyId: string): Promise<[number, number]> {
+  const rows = await db
+    .select({ vote: feedStoryViews.vote, n: sql<number>`count(*)::int` })
+    .from(feedStoryViews)
+    .where(and(eq(feedStoryViews.storyId, storyId), isNotNull(feedStoryViews.vote)))
+    .groupBy(feedStoryViews.vote);
+  const of = (v: number) => rows.find((r) => r.vote === v)?.n ?? 0;
+  return [of(0), of(1)];
+}
+
+/** Responde a enquete: uma vez por pessoa, sem trocar. */
+export async function voteStory(db: Db, userId: string, storyId: string, option: 0 | 1, now = new Date()) {
+  const st = await liveStory(db, userId, storyId, now);
+  if (!st.poll) throw new DomainError('NO_POLL', 'Este story não tem enquete', 422);
+  if (st.authorId === userId) throw new DomainError('OWN_STORY', 'Você não vota na própria enquete', 422);
+  const r = await db
+    .insert(feedStoryViews)
+    .values({ storyId, userId, vote: option, createdAt: now })
+    .onConflictDoUpdate({
+      target: [feedStoryViews.storyId, feedStoryViews.userId],
+      set: { vote: option },
+      setWhere: isNull(feedStoryViews.vote),
+    })
+    .returning({ vote: feedStoryViews.vote });
+  if (!r.length) throw new DomainError('ALREADY_VOTED', 'Você já respondeu a esta enquete', 409);
+  return { vote: option, votes: await pollResult(db, storyId) };
+}
+
+/** Quem viu o story: só o autor consulta. O voto na enquete não aparece por pessoa. */
+export async function storyViewers(db: Db, userId: string, storyId: string) {
+  const [st] = await db.select().from(feedStories).where(eq(feedStories.id, storyId));
+  if (!st || st.authorId !== userId || st.status !== 'publicado')
+    throw new DomainError('NOT_FOUND', 'Story não encontrado', 404);
+  const rows = await db
+    .select({
+      userId: profiles.userId,
+      nickname: profiles.nickname,
+      avatarKey: profiles.avatarKey,
+      googlePicture: users.googlePicture,
+      liked: feedStoryViews.liked,
+    })
+    .from(feedStoryViews)
+    .innerJoin(profiles, eq(profiles.userId, feedStoryViews.userId))
+    .innerJoin(users, eq(users.id, feedStoryViews.userId))
+    .where(eq(feedStoryViews.storyId, storyId))
+    .orderBy(desc(feedStoryViews.liked), desc(feedStoryViews.createdAt))
+    .limit(200);
+  return rows.map(({ avatarKey, googlePicture, ...r }) => ({
+    ...r,
+    hasAvatar: !!(avatarKey || googlePicture),
+  }));
+}
+
+/** Stories ativos por autor: o seu primeiro, depois quem tem novidade. Sem story vazio. */
 export async function listStories(db: Db, viewerId: string, now = new Date()) {
   const hideAt = await getNumber(db, 'feed.reports_to_hide');
   const rows = await db
@@ -721,17 +879,29 @@ export async function listStories(db: Db, viewerId: string, now = new Date()) {
     .from(feedStories)
     .innerJoin(profiles, eq(profiles.userId, feedStories.authorId))
     .innerJoin(users, eq(users.id, feedStories.authorId))
-    .where(
-      and(
-        eq(feedStories.status, 'publicado'),
-        gt(feedStories.expiresAt, now),
-        or(
-          eq(feedStories.authorId, viewerId),
-          sql`(select count(*) from ${feedReports} r where r.target_type = 'story' and r.target_id = ${feedStories.id} and r.status = 'aberta') < ${hideAt}`,
-        ),
-      ),
-    )
+    .where(storyVisible(viewerId, hideAt, now))
     .orderBy(asc(feedStories.createdAt));
+  const ids = rows.map((r) => r.s.id);
+  const [mineViews, counts] = ids.length
+    ? await Promise.all([
+        db
+          .select()
+          .from(feedStoryViews)
+          .where(and(eq(feedStoryViews.userId, viewerId), inArray(feedStoryViews.storyId, ids))),
+        db
+          .select({
+            id: feedStoryViews.storyId,
+            views: sql<number>`count(*)::int`,
+            a: sql<number>`(count(*) filter (where ${feedStoryViews.vote} = 0))::int`,
+            b: sql<number>`(count(*) filter (where ${feedStoryViews.vote} = 1))::int`,
+          })
+          .from(feedStoryViews)
+          .where(inArray(feedStoryViews.storyId, ids))
+          .groupBy(feedStoryViews.storyId),
+      ])
+    : [[], []];
+  const seenBy = new Map(mineViews.map((v) => [v.storyId, v]));
+  const countOf = new Map(counts.map((c) => [c.id, c]));
   const groups = new Map<
     string,
     {
@@ -739,40 +909,67 @@ export async function listStories(db: Db, viewerId: string, now = new Date()) {
       nickname: string;
       hasAvatar: boolean;
       mine: boolean;
+      /** Já viu todos os stories desta pessoa. */
+      seen: boolean;
       items: {
         id: string;
         body: string;
         mentions: FeedMention[];
         overlays: FeedOverlay[];
         hasImage: boolean;
-        aspect: string;
+        aspect: MediaAspect;
+        bg: StoryBg | null;
+        /** `votes` só vem para quem já votou e para o autor. */
+        poll: (StoryPoll & { myVote: number | null; votes: [number, number] | null }) | null;
+        seen: boolean;
+        liked: boolean;
+        /** Só o autor recebe. */
+        views: number | null;
         createdAt: string;
         mine: boolean;
       }[];
     }
   >();
   for (const r of rows) {
-    if (!r.s.body && !r.s.imageKey && !r.s.overlays.length) continue;
+    if (!r.s.body && !r.s.imageKey && !r.s.overlays.length && !r.s.poll) continue;
+    const own = r.s.authorId === viewerId;
+    const v = seenBy.get(r.s.id);
+    const c = countOf.get(r.s.id);
     const g = groups.get(r.s.authorId) ?? {
       userId: r.s.authorId,
       nickname: r.nickname,
       hasAvatar: !!(r.avatarKey || r.googlePicture),
-      mine: r.s.authorId === viewerId,
+      mine: own,
+      seen: true,
       items: [],
     };
+    if (!own && !v) g.seen = false;
     g.items.push({
       id: r.s.id,
       body: r.s.body,
       mentions: r.s.mentions,
       overlays: r.s.overlays,
       hasImage: !!r.s.imageKey,
-      aspect: r.s.aspect,
+      aspect: r.s.aspect as MediaAspect,
+      bg: r.s.bg as StoryBg | null,
+      poll: r.s.poll
+        ? {
+            ...r.s.poll,
+            myVote: v?.vote ?? null,
+            votes: own || v?.vote != null ? [c?.a ?? 0, c?.b ?? 0] : null,
+          }
+        : null,
+      seen: own || !!v,
+      liked: v?.liked ?? false,
+      views: own ? (c?.views ?? 0) : null,
       createdAt: r.s.createdAt.toISOString(),
-      mine: r.s.authorId === viewerId,
+      mine: own,
     });
     groups.set(r.s.authorId, g);
   }
-  return [...groups.values()].sort((a, b) => Number(b.mine) - Number(a.mine));
+  return [...groups.values()].sort(
+    (a, b) => Number(b.mine) - Number(a.mine) || Number(a.seen) - Number(b.seen),
+  );
 }
 
 // ───────────────────────────── Notificações ─────────────────────────────

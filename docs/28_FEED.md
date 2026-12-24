@@ -1,4 +1,4 @@
-# 28 — Feed dos cidadãos (Fase 3, 1ª a 3ª fatias)
+# 28 — Feed dos cidadãos (Fase 3)
 
 Entrega de 2026-12-20. Decisão do dono: o Início vira um "Instagram do governo" e os **cidadãos podem postar**.
 
@@ -53,6 +53,8 @@ Pedido do dono: publicar e pré-visualizar posts e stories muito próximos do In
 - Se o envio da foto falhar, a publicação/story é desfeita no servidor para você tentar de novo (nada de item vazio). Item sem legenda e sem foto nunca aparece.
 - Capturas: `docs/assets/feed/ig-*.png`.
 
+> **Mudou em 24/12 (seção 9):** cortar virou opção no editor, com a foto inteira como padrão, e os stories novos são em 9:16.
+
 ## 6. Seguir pessoas (2026-12-22)
 
 - **Seguir** fica no perfil público (`/c/<id>`), que mostra publicações, seguidores e seguindo. Só os números são públicos: a lista de quem segue quem não aparece.
@@ -91,4 +93,49 @@ Pedido do dono: Feed mais limpo e mais parecido com o Instagram, janelas melhore
 
 ## 8. Pendente
 
-Push nativo/WhatsApp para os avisos; recorte opcional (zoom/arrastar) antes de publicar; carrossel de várias fotos; revisão visual de imagens denunciadas (pré-visualização borrada); lista inicial de termos do filtro (o dono define).
+Push nativo/WhatsApp para os avisos; carrossel de várias fotos; revisão visual de imagens denunciadas (pré-visualização borrada); lista inicial de termos do filtro (o dono define).
+
+## 9. Editor de foto e stories em tela cheia (2026-12-24)
+
+Pedido do dono: posts e stories mais editáveis, stories muito parecidos com o Instagram em todo o processo, corte e edição da foto antes de publicar e uma visualização otimizada.
+
+### 9.1 Publicação
+
+Dois passos: **editar a foto** e **escrever a legenda**.
+
+- **Cortar:** molduras 1:1, 4:5, 4:3 e 16:9; arrastar, pinça, Preencher ou Foto inteira, Girar, Espelhar e Endireitar, com grade enquanto se move. A foto começa **inteira**; cortar é escolha.
+- **Cor:** oito filtros e quatro ajustes (luz, contraste, cor e calor).
+- **Texto:** textos, menções e figurinhas por cima.
+- **Editar legenda** depois de publicada, no menu da publicação: passa pelo filtro de termos, mostra "editado", avisa só quem foi citado agora e guarda o texto anterior na auditoria. Com denúncia aberta, a edição espera a decisão. A foto não muda depois de publicada, e publicação oficial não se edita.
+
+![Cortar](assets/feed/editor-cortar.png) ![Filtros](assets/feed/editor-filtros.png)
+
+### 9.2 Story
+
+- **Criar:** tela em pé (9:16) com foto ou com um de sete fundos. Texto em quatro fontes, figurinhas, hora, data, menção, enquete, desenho e filtros. Um dedo move; dois giram e mudam o tamanho; arrastar até a lixeira apaga; uma linha mostra o centro. Até 12 elementos.
+- **Ver:** tela cheia. Toque passa ou volta, segurar pausa e esconde o cabeçalho, deslizar para o lado troca de pessoa, para baixo fecha. Abre no primeiro não visto. O tempo (6 s) só corre com a foto carregada.
+- **Anel** dourado para novidade e cinza para o que já foi visto; quem tem novidade vem antes.
+- **Enquete:** um voto por pessoa, sem troca. O resultado aparece para quem votou e para o autor, só em números.
+- **Curtir** e **Visto por:** só o autor vê a lista de quem viu e quem curtiu.
+- Stories antigos, em 16:9, continuam aparecendo na moldura deles.
+
+![Editor do story](assets/feed/story-editor.png) ![Story em tela cheia](assets/feed/story-tela-cheia.png)
+
+### 9.3 Feed e perfil
+
+Curtida aparece na hora; a próxima leva carrega sozinha; publicação fora da tela não é desenhada; o desfoque só existe quando sobra espaço na moldura; legenda longa abre em "mais". O perfil abre num **mural** de três colunas, com a lista a um toque.
+
+### 9.4 Técnico
+
+- **Prévia e arquivo saem das mesmas contas** (`apps/web/src/photo-edit.ts`): a prévia usa CSS e filtro SVG, e o arquivo é gerado em canvas no aparelho. O filtro é aplicado ponto a ponto porque o Safari não aceita filtro no canvas. Foto sem edição segue como estava (um GIF continua animado; editado, vira foto parada).
+- `ui/Stage.tsx` cuida do toque; `ui/PhotoTools.tsx`, das ferramentas; `screens/Stories.tsx`, da faixa e do visualizador. O editor só é baixado quando alguém vai criar.
+- **Textos, figurinhas e enquete são dados**, nunca queimados na imagem: filtro, moderação e menções continuam valendo. O **desenho** vai na imagem, então a moderação o vê na foto, não no texto.
+- `overlays` ganhou `scale`, `rot` e `font`, opcionais. Migration `0049_feed_stories_editor`: `feed_story_views` (visto, curtida e voto), `feed_posts.edited_at`, `feed_stories.bg` e `feed_stories.poll`.
+- Rotas: `PATCH /feed/posts/:id`; em `/feed/stories/:id`, `POST view`, `PUT like`, `POST vote` e `GET viewers`.
+
+### 9.5 Decisões tomadas na entrega (o dono pode mudar)
+
+1. O autor vê **quem** viu o story, como no Instagram; a tela de quem vê não avisa isso.
+2. Curtir story não gera aviso no coração do Início.
+3. Editar a legenda não tem prazo.
+4. Figurinhas são os emojis do próprio celular, então o desenho muda um pouco entre aparelhos. O mesmo vale para as fontes Clássica, Máquina e À mão.

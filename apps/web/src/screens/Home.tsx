@@ -26,15 +26,15 @@ const KIND_ICON = {
   esquadrao: Users,
   evento: CalendarDays,
 } as const;
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, type Announcement } from '../api';
 import { when } from '../format';
 import { navigate } from '../router';
 import { AppUpdatePrompt, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
-import { Composer } from './Composer';
-import { Feed, Round } from './Feed';
+import { Round } from '../ui/Round';
+import { Feed } from './Feed';
 import { PlanStrip, stepOf } from './Plan';
 import { Notifications } from './Notifications';
 import { useToday } from '../today';
@@ -42,6 +42,9 @@ import { Sheet } from '../ui';
 import { SurveyInvite } from './Survey';
 import { PlanIcon } from '../planIcons';
 import { NextStep } from '../ui/NextStep';
+
+/** O editor só é baixado quando alguém vai criar. */
+const Composer = lazy(() => import('./Composer').then((m) => ({ default: m.Composer })));
 
 export function Home() {
   const { me } = useSession();
@@ -92,7 +95,6 @@ export function Home() {
                 p={{
                   userId: me?.user.id ?? '',
                   nickname: me?.profile?.nickname ?? '?',
-                  citizenNo: '',
                   hasAvatar: !!me?.profile?.avatarUrl,
                 }}
               />
@@ -150,7 +152,13 @@ export function Home() {
           }
         />
         {compose ? (
-          <Composer kind={compose} onClose={() => setCompose(null)} onDone={() => setVersion((v) => v + 1)} />
+          <Suspense fallback={null}>
+            <Composer
+              kind={compose}
+              onClose={() => setCompose(null)}
+              onDone={() => setVersion((v) => v + 1)}
+            />
+          </Suspense>
         ) : null}
         <Sheet open={menu} onClose={() => setMenu(false)} title="Criar">
           <div className="menu-list">
