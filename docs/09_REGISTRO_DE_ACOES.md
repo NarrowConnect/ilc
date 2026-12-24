@@ -1062,6 +1062,12 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Ideias de jogos para cada carreira
+
+**Pedido do dono:** duas ideias de jogo que combinem com cada carreira, liberadas ao entrar nela. **Feito:** 12 ideias, regra de liberação e recompensa em XP no [doc 41, seção 8](41_PLANO_NOVOS_MINI_JOGOS.md). **Nada programado:** espera a escolha do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

@@ -123,3 +123,89 @@ Se for para escolher só dois, a recomendação é **Posto de Fronteira** e **Me
 | Quantas partidas pagas por dia?            | Três, somando todos os jogos novos                |
 | O caminhão mexe na economia das empresas?  | Não na primeira versão                            |
 | Prédio novo para a fronteira?              | Não agora: abre no Ministério, ao lado do Despacho |
+
+## 8. Jogos de carreira: dois por carreira, liberados ao entrar
+
+Pedido do dono (24/12/2026): ideias de jogos que combinem com cada carreira, duas para cada, liberadas ao entrar nela. **São ideias: nada programado.** Somam-se aos seis jogos da seção 2, que continuam abertos a todos.
+
+### 8.1 Como libera
+
+- **Passou na admissão e entrou na carreira:** os dois jogos dela abrem na hora, já na primeira patente, com uma janela "Você liberou…" e o botão **Jogar**.
+- **Quem está fora** vê os jogos com cadeado e o caminho para entrar na carreira.
+- **Quem já está na carreira** no dia do lançamento recebe os dois sem fazer nada.
+- **Licença ou saída:** os jogos fecham, o recorde fica guardado e tudo volta com o retorno.
+- **Mais de uma carreira ativa:** a pessoa tem os dois jogos de cada uma.
+- **A patente não tranca o jogo:** ela só abre níveis mais difíceis.
+
+O servidor confere a carreira ao abrir a partida; esconder o botão não basta.
+
+### 8.2 As ideias
+
+| Carreira | Jogo (nome provisório) | Grau | Prédio | Partida |
+| --- | --- | --- | --- | --- |
+| Cientista | **Dados da Nação** | 2 | Laboratório | 90 s |
+| Cientista | **Mistura Certa** | 2 | Laboratório | 8 tentativas |
+| Engenheiro | **Rede da Cidade** | 2 | Universidade | 90 s |
+| Engenheiro | **Ponte Firme** | 4 | Universidade | 3 testes |
+| Industrial | **Linha de Montagem** | 3 | Fábrica | 60 s |
+| Industrial | **Carga Encaixada** | 2 | Fábrica | 90 s |
+| Economista | **Preço Justo** | 2 | Mercado Nacional | 7 dias de feira |
+| Economista | **Mesa do Banco** | 3 | Banco Central | 8 rodadas |
+| Jurista | **Contradição** | 1 | Tribunal | 3 depoimentos |
+| Jurista | **Acordo na Mesa** | 2 | Tribunal | 6 propostas |
+| Militar | **Campo Seguro** | 2 | Quartel, no Conflito | 2 min |
+| Militar | **Vigia do Radar** | 3 | Quartel, no Conflito | 60 s |
+
+**Cientista**
+
+- **Dados da Nação:** gráficos com números públicos do próprio jogo, como preços, população e produção. A pessoa acha o ponto estranho, a tendência ou o gráfico que não bate com a tabela. Resolve a falta que o dono apontou: hoje a Análise de Dados só abre quando há pesquisa em andamento.
+- **Mistura Certa:** descobrir a fórmula secreta de quatro frascos em até oito tentativas. A cada teste, o laboratório diz quantos estão certos e quantos estão fora do lugar.
+
+**Engenheiro**
+
+- **Rede da Cidade:** girar canos e cabos para levar água e luz a todos os prédios sem vazamento. Os prédios acendem quando a rede chega.
+- **Ponte Firme:** montar uma ponte com vigas e orçamento limitado, e ver o caminhão atravessar. A nota junta resistência e economia de material.
+
+**Industrial**
+
+- **Linha de Montagem:** peças passam na esteira. Deslizar as defeituosas para fora e deixar as boas seguirem, com a esteira cada vez mais rápida.
+- **Carga Encaixada:** girar e encaixar caixas no baú do caminhão, com o frágil por cima. Conversa com a Rota da Carga: um arruma, o outro dirige.
+
+**Economista**
+
+- **Preço Justo:** definir o preço da barraca a cada dia, olhando o clima, o estoque e o preço dos vizinhos. Caro demais sobra; barato demais acaba cedo e perde venda.
+- **Mesa do Banco:** em oito rodadas, escolher medidas para segurar a inflação sem parar os empregos. Uma notícia muda o cenário a cada rodada. É uma simulação à parte e **não mexe na economia real do jogo**.
+
+**Jurista**
+
+- **Contradição:** ler depoimentos curtos, comparar com as provas e tocar na frase que não bate. Diferente do Despacho, em que se aplica uma norma: aqui se investiga.
+- **Acordo na Mesa:** mediar uma briga entre vizinhos. Cada lado tem um limite escondido, e as reações ajudam a chegar a um acordo que os dois aceitem.
+
+**Militar**
+
+- **Campo Seguro:** abrir um caminho para civis num terreno minado, usando os números que dizem quantas minas há em volta. Só lógica, sem sorte na primeira casa.
+- **Vigia do Radar:** pontos cruzam a tela. Conferir sinal, rota e velocidade e classificar como amigo, civil ou desconhecido. O jogo é identificar, não atirar.
+
+### 8.3 Recompensa sugerida
+
+- **XP da carreira, sem Đ por partida:** 20 XP por partida com nota mínima de 60%, dentro do teto diário de XP de trabalho que já existe. O valor entra na Configuração.
+- **Uma partida que renda XP por jogo, por dia.** Depois, treino livre.
+- **Vale como missão do dia:** cumprir um dos dois jogos conta como a missão própria da carreira. O Đ da missão continua com o mesmo valor e o mesmo limite do [doc 40](40_ALPHA_1_0.md), e a mesma partida não rende XP duas vezes.
+- **No Militar, nenhum efeito na guerra:** nem tropa, nem tempo de combate, nem território.
+
+Isso resolve três pontos em aberto do [doc 21](21_CARREIRAS_E_XP.md): o cientista sem pesquisa ativa, o engenheiro sem obra para fazer e a missão igual todo dia.
+
+### 8.4 Por onde começar
+
+Primeiro **um jogo de cada carreira**, para ninguém ficar de fora: Dados da Nação, Rede da Cidade, Carga Encaixada, Preço Justo, Contradição e Campo Seguro. Todos são de grau 1 ou 2. Os outros seis vêm depois.
+
+Enquanto a segunda leva não chega, a entrada na carreira libera só o primeiro jogo, e o segundo aparece como "em breve".
+
+### 8.5 Decisões do dono
+
+| Pergunta | Recomendação |
+| --- | --- |
+| Quais das 12 ideias ficam? | Todas, em duas levas de seis |
+| Jogo de carreira paga Đ? | Não por partida: XP, e conta como missão do dia |
+| Quem sai da carreira continua jogando? | Não; o recorde fica guardado |
+| Quando começar? | Depois da avaliação da Alpha |

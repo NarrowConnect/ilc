@@ -64,3 +64,5 @@ Pedido do dono, que entrou como cientista e não achou a análise de dados. Comp
 | Biblioteca | 2 textos por carreira | Material por nível, junto com os exames ([doc 40](40_ALPHA_1_0.md), seção 11) |
 | Contrato avulso | Valor e limite configurados, sem atividade | Usar como segunda missão paga |
 | Carreiras do planejamento | Diplomática e Administrativa não existem (doc 01, seção 8.1) | Depois da Alpha |
+
+**Proposta para o cientista, o engenheiro e a variedade:** dois jogos por carreira, liberados ao entrar ([doc 41, seção 8](41_PLANO_NOVOS_MINI_JOGOS.md)).
