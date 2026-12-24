@@ -214,11 +214,15 @@ export async function meRoutes(app: FastifyInstance, ctx: DomainContext & { guar
   app.get('/media/avatar/:userId', async (req, reply) => {
     const { userId } = z.object({ userId: z.uuid() }).parse(req.params);
     const [p] = await ctx.db
-      .select({ key: profiles.avatarKey })
+      .select({ key: profiles.avatarKey, googlePicture: users.googlePicture })
       .from(profiles)
+      .innerJoin(users, eq(users.id, profiles.userId))
       .where(eq(profiles.userId, userId));
-    if (!p?.key || !ctx.r2) throw new ApiError(404, 'NOT_FOUND', 'Sem avatar');
+    const url = p?.key && ctx.r2
+      ? ctx.r2.publicUrl(p.key) ?? (await ctx.r2.signedGetUrl(p.key, 300))
+      : p?.googlePicture;
+    if (!url) throw new ApiError(404, 'NOT_FOUND', 'Sem avatar');
     reply.header('Cache-Control', 'private, max-age=240');
-    return reply.redirect(await ctx.r2.signedGetUrl(p.key, 300));
+    return reply.redirect(url);
   });
 }

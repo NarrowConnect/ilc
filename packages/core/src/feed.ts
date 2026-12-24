@@ -108,8 +108,15 @@ export async function mentionPeople(db: Db, userId: string, query: string) {
   const nick = sql`lower(${profiles.nickname})`;
   const followed = sql<boolean>`exists (select 1 from ${feedFollows} f where f.follower_id = ${userId} and f.followed_id = ${profiles.userId})`;
   const rows = await db
-    .select({ userId: profiles.userId, nickname: profiles.nickname, avatarKey: profiles.avatarKey, followed })
+    .select({
+      userId: profiles.userId,
+      nickname: profiles.nickname,
+      avatarKey: profiles.avatarKey,
+      googlePicture: users.googlePicture,
+      followed,
+    })
     .from(profiles)
+    .innerJoin(users, eq(users.id, profiles.userId))
     .where(
       and(
         ne(profiles.userId, userId),
@@ -118,7 +125,7 @@ export async function mentionPeople(db: Db, userId: string, query: string) {
     )
     .orderBy(sql`${nick} <> ${q}`, asc(nick))
     .limit(8);
-  return rows.map(({ avatarKey, ...r }) => ({ ...r, hasAvatar: !!avatarKey }));
+  return rows.map(({ avatarKey, googlePicture, ...r }) => ({ ...r, hasAvatar: !!(avatarKey || googlePicture) }));
 }
 
 const startOfDay = (now: Date) => new Date(now.getTime() - DAY);
@@ -263,9 +270,11 @@ export async function listFeed(
       nickname: profiles.nickname,
       citizenNo: profiles.citizenNo,
       avatarKey: profiles.avatarKey,
+      googlePicture: users.googlePicture,
     })
     .from(feedPosts)
     .innerJoin(profiles, eq(profiles.userId, feedPosts.authorId))
+    .innerJoin(users, eq(users.id, feedPosts.authorId))
     .where(and(...conds))
     .orderBy(desc(feedPosts.createdAt), desc(feedPosts.id))
     .limit(limit + 1);
@@ -297,7 +306,12 @@ export async function listFeed(
     hasImage: !!r.p.imageKey,
     aspect: r.p.aspect as FeedAspect,
     createdAt: r.p.createdAt.toISOString(),
-    author: { userId: r.p.authorId, nickname: r.nickname, citizenNo: r.citizenNo, hasAvatar: !!r.avatarKey },
+    author: {
+      userId: r.p.authorId,
+      nickname: r.nickname,
+      citizenNo: r.citizenNo,
+      hasAvatar: !!(r.avatarKey || r.googlePicture),
+    },
     ministry: r.p.ministry ? (MINISTRIES.find((m) => m.id === r.p.ministry)?.name ?? r.p.ministry) : null,
     mentions: r.p.mentions,
     overlays: r.p.overlays,
@@ -379,9 +393,11 @@ export async function listComments(db: Db, viewerId: string, postId: string) {
       nickname: profiles.nickname,
       citizenNo: profiles.citizenNo,
       avatarKey: profiles.avatarKey,
+      googlePicture: users.googlePicture,
     })
     .from(feedComments)
     .innerJoin(profiles, eq(profiles.userId, feedComments.authorId))
+    .innerJoin(users, eq(users.id, feedComments.authorId))
     .where(and(eq(feedComments.postId, postId), eq(feedComments.status, 'publicado')))
     .orderBy(asc(feedComments.createdAt))
     .limit(200);
@@ -394,7 +410,7 @@ export async function listComments(db: Db, viewerId: string, postId: string) {
       userId: r.c.authorId,
       nickname: r.nickname,
       citizenNo: r.citizenNo,
-      hasAvatar: !!r.avatarKey,
+      hasAvatar: !!(r.avatarKey || r.googlePicture),
     },
     mine: r.c.authorId === viewerId,
   }));
@@ -693,9 +709,15 @@ export async function removeOwnStory(db: Db, userId: string, storyId: string) {
 export async function listStories(db: Db, viewerId: string, now = new Date()) {
   const hideAt = await getNumber(db, 'feed.reports_to_hide');
   const rows = await db
-    .select({ s: feedStories, nickname: profiles.nickname, avatarKey: profiles.avatarKey })
+    .select({
+      s: feedStories,
+      nickname: profiles.nickname,
+      avatarKey: profiles.avatarKey,
+      googlePicture: users.googlePicture,
+    })
     .from(feedStories)
     .innerJoin(profiles, eq(profiles.userId, feedStories.authorId))
+    .innerJoin(users, eq(users.id, feedStories.authorId))
     .where(
       and(
         eq(feedStories.status, 'publicado'),
@@ -731,7 +753,7 @@ export async function listStories(db: Db, viewerId: string, now = new Date()) {
     const g = groups.get(r.s.authorId) ?? {
       userId: r.s.authorId,
       nickname: r.nickname,
-      hasAvatar: !!r.avatarKey,
+      hasAvatar: !!(r.avatarKey || r.googlePicture),
       mine: r.s.authorId === viewerId,
       items: [],
     };
@@ -772,10 +794,12 @@ export async function listFeedNotifications(db: Db, userId: string) {
       n: feedNotifications,
       nickname: profiles.nickname,
       avatarKey: profiles.avatarKey,
+      googlePicture: users.googlePicture,
       body: feedPosts.body,
     })
     .from(feedNotifications)
     .innerJoin(profiles, eq(profiles.userId, feedNotifications.actorId))
+    .innerJoin(users, eq(users.id, feedNotifications.actorId))
     .leftJoin(feedPosts, eq(feedPosts.id, feedNotifications.postId))
     .where(and(eq(feedNotifications.userId, userId), stillThere))
     .orderBy(desc(feedNotifications.createdAt))
@@ -787,7 +811,7 @@ export async function listFeedNotifications(db: Db, userId: string) {
     story: !!r.n.storyId,
     actorId: r.n.actorId,
     actor: r.nickname,
-    hasAvatar: !!r.avatarKey,
+    hasAvatar: !!(r.avatarKey || r.googlePicture),
     excerpt: (r.body ?? '').slice(0, 80),
     createdAt: r.n.createdAt.toISOString(),
     read: !!r.n.readAt,
