@@ -1042,6 +1042,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-24 — Menção no story e na publicação
+
+**Relato do dono** sobre a menção no story e na publicação. **Achado:** em Figurinhas → Menção, a janela que se fechava devolvia o foco ao botão e tirava o cursor do campo: o `@` aparecia, mas nada do que se digitava entrava. **Corrigido** em `ui/Mention.tsx`: o campo retoma o foco. Quem não segue ninguém agora lê como citar, em vez de ver um `@` sem resposta.
+
+**A decidir pelo dono:** sugerir qualquer cidadão pelas primeiras letras do apelido. Hoje vale a regra de 22/12: a lista mostra quem a pessoa segue, e os demais só pelo apelido completo.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

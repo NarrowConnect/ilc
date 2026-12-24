@@ -76,7 +76,7 @@ Pedido do dono: Feed mais limpo e mais parecido com o Instagram, janelas melhore
 - **Comentários:** foto de quem comentou, link para o perfil e **Responder**, que já escreve o @.
 - **Criar:** **Câmera** ou **Galeria**. Foto acima de 1,5 MB é reduzida no aparelho antes de enviar, porque a da câmera costuma passar do limite de 8 MB.
 - **Textos na imagem:** até 6, com 6 cores, 3 tamanhos e fundo. Arrastar move, tocar edita. Story pode ser só texto.
-- **Menções (@):** valem na legenda, no comentário e no texto da imagem. Ao digitar, aparecem as pessoas que você segue; as outras só aparecem com o apelido completo, para a busca não virar uma lista de todos os cidadãos. A pessoa citada recebe um aviso, e o @ abre o perfil. Até 10 por item.
+- **Menções (@):** valem na legenda, no comentário e no texto da imagem. Ao digitar, aparecem as pessoas que você segue; as outras só aparecem com o apelido completo, para a busca não virar uma lista de todos os cidadãos. Sem ninguém para sugerir, o campo explica isso. A pessoa citada recebe um aviso, e o @ abre o perfil. Até 10 por item.
 - **Stories:** segurar pausa; ao terminar, abre o da próxima pessoa.
 
 **Por que o texto não é queimado na foto:** ele fica guardado como dado (`overlays`). Assim passa pelo filtro de termos, a moderação lê e a menção continua clicável.

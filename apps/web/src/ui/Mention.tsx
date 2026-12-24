@@ -47,9 +47,10 @@ type Props = Common &
 export function MentionField({ value, onText, multiline, ...rest }: Props) {
   const ref = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
   const [q, setQ] = useState<string | null>(null);
-  const [people, setPeople] = useState<Person[]>([]);
+  const [people, setPeople] = useState<Person[] | null>(null);
   useEffect(() => {
-    if (q === null) return setPeople([]);
+    setPeople(null);
+    if (q === null) return;
     let live = true;
     const t = setTimeout(() => {
       api<{ items: Person[] }>(`/feed/people?q=${encodeURIComponent(q)}`)
@@ -69,7 +70,10 @@ export function MentionField({ value, onText, multiline, ...rest }: Props) {
   // Ao reabrir um texto (ou começar por @), o cursor vai para o fim.
   useEffect(() => {
     const el = ref.current;
-    if (el && document.activeElement === el) el.setSelectionRange(el.value.length, el.value.length);
+    if (!el) return;
+    // A janela que abriu este campo devolve o foco a quem a chamou ao fechar: aqui ele volta para o campo.
+    if (rest.autoFocus) el.focus();
+    if (document.activeElement === el) el.setSelectionRange(el.value.length, el.value.length);
   }, []);
   // Texto trocado por fora (ex.: "Responder") também atualiza as sugestões.
   useEffect(track, [value]);
@@ -94,7 +98,7 @@ export function MentionField({ value, onText, multiline, ...rest }: Props) {
   };
   return (
     <div className="at-field">
-      {people.length ? (
+      {people?.length ? (
         <div className="at-list" role="listbox" aria-label="Pessoas para mencionar">
           {people.map((p) => (
             <button
@@ -117,8 +121,12 @@ export function MentionField({ value, onText, multiline, ...rest }: Props) {
             </button>
           ))}
         </div>
-      ) : q !== null && q.length > 1 ? (
-        <div className="at-none">Para citar quem você não segue, escreva o apelido completo.</div>
+      ) : people && q !== null ? (
+        <div className="at-none">
+          {q
+            ? 'Para citar quem você não segue, escreva o apelido completo.'
+            : 'Quem você segue aparece aqui. Para citar outra pessoa, escreva o apelido completo.'}
+        </div>
       ) : null}
       {multiline ? (
         <textarea {...common} {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} />
