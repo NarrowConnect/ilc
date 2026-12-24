@@ -1016,6 +1016,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 24/12/2026: validação das carreiras e missões que levam ao lugar certo
+
+**Pedido do dono:** entrou como cientista, não achou a análise de dados do governo e pediu para validar se as carreiras estão completas.
+
+- **Causa:** a Análise de Dados fica em Governo, aba Ciência, e só abre com pesquisa em andamento. A missão não levava até lá nem explicava isso.
+- **Corrigido:** botão para o lugar de cada missão, motivo quando ela não pode ser cumprida e negociação entre jogadores valendo para o economista.
+- **Conferido:** testes de integração e, no navegador, as 6 carreiras e o caminho completo do cientista (retomar pesquisa, analisar e resgatar).
+- **Pendente do dono:** as decisões da tabela no [doc 21](21_CARREIRAS_E_XP.md), seção "Validação das carreiras". As principais: análise sem pesquisa ativa, engenheiro sem obras depois da terceira e nota mínima para a missão valer.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

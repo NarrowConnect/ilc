@@ -135,7 +135,7 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
           </div>
         ))}
       </Card>
-      <Analysis tree={data.tree} onDone={load} />
+      <Analysis tree={data.tree} isAdmin={isAdmin} onDone={load} />
       {areas.map((area) => (
         <section key={area}>
           <h2 style={{ fontSize: 18 }}>{RESEARCH_AREAS[area]}</h2>
@@ -362,7 +362,7 @@ interface Played {
 }
 
 /** Análise de Dados (F6-7): PP ativo. O servidor decide PP e Đ pela nota. */
-function Analysis({ tree, onDone }: { tree: Tech[]; onDone: () => void }) {
+function Analysis({ tree, isAdmin, onDone }: { tree: Tech[]; isAdmin: boolean; onDone: () => void }) {
   const toast = useToast();
   const active = tree.filter((t) => t.project?.status === 'ativo');
   const [pid, setPid] = useState('');
@@ -420,7 +420,12 @@ function Analysis({ tree, onDone }: { tree: Tech[]; onDone: () => void }) {
   return (
     <Card title="Contribuir: Análise de Dados">
       {active.length === 0 ? (
-        <p className="sm">Nenhuma pesquisa em andamento agora. Volte quando o governo iniciar uma.</p>
+        <p className="sm">
+          Nenhuma pesquisa em andamento no país: não há dados para analisar.{' '}
+          {isAdmin
+            ? 'Inicie uma na lista abaixo e a análise abre para todos.'
+            : 'A análise abre quando o governo iniciar uma.'}
+        </p>
       ) : game && round ? (
         <>
           <ProgressBar

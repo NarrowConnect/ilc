@@ -24,6 +24,7 @@ import { and, asc, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry, Rng } from './activities.js';
 import { careerSkillRules, careerSkillsOf, perksOf } from './career-skills.js';
 import { DomainError } from './errors.js';
+import { RESEARCH_ACTIVITY_CODE } from './research-activity.js';
 import type { Tx } from './ledger.js';
 import { grantReward, lockUserRewards } from './rewards.js';
 import { getNumber, getSettings } from './settings.js';
@@ -980,8 +981,40 @@ async function missionProgress(
   if (metric === 'military_services')
     return one(sql`select count(*) as n from military_services
       where user_id = ${userId} and status = 'sucesso' and day = ${day}::date`);
-  return one(sql`select count(*) as n from npc_market_trades t join companies c on c.id = t.company_id
-      where c.owner_user_id = ${userId} and t.day = ${day}::date`);
+  // Vale negociar com a população virtual ou com outro jogador, comprando ou vendendo. Entre duas
+  // empresas da mesma pessoa não conta.
+  return one(sql`select
+      (select count(*) from npc_market_trades t join companies c on c.id = t.company_id
+        where c.owner_user_id = ${userId} and t.day = ${day}::date)
+      + (select count(*) from market_trades t
+        join companies b on b.id = t.buyer_company_id join companies s on s.id = t.seller_company_id
+        where t.day = ${day}::date and b.owner_user_id <> s.owner_user_id
+          and ${userId} in (b.owner_user_id, s.owner_user_id)) as n`);
+}
+
+/** Por que a missão não pode ser cumprida agora (null: pode). Evita missão que parece quebrada. */
+async function missionBlocked(db: Conn, userId: string, m: (typeof MISSIONS)[number]) {
+  const has = async (q: ReturnType<typeof sql>) => (await db.execute(q)).rows.length > 0;
+  const { metric } = m;
+  if (metric === 'runs_done' || metric === 'market_trades')
+    return (await has(sql`select 1 from companies
+      where owner_user_id = ${userId} and status <> 'encerrada' limit 1`))
+      ? null
+      : 'Você precisa ter uma empresa. Abra a sua num lote do Estado, no Mundo.';
+  if (metric === 'builds_done') {
+    const top = ((await getSettings(db, ['cnp.build_levels']))['cnp.build_levels'] as { level: number }[])
+      .map((l) => l.level)
+      .reduce((a, b) => Math.max(a, b), 0);
+    return (await has(sql`select 1 from plots
+      where owner_user_id = ${userId} and purpose = 'residencial' and level < ${top} limit 1`))
+      ? null
+      : 'Sua casa já está no nível máximo: não há mais obra para fazer. Cumpra a missão do Quiz.';
+  }
+  if (typeof metric === 'object' && metric.activity === RESEARCH_ACTIVITY_CODE)
+    return (await has(sql`select 1 from research_projects where status = 'ativo' limit 1`))
+      ? null
+      : 'Nenhuma pesquisa em andamento no país. A análise abre quando o governo iniciar uma.';
+  return null;
 }
 
 /** Missões da carreira hoje: progresso real (conferido no banco) e se já foram cumpridas. */
@@ -1010,6 +1043,8 @@ export async function missionsToday(db: Db, userId: string, careerId: string, tz
       have: Math.min(have, m.target),
       ready: have >= m.target,
       claimed: done.has(m.id),
+      route: m.route ?? null,
+      blocked: have >= m.target || done.has(m.id) ? null : await missionBlocked(db, userId, m),
       xp,
       /** Quanto a missão ainda paga hoje (0: só XP). */
       rewardCents: paidLeft > 0 && !m.paidElsewhere ? rewardCents : 0,

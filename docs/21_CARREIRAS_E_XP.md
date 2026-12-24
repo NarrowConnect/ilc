@@ -12,7 +12,7 @@ Fontes: doc 01 §8, doc 12 (Quizzes e Academia) e roadmap 03 (Fase 4c). **A cida
 - **Quiz Profissional** (5 questões, só para quem está ativo na carreira): paga **aceleradores da área** (cientista → pesquisa, engenheiro → construção, industrial → produção; economista e jurista → universal) e **10 XP por acerto**, com teto diário de XP (`xp.daily_cap_quiz`, 50) e `limits.career_quiz_per_day` (2) partidas recompensadas por dia; as seguintes são treino. Não paga Đ.
 - **XP de trabalho:** 20 XP por Análise de Dados paga (pesquisa, doc 20) para quem é cientista e por missão cumprida, com teto diário `xp.daily_cap_work` (100).
 - **Biblioteca** (`library_items`, 10 conteúdos iniciais, 2 por carreira): o cidadão abre o conteúdo (o relógio começa), espera o tempo mínimo (`library.min_read_seconds`) e responde a uma pergunta de compreensão. O XP vem **uma vez por conteúdo** e só pela conclusão: leitura 5, artigo 10, exercício 15, material 25, módulo 50 (`library.xp_by_kind`), com teto diário próprio (`xp.daily_cap_library`, 60). Com o teto do dia usado, o conteúdo **não** é dado como concluído (o XP continua devido para outro dia). A resposta certa nunca sai do servidor e as alternativas vêm embaralhadas por cidadão.
-- **Missões profissionais** (diárias, `MISSIONS` em `careers.ts`): cada carreira tem o Quiz Profissional e uma missão própria (cientista: Análise de Dados paga; engenheiro: obra concluída; industrial: ciclo de produção concluído; economista: negociação no Mercado Nacional; jurista: Quiz Constitucional). O servidor **confere o progresso no banco** e dá 20 XP de trabalho, uma vez por missão e por dia. As missões cumpridas na patente atual contam para a promoção (`careers.ranks.missions`: 0/2/4/8/12).
+- **Missões profissionais** (diárias, `MISSIONS` em `careers.ts`): cada carreira tem o Quiz Profissional e uma missão própria (cientista: Análise de Dados paga; engenheiro: obra concluída; industrial: ciclo de produção concluído; economista: negociação no Mercado Nacional ou com outro jogador; jurista: Quiz Constitucional). O servidor **confere o progresso no banco** e dá 20 XP de trabalho, uma vez por missão e por dia. As missões cumpridas na patente atual contam para a promoção (`careers.ranks.missions`: 0/2/4/8/12).
 - **Promoção** (`POST /careers/:id/promote`): exige XP da próxima patente, missões cumpridas na patente atual, tempo na patente atual, exame de promoção aprovado depois da última promoção (10 questões, mínimo 80%) e vaga. Trava por carreira: duas promoções simultâneas não passam da última vaga. Cada passo recusado diz o que falta (`PROMO_XP`, `PROMO_MISSIONS`, `PROMO_TIME`, `PROMO_EXAM`, `PROMO_VACANCY`).
 - **Auditoria** de ingresso, retorno, licença, saída, promoção e edição de perguntas (`audit_log`).
 
@@ -40,3 +40,27 @@ Fontes: doc 01 §8, doc 12 (Quizzes e Academia) e roadmap 03 (Fase 4c). **A cida
 ## Habilidades
 
 O XP de cada carreira civil dá pontos para a árvore de habilidades dela: veja o [doc 34, seção 8](34_PLANO_FIDELIZACAO.md). A árvore militar está no [doc 33](33_CONFLITO.md).
+
+## Validação das carreiras (24/12/2026)
+
+Pedido do dono, que entrou como cientista e não achou a análise de dados. Comparação do que existe com a Etapa 3 da Alpha.
+
+**Completo nas 6 carreiras:** admissão, Quiz Profissional, exame, promoção com vagas e fila, licença, XP com tetos, Biblioteca e habilidades (a árvore militar fica no Conflito).
+
+**Corrigido nesta entrega**
+- A missão não levava ao lugar em que se cumpre. Agora tem o botão **Ir** ou **Jogar** (`MissionDef.route`), e `/governo#ciencia` abre a aba certa.
+- A missão impossível no momento parecia quebrada. Agora diz o motivo (`blocked`): sem pesquisa em andamento, sem empresa ou casa no nível máximo.
+- A missão do economista só contava o Mercado Nacional. Agora conta também a negociação com outro jogador, para os dois lados.
+
+**Falta decidir (não foi mudado)**
+
+| Ponto | Situação | Sugestão |
+|---|---|---|
+| Cientista sem pesquisa ativa | A Análise de Dados só abre com pesquisa em andamento, que só a administração inicia e que precisa de verba no Ministério | Análise de dados públicos do governo, sem pontos de pesquisa, quando não houver pesquisa |
+| Engenheiro | Só há 3 obras por terreno. Depois da casa grande, a missão própria acaba para sempre | Missão diária de vistoria ou projeto |
+| Nota mínima | Terminar a Análise ou os quizzes com zero acerto cumpre a missão | Exigir 60% |
+| Variedade | Uma missão própria por carreira, igual todo dia e em toda patente | 3 por carreira, com rodízio e dificuldade por patente |
+| Patentes civis | Só dão o título; na militar abrem serviços e comando | Uma função nova por patente |
+| Biblioteca | 2 textos por carreira | Material por nível, junto com os exames ([doc 40](40_ALPHA_1_0.md), seção 11) |
+| Contrato avulso | Valor e limite configurados, sem atividade | Usar como segunda missão paga |
+| Carreiras do planejamento | Diplomática e Administrativa não existem (doc 01, seção 8.1) | Depois da Alpha |

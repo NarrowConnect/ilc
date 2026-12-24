@@ -137,6 +137,10 @@ export function Careers() {
     ) : (
       <Missions
         career={sub.career}
+        onQuiz={() => {
+          setSub(null);
+          setPlay({ career: sub.career, mode: 'quiz' });
+        }}
         onClose={() => {
           setSub(null);
           load();
@@ -696,12 +700,15 @@ interface MissionItem {
   have: number;
   ready: boolean;
   claimed: boolean;
+  /** Onde se cumpre; null é o Quiz Profissional desta tela. */
+  route: string | null;
+  blocked: string | null;
   xp: number;
   rewardCents: number;
 }
 
 /** Missões profissionais do dia: o servidor confere o que você fez no jogo. */
-function Missions({ career, onClose }: { career: Career; onClose: () => void }) {
+function Missions({ career, onQuiz, onClose }: { career: Career; onQuiz: () => void; onClose: () => void }) {
   const toast = useToast();
   const [items, setItems] = useState<MissionItem[] | null>(null);
   const load = useCallback(() => {
@@ -742,12 +749,18 @@ function Missions({ career, onClose }: { career: Career; onClose: () => void }) 
                     label="Progresso"
                     right={`${m.have}/${m.target}`}
                   />
+                  <div className="sm" style={{ marginTop: 6 }}>
+                    {m.blocked ?? `Vale +${m.xp} XP${m.rewardCents ? ` e ${money(m.rewardCents)}` : ''}`}
+                  </div>
                 </div>
                 {m.claimed ? (
                   <Pill tone="ok">Cumprida</Pill>
                 ) : (
-                  <Button disabled={!m.ready} onClick={() => claim(m.id)}>
-                    +{m.xp} XP{m.rewardCents ? ` e ${money(m.rewardCents)}` : ''}
+                  <Button
+                    variant={m.ready ? 'primary' : 'secondary'}
+                    onClick={() => (m.ready ? claim(m.id) : m.route ? navigate(m.route) : onQuiz())}
+                  >
+                    {m.ready ? 'Resgatar' : m.route ? 'Ir' : 'Jogar'}
                   </Button>
                 )}
               </div>

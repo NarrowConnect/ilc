@@ -140,6 +140,8 @@ export interface MissionDef {
   description: string;
   metric: MissionMetric;
   target: number;
+  /** Tela em que a missão se cumpre. Sem rota: o Quiz Profissional, na própria tela de Carreiras. */
+  route?: string;
   /** A atividade já paga Đ por conta própria: a missão rende só XP, sem pagar duas vezes. */
   paidElsewhere?: boolean;
 }
@@ -157,7 +159,8 @@ export const MISSIONS: MissionDef[] = [
     id: 'cientista.analise',
     career: 'cientista',
     title: 'Analisar dados de pesquisa',
-    description: 'Conclua uma Análise de Dados paga hoje (aba Ciência, em Governo).',
+    description: 'Conclua uma Análise de Dados paga hoje, em Governo, na aba Ciência.',
+    route: '/governo#ciencia',
     paidElsewhere: true,
     metric: { activity: 'pesquisa.analise' },
     target: 1,
@@ -167,6 +170,7 @@ export const MISSIONS: MissionDef[] = [
     career: 'engenheiro',
     title: 'Concluir uma obra',
     description: 'Termine uma obra no seu terreno hoje.',
+    route: '/mundo',
     metric: 'builds_done',
     target: 1,
   },
@@ -175,14 +179,16 @@ export const MISSIONS: MissionDef[] = [
     career: 'industrial',
     title: 'Concluir um ciclo de produção',
     description: 'Termine um ciclo de produção em uma das suas empresas hoje.',
+    route: '/mundo',
     metric: 'runs_done',
     target: 1,
   },
   {
     id: 'economista.mercado',
     career: 'economista',
-    title: 'Negociar com o Mercado Nacional',
-    description: 'Faça uma compra ou venda no Mercado Nacional hoje.',
+    title: 'Negociar no mercado',
+    description: 'Compre ou venda hoje com uma das suas empresas, no Mercado Nacional ou com outro jogador.',
+    route: '/mundo',
     metric: 'market_trades',
     target: 1,
   },
@@ -191,6 +197,7 @@ export const MISSIONS: MissionDef[] = [
     career: 'jurista',
     title: 'Revisar a Constituição',
     description: 'Jogue o Quiz Constitucional na Escola hoje.',
+    route: '/jogos',
     metric: { activity: 'minigame.quiz' },
     target: 1,
   },
@@ -199,6 +206,7 @@ export const MISSIONS: MissionDef[] = [
     career: 'militar',
     title: 'Cumprir um serviço militar',
     description: 'Conclua com sucesso um serviço no Conflito hoje.',
+    route: '/conflito#servicos',
     metric: 'military_services',
     target: 1,
   },

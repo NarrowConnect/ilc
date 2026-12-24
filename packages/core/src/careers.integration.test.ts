@@ -2,6 +2,7 @@ import {
   activitySessions,
   careerMembers,
   libraryItems,
+  plots,
   createDb,
   prepareTestDatabase,
   seedDefaults,
@@ -308,6 +309,19 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
       'jurista.constituicao',
     ]);
     expect(await codeOf(claimMission(db, u, 'jurista.constituicao', TZ, T0))).toBe('MISSION_NOT_READY');
+  });
+
+  it('Missões: diz onde se cumpre e por que não dá agora', async () => {
+    const u = await citizen();
+    const mission = async (career: string) => (await missionsToday(db, u, career, TZ, T0)).items[1]!;
+    expect(await mission('cientista')).toMatchObject({ route: '/governo#ciencia' });
+    expect((await mission('cientista')).blocked).toMatch(/Nenhuma pesquisa/);
+    expect((await mission('industrial')).blocked).toMatch(/empresa/);
+    expect((await mission('economista')).blocked).toMatch(/empresa/);
+    expect((await mission('engenheiro')).blocked).toBeNull();
+    await db.update(plots).set({ level: 3 }).where(eq(plots.ownerUserId, u));
+    expect((await mission('engenheiro')).blocked).toMatch(/nível máximo/);
+    expect((await mission('jurista')).blocked).toBeNull();
   });
 
   it('admin cria e desativa perguntas com validação', async () => {

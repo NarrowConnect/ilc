@@ -53,7 +53,7 @@ const toCents = (t: string) => Math.round(Number(t.replace(/\./g, '').replace(',
 
 type Tab = 'portal' | 'eventos' | 'despesas' | 'ciencia' | 'votacao' | 'admin';
 const tabFromHash = (): Tab | null =>
-  location.hash === '#votacao' ? 'votacao' : location.hash === '#eventos' ? 'eventos' : null;
+  (['votacao', 'eventos', 'ciencia'] as const).find((t) => location.hash === `#${t}`) ?? null;
 
 /** Governo: Portal da Transparência (todos) e orçamento (administradores). Doc 16, F5-10. */
 export function Government() {

@@ -36,6 +36,7 @@ import {
   mapCompanies,
   mapPlots,
   marketToday,
+  missionsToday,
   moveCompanyMoney,
   myBuilds,
   myCompanies,
@@ -590,6 +591,13 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     expect(sv!.balanceCents).toBe(500_00 + 13_20 - 66);
     expect(sv!.today).toMatchObject({ revenueCents: 13_20, salesTaxCents: 66 });
     expect(bv!.today.inputsCents).toBe(13_20);
+    // Negociar com outro jogador também cumpre a missão do economista, para os dois lados.
+    for (const who of [seller, buyer])
+      expect((await missionsToday(db, who, 'economista', TZ, T.now)).items[1]).toMatchObject({
+        have: 1,
+        ready: true,
+        blocked: null,
+      });
     // O dinheiro comprometido não pode ser retirado.
     expect(await codeOf(moveCompanyMoney(db, buyer, b.id, 'retirar', 500_00 - 13_20, T))).toBe('TAX_RESERVE');
 
