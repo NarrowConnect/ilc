@@ -60,12 +60,30 @@ Valem os limites do doc 34, seção 5. Nada de sorteio, prêmio surpresa variáv
 
 - **Venda da empresa (25/12/2026):** o dinheiro conta no recibo, com som de moeda e vibração curta. Confete só em primeira venda, maior venda e marco ([doc 14, seção 12](14_EMPRESAS_E_MERCADO.md)).
 
+### Equipe da empresa (25/12/2026)
+
+![Dias novos, escolha, subida de nível e resultado](assets/interacoes/equipe-nivel.jpg)
+
+| Momento | O que a pessoa vê |
+| --- | --- |
+| Abrir a Equipe | Cada funcionário tem rosto próprio, capacete do nível (cinza, azul, verde e dourado) e um anel que anda de onde estava, com "+2 dias" |
+| Pronto para treinar | O anel fecha e brilha três vezes, com a marca **Treinar** |
+| Escolher | O rodapé mostra antes e depois da empresa: "Bônus de produção +60% → +70%" |
+| Treinar | Cerimônia de 1,5 s: o capacete troca, a habilidade entra e o ganho conta. Um toque mostra tudo e o botão vale desde o início. Festa grande só para Mestre |
+| Depois | Quanto falta para o próximo nível e, se houver outro funcionário pronto, **Treinar outro funcionário** |
+| Equipe inteira | "Treinos da equipe 1 de 6", até "Equipe só de Mestres" |
+| Voltar à empresa | "+360 kg: sua equipe começou 2 ciclos sozinha desde a sua última visita" |
+| Trocar habilidade | A nova pula e fica dourada; sem confete, porque não é conquista |
+
+Tudo sai de números reais do servidor. Os dias e os ciclos já vistos ficam só no aparelho; na primeira visita não há o que comemorar. Os limites da seção 2 continuam: nada de sorteio, urgência ou aviso de perda. Regras em `screens/staff-rules.ts`, desenho em `screens/WorkerFace.tsx`, sons `nivel` e `habilidade`.
+
 ## 4. Para quem desenvolve
 
 - `Button` descobre sozinho que o toque começou uma gravação (`src/net.ts`). Não crie giro próprio.
 - `Spinner` vira "Tentar de novo" quando uma leitura falha. Numa janela, passe `retry`; quando não espera leitura, `quiet`. **Nunca trate falha como lista vazia** (`.catch(() => setItems([]))`).
 - `celebrate()` (`ui/celebrate.ts`) só para conquista de verdade.
 - Fim de jogo novo usa `FinaleView`, com a regra em `ui/finale-rules.ts`.
+- Efeito com `scrollIntoView` sempre entre chaves: no Chrome novo ele devolve uma promessa, e o React derruba a tela se o efeito a devolver.
 - Vibração sempre por `buzz()`, de `src/sound`.
 - Dois arquivos na mesma pasta não podem diferir só por maiúscula: no Windows, um toma o lugar do outro.
 

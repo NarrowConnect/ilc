@@ -1244,7 +1244,19 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Decisões tomadas na entrega:** doc 46, seção 4, "Como ficou no jogo".
 - **Conferido:** testes, com toque duplo no treino e dois workers ao mesmo tempo; telas no navegador em 384 e 320 px; simulações de 45 dias com 20 participantes e de 20 dias com 90, sem falha no livro.
 
-**Pendente:** autorização do dono para enviar à `main`; depois, reimplantar `ilc-api` (aplica a migration `0050`), `ilc-worker` e `ilc`.
+**Enviado à `main`** no mesmo dia, com autorização do dono.
+
+---
+
+### 2026-12-25 — Efeitos da equipe e correção da partida da API
+
+**Pedido do dono:** "preparar feedbacks visuais mais viciantes e interessantes pra esse processo".
+
+- **Equipe:** rosto e capacete por nível, anel que anda, antes e depois na escolha, cerimônia de nível, progresso da equipe e o que ela produziu sozinha ([doc 45](45_MICROINTERACOES.md), seção 3). Só a tela mudou.
+- **Falha encontrada e corrigida:** a API e o worker não subiam se, ao reiniciar, o Tesouro estivesse acima da parte dele na emissão (Đ1,5 milhão com os valores padrão), ou se `bcd.initial_issuance` tivesse mudado. A divisão da emissão era recalculada com o saldo do momento e o livro recusava a mesma chave com outro valor. Vinha da entrega da Alpha. Agora cada passo da partida acontece uma vez só (`bootstrap.ts`), com teste que falhava antes. Nenhum lançamento muda.
+- **Conferido:** telas em 384 e 320 px, com movimento reduzido, toque para pular e troca.
+
+**Pendente:** autorização do dono para enviar à `main`; reimplantar `ilc-api` (aplica a migration `0050`), `ilc-worker` e `ilc`.
 
 ---
 

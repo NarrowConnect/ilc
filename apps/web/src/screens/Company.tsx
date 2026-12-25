@@ -49,7 +49,10 @@ import { dayText, money, unitPrice } from '../format';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
 import { Thumb, type ArtId } from '../ui/Art';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
-import { StaffRow, StaffSheet, type StaffMember } from './Staff';
+import { buzz, play } from '../sound';
+import { Count } from '../ui/Finale';
+import { StaffRow, StaffSheet, TeamProgress, useDaysGained, type StaffMember } from './Staff';
+import { awayRuns } from './staff-rules';
 import { SalesCard, SaleSheet, useSales, type SaleContext } from './Sales';
 import { mergeSales, type Sale } from './sales-rules';
 
@@ -225,11 +228,11 @@ function useNow(active: boolean) {
 function useAction(onOk: () => void) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<unknown>, ok: string) => {
+  const run = async (fn: () => Promise<unknown>, ok?: string) => {
     setBusy(true);
     try {
       await fn();
-      toast(ok, 'ok');
+      if (ok) toast(ok, 'ok');
       onOk();
       return true;
     } catch (e) {
@@ -531,6 +534,55 @@ function StockList({ stock }: { stock: Record<ProductId, number> }) {
   );
 }
 
+/** O que a equipe produziu sozinha desde a última visita. Aparece uma vez e fica até sair da aba. */
+function TeamAway({ c }: { c: CompanyView }) {
+  const key = `nd.auto.seen.${c.id}`;
+  const [away] = useState(() => {
+    try {
+      const last = localStorage.getItem(key);
+      return last ? awayRuns(c.recent, Number(last)) : null;
+    } catch {
+      return null;
+    }
+  });
+  const newest = Math.max(
+    1,
+    ...c.recent.filter((r) => r.status === 'concluida').map((r) => Date.parse(r.finishAt)),
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, String(newest));
+    } catch {
+      /* sem armazenamento: o aviso só não aparece */
+    }
+  }, [key, newest]);
+  const show = !!away?.runs;
+  useEffect(() => {
+    if (!show) return;
+    const t = setTimeout(() => {
+      play('moeda');
+      buzz(14);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [show]);
+  if (!away?.runs) return null;
+  const unit = PRODUCTS[c.recipe.output.product].unit;
+  return (
+    <div className="team-away">
+      <Zap />
+      <span>
+        <b>
+          <Count to={away.qty} show={(n) => `+${n.toLocaleString('pt-BR')} ${unit}`} />
+        </b>
+        <span className="sm">
+          Sua equipe começou {away.more ? 'pelo menos ' : ''}
+          {away.runs === 1 ? '1 ciclo sozinha' : `${away.runs} ciclos sozinha`} desde a sua última visita.
+        </span>
+      </span>
+    </div>
+  );
+}
+
 function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDone: () => void }) {
   const { busy, run } = useAction(onDone);
   const cur = c.current;
@@ -558,6 +610,7 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
 
   return (
     <>
+      <TeamAway c={c} />
       {cur ? (
         <Card title={`Produzindo ${qtyLabel(cur.outputProduct, cur.outputQty)}`}>
           <ProgressBar
@@ -571,9 +624,13 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
               minute: '2-digit',
             })}
           />
+          {cur.auto ? (
+            <p className="auto-run">
+              <Zap size={18} /> Sua equipe começou este ciclo
+            </p>
+          ) : null}
           <div className="sm" style={{ marginTop: 8 }}>
             Ciclo de {formatDuration(cur.baseSeconds)}
-            {cur.auto ? ', começou sozinho' : ''}
             {cur.bonusPct ? `, bônus de +${cur.bonusPct}%` : ''}
             {cur.reducedSeconds ? `, aceleradores tiraram ${formatDuration(cur.reducedSeconds)}` : ''}
           </div>
@@ -1262,6 +1319,7 @@ function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
 function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
   const { busy, run } = useAction(onDone);
   const [open, setOpen] = useState<string | null>(null);
+  const gained = useDaysGained(c.staff);
   const crew = crewEffects(
     c.staff.filter((x) => x.status === 'ativo').map((x) => x.skills),
     c.staffCap,
@@ -1309,10 +1367,11 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
         ) : null}
       </div>
       <Card title="Funcionários" className="list">
+        <TeamProgress staff={c.staff} slots={c.staffCap} rules={c.staffRules} />
         {c.staff.length ? (
           c.staff.map((x) => (
             <div className="it" key={x.id}>
-              <StaffRow x={x} onOpen={() => setOpen(x.id)} />
+              <StaffRow x={x} rules={c.staffRules} gained={gained[x.id]} onOpen={() => setOpen(x.id)} />
               {x.status === 'suspenso' ? (
                 <Button
                   variant="secondary"
@@ -1370,11 +1429,14 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
       </ConfirmButton>
       <StaffSheet
         x={c.staff.find((x) => x.id === open) ?? null}
+        crew={c.staff}
         slots={c.staffCap}
+        teamPct={c.staffBonusEachPct * c.staffCap}
         rules={c.staffRules}
         freeCents={freeCash(c)}
         busy={busy}
         run={run}
+        onOpen={setOpen}
         onClose={() => setOpen(null)}
       />
     </>

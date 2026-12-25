@@ -9,26 +9,28 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Número que sobe até o valor. Leitor de tela ouve só o valor final. */
 export function Count({
   to,
+  from = 0,
   show,
   ms = 700,
   skip,
 }: {
   to: number;
+  from?: number;
   show: (n: number) => string;
   ms?: number;
   skip?: boolean | undefined;
 }) {
-  const [n, setN] = useState(() => (calm() ? to : 0));
+  const [n, setN] = useState(() => (calm() ? to : from));
   useEffect(() => {
     if (skip || calm()) return setN(to);
     const t0 = performance.now();
     let raf = requestAnimationFrame(function step(t) {
       const k = Math.min(1, Math.max(0, (t - t0) / ms));
-      setN(Math.round(to * (1 - (1 - k) ** 3)));
+      setN(Math.round(from + (to - from) * (1 - (1 - k) ** 3)));
       if (k < 1) raf = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(raf);
-  }, [to, ms, skip]);
+  }, [to, from, ms, skip]);
   return (
     <>
       <span aria-hidden="true">{show(n)}</span>

@@ -64,6 +64,20 @@ export const SOUNDS = {
     [523, 659, 784].forEach((f, i) => note(f, i * 0.11, 0.3));
     [1047, 1319, 1568].forEach((f) => note(f, 0.36, 0.8, 'sine', 0.07));
   },
+  // Funcionário que sobe de nível: o martelo bate duas vezes e o acorde sobe.
+  nivel: ({ note, hiss }) => {
+    [0, 0.16].forEach((t) => {
+      hiss(1300, t, 0.05, 0.16);
+      note(190, t, 0.09, 'triangle', 0.18, 110);
+    });
+    [523, 659, 784, 1047].forEach((f, i) => note(f, 0.36 + i * 0.08, 0.4, 'triangle', 0.09));
+    [1319, 1568].forEach((f) => note(f, 0.7, 0.7, 'sine', 0.06));
+  },
+  // Habilidade que entra no lugar.
+  habilidade: ({ note }) => {
+    note(587, 0, 0.12, 'sine', 0.1, 880);
+    note(1175, 0.1, 0.35, 'sine', 0.09);
+  },
   promocao: ({ note, hiss }) => {
     [0, 0.13, 0.26].forEach((t) => hiss(210, t, 0.1, 0.3, { type: 'lowpass' }));
     [392, 523, 659, 784].forEach((f, i) => note(f, 0.4 + i * 0.15, 0.35, 'sawtooth', 0.055));
