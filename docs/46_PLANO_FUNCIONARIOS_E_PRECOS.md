@@ -1,6 +1,6 @@
 # 46 — Plano: preços de venda, custo e habilidades dos funcionários
 
-**Etapa 1 programada em 25/12/2026, com a aprovação do dono:** preços, demanda e oferta (seção 2) e equipe com +60% por 20% do lucro (seção 3). A venda explicada (seção 9) também. **Níveis e habilidades (seção 4) continuam como proposta.** Nas tabelas, "hoje" são os valores de antes da etapa 1. PDF da proposta, como foi aprovada: [`docs/prototipo/Plano_funcionarios_e_precos.pdf`](prototipo/Plano_funcionarios_e_precos.pdf).
+**Etapa 1 programada em 25/12/2026, com a aprovação do dono:** preços, demanda e oferta (seção 2) e equipe com +60% por 20% do lucro (seção 3). A venda explicada (seção 9) também. **Etapa 2 programada no mesmo dia,** a pedido dele: níveis, treino e habilidades (seção 4). Nas tabelas, "hoje" são os valores de antes da etapa 1. PDF da proposta, como foi aprovada: [`docs/prototipo/Plano_funcionarios_e_precos.pdf`](prototipo/Plano_funcionarios_e_precos.pdf).
 
 Pedido do dono: aumentar os valores de venda, cobrar o funcionário como porcentagem do lucro, aumentar a produção por funcionário e criar habilidades (ao subir de nível, ele inicia sozinho e produz mais). Continua o pedido de 24/12/2026 do [doc 40, seção 10](40_ALPHA_1_0.md).
 
@@ -103,6 +103,25 @@ O melhor caminho depende da empresa: o primeiro ponto em Automático vale para t
 | 2º | 11 | 11 | 12 | 13 | 11 | 11 | 10 |
 | 3º | 15 | 14 | 16 | 18 | 15 | 15 | 13 |
 
+### Como ficou no jogo
+
+| Escolher no treino | Trocar uma habilidade |
+| --- | --- |
+| ![Treino](assets/empresas/funcionario-treino.png) | ![Troca](assets/empresas/funcionario-troca.png) |
+
+- **Onde:** Empresa → Equipe. Quem pode treinar aparece com a marca **Treinar**; tocar no funcionário abre o nível, as habilidades, os dias que faltam e a escolha. A janela diz o que cada habilidade vale no tamanho atual da empresa.
+- **Avisos:** "Para você hoje" mostra quem já pode treinar e a empresa sem insumo. No celular, a falta de insumo avisa **uma vez por espera**, no assunto Obras e produção.
+- **Servidor:** regras em `packages/shared/src/staff.ts`; treino, troca e Automático em `packages/core/src/companies.ts` (`trainStaff`, `swapStaffSkill`, `startAutoRuns`). O worker roda o Automático a cada minuto, logo depois de concluir os ciclos. Migration `0050_funcionarios_habilidades`.
+- **Configuração:** `cne.staff_level_days`, `cne.staff_training_costs`, `cne.skill_production_pct`, `cne.skill_speed_pct` e `cne.skill_auto_per_day`.
+
+**Decisões tomadas na entrega (o dono pode mudar)**
+
+- O Automático começa sempre que a empresa está parada, tem insumo e ainda tem ciclo do dia: ao terminar um ciclo, quando o insumo chega ou à meia-noite. As contas da tabela acima só consideram o recomeço ao terminar, então o ganho real pode ser um pouco maior.
+- Com poucas escolhas numa empresa grande, a parte quebrada vira um ciclo a cada tantos dias. Um Automático entre 4 vagas começa um ciclo a cada 2 dias, em vez de não fazer nada.
+- O ciclo que começa sozinho leva o bônus de atividade só se o dono já jogou naquele dia.
+- Os dias trabalhados de quem já estava contratado valem. Se a empresa produziu em 7 dias desde a contratação, o treino já está liberado.
+- Não há botão para desligar o Automático. Para guardar o insumo, é preciso trocar a habilidade.
+
 ## 5. A evolução da empresa
 
 Dia em que a empresa chega a cada nível **usando só o próprio lucro**, sem dinheiro do jogador:
@@ -141,6 +160,8 @@ Simulador do jogo ([doc 19](19_SIMULADOR_ECONOMIA.md)), refeito em 25/12/2026 co
 
 **Já em vigor: o salário vai para o fundo do Mercado Nacional**, em vez do Tesouro. É a população gastando o que ganhou, e é esse fundo que paga as vendas das empresas. O dinheiro circula e nenhum Đ novo nasce.
 
+**Com as habilidades (etapa 2),** a mesma simulação de 45 dias, treinando Automático e depois Produção, movimentou Đ9.580 por dia no fim (+4%), com Đ8.940 em treinos pagos ao Tesouro, 450 ciclos começados sozinhos e nenhuma falha no livro. O fundo terminou em Đ370.742. O ganho é pequeno porque os participantes simulados voltam a cada 8 horas em ponto; quem abre o aplicativo em horários irregulares ganha mais. Com 90 participantes, a demanda já está no limite, e o movimento quase não muda (Đ14.090 contra Đ14.484).
+
 **O que vigiar**
 
 - O fundo paga mais por dia. Painel e Reserva do Banco Central já existem para isso; o limite de demanda por produto é a trava.
@@ -153,8 +174,8 @@ Simulador do jogo ([doc 19](19_SIMULADOR_ECONOMIA.md)), refeito em 25/12/2026 co
 | Etapa | O que entra | Por quê nesta ordem |
 | --- | --- | --- |
 | 1 (**programada**) | Preços, demanda e oferta novos, folha de 20%, equipe de +60%, salário para o fundo, cesta da inflação recomeçada | Corrige o prejuízo de contratar |
-| 2 | Níveis do funcionário, dias trabalhados, treino, Automático, Produção e Rapidez, com aviso de insumo | Precisa de dados novos no banco |
-| 3 | Rodar o simulador com as habilidades e ajustar | Confere a etapa 2 na economia inteira |
+| 2 (**programada**) | Níveis do funcionário, dias trabalhados, treino, Automático, Produção e Rapidez, com aviso de insumo | Precisa de dados novos no banco |
+| 3 (**feita**) | Rodar o simulador com as habilidades | Resultado na seção 6 |
 
 - Todos os números entram em Configuração. Nenhum fica fixo no código.
 - Funcionários já contratados continuam, como Aprendizes, com os dias trabalhados contados desde a contratação.
@@ -185,11 +206,11 @@ O que muda para quem já joga:
 | --- | --- |
 | Preços e demanda da seção 2 | **Aprovado em 25/12/2026** |
 | Equipe completa: +60% de produção por 20% do lucro | **Aprovado em 25/12/2026** |
-| Níveis a cada 7 dias trabalhados e treino de Đ60, Đ90 e Đ120 | Aprovar |
-| Automático, Produção e Rapidez com os valores da seção 4 | Aprovar |
-| Trocar a habilidade pagando o último treino de novo | Aprovar |
+| Níveis a cada 7 dias trabalhados e treino de Đ60, Đ90 e Đ120 | **Aprovado em 25/12/2026** |
+| Automático, Produção e Rapidez com os valores da seção 4 | **Aprovado em 25/12/2026** |
+| Trocar a habilidade pagando o último treino de novo | **Aprovado em 25/12/2026** |
 | Salário para o fundo do Mercado Nacional | Entrou com a etapa 1 |
-| Quando começar a etapa 2 | Depois dos 7 dias de teste |
+| Quando começar a etapa 2 | Começou em 25/12/2026, a pedido do dono |
 
 ## 9. A venda explicada, para validar
 

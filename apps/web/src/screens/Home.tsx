@@ -3,6 +3,7 @@ import {
   ChevronDown,
   CircleFadingPlus,
   ClipboardCheck,
+  Factory,
   Flag,
   Heart,
   LayoutGrid,
@@ -25,6 +26,7 @@ const KIND_ICON = {
   servico: Shield,
   esquadrao: Users,
   evento: CalendarDays,
+  empresa: Factory,
 } as const;
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, type Announcement } from '../api';

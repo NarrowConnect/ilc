@@ -17,6 +17,7 @@ import {
   warTick,
   civicRehabilitate,
   completeDueRuns,
+  startAutoRuns,
   expireStaleSessions,
   gameDate,
   payGuaranteedIncome,
@@ -110,6 +111,9 @@ try {
   await boss.work(QUEUES.runs, async () => {
     const n = await completeDueRuns(db);
     if (n > 0) console.log(`[empresas] ${n} ciclos de produção concluídos`);
+    // Habilidade Automático dos funcionários (doc 46): recomeça logo depois de concluir.
+    const a = await startAutoRuns(db, { tz: env.TZ_GAME });
+    if (a > 0) console.log(`[empresas] ${a} ciclos começaram sozinhos`);
   });
 
   // Fechamento diário das empresas (doc 15): demonstrativo e ILE dos dias que já acabaram.

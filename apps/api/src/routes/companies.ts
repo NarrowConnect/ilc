@@ -15,6 +15,8 @@ import {
   openCompany,
   perksOf,
   reactivateStaff,
+  swapStaffSkill,
+  trainStaff,
   startRun,
   tradeWithMarket,
   upgradeCompany,
@@ -23,6 +25,7 @@ import {
   ACCELERATOR_KINDS,
   ACTIVITY_IDS,
   PRODUCT_IDS,
+  staffSkillSchema,
   type ActivityId,
   type ProductId,
   withCut,
@@ -134,6 +137,18 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
     const { id } = idParam.parse(req.params);
     await fireStaff(ctx.db, req.user!.id, id, opts());
     return { ok: true };
+  });
+
+  app.post('/staff/:id/train', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const body = z.object({ skill: staffSkillSchema, level: z.number().int().min(0) }).parse(req.body);
+    return trainStaff(ctx.db, req.user!.id, id, body, opts());
+  });
+
+  app.post('/staff/:id/swap', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const body = z.object({ skill: staffSkillSchema, slot: z.number().int().min(0) }).parse(req.body);
+    return swapStaffSkill(ctx.db, req.user!.id, id, body, opts());
   });
 
   app.post('/staff/:id/reactivate', limited, async (req) => {

@@ -233,6 +233,22 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
       at: run.completedAt!,
     });
 
+  // Automático da equipe parado por falta de insumo (doc 46): um aviso por espera.
+  const waiting = await db
+    .select()
+    .from(companies)
+    .where(and(gt(companies.autoWaitingSince, since), ne(companies.status, 'encerrada')));
+  for (const c of waiting)
+    out.push({
+      userId: c.ownerUserId,
+      topic: 'producao',
+      key: `insumo:${c.id}:${c.autoWaitingSince!.getTime()}`,
+      title: `${c.name}: falta insumo`,
+      body: 'A equipe quer começar outro ciclo e o depósito está sem insumo.',
+      route: '/mundo',
+      at: c.autoWaitingSince!,
+    });
+
   const cycles = await db
     .select()
     .from(snppCycles)

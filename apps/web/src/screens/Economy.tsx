@@ -30,6 +30,7 @@ const REASON: Record<string, string> = {
   lot_purchase: 'Venda de lotes',
   copa_prize: 'Prêmios da Copa de Inteligência',
   company_upgrade: 'Níveis de empresas',
+  staff_training: 'Treino de funcionários',
   market_sale: 'Compras do Mercado Nacional',
   market_purchase: 'Insumos vendidos pelo Mercado',
   budget_allocation: 'Dotação aos ministérios',

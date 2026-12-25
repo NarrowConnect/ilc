@@ -10,6 +10,7 @@ import {
   wagesSchema,
 } from './companies.js';
 import { allocationSchema, releaseRulesSchema, splitSchema } from './budget.js';
+import { trainingCostsSchema } from './staff.js';
 import { rankRulesSchema } from './careers.js';
 import { perCategorySchema } from './civic.js';
 import { copaPrizesSchema } from './copa.js';
@@ -74,6 +75,7 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'market.npc_margins_bps': bySchema(perCategoryNumbers(10_000)),
   'bcd.initial_split_bps': bySchema(splitSchema),
   'bcd.release_rules': bySchema(releaseRulesSchema),
+  'cne.staff_training_costs': bySchema(trainingCostsSchema),
   'market.prices_since': (v) =>
     typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) && !Number.isNaN(Date.parse(v))
       ? null
@@ -119,6 +121,7 @@ export function validateSettingValue(key: string, value: unknown, current: unkno
     if (!Number.isFinite(value)) return 'Número inválido';
     if (value < (MIN[key] ?? 0)) return `O mínimo é ${MIN[key] ?? 0}`;
     if (Number.isInteger(current) && !Number.isInteger(value)) return 'Use um número inteiro';
+    if (key === 'cne.skill_speed_pct' && value > 30) return 'O máximo é 30%';
     if (key === 'payroll.margin_pct' && value > 100) return 'O máximo é 100%';
     if (key === 'pop.active_share_pct' && value > 100) return 'O máximo é 100%';
     if (key === 'market.npc_supply_floor_pct' && value > 100) return 'O máximo é 100%';

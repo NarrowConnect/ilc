@@ -46,7 +46,9 @@ import {
   updateMarketReferences,
   systemAccountId,
   transfer,
+  startAutoRuns,
   startRun,
+  trainStaff,
   tradeWithMarket,
   upgradeCompany,
 } from '@nd/core';
@@ -281,11 +283,25 @@ async function botStep(b: Bot, now: Date) {
     );
   // Contrata até encher as vagas: a folha só sai do lucro (doc 46).
   if (view.staff.length < view.staffCap) await safe(() => hireStaff(db, b.id, view.id, opts));
+  // Treina quem já pode: Automático primeiro, depois Produção (doc 46, seção 4).
+  for (const w of view.staff)
+    if (w.training && w.training.daysLeft === 0)
+      await safe(() =>
+        trainStaff(
+          db,
+          b.id,
+          w.id,
+          { level: w.skills.length, skill: w.skills.length ? 'producao' : 'automatico' },
+          opts,
+        ),
+      );
   // Compra insumo e começa um ciclo.
-  if (!view.current) {
+  if (!view.current || view.auto.today > 0) {
     if (view.recipe.input) {
-      // Folga para a produção de quem acabou de ser contratado.
-      const need = view.nextInputQty + (view.staff.length < view.staffCap ? view.recipe.input.qty : 0);
+      // Folga para a produção de quem acabou de ser contratado, e um ciclo a mais para o Automático.
+      const need =
+        view.nextInputQty * (view.auto.today > 0 ? 2 : 1) +
+        (view.staff.length < view.staffCap ? view.recipe.input.qty : 0);
       const have = view.stock[view.recipe.input.product as ProductId] ?? 0;
       if (have < need)
         await safe(() =>
@@ -302,7 +318,7 @@ async function botStep(b: Bot, now: Date) {
           ),
         );
     }
-    await safe(() => startRun(db, b.id, view.id, opts));
+    if (!view.current) await safe(() => startRun(db, b.id, view.id, opts));
   }
   // Especuladores reinvestem: sobem de nível quando há caixa.
   if (b.profile === 'especulador' && view.balanceCents > 1500_00) {
@@ -427,6 +443,12 @@ for (let d = 0; d < DAYS; d++) {
     for (const b of bots) {
       await botStep(b, now);
       if (s === 1) await botResearch(b, now, date);
+    }
+    // Entre as visitas, o worker conclui os ciclos e a equipe recomeça sozinha.
+    for (let h = 1; h < 24 / STEPS_PER_DAY; h++) {
+      const t = new Date(now.getTime() + h * 3_600_000);
+      await completeDueRuns(db, t);
+      await startAutoRuns(db, { tz: TZ, now: t });
     }
   }
   // Fecha o que ainda estiver pendente ao fim do dia (ciclos que terminam na madrugada).

@@ -1,4 +1,4 @@
-import type { FeedOverlay, FinishedBattle, ServicePay, StoryPoll, WarState } from '@nd/shared';
+import type { FeedOverlay, FinishedBattle, ServicePay, StaffSkill, StoryPoll, WarState } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
@@ -247,6 +247,7 @@ export const LEDGER_REASONS = [
   'company_capital',
   'company_withdrawal',
   'company_upgrade',
+  'staff_training',
   'market_sale',
   'market_purchase',
   // Orçamento público (doc 16, F5-10)
@@ -600,6 +601,8 @@ export const companies = pgTable(
     insolventDays: integer('insolvent_days').notNull().default(0),
     /** Fim do prazo de recuperação; vencido sem sair da insolvência, a empresa é encerrada. */
     recoveryUntil: date('recovery_until'),
+    /** Desde quando o Automático da equipe espera insumo para começar um ciclo (doc 46). */
+    autoWaitingSince: timestamp('auto_waiting_since', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .default(sql`now()`),
@@ -649,6 +652,8 @@ export const productionRuns = pgTable(
     baseSeconds: integer('base_seconds').notNull(),
     reducedSeconds: integer('reduced_seconds').notNull().default(0),
     parcelsUsed: integer('parcels_used').notNull().default(0),
+    /** Começou sozinho, pela habilidade Automático da equipe (doc 46). */
+    auto: boolean('auto').notNull().default(false),
     status: text('status', { enum: ['em_producao', 'concluida'] })
       .notNull()
       .default('em_producao'),
@@ -753,6 +758,13 @@ export const companyStaff = pgTable(
       .default('ativo'),
     hiredDay: date('hired_day').notNull(),
     endedDay: date('ended_day'),
+    /** Habilidades escolhidas nos treinos, na ordem (doc 46). O nível é o tamanho da lista. */
+    skills: jsonb('skills')
+      .$type<StaffSkill[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    /** Trocas de habilidade já feitas (chave da cobrança). */
+    swaps: integer('swaps').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .default(sql`now()`),

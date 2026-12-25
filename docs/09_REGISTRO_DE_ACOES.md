@@ -1234,6 +1234,20 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-25 — Níveis e habilidades dos funcionários
+
+**Decisão do dono:** "Pode seguir com os níveis e habilidades dos funcionários", sem esperar os 7 dias de teste. Os valores são os do [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md), seção 4.
+
+- **Regras:** de Aprendiz a Mestre, a cada 7 dias trabalhados e com treino de Đ60, Đ90 e Đ120 pago ao Tesouro. Cada treino dá uma habilidade: Automático, Produção ou Rapidez. Trocar custa o último treino.
+- **Automático:** começa o ciclo sozinho com o insumo do depósito e nunca compra nada. Sem insumo, avisa uma vez.
+- **Telas:** aba Equipe com nível, habilidades, dias que faltam, treino e troca; aviso em "Para você hoje".
+- **Decisões tomadas na entrega:** doc 46, seção 4, "Como ficou no jogo".
+- **Conferido:** testes, com toque duplo no treino e dois workers ao mesmo tempo; telas no navegador em 384 e 320 px; simulações de 45 dias com 20 participantes e de 20 dias com 90, sem falha no livro.
+
+**Pendente:** autorização do dono para enviar à `main`; depois, reimplantar `ilc-api` (aplica a migration `0050`), `ilc-worker` e `ilc`.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

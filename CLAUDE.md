@@ -52,7 +52,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Jogos de carreira: acesso, XP e o que falta            | `docs/43_JOGOS_DE_CARREIRA.md`                                           |
 | Sons: ambiente, momentos, toques e ajustes             | `docs/44_SONS.md`                                                        |
 | Microinterações e sensação de conquista                | `docs/45_MICROINTERACOES.md`                                             |
-| Preços, equipe e plano de habilidades dos funcionários | `docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md`                                 |
+| Preços, equipe, níveis e habilidades dos funcionários  | `docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md`                                 |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -194,7 +194,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - aceleradores proporcionais (inventário append-only) e obras com duração real no terreno;
   - empresas (CNE) da cadeia agrícola num lote comprado do Estado, ciclos de produção e Mercado Nacional da população virtual (doc 14);
   - tributos das empresas: IC na venda e ILE no fechamento diário, com demonstrativo (doc 15);
-  - funcionários NPC das empresas, com +60% de produção por 20% do lucro com a equipe completa (docs 14 e 46);
+  - funcionários NPC das empresas, com +60% de produção por 20% do lucro com a equipe completa, níveis por treino e habilidades Automático, Produção e Rapidez (docs 14 e 46);
   - falência e recuperação das empresas, com liquidação e lote devolvido (doc 14, seção 6);
   - mercado entre jogadores: ordens com preço limite, casamento, IC e faixa regulada (doc 14, seção 7);
   - oferta do Mercado Nacional que recua conforme os jogadores produzem (doc 14, seção 8);
@@ -220,7 +220,6 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Infiltrados (doc 39, completo): salas abertas ou com chave, 8 tarefas sorteadas, sabotagens, dossiê, aparência, moderação e prédio no Mundo (`WorldKind.opens`); o equilíbrio se mede com `pnpm --filter @nd/rooms sim`;
   - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; questionário a cada dois dias de uso e painel `/admin/alpha`. Sem função nova antes do fim da avaliação;
 - **Aguardando o dono:**
-  - os níveis e habilidades dos funcionários (doc 46, seções 4 e 8);
   - tetos de Đ por dia e por semana do Infiltrados (em zero, o jogo não paga Đ; doc 39, seção 0.3);
   - os 7 dias de teste da Alpha e o checklist, que começa em 0 de 12 (doc 40);
   - as decisões da entrega da Alpha (doc 40, seção 7) e a dificuldade dos exames por patente;

@@ -163,7 +163,7 @@ Primeira fatia dos empregos (doc 16, F5-1), nas respostas recomendadas: só **fu
 - **Contas:** `resultado = vendas − IC − insumos − salários`; o ILE incide sobre o resultado já líquido. A reserva do ILE usa a folha projetada.
 - **Telas:** aba **Equipe** (vagas, folha por dia, bônus, contratar, dispensar, reativar) e linha **Salários** em Contas (capturas em `docs/assets/equipe/`).
 - **Mudança de assinatura:** `upgradeCompany` e `moveCompanyMoney` recebem `{ tz, now }`, porque a reserva depende do dia de jogo.
-- **Próxima etapa:** níveis e habilidades dos funcionários ([doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md), seção 4), à espera do dono.
+- **Níveis e habilidades (25/12/2026):** a cada 7 dias trabalhados, um treino pago ao Tesouro (motivo `staff_training`) dá uma habilidade: Automático, Produção ou Rapidez. Detalhe no [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md), seção 4.
 - **Pendente:** cidadão empregado e IR na fonte (F5-3), Central de Empregos, salário variável, manutenção diária (Q5.6), falência (F5-2).
 
 ## 6. Falência e recuperação (F5-2, 19/12/2026)

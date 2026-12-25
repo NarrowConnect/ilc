@@ -381,6 +381,47 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 46, seção 3',
   },
   {
+    key: 'cne.staff_level_days',
+    value: 7,
+    description:
+      'Dias trabalhados para o funcionário poder treinar e subir um nível. Conta o dia com ao menos um ciclo terminado',
+    status: 'aprovado',
+    ref: 'doc 46, seção 4',
+  },
+  {
+    key: 'cne.staff_training_costs',
+    value: [60_00, 90_00, 120_00],
+    unit: 'money',
+    description:
+      'Preço de cada treino, pago pela empresa ao Tesouro. O tamanho da lista é o máximo de habilidades por funcionário',
+    status: 'aprovado',
+    ref: 'doc 46, seção 4',
+  },
+  {
+    key: 'cne.skill_production_pct',
+    value: 20,
+    unit: 'pct',
+    description:
+      'Habilidade Produção: quanto a equipe completa produz a mais se cada um a escolher uma vez. O insumo sobe junto',
+    status: 'aprovado',
+    ref: 'doc 46, seção 4',
+  },
+  {
+    key: 'cne.skill_speed_pct',
+    value: 10,
+    unit: 'pct',
+    description: 'Habilidade Rapidez: quanto o ciclo encurta se cada um a escolher uma vez',
+    status: 'aprovado',
+    ref: 'doc 46, seção 4',
+  },
+  {
+    key: 'cne.skill_auto_per_day',
+    value: 2,
+    description: 'Habilidade Automático: ciclos por dia que começam sozinhos se cada um a escolher uma vez',
+    status: 'aprovado',
+    ref: 'doc 46, seção 4',
+  },
+  {
     key: 'jobs.reference_wages',
     value: {
       fazenda: 45_00,

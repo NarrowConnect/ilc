@@ -351,6 +351,13 @@
       "when": 1798096416649,
       "tag": "0049_feed_stories_editor",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798222415683,
+      "tag": "0050_funcionarios_habilidades",
+      "breakpoints": true
     }
   ]
 }

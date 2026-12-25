@@ -10,6 +10,7 @@ import {
   marketTrades,
   settings,
   seedDefaults,
+  productionRuns,
   stockEntries,
   users,
 } from '@nd/db';
@@ -44,7 +45,11 @@ import {
   openCompany,
   placeObject,
   reactivateStaff,
+  startAutoRuns,
   startRun,
+  swapStaffSkill,
+  todayForYou,
+  trainStaff,
   systemAccountId,
   tradeWithMarket,
   transfer,
@@ -497,6 +502,99 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
       revenueCents: 8_00,
       salariesCents: 76, // 10% de Đ7,60
     });
+    expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('níveis e habilidades: treino com dias trabalhados, troca, Automático sem comprar e aviso único (doc 46)', async () => {
+    const u = await citizen();
+    await fund(u, 3000_00, 'f46');
+    await placeObject(db, admin, { kind: 'lote', x: 23, y: 25 });
+    const { id } = await openCompany(db, u, { name: 'Moinho Mestre', activity: 'moinho' });
+    const w = await hireStaff(db, u, id, opts());
+    const w2 = await hireStaff(db, u, id, opts());
+    const [co] = await db.select().from(companies).where(eq(companies.id, id));
+    const train = (
+      level: number,
+      skill: 'automatico' | 'producao' | 'rapidez',
+      now: Date,
+      who = w.id,
+      by = u,
+    ) => trainStaff(db, by, who, { level, skill }, opts(now));
+    const day = (n: number, h = 0) => at((24 * n + h) * H);
+    const view = async (now: Date) => (await myCompanies(db, u, opts(now))).find((c) => c.id === id)!;
+    expect(w).toMatchObject({ levelName: 'Aprendiz', workedDays: 0, training: { daysLeft: 7 } });
+    expect(await codeOf(train(0, 'automatico', T0))).toBe('STAFF_NOT_READY');
+
+    // Sete dias com um ciclo terminado; dois ciclos no mesmo dia contam uma vez.
+    const worked = (n: number, k = 0) =>
+      db.insert(productionRuns).values({
+        companyId: id,
+        outputProduct: 'farinha',
+        outputQty: 1,
+        baseSeconds: 60,
+        status: 'concluida',
+        startedAt: day(n, k),
+        finishAt: day(n, k),
+        completedAt: day(n, k),
+      });
+    for (let n = 0; n < 7; n++) await worked(n);
+    await worked(6, 1);
+    const d7 = day(7);
+    expect((await view(d7)).staff[0]).toMatchObject({ workedDays: 7, training: { daysLeft: 0 } });
+    expect((await todayForYou(db, u, false, TZ, d7)).items).toContainEqual(
+      expect.objectContaining({ id: `treino:${id}`, kind: 'empresa' }),
+    );
+
+    const treasury = await systemAccountId(db, 'treasury');
+    const [cash, state] = [await balanceOf(db, co!.accountId), await balanceOf(db, treasury)];
+    // Dois toques ao mesmo tempo pagam um treino só.
+    const codes = await Promise.all([1, 2].map(() => codeOf(train(0, 'automatico', d7))));
+    expect(codes.sort()).toEqual(['STAFF_CHANGED', 'ok']);
+    expect(await balanceOf(db, co!.accountId)).toBe(cash - 60_00);
+    expect(await balanceOf(db, treasury)).toBe(state + 60_00);
+    expect(await codeOf(train(1, 'producao', d7))).toBe('STAFF_NOT_READY');
+    expect(await codeOf(train(0, 'producao', d7, w2.id, await citizen()))).toBe('COMPANY_NOT_FOUND');
+
+    // Sem insumo, espera e avisa uma vez; nunca compra.
+    expect(await startAutoRuns(db, opts(d7))).toBe(0);
+    const waiting = async () =>
+      (await db.select().from(companies).where(eq(companies.id, id)))[0]!.autoWaitingSince?.toISOString();
+    expect(await waiting()).toBe(d7.toISOString());
+    await startAutoRuns(db, opts(day(7, 1)));
+    expect(await waiting()).toBe(d7.toISOString());
+    expect((await view(d7)).auto).toEqual({ today: 1, done: 0, waiting: true });
+    expect(await balanceOf(db, co!.accountId)).toBe(cash - 60_00);
+
+    // Com insumo, um Automático entre duas vagas começa um ciclo por dia, uma vez só.
+    await db
+      .insert(stockEntries)
+      .values({ companyId: id, product: 'trigo', qty: 5000, reason: 'ajuste', idempotencyKey: 'f46-trigo' });
+    const both = await Promise.all([1, 2].map(() => startAutoRuns(db, opts(day(7, 2)))));
+    expect(both.reduce((x, y) => x + y)).toBe(1);
+    expect(await waiting()).toBeUndefined();
+    expect((await view(day(7, 2))).current).toMatchObject({ auto: true, inputQty: 160, outputQty: 128 });
+    await completeDueRuns(db, day(7, 8.5));
+    expect(await startAutoRuns(db, opts(day(7, 8.6)))).toBe(0);
+    expect(await startAutoRuns(db, opts(day(8)))).toBe(1);
+    await completeDueRuns(db, day(8, 7));
+
+    // Produção soma no insumo e no produto; Rapidez encurta; trocar cobra o último treino.
+    await train(0, 'producao', day(8, 7), w2.id);
+    expect(await view(day(8, 7))).toMatchObject({ nextInputQty: 170, nextOutputQty: 136 });
+    const before = await balanceOf(db, co!.accountId);
+    const swap = (skill: 'producao' | 'rapidez') =>
+      codeOf(swapStaffSkill(db, u, w2.id, { slot: 0, skill }, opts(day(8, 7))));
+    expect(await swap('producao')).toBe('SAME_SKILL');
+    expect([await swap('rapidez'), await swap('rapidez')]).toEqual(['ok', 'SAME_SKILL']);
+    expect(await balanceOf(db, co!.accountId)).toBe(before - 60_00);
+    const v = await view(day(8, 7));
+    expect(v).toMatchObject({ nextInputQty: 160, nextOutputQty: 128 });
+    expect(v.recipe.seconds).toBe(6 * 3600 * 0.95);
+    expect(await swap('producao')).toBe('ok');
+
+    // Dispensar perde tudo: sem Automático, nada começa sozinho.
+    await fireStaff(db, u, w.id, opts(day(9)));
+    expect(await startAutoRuns(db, opts(day(9)))).toBe(0);
     expect((await checkLedger(db)).ok).toBe(true);
   });
 

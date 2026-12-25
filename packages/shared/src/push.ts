@@ -15,7 +15,7 @@ export const PUSH_TOPICS = [
   {
     id: 'producao',
     title: 'Obras e produção',
-    about: 'Quando a obra do terreno ou o ciclo da empresa termina.',
+    about: 'Quando a obra ou o ciclo da empresa termina, ou falta insumo para a equipe.',
   },
   { id: 'votacao', title: 'Votação aberta', about: 'Quando uma etapa da votação popular começa.' },
   {

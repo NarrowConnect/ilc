@@ -56,7 +56,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - **Ciclos de produção em tempo real**, aceleráveis; níveis da empresa; caixa próprio (aportar e retirar).
 - **Mercado Nacional** da população virtual, com demanda por mil habitantes, oferta que recua conforme os jogadores produzem e preços de referência. Cada venda termina num recibo que explica o valor, e as últimas vendas ficam na aba Mercado.
 - **Mercado entre jogadores:** ordens com preço limite, casamento automático, IC retido e faixa regulada.
-- **Funcionários NPC** (equipe completa rende +60% e recebe 20% do lucro do dia; [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)), **falência e recuperação** (prazo, liquidação, lote devolvido, sem punição).
+- **Funcionários NPC** (equipe completa rende +60% e recebe 20% do lucro do dia; sobem de Aprendiz a Mestre com treino e escolhem Automático, Produção ou Rapidez; [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)), **falência e recuperação** (prazo, liquidação, lote devolvido, sem punição).
 - **População virtual** que cresce por dia (4 dias = 1 ano), limita os empregos e move a demanda.
 
 ### 3.7 Tributos, orçamento e estabilidade (docs 15, 17, 18)

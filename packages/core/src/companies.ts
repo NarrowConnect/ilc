@@ -36,7 +36,13 @@ import {
   npcSupply,
   perCategoryNumbers,
   sellTotal,
-  staffBonus,
+  autoRunsOn,
+  crewEffects,
+  nextTraining,
+  STAFF_SKILL_NAMES,
+  staffLevelName,
+  swapCost,
+  trainingCostsSchema,
   teamShare,
   staffByLevelSchema,
   taxOn,
@@ -62,6 +68,8 @@ import {
   type ProductCategory,
   type ProductId,
   type Recipe,
+  type StaffRules,
+  type StaffSkill,
   type TaxPeriod,
 } from '@nd/shared';
 import { randomUUID } from 'node:crypto';
@@ -119,6 +127,8 @@ export interface CompanyConfig {
   refWindowTrades: number;
   maxStaffByLevel: number[];
   teamBonusPct: number;
+  /** Níveis e habilidades dos funcionários (doc 46). */
+  staffRules: StaffRules;
   wages: Record<ActivityId, number>;
   maxParcels: number;
   parcelDivisor: number;
@@ -203,6 +213,11 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'market.ref_window_trades',
     'cne.max_staff_by_level',
     'cne.team_bonus_pct',
+    'cne.staff_level_days',
+    'cne.staff_training_costs',
+    'cne.skill_production_pct',
+    'cne.skill_speed_pct',
+    'cne.skill_auto_per_day',
     'jobs.reference_wages',
     'accelerators.max_parcels_per_project',
     'accelerators.parcel_divisor',
@@ -266,6 +281,13 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     refWindowTrades: s['market.ref_window_trades'] as number,
     maxStaffByLevel: parsed(staffByLevelSchema, s['cne.max_staff_by_level'], 'cne.max_staff_by_level'),
     teamBonusPct: s['cne.team_bonus_pct'] as number,
+    staffRules: {
+      daysPerLevel: s['cne.staff_level_days'] as number,
+      trainingCents: parsed(trainingCostsSchema, s['cne.staff_training_costs'], 'cne.staff_training_costs'),
+      productionPct: s['cne.skill_production_pct'] as number,
+      speedPct: s['cne.skill_speed_pct'] as number,
+      autoPerDay: s['cne.skill_auto_per_day'] as number,
+    },
     wages: parsed(wagesSchema, s['jobs.reference_wages'], 'jobs.reference_wages') as Record<
       ActivityId,
       number
@@ -470,6 +492,8 @@ export interface RunView {
   outputProduct: ProductId;
   outputQty: number;
   bonusPct: number;
+  /** Começou sozinho, pela equipe. */
+  auto: boolean;
   baseSeconds: number;
   reducedSeconds: number;
   parcelsUsed: number;
@@ -487,6 +511,7 @@ function runView(r: RunRow, maxParcels: number): RunView {
     outputProduct: r.outputProduct as ProductId,
     outputQty: r.outputQty,
     bonusPct: r.bonusPct,
+    auto: r.auto,
     baseSeconds: r.baseSeconds,
     reducedSeconds: r.reducedSeconds,
     parcelsUsed: r.parcelsUsed,
@@ -552,15 +577,17 @@ async function runPlan(
   const recipe = cfg.recipes[c.activity];
   const mult = cfg.levels.find((l) => l.level === c.level)?.multiplier ?? 1;
   // Tecnologias desbloqueadas (doc 20): o ciclo guarda o efeito vigente no início.
-  const timeCut = Math.min(
-    90,
-    (await techEffect(db, 'run_time_reduction_pct', c.activity)) + perks.runTimePct,
-  );
-  const team = staffBonus(
-    await activeStaffCount(db, c.id),
+  const crew = crewEffects(
+    await activeCrew(db, c.id),
     maxStaff(cfg.maxStaffByLevel, c.level),
     cfg.teamBonusPct,
+    cfg.staffRules,
   );
+  const timeCut = Math.min(
+    90,
+    (await techEffect(db, 'run_time_reduction_pct', c.activity)) + perks.runTimePct + crew.speedPct,
+  );
+  const team = crew.productionPct;
   const bonus =
     (active ? cfg.activeBonusPct : 0) +
     team +
@@ -569,9 +596,57 @@ async function runPlan(
   return {
     seconds: Math.max(1, Math.floor((recipe.seconds * (100 - timeCut)) / 100)),
     bonusPct: Math.round(bonus),
+    autoPicks: crew.autoPicks,
     inputQty: recipe.input ? runInput(recipe.input.qty, mult, team) : 0,
     outputQty: runOutput(recipe.output.qty, mult, bonus),
   };
+}
+
+const openRun = async (db: Conn, companyId: string) =>
+  (
+    await db
+      .select({ id: productionRuns.id })
+      .from(productionRuns)
+      .where(and(eq(productionRuns.companyId, companyId), eq(productionRuns.status, 'em_producao')))
+  )[0];
+
+/** Grava o ciclo planejado e gasta o insumo. Quem chama já tem a trava da empresa. */
+async function beginRun(
+  tx: Tx,
+  cfg: CompanyConfig,
+  c: { id: string; activity: ActivityId },
+  plan: Awaited<ReturnType<typeof runPlan>>,
+  now: Date,
+  auto: boolean,
+): Promise<RunRow> {
+  const recipe = cfg.recipes[c.activity];
+  const [row] = await tx
+    .insert(productionRuns)
+    .values({
+      companyId: c.id,
+      inputProduct: recipe.input?.product ?? null,
+      inputQty: plan.inputQty,
+      outputProduct: recipe.output.product,
+      outputQty: plan.outputQty,
+      bonusPct: plan.bonusPct,
+      baseSeconds: plan.seconds,
+      auto,
+      startedAt: now,
+      finishAt: new Date(now.getTime() + plan.seconds * 1000),
+    })
+    .returning();
+  if (recipe.input)
+    await moveStock(tx, {
+      companyId: c.id,
+      product: recipe.input.product,
+      qty: -plan.inputQty,
+      reason: 'insumo',
+      key: `run:${row!.id}:input`,
+      refType: 'production_run',
+      refId: row!.id,
+    });
+  await tx.update(companies).set({ autoWaitingSince: null }).where(eq(companies.id, c.id));
+  return row!;
 }
 
 /** Inicia um ciclo de produção: gasta o insumo agora e marca o fim em tempo real. */
@@ -586,46 +661,73 @@ export async function startRun(
   return db.transaction(async (tx) => {
     const c = await ownCompany(tx, userId, companyId);
     await lockCompany(tx, c.id);
-    const [open] = await tx
-      .select({ id: productionRuns.id })
-      .from(productionRuns)
-      .where(and(eq(productionRuns.companyId, c.id), eq(productionRuns.status, 'em_producao')));
-    if (open) throw new DomainError('RUN_IN_PROGRESS', 'Já há um ciclo de produção em andamento.', 409);
-    const recipe = cfg.recipes[c.activity];
-    const plan = await runPlan(
-      tx,
-      cfg,
-      c,
-      await activeToday(tx, userId, gameDate(now, opts.tz)),
-      await perksOf(tx, userId),
-    );
-    const { inputQty, seconds } = plan;
-    const [row] = await tx
-      .insert(productionRuns)
-      .values({
-        companyId: c.id,
-        inputProduct: recipe.input?.product ?? null,
-        inputQty,
-        outputProduct: recipe.output.product,
-        outputQty: plan.outputQty,
-        bonusPct: plan.bonusPct,
-        baseSeconds: seconds,
-        startedAt: now,
-        finishAt: new Date(now.getTime() + seconds * 1000),
-      })
-      .returning();
-    if (recipe.input)
-      await moveStock(tx, {
-        companyId: c.id,
-        product: recipe.input.product,
-        qty: -inputQty,
-        reason: 'insumo',
-        key: `run:${row!.id}:input`,
-        refType: 'production_run',
-        refId: row!.id,
-      });
-    return runView(row!, cfg.maxParcels);
+    if (await openRun(tx, c.id))
+      throw new DomainError('RUN_IN_PROGRESS', 'Já há um ciclo de produção em andamento.', 409);
+    const active = await activeToday(tx, userId, gameDate(now, opts.tz));
+    const plan = await runPlan(tx, cfg, c, active, await perksOf(tx, userId));
+    return runView(await beginRun(tx, cfg, c, plan, now, false), cfg.maxParcels);
   });
+}
+
+/** Ciclos que já começaram sozinhos num dia de jogo. */
+async function autoRunsStarted(db: Conn, companyId: string, day: string, tz: string): Promise<number> {
+  const [r] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(productionRuns)
+    .where(
+      and(
+        eq(productionRuns.companyId, companyId),
+        eq(productionRuns.auto, true),
+        sql`(${productionRuns.startedAt} at time zone ${tz})::date = ${day}::date`,
+      ),
+    );
+  return r?.n ?? 0;
+}
+
+/**
+ * Habilidade Automático (doc 46): empresa parada, com cota do dia e insumo no depósito, começa o ciclo
+ * sozinha. Nunca compra nada: sem insumo, marca a espera, e o aviso sai uma vez por espera. Roda no
+ * worker a cada minuto, depois de concluir os ciclos vencidos.
+ */
+export async function startAutoRuns(db: Db, opts: { tz: string; now?: Date }): Promise<number> {
+  const now = opts.now ?? new Date();
+  const today = gameDate(now, opts.tz);
+  const idle = await db.execute<{ id: string }>(sql`
+    select c.id from companies c
+    where c.status <> 'encerrada'
+      and exists (select 1 from company_staff s
+        where s.company_id = c.id and s.status = 'ativo' and s.skills @> '["automatico"]'::jsonb)
+      and not exists (select 1 from production_runs r
+        where r.company_id = c.id and r.status = 'em_producao')`);
+  if (!idle.rows.length) return 0;
+  const cfg = await companyConfig(db);
+  let started = 0;
+  for (const { id } of idle.rows)
+    // Uma empresa com problema não pode parar as outras.
+    try {
+      const done = await db.transaction(async (tx) => {
+        await lockCompany(tx, id);
+        const [c] = await tx.select().from(companies).where(eq(companies.id, id));
+        if (!c || c.status === 'encerrada' || (await openRun(tx, id))) return false;
+        const active = await activeToday(tx, c.ownerUserId, today);
+        const plan = await runPlan(tx, cfg, c, active, await perksOf(tx, c.ownerUserId));
+        const slots = maxStaff(cfg.maxStaffByLevel, c.level);
+        const quota = autoRunsOn(today, plan.autoPicks, slots, cfg.staffRules.autoPerDay);
+        if ((await autoRunsStarted(tx, id, today, opts.tz)) >= quota) return false;
+        const input = cfg.recipes[c.activity].input;
+        if (input && (await stockOf(tx, id))[input.product] < plan.inputQty) {
+          if (!c.autoWaitingSince)
+            await tx.update(companies).set({ autoWaitingSince: now }).where(eq(companies.id, id));
+          return false;
+        }
+        await beginRun(tx, cfg, c, plan, now, true);
+        return true;
+      });
+      if (done) started++;
+    } catch (e) {
+      console.error(`[empresas] ciclo automático de ${id}:`, e);
+    }
+  return started;
 }
 
 /** Aceleradores de produção ou universais num ciclo (mesma regra das obras). */
@@ -1001,6 +1103,13 @@ export interface StaffView {
   dailyWageCents: number;
   status: 'ativo' | 'suspenso';
   hiredDay: string;
+  /** Aprendiz, Oficial, Especialista ou Mestre: um nível por habilidade (doc 46). */
+  levelName: string;
+  skills: StaffSkill[];
+  workedDays: number;
+  /** Próximo treino; null para o Mestre. */
+  training: ReturnType<typeof nextTraining>;
+  swapCents: number;
 }
 
 /** Funcionários que contam para a folha de um dia: contratados até o dia e ainda não encerrados. */
@@ -1018,27 +1127,48 @@ async function payrollFor(db: Conn, companyId: string, day: string): Promise<Sta
     .orderBy(asc(companyStaff.createdAt));
 }
 
-async function activeStaffCount(db: Conn, companyId: string): Promise<number> {
-  const [r] = await db
-    .select({ n: sql<number>`count(*)::int` })
+/** Habilidades de cada funcionário ativo (lista vazia para o Aprendiz). */
+async function activeCrew(db: Conn, companyId: string): Promise<StaffSkill[][]> {
+  const rows = await db
+    .select({ skills: companyStaff.skills })
     .from(companyStaff)
     .where(and(eq(companyStaff.companyId, companyId), eq(companyStaff.status, 'ativo')));
-  return r?.n ?? 0;
+  return rows.map((r) => r.skills);
 }
 
-async function staffViews(db: Conn, companyId: string): Promise<StaffView[]> {
-  const rows = await db
-    .select()
-    .from(companyStaff)
-    .where(and(eq(companyStaff.companyId, companyId), sql`${companyStaff.status} <> 'dispensado'`))
-    .orderBy(asc(companyStaff.createdAt));
-  return rows.map((r) => ({
+/** Dias de jogo em que a empresa terminou ao menos um ciclo, em ordem. */
+async function workDays(db: Conn, companyId: string, tz: string): Promise<string[]> {
+  const r = await db.execute<{ day: string }>(sql`
+    select distinct (completed_at at time zone ${tz})::date::text as day from production_runs
+    where company_id = ${companyId} and status = 'concluida' order by day`);
+  return r.rows.map((x) => x.day);
+}
+const workedSince = (days: string[], hiredDay: string) => days.filter((d) => d >= hiredDay).length;
+
+function staffView(r: StaffRow, days: string[], rules: StaffRules): StaffView {
+  const worked = workedSince(days, r.hiredDay);
+  return {
     id: r.id,
     title: r.title,
     dailyWageCents: r.dailyWageCents,
     status: r.status as 'ativo' | 'suspenso',
     hiredDay: r.hiredDay,
-  }));
+    levelName: staffLevelName(r.skills.length),
+    skills: r.skills,
+    workedDays: worked,
+    training: nextTraining(r.skills.length, worked, rules),
+    swapCents: swapCost(r.skills.length, rules),
+  };
+}
+
+async function staffViews(db: Conn, companyId: string, tz: string, rules: StaffRules): Promise<StaffView[]> {
+  const rows = await db
+    .select()
+    .from(companyStaff)
+    .where(and(eq(companyStaff.companyId, companyId), sql`${companyStaff.status} <> 'dispensado'`))
+    .orderBy(asc(companyStaff.createdAt));
+  const days = rows.length ? await workDays(db, companyId, tz) : [];
+  return rows.map((r) => staffView(r, days, rules));
 }
 
 /**
@@ -1093,14 +1223,25 @@ export async function hireStaff(
       entityId: c.id,
       newData: { staffId: row!.id, dailyWageCents: wage },
     });
-    return {
-      id: row!.id,
-      title: row!.title,
-      dailyWageCents: row!.dailyWageCents,
-      status: 'ativo',
-      hiredDay: row!.hiredDay,
-    };
+    return staffView(row!, await workDays(tx, c.id, opts.tz), cfg.staffRules);
   });
+}
+
+/** O que as empresas da pessoa pedem agora: insumo para o Automático e funcionários prontos para treinar. */
+export async function companyTodo(db: Conn, userId: string, tz: string) {
+  const { staffRules } = await companyConfig(db);
+  const rows = await db
+    .select()
+    .from(companies)
+    .where(and(eq(companies.ownerUserId, userId), eq(companies.status, 'ativa')));
+  const out: { id: string; name: string; waiting: boolean; ready: number }[] = [];
+  for (const c of rows) {
+    const crew = (await staffViews(db, c.id, tz, staffRules)).filter((w) => w.status === 'ativo');
+    const ready = crew.filter((w) => w.training?.daysLeft === 0).length;
+    const waiting = c.autoWaitingSince !== null && crew.some((w) => w.skills.includes('automatico'));
+    if (ready || waiting) out.push({ id: c.id, name: c.name, waiting, ready });
+  }
+  return out;
 }
 
 async function ownStaff(tx: Tx, userId: string, staffId: string) {
@@ -1111,7 +1252,154 @@ async function ownStaff(tx: Tx, userId: string, staffId: string) {
   return { staff: r, company: c };
 }
 
-/** Dispensa: o dia da saída já não é pago e o funcionário deixa de somar bônus. */
+/** Treino e troca: mesma cobrança do caixa livre para o Tesouro, com auditoria. */
+async function chargeStaffFee(
+  tx: Tx,
+  cfg: CompanyConfig,
+  c: { id: string; name: string; accountId: string },
+  userId: string,
+  day: string,
+  fee: {
+    cents: number;
+    key: string;
+    text: string;
+    action: string;
+    before: StaffSkill[];
+    after: StaffSkill[];
+  },
+  staffId: string,
+) {
+  await ensureFreeCash(tx, c, fee.cents, cfg, day);
+  if (fee.cents > 0)
+    await transfer(tx, {
+      from: c.accountId,
+      to: await systemAccountId(tx, 'treasury'),
+      amountCents: fee.cents,
+      reason: 'staff_training',
+      description: `${c.name}: ${fee.text}`,
+      idempotencyKey: fee.key,
+      refType: 'company',
+      refId: c.id,
+      meta: { staffId },
+    });
+  await tx.insert(auditLog).values({
+    actorId: userId,
+    actorKind: 'user',
+    action: fee.action,
+    entity: 'company',
+    entityId: c.id,
+    oldData: { staffId, skills: fee.before },
+    newData: { staffId, skills: fee.after, costCents: fee.cents },
+  });
+}
+
+/** Funcionário ativo da empresa, relido depois da trava. */
+async function lockedStaff(tx: Tx, userId: string, staffId: string) {
+  const { company } = await ownStaff(tx, userId, staffId);
+  await lockCompany(tx, company.id);
+  notInRecovery(company);
+  const [staff] = await tx.select().from(companyStaff).where(eq(companyStaff.id, staffId)).for('update');
+  if (staff!.status !== 'ativo')
+    throw new DomainError('STAFF_INACTIVE', 'Este funcionário não está trabalhando.', 409);
+  return { staff: staff!, company };
+}
+
+/**
+ * Treina um funcionário: paga o treino e ele ganha a habilidade escolhida (doc 46). `level` é o número de
+ * habilidades que a pessoa viu na tela: um toque repetido não compra dois treinos.
+ */
+export async function trainStaff(
+  db: Db,
+  userId: string,
+  staffId: string,
+  input: { skill: StaffSkill; level: number },
+  opts: { tz: string; now?: Date },
+): Promise<StaffView> {
+  const cfg = await companyConfig(db);
+  const today = gameDate(opts.now ?? new Date(), opts.tz);
+  return db.transaction(async (tx) => {
+    const { staff, company } = await lockedStaff(tx, userId, staffId);
+    const n = staff.skills.length;
+    if (n !== input.level)
+      throw new DomainError('STAFF_CHANGED', 'Este funcionário já mudou. Confira e tente de novo.', 409);
+    const days = await workDays(tx, company.id, opts.tz);
+    const next = nextTraining(n, workedSince(days, staff.hiredDay), cfg.staffRules);
+    if (!next) throw new DomainError('STAFF_MAX_LEVEL', 'Este funcionário já está no nível máximo.', 409);
+    if (next.daysLeft > 0)
+      throw new DomainError(
+        'STAFF_NOT_READY',
+        `Falta trabalhar ${next.daysLeft} ${next.daysLeft === 1 ? 'dia' : 'dias'} para este treino.`,
+        409,
+      );
+    const skills = [...staff.skills, input.skill];
+    await chargeStaffFee(
+      tx,
+      cfg,
+      company,
+      userId,
+      today,
+      {
+        cents: next.costCents,
+        key: `cne:train:${staff.id}:${n + 1}`,
+        text: `treino de ${staffLevelName(n + 1)} em ${STAFF_SKILL_NAMES[input.skill]}`,
+        action: 'company.train',
+        before: staff.skills,
+        after: skills,
+      },
+      staff.id,
+    );
+    const [row] = await tx
+      .update(companyStaff)
+      .set({ skills })
+      .where(eq(companyStaff.id, staff.id))
+      .returning();
+    return staffView(row!, days, cfg.staffRules);
+  });
+}
+
+/** Troca uma habilidade já escolhida, pagando de novo o último treino. */
+export async function swapStaffSkill(
+  db: Db,
+  userId: string,
+  staffId: string,
+  input: { slot: number; skill: StaffSkill },
+  opts: { tz: string; now?: Date },
+): Promise<StaffView> {
+  const cfg = await companyConfig(db);
+  const today = gameDate(opts.now ?? new Date(), opts.tz);
+  return db.transaction(async (tx) => {
+    const { staff, company } = await lockedStaff(tx, userId, staffId);
+    const old = staff.skills[input.slot];
+    if (!old) throw new DomainError('SKILL_NOT_FOUND', 'Habilidade não encontrada', 404);
+    if (old === input.skill)
+      throw new DomainError('SAME_SKILL', 'O funcionário já tem esta habilidade aqui.', 409);
+    const skills = staff.skills.map((s, i) => (i === input.slot ? input.skill : s));
+    await chargeStaffFee(
+      tx,
+      cfg,
+      company,
+      userId,
+      today,
+      {
+        cents: swapCost(staff.skills.length, cfg.staffRules),
+        key: `cne:swap:${staff.id}:${staff.swaps + 1}`,
+        text: `troca de ${STAFF_SKILL_NAMES[old]} por ${STAFF_SKILL_NAMES[input.skill]}`,
+        action: 'company.swap_skill',
+        before: staff.skills,
+        after: skills,
+      },
+      staff.id,
+    );
+    const [row] = await tx
+      .update(companyStaff)
+      .set({ skills, swaps: staff.swaps + 1 })
+      .where(eq(companyStaff.id, staff.id))
+      .returning();
+    return staffView(row!, await workDays(tx, company.id, opts.tz), cfg.staffRules);
+  });
+}
+
+/** Dispensa: o dia da saída já não é pago, e o nível e as habilidades se perdem. */
 export async function fireStaff(
   db: Db,
   userId: string,
@@ -1733,6 +2021,9 @@ export interface CompanyView {
   staffCap: number;
   staffWageCents: number;
   staffBonusEachPct: number;
+  staffRules: StaffRules;
+  /** Automático: quantos ciclos começam sozinhos hoje, quantos já começaram e se espera insumo. */
+  auto: { today: number; done: number; waiting: boolean };
   /** Caixa comprometido em ordens de compra abertas. */
   committedCents: number;
   /** `recuperacao`: insolvente; veja `recoveryUntil` e o histórico em `events`. */
@@ -1807,7 +2098,13 @@ export async function myCompanies(
       taxPeriods: await companyTaxPeriodViews(db, c.id),
       payrollMarginPct: cfg.payrollMarginPct,
       statements: await companyStatementViews(db, c.id, 7),
-      staff: await staffViews(db, c.id),
+      staff: await staffViews(db, c.id, opts.tz, cfg.staffRules),
+      staffRules: cfg.staffRules,
+      auto: {
+        today: autoRunsOn(today, plan.autoPicks, slots, cfg.staffRules.autoPerDay),
+        done: await autoRunsStarted(db, c.id, today, opts.tz),
+        waiting: c.autoWaitingSince !== null,
+      },
       staffCap: slots,
       staffWageCents: cfg.wages[c.activity],
       staffBonusEachPct: slots ? cfg.teamBonusPct / slots : 0,

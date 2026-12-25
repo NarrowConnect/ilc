@@ -2,6 +2,7 @@ import { careerMembers, civicCases, snppCycles, snppParticipation, spyAbuse, typ
 import { eventWhen } from '@nd/shared';
 import { and, eq, gt, inArray } from 'drizzle-orm';
 import { missionsToday } from './careers.js';
+import { companyTodo } from './companies.js';
 import { openCopaFor } from './copa.js';
 import { eventsSoonFor } from './events.js';
 import { feedNotificationCount, moderationQueue } from './feed.js';
@@ -14,7 +15,16 @@ import { serviceWaiting } from './war.js';
  * Alimenta o bloco do Início e os contadores do menu. É só leitura: nada aqui decide, paga ou muda estado.
  */
 export type TodayKind =
-  'votacao' | 'defesa' | 'missao' | 'homologacao' | 'moderacao' | 'copa' | 'servico' | 'esquadrao' | 'evento';
+  | 'votacao'
+  | 'defesa'
+  | 'missao'
+  | 'homologacao'
+  | 'moderacao'
+  | 'copa'
+  | 'servico'
+  | 'esquadrao'
+  | 'evento'
+  | 'empresa';
 
 export interface TodayItem {
   id: string;
@@ -148,6 +158,28 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       route: '/esquadrao',
       deadline: null,
     });
+
+  // Empresa: a equipe espera insumo ou já pode treinar (doc 46).
+  for (const c of await companyTodo(db, userId, tz)) {
+    if (c.waiting)
+      items.push({
+        id: `insumo:${c.id}`,
+        kind: 'empresa',
+        title: `${c.name}: falta insumo`,
+        detail: 'A equipe quer começar outro ciclo sozinha',
+        route: '/mundo',
+        deadline: null,
+      });
+    if (c.ready)
+      items.push({
+        id: `treino:${c.id}`,
+        kind: 'empresa',
+        title: `${c.name}: ${c.ready === 1 ? 'um funcionário pode' : `${c.ready} funcionários podem`} treinar`,
+        detail: 'Escolha uma habilidade na aba Equipe',
+        route: '/mundo',
+        deadline: null,
+      });
+  }
 
   // Administração: decisões esperando na Homologação.
   if (isAdmin) {

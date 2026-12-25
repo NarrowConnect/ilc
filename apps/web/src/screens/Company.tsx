@@ -9,7 +9,10 @@ import {
   type CompanyLevel,
   type ProductId,
   type Recipe,
+  type StaffRules,
+  autoText,
   buyTotal,
+  crewEffects,
   sellTotal,
   taxOn,
   withCut,
@@ -38,6 +41,7 @@ import {
   Users,
   Wheat,
   X,
+  Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
@@ -45,6 +49,7 @@ import { dayText, money, unitPrice } from '../format';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
 import { Thumb, type ArtId } from '../ui/Art';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
+import { StaffRow, StaffSheet, type StaffMember } from './Staff';
 import { SalesCard, SaleSheet, useSales, type SaleContext } from './Sales';
 import { mergeSales, type Sale } from './sales-rules';
 
@@ -75,6 +80,7 @@ interface RunView {
   outputProduct: ProductId;
   outputQty: number;
   bonusPct: number;
+  auto: boolean;
   baseSeconds: number;
   reducedSeconds: number;
   parcelsUsed: number;
@@ -108,7 +114,9 @@ interface CompanyView {
   taxPeriods: { start: string; end: string; profitCents: number; dueCents: number; paidCents: number }[];
   payrollMarginPct: number;
   statements: StatementView[];
-  staff: StaffView[];
+  staff: StaffMember[];
+  staffRules: StaffRules;
+  auto: { today: number; done: number; waiting: boolean };
   staffCap: number;
   staffWageCents: number;
   staffBonusEachPct: number;
@@ -136,13 +144,6 @@ interface BookData {
   maxCents: number;
   asks: { priceCents: number; qty: number }[];
   bids: { priceCents: number; qty: number }[];
-}
-interface StaffView {
-  id: string;
-  title: string;
-  dailyWageCents: number;
-  status: 'ativo' | 'suspenso';
-  hiredDay: string;
 }
 /** Demonstrativo de um dia (doc 15). `closed: false` é o dia de hoje, com o ILE só provisionado. */
 interface StatementView {
@@ -572,7 +573,8 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
           />
           <div className="sm" style={{ marginTop: 8 }}>
             Ciclo de {formatDuration(cur.baseSeconds)}
-            {cur.bonusPct ? `, bônus de atividade +${cur.bonusPct}%` : ''}
+            {cur.auto ? ', começou sozinho' : ''}
+            {cur.bonusPct ? `, bônus de +${cur.bonusPct}%` : ''}
             {cur.reducedSeconds ? `, aceleradores tiraram ${formatDuration(cur.reducedSeconds)}` : ''}
           </div>
           {cur.parcelsRoom > 0 && left > 0 ? (
@@ -655,7 +657,7 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
               icon={<Clock />}
               label="Tempo do ciclo"
               value={formatDuration(r.seconds)}
-              text="Tempo real, já com as pesquisas da nação e as suas habilidades."
+              text="Tempo real, já com a equipe, as pesquisas da nação e as suas habilidades."
             />
             {c.activeToday ? null : (
               <Stat
@@ -666,6 +668,11 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
               />
             )}
           </div>
+          {c.auto.waiting && missing ? (
+            <p className="sm" style={{ marginBottom: 12 }}>
+              A equipe quer começar sozinha e espera o insumo. Compre na aba Mercado.
+            </p>
+          ) : null}
           <ConfirmButton
             disabled={busy}
             info={{
@@ -1254,7 +1261,13 @@ function Money({ c, onDone }: { c: CompanyView; onDone: () => void }) {
 /** Equipe: funcionários da população virtual. A folha sai da margem das vendas (doc 40, etapa 1). */
 function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
   const { busy, run } = useAction(onDone);
-  const active = c.staff.filter((x) => x.status === 'ativo');
+  const [open, setOpen] = useState<string | null>(null);
+  const crew = crewEffects(
+    c.staff.filter((x) => x.status === 'ativo').map((x) => x.skills),
+    c.staffCap,
+    c.staffBonusEachPct * c.staffCap,
+    c.staffRules,
+  );
   const full = c.staff.length >= c.staffCap;
   return (
     <>
@@ -1274,21 +1287,32 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
         <Stat
           icon={<TrendingUp />}
           label="Bônus de produção"
-          value={`+${num1(active.length * c.staffBonusEachPct)}%`}
-          text={`Cada funcionário ativo soma ${num1(c.staffBonusEachPct)}% ao ciclo. O insumo sobe na mesma medida.`}
+          value={`+${num1(crew.productionPct)}%`}
+          text={`Cada funcionário ativo soma ${num1(c.staffBonusEachPct)}% ao ciclo, mais a habilidade Produção de quem a tem. O insumo sobe na mesma medida.`}
         />
+        {crew.speedPct ? (
+          <Stat
+            icon={<Gauge />}
+            label="Rapidez"
+            value={`−${num1(crew.speedPct)}%`}
+            text="O ciclo termina antes, pela habilidade Rapidez da equipe."
+          />
+        ) : null}
+        {crew.autoPicks ? (
+          <Stat
+            icon={<Zap />}
+            label="Automático hoje"
+            value={`${c.auto.done}/${c.auto.today}`}
+            tone={c.auto.waiting ? 'danger' : undefined}
+            text={`A equipe começa sozinha ${autoText(crew.autoPicks, c.staffCap, c.staffRules.autoPerDay)}, se houver insumo no depósito.${c.auto.waiting ? ' Agora falta insumo.' : ''}`}
+          />
+        ) : null}
       </div>
       <Card title="Funcionários" className="list">
         {c.staff.length ? (
           c.staff.map((x) => (
             <div className="it" key={x.id}>
-              <Users size={22} color="var(--muted)" />
-              <div className="grow">
-                <div style={{ fontSize: 14 }}>{x.title}</div>
-                <div className="sm">
-                  Referência de {money(x.dailyWageCents)}/dia{x.status === 'ativo' ? '' : ', suspenso'}
-                </div>
-              </div>
+              <StaffRow x={x} onOpen={() => setOpen(x.id)} />
               {x.status === 'suspenso' ? (
                 <Button
                   variant="secondary"
@@ -1304,7 +1328,9 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
                 info={{
                   icon: <UserMinus />,
                   title: `Dispensar ${x.title.toLowerCase()}`,
-                  text: 'A folha diminui e a empresa perde o bônus deste funcionário.',
+                  text: x.skills.length
+                    ? `A empresa perde a produção deste funcionário, o nível ${x.levelName} e as habilidades dele. Os treinos pagos não voltam.`
+                    : 'A folha diminui e a empresa perde a produção deste funcionário.',
                   action: {
                     label: 'Dispensar',
                     danger: true,
@@ -1342,6 +1368,15 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
       >
         {full ? 'Sem vagas' : 'Contratar'}
       </ConfirmButton>
+      <StaffSheet
+        x={c.staff.find((x) => x.id === open) ?? null}
+        slots={c.staffCap}
+        rules={c.staffRules}
+        freeCents={freeCash(c)}
+        busy={busy}
+        run={run}
+        onClose={() => setOpen(null)}
+      />
     </>
   );
 }

@@ -1909,3 +1909,98 @@ label,
 .sale-away span {
   flex: 1;
 }
+
+/* Funcionários: níveis e habilidades (doc 46) */
+.staff {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.staff b,
+.trait b {
+  display: block;
+  font-size: 16px;
+  font-weight: 640;
+}
+.staff-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.staff-skills {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+.staff-skills svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+.staff-sheet h3 {
+  margin: 0 0 10px;
+}
+.trait-list {
+  display: grid;
+  gap: 8px;
+}
+.trait {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 14px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+button.trait {
+  cursor: pointer;
+}
+.trait > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.trait.owned {
+  padding-inline: 0;
+  background: none;
+  border: 0;
+}
+.trait[aria-checked='true'] {
+  border-color: var(--text);
+}
+.trait-list .trait .act {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.trait .act[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--ink);
+}
+.staff-notes {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}

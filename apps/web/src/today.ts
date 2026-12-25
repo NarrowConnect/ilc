@@ -13,7 +13,8 @@ export interface TodayItem {
     | 'copa'
     | 'servico'
     | 'esquadrao'
-    | 'evento';
+    | 'evento'
+    | 'empresa';
   title: string;
   detail: string;
   route: string;

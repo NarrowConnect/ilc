@@ -111,6 +111,7 @@ const ITEM_STEP: Record<TodayKind, { icon: string; label: string }> = {
   votacao: { icon: 'voto', label: 'Votar' },
   copa: { icon: 'trofeu', label: 'Participar' },
   evento: { icon: 'calendario', label: 'Ver evento' },
+  empresa: { icon: 'fabrica', label: 'Abrir' },
   homologacao: { icon: 'lista', label: 'Decidir' },
   esquadrao: { icon: 'presente', label: 'Receber' },
   moderacao: { icon: 'bandeira', label: 'Analisar' },
@@ -235,6 +236,7 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
     (journey.complete && !journey.claimed
       ? claimStep('Primeiros passos concluídos', rules.journeyUnits)
       : null) ??
+    fromItem('empresa') ??
     fromItem('votacao') ??
     (learnable
       ? {
