@@ -1228,7 +1228,9 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Telas:** a aba Produção mostra o que o próximo ciclo rende e gasta já com a equipe; Contratar diz quanto cada um produz a mais e quanto do lucro recebe.
 - **Conferido:** testes, incluindo a troca num banco com negociações, ordens e referência antigas; ensaio no banco de desenvolvimento, com as telas no navegador; simulação de 45 dias com 20 participantes e de 20 dias com 90, sem falha no livro e com os números previstos no plano.
 
-**Pendente:** autorização do dono para enviar os preços à `main`; depois, reimplantar `ilc-api`, `ilc-worker` e `ilc`. Níveis e habilidades dos funcionários esperam aprovação.
+**Enviado à `main`** em 25/12/2026, com a autorização do dono.
+
+**Pendente:** o dono reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem. Níveis e habilidades dos funcionários esperam aprovação.
 
 ---
 
