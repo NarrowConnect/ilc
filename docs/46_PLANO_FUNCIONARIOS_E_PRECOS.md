@@ -1,6 +1,6 @@
 # 46 — Plano: preços de venda, custo e habilidades dos funcionários
 
-**Proposta de 25/12/2026, à espera da aprovação do dono. Nada mudou no jogo.** Versão para imprimir e marcar: [`docs/prototipo/Plano_funcionarios_e_precos.pdf`](prototipo/Plano_funcionarios_e_precos.pdf).
+**Proposta de 25/12/2026, à espera da aprovação do dono. Nenhum preço nem regra mudou no jogo.** Só a venda explicada (seção 9) já está programada. Versão para imprimir e marcar: [`docs/prototipo/Plano_funcionarios_e_precos.pdf`](prototipo/Plano_funcionarios_e_precos.pdf).
 
 Pedido do dono: aumentar os valores de venda, cobrar o funcionário como porcentagem do lucro, aumentar a produção por funcionário e criar habilidades (ao subir de nível, ele inicia sozinho e produz mais). Continua o pedido de 24/12/2026 do [doc 40, seção 10](40_ALPHA_1_0.md).
 
@@ -10,9 +10,9 @@ Lucro do dono por dia numa empresa nível I, com três visitas ao aplicativo por
 
 | Empresa | Hoje, sem equipe | Hoje, com 2 | Proposta, sem equipe | Proposta, com 1 | Proposta, com 2 |
 | --- | --- | --- | --- | --- | --- |
-| Fazenda | Đ30 | Đ13 | Đ76 | Đ89 | Đ97 |
-| Moinho | Đ19 | Đ11 | Đ86 | Đ101 | Đ110 |
-| Padaria | Đ27 | Đ15 | Đ82 | Đ96 | Đ105 |
+| Fazenda | Đ30 | Đ13 | Đ91 | Đ107 | Đ117 |
+| Moinho | Đ19 | Đ11 | Đ88 | Đ103 | Đ113 |
+| Padaria | Đ27 | Đ15 | Đ79 | Đ92 | Đ101 |
 | Madeireira | Đ46 | Đ20 | Đ76 | Đ89 | Đ97 |
 | Serraria | Đ22 | Đ13 | Đ84 | Đ98 | Đ108 |
 | Mineradora | Đ61 | Đ27 | Đ91 | Đ107 | Đ117 |
@@ -29,14 +29,15 @@ O preço de referência vale para todos. O Mercado Nacional continua comprando a
 
 | Produto | Referência hoje | Proposta | Mercado paga hoje | Proposta | País compra por dia hoje | Proposta |
 | --- | --- | --- | --- | --- | --- | --- |
-| Trigo | Đ0,20 | **Đ0,50** | Đ0,16 | Đ0,40 | 1.000 | 6.000 |
-| Farinha | Đ0,50 | **Đ1,50** | Đ0,43 | Đ1,28 | 1.000 | 4.000 |
-| Pão | Đ0,40 | **Đ1,20** | Đ0,34 | Đ1,02 | 2.000 | 8.000 |
+| Trigo | Đ0,20 | **Đ0,60** | Đ0,16 | Đ0,48 | 1.000 | 6.000 |
+| Farinha | Đ0,50 | **Đ1,70** | Đ0,43 | Đ1,45 | 1.000 | 4.000 |
+| Pão | Đ0,40 | **Đ1,30** | Đ0,34 | Đ1,11 | 2.000 | 8.000 |
 | Madeira | Đ0,30 | **Đ0,50** | Đ0,24 | Đ0,40 | 0 | 4.000 |
 | Tábua | Đ0,80 | **Đ1,70** | Đ0,68 | Đ1,45 | 1.000 | 3.000 |
 | Minério | Đ0,40 | **Đ0,60** | Đ0,32 | Đ0,48 | 0 | 4.000 |
 | Aço | Đ1,50 | **Đ2,20** | Đ1,35 | Đ1,98 | 800 | 2.500 |
 
+- **Trigo em Đ0,60, a pedido do dono (25/12/2026).** A primeira versão tinha Đ0,50. A farinha foi de Đ1,50 para Đ1,70 e o pão de Đ1,20 para Đ1,30, para o Moinho e a Padaria não perderem a margem.
 - O insumo sobe junto. Os preços foram escolhidos para que toda atividade renda entre Đ75 e Đ95 por dia sem equipe, em vez de Đ19 a Đ68.
 - A demanda cresce porque produzir mais sem comprador não adianta. Hoje o país inteiro compra 1.000 kg de trigo por dia, e uma única fazenda nível III, sem parar, produz 1.200. A oferta de insumo do Mercado Nacional também sobe: trigo 6.000, farinha 3.000, madeira 4.000 e minério 4.000 por dia.
 
@@ -83,14 +84,14 @@ O funcionário sobe com **7 dias trabalhados** (dias com pelo menos um ciclo ter
 
 | Escolhas de cada um | Fazenda | Moinho | Padaria | Madeireira | Serraria | Mineradora | Siderúrgica |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Aprendizes | Đ97 | Đ110 | Đ105 | Đ97 | Đ108 | Đ117 | Đ122 |
-| Todos com 1 Automático | Đ121 | Đ147 | Đ138 | Đ121 | Đ144 | Đ146 | Đ163 |
-| 1 Automático e 1 Produção | Đ137 | Đ166 | Đ155 | Đ137 | Đ162 | Đ164 | Đ183 |
-| 1 Automático e 2 Produção | Đ152 | **Đ184** | **Đ173** | Đ152 | **Đ180** | Đ182 | **Đ204** |
-| 1 Automático, 1 Produção e 1 Rapidez | **Đ163** | Đ179 | Đ162 | **Đ163** | Đ175 | **Đ196** | Đ198 |
-| 1 Automático e 2 Rapidez | Đ146 | Đ161 | Đ147 | Đ146 | Đ158 | Đ176 | Đ178 |
-| 3 Produção | Đ134 | Đ150 | Đ145 | Đ134 | Đ147 | Đ160 | Đ166 |
-| 3 Rapidez | Đ120 | Đ139 | Đ107 | Đ120 | Đ136 | Đ144 | Đ154 |
+| Aprendizes | Đ117 | Đ113 | Đ101 | Đ97 | Đ108 | Đ117 | Đ122 |
+| Todos com 1 Automático | Đ146 | Đ151 | Đ133 | Đ121 | Đ144 | Đ146 | Đ163 |
+| 1 Automático e 1 Produção | Đ164 | Đ170 | Đ149 | Đ137 | Đ162 | Đ164 | Đ183 |
+| 1 Automático e 2 Produção | Đ182 | **Đ189** | **Đ166** | Đ152 | **Đ180** | Đ182 | **Đ204** |
+| 1 Automático, 1 Produção e 1 Rapidez | **Đ196** | Đ183 | Đ156 | **Đ163** | Đ175 | **Đ196** | Đ198 |
+| 1 Automático e 2 Rapidez | Đ176 | Đ165 | Đ141 | Đ146 | Đ158 | Đ176 | Đ178 |
+| 3 Produção | Đ160 | Đ154 | Đ139 | Đ134 | Đ147 | Đ160 | Đ166 |
+| 3 Rapidez | Đ144 | Đ142 | Đ103 | Đ120 | Đ136 | Đ144 | Đ154 |
 
 O melhor caminho depende da empresa: o primeiro ponto em Automático vale para todas. Depois, Produção rende mais no Moinho e na Padaria. Na Fazenda, na Madeireira e na Mineradora, que têm ciclo de 8 horas, misturar Produção e Rapidez rende mais.
 
@@ -99,8 +100,8 @@ O melhor caminho depende da empresa: o primeiro ponto em Automático vale para t
 | Treino | Fazenda | Moinho | Padaria | Madeireira | Serraria | Mineradora | Siderúrgica |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1º | 5 | 4 | 4 | 5 | 4 | 5 | 3 |
-| 2º | 13 | 11 | 12 | 13 | 11 | 11 | 10 |
-| 3º | 18 | 14 | 15 | 18 | 15 | 15 | 13 |
+| 2º | 11 | 11 | 12 | 13 | 11 | 11 | 10 |
+| 3º | 15 | 14 | 16 | 18 | 15 | 15 | 13 |
 
 ## 5. A evolução da empresa
 
@@ -108,9 +109,9 @@ Dia em que a empresa chega a cada nível **usando só o próprio lucro**, sem di
 
 | Empresa | II hoje | II proposta | III hoje | III proposta | IV hoje | IV proposta | V hoje | V proposta |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Fazenda | 74 | 24 | 257 | 66 | 715 | 162 | mais de 1.500 | 350 |
-| Moinho | 115 | 19 | 402 | 54 | 1.120 | 134 | mais de 1.500 | 289 |
-| Padaria | 81 | 20 | 284 | 57 | 790 | 142 | mais de 1.500 | 307 |
+| Fazenda | 74 | 19 | 257 | 55 | 715 | 136 | mais de 1.500 | 293 |
+| Moinho | 115 | 19 | 402 | 53 | 1.120 | 131 | mais de 1.500 | 282 |
+| Padaria | 81 | 22 | 284 | 60 | 790 | 148 | mais de 1.500 | 320 |
 | Madeireira | 49 | 24 | 171 | 66 | 476 | 162 | 1.086 | 350 |
 | Serraria | 104 | 19 | 362 | 55 | 1.008 | 137 | mais de 1.500 | 295 |
 | Mineradora | 37 | 19 | 129 | 55 | 358 | 136 | 816 | 293 |
@@ -124,19 +125,19 @@ Simulador do jogo ([doc 19](19_SIMULADOR_ECONOMIA.md)), numa cópia separada com
 
 | Em 45 dias, 20 participantes e 15 empresas | Hoje | Proposta |
 | --- | --- | --- |
-| Movimento das empresas por dia, no fim | Đ1.705 | Đ8.525 |
-| Impostos recolhidos | Đ3.777 | Đ19.080 |
-| Salários pagos | Đ0 | Đ24.419 |
-| Dinheiro com cidadãos e empresas, no fim | Đ155.092 | Đ220.929 |
-| Fundo do Mercado Nacional, de Đ500 mil | Đ477.819 | Đ386.679 |
+| Movimento das empresas por dia, no fim | Đ1.705 | Đ9.231 |
+| Impostos recolhidos | Đ3.777 | Đ20.358 |
+| Salários pagos | Đ0 | Đ25.685 |
+| Dinheiro com cidadãos e empresas, no fim | Đ155.092 | Đ225.815 |
+| Fundo do Mercado Nacional, de Đ500 mil | Đ477.819 | Đ380.515 |
 | Empresas que chegaram ao nível II | 0 | 4 |
 | Falhas no livro de contas | 0 | 0 |
 
 - "Hoje" é a simulação sem contratações. Obrigando todos a contratar com as regras atuais, o dinheiro em circulação termina menor: Đ145.365.
-- **O fundo aguenta.** No ritmo do fim da simulação, ele só pediria a primeira ajuda de Đ100 mil à Reserva, que tem Đ8 milhões, por volta do dia 170.
-- **Com 90 participantes e 68 empresas**, em 20 dias, o livro também fechou. O fundo gastou cerca de Đ6,4 mil por dia: a primeira ajuda viria por volta do dia 70 e depois a cada 16 dias.
+- **O fundo aguenta.** No ritmo do fim da simulação, ele só pediria a primeira ajuda de Đ100 mil à Reserva, que tem Đ8 milhões, por volta do dia 160.
+- **Com 90 participantes e 68 empresas**, em 20 dias, o livro também fechou. O fundo gastou cerca de Đ6,8 mil por dia: a primeira ajuda viria por volta do dia 65 e depois a cada 15 dias.
 - Nesse tamanho, trigo, madeira e minério **chegam ao limite da demanda**, e as indústrias ficam sem insumo, porque o Mercado Nacional vende menos quando os jogadores produzem mais. Os participantes simulados não negociam entre si; com pessoas, é aí que uma empresa passa a vender para a outra. Acima de 50 empresas, vale rever a demanda.
-- O dinheiro em circulação termina 42% maior do que com as regras de hoje. Treino, impostos e níveis novos são as saídas; é o número a acompanhar no painel.
+- O dinheiro em circulação termina 46% maior do que com as regras de hoje. Treino, impostos e níveis novos são as saídas; é o número a acompanhar no painel.
 
 **Mudança recomendada: o salário vai para o fundo do Mercado Nacional**, em vez do Tesouro. É a população gastando o que ganhou, e é esse fundo que paga as vendas das empresas. O dinheiro circula e nenhum Đ novo nasce.
 
@@ -171,7 +172,27 @@ Simulador do jogo ([doc 19](19_SIMULADOR_ECONOMIA.md)), numa cópia separada com
 | Salário para o fundo do Mercado Nacional | Aprovar |
 | Quando começar | Etapa 1 já, porque hoje contratar dá prejuízo; etapa 2 depois dos 7 dias de teste |
 
-## 9. De onde saem as contas
+## 9. A venda explicada, para validar
+
+Pedido do dono (25/12/2026): retorno depois de vender, explicado na primeira venda após a atualização, que se possa consultar na parte de venda, em linguagem mais intuitiva e com uma experiência mais agradável. **Já programado**, com os preços de hoje; as contas da tela seguem os preços do servidor e acompanham a etapa 1 sem mudança. Detalhe técnico no [doc 14, seção 12](14_EMPRESAS_E_MERCADO.md).
+
+| Antes de vender | Depois de vender |
+| --- | --- |
+| ![Aba Mercado](assets/empresas/venda-aba.png) | ![Recibo da venda](assets/empresas/venda-recibo.png) |
+
+| Para validar | Concordo | Mudar |
+| --- | --- | --- |
+| O botão já diz quanto entra no caixa, e o campo sugere vender tudo | ☐ | ☐ |
+| O recibo conta o dinheiro e mostra quanto ficou, quanto foi imposto e quanto custa repor o insumo | ☐ | ☐ |
+| Na primeira venda depois da atualização, "Por que recebi esse valor?" vem aberto | ☐ | ☐ |
+| Depois, a explicação vem fechada, e cada venda da lista reabre o próprio recibo | ☐ | ☐ |
+| Confete só na primeira venda, na maior venda e nos marcos (Đ100, Đ500, Đ1 mil…) | ☐ | ☐ |
+| Marcos não pagam nada: são só reconhecimento | ☐ | ☐ |
+| O recibo termina com o próximo passo: produzir de novo ou comprar insumo | ☐ | ☐ |
+
+**Sobre "viciante":** o que chama a pessoa de volta é ver o progresso e saber o que fazer agora. Ficaram de fora a pressa falsa, a perda por não entrar e o sorteio, como já decidido no [doc 34, seção 5](34_PLANO_FIDELIZACAO.md).
+
+## 10. De onde saem as contas
 
 `pnpm --filter @nd/sim exec tsx src/plano-funcionarios.ts` recalcula tudo com as funções de preço e produção do jogo e grava em [`docs/assets/funcionarios/`](assets/funcionarios/contas.md).
 

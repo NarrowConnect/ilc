@@ -54,7 +54,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 ### 3.6 Empresas, produção e Mercado (doc 14)
 - Abrir uma **empresa (CNE)** num lote comprado do Estado; **7 setores**: fazenda, moinho, padaria, madeireira, serraria, mineradora e siderúrgica, com receitas e cadeia (trigo → farinha → pão; madeira → tábua; minério → aço).
 - **Ciclos de produção em tempo real**, aceleráveis; níveis da empresa; caixa próprio (aportar e retirar).
-- **Mercado Nacional** da população virtual, com demanda por mil habitantes, oferta que recua conforme os jogadores produzem e preços de referência.
+- **Mercado Nacional** da população virtual, com demanda por mil habitantes, oferta que recua conforme os jogadores produzem e preços de referência. Cada venda termina num recibo que explica o valor, e as últimas vendas ficam na aba Mercado.
 - **Mercado entre jogadores:** ordens com preço limite, casamento automático, IC retido e faixa regulada.
 - **Funcionários NPC** (bônus de produção, folha no fechamento diário), **falência e recuperação** (prazo, liquidação, lote devolvido, sem punição).
 - **População virtual** que cresce por dia (4 dias = 1 ano), limita os empregos e move a demanda.

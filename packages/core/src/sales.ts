@@ -1,0 +1,130 @@
+import type { Db } from '@nd/db';
+import { buybackPrice, milestoneCrossed, type ProductId } from '@nd/shared';
+import { sql } from 'drizzle-orm';
+import { companyConfig, ownCompany } from './companies.js';
+
+/** Uma venda explicada (doc 14, seção 12). Só leitura: nada aqui muda dinheiro nem estoque. */
+export interface SaleView {
+  id: string;
+  at: string;
+  product: ProductId;
+  qty: number;
+  buyer: 'mercado' | 'cidadao';
+  /** Preço por unidade em centavos, com fração. */
+  unitCents: number;
+  grossCents: number;
+  taxCents: number;
+  netCents: number;
+  /** Primeira venda da empresa. */
+  first: boolean;
+  /** Entrou mais dinheiro que em todas as anteriores. */
+  record: boolean;
+  /** Marco de vendas alcançado por esta venda. */
+  milestoneCents: number | null;
+  /** Referência entre jogadores, só enquanto é a mesma que valeu nesta venda. */
+  referenceCents: number | null;
+  /** Estimativa do que custou o insumo desta quantidade, pelas compras recentes da empresa. */
+  inputCents: number | null;
+}
+export interface SalesView {
+  count: number;
+  netCents: number;
+  sales: SaleView[];
+}
+
+const SHOWN = 20;
+/** Compras recentes que entram no custo estimado do insumo. */
+const RECENT_BUYS = 10;
+
+/** Últimas vendas da empresa, ao Mercado Nacional e a outros cidadãos, da mais nova para a mais antiga. */
+export async function companySales(db: Db, userId: string, companyId: string): Promise<SalesView> {
+  const c = await ownCompany(db, userId, companyId);
+  const cfg = await companyConfig(db);
+  const rows = await db.execute<{
+    id: string;
+    at: string;
+    product: ProductId;
+    qty: number;
+    buyer: 'mercado' | 'cidadao';
+    unit_milli: string;
+    gross: string;
+    tax: string;
+    n: string;
+    best: string | null;
+    sum_net: string;
+    all_n: string;
+    all_net: string;
+  }>(sql`
+    with s as (
+      select 'n' || id as id, created_at, product, qty, 'mercado' as buyer,
+        coalesce(unit_price_milli, unit_price_cents::bigint * 1000) as unit_milli,
+        total_cents as gross, tax_cents as tax
+      from npc_market_trades where company_id = ${c.id} and side = 'venda'
+      union all
+      select id::text, created_at, product, qty, 'cidadao', unit_price_cents::bigint * 1000, total_cents, tax_cents
+      from market_trades where seller_company_id = ${c.id}
+    )
+    select id, to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at, product, qty, buyer,
+      unit_milli, gross, tax,
+      row_number() over w as n,
+      sum(gross - tax) over w as sum_net,
+      max(gross - tax) over (order by created_at, id rows between unbounded preceding and 1 preceding) as best,
+      count(*) over () as all_n,
+      sum(gross - tax) over () as all_net
+    from s
+    window w as (order by created_at, id rows between unbounded preceding and current row)
+    order by created_at desc, s.id desc
+    limit ${SHOWN}`);
+
+  const recipe = cfg.recipes[c.activity];
+  let inputUnit: number | null = null;
+  if (recipe.input) {
+    const [b] = (
+      await db.execute<{ total: string | null; qty: string | null }>(sql`
+        select sum(total_cents) as total, sum(qty) as qty from (
+          select total_cents, qty from (
+            select total_cents, qty, created_at from npc_market_trades
+            where company_id = ${c.id} and side = 'compra' and product = ${recipe.input.product}
+            union all
+            select total_cents, qty, created_at from market_trades
+            where buyer_company_id = ${c.id} and product = ${recipe.input.product}
+          ) x order by created_at desc limit ${RECENT_BUYS}
+        ) y`)
+    ).rows;
+    if (Number(b?.qty ?? 0) > 0) inputUnit = Number(b!.total) / Number(b!.qty);
+  }
+
+  const sales = rows.rows.map((r): SaleView => {
+    const net = Number(r.gross) - Number(r.tax);
+    const unit = Number(r.unit_milli) / 1000;
+    const reference = cfg.prices[r.product];
+    const same =
+      r.buyer === 'mercado' &&
+      Math.abs(buybackPrice(reference, cfg.buyMarginsBps[cfg.categories[r.product]]) - unit) < 0.002;
+    const n = Number(r.n);
+    return {
+      id: r.id,
+      at: r.at,
+      product: r.product,
+      qty: Number(r.qty),
+      buyer: r.buyer,
+      unitCents: unit,
+      grossCents: Number(r.gross),
+      taxCents: Number(r.tax),
+      netCents: net,
+      first: n === 1,
+      record: n > 1 && net > Number(r.best ?? 0),
+      milestoneCents: milestoneCrossed(Number(r.sum_net) - net, Number(r.sum_net)),
+      referenceCents: same ? reference : null,
+      inputCents:
+        inputUnit !== null && recipe.input && recipe.output.product === r.product
+          ? Math.round((inputUnit * recipe.input.qty * Number(r.qty)) / recipe.output.qty)
+          : null,
+    };
+  });
+  return {
+    count: Number(rows.rows[0]?.all_n ?? 0),
+    netCents: Number(rows.rows[0]?.all_net ?? 0),
+    sales,
+  };
+}

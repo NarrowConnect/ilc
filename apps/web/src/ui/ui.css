@@ -1740,3 +1740,172 @@ label,
   background: var(--gold);
   color: var(--ink);
 }
+
+/* Recibo da venda (doc 14, seção 12) */
+.sale {
+  display: grid;
+  gap: 22px;
+}
+.sale p {
+  margin: 0;
+}
+.sale .sheet-foot {
+  display: grid;
+  gap: 8px;
+}
+.sale-top {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.sale-top .finale-tags {
+  margin-top: 8px;
+}
+.sale-sum {
+  color: var(--gold);
+}
+.sale-num {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.sale-bar {
+  display: flex;
+  gap: 3px;
+  height: 16px;
+  margin: 12px 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.sale-bar i {
+  flex-basis: 6px;
+}
+.sale i.voce {
+  background: var(--gold);
+}
+.sale i.insumo {
+  background: var(--edge);
+}
+.sale i.imposto {
+  background: var(--info);
+}
+.sale-parts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.sale-parts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sale-parts dt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.sale-parts dt i {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+}
+.sale-parts dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sale .sale-warn {
+  margin-top: 12px;
+  color: var(--warn);
+}
+.sale-why {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+}
+.sale-why svg {
+  color: var(--muted);
+  transition: transform 0.18s;
+}
+.sale-why[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.sale-steps {
+  display: grid;
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sale-steps li {
+  display: flex;
+  gap: 12px;
+}
+.sale-steps svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  color: var(--muted);
+}
+.sale-steps p {
+  color: var(--muted);
+  font-size: 15px;
+}
+.sale-list {
+  display: grid;
+  margin-top: 4px;
+}
+.sale-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.sale-list button:last-child {
+  border-bottom: 0;
+}
+.sale-list button > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.sale-list small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.sale-list svg {
+  flex: none;
+  color: var(--muted);
+}
+.sale-list svg:not(:last-child) {
+  color: var(--gold);
+}
+.sale-away {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin-bottom: 14px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--tint);
+  color: var(--text);
+  text-align: left;
+}
+.sale-away span {
+  flex: 1;
+}

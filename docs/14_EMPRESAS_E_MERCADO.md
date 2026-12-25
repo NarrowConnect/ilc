@@ -231,3 +231,25 @@ Resposta recomendada da Q5.3: **Extrativista** (madeira e ferro) e **Industrial*
 - `GET /builds` devolve `materialsOwned` (estoque somado do dono). `PlotBuild.tsx` mostra cada material com o que o cidadão tem e bloqueia "Começar obra" sem estoque.
 - Admin: Configuração → Obras tem o campo "Materiais" (`tabua:100, aco:40`) em cada nível.
 - Teste: `builds.integration.test.ts` (sem estoque → `MATERIALS_MISSING`; com empresa e estoque → consome 100 de tábua e cobra o Đ).
+
+## 12. A venda explicada (25/12/2026)
+
+A venda ao Mercado Nacional e a venda entre jogadores terminam num **recibo**: quanto entrou, para onde foi o resto e o que fazer agora. Nenhuma regra de preço, imposto ou cota mudou. Lista para validar: [doc 46, seção 9](46_PLANO_FUNCIONARIOS_E_PRECOS.md).
+
+![Lista de vendas](assets/empresas/venda-lista.png)
+
+**Regras**
+
+- **Leitura, sem tabela nova:** `companySales()` (`packages/core/src/sales.ts`), em `GET /companies/:id/sales`, junta `npc_market_trades` e `market_trades` e devolve as últimas 20 vendas. Só o dono da empresa lê.
+- **Custo do insumo é estimativa:** média das 10 compras mais recentes da empresa, na proporção da receita. Sem compra registrada, a tela não mostra custo. Se o insumo custou mais que a venda, o recibo avisa.
+- **Referência entre cidadãos** só aparece quando ainda é a que valeu naquela venda.
+- **Marcos** (`SALE_MILESTONES`, `packages/shared/src/sales.ts`): só enfeite. Não rendem Đ, XP nem vantagem, por isso não estão em Configuração.
+- **Confete** só na primeira venda, na maior venda da empresa e nos marcos.
+
+**Tela** (`apps/web/src/screens/Sales.tsx` e `sales-rules.ts`)
+
+- O campo já sugere vender tudo o que a cota do dia permite, e o botão diz o valor líquido. A confirmação continua.
+- "Por que recebi esse valor?" vem aberto uma vez por aparelho (`nd.sale.explained`). Depois, abre com um toque.
+- Ordem atendida por vários compradores vira um recibo só, com o preço médio.
+- Vendas a outros cidadãos com a pessoa fora aparecem em "Suas vendas" (`nd.sale.seen.<empresa>`).
+- Se o recibo não carregar, a venda continua feita e um aviso diz quanto entrou.

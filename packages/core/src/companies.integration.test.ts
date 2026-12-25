@@ -27,6 +27,7 @@ import {
   completeDueRuns,
   completeOnboarding,
   cancelOrder,
+  companySales,
   fireStaff,
   marketBook,
   myOrders,
@@ -601,6 +602,40 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     // O dinheiro comprometido não pode ser retirado.
     expect(await codeOf(moveCompanyMoney(db, buyer, b.id, 'retirar', 500_00 - 13_20, T))).toBe('TAX_RESERVE');
 
+    // Recibo da venda: os dois lados do Mercado entram, da mais nova para a mais antiga, e só o dono vê.
+    const one = await companySales(db, seller, a.id);
+    expect(one).toMatchObject({ count: 1, netCents: 13_20 - 66 });
+    expect(one.sales[0]).toMatchObject({
+      buyer: 'cidadao',
+      qty: 60,
+      unitCents: 22,
+      grossCents: 13_20,
+      taxCents: 66,
+      first: true,
+      record: false,
+      milestoneCents: null,
+      referenceCents: null,
+      inputCents: null,
+    });
+    const small = await tradeWithMarket(
+      db,
+      seller,
+      { companyId: a.id, side: 'venda', product: 'trigo', qty: 10 },
+      T,
+    );
+    const two = await companySales(db, seller, a.id);
+    expect(two.count).toBe(2);
+    expect(two.netCents).toBe(13_20 - 66 + small.netCents);
+    expect(two.sales[0]).toMatchObject({
+      buyer: 'mercado',
+      netCents: small.netCents,
+      first: false,
+      record: false,
+      referenceCents: 20,
+    });
+    expect(await codeOf(companySales(db, buyer, a.id))).toBe('COMPANY_NOT_FOUND');
+    expect((await companySales(db, buyer, b.id)).sales).toEqual([]);
+
     // Uma negociação só não mexe na referência (precisa de 20); cancelar devolve o que sobrou.
     expect(await marketBook(db, 'trigo')).toMatchObject({ referenceCents: 20, minCents: 14, maxCents: 26 });
     expect((await myOrders(db, b.id)).length).toBe(1);
@@ -608,7 +643,7 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     expect(await codeOf(cancelOrder(db, buyer, bid.order.id))).toBe('ORDER_CLOSED');
     expect(await codeOf(cancelOrder(db, seller, bid.order.id))).toBe('ORDER_NOT_FOUND');
     expect(await myOrders(db, a.id)).toHaveLength(0); // a venda executou por inteiro
-    expect((await myCompanies(db, seller, T))[0]!.stock.trigo).toBe(40); // 100 − 60 vendidos
+    expect((await myCompanies(db, seller, T))[0]!.stock.trigo).toBe(30); // 100 − 60 ao cidadão − 10 ao Mercado
 
     // Faixa regulada: farinha é essencial (ref. Đ0,50, ±20%).
     await db.insert(stockEntries).values({
@@ -643,8 +678,8 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     // O fechamento do dia inclui as duas pontas, e as negociações são imutáveis.
     await closeCompanyDays(db, opts(at(30 * H)));
     expect((await companyStatementViews(db, a.id, 3))[0]).toMatchObject({
-      revenueCents: 13_20,
-      salesTaxCents: 66,
+      revenueCents: 13_20 + 1_60,
+      salesTaxCents: 66 + 8,
     });
     expect((await companyStatementViews(db, b.id, 3))[0]).toMatchObject({ inputsCents: 13_20 });
     await expect(db.delete(marketTrades)).rejects.toThrow();

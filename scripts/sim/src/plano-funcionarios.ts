@@ -39,7 +39,7 @@ const ile = get<number>('tax.ile_bps');
 
 /** Valores propostos. */
 export const PROPOSTA = {
-  precos: { trigo: 50, farinha: 150, pao: 120, madeira: 50, tabua: 170, minerio: 60, aco: 220 } as PerProduct,
+  precos: { trigo: 60, farinha: 170, pao: 130, madeira: 50, tabua: 170, minerio: 60, aco: 220 } as PerProduct,
   demanda: { trigo: 60, farinha: 40, pao: 80, madeira: 40, tabua: 30, minerio: 40, aco: 25 } as PerProduct,
   /** Equipe completa, em qualquer nível: quanto produz a mais e quanto leva do lucro. */
   equipePct: 60,

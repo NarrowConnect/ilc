@@ -16,9 +16,9 @@
 
 | Empresa | Ciclos | Por ciclo | Sem equipe | 1 funcionário | 2 funcionários | Folha com 2 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Fazenda | 2.0 | 38 | 76 | 89 | 97 | 24 |
-| Moinho | 2.3 | 37 | 86 | 101 | 110 | 28 |
-| Padaria | 3.0 | 28 | 82 | 96 | 105 | 26 |
+| Fazenda | 2.0 | 46 | 91 | 107 | 117 | 29 |
+| Moinho | 2.3 | 38 | 88 | 103 | 113 | 28 |
+| Padaria | 3.0 | 27 | 79 | 92 | 101 | 25 |
 | Madeireira | 2.0 | 38 | 76 | 89 | 97 | 24 |
 | Serraria | 2.3 | 36 | 84 | 98 | 108 | 27 |
 | Mineradora | 2.0 | 46 | 91 | 107 | 117 | 29 |
@@ -28,14 +28,14 @@
 
 | Equipe | Fazenda | Moinho | Padaria | Madeireira | Serraria | Mineradora | Siderúrgica |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Aprendizes | 97 | 110 | 105 | 97 | 108 | 117 | 122 |
-| Todos com 1 Automático | 121 | 147 | 138 | 121 | 144 | 146 | 163 |
-| 1 Automático e 1 Produção | 137 | 166 | 155 | 137 | 162 | 164 | 183 |
-| 1 Automático e 2 Produção | 152 | 184 | 173 | 152 | 180 | 182 | 204 |
-| 1 Automático, 1 Produção e 1 Rapidez | 163 | 179 | 162 | 163 | 175 | 196 | 198 |
-| 1 Automático e 2 Rapidez | 146 | 161 | 147 | 146 | 158 | 176 | 178 |
-| 3 Produção | 134 | 150 | 145 | 134 | 147 | 160 | 166 |
-| 3 Rapidez | 120 | 139 | 107 | 120 | 136 | 144 | 154 |
+| Aprendizes | 117 | 113 | 101 | 97 | 108 | 117 | 122 |
+| Todos com 1 Automático | 146 | 151 | 133 | 121 | 144 | 146 | 163 |
+| 1 Automático e 1 Produção | 164 | 170 | 149 | 137 | 162 | 164 | 183 |
+| 1 Automático e 2 Produção | 182 | 189 | 166 | 152 | 180 | 182 | 204 |
+| 1 Automático, 1 Produção e 1 Rapidez | 196 | 183 | 156 | 163 | 175 | 196 | 198 |
+| 1 Automático e 2 Rapidez | 176 | 165 | 141 | 146 | 158 | 176 | 178 |
+| 3 Produção | 160 | 154 | 139 | 134 | 147 | 160 | 166 |
+| 3 Rapidez | 144 | 142 | 103 | 120 | 136 | 144 | 154 |
 
 ### Dias para o nível se pagar (hoje), depois do ILE
 
@@ -53,9 +53,9 @@
 
 | Empresa | I por dia | II | III | IV | V |
 | --- | --- | --- | --- | --- | --- |
-| Fazenda | 87 | 29 | 57 | 143 | 286 |
-| Moinho | 99 | 25 | 50 | 126 | 252 |
-| Padaria | 95 | 26 | 53 | 132 | 263 |
+| Fazenda | 105 | 24 | 48 | 119 | 238 |
+| Moinho | 102 | 25 | 49 | 123 | 246 |
+| Padaria | 91 | 27 | 55 | 137 | 275 |
 | Madeireira | 87 | 29 | 57 | 143 | 286 |
 | Serraria | 97 | 26 | 52 | 129 | 258 |
 | Mineradora | 105 | 24 | 48 | 119 | 238 |
@@ -65,9 +65,9 @@
 
 | Empresa | I por dia | II | III | IV | V |
 | --- | --- | --- | --- | --- | --- |
-| Fazenda | 137 | 18 | 37 | 91 | 183 |
-| Moinho | 166 | 15 | 30 | 75 | 151 |
-| Padaria | 155 | 16 | 32 | 80 | 161 |
+| Fazenda | 164 | 15 | 30 | 76 | 152 |
+| Moinho | 170 | 15 | 29 | 74 | 147 |
+| Padaria | 149 | 17 | 34 | 84 | 168 |
 | Madeireira | 137 | 18 | 37 | 91 | 183 |
 | Serraria | 162 | 15 | 31 | 77 | 154 |
 | Mineradora | 164 | 15 | 30 | 76 | 152 |
@@ -77,9 +77,9 @@
 
 | Empresa | 1º treino | 2º treino | 3º treino |
 | --- | --- | --- | --- |
-| Fazenda | 5 | 13 | 18 |
+| Fazenda | 5 | 11 | 15 |
 | Moinho | 4 | 11 | 14 |
-| Padaria | 4 | 12 | 15 |
+| Padaria | 4 | 12 | 16 |
 | Madeireira | 5 | 13 | 18 |
 | Serraria | 4 | 11 | 15 |
 | Mineradora | 5 | 11 | 15 |
@@ -101,9 +101,9 @@
 
 | Empresa | II | III | IV | V |
 | --- | --- | --- | --- | --- |
-| Fazenda | 24 | 66 | 162 | 350 |
-| Moinho | 19 | 54 | 134 | 289 |
-| Padaria | 20 | 57 | 142 | 307 |
+| Fazenda | 19 | 55 | 136 | 293 |
+| Moinho | 19 | 53 | 131 | 282 |
+| Padaria | 22 | 60 | 148 | 320 |
 | Madeireira | 24 | 66 | 162 | 350 |
 | Serraria | 19 | 55 | 137 | 295 |
 | Mineradora | 19 | 55 | 136 | 293 |

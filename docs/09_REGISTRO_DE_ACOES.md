@@ -1197,11 +1197,24 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 **Pedido do dono:** aumentar os valores de venda, cobrar o funcionário como porcentagem do lucro, aumentar a produção por funcionário, criar habilidades (iniciar sozinho, produzir mais) e entregar o plano em PDF e `.md`.
 
 - **Achado:** hoje, contratar corta o lucro do dono pela metade em todas as empresas de nível I.
-- **Proposta** ([doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)): preços de 1,5 a 3 vezes os atuais, mais demanda, equipe completa com +60% de produção por 20% do lucro, quatro níveis de funcionário e as habilidades Automático, Produção e Rapidez.
+- **Proposta** ([doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)): preços de 1,5 a 3,4 vezes os atuais, mais demanda, equipe completa com +60% de produção por 20% do lucro, quatro níveis de funcionário e as habilidades Automático, Produção e Rapidez.
 - **Conferido:** contas com as funções do jogo (`scripts/sim/src/plano-funcionarios.ts`) e simulação de 45 dias numa cópia separada, sem falha no livro de contas.
 - **Nada mudou no jogo.**
 
 **Pendente:** as sete decisões do dono (doc 46, seção 8).
+
+---
+
+### 2026-12-25 — Trigo mais caro no plano e venda explicada
+
+**Pedidos do dono:** aumentar um pouco mais "a taxa do trigo"; receber o plano atualizado; aprimorar o mercado com retorno depois da venda, explicado na primeira venda após a atualização e disponível para consulta na parte de venda.
+
+- **Plano (doc 46):** entendido como o **preço** do trigo: referência de Đ0,50 para Đ0,60. A farinha foi a Đ1,70 e o pão a Đ1,30, para o moinho e a padaria não perderem margem. Contas e simulações refeitas, sem falha no livro.
+- **No aplicativo (doc 14, seção 12):** botão que já diz quanto entra, recibo da venda, lista "Suas vendas" com marcos e aviso do que foi vendido a outros cidadãos com a pessoa fora. Nenhum preço, imposto ou limite mudou.
+- **Decisões tomadas na entrega (o dono pode mudar):** marcos não pagam nada; a explicação completa abre sozinha uma vez por aparelho; vender o próprio insumo mostra quanto custa comprá-lo de volta.
+- **Conferido:** testes do servidor e da tela; vendas de verdade no navegador em 384 e 320 px, ao Mercado Nacional e a outro cidadão.
+
+**Pendente:** o dono validar a venda explicada (doc 46, seção 9), responder às sete decisões (seção 8) e autorizar o envio à `main`.
 
 ---
 

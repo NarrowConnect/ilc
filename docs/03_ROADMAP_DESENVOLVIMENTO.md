@@ -390,6 +390,7 @@
 - [x] Sons de ambiente, telas, momentos e toques (24/12/2026, [doc 44](44_SONS.md)).
 - [x] Review de microinterações e fim de partida com sensação de conquista (24/12/2026, [doc 45](45_MICROINTERACOES.md)).
 - [ ] Preços de venda, folha de 20% e habilidades dos funcionários: plano pronto em 25/12/2026, à espera do dono ([doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)).
+- [x] Venda explicada: recibo, lista "Suas vendas" e marcos (25/12/2026, [doc 14, seção 12](14_EMPRESAS_E_MERCADO.md)); falta o dono validar ([doc 46, seção 9](46_PLANO_FUNCIONARIOS_E_PRECOS.md)).
 
 ## Decisões pendentes, por fase em que bloqueiam
 

@@ -31,7 +31,9 @@ const n0 = (v) => Math.round(v).toLocaleString('pt-BR');
 const D = (c) => `Đ${n0(c / 100)}`;
 const AZUL = '#2a78d6';
 const CINZA = '#8b93a1';
-const TOTAL = 8;
+const TOTAL = 9;
+const tela = (n) =>
+  `data:image/png;base64,${fs.readFileSync(`${raiz}/docs/assets/empresas/venda-${n}.png`).toString('base64')}`;
 const pe = (n) =>
   `<footer><span>Nação Digital · Plano de funcionários e preços · 25/12/2026</span><span>${n} de ${TOTAL}</span></footer>`;
 const tab = (cab, linhas, c = '') =>
@@ -102,6 +104,14 @@ const decisoes = [
   ['Salário', 'Vai para o fundo do Mercado Nacional, em vez do Tesouro.'],
   ['Quando começar', 'Preços e folha já. Níveis e habilidades depois dos 7 dias de teste.'],
 ];
+const validar = [
+  'O botão já diz quanto entra no caixa.',
+  'O recibo conta o dinheiro e mostra quanto ficou, quanto foi imposto e quanto custa o insumo.',
+  'Na primeira venda depois da atualização, a explicação vem aberta.',
+  'Depois, qualquer venda da lista reabre o próprio recibo.',
+  'Confete só na primeira venda, na maior venda e nos marcos.',
+  'O próximo passo aparece no fim: produzir de novo ou comprar insumo.',
+];
 const f = C.nivel1.fazenda;
 const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Plano: funcionários e preços de venda</title><style>${font}
 @page{size:297mm 210mm;margin:0}*{box-sizing:border-box;margin:0}body{font:400 12pt/1.45 A,sans-serif;color:#1b2230;-webkit-print-color-adjust:exact}
@@ -116,8 +126,9 @@ table{width:100%;margin-top:5mm;border-collapse:collapse;font-variant-numeric:ta
 .aperta td,.aperta th{padding-top:1.5mm;padding-bottom:1.5mm;font-size:11.2pt}.num td:not(:first-child),.num th:not(:first-child){text-align:right}.obs{margin-top:5mm;max-width:250mm}.obs li{margin-top:1.5mm}ul{padding-left:5mm}
 .cx{display:inline-block;width:4mm;height:4mm;margin:0 1.5mm -.6mm 0;border:.45mm solid #1b2230;border-radius:1mm}.dec td{padding:3mm 4mm 3mm 0}.dec td:first-child{width:52mm}.dec td:last-child{width:58mm;white-space:nowrap}
 .linha{margin-top:9mm;padding-bottom:1.5mm;border-bottom:.3mm solid #98a2b3;color:#566174}
+.telas{display:grid;grid-template-columns:62mm 62mm 1fr;gap:9mm;margin-top:5mm}.telas img{display:block;width:62mm;border-radius:4mm}.telas li{margin-top:2.4mm}
 </style><body>
-<section class="capa"><h1>Funcionários que valem a pena e preços de venda melhores</h1><p class="sub">Plano para sua aprovação. Nada mudou no jogo ainda. Os números vêm das contas do próprio jogo.</p>
+<section class="capa"><h1>Funcionários que valem a pena e preços de venda melhores</h1><p class="sub">Plano para sua aprovação. Nenhum preço mudou no jogo ainda. Os números vêm das contas do próprio jogo.</p>
 <div class="nums"><div><b>${D(f.hoje[2].dono)} → ${D(f.proposta[2].dono)}</b><span>Lucro por dia de uma fazenda nível I com 2 funcionários</span></div>
 <div><b>60% → 20%</b><span>Parte do lucro que vai para a equipe. Sem lucro, não há salário</span></div>
 <div><b>${C.jornadas.fazenda.hoje.chegada[1]} → ${C.jornadas.fazenda.proposta.chegada[1]} dias</b><span>Tempo para a fazenda chegar ao nível II só com o próprio lucro</span></div></div>
@@ -127,7 +138,7 @@ table{width:100%;margin-top:5mm;border-collapse:collapse;font-variant-numeric:ta
 ${leg([CINZA, 'Sem funcionários'], [AZUL, 'Com 2 funcionários'])}
 <div class="dois"><div><h3>Hoje</h3>${barras('hoje')}</div><div><h3>Proposta</h3>${barras('proposta')}</div></div>${pe(2)}</section>
 
-<section><h2>Preços de venda: de 1,5 a 3 vezes os de hoje</h2><p class="sub">O insumo sobe junto. Os valores foram escolhidos para que toda empresa nível I renda entre Đ75 e Đ95 por dia, mesmo sem equipe.</p>
+<section><h2>Preços de venda: de 1,5 a 3,4 vezes os de hoje</h2><p class="sub">O insumo sobe junto. Os valores foram escolhidos para que toda empresa nível I renda entre Đ75 e Đ95 por dia, mesmo sem equipe.</p>
 ${tab(
   [
     'Produto',
@@ -149,7 +160,7 @@ ${tab(
   ]),
   'num',
 )}
-<ul class="obs"><li>A demanda precisa crescer junto: hoje o país inteiro compra 1.000 kg de trigo por dia, e uma única fazenda nível III, sem parar, produz 1.200.</li><li>Madeira e minério passam a ter comprador garantido. Hoje, sem outro jogador, ninguém compra.</li></ul>${pe(3)}</section>
+<ul class="obs"><li>O trigo subiu para Đ0,60, como você pediu. Farinha e pão acompanham, para o Moinho e a Padaria não perderem.</li><li>A demanda precisa crescer junto: hoje o país inteiro compra 1.000 kg de trigo por dia, e uma única fazenda nível III, sem parar, produz 1.200.</li><li>Madeira e minério passam a ter comprador garantido. Hoje, sem outro jogador, ninguém compra.</li></ul>${pe(3)}</section>
 
 <section><h2>Equipe completa: +60% de produção por 20% do lucro</h2><p class="sub">Vale em qualquer nível da empresa. Cada funcionário responde pela sua parte.</p>
 ${tab(
@@ -222,7 +233,11 @@ ${tab(
   ]),
   'dec',
 )}
-<div class="linha">Observações:</div>${pe(8)}</section></body></html>`;
+<div class="linha">Observações:</div>${pe(8)}</section>
+
+<section><h2>Vender ficou mais claro e mais gostoso</h2><p class="sub">Esta parte já está programada, com os preços de hoje. As contas da tela acompanham os preços novos quando você aprovar.</p>
+<div class="telas"><img src="${tela('aba')}" alt="Aba Mercado com o botão Vender e receber"><img src="${tela('recibo')}" alt="Recibo da venda"><div><h3>Para você validar</h3><ul style="list-style:none;padding:0">${validar.map((t) => `<li><span class="cx"></span>${t}</li>`).join('')}</ul>
+<div class="linha">O que mudar:</div></div></div>${pe(9)}</section></body></html>`;
 
 const b = await chromium.launch();
 const p = await b.newPage();

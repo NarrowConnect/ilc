@@ -58,6 +58,8 @@ Valem os limites do doc 34, seção 5. Nada de sorteio, prêmio surpresa variáv
 - Durante os jogos em 3D, o placar pula quando sobe. Na Memória, o par certo pula e vibra.
 - Aviso com ganho ("+Đ", "+10 XP") fica dourado.
 
+- **Venda da empresa (25/12/2026):** o dinheiro conta no recibo, com som de moeda e vibração curta. Confete só em primeira venda, maior venda e marco ([doc 14, seção 12](14_EMPRESAS_E_MERCADO.md)).
+
 ## 4. Para quem desenvolve
 
 - `Button` descobre sozinho que o toque começou uma gravação (`src/net.ts`). Não crie giro próprio.

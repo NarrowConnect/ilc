@@ -1,6 +1,7 @@
 import {
   accelerateRun,
   cancelOrder,
+  companySales,
   marketBook,
   myOrders,
   placeOrder,
@@ -107,6 +108,12 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
       })
       .parse(req.body ?? {});
     return tradeWithMarket(ctx.db, req.user!.id, { companyId: id, ...body }, opts());
+  });
+
+  /** As últimas vendas explicadas: quanto entrou, por que esse valor e o que foi alcançado (doc 14, seção 12). */
+  app.get('/companies/:id/sales', citizen, async (req) => {
+    const { id } = idParam.parse(req.params);
+    return companySales(ctx.db, req.user!.id, id);
   });
 
   app.post('/companies/:id/money', limited, async (req) => {

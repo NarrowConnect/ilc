@@ -45,6 +45,8 @@ import { dayText, money, unitPrice } from '../format';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
 import { Thumb, type ArtId } from '../ui/Art';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
+import { SalesCard, SaleSheet, useSales, type SaleContext } from './Sales';
+import { mergeSales, type Sale } from './sales-rules';
 
 /**
  * Empresas (CNE) — doc 14. Abrir empresa num lote livre e administrar a empresa:
@@ -470,7 +472,7 @@ export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: (
         ]}
       />
       {tab === 'producao' ? <Production c={company} data={data} onDone={refresh} /> : null}
-      {tab === 'mercado' ? <Market c={company} data={data} onDone={refresh} /> : null}
+      {tab === 'mercado' ? <Market c={company} data={data} onDone={refresh} goTo={setTab} /> : null}
       {tab === 'equipe' ? <Team c={company} onDone={refresh} /> : null}
       {tab === 'dinheiro' ? <Money c={company} onDone={refresh} /> : null}
       {tab === 'contas' ? <Accounts c={company} data={data} /> : null}
@@ -738,165 +740,299 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
   );
 }
 
-function Market({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDone: () => void }) {
+function Market({
+  c,
+  data,
+  onDone,
+  goTo,
+}: {
+  c: CompanyView;
+  data: CompaniesData;
+  onDone: () => void;
+  goTo: (t: Tab) => void;
+}) {
   const { busy, run } = useAction(onDone);
+  const toast = useToast();
+  const sales = useSales(c.id);
+  const [receipt, setReceipt] = useState<{ sale: Sale; fresh: boolean } | null>(null);
+  const [freeBefore, setFreeBefore] = useState(0);
+  const [selling, setSelling] = useState(false);
   const [qty, setQty] = useState<Record<string, string>>({});
   const r = c.recipe;
-  // Mostra o que a empresa produz e o insumo que ela usa.
-  const relevant = data.market.filter(
-    (m) => m.product === r.output.product || m.product === r.input?.product || c.stock[m.product] > 0,
-  );
-  const trade = (m: MarketProduct, side: 'venda' | 'compra') => {
-    const key = `${m.product}:${side}`;
-    const n = Number(qty[key]);
+  // O que a empresa produz vem primeiro; depois o insumo e o que mais houver no estoque.
+  const relevant = data.market
+    .filter((m) => m.product === r.output.product || m.product === r.input?.product || c.stock[m.product] > 0)
+    .sort((a, b) => Number(b.product === r.output.product) - Number(a.product === r.output.product));
+
+  /** Mostra o recibo do que acabou de ser vendido. Sem recibo, ao menos diz quanto entrou. */
+  const showSale = async (buyer: Sale['buyer'], known: Set<string>, fallback: string) => {
+    const d = await sales.load();
+    const fresh = (d?.sales ?? []).filter((x) => x.buyer === buyer && !known.has(x.id));
+    const sale = mergeSales(buyer === 'mercado' ? fresh.slice(0, 1) : fresh);
+    if (sale) setReceipt({ sale, fresh: true });
+    else toast(fallback, 'ok');
+  };
+  const known = () => new Set((sales.data?.sales ?? []).map((x) => x.id));
+
+  const sell = async (m: MarketProduct, n: number) => {
     if (!Number.isInteger(n) || n <= 0) return;
-    return run(
-      () => api(`/companies/${c.id}/market`, { body: { side, product: m.product, qty: n } }),
-      side === 'venda' ? 'Venda feita' : 'Compra feita',
+    const before = known();
+    setSelling(true);
+    setFreeBefore(freeCash(c));
+    try {
+      const t = await api<{ netCents: number }>(`/companies/${c.id}/market`, {
+        body: { side: 'venda', product: m.product, qty: n },
+      });
+      // Sem quantidade digitada, o campo volta a sugerir tudo o que dá para vender.
+      setQty(({ [`${m.product}:venda`]: _, ...rest }) => rest);
+      onDone();
+      await showSale('mercado', before, `Venda feita: +${money(t.netCents)}`);
+      return true;
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível vender', 'danger');
+      return false;
+    } finally {
+      setSelling(false);
+    }
+  };
+  const buy = (m: MarketProduct, n: number) =>
+    run(
+      () => api(`/companies/${c.id}/market`, { body: { side: 'compra', product: m.product, qty: n } }),
+      'Compra feita',
     ).then((ok) => {
-      if (ok) setQty((q) => ({ ...q, [key]: '' }));
+      if (ok) setQty((q) => ({ ...q, [`${m.product}:compra`]: '' }));
       return ok;
     });
+
+  const inputNeed = r.input ? Math.ceil(r.input.qty * c.multiplier) : 0;
+  const lacks = r.input ? Math.max(0, inputNeed - c.stock[r.input.product]) : 0;
+  const staff = c.staff.filter((x) => x.status === 'ativo').length;
+  const ctx: SaleContext = {
+    icPct: pct(data.config.icBps),
+    ilePct: pct(data.config.ileBps),
+    demandLeft: data.market.find((m) => m.product === receipt?.sale.product)?.demandLeft ?? 0,
+    staff,
+    payrollPct: c.payrollMarginPct,
+    goal: c.nextLevel
+      ? {
+          name: c.nextLevel.name,
+          costCents: c.nextLevel.costCents,
+          freeCents: freeCash(c),
+          beforeCents: freeBefore,
+        }
+      : null,
+    next: c.current
+      ? null
+      : lacks
+        ? {
+            label: `Comprar ${PRODUCTS[r.input!.product].name.toLowerCase()} para o próximo ciclo`,
+            run: () => {
+              setQty((q) => ({ ...q, [`${r.input!.product}:compra`]: String(lacks) }));
+              document.getElementById('comprar-insumo')?.scrollIntoView({ block: 'center' });
+            },
+          }
+        : { label: 'Produzir de novo', run: () => goTo('producao') },
   };
+  const working = busy || selling;
+
   return (
     <>
-      <div className="stats">
-        <Stat
-          icon={<Users />}
-          label="População virtual"
-          value={data.config.population.toLocaleString('pt-BR')}
-          text="É ela quem compra no Mercado Nacional: a preço de referência, até a demanda do dia. Também vende insumo, com margem."
-        />
-        <Stat
-          icon={<Receipt />}
-          label="Imposto na venda (IC)"
-          value={pct(data.config.icBps)}
-          text="Fica retido em cada venda e vai para o Tesouro."
-        />
-      </div>
       {relevant.map((m) => {
-        const sellKey = `${m.product}:venda`;
-        const buyKey = `${m.product}:compra`;
+        const p = PRODUCTS[m.product];
+        const name = p.name.toLowerCase();
+        const own = m.product === r.output.product;
         const isInput = m.product === r.input?.product;
+        const stock = c.stock[m.product];
+        const most = Math.min(stock, m.demandLeft);
+        const typed = qty[`${m.product}:venda`];
+        // O produto da empresa já vem com tudo que dá para vender; o insumo, só se a pessoa quiser.
+        const n = Number(typed ?? (own ? most : 0));
+        const total = gross(n, m);
+        const net = total - taxOn(total, data.config.icBps);
+        const buyN = Number(qty[`${m.product}:compra`] ?? 0);
+        const set = (v: number | string) => setQty((q) => ({ ...q, [`${m.product}:venda`]: String(v) }));
         return (
-          <Card key={m.product} title={PRODUCTS[m.product].name}>
-            <div className="stats">
-              <Stat
-                icon={<Package />}
-                label="No estoque"
-                value={`${c.stock[m.product].toLocaleString('pt-BR')} ${PRODUCTS[m.product].unit}`}
-              />
-              <Stat
-                icon={<Coins />}
-                label={`O Mercado paga por ${PRODUCTS[m.product].unit}`}
-                value={unitPrice(m.priceCents)}
-                text={`A referência entre jogadores é ${unitPrice(m.referenceCents)}. O Mercado Nacional compra abaixo dela e vende acima: negociar com outros cidadãos rende mais.`}
-              />
-              <Stat
-                icon={<Store />}
-                label="Ainda compra hoje"
-                value={m.demandLeft.toLocaleString('pt-BR')}
-                tone={m.demandLeft > 0 ? undefined : 'danger'}
-                text="Quando a demanda do dia acaba, o Mercado volta a comprar amanhã."
-              />
-            </div>
-            {c.stock[m.product] > 0 ? (
-              <div className="row" style={{ gap: 8, marginTop: 10 }}>
-                <input
-                  className="input"
-                  inputMode="numeric"
-                  aria-label={`Quantidade de ${PRODUCTS[m.product].name} para vender`}
-                  placeholder="Quantidade"
-                  style={{ flex: 1, minWidth: 0 }}
-                  value={qty[sellKey] ?? ''}
-                  onChange={(e) => setQty((q) => ({ ...q, [sellKey]: e.target.value.replace(/\D/g, '') }))}
-                />
-                <Button
-                  variant="secondary"
-                  disabled={busy || m.demandLeft <= 0}
-                  onClick={() =>
-                    setQty((q) => ({ ...q, [sellKey]: String(Math.min(c.stock[m.product], m.demandLeft)) }))
-                  }
-                >
-                  Tudo
-                </Button>
-                <Act
-                  disabled={busy || !Number(qty[sellKey])}
-                  className="btn btn-primary"
-                  info={{
-                    icon: <ArrowUpFromLine />,
-                    title: `Vender ${qtyLabel(m.product, Number(qty[sellKey] ?? 0))}`,
-                    rows: [
-                      { icon: <Coins />, label: 'Venda', value: money(gross(Number(qty[sellKey] ?? 0), m)) },
-                      {
-                        icon: <Receipt />,
-                        label: `IC (${pct(data.config.icBps)})`,
-                        value: `− ${money(taxOn(gross(Number(qty[sellKey] ?? 0), m), data.config.icBps))}`,
-                      },
-                      {
-                        icon: <Store />,
-                        label: 'Entra no caixa',
-                        value: money(
-                          gross(Number(qty[sellKey] ?? 0), m) -
-                            taxOn(gross(Number(qty[sellKey] ?? 0), m), data.config.icBps),
-                        ),
-                      },
-                    ],
-                    action: { label: 'Vender', run: () => trade(m, 'venda') },
-                  }}
-                >
-                  Vender
-                </Act>
-              </div>
-            ) : null}
-            {isInput && m.supply > 0 ? (
+          <Card key={m.product} title={own ? `Vender ${name}` : p.name}>
+            {stock > 0 ? (
               <>
-                <div className="sm" style={{ marginTop: 12 }}>
-                  Comprar insumo: {unitPrice(m.supplyPriceCents)} / {PRODUCTS[m.product].unit}, ainda vende
-                  hoje {m.supplyLeft.toLocaleString('pt-BR')}
-                </div>
-                <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                <p className="sm" style={{ margin: 0 }}>
+                  Você tem{' '}
+                  <b className="sale-num">
+                    {stock.toLocaleString('pt-BR')} {p.unit}
+                  </b>
+                  . O país paga <b className="sale-num">{unitPrice(m.priceCents)}</b> por {p.unit} e hoje
+                  ainda compra {m.demandLeft.toLocaleString('pt-BR')} {p.unit}.
+                </p>
+                {isInput && !own ? (
+                  <p className="sm" style={{ margin: '6px 0 0' }}>
+                    Este é o seu insumo. Comprar de volta custa {unitPrice(m.supplyPriceCents)}: venda só se
+                    sobrar.
+                  </p>
+                ) : null}
+                <div className="row" style={{ gap: 8, marginTop: 12 }}>
                   <input
                     className="input"
                     inputMode="numeric"
-                    aria-label={`Quantidade de ${PRODUCTS[m.product].name} para comprar`}
+                    aria-label={`Quantidade de ${p.name} para vender`}
                     placeholder="Quantidade"
                     style={{ flex: 1, minWidth: 0 }}
-                    value={qty[buyKey] ?? ''}
-                    onChange={(e) => setQty((q) => ({ ...q, [buyKey]: e.target.value.replace(/\D/g, '') }))}
+                    value={typed ?? (own && most ? String(most) : '')}
+                    onChange={(e) => set(e.target.value.replace(/\D/g, ''))}
                   />
-                  <Act
-                    disabled={busy || !Number(qty[buyKey])}
-                    className="btn btn-primary"
+                  <button
+                    className="chip"
+                    disabled={working || most < 2}
+                    onClick={() => set(Math.floor(most / 2))}
+                  >
+                    Metade
+                  </button>
+                  <button className="chip" disabled={working || most <= 0} onClick={() => set(most)}>
+                    Tudo
+                  </button>
+                </div>
+                <div style={{ marginTop: 10 }}>
+                  <ConfirmButton
+                    variant={own ? 'primary' : 'secondary'}
+                    disabled={working || (n <= 0 && m.demandLeft > 0)}
+                    info={{
+                      icon: <ArrowUpFromLine />,
+                      title: `Vender ${qtyLabel(m.product, n)}`,
+                      rows: [
+                        { icon: <Coins />, label: 'O país paga', value: money(total) },
+                        {
+                          icon: <Receipt />,
+                          label: `Imposto da venda (${pct(data.config.icBps)})`,
+                          value: `− ${money(total - net)}`,
+                        },
+                        { icon: <Store />, label: 'Entra no caixa', value: money(net) },
+                      ],
+                      blocked:
+                        m.demandLeft <= 0
+                          ? 'O país já comprou tudo o que precisava deste produto hoje. Ele volta a comprar amanhã. Até lá, anuncie para outros cidadãos logo abaixo.'
+                          : n > stock
+                            ? `Você tem só ${qtyLabel(m.product, stock)}.`
+                            : n > m.demandLeft
+                              ? `Hoje o país ainda compra só ${qtyLabel(m.product, m.demandLeft)}.`
+                              : null,
+                      action: { label: 'Vender', run: () => sell(m, n) },
+                    }}
+                  >
+                    {m.demandLeft <= 0
+                      ? 'O país volta a comprar amanhã'
+                      : n > 0
+                        ? `Vender e receber ${money(net).replace(' ', '\u00a0')}`
+                        : 'Escolha a quantidade'}
+                  </ConfirmButton>
+                </div>
+              </>
+            ) : own ? (
+              <p className="sm" style={{ margin: 0 }}>
+                {c.current
+                  ? `Quando a produção terminar, venda aqui. O país paga ${unitPrice(m.priceCents)} por ${p.unit}.`
+                  : `Nada para vender ainda. Inicie uma produção: o país paga ${unitPrice(m.priceCents)} por ${p.unit}.`}
+              </p>
+            ) : null}
+            {isInput && m.supply > 0 ? (
+              <div id="comprar-insumo" style={stock > 0 ? { marginTop: 18 } : undefined}>
+                <p className="sm" style={{ margin: 0 }}>
+                  Comprar para produzir: {unitPrice(m.supplyPriceCents)} por {p.unit}. O Mercado ainda vende{' '}
+                  {m.supplyLeft.toLocaleString('pt-BR')} {p.unit} hoje.
+                </p>
+                <div className="row" style={{ gap: 8, marginTop: 10 }}>
+                  <input
+                    className="input"
+                    inputMode="numeric"
+                    aria-label={`Quantidade de ${p.name} para comprar`}
+                    placeholder="Quantidade"
+                    style={{ flex: 1, minWidth: 0 }}
+                    value={qty[`${m.product}:compra`] ?? ''}
+                    onChange={(e) =>
+                      setQty((q) => ({ ...q, [`${m.product}:compra`]: e.target.value.replace(/\D/g, '') }))
+                    }
+                  />
+                  <button
+                    className="chip"
+                    disabled={working}
+                    onClick={() =>
+                      setQty((q) => ({ ...q, [`${m.product}:compra`]: String(lacks || inputNeed) }))
+                    }
+                  >
+                    Um ciclo
+                  </button>
+                </div>
+                <div style={{ marginTop: 10 }}>
+                  <ConfirmButton
+                    variant="secondary"
+                    disabled={working || buyN <= 0}
                     info={{
                       icon: <ArrowDownToLine />,
-                      title: `Comprar ${qtyLabel(m.product, Number(qty[buyKey] ?? 0))}`,
+                      title: `Comprar ${qtyLabel(m.product, buyN)}`,
                       text: 'Vai direto para o estoque da empresa.',
                       rows: [
                         {
                           icon: <Coins />,
                           label: 'Sai do caixa',
-                          value: money(supplyTotal(Number(qty[buyKey] ?? 0), m, data.config.supplyCutPct)),
+                          value: money(supplyTotal(buyN, m, data.config.supplyCutPct)),
                         },
                       ],
-                      action: { label: 'Comprar', run: () => trade(m, 'compra') },
+                      action: { label: 'Comprar', run: () => buy(m, buyN) },
                     }}
                   >
-                    Comprar
-                  </Act>
+                    {buyN > 0
+                      ? `Comprar por ${money(supplyTotal(buyN, m, data.config.supplyCutPct))}`
+                      : 'Escolha a quantidade'}
+                  </ConfirmButton>
                 </div>
-              </>
+              </div>
             ) : null}
           </Card>
         );
       })}
-      <OrderBook c={c} icBps={data.config.icBps} onDone={onDone} />
+      <SalesCard
+        data={sales.data}
+        failed={sales.failed}
+        retry={() => void sales.load()}
+        away={sales.away}
+        onOpen={(sale) => setReceipt({ sale, fresh: false })}
+        onAway={() => {
+          const sale = mergeSales(sales.away);
+          setFreeBefore(freeCash(c) - (sale?.netCents ?? 0));
+          if (sale) setReceipt({ sale, fresh: true });
+          sales.clearAway();
+        }}
+      />
+      <OrderBook
+        c={c}
+        icBps={data.config.icBps}
+        onDone={onDone}
+        onSold={(filled) => {
+          setFreeBefore(freeCash(c));
+          return showSale('cidadao', known(), `${filled.toLocaleString('pt-BR')} vendidos a outro cidadão`);
+        }}
+      />
+      <SaleSheet
+        sale={receipt?.sale ?? null}
+        fresh={receipt?.fresh ?? false}
+        ctx={ctx}
+        onClose={() => setReceipt(null)}
+      />
     </>
   );
 }
 
 /** Livro de ofertas do Mercado entre jogadores (F5-4): preço limite, casamento automático e IC retido do vendedor. */
-function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone: () => void }) {
+function OrderBook({
+  c,
+  icBps,
+  onDone,
+  onSold,
+}: {
+  c: CompanyView;
+  icBps: number;
+  onDone: () => void;
+  /** Parte da ordem de venda (ou toda ela) já encontrou comprador. */
+  onSold: (qty: number) => Promise<void>;
+}) {
   const { busy, run } = useAction(onDone);
   const [product, setProduct] = useState<ProductId>(c.recipe.output.product);
   const [book, setBook] = useState<BookData | null>(null);
@@ -918,8 +1054,9 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
   return (
     <Card title="Mercado entre jogadores">
       <p className="sm">
-        Ordens com preço limite. Quem já estava no livro define o preço; a venda retém o IC ({pct(icBps)}) e
-        trava o estoque até executar ou cancelar.
+        Costuma render mais, mas depende de alguém querer comprar. Você diz a quantidade e o preço; quando as
+        duas pontas combinam, a troca acontece sozinha. Na venda sai o imposto de {pct(icBps)}, e o produto
+        fica reservado até vender ou você cancelar.
       </p>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
         {PRODUCT_IDS.map((p) => (
@@ -1015,10 +1152,11 @@ function OrderBook({ c, icBps, onDone }: { c: CompanyView; icBps: number; onDone
             run: () =>
               run(
                 async () => {
-                  await api(`/companies/${c.id}/orders`, {
+                  const o = await api<{ filledQty: number }>(`/companies/${c.id}/orders`, {
                     body: { side, product, qty: n, limitPriceCents: cents },
                   });
                   setQty('');
+                  if (side === 'venda' && o.filledQty > 0) await onSold(o.filledQty);
                 },
                 side === 'venda' ? 'Ordem de venda enviada' : 'Ordem de compra enviada',
               ),

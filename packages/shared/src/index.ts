@@ -13,6 +13,7 @@ export * from './daily-quiz-bank.js';
 export * from './construction.js';
 export * from './setting-rules.js';
 export * from './companies.js';
+export * from './sales.js';
 export * from './budget.js';
 export * from './snee.js';
 export * from './research.js';
