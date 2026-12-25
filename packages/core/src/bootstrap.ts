@@ -1,5 +1,6 @@
-import type { Db } from '@nd/db';
+import { ledgerEntries, type Db } from '@nd/db';
 import { releaseRulesSchema, splitSchema } from '@nd/shared';
+import { eq, sql } from 'drizzle-orm';
 import {
   balanceOf,
   ensureSystemAccounts,
@@ -7,9 +8,14 @@ import {
   systemAccountId,
   transfer,
   type SystemAccount,
+  type Tx,
 } from './ledger.js';
 import { getNumber, getSettings } from './settings.js';
 import { gameDate } from './time.js';
+
+const happened = async (db: Db | Tx, key: string) =>
+  (await db.select({ id: ledgerEntries.id }).from(ledgerEntries).where(eq(ledgerEntries.idempotencyKey, key)))
+    .length > 0;
 
 /**
  * Prepara o Estado na primeira subida: contas de sistema, o ato de emissão inicial (BCD → Tesouro) e
@@ -20,13 +26,17 @@ export async function bootstrapState(db: Db): Promise<{ genesisCreated: boolean 
   await ensureSystemAccounts(db);
   const amount = await getNumber(db, 'bcd.initial_issuance');
   if (amount <= 0) return { genesisCreated: false };
-  const r = await issue(db, {
-    amountCents: amount,
-    justification: 'Emissão inicial da Nação Digital (lastro para aberturas de cidadania e renda garantida)',
-    idempotencyKey: 'issuance:genesis',
-  });
+  // Com o jogo no ar, mudar o parâmetro não refaz a emissão nem pode impedir a API de subir.
+  const done = await happened(db, 'issuance:genesis');
+  if (!done)
+    await issue(db, {
+      amountCents: amount,
+      justification:
+        'Emissão inicial da Nação Digital (lastro para aberturas de cidadania e renda garantida)',
+      idempotencyKey: 'issuance:genesis',
+    });
   await splitIssuance(db, amount);
-  return { genesisCreated: r.created };
+  return { genesisCreated: !done };
 }
 
 const move = async (
@@ -39,6 +49,9 @@ const move = async (
   amount: (balance: number) => number,
 ): Promise<number> =>
   db.transaction(async (tx) => {
+    // O valor depende do saldo de agora: repetir daria outro valor para a mesma chave.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
+    if (await happened(tx, key)) return 0;
     const source = await systemAccountId(tx, from);
     const cents = Math.floor(amount(await balanceOf(tx, source)));
     if (cents <= 0) return 0;

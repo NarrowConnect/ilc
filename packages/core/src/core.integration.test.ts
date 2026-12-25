@@ -67,6 +67,28 @@ describe.skipIf(!baseUrl)('core (integração)', () => {
     expect(await balanceOf(db, await systemAccountId(db, 'npc_fund'))).toBe(500_000_00);
   });
 
+  it('reinicia com o Tesouro acima da parte dele e com o parâmetro da emissão mudado', async () => {
+    const [treasury, npc] = [await systemAccountId(db, 'treasury'), await systemAccountId(db, 'npc_fund')];
+    const swap = (from: string, to: string, idempotencyKey: string) =>
+      db.transaction((tx) =>
+        transfer(tx, {
+          from,
+          to,
+          amountCents: 77_00,
+          reason: 'adjustment',
+          description: 't',
+          idempotencyKey,
+        }),
+      );
+    const issuance = eq(settings.key, 'bcd.initial_issuance');
+    await swap(npc, treasury, 'boot-up');
+    await db.update(settings).set({ value: 2_000_000_000 }).where(issuance);
+    expect((await bootstrapState(db)).genesisCreated).toBe(false);
+    expect(await balanceOf(db, treasury)).toBe(1_500_077_00);
+    await db.update(settings).set({ value: 1_000_000_000 }).where(issuance);
+    await swap(treasury, npc, 'boot-down');
+  });
+
   it('emite a cidadania: DG-000001, Đ500 e 1 terreno; repetir não duplica', async () => {
     const id = await newUser();
     const r = await completeOnboarding(db, id, onboarding(), { tz: TZ, now: NOW });
