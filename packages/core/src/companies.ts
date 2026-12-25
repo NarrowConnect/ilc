@@ -31,11 +31,13 @@ import {
   eventPrice,
   laborPool,
   marginPayroll,
+  newMargin,
   maxStaff,
   npcSupply,
   perCategoryNumbers,
   sellTotal,
   staffBonus,
+  teamShare,
   staffByLevelSchema,
   taxOn,
   taxPeriodAt,
@@ -106,7 +108,7 @@ export interface CompanyConfig {
   /** Período fiscal: início do primeiro e duração em dias (doc 40, etapa 2). */
   taxAnchor: string;
   taxPeriodDays: number;
-  /** Folha: até quanto da margem realizada (%). */
+  /** Folha: parte do lucro novo que vai para a equipe completa (%). */
   payrollMarginPct: number;
   graceDays: number;
   recoveryDays: number;
@@ -116,7 +118,7 @@ export interface CompanyConfig {
   maxOpenOrders: number;
   refWindowTrades: number;
   maxStaffByLevel: number[];
-  staffBonusPct: number;
+  teamBonusPct: number;
   wages: Record<ActivityId, number>;
   maxParcels: number;
   parcelDivisor: number;
@@ -153,12 +155,18 @@ export async function employedNow(db: Conn): Promise<number> {
 
 /**
  * Referência gravada mais recente de cada produto (centavos, com fração). Produto que ainda não teve
- * negociações suficientes entre jogadores fica com o preço inicial da Configuração.
+ * negociações suficientes entre jogadores fica com o preço inicial da Configuração. O que foi gravado
+ * antes de `market.prices_since` pertence à tabela de preços anterior.
  */
-export async function baseReferences(db: Conn, seed: Record<ProductId, number>): Promise<PerProduct> {
+export async function baseReferences(
+  db: Conn,
+  seed: Record<ProductId, number>,
+  since: string,
+): Promise<PerProduct> {
   const rows = await db
     .selectDistinctOn([marketReferences.product])
     .from(marketReferences)
+    .where(gte(marketReferences.createdAt, new Date(since)))
     .orderBy(marketReferences.product, desc(marketReferences.day));
   const out = { ...seed } as PerProduct;
   for (const r of rows) out[r.product as ProductId] = Number(r.priceMilli) / 1000;
@@ -175,6 +183,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'pop.size',
     'pop.active_share_pct',
     'market.reference_prices',
+    'market.prices_since',
     'market.npc_demand_per_1000',
     'market.npc_supply_per_day',
     'market.npc_margins_bps',
@@ -193,7 +202,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'market.max_open_orders',
     'market.ref_window_trades',
     'cne.max_staff_by_level',
-    'cne.staff_bonus_pct',
+    'cne.team_bonus_pct',
     'jobs.reference_wages',
     'accelerators.max_parcels_per_project',
     'accelerators.parcel_divisor',
@@ -205,7 +214,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     s['market.reference_prices'],
     'market.reference_prices',
   ) as PerProduct;
-  const current = await baseReferences(db, basePrices);
+  const current = await baseReferences(db, basePrices, s['market.prices_since'] as string);
   const margins = parsed(perCategoryNumbers(10_000), s['market.npc_margins_bps'], 'market.npc_margins_bps');
   // Pesquisa que barateia o insumo: encolhe a margem de venda do Mercado Nacional.
   const supplyCut = 100 - Math.min(100, await techEffect(db, 'market_supply_cost_pct'));
@@ -256,7 +265,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     maxOpenOrders: s['market.max_open_orders'] as number,
     refWindowTrades: s['market.ref_window_trades'] as number,
     maxStaffByLevel: parsed(staffByLevelSchema, s['cne.max_staff_by_level'], 'cne.max_staff_by_level'),
-    staffBonusPct: s['cne.staff_bonus_pct'] as number,
+    teamBonusPct: s['cne.team_bonus_pct'] as number,
     wages: parsed(wagesSchema, s['jobs.reference_wages'], 'jobs.reference_wages') as Record<
       ActivityId,
       number
@@ -532,6 +541,39 @@ async function activeToday(db: Conn, userId: string, day: string): Promise<boole
   return !!row;
 }
 
+/** O que um ciclo iniciado agora gastaria, renderia e demoraria. A tela e o servidor usam a mesma conta. */
+async function runPlan(
+  db: Conn,
+  cfg: CompanyConfig,
+  c: { id: string; activity: ActivityId; level: number },
+  active: boolean,
+  perks: Awaited<ReturnType<typeof perksOf>>,
+) {
+  const recipe = cfg.recipes[c.activity];
+  const mult = cfg.levels.find((l) => l.level === c.level)?.multiplier ?? 1;
+  // Tecnologias desbloqueadas (doc 20): o ciclo guarda o efeito vigente no início.
+  const timeCut = Math.min(
+    90,
+    (await techEffect(db, 'run_time_reduction_pct', c.activity)) + perks.runTimePct,
+  );
+  const team = staffBonus(
+    await activeStaffCount(db, c.id),
+    maxStaff(cfg.maxStaffByLevel, c.level),
+    cfg.teamBonusPct,
+  );
+  const bonus =
+    (active ? cfg.activeBonusPct : 0) +
+    team +
+    (await techEffect(db, 'production_multiplier_pct', c.activity)) +
+    perks.runBonusPct;
+  return {
+    seconds: Math.max(1, Math.floor((recipe.seconds * (100 - timeCut)) / 100)),
+    bonusPct: Math.round(bonus),
+    inputQty: recipe.input ? runInput(recipe.input.qty, mult, team) : 0,
+    outputQty: runOutput(recipe.output.qty, mult, bonus),
+  };
+}
+
 /** Inicia um ciclo de produção: gasta o insumo agora e marca o fim em tempo real. */
 export async function startRun(
   db: Db,
@@ -550,21 +592,14 @@ export async function startRun(
       .where(and(eq(productionRuns.companyId, c.id), eq(productionRuns.status, 'em_producao')));
     if (open) throw new DomainError('RUN_IN_PROGRESS', 'Já há um ciclo de produção em andamento.', 409);
     const recipe = cfg.recipes[c.activity];
-    const mult = cfg.levels.find((l) => l.level === c.level)?.multiplier ?? 1;
-    // Tecnologias desbloqueadas (doc 20): o ciclo guarda o efeito vigente no início.
-    const techBonus = await techEffect(tx, 'production_multiplier_pct', c.activity);
-    const perks = await perksOf(tx, userId);
-    const timeCut = Math.min(
-      90,
-      (await techEffect(tx, 'run_time_reduction_pct', c.activity)) + perks.runTimePct,
+    const plan = await runPlan(
+      tx,
+      cfg,
+      c,
+      await activeToday(tx, userId, gameDate(now, opts.tz)),
+      await perksOf(tx, userId),
     );
-    const seconds = Math.max(1, Math.floor((recipe.seconds * (100 - timeCut)) / 100));
-    const bonus =
-      ((await activeToday(tx, userId, gameDate(now, opts.tz))) ? cfg.activeBonusPct : 0) +
-      staffBonus(await activeStaffCount(tx, c.id), cfg.staffBonusPct) +
-      techBonus +
-      perks.runBonusPct;
-    const inputQty = recipe.input ? runInput(recipe.input.qty, mult) : 0;
+    const { inputQty, seconds } = plan;
     const [row] = await tx
       .insert(productionRuns)
       .values({
@@ -572,8 +607,8 @@ export async function startRun(
         inputProduct: recipe.input?.product ?? null,
         inputQty,
         outputProduct: recipe.output.product,
-        outputQty: runOutput(recipe.output.qty, mult, bonus),
-        bonusPct: bonus,
+        outputQty: plan.outputQty,
+        bonusPct: plan.bonusPct,
         baseSeconds: seconds,
         startedAt: now,
         finishAt: new Date(now.getTime() + seconds * 1000),
@@ -1008,7 +1043,7 @@ async function staffViews(db: Conn, companyId: string): Promise<StaffView[]> {
 
 /**
  * Contrata um funcionário da população virtual. O salário é a referência da atividade e o teto do dia:
- * a folha sai só da margem realizada (`marginPayroll`), então não é preciso ter caixa para contratar.
+ * a folha sai só do lucro novo (`marginPayroll`), então não é preciso ter caixa para contratar.
  */
 export async function hireStaff(
   db: Db,
@@ -1314,7 +1349,10 @@ async function tradeFigures(db: Conn, companyId: string, from: string | null, to
   };
 }
 
-type TaxCfg = Pick<CompanyConfig, 'taxAnchor' | 'taxPeriodDays' | 'payrollMarginPct' | 'ileBps'>;
+type TaxCfg = Pick<
+  CompanyConfig,
+  'taxAnchor' | 'taxPeriodDays' | 'payrollMarginPct' | 'maxStaffByLevel' | 'ileBps'
+>;
 
 /** Folhas já pagas entre dois dias. */
 async function paidSalaries(db: Conn, companyId: string, from: string | null, to: string): Promise<number> {
@@ -1331,19 +1369,41 @@ async function paidSalaries(db: Conn, companyId: string, from: string | null, to
   return Number(r?.n ?? 0);
 }
 
-/** Movimento de um dia da empresa e a folha que a margem acumulada até ele permite. */
+/** Margem (vendas − IC − insumos) de cada dia com movimento, em ordem, terminando em `to`. */
+async function dailyMargins(db: Conn, companyId: string, from: string | null, to: string): Promise<number[]> {
+  const r = await db.execute<{ day: string; margin: string }>(sql`
+    select day::text as day, sum(m) as margin from (
+      select day, case when side = 'venda' then total_cents - tax_cents else -total_cents end as m
+      from npc_market_trades where company_id = ${companyId}
+      union all
+      select day, total_cents - tax_cents from market_trades where seller_company_id = ${companyId}
+      union all
+      select day, -total_cents from market_trades where buyer_company_id = ${companyId}
+    ) x
+    where day <= ${to}::date and (${from}::date is null or day >= ${from}::date)
+    group by day order by day`);
+  const out = r.rows.map((x) => Number(x.margin));
+  // Sem movimento no dia pedido, o lucro novo dele é zero.
+  if (r.rows.at(-1)?.day !== to) out.push(0);
+  return out;
+}
+
+/** Movimento de um dia da empresa e a folha sobre o lucro novo dele. */
 export async function dayFigures(db: Conn, companyId: string, day: string, cfg: TaxCfg): Promise<DayFigures> {
   const crew = (await payrollFor(db, companyId, day)).filter((w) => w.status !== 'suspenso');
   let salariesCents = 0;
   if (crew.length > 0) {
+    const [c] = await db
+      .select({ level: companies.level })
+      .from(companies)
+      .where(eq(companies.id, companyId));
     // Desde o início das regras da Alpha: insumo comprado num mês e vendido no outro continua contando.
     const from = day >= cfg.taxAnchor ? cfg.taxAnchor : null;
-    const total = await tradeFigures(db, companyId, from, day);
     salariesCents = marginPayroll(
-      total.revenueCents - total.salesTaxCents - total.inputsCents,
-      await paidSalaries(db, companyId, from, day),
+      newMargin(await dailyMargins(db, companyId, from, day)),
       crew.reduce((a, w) => a + w.dailyWageCents, 0),
       cfg.payrollMarginPct,
+      teamShare(crew.length, maxStaff(cfg.maxStaffByLevel, c?.level ?? 1)),
     );
   }
   return { ...(await tradeFigures(db, companyId, day, day)), salariesCents };
@@ -1481,14 +1541,15 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
       if (exists) return false;
       const [c] = await tx.select().from(companies).where(eq(companies.id, p.company_id));
       if (!c || c.status === 'encerrada') return false;
-      // Folha: até 60% da margem realizada, dividida entre os ativos. Nunca passa do caixa.
+      // Folha: parte do lucro novo do dia, na proporção das vagas ocupadas. Nunca passa do caixa. O salário
+      // volta para o fundo que paga as vendas: é a população gastando o que ganhou (doc 46, seção 6).
       const projected = await dayFigures(tx, c.id, p.day, cfg);
       const salaries = Math.min(projected.salariesCents, await balanceOf(tx, c.accountId));
       const staff = (await payrollFor(tx, c.id, p.day)).filter((w) => w.status !== 'suspenso').length;
       if (salaries > 0)
         await transfer(tx, {
           from: c.accountId,
-          to: await systemAccountId(tx, 'treasury'),
+          to: await systemAccountId(tx, 'npc_fund'),
           amountCents: salaries,
           reason: 'salary',
           description: `Folha de ${p.day}: ${c.name}`,
@@ -1647,6 +1708,9 @@ export interface CompanyView {
   multiplier: number;
   /** Bônus que um ciclo iniciado agora teria (0 se o dono ainda não esteve ativo hoje). */
   bonusNowPct: number;
+  /** O que um ciclo iniciado agora gasta e rende, com tudo somado. */
+  nextInputQty: number;
+  nextOutputQty: number;
   /** Jogou algum mini jogo hoje (vale o bônus de atividade). */
   activeToday: boolean;
   current: RunView | null;
@@ -1660,11 +1724,11 @@ export interface CompanyView {
   /** Período fiscal de hoje e os últimos fechamentos do ILE. */
   taxPeriod: TaxPeriod;
   taxPeriods: TaxPeriodView[];
-  /** Folha: até quanto da margem realizada (%). */
+  /** Folha: parte do lucro novo que vai para a equipe completa (%). */
   payrollMarginPct: number;
   /** Últimos demonstrativos fechados. */
   statements: StatementView[];
-  /** Equipe (F5-1): funcionários, vagas, salário de referência e bônus por funcionário ativo. */
+  /** Equipe (F5-1): funcionários, vagas, salário de referência e o que cada um soma à produção (%). */
   staff: StaffView[];
   staffCap: number;
   staffWageCents: number;
@@ -1708,6 +1772,8 @@ export async function myCompanies(
       .orderBy(desc(productionRuns.startedAt))
       .limit(6);
     const lvl = cfg.levels.find((l) => l.level === c.level);
+    const plan = await runPlan(db, cfg, c, active, perks);
+    const slots = maxStaff(cfg.maxStaffByLevel, c.level);
     out.push({
       id: c.id,
       cne: c.cne,
@@ -1720,28 +1786,12 @@ export async function myCompanies(
       balanceCents: await balanceOf(db, c.accountId),
       stock: await stockOf(db, c.id),
       // Tempo já com pesquisas e habilidades: é o que o próximo ciclo vai durar.
-      recipe: {
-        ...cfg.recipes[c.activity],
-        seconds: Math.max(
-          1,
-          Math.floor(
-            (cfg.recipes[c.activity].seconds *
-              (100 -
-                Math.min(
-                  90,
-                  (await techEffect(db, 'run_time_reduction_pct', c.activity)) + perks.runTimePct,
-                ))) /
-              100,
-          ),
-        ),
-      },
+      recipe: { ...cfg.recipes[c.activity], seconds: plan.seconds },
       activeToday: active,
       multiplier: lvl?.multiplier ?? 1,
-      bonusNowPct:
-        (active ? cfg.activeBonusPct : 0) +
-        staffBonus(await activeStaffCount(db, c.id), cfg.staffBonusPct) +
-        (await techEffect(db, 'production_multiplier_pct', c.activity)) +
-        perks.runBonusPct,
+      bonusNowPct: plan.bonusPct,
+      nextInputQty: plan.inputQty,
+      nextOutputQty: plan.outputQty,
       current: runs.find((r) => r.status === 'em_producao')
         ? runView(
             runs.find((r) => r.status === 'em_producao')!,
@@ -1758,9 +1808,9 @@ export async function myCompanies(
       payrollMarginPct: cfg.payrollMarginPct,
       statements: await companyStatementViews(db, c.id, 7),
       staff: await staffViews(db, c.id),
-      staffCap: maxStaff(cfg.maxStaffByLevel, c.level),
+      staffCap: slots,
       staffWageCents: cfg.wages[c.activity],
-      staffBonusEachPct: cfg.staffBonusPct,
+      staffBonusEachPct: slots ? cfg.teamBonusPct / slots : 0,
       committedCents: await committedBuys(db, c.id),
       status: c.status as 'ativa' | 'recuperacao',
       insolventDays: c.insolventDays,

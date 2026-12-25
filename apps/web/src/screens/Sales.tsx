@@ -83,7 +83,7 @@ export interface SaleContext {
   demandLeft: number;
   /** Folha: parte da margem que vai para a equipe, quando há equipe ativa. */
   staff: number;
-  payrollPct: number;
+  payrollPct: string;
   /** Próximo nível e o caixa livre antes e depois da venda. */
   goal: { name: string; costCents: number; freeCents: number; beforeCents: number } | null;
   next: { label: string; run: () => void } | null;
@@ -266,7 +266,7 @@ function Receipt({
             ) : null}
             {ctx.staff > 0 ? (
               <Step icon={<Users />} title="A equipe recebe depois">
-                Os salários saem no fechamento do dia: até {ctx.payrollPct}% do que sobrou das vendas.
+                Os salários saem no fechamento do dia: {ctx.payrollPct}% do lucro novo.
               </Step>
             ) : null}
             <Step icon={<Store />} title="Uma parte fica guardada">

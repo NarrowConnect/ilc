@@ -56,7 +56,7 @@ describe.skipIf(!baseUrl)('população virtual (integração)', () => {
     expect(rows[4]!.active).toBe(61_200);
 
     const trigo = (await marketToday(db, { tz: TZ, now: day(4) })).find((m) => m.product === 'trigo')!;
-    expect(trigo.demand).toBe(Math.floor((102_000 / 1000) * 10)); // 10 kg por mil habitantes
+    expect(trigo.demand).toBe(Math.floor((102_000 / 1000) * 60)); // 60 kg por mil habitantes
     await expect(db.execute(sql`delete from population_days`)).rejects.toThrow();
     expect((await populationReport(db)).total).toBe(102_000);
   });

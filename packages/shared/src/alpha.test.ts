@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { ALPHA_CHECKLIST, ALPHA_KEYS, SURVEY, surveyAnswersSchema, surveyDue } from './alpha.js';
+import {
+  ALPHA_CHECKLIST,
+  ALPHA_KEYS,
+  PRICE_PLAN_KEYS,
+  SURVEY,
+  surveyAnswersSchema,
+  surveyDue,
+} from './alpha.js';
 import {
   buybackPrice,
   buyTotal,
   marginPayroll,
+  newMargin,
   priceBand,
   referencePrice,
+  runInput,
+  runOutput,
   sellTotal,
+  staffBonus,
   supplyPrice,
   taxOn,
+  teamShare,
+  type Recipe,
 } from './companies.js';
 import { taxPeriodAt, taxPeriodOf } from './rules/tax-period.js';
 import { DEFAULT_SETTINGS } from './settings.js';
@@ -20,6 +33,7 @@ describe('Alpha 1.0: valores das etapas (doc 40)', () => {
     for (const k of ALPHA_KEYS)
       expect([k, DEFAULT_SETTINGS.find((s) => s.key === k)?.status]).toEqual([k, 'aprovado']);
     expect(new Set(ALPHA_KEYS).size).toBe(ALPHA_KEYS.length);
+    expect(PRICE_PLAN_KEYS.every((k) => ALPHA_KEYS.includes(k))).toBe(true);
   });
 
   it('toda cadeia dá lucro mesmo comprando do Mercado Nacional e vendendo para ele', () => {
@@ -64,11 +78,53 @@ describe('Alpha 1.0: valores das etapas (doc 40)', () => {
     expect(referencePrice(trades.slice(1), 20, { minTrades: 20, maxStepPct: 5 })).toBe(20);
   });
 
-  it('folha: até 60% da margem, sem repetir o que já foi pago e sem passar da referência', () => {
-    expect(marginPayroll(100_00, 0, 90_00, 60)).toBe(60_00);
-    expect(marginPayroll(100_00, 50_00, 90_00, 60)).toBe(10_00);
-    expect(marginPayroll(1000_00, 0, 90_00, 60)).toBe(90_00);
-    expect(marginPayroll(-5_00, 0, 90_00, 60)).toBe(0);
+  it('folha: 20% do lucro novo para a equipe completa, pela parte das vagas e sem passar da referência', () => {
+    expect(marginPayroll(100_00, 90_00, 20, 1)).toBe(20_00);
+    expect(marginPayroll(100_00, 45_00, 20, 0.5)).toBe(10_00);
+    expect(marginPayroll(1000_00, 90_00, 20, 1)).toBe(90_00);
+    expect(marginPayroll(-5_00, 90_00, 20, 1)).toBe(0);
+  });
+
+  it('lucro novo: desconta o insumo de outro dia e não conta a mesma margem duas vezes', () => {
+    expect(newMargin([100])).toBe(100);
+    expect(newMargin([-50, 100])).toBe(50);
+    expect(newMargin([100, -30, 50])).toBe(20);
+    // Quem contrata tarde não paga pelo lucro antigo.
+    expect(newMargin([5000, 5000, 0])).toBe(0);
+    expect(newMargin([])).toBe(0);
+  });
+
+  it('contratar sempre aumenta o ganho do dono, em toda atividade, nível e número de funcionários', () => {
+    const recipes = value<Record<string, Recipe>>('cne.activities');
+    const levels = value<{ level: number; multiplier: number }[]>('cne.levels');
+    const slots = value<number[]>('cne.max_staff_by_level');
+    const ref = value<Record<string, number>>('market.reference_prices');
+    const cat = value<Record<string, string>>('market.product_categories');
+    const margins = value<Record<string, number>>('market.npc_margins_bps');
+    const wages = value<Record<string, number>>('jobs.reference_wages');
+    const pct = value<number>('payroll.margin_pct');
+    const team = value<number>('cne.team_bonus_pct');
+    for (const [id, r] of Object.entries(recipes))
+      for (const l of levels) {
+        const cap = slots[l.level - 1]!;
+        const owner = (n: number) => {
+          const extra = staffBonus(n, cap, team);
+          const sold = sellTotal(
+            buybackPrice(ref[r.output.product]!, margins[cat[r.output.product]!]!),
+            runOutput(r.output.qty, l.multiplier, extra),
+          );
+          const input = r.input
+            ? buyTotal(
+                supplyPrice(ref[r.input.product]!, margins[cat[r.input.product]!]!),
+                runInput(r.input.qty, l.multiplier, extra),
+              )
+            : 0;
+          const profit = sold - taxOn(sold, value<number>('tax.ic_bps')) - input;
+          return profit - marginPayroll(profit, wages[id]! * n, pct, teamShare(n, cap));
+        };
+        for (let n = 1; n <= cap; n++)
+          expect([id, l.level, n, owner(n) > owner(n - 1)]).toEqual([id, l.level, n, true]);
+      }
   });
 
   it('períodos fiscais de 30 dias a partir da âncora', () => {

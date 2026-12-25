@@ -84,9 +84,9 @@ export function runOutput(recipeQty: number, multiplier: number, bonusPct: numbe
   // + 1e-9: evita que 80 × 1,2 vire 95,999… e perca uma unidade.
   return Math.floor((recipeQty * multiplier * (100 + bonusPct)) / 100 + 1e-9);
 }
-/** Insumo de um ciclo escala com o nível (sem o bônus de atividade). */
-export function runInput(recipeQty: number, multiplier: number): number {
-  return Math.ceil(recipeQty * multiplier);
+/** Insumo de um ciclo: escala com o nível e com a produção da equipe. Os outros bônus não gastam insumo. */
+export function runInput(recipeQty: number, multiplier: number, teamPct = 0): number {
+  return Math.ceil((recipeQty * multiplier * (100 + teamPct)) / 100 - 1e-9);
 }
 /** Demanda diária nacional de um produto: população × consumo por mil habitantes. */
 export function dailyDemand(population: number, per1000: number): number {
@@ -147,24 +147,46 @@ export function maxStaff(byLevel: number[], level: number): number {
   return byLevel[Math.min(level, byLevel.length) - 1] ?? 0;
 }
 
-/**
- * Folha de um dia (doc 40, etapa 1): até `pct` % da margem já realizada no período (vendas − IC −
- * insumos), descontado o que a folha do período já levou, e nunca mais que os salários de
- * referência. Sem margem não há folha: o salário nunca dá prejuízo à empresa.
- */
-export function marginPayroll(
-  marginCents: number,
-  alreadyPaidCents: number,
-  referenceCents: number,
-  pct: number,
-): number {
-  const room = Math.floor((Math.max(0, marginCents) * Math.max(0, pct)) / 100) - alreadyPaidCents;
-  return Math.max(0, Math.min(referenceCents, room));
+/** Parte das vagas ocupada pela equipe ativa, de 0 a 1. É ela que define a produção e a folha. */
+export function teamShare(activeStaff: number, slots: number): number {
+  return slots > 0 ? Math.min(1, Math.max(0, activeStaff) / slots) : 0;
 }
 
-/** Bônus de produção dos funcionários ativos (soma simples, em %). */
-export function staffBonus(activeStaff: number, bonusPctEach: number): number {
-  return Math.max(0, activeStaff) * Math.max(0, bonusPctEach);
+/**
+ * Folha de um dia (doc 46, seção 3): `pct` % do lucro novo do dia para a equipe completa, na proporção
+ * das vagas ocupadas, e nunca mais que os salários de referência. Sem lucro novo não há folha: o
+ * salário nunca dá prejuízo à empresa.
+ */
+export function marginPayroll(
+  newMarginCents: number,
+  referenceCents: number,
+  pct: number,
+  share: number,
+): number {
+  const due = Math.floor((Math.max(0, newMarginCents) * Math.max(0, pct) * share) / 100 + 1e-9);
+  return Math.max(0, Math.min(referenceCents, due));
+}
+
+/**
+ * Lucro novo do último dia: quanto a margem acumulada (vendas − IC − insumos) passou do maior valor que
+ * já teve. Insumo comprado num dia e vendido em outro é descontado, e a mesma margem nunca conta duas
+ * vezes, nem para quem contrata depois.
+ */
+export function newMargin(daily: readonly number[]): number {
+  let sum = 0;
+  let top = 0;
+  let gain = 0;
+  for (const d of daily) {
+    sum += d;
+    gain = Math.max(0, sum - top);
+    top += gain;
+  }
+  return gain;
+}
+
+/** Produção a mais da equipe, em %: a equipe completa rende `teamPct`, em qualquer nível. */
+export function staffBonus(activeStaff: number, slots: number, teamPct: number): number {
+  return Math.max(0, teamPct) * teamShare(activeStaff, slots);
 }
 
 /** ILE devido no dia: só há imposto quando há lucro. */

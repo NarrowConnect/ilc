@@ -34,7 +34,7 @@
 | 1 Automático e 2 Produção | 182 | 189 | 166 | 152 | 180 | 182 | 204 |
 | 1 Automático, 1 Produção e 1 Rapidez | 196 | 183 | 156 | 163 | 175 | 196 | 198 |
 | 1 Automático e 2 Rapidez | 176 | 165 | 141 | 146 | 158 | 176 | 178 |
-| 3 Produção | 160 | 154 | 139 | 134 | 147 | 160 | 166 |
+| 3 Produção | 160 | 155 | 139 | 134 | 148 | 160 | 168 |
 | 3 Rapidez | 144 | 142 | 103 | 120 | 136 | 144 | 154 |
 
 ### Dias para o nível se pagar (hoje), depois do ILE

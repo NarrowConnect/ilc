@@ -372,12 +372,13 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 16, F5-1',
   },
   {
-    key: 'cne.staff_bonus_pct',
-    value: 5,
+    key: 'cne.team_bonus_pct',
+    value: 60,
     unit: 'pct',
-    description: 'Bônus de produção do ciclo por funcionário ativo (soma com o bônus do turno ativo)',
-    status: 'ilustrativo',
-    ref: 'doc 16, F5-1',
+    description:
+      'Produção a mais com a equipe completa, em qualquer nível. Cada funcionário responde pela sua parte das vagas, e o insumo sobe junto',
+    status: 'aprovado',
+    ref: 'doc 46, seção 3',
   },
   {
     key: 'jobs.reference_wages',
@@ -396,11 +397,12 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'payroll.margin_pct',
-    value: 60,
+    value: 20,
     unit: 'pct',
-    description: 'Folha das empresas: até quanto da margem realizada no período vai para a equipe',
+    description:
+      'Folha das empresas: parte do lucro novo do dia que vai para a equipe completa. Cada funcionário recebe pela sua parte das vagas',
     status: 'aprovado',
-    ref: 'doc 40, etapa 1',
+    ref: 'doc 46, seção 3',
   },
   {
     key: 'bankruptcy.grace_days',
@@ -457,10 +459,19 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'market.reference_prices',
-    value: { trigo: 20, farinha: 50, pao: 40, madeira: 30, tabua: 80, minerio: 40, aco: 150 },
-    description: 'Preço de referência por unidade, em centavos (o Mercado Nacional paga esse valor)',
+    value: { trigo: 60, farinha: 170, pao: 130, madeira: 50, tabua: 170, minerio: 60, aco: 220 },
+    description:
+      'Preço de referência inicial por unidade, em centavos. O Mercado Nacional compra abaixo dele e vende acima',
     status: 'aprovado',
-    ref: 'doc 14',
+    ref: 'doc 46, seção 2',
+  },
+  {
+    key: 'market.prices_since',
+    value: '2000-01-01T00:00:00.000Z',
+    description:
+      'Quando os preços iniciais passaram a valer. Negociações, referências e cestas de inflação anteriores não contam',
+    status: 'aprovado',
+    ref: 'doc 46, seção 7',
   },
   {
     key: 'market.product_categories',
@@ -516,7 +527,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'market.npc_demand_per_1000',
-    value: { trigo: 10, farinha: 10, pao: 20, madeira: 0, tabua: 10, minerio: 0, aco: 8 },
+    value: { trigo: 60, farinha: 40, pao: 80, madeira: 40, tabua: 30, minerio: 40, aco: 25 },
     description:
       'Consumo diário por mil habitantes: quanto o Mercado Nacional compra por dia (somando todos)',
     status: 'aprovado',
@@ -524,7 +535,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'market.npc_supply_per_day',
-    value: { trigo: 2000, farinha: 1000, pao: 0, madeira: 1500, tabua: 0, minerio: 1500, aco: 0 },
+    value: { trigo: 6000, farinha: 3000, pao: 0, madeira: 4000, tabua: 0, minerio: 4000, aco: 0 },
     description: 'Quanto o Mercado Nacional vende por dia a empresas que precisam de insumo',
     status: 'aprovado',
     ref: 'doc 14',

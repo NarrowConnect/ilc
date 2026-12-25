@@ -379,7 +379,7 @@
 - [x] Simulações de 16, 30, 54, 120 e 365 dias. *(24/12/2026)*
 - [ ] Sete dias de teste com 6 a 10 pessoas e checklist de 12 itens.
 - [ ] Exames com dificuldade por patente, 12 ramos de pesquisa e contratos.
-- [ ] Funcionários que valham a pena: folha menor e bônus por tempo de serviço (produção, automático ou rapidez). Pedido do dono em 24/12/2026, doc 40, seção 10.
+- [~] Funcionários que valham a pena: folha menor e produção maior entregues em 25/12/2026; as habilidades estão no [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md), etapa 2.
 
 ## Novos mini jogos ([doc 41](41_PLANO_NOVOS_MINI_JOGOS.md))
 
@@ -389,7 +389,8 @@
 - [x] Telas dos seis jogos, ligadas a pedido do dono (24/12/2026), com o interruptor `arcade.open`.
 - [x] Sons de ambiente, telas, momentos e toques (24/12/2026, [doc 44](44_SONS.md)).
 - [x] Review de microinterações e fim de partida com sensação de conquista (24/12/2026, [doc 45](45_MICROINTERACOES.md)).
-- [ ] Preços de venda, folha de 20% e habilidades dos funcionários: plano pronto em 25/12/2026, à espera do dono ([doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)).
+- [x] Preços, demanda e oferta novos, e equipe completa com +60% de produção por 20% do lucro (25/12/2026, [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md), etapa 1).
+- [ ] Níveis e habilidades dos funcionários: Automático, Produção e Rapidez (doc 46, etapa 2). Esperam o dono; recomendação: depois dos 7 dias de teste.
 - [x] Venda explicada: recibo, lista "Suas vendas" e marcos (25/12/2026, [doc 14, seção 12](14_EMPRESAS_E_MERCADO.md)); falta o dono validar ([doc 46, seção 9](46_PLANO_FUNCIONARIOS_E_PRECOS.md)).
 
 ## Decisões pendentes, por fase em que bloqueiam

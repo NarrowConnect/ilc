@@ -15,7 +15,7 @@ Versão de teste **Nação Digital — Alpha 1.0**. Este documento reúne o que 
 
 - Teto de **Đ300 por dia** para todas as recompensas repetidas juntas. Antes o Quiz Diário ficava fora. Vendas, salários e prêmios especiais não contam.
 - Mini jogo Đ20, 5 pagos por dia. Quiz Diário Đ10 por acerto, até Đ50, 1 pago. **Missão profissional Đ100**, 1 paga por dia.
-- Folha das empresas: até **60% da margem realizada**, dividida entre a equipe. Sem margem não há folha, e ninguém é suspenso por falta de caixa.
+- Folha das empresas: **20% do lucro novo do dia** com a equipe completa (era até 60% da margem; mudou em 25/12/2026 com os preços, [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)). Sem lucro não há folha, e ninguém é suspenso por falta de caixa.
 - Contratos (Đ40) ainda não existem no jogo: o limite está reservado.
 
 ### Etapa 2: mercado, impostos e população
@@ -86,7 +86,7 @@ Rodadas em banco separado, com `pnpm sim`. Arquivos em [`docs/assets/simulacao/a
 
 - O livro de contas fechou em todos os dias, sem conta negativa e sem Đ fora do Banco Central.
 - **O dinheiro entra bem mais rápido do que sai.** Em 120 dias com 20 participantes, os impostos recolheram cerca de Đ10 mil, e o dinheiro em circulação passou de Đ395 mil. Para 6 a 10 testadores isso não é problema. Antes de abrir para muita gente, vale criar mais gastos ou reduzir recompensas.
-- **Contratar rende pouco.** Um funcionário soma 5% à produção e pode custar até 60% da margem. Poucos participantes contrataram.
+- **Contratar rendia pouco** (corrigido em 25/12/2026, [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)). Um funcionário somava 5% à produção e podia custar até 60% da margem. Poucos participantes contrataram.
 
 - **A Reserva funcionou e é finita.** Em 365 dias com 12 participantes ela socorreu o Tesouro três vezes (Đ1,5 milhão). O simulador também distribui Đ30 mil aos ministérios a cada 5 dias, e isso pesa mais do que as recompensas.
 - **A população passa de 600 mil em um ano real**, porque são 91 anos virtuais a 2%. A demanda do Mercado Nacional e o efetivo militar crescem junto. Se for demais, reduza `pop.growth_bps_per_year`.
@@ -129,9 +129,9 @@ Rodadas em banco separado, com `pnpm sim`. Arquivos em [`docs/assets/simulacao/a
 
 ## 10. Próxima etapa: funcionários que valham a pena
 
-**O plano completo, com valores e contas, está no [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md) (25/12/2026) e substitui as sugestões abaixo.** Nada foi feito no código. Pedido do dono em 24/12/2026, a partir do achado da seção 5.
+**O plano completo, com valores e contas, está no [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md) (25/12/2026) e substitui as sugestões abaixo.** A folha menor e a produção maior já foram programadas; faltam os níveis e as habilidades. Pedido do dono em 24/12/2026, a partir do achado da seção 5.
 
-**O problema hoje:** cada funcionário soma 5% à produção (`cne.staff_bonus_pct`), e a equipe pode levar até 60% da margem (`payroll.margin_pct`), até o salário de referência. Com poucos funcionários, a empresa perde ao contratar.
+**O problema na época:** cada funcionário soma 5% à produção (`cne.staff_bonus_pct`), e a equipe pode levar até 60% da margem (`payroll.margin_pct`), até o salário de referência. Com poucos funcionários, a empresa perde ao contratar.
 
 **O que o dono pediu**
 

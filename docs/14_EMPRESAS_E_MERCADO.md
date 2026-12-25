@@ -1,6 +1,6 @@
 # 14 — Empresas (CNE), produção e Mercado Nacional
 
-> **Alpha 1.0 (24/12/2026):** a folha é de até 60% da margem realizada, o Mercado Nacional tem fundo e margens próprias, toda categoria tem faixa de preço e o limite é de 10 ordens abertas por jogador. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
+> **Alpha 1.0 (24/12/2026):** a folha sai só do lucro (20% desde 25/12/2026, [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)), o Mercado Nacional tem fundo e margens próprias, toda categoria tem faixa de preço e o limite é de 10 ordens abertas por jogador. Onde este texto divergir, vale o [doc 40](40_ALPHA_1_0.md).
 
 Segunda frente da Fase 5. O cidadão abre uma empresa num lote do mapa, produz com ciclos de tempo real e vende ao **Mercado Nacional**, que representa a população virtual. Base: doc 01, seção 12 (SNDE), e as decisões do dono de 18/12/2026.
 
@@ -80,9 +80,10 @@ Os números são todos **ilustrativos** e ficam em `settings`. O admin ajusta na
 | `cne.activities` | Fazenda: 100 kg de trigo / 8 h · Moinho: 100 kg de trigo → 80 kg de farinha / 6 h · Padaria: 40 kg de farinha → 100 pães / 4 h | Receitas |
 | `cne.active_bonus_pct` | 20 | Bônus do ciclo para quem esteve ativo no dia |
 | `pop.size` | 100.000 | População virtual |
-| `market.reference_prices` | trigo Đ0,20 · farinha Đ0,50 · pão Đ0,40 | Preço que o Mercado paga |
-| `market.npc_demand_per_1000` | 10 · 10 · 20 | Consumo diário por mil habitantes |
-| `market.npc_supply_per_day` | 2.000 · 1.000 · 0 | Oferta diária de insumo |
+| `market.reference_prices` | trigo Đ0,60 · farinha Đ1,70 · pão Đ1,30 · madeira Đ0,50 · tábua Đ1,70 · minério Đ0,60 · aço Đ2,20 | Preço inicial de referência; o Mercado compra abaixo e vende acima |
+| `market.prices_since` | hora da última troca de tabela | Negociações, referências e cestas anteriores não contam |
+| `market.npc_demand_per_1000` | 60 · 40 · 80 · 40 · 30 · 40 · 25 (mesma ordem) | Consumo diário por mil habitantes |
+| `market.npc_supply_per_day` | trigo 6.000 · farinha 3.000 · madeira 4.000 · minério 4.000 | Oferta diária de insumo |
 | `market.supply_margin_bps` | 2.000 (20%) | Margem do Mercado ao vender insumo |
 
 A validação de cada estrutura (níveis em ordem, multiplicador ≥ 1, receita com insumo diferente do produto, etc.) fica em `setting-rules.ts`, igual no cliente e no servidor. As regras puras (`runOutput`, `runInput`, `dailyDemand`, `supplyPrice`) ficam em `packages/shared/src/companies.ts`.
@@ -150,6 +151,8 @@ A validação de cada estrutura (níveis em ordem, multiplicador ≥ 1, receita 
 
 ## 5. Funcionários NPC e folha (F5-1, 19/12/2026)
 
+> **Regra em vigor desde 25/12/2026 ([doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md), etapa 1):** a equipe completa rende **+60%** em qualquer nível (`cne.team_bonus_pct`) e recebe **20% do lucro novo do dia** (`payroll.margin_pct`), cada funcionário pela sua parte das vagas. O insumo sobe na mesma medida. O salário vai para o fundo do Mercado Nacional, e dia sem lucro não tem folha. Onde o texto abaixo divergir, vale esta nota.
+
 Primeira fatia dos empregos (doc 16, F5-1), nas respostas recomendadas: só **funcionário NPC** (população virtual) e o salário **vai para o Tesouro** como renda da população (nenhum Đ some nem nasce; o Tesouro devolve consumo pelo Mercado Nacional).
 
 - **Dados:** tabela `company_staff` (migration `0013_funcionarios`): título, salário diário fixo na contratação, `status` (`ativo`, `suspenso`, `dispensado`), `hired_day` e `ended_day`. Um dia conta para o funcionário de `hired_day` até o dia anterior a `ended_day`. `company_statements` ganhou `salaries_cents`.
@@ -160,7 +163,7 @@ Primeira fatia dos empregos (doc 16, F5-1), nas respostas recomendadas: só **fu
 - **Contas:** `resultado = vendas − IC − insumos − salários`; o ILE incide sobre o resultado já líquido. A reserva do ILE usa a folha projetada.
 - **Telas:** aba **Equipe** (vagas, folha por dia, bônus, contratar, dispensar, reativar) e linha **Salários** em Contas (capturas em `docs/assets/equipe/`).
 - **Mudança de assinatura:** `upgradeCompany` e `moveCompanyMoney` recebem `{ tz, now }`, porque a reserva depende do dia de jogo.
-- **Próxima etapa (pedido do dono, 24/12/2026):** folha menor, preços novos e habilidades, no [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md), à espera de aprovação.
+- **Próxima etapa:** níveis e habilidades dos funcionários ([doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md), seção 4), à espera do dono.
 - **Pendente:** cidadão empregado e IR na fonte (F5-3), Central de Empregos, salário variável, manutenção diária (Q5.6), falência (F5-2).
 
 ## 6. Falência e recuperação (F5-2, 19/12/2026)

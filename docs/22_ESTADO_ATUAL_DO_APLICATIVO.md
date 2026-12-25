@@ -56,7 +56,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - **Ciclos de produção em tempo real**, aceleráveis; níveis da empresa; caixa próprio (aportar e retirar).
 - **Mercado Nacional** da população virtual, com demanda por mil habitantes, oferta que recua conforme os jogadores produzem e preços de referência. Cada venda termina num recibo que explica o valor, e as últimas vendas ficam na aba Mercado.
 - **Mercado entre jogadores:** ordens com preço limite, casamento automático, IC retido e faixa regulada.
-- **Funcionários NPC** (bônus de produção, folha no fechamento diário), **falência e recuperação** (prazo, liquidação, lote devolvido, sem punição).
+- **Funcionários NPC** (equipe completa rende +60% e recebe 20% do lucro do dia; [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)), **falência e recuperação** (prazo, liquidação, lote devolvido, sem punição).
 - **População virtual** que cresce por dia (4 dias = 1 ano), limita os empregos e move a demanda.
 
 ### 3.7 Tributos, orçamento e estabilidade (docs 15, 17, 18)
@@ -104,7 +104,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 
 ### 3.10f Alpha 1.0 (doc 40)
 
-- Valores das etapas 1 a 5 do rebalanceamento de 23/12/2026, gravados uma vez e auditados: teto de Đ300 por dia, folha de até 60% da margem, impostos a cada 30 dias, vagas de pesquisa e efetivo vindo da população.
+- Valores das etapas 1 a 5 do rebalanceamento de 23/12/2026, gravados uma vez e auditados: teto de Đ300 por dia, folha das empresas só sobre o lucro, impostos a cada 30 dias, vagas de pesquisa e efetivo vindo da população.
 - Questionário de 8 perguntas a cada dois dias de uso, sem efeito no jogo. A administração lê sem nomes.
 - Painel **Alpha 1.0** com respostas, checklist de 12 itens e valores fora dos documentos.
 

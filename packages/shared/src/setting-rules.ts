@@ -74,6 +74,10 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'market.npc_margins_bps': bySchema(perCategoryNumbers(10_000)),
   'bcd.initial_split_bps': bySchema(splitSchema),
   'bcd.release_rules': bySchema(releaseRulesSchema),
+  'market.prices_since': (v) =>
+    typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) && !Number.isNaN(Date.parse(v))
+      ? null
+      : 'Use data e hora no formato AAAA-MM-DDTHH:MM:SSZ',
   'tax.period_anchor': isDay,
   'survey.start_day': isDay,
   'survey.enabled': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),

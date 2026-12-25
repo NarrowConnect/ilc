@@ -1218,6 +1218,20 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-25 — Venda explicada na `main` e preços novos programados
+
+**Decisão do dono:** "Pode fazer push na main e programar os preços novos". A `main` recebeu a tela de venda, e a conferência dela passou. A etapa 1 do [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md) foi programada na branch de trabalho.
+
+- **Preços, demanda e oferta** da seção 2 do plano. O trigo vai de Đ0,20 a Đ0,60.
+- **Equipe:** completa, rende +60% por 20% do lucro novo do dia, em qualquer nível. O salário vai para o fundo do Mercado Nacional.
+- **Entrada num jogo em andamento:** uma vez por banco, com auditoria. Negociações e cestas antigas deixam de contar, e ordens abertas fora da faixa nova são canceladas com devolução (doc 46, seção 7).
+- **Telas:** a aba Produção mostra o que o próximo ciclo rende e gasta já com a equipe; Contratar diz quanto cada um produz a mais e quanto do lucro recebe.
+- **Conferido:** testes, incluindo a troca num banco com negociações, ordens e referência antigas; ensaio no banco de desenvolvimento, com as telas no navegador; simulação de 45 dias com 20 participantes e de 20 dias com 90, sem falha no livro e com os números previstos no plano.
+
+**Pendente:** autorização do dono para enviar os preços à `main`; depois, reimplantar `ilc-api`, `ilc-worker` e `ilc`. Níveis e habilidades dos funcionários esperam aprovação.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

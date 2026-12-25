@@ -13,7 +13,6 @@ import {
   runInput,
   runOutput,
   sellTotal,
-  staffBonus,
   supplyPrice,
   taxOn,
   type ActivityId,
@@ -36,6 +35,14 @@ const margins = get<PerCategory>('market.npc_margins_bps');
 const wages = get<Record<ActivityId, number>>('jobs.reference_wages');
 const ic = get<number>('tax.ic_bps');
 const ile = get<number>('tax.ile_bps');
+
+/** Valores que valiam antes da etapa 1 (até 25/12/2026). O catálogo já traz os novos. */
+const HOJE = {
+  precos: { trigo: 20, farinha: 50, pao: 40, madeira: 30, tabua: 80, minerio: 40, aco: 150 } as PerProduct,
+  demanda: { trigo: 10, farinha: 10, pao: 20, madeira: 0, tabua: 10, minerio: 0, aco: 8 } as PerProduct,
+  bonusCadaPct: 5,
+  folhaPct: 60,
+};
 
 /** Valores propostos. */
 export const PROPOSTA = {
@@ -101,10 +108,10 @@ export function dia(a: ActivityId, nivel: number, e: Equipe, q: Quando) {
   const r = recipes[a];
   const mult = levels[nivel - 1]!.multiplier;
   const vagas = slots[nivel - 1]!;
-  const precos = q === 'hoje' ? get<PerProduct>('market.reference_prices') : PROPOSTA.precos;
+  const precos = q === 'hoje' ? HOJE.precos : PROPOSTA.precos;
   const bonus =
     q === 'hoje'
-      ? staffBonus(e.n, get<number>('cne.staff_bonus_pct'))
+      ? e.n * HOJE.bonusCadaPct
       : (PROPOSTA.equipePct * e.n + PROPOSTA.capricho * e.producao) / vagas;
   const corte = q === 'hoje' ? 0 : (PROPOSTA.rapidez * e.rapidez) / vagas;
   const auto = q === 'hoje' ? 0 : Math.floor((2 * e.automatico) / vagas);
@@ -124,8 +131,7 @@ export function dia(a: ActivityId, nivel: number, e: Equipe, q: Quando) {
   const porCiclo = venda - taxOn(venda, ic) - insumo;
   const n = ciclos((r.seconds / 3600) * (1 - corte / 100), auto);
   const lucro = porCiclo * n;
-  const pct =
-    q === 'hoje' ? (e.n ? get<number>('payroll.margin_pct') : 0) : (PROPOSTA.folhaPct * e.n) / vagas;
+  const pct = q === 'hoje' ? (e.n ? HOJE.folhaPct : 0) : (PROPOSTA.folhaPct * e.n) / vagas;
   const folha = Math.min((lucro * pct) / 100, wages[a] * e.n);
   return {
     ciclos: n,
@@ -322,8 +328,8 @@ const nivel1 = Object.fromEntries(
 );
 const PRODUTOS = Object.keys(PROPOSTA.precos) as ProductId[];
 const milhares = get<number>('pop.size') / 1000;
-const antes = get<PerProduct>('market.reference_prices');
-const demandaHoje = get<PerProduct>('market.npc_demand_per_1000');
+const antes = HOJE.precos;
+const demandaHoje = HOJE.demanda;
 const precos = PRODUTOS.map((id) => ({
   id,
   refHoje: antes[id],

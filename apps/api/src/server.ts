@@ -1,6 +1,7 @@
 import {
   ActivityRegistry,
   applyAlphaConfig,
+  applyPricePlan,
   bootstrapState,
   registerMinigames,
   seedMinigameBankIfEmpty,
@@ -34,6 +35,7 @@ try {
   const { db, pool } = createDb(env.DATABASE_URL);
   await seedDefaults(db);
   const alpha = await applyAlphaConfig(db, { tz: env.TZ_GAME });
+  await applyPricePlan(db);
   const boot = await bootstrapState(db);
 
   // Só um grupo recebe convocações: um número de pessoa aqui desliga o envio em vez de escrever para ela.

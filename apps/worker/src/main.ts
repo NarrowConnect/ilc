@@ -1,5 +1,6 @@
 import {
   applyAlphaConfig,
+  applyPricePlan,
   bootstrapState,
   completeDueBuilds,
   closeCompanyDays,
@@ -73,6 +74,7 @@ try {
 
   // PRBC: renda garantida à 00:00 no fuso do jogo. Idempotente por cidadão e data.
   await applyAlphaConfig(db, { tz: env.TZ_GAME });
+  await applyPricePlan(db);
   await bootstrapState(db);
   await boss.createQueue(QUEUES.prbc, { retryLimit: 5, retryDelay: 300 });
   await boss.schedule(QUEUES.prbc, '0 0 * * *', null, { tz: env.TZ_GAME });

@@ -1,6 +1,6 @@
 # 46 — Plano: preços de venda, custo e habilidades dos funcionários
 
-**Proposta de 25/12/2026, à espera da aprovação do dono. Nenhum preço nem regra mudou no jogo.** Só a venda explicada (seção 9) já está programada. Versão para imprimir e marcar: [`docs/prototipo/Plano_funcionarios_e_precos.pdf`](prototipo/Plano_funcionarios_e_precos.pdf).
+**Etapa 1 programada em 25/12/2026, com a aprovação do dono:** preços, demanda e oferta (seção 2) e equipe com +60% por 20% do lucro (seção 3). A venda explicada (seção 9) também. **Níveis e habilidades (seção 4) continuam como proposta.** Nas tabelas, "hoje" são os valores de antes da etapa 1. PDF da proposta, como foi aprovada: [`docs/prototipo/Plano_funcionarios_e_precos.pdf`](prototipo/Plano_funcionarios_e_precos.pdf).
 
 Pedido do dono: aumentar os valores de venda, cobrar o funcionário como porcentagem do lucro, aumentar a produção por funcionário e criar habilidades (ao subir de nível, ele inicia sozinho e produz mais). Continua o pedido de 24/12/2026 do [doc 40, seção 10](40_ALPHA_1_0.md).
 
@@ -90,7 +90,7 @@ O funcionário sobe com **7 dias trabalhados** (dias com pelo menos um ciclo ter
 | 1 Automático e 2 Produção | Đ182 | **Đ189** | **Đ166** | Đ152 | **Đ180** | Đ182 | **Đ204** |
 | 1 Automático, 1 Produção e 1 Rapidez | **Đ196** | Đ183 | Đ156 | **Đ163** | Đ175 | **Đ196** | Đ198 |
 | 1 Automático e 2 Rapidez | Đ176 | Đ165 | Đ141 | Đ146 | Đ158 | Đ176 | Đ178 |
-| 3 Produção | Đ160 | Đ154 | Đ139 | Đ134 | Đ147 | Đ160 | Đ166 |
+| 3 Produção | Đ160 | Đ155 | Đ139 | Đ134 | Đ148 | Đ160 | Đ168 |
 | 3 Rapidez | Đ144 | Đ142 | Đ103 | Đ120 | Đ136 | Đ144 | Đ154 |
 
 O melhor caminho depende da empresa: o primeiro ponto em Automático vale para todas. Depois, Produção rende mais no Moinho e na Padaria. Na Fazenda, na Madeireira e na Mineradora, que têm ciclo de 8 horas, misturar Produção e Rapidez rende mais.
@@ -121,30 +121,30 @@ Os custos dos níveis e o multiplicador ficam como estão. "Hoje" considera a em
 
 ## 6. O efeito na economia
 
-Simulador do jogo ([doc 19](19_SIMULADOR_ECONOMIA.md)), numa cópia separada com as regras das seções 2 e 3. As habilidades da seção 4 não entram: os participantes simulados só têm Aprendizes.
+Simulador do jogo ([doc 19](19_SIMULADOR_ECONOMIA.md)), refeito em 25/12/2026 com a etapa 1 já programada. As habilidades da seção 4 não entram: os participantes simulados só têm Aprendizes.
 
 | Em 45 dias, 20 participantes e 15 empresas | Hoje | Proposta |
 | --- | --- | --- |
 | Movimento das empresas por dia, no fim | Đ1.705 | Đ9.231 |
-| Impostos recolhidos | Đ3.777 | Đ20.358 |
-| Salários pagos | Đ0 | Đ25.685 |
-| Dinheiro com cidadãos e empresas, no fim | Đ155.092 | Đ225.815 |
-| Fundo do Mercado Nacional, de Đ500 mil | Đ477.819 | Đ380.515 |
+| Impostos recolhidos | Đ3.777 | Đ20.453 |
+| Salários pagos | Đ0 | Đ25.749 |
+| Dinheiro com cidadãos e empresas, no fim | Đ155.092 | Đ226.265 |
+| Fundo do Mercado Nacional, de Đ500 mil | Đ477.819 | Đ379.968 |
 | Empresas que chegaram ao nível II | 0 | 4 |
 | Falhas no livro de contas | 0 | 0 |
 
 - "Hoje" é a simulação sem contratações. Obrigando todos a contratar com as regras atuais, o dinheiro em circulação termina menor: Đ145.365.
 - **O fundo aguenta.** No ritmo do fim da simulação, ele só pediria a primeira ajuda de Đ100 mil à Reserva, que tem Đ8 milhões, por volta do dia 160.
-- **Com 90 participantes e 68 empresas**, em 20 dias, o livro também fechou. O fundo gastou cerca de Đ6,8 mil por dia: a primeira ajuda viria por volta do dia 65 e depois a cada 15 dias.
+- **Com 90 participantes e 68 empresas**, em 20 dias, o livro também fechou. O fundo gastou cerca de Đ6,9 mil por dia: a primeira ajuda viria por volta do dia 65 e depois a cada 15 dias.
 - Nesse tamanho, trigo, madeira e minério **chegam ao limite da demanda**, e as indústrias ficam sem insumo, porque o Mercado Nacional vende menos quando os jogadores produzem mais. Os participantes simulados não negociam entre si; com pessoas, é aí que uma empresa passa a vender para a outra. Acima de 50 empresas, vale rever a demanda.
 - O dinheiro em circulação termina 46% maior do que com as regras de hoje. Treino, impostos e níveis novos são as saídas; é o número a acompanhar no painel.
 
-**Mudança recomendada: o salário vai para o fundo do Mercado Nacional**, em vez do Tesouro. É a população gastando o que ganhou, e é esse fundo que paga as vendas das empresas. O dinheiro circula e nenhum Đ novo nasce.
+**Já em vigor: o salário vai para o fundo do Mercado Nacional**, em vez do Tesouro. É a população gastando o que ganhou, e é esse fundo que paga as vendas das empresas. O dinheiro circula e nenhum Đ novo nasce.
 
 **O que vigiar**
 
 - O fundo paga mais por dia. Painel e Reserva do Banco Central já existem para isso; o limite de demanda por produto é a trava.
-- A inflação daria um salto falso no dia da troca. A cesta precisa recomeçar a contagem com os preços novos.
+- A inflação daria um salto falso no dia da troca. Por isso a cesta recomeça a contagem com os preços novos.
 - Obras que pedem tábua e aço ficam mais caras para quem compra de outros jogadores: a obra de nível III pede 200 tábuas e 40 kg de aço, cerca de Đ220 hoje e Đ428 na proposta.
 - O limite proposto de 25% da demanda por jogador ([doc 40](40_ALPHA_1_0.md), seção 8) prenderia uma empresa de nível III com equipe treinada. Se for adotado, deve valer só enquanto houver outro vendedor no dia.
 
@@ -152,29 +152,48 @@ Simulador do jogo ([doc 19](19_SIMULADOR_ECONOMIA.md)), numa cópia separada com
 
 | Etapa | O que entra | Por quê nesta ordem |
 | --- | --- | --- |
-| 1 | Preços, demanda e oferta novos, folha de 20%, equipe de +60%, salário para o fundo, cesta da inflação recomeçada | Corrige o prejuízo de contratar |
+| 1 (**programada**) | Preços, demanda e oferta novos, folha de 20%, equipe de +60%, salário para o fundo, cesta da inflação recomeçada | Corrige o prejuízo de contratar |
 | 2 | Níveis do funcionário, dias trabalhados, treino, Automático, Produção e Rapidez, com aviso de insumo | Precisa de dados novos no banco |
 | 3 | Rodar o simulador com as habilidades e ajustar | Confere a etapa 2 na economia inteira |
 
 - Todos os números entram em Configuração. Nenhum fica fixo no código.
-- Referências de preço já formadas por negociações entre jogadores ficam gravadas no banco e valem mais que a Configuração. A etapa 1 precisa trocá-las também, com registro na auditoria.
 - Funcionários já contratados continuam, como Aprendizes, com os dias trabalhados contados desde a contratação.
+
+### Como a etapa 1 entra num jogo em andamento
+
+`applyPricePlan` (`packages/core/src/alpha.ts`) roda quando a API ou o worker sobem e vale **uma vez por banco**, com tudo na auditoria:
+
+1. **Grava os valores novos** de preços, demanda, oferta, folha e equipe. O que o admin mudar depois fica. `cne.staff_bonus_pct` sai e `cne.team_bonus_pct` entra.
+2. **Marca a hora da troca** em `market.prices_since`. Negociações, referências e cestas de inflação anteriores deixam de contar: elas puxariam os preços novos para baixo e criariam uma inflação falsa.
+3. **Cancela as ordens abertas fora da faixa nova** e devolve o produto ao estoque e o dinheiro ao caixa livre. Sem isso, um trigo deixado à venda por Đ0,20 seria comprado na hora por um terço do valor.
+
+O que muda para quem já joga:
+
+- O estoque guardado passa a valer o preço novo.
+- Quem já tem funcionários continua com eles, agora com 60% somados pela equipe completa. O ciclo em andamento termina com a quantidade que já tinha.
+- A indústria com equipe **gasta mais insumo na mesma proporção** em que produz mais.
+
+**Decisões tomadas na entrega (o dono pode mudar)**
+
+- A folha é sobre o **lucro novo do dia**: quanto a margem acumulada passou do maior valor que já teve. Quem contrata tarde não paga pelo lucro antigo, e insumo comprado ontem é descontado da venda de hoje.
+- Com parte das vagas ocupadas, a equipe produz e recebe só essa parte: com 1 de 2 funcionários, +30% por 10% do lucro.
+- O teto continua sendo o salário de referência de cada um.
 
 ## 8. Decisões do dono
 
 | Decisão | Recomendação |
 | --- | --- |
-| Preços e demanda da seção 2 | Aprovar |
-| Equipe completa: +60% de produção por 20% do lucro | Aprovar |
+| Preços e demanda da seção 2 | **Aprovado em 25/12/2026** |
+| Equipe completa: +60% de produção por 20% do lucro | **Aprovado em 25/12/2026** |
 | Níveis a cada 7 dias trabalhados e treino de Đ60, Đ90 e Đ120 | Aprovar |
 | Automático, Produção e Rapidez com os valores da seção 4 | Aprovar |
 | Trocar a habilidade pagando o último treino de novo | Aprovar |
-| Salário para o fundo do Mercado Nacional | Aprovar |
-| Quando começar | Etapa 1 já, porque hoje contratar dá prejuízo; etapa 2 depois dos 7 dias de teste |
+| Salário para o fundo do Mercado Nacional | Entrou com a etapa 1 |
+| Quando começar a etapa 2 | Depois dos 7 dias de teste |
 
 ## 9. A venda explicada, para validar
 
-Pedido do dono (25/12/2026): retorno depois de vender, explicado na primeira venda após a atualização, que se possa consultar na parte de venda, em linguagem mais intuitiva e com uma experiência mais agradável. **Já programado**, com os preços de hoje; as contas da tela seguem os preços do servidor e acompanham a etapa 1 sem mudança. Detalhe técnico no [doc 14, seção 12](14_EMPRESAS_E_MERCADO.md).
+Pedido do dono (25/12/2026): retorno depois de vender, explicado na primeira venda após a atualização, que se possa consultar na parte de venda, em linguagem mais intuitiva e com uma experiência mais agradável. **Já programado.** As contas da tela seguem os preços do servidor. Detalhe técnico no [doc 14, seção 12](14_EMPRESAS_E_MERCADO.md).
 
 | Antes de vender | Depois de vender |
 | --- | --- |

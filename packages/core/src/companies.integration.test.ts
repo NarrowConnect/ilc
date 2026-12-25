@@ -111,6 +111,37 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     ({ db, pool } = createDb(url));
     await seedDefaults(db);
     await db.update(settings).set({ value: '2026-12-01' }).where(eq(settings.key, 'tax.period_anchor'));
+    // Tabela própria do teste: aqui se confere a regra, e o valor em vigor pode mudar.
+    for (const [key, value] of Object.entries({
+      'market.reference_prices': {
+        trigo: 20,
+        farinha: 50,
+        pao: 40,
+        madeira: 30,
+        tabua: 80,
+        minerio: 40,
+        aco: 150,
+      },
+      'market.npc_demand_per_1000': {
+        trigo: 10,
+        farinha: 10,
+        pao: 20,
+        madeira: 0,
+        tabua: 10,
+        minerio: 0,
+        aco: 8,
+      },
+      'market.npc_supply_per_day': {
+        trigo: 2000,
+        farinha: 1000,
+        pao: 0,
+        madeira: 1500,
+        tabua: 0,
+        minerio: 1500,
+        aco: 0,
+      },
+    }))
+      await db.update(settings).set({ value }).where(eq(settings.key, key));
     await bootstrapState(db);
     const [u] = await db
       .insert(users)
@@ -410,12 +441,12 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     expect((await checkLedger(db)).ok).toBe(true);
   });
 
-  it('funcionários NPC: bônus e folha de até 60% da margem realizada, sem margem não há folha (doc 40)', async () => {
+  it('funcionários NPC: equipe completa rende +60% e recebe 20% do lucro novo; sem lucro não há folha (doc 46)', async () => {
     const u = await citizen();
     await fund(u, 2000_00, 'f7');
     await placeObject(db, admin, { kind: 'lote', x: 17, y: 5 });
     const { id } = await openCompany(db, u, { name: 'Sítio Equipe', activity: 'fazenda' });
-    const treasury = await db.transaction((tx) => systemAccountId(tx, 'treasury'));
+    const fund7 = await db.transaction((tx) => systemAccountId(tx, 'npc_fund'));
     const stranger = await citizen();
 
     const a = await hireStaff(db, u, id, opts());
@@ -426,25 +457,26 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
 
     // Sem venda não há margem: a equipe não custa nada e ninguém é suspenso.
     const [v] = await myCompanies(db, u, opts());
-    expect(v).toMatchObject({ staffCap: 2, payrollMarginPct: 60, bonusNowPct: 10 });
+    expect(v).toMatchObject({ staffCap: 2, payrollMarginPct: 20, bonusNowPct: 60, nextOutputQty: 160 });
     expect(v!.today).toMatchObject({ salariesCents: 0, resultCents: 0 });
-    expect((await startRun(db, u, id, opts())).outputQty).toBe(110); // 100 kg + 2 × 5%
+    expect((await startRun(db, u, id, opts())).outputQty).toBe(160); // 100 kg + 60% da equipe completa
     const day2 = at(30 * H);
     await completeDueRuns(db, day2);
     await closeCompanyDays(db, opts(day2));
     expect((await myCompanies(db, u, opts(day2)))[0]!.staff.map((x) => x.status)).toEqual(['ativo', 'ativo']);
 
-    // 100 kg × Đ0,16 = Đ16, menos o IC de Đ0,80: margem Đ15,20 e folha de Đ9,12 (60%).
+    // 100 kg × Đ0,16 = Đ16, menos o IC de Đ0,80: lucro de Đ15,20 e folha de Đ3,04 (20%).
     await tradeWithMarket(db, u, { companyId: id, product: 'trigo', qty: 100, side: 'venda' }, opts(day2));
     expect((await myCompanies(db, u, opts(day2)))[0]!.today).toMatchObject({
-      salariesCents: 9_12,
-      resultCents: 6_08,
-      ileDueCents: 60,
+      salariesCents: 3_04,
+      resultCents: 12_16,
+      ileDueCents: 1_21,
     });
-    const before = await balanceOf(db, treasury);
+    const before = await balanceOf(db, fund7);
     const day3 = at(54 * H);
     await closeCompanyDays(db, opts(day3));
-    expect(await balanceOf(db, treasury)).toBe(before + 9_12);
+    // O salário volta para o fundo que paga as vendas.
+    expect(await balanceOf(db, fund7)).toBe(before + 3_04);
     expect(await closeCompanyDays(db, opts(day3))).toBe(0);
     // O dia seguinte não paga de novo sobre a mesma margem.
     await closeCompanyDays(db, opts(at(78 * H)));
@@ -453,7 +485,18 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
       salariesCents: 0,
     });
     await fireStaff(db, u, a.id, opts(at(78 * H)));
-    expect((await myCompanies(db, u, opts(at(78 * H))))[0]!.bonusNowPct).toBe(5);
+    // Com metade das vagas, metade da produção e metade da folha.
+    expect((await myCompanies(db, u, opts(at(78 * H))))[0]!.bonusNowPct).toBe(30);
+    await tradeWithMarket(
+      db,
+      u,
+      { companyId: id, product: 'trigo', qty: 50, side: 'venda' },
+      opts(at(78 * H)),
+    );
+    expect((await myCompanies(db, u, opts(at(78 * H))))[0]!.today).toMatchObject({
+      revenueCents: 8_00,
+      salariesCents: 76, // 10% de Đ7,60
+    });
     expect((await checkLedger(db)).ok).toBe(true);
   });
 

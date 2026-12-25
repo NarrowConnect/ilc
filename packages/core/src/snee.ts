@@ -51,7 +51,7 @@ export async function economySnapshot(db: Db, opts: { tz: string; now?: Date }):
   const [done] = await db.select().from(econSnapshots).where(eq(econSnapshots.day, today));
   if (done) return false;
 
-  const s = await getSettings(db, ['snee.basket', 'econ.inflation_bands_bps']);
+  const s = await getSettings(db, ['snee.basket', 'econ.inflation_bands_bps', 'market.prices_since']);
   const weights = s['snee.basket'] as Record<string, number>;
   const bands = s['econ.inflation_bands_bps'] as InflationBands;
   const cfg = await companyConfig(db);
@@ -60,7 +60,13 @@ export async function economySnapshot(db: Db, opts: { tz: string; now?: Date }):
   const [from] = await db
     .select()
     .from(econSnapshots)
-    .where(gte(econSnapshots.day, addDays(today, -30)))
+    .where(
+      and(
+        gte(econSnapshots.day, addDays(today, -30)),
+        // A cesta recomeça a contagem quando a tabela de preços muda (doc 46, seção 7).
+        gte(econSnapshots.createdAt, new Date(s['market.prices_since'] as string)),
+      ),
+    )
     .orderBy(asc(econSnapshots.day))
     .limit(1);
   const [prev] = await db.select().from(econSnapshots).orderBy(desc(econSnapshots.day)).limit(1);

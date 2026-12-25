@@ -6,6 +6,15 @@ import { z } from 'zod';
  */
 export const ALPHA_VERSION = 'Nação Digital — Alpha 1.0';
 
+/** Etapa 1 do plano de preços e funcionários (doc 46): gravados uma vez por banco, como os da Alpha. */
+export const PRICE_PLAN_KEYS: readonly string[] = [
+  'market.reference_prices',
+  'market.npc_demand_per_1000',
+  'market.npc_supply_per_day',
+  'payroll.margin_pct',
+  'cne.team_bonus_pct',
+];
+
 /**
  * Parâmetros com valor definido nas Etapas 1 a 5. Na primeira subida desta versão, o servidor grava
  * neles o valor do catálogo e o status `aprovado`, uma vez só e com o antes e o depois na auditoria. O
@@ -30,6 +39,7 @@ export const ALPHA_KEYS: readonly string[] = [
   'cne.lot_price',
   'cne.levels',
   'cne.activities',
+  'cne.team_bonus_pct',
   'payroll.margin_pct',
   // Etapa 2: mercado, população, tributos, Banco Central e orçamento
   'market.reference_prices',

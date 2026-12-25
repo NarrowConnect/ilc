@@ -82,8 +82,11 @@ describe('funcionários (F5-1)', () => {
     expect(maxStaff([2, 4, 8], 1)).toBe(2);
     expect(maxStaff([2, 4, 8], 3)).toBe(8);
     expect(maxStaff([2, 4, 8], 9)).toBe(8);
-    expect(staffBonus(3, 5)).toBe(15);
-    expect(staffBonus(-1, 5)).toBe(0);
+    // Equipe completa rende +60% em qualquer nível; cada um responde pela sua parte das vagas.
+    expect([staffBonus(1, 2, 60), staffBonus(2, 2, 60), staffBonus(1, 8, 60)]).toEqual([30, 60, 7.5]);
+    expect([staffBonus(-1, 2, 60), staffBonus(3, 2, 60), staffBonus(1, 0, 60)]).toEqual([0, 60, 0]);
+    // O insumo acompanha a equipe, sem perder nem ganhar uma unidade por arredondamento.
+    expect([runInput(100, 1, 60), runInput(100, 1.5, 7.5), runInput(100, 1)]).toEqual([160, 162, 100]);
   });
 });
 

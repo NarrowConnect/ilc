@@ -5,6 +5,7 @@ import {
   ALPHA_KEYS,
   alphaCheckSchema,
   DEFAULT_SETTINGS,
+  PRICE_PLAN_KEYS,
   SEED_TECHS,
   SURVEY,
   SURVEY_ID,
@@ -17,6 +18,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
+import { cancelOrdersOutOfBand } from './market.js';
 import { getSettings } from './settings.js';
 import { gameDate } from './time.js';
 
@@ -25,7 +27,13 @@ import { gameDate } from './time.js';
 const MARK = 'alpha.applied';
 const catalog = new Map(DEFAULT_SETTINGS.map((d) => [d.key, d]));
 
-async function setValue(tx: Tx, key: string, value: unknown, status: 'aprovado' | null) {
+async function setValue(
+  tx: Tx,
+  key: string,
+  value: unknown,
+  status: 'aprovado' | null,
+  reason = 'Rebalanceamento da Alpha 1.0 (doc 40)',
+) {
   const [old] = await tx.select().from(settings).where(eq(settings.key, key));
   if (!old) return false;
   const nextStatus = status ?? old.status;
@@ -41,7 +49,7 @@ async function setValue(tx: Tx, key: string, value: unknown, status: 'aprovado' 
     entityId: key,
     oldData: { value: old.value, status: old.status },
     newData: { value, status: nextStatus },
-    reason: 'Rebalanceamento da Alpha 1.0 (doc 40)',
+    reason,
   });
   return true;
 }
@@ -101,6 +109,56 @@ export async function applyAlphaConfig(
       newData: { changed, day: today },
     });
     return { applied: true, changed };
+  });
+}
+
+const PLAN_MARK = 'price_plan.applied';
+const PLAN_REASON = 'Preços de venda e equipe (doc 46, etapa 1)';
+/** Parâmetro que a etapa 1 substituiu: o bônus deixou de ser por funcionário. */
+const RETIRED_KEY = 'cne.staff_bonus_pct';
+
+/**
+ * Etapa 1 do plano de preços e funcionários (doc 46), uma única vez por banco: preços, demanda, oferta,
+ * folha e equipe novos. Marca a hora da troca, para que negociações e cestas antigas não puxem os
+ * preços novos, e cancela as ordens abertas que ficaram fora da faixa.
+ */
+export async function applyPricePlan(db: Db): Promise<{ applied: boolean; ordersCancelled: number }> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('alpha:config'))`);
+    const [done] = await tx
+      .select({ id: auditLog.id })
+      .from(auditLog)
+      .where(eq(auditLog.action, PLAN_MARK))
+      .limit(1);
+    if (done) return { applied: false, ordersCancelled: 0 };
+    for (const key of PRICE_PLAN_KEYS)
+      await setValue(tx, key, catalog.get(key)!.value, 'aprovado', PLAN_REASON);
+    const [clock] = (
+      await tx.execute<{ at: string }>(
+        sql`select to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at`,
+      )
+    ).rows;
+    await setValue(tx, 'market.prices_since', clock!.at, 'aprovado', PLAN_REASON);
+    const [old] = await tx.delete(settings).where(eq(settings.key, RETIRED_KEY)).returning();
+    if (old)
+      await tx.insert(auditLog).values({
+        actorKind: 'system',
+        action: 'setting.retired',
+        entity: 'setting',
+        entityId: RETIRED_KEY,
+        oldData: { value: old.value, status: old.status },
+        reason: PLAN_REASON,
+      });
+    const orders = await cancelOrdersOutOfBand(tx);
+    await tx.insert(auditLog).values({
+      actorKind: 'system',
+      action: PLAN_MARK,
+      entity: 'setting',
+      entityId: 'market.reference_prices',
+      newData: { since: clock!.at, ordersCancelled: orders },
+      reason: PLAN_REASON,
+    });
+    return { applied: true, ordersCancelled: orders.length };
   });
 }
 

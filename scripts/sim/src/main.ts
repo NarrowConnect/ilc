@@ -27,6 +27,7 @@ import {
   checkLedger,
   closeCompanyDays,
   applyAlphaConfig,
+  applyPricePlan,
   closeIncomeTaxPeriods,
   closePropertyTaxPeriods,
   completeDueRuns,
@@ -51,7 +52,7 @@ import {
 } from '@nd/core';
 import { activitySessions, createDb, prepareTestDatabase, seedDefaults, users } from '@nd/db';
 import { eq } from 'drizzle-orm';
-import { ACTIVITY_IDS, runInput, type ActivityId, type ProductId } from '@nd/shared';
+import { ACTIVITY_IDS, type ActivityId, type ProductId } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -108,6 +109,7 @@ const dayStart = (d: number, t0: Date) => new Date(t0.getTime() + d * 86_400_000
 const t0 = new Date(`${gameDate(new Date(), TZ)}T03:00:00Z`);
 await seedDefaults(db);
 await applyAlphaConfig(db, { tz: TZ, now: t0 });
+await applyPricePlan(db);
 await bootstrapState(db);
 
 const [admin] = await db
@@ -277,10 +279,13 @@ async function botStep(b: Bot, now: Date) {
         opts,
       ),
     );
+  // Contrata até encher as vagas: a folha só sai do lucro (doc 46).
+  if (view.staff.length < view.staffCap) await safe(() => hireStaff(db, b.id, view.id, opts));
   // Compra insumo e começa um ciclo.
   if (!view.current) {
     if (view.recipe.input) {
-      const need = runInput(view.recipe.input.qty, view.multiplier);
+      // Folga para a produção de quem acabou de ser contratado.
+      const need = view.nextInputQty + (view.staff.length < view.staffCap ? view.recipe.input.qty : 0);
       const have = view.stock[view.recipe.input.product as ProductId] ?? 0;
       if (have < need)
         await safe(() =>
@@ -299,10 +304,9 @@ async function botStep(b: Bot, now: Date) {
     }
     await safe(() => startRun(db, b.id, view.id, opts));
   }
-  // Especuladores reinvestem: sobem de nível e contratam quando há caixa.
+  // Especuladores reinvestem: sobem de nível quando há caixa.
   if (b.profile === 'especulador' && view.balanceCents > 1500_00) {
     if (view.nextLevel) await safe(() => upgradeCompany(db, b.id, view.id, opts));
-    await safe(() => hireStaff(db, b.id, view.id, opts));
   }
 }
 

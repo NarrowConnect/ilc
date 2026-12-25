@@ -96,6 +96,8 @@ interface CompanyView {
   recipe: Recipe;
   multiplier: number;
   bonusNowPct: number;
+  nextInputQty: number;
+  nextOutputQty: number;
   activeToday: boolean;
   current: RunView | null;
   recent: RunView[];
@@ -547,7 +549,7 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
   }, [cur, left, onDone]);
 
   const r = c.recipe;
-  const needed = r.input ? Math.ceil(r.input.qty * c.multiplier) : 0;
+  const needed = c.nextInputQty;
   const has = r.input ? c.stock[r.input.product] : 0;
   const missing = r.input ? Math.max(0, needed - has) : 0;
   const balance = data.accelerators[kind] ?? 0;
@@ -646,8 +648,8 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
             <Stat
               icon={<Package />}
               label={`Produz ${PRODUCTS[r.output.product].name.toLowerCase()}`}
-              value={`${Math.floor(r.output.qty * c.multiplier).toLocaleString('pt-BR')} ${PRODUCTS[r.output.product].unit}`}
-              text="Antes do bônus. O resultado vai para o estoque quando o ciclo termina."
+              value={`${c.nextOutputQty.toLocaleString('pt-BR')} ${PRODUCTS[r.output.product].unit}`}
+              text="Já com a equipe e os outros bônus. Vai para o estoque quando o ciclo termina."
             />
             <Stat
               icon={<Clock />}
@@ -669,9 +671,9 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
             info={{
               icon: <Play />,
               title: 'Iniciar produção',
-              text: recipeText(r, c.multiplier),
+              text: `${r.input ? `${qtyLabel(r.input.product, needed)} → ` : ''}${qtyLabel(r.output.product, c.nextOutputQty)} em ${formatDuration(r.seconds)}`,
               rows: c.bonusNowPct
-                ? [{ icon: <TrendingUp />, label: 'Bônus', value: `+${c.bonusNowPct}%` }]
+                ? [{ icon: <TrendingUp />, label: 'Bônus incluído', value: `+${c.bonusNowPct}%` }]
                 : [],
               blocked: missing
                 ? `Faltam ${qtyLabel(r.input!.product, missing)}. Compre na aba Mercado.`
@@ -804,7 +806,7 @@ function Market({
       return ok;
     });
 
-  const inputNeed = r.input ? Math.ceil(r.input.qty * c.multiplier) : 0;
+  const inputNeed = c.nextInputQty;
   const lacks = r.input ? Math.max(0, inputNeed - c.stock[r.input.product]) : 0;
   const staff = c.staff.filter((x) => x.status === 'ativo').length;
   const ctx: SaleContext = {
@@ -812,7 +814,7 @@ function Market({
     ilePct: pct(data.config.ileBps),
     demandLeft: data.market.find((m) => m.product === receipt?.sale.product)?.demandLeft ?? 0,
     staff,
-    payrollPct: c.payrollMarginPct,
+    payrollPct: share(staff, c.payrollMarginPct, c.staffCap),
     goal: c.nextLevel
       ? {
           name: c.nextLevel.name,
@@ -1267,13 +1269,13 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
           icon={<Coins />}
           label="Folha de hoje"
           value={money(c.today.salariesCents)}
-          text={`A equipe recebe até ${c.payrollMarginPct}% do que sobra das vendas depois do IC e dos insumos, limitado ao salário de referência. Sem margem, não há folha: contratar nunca dá prejuízo.`}
+          text={`A equipe completa recebe ${c.payrollMarginPct}% do lucro do dia; cada um, ${share(1, c.payrollMarginPct, c.staffCap)}%. Sem lucro, não há salário: contratar nunca dá prejuízo.`}
         />
         <Stat
           icon={<TrendingUp />}
           label="Bônus de produção"
-          value={`+${active.length * c.staffBonusEachPct}%`}
-          text={`Cada funcionário ativo soma ${c.staffBonusEachPct}% ao ciclo.`}
+          value={`+${num1(active.length * c.staffBonusEachPct)}%`}
+          text={`Cada funcionário ativo soma ${num1(c.staffBonusEachPct)}% ao ciclo. O insumo sobe na mesma medida.`}
         />
       </div>
       <Card title="Funcionários" className="list">
@@ -1321,10 +1323,15 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
         info={{
           icon: <UserPlus />,
           title: 'Contratar funcionário',
-          text: `O salário sai só do que sobrar das vendas: até ${c.payrollMarginPct}% da margem para a equipe toda. Você pode dispensar quando quiser.`,
+          text: 'O salário é uma parte do lucro do dia. Dia sem lucro, sem salário. Você pode dispensar quando quiser.',
           rows: [
+            { icon: <TrendingUp />, label: 'Produz a mais', value: `+${num1(c.staffBonusEachPct)}%` },
+            {
+              icon: <Coins />,
+              label: 'Recebe do lucro',
+              value: `${share(1, c.payrollMarginPct, c.staffCap)}%`,
+            },
             { icon: <Coins />, label: 'Salário máximo por dia', value: money(c.staffWageCents) },
-            { icon: <TrendingUp />, label: 'Produção', value: `+${c.staffBonusEachPct}%` },
           ],
           blocked: full ? 'Não há vagas neste nível. Suba a empresa de nível para contratar mais.' : null,
           action: {
@@ -1345,6 +1352,10 @@ const supplyTotal = (qty: number, m: MarketProduct, cutPct: number) =>
     buyTotal(m.supplyPriceCents, qty),
     Math.max(buyTotal(m.referenceCents, qty), withCut(buyTotal(m.supplyPriceCents, qty), cutPct)),
   );
+/** Número com no máximo uma casa: 7,5 ou 30. */
+const num1 = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+/** Parte do lucro que vai para `n` funcionários, em %. */
+const share = (n: number, pct: number, slots: number) => num1(slots ? (pct * n) / slots : 0);
 const gross = (qty: number, m: MarketProduct) => sellTotal(m.priceCents, qty);
 const pct = (bps: number) => `${(bps / 100).toLocaleString('pt-BR')}%`;
 /** Caixa livre: o saldo menos o ILE reservado do período aberto. */

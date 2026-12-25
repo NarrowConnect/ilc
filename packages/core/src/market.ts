@@ -9,7 +9,7 @@ import {
   type ProductId,
 } from '@nd/shared';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lt, ne, sql } from 'drizzle-orm';
 import {
   baseReferences,
   committedBuys,
@@ -51,13 +51,15 @@ export async function updateMarketReferences(db: Db, opts: Opts): Promise<number
   const today = gameDate(opts.now ?? new Date(), opts.tz);
   const s = await getSettings(db, [
     'market.reference_prices',
+    'market.prices_since',
     'market.ref_window_trades',
     'market.ref_max_step_pct',
     'market.ref_pair_trades',
   ]);
   const window = s['market.ref_window_trades'] as number;
   const perPair = s['market.ref_pair_trades'] as number;
-  const previous = await baseReferences(db, s['market.reference_prices'] as Record<ProductId, number>);
+  const since = s['market.prices_since'] as string;
+  const previous = await baseReferences(db, s['market.reference_prices'] as Record<ProductId, number>, since);
   let changed = 0;
   for (const product of PRODUCT_IDS) {
     const [done] = await db
@@ -68,7 +70,13 @@ export async function updateMarketReferences(db: Db, opts: Opts): Promise<number
     const rows = await db
       .select()
       .from(marketTrades)
-      .where(and(eq(marketTrades.product, product), lt(marketTrades.day, today)))
+      .where(
+        and(
+          eq(marketTrades.product, product),
+          lt(marketTrades.day, today),
+          gte(marketTrades.createdAt, new Date(since)),
+        ),
+      )
       .orderBy(desc(marketTrades.createdAt), desc(marketTrades.id))
       .limit(window * REF_SCAN);
     const seen = new Map<string, number>();
@@ -314,6 +322,50 @@ async function executeTrade(
   });
 }
 
+/** Fecha uma ordem aberta e devolve ao estoque o que ela guardava. Quem chama já tem as travas. */
+async function closeOrder(tx: Tx, o: typeof marketOrders.$inferSelect) {
+  if (o.side === 'venda' && o.qtyLeft > 0)
+    await moveStock(tx, {
+      companyId: o.companyId,
+      product: o.product as ProductId,
+      qty: o.qtyLeft,
+      reason: 'reserva',
+      key: `order:${o.id}:release`,
+      refType: 'market_order',
+      refId: o.id,
+    });
+  const [fresh] = await tx
+    .update(marketOrders)
+    .set({ status: 'cancelada' })
+    .where(eq(marketOrders.id, o.id))
+    .returning();
+  return fresh!;
+}
+
+/**
+ * Cancela as ordens abertas cujo preço ficou fora da faixa aceita hoje e devolve o que elas guardavam.
+ * Usada quando a tabela de preços muda: uma venda pelo preço antigo seria prejuízo certo para quem a deixou.
+ */
+export async function cancelOrdersOutOfBand(tx: Tx): Promise<string[]> {
+  const cfg = await companyConfig(tx);
+  const closed: string[] = [];
+  for (const product of PRODUCT_IDS) {
+    await lockProduct(tx, product);
+    const band = priceBand(cfg.prices[product], cfg.bandsPct[cfg.categories[product]]);
+    const open = await tx
+      .select()
+      .from(marketOrders)
+      .where(and(eq(marketOrders.product, product), eq(marketOrders.status, 'aberta')))
+      .for('update');
+    for (const o of open)
+      if (o.limitPriceCents < band.min || o.limitPriceCents > band.max) {
+        await closeOrder(tx, o);
+        closed.push(o.id);
+      }
+  }
+  return closed;
+}
+
 export async function cancelOrder(db: Db, userId: string, orderId: string): Promise<OrderView> {
   return db.transaction(async (tx) => {
     const [o0] = await tx.select().from(marketOrders).where(eq(marketOrders.id, orderId));
@@ -326,22 +378,7 @@ export async function cancelOrder(db: Db, userId: string, orderId: string): Prom
     const [o] = await tx.select().from(marketOrders).where(eq(marketOrders.id, orderId)).for('update');
     if (!o || o.status !== 'aberta')
       throw new DomainError('ORDER_CLOSED', 'Esta ordem já foi executada ou cancelada.', 409);
-    if (o.side === 'venda' && o.qtyLeft > 0)
-      await moveStock(tx, {
-        companyId: c.id,
-        product: o.product as ProductId,
-        qty: o.qtyLeft,
-        reason: 'reserva',
-        key: `order:${o.id}:release`,
-        refType: 'market_order',
-        refId: o.id,
-      });
-    const [fresh] = await tx
-      .update(marketOrders)
-      .set({ status: 'cancelada' })
-      .where(eq(marketOrders.id, o.id))
-      .returning();
-    return view(fresh!);
+    return view(await closeOrder(tx, o));
   });
 }
 
