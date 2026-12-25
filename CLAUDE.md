@@ -53,6 +53,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Sons: ambiente, momentos, toques e ajustes             | `docs/44_SONS.md`                                                        |
 | Microinterações e sensação de conquista                | `docs/45_MICROINTERACOES.md`                                             |
 | Preços, equipe, níveis e habilidades dos funcionários  | `docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md`                                 |
+| Melhorias das empresas: plano por fases (proposta)     | `docs/47_PLANO_MELHORIAS_EMPRESAS.md`                                    |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |

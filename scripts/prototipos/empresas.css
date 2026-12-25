@@ -1,0 +1,335 @@
+body {
+  margin: 0;
+}
+.fone {
+  display: flex;
+  flex-direction: column;
+  height: 844px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.fone main {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fone main > * {
+  flex: none;
+  margin: 0;
+}
+.fone h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.fone h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fone .card {
+  display: grid;
+  gap: 12px;
+}
+.fone .card h3 {
+  margin: 0;
+}
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 20px 14px;
+}
+.topo b {
+  display: block;
+  font-size: 21px;
+  font-weight: 760;
+  font-stretch: 108%;
+}
+.fone small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.pe {
+  padding: 12px 20px 22px;
+  border-top: 1px solid var(--line);
+}
+.ln,
+.meta,
+.row2,
+.ganho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.row2 {
+  justify-content: space-between;
+}
+.ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.ln .v {
+  white-space: nowrap;
+}
+.conta {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+}
+.conta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 15px;
+}
+.conta dt {
+  color: var(--muted);
+}
+.conta dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.conta .ouro dd {
+  color: var(--gold);
+  font-size: 18px;
+}
+.obs,
+.txt,
+.rot {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.txt b {
+  color: var(--text);
+}
+.grande {
+  font-size: 38px;
+  font-weight: 780;
+  line-height: 1;
+}
+.feito,
+.porta {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 8px 0 6px;
+  text-align: center;
+}
+.feito p,
+.porta p {
+  margin: 0;
+  color: var(--muted);
+}
+.medal {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+}
+.porta > svg {
+  width: 56px;
+  height: 56px;
+  color: var(--muted);
+}
+.barras {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 140px;
+}
+.barras span {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+.barras i {
+  width: 24px;
+  border-radius: 5px 5px 0 0;
+  background: var(--info);
+}
+.barras em {
+  color: var(--muted);
+  font-size: 13px;
+  font-style: normal;
+}
+.cena {
+  width: 100%;
+  height: 250px;
+  border-radius: 18px;
+  object-fit: cover;
+}
+.niveis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  text-align: center;
+  font-size: 14px;
+}
+.niveis img {
+  display: block;
+  width: 100%;
+  height: 84px;
+  margin-bottom: 6px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.niveis .on img {
+  border-color: var(--text);
+}
+.cores {
+  display: flex;
+  gap: 14px;
+}
+.cores i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.cores .on {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--text);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chips span {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 15px;
+  font-weight: 620;
+}
+.chips .on {
+  background: var(--text);
+  color: var(--ink);
+}
+.chips .off {
+  color: var(--muted);
+}
+.par {
+  display: grid;
+  grid-template-columns: 1fr 28px 1fr;
+  align-items: center;
+  padding: 6px 0;
+  text-align: center;
+}
+.par span {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+.par span svg {
+  width: 40px;
+  height: 40px;
+}
+.ganho {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--tint);
+}
+.ganho > svg {
+  flex: none;
+  color: var(--gold);
+}
+.dias,
+.equipe {
+  display: flex;
+  justify-content: space-between;
+  text-align: center;
+}
+.dias i {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 5px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.dias svg {
+  width: 21px;
+}
+.equipe {
+  justify-content: flex-start;
+  gap: 16px;
+}
+.equipe span {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.equipe .mini {
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+}
+.graf {
+  width: 100%;
+}
+.graf text {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.dois {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.cad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  font-size: 15px;
+}
+.cad span {
+  position: relative;
+}
+.cad span:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  top: 16px;
+  right: -8px;
+  color: var(--muted);
+}
+.cad i {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 7px;
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+.cad .novo i {
+  background: var(--gold);
+  color: var(--ink);
+}
+#c {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}

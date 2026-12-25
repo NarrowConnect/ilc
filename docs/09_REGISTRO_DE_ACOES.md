@@ -1260,6 +1260,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 25/12/2026 — Plano das melhorias das empresas e envio à `main`
+
+- **Pedido do dono:** enviar à `main`, corrigir a API e gerar um plano técnico e outro em linguagem simples, com protótipos.
+- **Enviado à `main`:** a correção da partida da API e do worker e os efeitos visuais da equipe. A pendência de autorização da entrada anterior está resolvida. Falta o dono implantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem. Não precisa de APK novo.
+- **Plano técnico:** [`docs/47_PLANO_MELHORIAS_EMPRESAS.md`](47_PLANO_MELHORIAS_EMPRESAS.md), com dez melhorias em seis fases.
+- **Plano em linguagem simples:** [`Melhorias_das_empresas.pdf`](prototipo/Melhorias_das_empresas.pdf), 13 páginas com uma tela desenhada para cada melhoria. As telas usam os componentes do aplicativo e os valores vêm dos preços e da produção de hoje.
+- **Defeito encontrado ao planejar:** a falência não cancela as ordens abertas da empresa (doc 47, seção 4.2). Ainda não corrigido; vai junto com a fase 1.
+- **Pendente:** as oito decisões do dono (doc 47, seção 9). Nenhuma melhoria foi programada.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

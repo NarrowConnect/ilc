@@ -11,5 +11,5 @@ export default {
       replacement: `${web}node_modules/${m}`,
     })),
   },
-  server: { port: 5190, fs: { allow: [web, web + '../..'] } },
+  server: { port: 5190, fs: { allow: [web, web + '../..', '/tmp'] } },
 };

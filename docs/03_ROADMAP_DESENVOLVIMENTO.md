@@ -380,6 +380,8 @@
 - [ ] Sete dias de teste com 6 a 10 pessoas e checklist de 12 itens.
 - [ ] Exames com dificuldade por patente, 12 ramos de pesquisa e contratos.
 - [x] Funcionários que valham a pena: folha menor, produção maior, níveis e habilidades (25/12/2026, [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)).
+- [ ] Dez melhorias das empresas em seis fases: plano pronto, à espera do dono ([doc 47](47_PLANO_MELHORIAS_EMPRESAS.md)).
+- [ ] Falência deve cancelar as ordens abertas da empresa (doc 47, seção 4.2).
 
 ## Novos mini jogos ([doc 41](41_PLANO_NOVOS_MINI_JOGOS.md))
 
