@@ -1,0 +1,180 @@
+# 46 — Plano: preços de venda, custo e habilidades dos funcionários
+
+**Proposta de 25/12/2026, à espera da aprovação do dono. Nada mudou no jogo.** Versão para imprimir e marcar: [`docs/prototipo/Plano_funcionarios_e_precos.pdf`](prototipo/Plano_funcionarios_e_precos.pdf).
+
+Pedido do dono: aumentar os valores de venda, cobrar o funcionário como porcentagem do lucro, aumentar a produção por funcionário e criar habilidades (ao subir de nível, ele inicia sozinho e produz mais). Continua o pedido de 24/12/2026 do [doc 40, seção 10](40_ALPHA_1_0.md).
+
+## 1. O problema em números
+
+Lucro do dono por dia numa empresa nível I, com três visitas ao aplicativo por dia, vendendo só ao Mercado Nacional:
+
+| Empresa | Hoje, sem equipe | Hoje, com 2 | Proposta, sem equipe | Proposta, com 1 | Proposta, com 2 |
+| --- | --- | --- | --- | --- | --- |
+| Fazenda | Đ30 | Đ13 | Đ76 | Đ89 | Đ97 |
+| Moinho | Đ19 | Đ11 | Đ86 | Đ101 | Đ110 |
+| Padaria | Đ27 | Đ15 | Đ82 | Đ96 | Đ105 |
+| Madeireira | Đ46 | Đ20 | Đ76 | Đ89 | Đ97 |
+| Serraria | Đ22 | Đ13 | Đ84 | Đ98 | Đ108 |
+| Mineradora | Đ61 | Đ27 | Đ91 | Đ107 | Đ117 |
+| Siderúrgica | Đ68 | Đ34 | Đ95 | Đ112 | Đ122 |
+
+- **Hoje, contratar corta o lucro pela metade, em todas as empresas.** O funcionário soma 5% à produção, e a folha leva até 60% do lucro.
+- **A empresa rende pouco perto dos jogos.** Uma fazenda dá Đ30 por dia, enquanto as recompensas chegam a Đ300.
+- **Subir de nível quase não se paga.** O nível II da fazenda leva 91 dias para devolver o que custou, e o V, mais de dois anos.
+- **Madeireira e mineradora não têm para quem vender** sem outro jogador: o Mercado Nacional compra zero de madeira e de minério.
+
+## 2. Preços de venda
+
+O preço de referência vale para todos. O Mercado Nacional continua comprando abaixo dele e vendendo acima (20% nos comuns, 15% nos essenciais, 10% nos estratégicos).
+
+| Produto | Referência hoje | Proposta | Mercado paga hoje | Proposta | País compra por dia hoje | Proposta |
+| --- | --- | --- | --- | --- | --- | --- |
+| Trigo | Đ0,20 | **Đ0,50** | Đ0,16 | Đ0,40 | 1.000 | 6.000 |
+| Farinha | Đ0,50 | **Đ1,50** | Đ0,43 | Đ1,28 | 1.000 | 4.000 |
+| Pão | Đ0,40 | **Đ1,20** | Đ0,34 | Đ1,02 | 2.000 | 8.000 |
+| Madeira | Đ0,30 | **Đ0,50** | Đ0,24 | Đ0,40 | 0 | 4.000 |
+| Tábua | Đ0,80 | **Đ1,70** | Đ0,68 | Đ1,45 | 1.000 | 3.000 |
+| Minério | Đ0,40 | **Đ0,60** | Đ0,32 | Đ0,48 | 0 | 4.000 |
+| Aço | Đ1,50 | **Đ2,20** | Đ1,35 | Đ1,98 | 800 | 2.500 |
+
+- O insumo sobe junto. Os preços foram escolhidos para que toda atividade renda entre Đ75 e Đ95 por dia sem equipe, em vez de Đ19 a Đ68.
+- A demanda cresce porque produzir mais sem comprador não adianta. Hoje o país inteiro compra 1.000 kg de trigo por dia, e uma única fazenda nível III, sem parar, produz 1.200. A oferta de insumo do Mercado Nacional também sobe: trigo 6.000, farinha 3.000, madeira 4.000 e minério 4.000 por dia.
+
+## 3. Quanto o funcionário produz e quanto custa
+
+**Regra:** a equipe completa produz **+60%** e recebe **20% do lucro**, em qualquer nível. Cada funcionário responde pela sua parte.
+
+| Nível | Vagas | Cada um produz | Cada um recebe |
+| --- | --- | --- | --- |
+| I · Microempresa | 2 | +30% | 10% do lucro |
+| II · Pequena empresa | 4 | +15% | 5% do lucro |
+| III · Média empresa | 8 | +7,5% | 2,5% do lucro |
+| IV · Grande empresa | 16 | +3,8% | 1,3% do lucro |
+| V · Corporação | 32 | +1,9% | 0,6% do lucro |
+
+- Em qualquer nível, um funcionário acrescenta a mesma quantidade: na fazenda, 30 kg de trigo por ciclo.
+- Lucro é venda − imposto da venda − insumos. **Sem lucro não há salário**, como já é hoje.
+- A produção extra da equipe gasta insumo na mesma medida. Sem isso, moinho e padaria ganhariam muito mais que a fazenda com a mesma equipe.
+- Contratar sempre aumenta o ganho do dono: 966 combinações de empresa, nível, equipe e habilidades conferidas, nenhuma com perda.
+
+## 4. Níveis e habilidades do funcionário
+
+O funcionário sobe com **7 dias trabalhados** (dias com pelo menos um ciclo terminado) e um **treino** pago pela empresa ao Tesouro. A cada subida, o dono escolhe uma habilidade.
+
+| Nível | Dias trabalhados | Treino | Habilidades |
+| --- | --- | --- | --- |
+| Aprendiz | 0 | – | – |
+| Oficial | 7 | Đ60 | 1 |
+| Especialista | 14 | Đ90 | 2 |
+| Mestre | 21 | Đ120 | 3 |
+
+| Habilidade | Cada escolha, no nível I da empresa | Se a equipe inteira escolher uma vez |
+| --- | --- | --- |
+| **Automático** | Inicia 1 ciclo por dia sozinho | 2 ciclos por dia, em qualquer nível |
+| **Produção** | +10% de produção | +20% |
+| **Rapidez** | −5% no tempo do ciclo | −10%, até −30% com três escolhas |
+
+- **O salário não sobe com o nível.** Continua sendo a mesma parte do lucro, então ele cresce junto com o que o funcionário faz a empresa ganhar. O custo de evoluir é só o treino.
+- O Automático só começa com insumo no depósito e nunca compra nada. Faltou insumo, ele espera e o aplicativo avisa.
+- Dispensar perde o nível e as habilidades. Trocar uma habilidade custa o último treino de novo.
+- Ao subir a empresa, os treinados continuam, mas o efeito deles se divide pela equipe maior. É o motivo para treinar os novos.
+
+**O que cada escolha rende ao dono por dia, no nível I com 2 funcionários:**
+
+| Escolhas de cada um | Fazenda | Moinho | Padaria | Madeireira | Serraria | Mineradora | Siderúrgica |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Aprendizes | Đ97 | Đ110 | Đ105 | Đ97 | Đ108 | Đ117 | Đ122 |
+| Todos com 1 Automático | Đ121 | Đ147 | Đ138 | Đ121 | Đ144 | Đ146 | Đ163 |
+| 1 Automático e 1 Produção | Đ137 | Đ166 | Đ155 | Đ137 | Đ162 | Đ164 | Đ183 |
+| 1 Automático e 2 Produção | Đ152 | **Đ184** | **Đ173** | Đ152 | **Đ180** | Đ182 | **Đ204** |
+| 1 Automático, 1 Produção e 1 Rapidez | **Đ163** | Đ179 | Đ162 | **Đ163** | Đ175 | **Đ196** | Đ198 |
+| 1 Automático e 2 Rapidez | Đ146 | Đ161 | Đ147 | Đ146 | Đ158 | Đ176 | Đ178 |
+| 3 Produção | Đ134 | Đ150 | Đ145 | Đ134 | Đ147 | Đ160 | Đ166 |
+| 3 Rapidez | Đ120 | Đ139 | Đ107 | Đ120 | Đ136 | Đ144 | Đ154 |
+
+O melhor caminho depende da empresa: o primeiro ponto em Automático vale para todas. Depois, Produção rende mais no Moinho e na Padaria. Na Fazenda, na Madeireira e na Mineradora, que têm ciclo de 8 horas, misturar Produção e Rapidez rende mais.
+
+**Dias para cada treino se pagar no nível I**, na ordem Automático, Produção, Produção:
+
+| Treino | Fazenda | Moinho | Padaria | Madeireira | Serraria | Mineradora | Siderúrgica |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1º | 5 | 4 | 4 | 5 | 4 | 5 | 3 |
+| 2º | 13 | 11 | 12 | 13 | 11 | 11 | 10 |
+| 3º | 18 | 14 | 15 | 18 | 15 | 15 | 13 |
+
+## 5. A evolução da empresa
+
+Dia em que a empresa chega a cada nível **usando só o próprio lucro**, sem dinheiro do jogador:
+
+| Empresa | II hoje | II proposta | III hoje | III proposta | IV hoje | IV proposta | V hoje | V proposta |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Fazenda | 74 | 24 | 257 | 66 | 715 | 162 | mais de 1.500 | 350 |
+| Moinho | 115 | 19 | 402 | 54 | 1.120 | 134 | mais de 1.500 | 289 |
+| Padaria | 81 | 20 | 284 | 57 | 790 | 142 | mais de 1.500 | 307 |
+| Madeireira | 49 | 24 | 171 | 66 | 476 | 162 | 1.086 | 350 |
+| Serraria | 104 | 19 | 362 | 55 | 1.008 | 137 | mais de 1.500 | 295 |
+| Mineradora | 37 | 19 | 129 | 55 | 358 | 136 | 816 | 293 |
+| Siderúrgica | 33 | 18 | 116 | 50 | 322 | 122 | 734 | 263 |
+
+Os custos dos níveis e o multiplicador ficam como estão. "Hoje" considera a empresa sem funcionários, que é a melhor escolha com as regras atuais. Quem investe recompensas, vende a outros jogadores ou usa pesquisa e aceleradores chega antes.
+
+## 6. O efeito na economia
+
+Simulador do jogo ([doc 19](19_SIMULADOR_ECONOMIA.md)), numa cópia separada com as regras das seções 2 e 3. As habilidades da seção 4 não entram: os participantes simulados só têm Aprendizes.
+
+| Em 45 dias, 20 participantes e 15 empresas | Hoje | Proposta |
+| --- | --- | --- |
+| Movimento das empresas por dia, no fim | Đ1.705 | Đ8.525 |
+| Impostos recolhidos | Đ3.777 | Đ19.080 |
+| Salários pagos | Đ0 | Đ24.419 |
+| Dinheiro com cidadãos e empresas, no fim | Đ155.092 | Đ220.929 |
+| Fundo do Mercado Nacional, de Đ500 mil | Đ477.819 | Đ386.679 |
+| Empresas que chegaram ao nível II | 0 | 4 |
+| Falhas no livro de contas | 0 | 0 |
+
+- "Hoje" é a simulação sem contratações. Obrigando todos a contratar com as regras atuais, o dinheiro em circulação termina menor: Đ145.365.
+- **O fundo aguenta.** No ritmo do fim da simulação, ele só pediria a primeira ajuda de Đ100 mil à Reserva, que tem Đ8 milhões, por volta do dia 170.
+- **Com 90 participantes e 68 empresas**, em 20 dias, o livro também fechou. O fundo gastou cerca de Đ6,4 mil por dia: a primeira ajuda viria por volta do dia 70 e depois a cada 16 dias.
+- Nesse tamanho, trigo, madeira e minério **chegam ao limite da demanda**, e as indústrias ficam sem insumo, porque o Mercado Nacional vende menos quando os jogadores produzem mais. Os participantes simulados não negociam entre si; com pessoas, é aí que uma empresa passa a vender para a outra. Acima de 50 empresas, vale rever a demanda.
+- O dinheiro em circulação termina 42% maior do que com as regras de hoje. Treino, impostos e níveis novos são as saídas; é o número a acompanhar no painel.
+
+**Mudança recomendada: o salário vai para o fundo do Mercado Nacional**, em vez do Tesouro. É a população gastando o que ganhou, e é esse fundo que paga as vendas das empresas. O dinheiro circula e nenhum Đ novo nasce.
+
+**O que vigiar**
+
+- O fundo paga mais por dia. Painel e Reserva do Banco Central já existem para isso; o limite de demanda por produto é a trava.
+- A inflação daria um salto falso no dia da troca. A cesta precisa recomeçar a contagem com os preços novos.
+- Obras que pedem tábua e aço ficam mais caras para quem compra de outros jogadores: a obra de nível III pede 200 tábuas e 40 kg de aço, cerca de Đ220 hoje e Đ428 na proposta.
+- O limite proposto de 25% da demanda por jogador ([doc 40](40_ALPHA_1_0.md), seção 8) prenderia uma empresa de nível III com equipe treinada. Se for adotado, deve valer só enquanto houver outro vendedor no dia.
+
+## 7. Como fazer
+
+| Etapa | O que entra | Por quê nesta ordem |
+| --- | --- | --- |
+| 1 | Preços, demanda e oferta novos, folha de 20%, equipe de +60%, salário para o fundo, cesta da inflação recomeçada | Corrige o prejuízo de contratar |
+| 2 | Níveis do funcionário, dias trabalhados, treino, Automático, Produção e Rapidez, com aviso de insumo | Precisa de dados novos no banco |
+| 3 | Rodar o simulador com as habilidades e ajustar | Confere a etapa 2 na economia inteira |
+
+- Todos os números entram em Configuração. Nenhum fica fixo no código.
+- Referências de preço já formadas por negociações entre jogadores ficam gravadas no banco e valem mais que a Configuração. A etapa 1 precisa trocá-las também, com registro na auditoria.
+- Funcionários já contratados continuam, como Aprendizes, com os dias trabalhados contados desde a contratação.
+
+## 8. Decisões do dono
+
+| Decisão | Recomendação |
+| --- | --- |
+| Preços e demanda da seção 2 | Aprovar |
+| Equipe completa: +60% de produção por 20% do lucro | Aprovar |
+| Níveis a cada 7 dias trabalhados e treino de Đ60, Đ90 e Đ120 | Aprovar |
+| Automático, Produção e Rapidez com os valores da seção 4 | Aprovar |
+| Trocar a habilidade pagando o último treino de novo | Aprovar |
+| Salário para o fundo do Mercado Nacional | Aprovar |
+| Quando começar | Etapa 1 já, porque hoje contratar dá prejuízo; etapa 2 depois dos 7 dias de teste |
+
+## 9. De onde saem as contas
+
+`pnpm --filter @nd/sim exec tsx src/plano-funcionarios.ts` recalcula tudo com as funções de preço e produção do jogo e grava em [`docs/assets/funcionarios/`](assets/funcionarios/contas.md).
+
+- Três visitas por dia, perto de 7h, 13h e 20h, com até 90 minutos de variação.
+- Compra e venda só no Mercado Nacional, o pior preço possível. Sem o bônus de 20% do turno ativo, sem pesquisa e sem habilidades de carreira, que somam por cima.
+- "Lucro do dono" é antes do imposto de 10% sobre o lucro (ILE). Os prazos das seções 4 e 5 já descontam o ILE.

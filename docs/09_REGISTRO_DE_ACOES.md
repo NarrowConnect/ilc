@@ -1192,6 +1192,19 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+### 2026-12-25 — Plano de funcionários e preços, para aprovar
+
+**Pedido do dono:** aumentar os valores de venda, cobrar o funcionário como porcentagem do lucro, aumentar a produção por funcionário, criar habilidades (iniciar sozinho, produzir mais) e entregar o plano em PDF e `.md`.
+
+- **Achado:** hoje, contratar corta o lucro do dono pela metade em todas as empresas de nível I.
+- **Proposta** ([doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)): preços de 1,5 a 3 vezes os atuais, mais demanda, equipe completa com +60% de produção por 20% do lucro, quatro níveis de funcionário e as habilidades Automático, Produção e Rapidez.
+- **Conferido:** contas com as funções do jogo (`scripts/sim/src/plano-funcionarios.ts`) e simulação de 45 dias numa cópia separada, sem falha no livro de contas.
+- **Nada mudou no jogo.**
+
+**Pendente:** as sete decisões do dono (doc 46, seção 8).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

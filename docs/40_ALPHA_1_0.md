@@ -129,7 +129,7 @@ Rodadas em banco separado, com `pnpm sim`. Arquivos em [`docs/assets/simulacao/a
 
 ## 10. Próxima etapa: funcionários que valham a pena
 
-**Só anotado, nada feito no código.** Pedido do dono em 24/12/2026, a partir do achado da seção 5.
+**O plano completo, com valores e contas, está no [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md) (25/12/2026) e substitui as sugestões abaixo.** Nada foi feito no código. Pedido do dono em 24/12/2026, a partir do achado da seção 5.
 
 **O problema hoje:** cada funcionário soma 5% à produção (`cne.staff_bonus_pct`), e a equipe pode levar até 60% da margem (`payroll.margin_pct`), até o salário de referência. Com poucos funcionários, a empresa perde ao contratar.
 
