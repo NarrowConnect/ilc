@@ -11,7 +11,7 @@
 | 4 | Pesquisas no mapa e aviões | 1 | `0055` | Não | Na `main` (falta o dono implantar) |
 | 5 | Empresa que cresce | – | `0056` | Feita | Na `main` (falta o dono implantar) |
 | 6 | Porto e trem | 2 e 5 | `0057` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
-| 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | `0058` | Feita | Pronta na branch (falta o dono autorizar o envio) |
+| 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | `0058` | Feita | Na `main` (falta o dono implantar; abre com o comércio do porto) |
 | 8 | Móveis e máquinas | 5 | Sim | Sim | A fazer |
 
 **Regra de pronto, para todas:** testes de integração do que mexe com dinheiro ou estoque, telas vistas no navegador, valores no catálogo de `settings`, aviso novo em `PUSH_TOPICS`, documentação e data registrada no doc 40. Etapa que mexe na economia nasce com interruptor desligado, para o dono ligar.
@@ -345,7 +345,7 @@ Sete obras da fase Cidade (sete obras prontas ou mais): tratamento de água, tra
 - Medir num celular de verdade.
 - O segundo lugar no cais e os níveis do porto são da etapa 7. O pão especial e os móveis, da etapa 8.
 
-## Etapa 7: quartel, aeroporto e níveis (pronta na branch)
+## Etapa 7: quartel, aeroporto e níveis (na `main`)
 
 | Aeroporto I | Aeroporto III | Porto III | Quartel |
 | --- | --- | --- | --- |
