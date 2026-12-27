@@ -136,7 +136,7 @@
   position: absolute;
   inset: 16px 12px auto;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
   padding: 11px 8px;
   border-radius: 18px;
@@ -146,8 +146,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-size: 17px;
+  gap: 4px;
+  font-size: 16px;
   font-weight: 760;
 }
 .faixa-topo svg {
@@ -172,4 +172,63 @@
 .toque .btn,
 .toque button {
   flex: none;
+}
+.lugar {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.lugar img {
+  display: block;
+  width: 100%;
+}
+.lugar i {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 55%);
+}
+.lugar i.para {
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+  background: var(--gold);
+}
+.patentes {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.patentes li {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 4px;
+}
+.patentes li > b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.patentes li.on > b {
+  background: var(--gold);
+  color: #1b1405;
+}
+.patentes span {
+  font-size: 16px;
+  font-weight: 680;
+}
+.patentes small {
+  color: var(--text-2, #aab4c4);
+  font-size: 13px;
 }

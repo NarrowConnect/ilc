@@ -4,7 +4,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { cadeias, decisoes, etapas, niveis, obras, PAGO, pesquisas } from './textos-evolucao.mjs';
+import {
+  cadeias,
+  carreiras,
+  decisoes,
+  etapas,
+  kit,
+  niveis,
+  obras,
+  PAGO,
+  pesquisas,
+  quadras,
+  usos,
+} from './textos-evolucao.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const raiz = path.join(import.meta.dirname, '../..');
@@ -28,7 +40,7 @@ const todas = obras.flatMap(([, l]) => l);
 const total = todas.reduce((s, o) => s + custo(o), 0);
 const dias = todas.reduce((s, o) => s + o[5], 0);
 console.log('Obras:', todas.length, 'custo', total.toFixed(2), 'dias', dias);
-if (pesquisas.length !== 9) throw new Error('faltou área');
+if (pesquisas.length !== 9 || quadras.length !== 25) throw new Error('faltou área ou quadra');
 
 const lista = (l) => `<ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 const tab = (cab, linhas, c = '') =>
@@ -37,8 +49,73 @@ const fones = (...t) => t.map(([n, a]) => img(`tela-${n}`, `Desenho da tela: ${a
 const dupla = (titulo, sub, corpo, ...t) =>
   `<div class="item f${t.length}"><div><h2>${titulo}</h2><p class="sub">${sub}</p>${corpo}</div>${fones(...t)}</div>`;
 
+const grade = (l) =>
+  l
+    .map(
+      (o) =>
+        `<div>${img(`p-${o[0]}`, o[1])}<p><b>${o[1]}</b><br>${o[2]}<br><span>${N(o[3])} tábuas, ${N(o[4])} kg de aço<br>${D(custo(o))} · ${o[5]} dias ou mais</span></p></div>`,
+    )
+    .join('');
+// A foto de cima cobre de -1,5 a 51,5 lotes; cada quadra tem 9 lotes entre as ruas.
+const pc = (v) => `${(((v + 1.5) / 53) * 100).toFixed(2)}%`;
+const mapa = `<div class="planta">${img('planta', 'O mapa novo visto de cima, com as 25 quadras')}${quadras
+  .map(([n, u], i) => {
+    const [c, l] = [i % 5, Math.floor(i / 5)];
+    const x = c * 10 + (c ? 1 : 0);
+    const y = l * 10 + (l ? 1 : 0);
+    return `<div style="left:${pc(x)};top:${pc(y)};width:${((c ? 9 : 10) / 53) * 100}%;height:${((l ? 9 : 10) / 53) * 100}%;border-color:${usos[u][1]}"><b style="background:${usos[u][1]}">${i + 1}</b><span>${n}</span></div>`;
+  })
+  .join('')}</div>`;
+
 const paginas = [
-  `<div class="capa">${img('capa', 'O bairro como Metrópole, com porto, trem, aeroporto e avião com faixa')}<div><h1>O bairro que cresce com os jogadores</h1><p class="sub">Obras em conjunto, cadeias de produção, porto, trem, aeroporto e pesquisas que aparecem no mapa. Nada disto está no jogo ainda: é um plano para você aprovar ou mudar.</p></div></div>`,
+  `<div class="capa">${img('capa', 'O bairro como Metrópole, com porto, trem, aeroporto e avião com faixa')}<div><h1>O bairro que cresce com os jogadores</h1><p class="sub">Segunda versão, com mapa maior, educação, polícia, bombeiros, quartel e esgoto. Nenhum jogador perde terreno, empresa ou produção. Nada disto está no jogo ainda: é um plano para você aprovar ou mudar.</p></div></div>`,
+
+  `<h2>O que entrou nesta versão</h2><p class="sub">Os seis pedidos de hoje, com imagem e regra nas próximas páginas.</p><div class="g3 novo">${[
+    [
+      'troca-2',
+      'Mapa maior e troca segura',
+      'De 16 para 25 quadras. Terrenos, empresas e produções continuam.',
+    ],
+    ['educacao', 'Educação', 'Creche, escola técnica e um atributo próprio.'],
+    ['p-delegacia', 'Xerife e polícia', 'O xerife sobe até delegado, e o posto vira Delegacia.'],
+    ['p-bombeiros', 'Bombeiros', 'Carreira e prédio próprios, com ocorrências para atender.'],
+    ['p-trataesgoto', 'Esgoto e saneamento', 'Rede debaixo das ruas e estação de tratamento.'],
+    ['quartel', 'Quartel', 'A casa dos militares no bairro, com entrada para o Conflito.'],
+  ]
+    .map(([f, n, t]) => `<div>${img(f, n)}<p><b>${n}</b><br>${t}</p></div>`)
+    .join('')}</div>`,
+
+  `<div class="mapa"><div><h2>O mapa novo</h2><p class="sub">50 × 50 lotes, em 25 quadras.</p>
+  <h3>Como li o seu pedido</h3><p>O mapa do jogo hoje tem 40 × 40 lotes, e não 12 × 12. De 12 para 15 é crescer um quarto em cada lado, então 40 vira 50.</p>
+  <h3>O que muda</h3>${lista(['De 16 para 25 quadras: 9 novas, a leste e ao sul.', 'Ruas e prédios de hoje ficam no mesmo lugar.', 'De 31 para 106 lotes de cidadãos no bairro inicial.'])}
+  <h3>Cores</h3><p class="cores">${Object.values(usos)
+    .map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`)
+    .join('')}</p></div>${mapa}</div>`,
+
+  `<div class="lado larg"><div><h2>A quadra padrão</h2><p class="sub">Toda quadra nova nasce com os mesmos itens.</p><div class="kit">${kit.map(([a, b]) => `<p><b>${a}</b><br>${b}</p>`).join('')}</div>
+  <h3>O bairro completo tem</h3><p>Governo, saúde, água e esgoto, comida, educação, segurança, quartel, lazer, empresas, porto, trem e aeroporto. Cada um já tem a quadra reservada, mesmo antes da obra.</p></div><div>${img('quadra', 'Uma quadra com ruas, postes, hidrantes, praça, casas e lotes')}</div></div>`,
+
+  `<h2>Trocar o bairro sem perder nada</h2><p class="sub">Só muda o que é público. O que é de jogador vai junto para o mapa novo.</p><div class="g2 troca">
+  <div>${img('troca-1', 'O bairro de hoje, com os terrenos de jogadores marcados')}<p><b>Antes</b> · 40 × 40, com 12 terrenos de jogadores no exemplo.</p></div>
+  <div>${img('troca-2', 'O bairro novo, com os mesmos terrenos')}<p><b>Depois</b> · 50 × 50, com os mesmos 12 terrenos.</p></div></div>
+  <div class="g2 regras"><div><h3><i style="background:#e0a92c"></i>Dourado: fica no mesmo lugar</h3><p>É a regra. O mapa cresce para os lados, sem mexer em quem já está nele.</p></div><div><h3><i style="background:#d8433c"></i>Vermelho: vai para a Recepção</h3><p>Só quem está onde entra um prédio novo. A quadra 17 fica ao lado do Comércio.</p></div></div>
+  <p class="linhas"><b>Continuam sem parar:</b> produções, obras de casas, estoque, funcionários, anúncios no Mercado, nível da casa e da empresa.</p>`,
+
+  dupla(
+    'Depois, cada um escolhe onde ficar',
+    'A troca é conferida antes, e a mudança é do jogador.',
+    `<h3>Na hora da troca</h3>${lista([
+      'Você vê antes quantos terrenos, empresas e produções existem.',
+      'O jogo guarda uma cópia do mapa de hoje.',
+      'Se faltar um só item na conferência, a troca é desfeita na hora.',
+    ])}<h3>A mudança</h3>${lista([
+      'Cada terreno e cada empresa ganha uma mudança grátis, sem prazo.',
+      'Vale para todos, não só para quem foi para a Recepção.',
+      'O dono toca em um lote livre e confirma. Produção e obra continuam contando.',
+    ])}<h3>Hoje</h3><p>O jogo se recusa a trocar o bairro quando há terreno com dono. Essa trava só sai quando a troca segura estiver pronta e testada.</p>`,
+    ['trocar', 'conferência antes da troca'],
+    ['mudar', 'escolher o novo lugar'],
+  ),
 
   `<h2>Como tudo se liga</h2><p class="sub">O que um jogador faz ajuda o bairro, e o bairro melhor ajuda todos os jogadores.</p>
   <div class="ciclo">${[
@@ -48,7 +125,7 @@ const paginas = [
       'Trigo vira farinha, que vira pão. Madeira vira tábua. Minério vira aço.',
     ],
     ['obra-2', 'Jogadores constroem', 'Votam na obra, entregam material e somam o trabalho do dia.'],
-    ['nivel-3', 'O bairro evolui', 'Água, saúde, comida e felicidade sobem, e o mapa muda.'],
+    ['nivel-3', 'O bairro evolui', 'Os seis atributos sobem, e o mapa muda.'],
     ['porto', 'O país vende para fora', 'Navios e aviões compram com prazo e pagam mais.'],
   ]
     .map(([f, t, s]) => `<div>${img(f, t)}<h3>${t}</h3><p>${s}</p></div>`)
@@ -62,29 +139,30 @@ const paginas = [
     .join('')}</div>`,
 
   dupla(
-    'Água, saúde, comida e felicidade',
-    'Quatro números de 0 a 100, iguais para todos.',
+    'Os seis atributos do bairro',
+    'Seis números de 0 a 100, iguais para todos.',
     `<h3>Como sobem e descem</h3>${lista([
-      'O número diz quantos habitantes o bairro atende. Se atende 75 mil de 104 mil, a Água marca 72.',
+      'O número diz quantos habitantes o bairro atende. Se atende 80 mil de 106 mil, marca 75.',
       'A população cresce sozinha, 2% a cada 4 dias. Sem obra nova, os números caem devagar.',
-      'Felicidade é metade a média dos outros três e metade lazer.',
+      'Água e esgoto contam metade cada um.',
+      'Felicidade é metade a média dos outros cinco e metade lazer.',
       'As pesquisas de saúde que já existem somam pontos na Saúde.',
     ])}<h3>O que fazem com todas as empresas</h3>${tab(
-      ['Número', 'Efeito de cada atributo', 'Os quatro juntos'],
+      ['Número', 'Efeito de cada atributo', 'Os seis juntos'],
       [
-        ['70 ou mais', '+3% de produção', '+12%'],
+        ['70 ou mais', '+2% de produção', '+12%'],
         ['De 40 a 69', 'Nenhum', 'Nenhum'],
-        ['Abaixo de 40', '−5% de produção', '−20%'],
+        ['Abaixo de 40', '−3% de produção', '−18%'],
       ],
       'curta',
     )}<h3>O cuidado</h3><p>Todos começam em 50. Sem nenhuma obra, levaria cerca de 48 dias para cair abaixo de 40. O jogo avisa antes, e a empresa nunca para.</p>`,
-    ['bairro', 'os quatro atributos'],
+    ['bairro', 'os seis atributos'],
   ),
 
   `<h2>Dá para ver no mapa quando falta algo</h2><p class="sub">Quem abre o jogo entende a situação sem ler nenhum número.</p><div class="g2 par">
   <div>${img('atributo-baixo', 'Rua seca e vazia')}<p><b>Atributos baixos</b><br>Grama seca, árvores sem folhas, poucas pessoas na rua.</p></div>
   <div>${img('atributo-alto', 'Rua verde e movimentada')}<p><b>Atributos altos</b><br>Ruas verdes e floridas, movimento, carros e serviços à vista.</p></div></div>
-  <p class="linhas esp">Cada atributo tem o próprio sinal: sem água, a grama seca; sem comida, as bancas ficam vazias; sem saúde, há fila no posto; sem lazer, a praça fica deserta.</p>`,
+  <p class="linhas esp">Cada atributo tem o próprio sinal: sem água, a grama seca; sem comida, as bancas ficam vazias; sem saúde, há fila no posto; sem segurança, as luzes ficam apagadas; sem lazer, a praça fica deserta.</p>`,
 
   dupla(
     'O bairro vota e constrói junto',
@@ -108,17 +186,73 @@ const paginas = [
     .map(([f, n, t]) => `<div>${img(f, n)}<p><b>${n}</b><br>${t}</p></div>`)
     .join('')}</div>`,
 
-  `<h2>As 12 obras propostas</h2><p class="sub">Quantidades pensadas para 20 jogadores ativos. O valor é o que o governo paga pelo material.</p><div class="obras">${obras
-    .map(
-      ([fase, l]) =>
-        `<h3>${fase}</h3><div class="linha5">${l
-          .map(
-            (o) =>
-              `<div>${img(`p-${o[0]}`, o[1])}<p><b>${o[1]}</b><br>${o[2]}<br><span>${N(o[3])} tábuas, ${N(o[4])} kg de aço<br>${D(custo(o))} · ${o[5]} dias ou mais</span></p></div>`,
-          )
-          .join('')}</div>`,
-    )
+  `<h2>As 20 obras propostas</h2><p class="sub">Quantidades pensadas para 20 jogadores ativos. O valor é o que o governo paga pelo material.</p><div class="obras"><h3>${obras[0][0]}</h3><div class="linha5 l4">${grade(obras[0][1])}</div></div>`,
+
+  `<h2>As obras de Cidade e de Metrópole</h2><div class="obras">${obras
+    .slice(1)
+    .map(([fase, l]) => `<h3>${fase}</h3><div class="linha5">${grade(l)}</div>`)
     .join('')}</div>`,
+
+  dupla(
+    'Educação',
+    'Estudar passa a ajudar o bairro inteiro.',
+    `${img('educacao', 'Creche, escola, universidade e escola técnica na mesma rua', 'larga cena')}<h3>Os prédios</h3>${lista(
+      [
+        'A creche está entre as sete primeiras obras, e a escola técnica vem na fase Cidade.',
+        'A Escola e a Academia de hoje continuam com os quizzes e as provas.',
+      ],
+    )}<h3>O que o jogador faz</h3>${lista([
+      'Cada 10 quizzes terminados no bairro somam 1 ponto de Educação, até 10 por dia.',
+      'Vale qualquer quiz: diário, constitucional ou da carreira.',
+    ])}<h3>O que o bairro ganha</h3><p>Acima de 70, as empresas produzem mais. Crianças, ônibus e professores aparecem na rua.</p>`,
+    ['escola', 'educação do bairro'],
+  ),
+
+  `<h2>Do xerife à polícia</h2><p class="sub">O posto do xerife vem primeiro. Na fase Cidade, ele vira a Delegacia, com viaturas na rua.</p>
+  ${img('seguranca', 'Delegacia e Corpo de Bombeiros lado a lado, com viaturas e equipes', 'larga rua')}
+  <div class="carreiras">${carreiras
+    .map(
+      ([n, f, l]) =>
+        `<div>${img(`p-${f}`, n)}<div><h3>${n}</h3><ol>${l.map((p) => `<li>${p}</li>`).join('')}</ol></div></div>`,
+    )
+    .join('')}</div>
+  <p class="linhas">São duas carreiras novas, com prova de entrada, XP, missões, exame e vagas, como as seis de hoje. Quem já tem outra carreira pode entrar também: uma não tira da outra.</p>`,
+
+  dupla(
+    'Polícia e bombeiros em ação',
+    'As ocorrências aparecem no mapa, com tempo para atender.',
+    `<h3>O que acontece</h3>${tab(
+      ['Polícia', 'Bombeiros'],
+      [
+        ['Ronda pelas ruas', 'Fumaça em uma casa'],
+        ['Bicicleta perdida', 'Gato na árvore'],
+        ['Trânsito parado', 'Vistoria nas empresas'],
+      ],
+      'curta',
+    )}<h3>Como funciona</h3>${lista([
+      'Cada ocorrência é um desafio curto, de até 1 minuto.',
+      'Quem é da carreira ganha XP e cumpre a missão do dia.',
+      'Cada uma resolvida soma 1 ponto de Segurança até o fim do dia, no máximo 10.',
+      'Se ninguém atender, ela some sozinha.',
+    ])}<h3>O cuidado</h3><p>Nenhuma ocorrência estraga casa, empresa ou produção. A polícia não prende, não multa e não vê dados de jogador: punição continua só na Justiça.</p>`,
+    ['policia', 'carreira de polícia'],
+    ['ocorrencia', 'ocorrências do bairro'],
+  ),
+
+  `<h2>Esgoto e saneamento básico</h2><p class="sub">A rede passa debaixo das ruas e leva tudo para tratamento antes de voltar ao mar.</p>
+  ${img('esgoto', 'Corte do chão: canos das casas até a estação de tratamento e a água limpa', 'larga corte')}
+  <div class="g3 textos"><div><h3>1. Rede de esgoto</h3><p>Obra da fase Bairro. As ruas ganham valas durante a obra e tampas depois.</p></div><div><h3>2. Estação de tratamento</h3><p>Obra da fase Cidade, ao lado do tratamento de água, perto do mar.</p></div><div><h3>3. No atributo</h3><p>Água e esgoto valem metade cada um. Com a caixa d’água e sem a rede de esgoto, o número fica perto de 62.</p></div></div>
+  <p class="linhas">Sem rede, a água na beira do bairro fica escura e aparecem poças. Com a rede e a pesquisa Saneamento básico, que já existe, ela volta a ficar limpa.</p>`,
+
+  `<div class="lado larg"><div><h2>O quartel</h2><p class="sub">A carreira militar ganha uma casa no bairro.</p>${lista(
+    [
+      'Tocar no prédio abre a tela Quartel, que hoje só existe dentro do Conflito.',
+      'O pátio mostra quantos militares estão ativos no dia.',
+      'Quando alguém sobe de patente, a tropa se forma e um avião passa com o aviso.',
+      'As pesquisas de Defesa aparecem ali: rádio, radar e pátio novo.',
+      'Vale Segurança para mais 10 mil habitantes.',
+    ],
+  )}<h3>O cuidado</h3><p>É outro lugar para entrar, não outra regra: patentes, serviços, guerra e recompensas ficam iguais.</p></div><div>${img('quartel', 'Quartel com alojamentos, tropa em formação e jipes')}</div></div>`,
 
   `<h2>Do trigo à padaria, na mesma empresa</h2><p class="sub">O dono da fazenda constrói o moinho e depois a padaria, sem precisar de outro lote.</p><div class="g3 empresas">${[
     ['empresa-1', 'Fazenda', '100 kg de trigo', PAGO.trigo * 100, 'É a empresa de hoje.'],
@@ -239,8 +373,8 @@ const paginas = [
     ['Etapa', '', 'O que entra', 'Tamanho'],
     etapas.map((e, i) => [i + 1, ...e]),
     'etapas',
-  )}<p class="linhas esp">As etapas 1, 3, 4, 5 e 6 mexem na economia e passam pelo simulador antes de entrar. Como a programação começa junto com o teste da Alpha, vou registrar a data de cada etapa para você separar o que veio de cada mudança.</p>
-  <p class="linhas">As 12 obras custam cerca de ${D(Math.round(total / 1000))} mil em material e levam pelo menos ${dias} dias, uma depois da outra. Esse dinheiro precisa ser distribuído ao Ministério da Infraestrutura na tela Governo.</p>`,
+  )}<p class="linhas esp">As etapas 2, 5, 6, 7 e 8 mexem na economia e passam pelo simulador antes de entrar. Como a programação começa junto com o teste da Alpha, vou registrar a data de cada etapa para você separar o que veio de cada mudança.</p>
+  <p class="linhas">As 20 obras custam cerca de ${D(Math.round(total / 1000))} mil em material e levam pelo menos ${dias} dias, uma depois da outra. Esse dinheiro precisa ser distribuído ao Ministério da Infraestrutura na tela Governo.</p>`,
 
   `<h2>O que preciso que você decida</h2><p class="sub">Se concordar com tudo, basta responder “pode seguir”.</p>${tab(
     ['Assunto', 'Minha recomendação', 'Sua resposta'],
@@ -263,14 +397,19 @@ section:has(.capa){padding:0;background:#0b1018;color:#fff}.capa img{width:100%;
 .g2,.g3,.ciclo{display:grid;gap:7mm;margin-top:6mm}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.ciclo{grid-template-columns:repeat(4,1fr);gap:6mm}
 .g2 img,.g3 img,.ciclo img{width:100%;border-radius:4mm;margin-bottom:2.5mm}.fases{gap:4mm 7mm}.fases img{height:59mm}.par img{height:86mm}.g3 img{height:74mm}.ciclo img{height:56mm}.ciclo h3{margin-top:0}
 .valor{margin-top:4mm;font-size:25pt;font-weight:800;line-height:1.1}
-.obras h3{margin:3.2mm 0 1.6mm}.linha5{display:grid;grid-template-columns:repeat(5,1fr);gap:4.5mm}.linha5 img{width:100%;height:23.5mm;border-radius:3mm;margin-bottom:1.2mm}.linha5 p{font-size:9.6pt;line-height:1.3}.linha5 b{font-size:10.6pt}.linha5 span{color:#566174}
+.obras h3{margin:3.2mm 0 1.6mm}.linha5{display:grid;grid-template-columns:repeat(5,1fr);gap:4.5mm}.l4{grid-template-columns:repeat(4,1fr);gap:6mm}.l4 img{height:36mm!important}.l4 p{font-size:11pt!important}.linha5 img{width:100%;height:23.5mm;border-radius:3mm;margin-bottom:1.2mm}.linha5 p{font-size:9.6pt;line-height:1.3}.linha5 b{font-size:10.6pt}.linha5 span{color:#566174}
 .cadeia{display:grid;grid-template-columns:24mm 56mm 9mm 56mm 9mm 56mm 1fr;align-items:center;gap:2.5mm;margin-top:4mm}.cadeia h3{margin:0;font-size:15pt}.cadeia>div{display:grid;gap:1.2mm}.cadeia img{width:100%;height:30mm;border-radius:4mm}.cadeia i{width:0;height:0;margin:-10mm auto 0;border:3.4mm solid transparent;border-left:5mm solid #c9952a;border-right:0}.cadeia .nota{color:#566174;font-size:11pt}
 .lado{display:grid;grid-template-columns:1fr 118mm;gap:12mm}.lado img{width:100%;height:160mm;border-radius:5mm;object-position:62% 50%}.lado ul{margin-top:5mm}.lado li{margin-top:2mm}
 .pesq{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm 6mm;margin-top:4mm}.pesq img{width:100%;height:21mm;border-radius:3mm}.pesq h3{margin:1.2mm 0 .4mm;font-size:12pt}.pesq p{font-size:9.6pt;line-height:1.3}.pesq p b{font-weight:640}
 table{width:100%;margin-top:6mm;border-collapse:collapse}td,th{padding:3.3mm 5mm 3.3mm 0;border-bottom:.25mm solid #d5dae2;text-align:left;vertical-align:top}th{font-size:10.5pt;color:#566174}
 .curta{margin-top:1mm}.curta td,.curta th{padding-top:1.7mm;padding-bottom:1.7mm}.etapas td:first-child{width:12mm;font-size:17pt;font-weight:800;line-height:1}.etapas td:nth-child(2){width:58mm;font-weight:700}.dec td:first-child{width:62mm;font-weight:700}.dec td:last-child{width:60mm;white-space:nowrap}
 .cx{display:inline-block;width:4mm;height:4mm;margin:0 1.5mm -.6mm 0;border:.45mm solid #1b2230;border-radius:1mm}
-</style><body>${paginas
+
+.novo{gap:5mm 7mm;margin-top:5mm}.novo img{height:50mm}.mapa{display:grid;grid-template-columns:1fr 176mm;gap:9mm}.planta{position:relative;height:176mm}.planta>img{width:100%;height:100%;border-radius:4mm}.planta>div{position:absolute;border:.7mm solid;border-radius:1mm}.planta b{position:absolute;left:0;top:0;min-width:6mm;padding:.2mm 1mm;color:#fff;font-size:9.5pt;text-align:center;border-radius:0 0 1mm 0}.planta span{position:absolute;left:0;right:0;bottom:0;padding:.4mm .6mm;background:rgb(255 255 255/.92);font-size:8.6pt;font-weight:700;line-height:1.15;text-align:center}
+.cores span{display:flex;align-items:center;gap:2mm}.cores i,.regras i{display:inline-block;width:4mm;height:4mm;border-radius:50%;flex:none}.regras i{margin-right:2mm}.regras{margin-top:0}.regras h3{margin-top:2mm}.troca{margin-top:5mm}.troca img{height:78mm}
+.larg{grid-template-columns:1fr 142mm}.kit{display:grid;grid-template-columns:1fr 1fr;gap:3mm 5mm;margin-top:5mm;line-height:1.3}.cena{height:62mm}.rua{height:75mm}.corte{height:88mm;object-position:100% 45%}.textos{margin-top:2mm}
+.carreiras{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:5mm}.carreiras>div{display:grid;grid-template-columns:58mm 1fr;gap:5mm;align-items:center}.carreiras img{width:100%;height:41mm;border-radius:4mm}.carreiras h3{margin:0}.carreiras ol{padding-left:6mm}
+.dec td,.dec th{padding-top:2.1mm;padding-bottom:2.1mm}.dec{margin-top:4mm}.etapas td{padding-top:2.6mm;padding-bottom:2.6mm}</style><body>${paginas
   .map(
     (p, i) =>
       `<section>${p}<footer><span>Nação Digital · O bairro que cresce · plano de 27/12/2026</span><span>${i + 1} de ${TOTAL}</span></footer></section>`,

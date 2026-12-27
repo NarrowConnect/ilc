@@ -191,7 +191,7 @@
 - [x] **Fotos e contagem no Construir, horas na patente e aviso de promoção** (27/12/2026, [doc 49](49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md)).
 - [x] **Quatro serviços militares animados por patente**, com ajuda na cena e desafios variados (27/12/2026, doc 49, etapas 3 e 4).
 - [x] **Revisão da experiência do jogador** (27/12/2026, [doc 50](50_REVISAO_DE_UX.md)).
-- [ ] **Bairro que cresce com os jogadores** ([doc 52](52_PLANO_BAIRRO_QUE_CRESCE.md)): obras em conjunto, atributos, ampliação das empresas, porto, trem, aeroporto e pesquisas no mapa. Plano de 27/12/2026, à espera do dono.
+- [ ] **Bairro que cresce com os jogadores** ([doc 52](52_PLANO_BAIRRO_QUE_CRESCE.md)): obras em conjunto, atributos, mapa de 50×50 com troca segura, educação, polícia, bombeiros, esgoto, quartel, ampliação das empresas, porto, trem, aeroporto e pesquisas no mapa. Plano de 27/12/2026, à espera do dono.
 - [x] **Lotes do mapa ligados aos terrenos (CNP).** O cidadão escolhe o lote ou deixa o sistema escolher. Lote com dono fica protegido contra remoção. Ao visitar, os outros veem só dados públicos, e o nome do dono aparece só se ele permitir. Detalhes no doc 07.
 - [ ] **CNP:** titularidade única, construção por níveis (casa simples Đ500…), melhorias que consomem recursos.
   - [x] **Construção por níveis com duração real** (18/12/2026): Casa simples, média e grande, com custo para o Tesouro, obra em tempo real, aceleradores, andaime e casa no mapa ([doc 13](13_OBRAS_E_ACELERADORES.md)). Valores ilustrativos, editáveis pelo admin (decisão de 18/12/2026).

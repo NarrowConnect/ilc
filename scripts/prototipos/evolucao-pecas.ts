@@ -524,3 +524,195 @@ export function dados() {
       m.box(0.16, 0.04, 0.02, (i * 3 + k) % 4 ? '#5fe0c0' : C.gold, -0.6 + i * 0.24, 0.16 + k * 0.14, 0.36);
   return m.build();
 }
+
+/** Estrela de cinco pontas em pé, de frente para +Z. */
+function estrela(m: Mb, r: number, cor: string, x: number, y: number, z: number) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const [a, k] = [(i * Math.PI) / 5, i % 2 ? r * 0.45 : r];
+    if (i) s.lineTo(k * Math.sin(a), k * Math.cos(a));
+    else s.moveTo(0, r);
+  }
+  s.closePath();
+  return m.add(new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: false }), cor, x, y, z);
+}
+/** Posto do xerife: casa de madeira com varanda e estrela. */
+export function xerife() {
+  const m = new Mb().box(1.9, 0.05, 1.9, C.sand, 1, 0, 1);
+  m.box(1.3, 0.62, 0.9, '#b98455', 1, 0.05, 0.75).box(1.4, 0.42, 0.06, '#a06f45', 1, 0.66, 1.22);
+  for (let i = 0; i < 6; i++) m.box(1.32, 0.02, 0.92, '#a06f45', 1, 0.1 + i * 0.1, 0.75);
+  m.box(1.5, 0.05, 0.5, C.wood, 1, 0.6, 1.42).box(1.5, 0.05, 0.5, C.wood, 1, 0.05, 1.42);
+  for (const x of [0.32, 0.77, 1.23, 1.68]) m.box(0.05, 0.52, 0.05, C.wood, x, 0.08, 1.62);
+  m.box(0.26, 0.42, 0.03, C.door, 1, 0.1, 1.21);
+  for (const x of [0.6, 1.4]) m.box(0.24, 0.2, 0.03, C.window, x, 0.27, 1.21);
+  estrela(m, 0.2, C.gold, 1, 0.88, 1.24);
+  return m.flag(1.78, 0.3, 0.05, 1.3).tree(0.2, 0.3, 0.7).build();
+}
+export function viatura(cor: string = C.white, faixa: string = C.navy) {
+  return new Mb()
+    .box(0.42, 0.09, 0.19, cor, 0, 0.06, 0)
+    .box(0.43, 0.035, 0.195, faixa, 0, 0.08, 0)
+    .box(0.22, 0.09, 0.17, C.glassDark, -0.02, 0.15, 0)
+    .box(0.22, 0.015, 0.17, cor, -0.02, 0.24, 0)
+    .box(0.05, 0.035, 0.07, C.red, -0.02, 0.255, 0.045)
+    .box(0.05, 0.035, 0.07, '#3b7ff0', -0.02, 0.255, -0.045)
+    .box(0.34, 0.05, 0.2, C.dark, 0, 0.03, 0)
+    .build();
+}
+/** Caminhão dos bombeiros, de frente para +X. */
+export function autobomba() {
+  const m = new Mb()
+    .box(0.62, 0.22, 0.26, C.red, -0.08, 0.1, 0)
+    .box(0.2, 0.26, 0.26, C.red, 0.33, 0.1, 0)
+    .box(0.03, 0.1, 0.2, C.glass, 0.435, 0.23, 0)
+    .box(0.1, 0.1, 0.27, C.glass, 0.35, 0.23, 0)
+    .box(0.63, 0.04, 0.27, C.white, -0.08, 0.17, 0)
+    .box(0.06, 0.04, 0.18, '#3b7ff0', 0.33, 0.36, 0);
+  for (const z of [-0.06, 0.06]) m.box(0.7, 0.025, 0.02, C.metal, -0.06, 0.37, z);
+  for (let i = 0; i < 7; i++) m.box(0.02, 0.02, 0.12, C.metal, -0.36 + i * 0.1, 0.37, 0);
+  for (const x of [-0.27, 0.3])
+    for (const z of [-0.13, 0.13])
+      m.add(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 12).rotateX(Math.PI / 2), C.dark, x, 0.08, z);
+  return m.build();
+}
+export function delegacia() {
+  const m = new Mb().box(2.9, 0.05, 1.9, C.sidewalk, 1.5, 0, 1);
+  m.box(2.1, 1, 0.95, C.wallBlue, 1.3, 0.05, 0.7).windows(1.3, 0.7, 2.1, 0.95, 0.12, 2, 0.45);
+  m.box(2.16, 0.14, 1.01, C.navy, 1.3, 1.05, 0.7).box(2.12, 0.07, 0.97, C.navy, 1.3, 0.5, 0.7);
+  m.box(0.75, 1.3, 0.3, C.navy, 1.3, 0.05, 1.18).box(0.42, 0.42, 0.04, C.glass, 1.3, 0.05, 1.34);
+  estrela(m, 0.23, C.gold, 1.3, 0.98, 1.33);
+  m.cyl(0.02, 0.03, 0.7, C.metal, 2.1, 1.19, 0.5, 6).ball(0.05, C.red, 2.1, 1.92, 0.5);
+  m.box(0.5, 0.02, 1.1, C.asphalt, 2.62, 0.05, 0.75);
+  return m.flag(0.2, 1.7, 0.05, 1.4).tree(2.7, 1.7, 0.7).build();
+}
+export function bombeiros() {
+  const m = new Mb().box(2.9, 0.05, 1.9, C.sidewalk, 1.5, 0, 1);
+  m.box(2, 0.85, 1, C.red, 1.15, 0.05, 0.7).box(2.08, 0.09, 1.08, C.white, 1.15, 0.9, 0.7);
+  for (const x of [0.5, 1.15, 1.8]) {
+    m.box(0.52, 0.56, 0.03, C.dark, x, 0.05, 1.205).box(0.58, 0.05, 0.05, C.white, x, 0.61, 1.21);
+    m.box(0.52, 0.12, 0.04, C.stoneDark, x, 0.49, 1.21);
+  }
+  m.box(0.56, 1.95, 0.6, C.roofRed, 2.45, 0.05, 0.6).box(0.64, 0.09, 0.68, C.white, 2.45, 2, 0.6);
+  m.windows(2.45, 0.6, 0.56, 0.6, 0.2, 4, 0.42).ball(0.1, C.gold, 2.45, 2.2, 0.6, 1);
+  return m.box(1.9, 0.015, 0.6, C.asphalt, 1.15, 0.05, 1.55).flag(0.12, 1.75, 0.05, 1.3).build();
+}
+/** Quartel: portão, dois alojamentos, comando, pátio e guaritas. */
+export function quartel() {
+  const verde = '#6f8455';
+  const m = new Mb()
+    .box(4.9, 0.05, 3.9, C.sand, 2.5, 0, 2)
+    .box(2.6, 0.015, 1.7, C.stoneDark, 2.5, 0.05, 2.35);
+  m.box(1.7, 0.8, 0.8, '#dfe3cf', 2.5, 0.05, 0.7).windows(2.5, 0.7, 1.7, 0.8, 0.12, 2, 0.36);
+  m.box(1.78, 0.1, 0.88, verde, 2.5, 0.85, 0.7).box(0.5, 0.5, 0.3, verde, 2.5, 0.05, 1.18);
+  estrela(m, 0.18, C.gold, 2.5, 1.12, 1.05);
+  for (const x of [0.65, 4.35]) {
+    m.box(0.75, 0.42, 2.1, '#dfe3cf', x, 0.05, 1.75).windows(x, 1.75, 0.75, 2.1, 0.08, 1, 0.38);
+    m.gable(0.88, 0.28, 2.2, verde, x, 0.47, 1.75, true);
+  }
+  for (const [w, d, x, z] of [
+    [4.8, 0.06, 2.5, 0.08],
+    [0.06, 3.8, 0.08, 2],
+    [0.06, 3.8, 4.92, 2],
+    [1.9, 0.06, 1, 3.88],
+    [1.9, 0.06, 4, 3.88],
+  ] as const)
+    m.box(w, 0.26, d, C.stone, x, 0.05, z);
+  for (const x of [1.95, 3.05])
+    m.box(0.34, 0.75, 0.34, C.stone, x, 0.05, 3.8).box(0.44, 0.1, 0.44, verde, x, 0.8, 3.8);
+  return m.flag(2.5, 1.7, 0.05, 1.8, C.navy).build();
+}
+export function creche() {
+  const m = new Mb()
+    .box(2.9, 0.05, 1.9, C.sidewalk, 1.5, 0, 1)
+    .box(1.2, 0.015, 1.5, '#f2c27a', 2.25, 0.05, 1);
+  [C.wallYellow, C.wallPink, C.wallBlue].forEach((c, i) =>
+    m
+      .box(0.5, 0.45, 0.9, c, 0.42 + i * 0.5, 0.05, 0.7)
+      .gable(0.54, 0.22, 0.98, [C.roofRed, C.roofTeal, C.orange][i]!, 0.42 + i * 0.5, 0.5, 0.7, true)
+      .box(0.2, 0.18, 0.03, C.window, 0.42 + i * 0.5, 0.2, 1.16),
+  );
+  // Escorregador, balanço e cerca colorida.
+  m.box(0.22, 0.4, 0.22, C.roofBlue, 2.05, 0.05, 0.5).add(
+    new THREE.BoxGeometry(0.62, 0.03, 0.18).rotateZ(-0.62),
+    C.gold,
+    2.42,
+    0.26,
+    0.5,
+  );
+  for (const x of [2, 2.6]) m.box(0.04, 0.5, 0.04, C.red, x, 0.05, 1.25);
+  m.box(0.64, 0.04, 0.04, C.red, 2.3, 0.55, 1.25).box(0.14, 0.03, 0.1, C.purple, 2.3, 0.2, 1.25);
+  for (let i = 0; i < 14; i++)
+    m.box(0.09, 0.2, 0.04, [C.red, C.gold, C.roofBlue, C.leaf][i % 4]!, 0.2 + i * 0.2, 0.05, 1.86);
+  return m.build();
+}
+export function tecnica() {
+  const m = new Mb().box(2.9, 0.05, 1.9, C.sidewalk, 1.5, 0, 1);
+  m.box(1.5, 1.05, 0.9, C.cream, 1, 0.05, 0.7).windows(1, 0.7, 1.5, 0.9, 0.1, 2, 0.48);
+  m.box(1.58, 0.1, 0.98, C.roofBlue, 1, 1.1, 0.7).box(0.4, 0.4, 0.05, C.glass, 1, 0.05, 1.16);
+  m.box(1, 0.6, 1.1, C.orange, 2.3, 0.05, 0.8).box(0.6, 0.42, 0.03, C.stoneDark, 2.3, 0.05, 1.36);
+  for (let i = 0; i < 3; i++) m.gable(0.34, 0.2, 1.1, C.glass, 1.97 + i * 0.33, 0.65, 0.8, true);
+  // Engrenagem na fachada.
+  m.add(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20).rotateX(Math.PI / 2), C.gold, 1, 0.92, 1.18);
+  for (let i = 0; i < 8; i++)
+    m.box(
+      0.07,
+      0.07,
+      0.05,
+      C.gold,
+      1 + 0.18 * Math.cos((i * Math.PI) / 4),
+      0.885 + 0.18 * Math.sin((i * Math.PI) / 4),
+      1.18,
+    );
+  m.add(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 14).rotateX(Math.PI / 2), C.cream, 1, 0.92, 1.18);
+  return m.tree(0.2, 1.65, 0.7).flag(1.75, 1.7, 0.05, 1.2).build();
+}
+/** Rede de esgoto: vala aberta com o tubo e a tampa da rua. */
+export function esgoto() {
+  const m = new Mb()
+    .box(2.6, 0.12, 1.9, C.asphalt, 1.3, 0, 1)
+    .box(2.6, 0.01, 0.62, C.dirtDark, 1.3, 0.121, 0.95);
+  for (let i = 0; i < 4; i++)
+    m.add(deitado(0.2, 0.56, 18), i % 2 ? '#8f9bab' : C.metal, 0.38 + i * 0.6, 0.24, 0.95);
+  for (let i = 0; i < 5; i++) m.ball(0.13, C.dirt, 0.4 + i * 0.44, 0.18, 0.38);
+  m.cyl(0.24, 0.24, 0.03, C.dark, 2.05, 0.12, 1.6, 18).cyl(0.18, 0.18, 0.012, C.metal, 2.05, 0.15, 1.6, 18);
+  for (const x of [0.25, 0.95])
+    m.cone(0.09, 0.26, C.orange, x, 0.12, 1.6, 12).cyl(0.056, 0.064, 0.05, C.white, x, 0.2, 1.6, 12);
+  return m.build();
+}
+export function trataEsgoto() {
+  const m = new Mb().box(3.9, 0.05, 2.9, C.grassDark, 2, 0, 1.5);
+  for (const [x, z, c] of [
+    [0.85, 0.8, '#8a7a55'],
+    [0.85, 2.05, '#7f9a6a'],
+    [2.15, 1.4, C.water],
+  ] as const)
+    m.cyl(0.55, 0.55, 0.26, C.stone, x, 0.05, z, 24)
+      .cyl(0.48, 0.48, 0.02, c, x, 0.3, z, 24)
+      .box(1, 0.04, 0.07, C.metal, x, 0.35, z)
+      .cyl(0.06, 0.06, 0.16, C.metal, x, 0.3, z, 10);
+  m.box(0.08, 0.08, 1.2, C.leafDark, 1.5, 0.1, 1.4).box(1.2, 0.08, 0.08, '#5b9bd8', 3.1, 0.1, 1.4);
+  m.box(0.8, 0.5, 0.6, C.white, 3.3, 0.05, 0.5).box(0.86, 0.07, 0.66, C.leafDark, 3.3, 0.55, 0.5);
+  return m.windows(3.3, 0.5, 0.8, 0.6, 0.08, 1, 0.4).tree(3.4, 2.4, 0.9).tree(2.4, 2.6, 0.7).build();
+}
+export const hidrante = () =>
+  new Mb()
+    .cyl(0.05, 0.06, 0.18, C.red, 0, 0, 0, 10)
+    .dome(0.055, C.gold, 0, 0.18, 0, 10)
+    .box(0.16, 0.05, 0.05, C.gold, 0, 0.1, 0)
+    .build();
+export const bueiro = () =>
+  new Mb().cyl(0.11, 0.11, 0.05, C.dark, 0, 0, 0, 14).cyl(0.08, 0.08, 0.055, C.metal, 0, 0, 0, 14).build();
+export const onibus = () =>
+  new Mb()
+    .box(0.8, 0.26, 0.26, C.gold, 0, 0.08, 0)
+    .box(0.72, 0.09, 0.27, C.glassDark, 0, 0.2, 0)
+    .box(0.81, 0.03, 0.27, C.dark, 0, 0.13, 0)
+    .box(0.6, 0.06, 0.28, C.dark, 0, 0.03, 0)
+    .build();
+/** Marcador de terreno com dono. */
+export const alfinete = (cor: string) =>
+  new Mb()
+    .cyl(0.42, 0, 1.1, cor, 0, 0, 0, 14)
+    .ball(0.52, cor, 0, 1.35, 0, 2)
+    .ball(0.24, C.white, 0, 1.42, 0.36, 1)
+    .build();

@@ -7,12 +7,16 @@ import {
   ChevronLeft,
   Clock,
   Droplets,
-  Factory,
+  Building2,
+  Flame,
+  GraduationCap,
   FlaskConical,
   Hammer,
   HeartPulse,
   Lock,
+  MapPin,
   Plane,
+  ShieldCheck,
   Ship,
   Smile,
   Sprout,
@@ -103,27 +107,183 @@ const Attr = ({ i, n, v, s }: { i: ReactNode; n: string; v: number; s: string })
 
 const telas: Record<string, () => ReactNode> = {
   bairro: () => (
-    <Tela t="Nosso bairro" sub="104.040 habitantes" pe={<Button block>Ajudar na obra</Button>}>
-      <Foto n="vila" h={160} selo="Nível I · Vila" />
+    <Tela t="Nosso bairro" sub="106.121 habitantes" pe={<Button block>Ajudar na obra</Button>}>
+      <Foto n="vila" h={128} selo="Nível I · Vila" />
       <Card>
-        <Attr i={<Droplets />} n="Água" v={72} s="Alta: +3% de produção" />
-        <Attr i={<HeartPulse />} n="Saúde" v={54} s="Normal" />
-        <Attr i={<Wheat />} n="Comida" v={48} s="Normal" />
-        <Attr i={<Smile />} n="Felicidade" v={53} s="Normal" />
+        <Attr i={<Droplets />} n="Água e esgoto" v={75} s="Alta: +2% de produção" />
+        <Attr i={<HeartPulse />} n="Saúde" v={53} s="Normal" />
+        <Attr i={<Wheat />} n="Comida" v={47} s="Normal" />
+        <Attr i={<GraduationCap />} n="Educação" v={47} s="Normal" />
+        <Attr i={<ShieldCheck />} n="Segurança" v={47} s="Normal" />
+        <Attr i={<Smile />} n="Felicidade" v={50} s="Normal" />
+      </Card>
+      <Card>
+        <ProgressBar label="Obras para virar Bairro" right="2 de 7" value={2} max={7} />
+      </Card>
+    </Tela>
+  ),
+  trocar: () => (
+    <Tela t="Carregar bairro novo" sub="Administração" pe={<Button block>Trocar o bairro</Button>}>
+      <Foto n="troca-2" h={178} selo="50 × 50 lotes" />
+      <Card title="O que continua igual">
+        <Conta
+          l={[
+            ['Terrenos de jogadores', '12 de 12', 'ouro'],
+            ['Empresas', '4 de 4', 'ouro'],
+            ['Produções em andamento', '3 de 3', 'ouro'],
+            ['Obras de casas', '2 de 2', 'ouro'],
+          ]}
+        />
+      </Card>
+      <Card title="Onde ficam">
+        <Linha i={<MapPin color="var(--gold)" />} t="9 no mesmo lugar" />
+        <Linha
+          i={<MapPin color="var(--danger)" />}
+          t="3 na Recepção"
+          s="Os donos recebem aviso e mudança grátis"
+        />
+      </Card>
+      <p className="obs">
+        Uma cópia do mapa de hoje fica guardada. Se algum número não fechar, a troca não acontece.
+      </p>
+    </Tela>
+  ),
+  mudar: () => (
+    <Tela t="Escolher novo lugar" sub="Sua serraria" pe={<Button block>Mudar para cá · grátis</Button>}>
+      <div className="lugar">
+        <img src={src('planta')} alt="" />
+        <i style={{ left: '30.4%', top: '65.4%' }} className="de" />
+        <i style={{ left: '69.6%', top: '49.2%' }} className="para" />
+      </div>
+      <Card>
+        <Linha i={<MapPin color="var(--danger)" />} t="Agora: Recepção" s="Quadra 17" />
+        <Linha
+          i={<MapPin color="var(--gold)" />}
+          t="Novo: Empresas"
+          s="Quadra 14, perto do trem e do porto"
+        />
+      </Card>
+      <Card title="Vai junto, sem parar">
+        <Linha
+          i={<Mini n="serraria" />}
+          t="120 tábuas em produção"
+          s="Continua contando"
+          d={<Hora>2 h 10</Hora>}
+        />
+      </Card>
+    </Tela>
+  ),
+  policia: () => (
+    <Tela t="Polícia" sub="Sua carreira" pe={<Button block>Fazer a ronda de hoje</Button>}>
+      <Foto
+        n="p-xerife"
+        h={150}
+        selo={
+          <>
+            <ShieldCheck size={16} /> Xerife
+          </>
+        }
+      />
+      <Card title="Para virar Policial">
+        <ProgressBar label="XP" right="110 de 150" value={110} max={150} />
+        <ProgressBar label="Missões" right="1 de 2" value={1} max={2} />
+        <ProgressBar label="Dias na patente" right="2 de 3" value={2} max={3} />
+      </Card>
+      <ol className="patentes">
+        {['Xerife', 'Policial', 'Investigador', 'Inspetor', 'Delegado'].map((p, i) => (
+          <li key={p} className={i ? '' : 'on'}>
+            <b>{i + 1}</b>
+            <span>{p}</span>
+            <small>
+              {
+                [
+                  'Você está aqui',
+                  'Atende ocorrências',
+                  'Resolve casos',
+                  'Organiza as rondas',
+                  'Comanda a Delegacia',
+                ][i]
+              }
+            </small>
+          </li>
+        ))}
+      </ol>
+    </Tela>
+  ),
+  ocorrencia: () => (
+    <Tela t="Ocorrências" sub="Segurança do bairro" pe={<Button block>Atender agora</Button>}>
+      <Foto
+        n="ocorrencia"
+        h={210}
+        selo={
+          <>
+            <Flame size={16} /> Fumaça na Rua 3
+          </>
+        }
+      />
+      <Card>
+        <Linha
+          i={
+            <Ic>
+              <Flame />
+            </Ic>
+          }
+          t="Bombeiros a caminho"
+          s="Mire a água e apague em 40 segundos"
+          d={<Hora>1 h 20</Hora>}
+        />
       </Card>
       <Card>
         <Linha
           i={
             <Ic>
-              <Factory />
+              <ShieldCheck />
             </Ic>
           }
-          t="Todas as empresas: +3%"
-          s="Abaixo de 40, cada um tira 5%"
+          t="Bicicleta perdida"
+          s="Polícia: siga três pistas"
+          d={<Hora>3 h</Hora>}
+        />
+        <Linha
+          i={
+            <Ic>
+              <Building2 />
+            </Ic>
+          }
+          t="Vistoria no mercado"
+          s="Bombeiros: ache quatro riscos"
+          d={<Hora>5 h</Hora>}
         />
       </Card>
-      <Card title="Para virar Bairro">
-        <ProgressBar label="Obras prontas" right="1 de 4" value={1} max={4} />
+      <Card>
+        <ProgressBar label="Resolvidas hoje" right="6 de 10" value={6} max={10} />
+        <Linha t="Segurança: +6 pontos hoje" s="Cada uma vale 1 ponto até o fim do dia" />
+      </Card>
+    </Tela>
+  ),
+  escola: () => (
+    <Tela t="Educação do bairro" sub="Turma do dia" pe={<Button block>Fazer um quiz</Button>}>
+      <Foto
+        n="educacao"
+        h={186}
+        selo={
+          <>
+            <GraduationCap size={16} /> Educação: 53
+          </>
+        }
+      />
+      <Card>
+        <ProgressBar label="Quizzes do bairro hoje" right="64 de 100" value={64} max={100} />
+        <Linha t="+6 pontos de Educação hoje" s="Cada 10 quizzes terminados valem 1 ponto" />
+      </Card>
+      <Card title="Escolas">
+        <Linha i={<Mini n="creche" />} t="Creche" s="Educação para mais 30 mil" d={<Pill>Em votação</Pill>} />
+        <Linha
+          i={<Mini n="tecnica" />}
+          t="Escola técnica"
+          s="Educação para mais 50 mil"
+          d={<Pill>Fase Cidade</Pill>}
+        />
       </Card>
     </Tela>
   ),
@@ -143,9 +303,9 @@ const telas: Record<string, () => ReactNode> = {
       </Card>
       {(
         [
-          ['posto', 'Posto de saúde', 'Saúde: +24 pontos', '3 dias ou mais', true],
-          ['feira', 'Feira coberta', 'Comida: +24 pontos', '3 dias ou mais', false],
-          ['coreto', 'Praça com coreto', 'Lazer: sobe a Felicidade', '2 dias ou mais', false],
+          ['posto', 'Posto de saúde', 'Saúde: +28 pontos', '3 dias ou mais', true],
+          ['creche', 'Creche', 'Educação: +28 pontos', '3 dias ou mais', false],
+          ['xerife', 'Posto do xerife', 'Segurança: +28 pontos', '2 dias ou mais', false],
         ] as const
       ).map(([i, n, a, d, on]) => (
         <div className={`voto ${on ? 'on' : ''}`} key={n}>
@@ -440,6 +600,12 @@ const telas: Record<string, () => ReactNode> = {
         </span>
         <span>
           <Wheat /> 66
+        </span>
+        <span>
+          <GraduationCap /> 68
+        </span>
+        <span style={{ color: '#6fd08c' }}>
+          <ShieldCheck /> 73
         </span>
         <span style={{ color: '#6fd08c' }}>
           <Smile /> 71

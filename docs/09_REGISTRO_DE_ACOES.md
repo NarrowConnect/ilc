@@ -1390,7 +1390,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pedido do dono:** plano em PDF com protótipo para obras em conjunto com atributos (água, saúde, comida e felicidade), cadeias de produção, porto, exportações com prazo, aeroporto, aviões com avisos, trem e pesquisas visíveis no bairro. Ele pediu perguntas antes do PDF e imagens para cada ideia.
 - **Decisões do dono (cartões):** votação dos jogadores; ajuda com material e trabalho; atributo baixo também reduz a produção; ampliar a própria empresa; fundo próprio para exportações; programar tudo assim que aprovar, sem esperar os 7 dias da Alpha.
 - **Feito:** [doc 52](52_PLANO_BAIRRO_QUE_CRESCE.md) e [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), com cenas 3D e 11 telas. **Nada foi programado no jogo.**
-- **Pendente:** as oito decisões do doc 52, seção 9.
+- **Pendente:** as decisões do doc 52, seção 11.
+
+**Segunda versão, no mesmo dia.** O dono pediu educação, xerife que sobe para a polícia, bombeiros, esgoto e saneamento, quartel, mapa maior e troca do bairro sem descartar terreno, empresa ou produção.
+
+- **Feito:** PDF com 31 páginas, 17 imagens 3D novas e cinco telas novas. O plano passou de 12 para 20 obras e de quatro para seis atributos.
+- **Leitura do pedido:** o mapa real tem 40×40 lotes, não 12×12. A proporção de 12 para 15 leva a 50×50.
+- **Achado:** `loadStarterWorld` hoje recusa a troca com terrenos ocupados. A trava só sai junto com a troca segura (doc 52, seção 7).
+- O plano era o doc 50 e virou o 52, porque a revisão da experiência ficou com o 50 e outra entrega usa o 51. **Nada foi programado no jogo.**
 
 ---
 

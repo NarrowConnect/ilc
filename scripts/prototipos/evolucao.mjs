@@ -8,7 +8,10 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const aqui = import.meta.dirname;
 const [out, ...only] = process.argv.slice(2);
-const telas = 'bairro votacao obra ampliar configurar porto navio trem aeroporto mundo pesquisa'.split(' ');
+const telas =
+  'bairro votacao obra ampliar configurar porto navio trem aeroporto mundo pesquisa trocar mudar policia ocorrencia escola'.split(
+    ' ',
+  );
 const web = path.join(aqui, '../../apps/web');
 const s = spawn(path.join(web, 'node_modules/.bin/vite'), ['--config', path.join(aqui, 'vite.config.mjs')], {
   cwd: web,

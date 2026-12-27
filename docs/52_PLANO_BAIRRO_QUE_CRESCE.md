@@ -1,10 +1,10 @@
-# 50 — Plano: o bairro que cresce com os jogadores
+# 52 — Plano: o bairro que cresce com os jogadores
 
 > **Plano de 27/12/2026, à espera do dono. Nada foi programado no jogo.** Todos os valores são propostas.
 
 ![O bairro como Metrópole](assets/evolucao/capa.jpg)
 
-- **Para o dono:** [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), 20 páginas.
+- **Para o dono:** [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), 31 páginas (segunda versão, com educação, polícia, bombeiros, quartel, esgoto, mapa maior e troca segura).
 - **Textos e valores:** `scripts/prototipos/textos-evolucao.mjs`, fonte única do PDF.
 
 ## 1. Decisões do dono (cartões de 27/12/2026)
@@ -18,18 +18,25 @@
 | Dinheiro das exportações | Fundo próprio com limite por dia, aberto pela Reserva e reposto pelas compras de fora |
 | Quando programar | Tudo assim que ele aprovar, sem esperar os 7 dias da Alpha |
 
+**Segundo pedido (27/12/2026):** incluir educação, xerife que sobe para a polícia com prédio próprio, bombeiros com prédio próprio, esgoto e saneamento, quartel, mapa maior ("12×12 para 15×15", com o padrão dos itens necessários) e troca do bairro sem descartar terreno, empresa ou produção.
+
 ## 2. Como está hoje
 
 - Fazenda, moinho e padaria existem, mas `cne.max_per_citizen` é 1 e cada empresa tem uma só atividade.
 - As 37 tecnologias (`SEED_TECHS`) só mudam números. `ferrovias_modernas` e `portos_modernos` já existem.
 - O projeto nacional (doc 32) já soma um dia de trabalho por missão, sem efeito no Mundo.
-- `WORLD_SIZE` é 40, fixo no código e usado no cliente e no servidor.
+- `WORLD_SIZE` é 40, fixo no código e usado no cliente e no servidor. Não há nenhum 12×12 no jogo.
+- `loadStarterWorld` recusa a troca com `WORLD_HAS_OWNERS` quando há terreno com dono. `plots.world_object_id` aponta para o lote (único, `ON DELETE RESTRICT`); a empresa aponta para o terreno, e o ciclo de produção, para a empresa. Mover o lote já leva tudo junto.
+- São seis carreiras de cinco patentes (`careers.ts`). O quartel só existe como tela do Conflito.
 
 ## 3. Atributos
 
-- **Água, Saúde, Comida:** `min(100, habitantes atendidos ÷ população × 100)`. Começam em 50 mil atendidos. Saúde soma os pontos de `health_index_pts`, sem criar um segundo índice de saúde.
-- **Felicidade:** metade a média dos três, metade o lazer (mesma conta de atendidos).
-- **Efeito na produção:** +3 pontos por atributo em 70 ou mais; −5 por atributo abaixo de 40. Limites: +12 e −20. Entra na soma de bônus de `startRun`, gravado no ciclo ao iniciar. Ciclo em andamento nunca muda.
+São seis: Água e esgoto, Saúde, Comida, Educação, Segurança e Felicidade.
+
+- **Conta:** `min(100, habitantes atendidos ÷ população × 100)`. Todos começam em 50 mil atendidos. Água e esgoto é a média das duas contas. Saúde soma os pontos de `health_index_pts`, sem criar um segundo índice de saúde.
+- **Felicidade:** metade a média dos outros cinco, metade o lazer (mesma conta de atendidos).
+- **Pontos do dia:** cada 10 quizzes terminados no bairro somam 1 ponto de Educação; cada ocorrência resolvida soma 1 ponto de Segurança. Até 10 por dia em cada um, e valem até o fim do dia de jogo.
+- **Efeito na produção:** +2 pontos por atributo em 70 ou mais; −3 por atributo abaixo de 40. Limites: +12 e −18, parecidos com os da primeira versão, que tinha quatro atributos com +3 e −5. Entra na soma de bônus de `startRun`, gravado no ciclo ao iniciar. Ciclo em andamento nunca muda.
 - **Ritmo:** a população cresce 2% a cada 4 dias. Sem obra, 50 chega a 39,4 no dia 48.
 - Retrato por dia de jogo, só inserção, para a tela explicar a mudança. Aviso antes de cair de faixa.
 
@@ -41,8 +48,8 @@
 - **Conclusão:** material, trabalho e tempo mínimo. Entregas em `FOR UPDATE`, com chave idempotente, e nunca além do que falta.
 - **Prêmio:** XP da carreira, dentro do teto diário, e nome na placa, respeitando a privacidade do perfil. Sem Đ.
 - Trabalho pedido: 10 dias por dia de tempo mínimo, para 20 ativos. Material e trabalho escalam pelos ativos dos últimos 7 dias, fixados ao abrir.
-- As 12 obras somam cerca de Đ43.966 em material e 74 dias, uma após a outra.
-- **Fases:** Vila; Bairro com 4 obras; Cidade com 9; Metrópole com 12. A fase nunca volta.
+- As 20 obras somam cerca de Đ63.197 em material e 105 dias, uma após a outra.
+- **Fases:** Vila; Bairro com 7 obras; Cidade com 16; Metrópole com 20. A fase nunca volta.
 
 ## 5. Empresa que cresce
 
@@ -62,38 +69,70 @@
 - **Trem:** três viagens por dia, até 200 unidades cada, com estoque mínimo. O job usa o mesmo caminho do embarque manual.
 - Ferrovias modernas libera a estação; Portos modernos, o porto; a pesquisa nova Aviação civil, o aeroporto.
 
-## 7. Mapa, aviões e pesquisas
+## 7. Mapa novo e troca segura
 
-- Mapa de 40×40 para 52×52, só para leste e sul: nenhuma coordenada existente muda. O tamanho passa a ser um valor lido pelo cliente e pelo servidor. Medir em celular simples: são 69% mais lotes.
+![O mapa novo visto de cima](assets/evolucao/planta.jpg)
+
+- **Tamanho:** 50×50 lotes. O pedido foi "12×12 para 15×15"; como o mapa real é 40×40, vale a mesma proporção (+25% por lado). São 25 quadras de 9×9 lotes entre as ruas, no lugar de 16. Cresce só para leste e sul: nenhuma coordenada existente muda. São 56% mais lotes no mapa, a medir em celular simples. O tamanho passa a ser um valor lido pelo cliente e pelo servidor.
+- **Quadra padrão:** rua nos quatro lados, 4 postes, 4 hidrantes, 8 tampas de esgoto (aparecem com a rede), área verde e até 25 lotes nas quadras de moradia e de empresas.
+- **Lugares reservados:** cada serviço tem a quadra marcada desde o começo (lista em `quadras`, no arquivo de textos). O bairro inicial passa de 31 para 106 lotes.
+
+**Regras da troca** (uma transação só, com a trava 727002):
+
+1. Todo lote com terreno mantém o mesmo objeto e o mesmo id; no máximo mudam `x`, `y` e `rot`. Só se apaga e se recria o que é público. Instalação de pesquisa ligada a prédio também se preserva.
+2. O lote fica onde está. Se um prédio do mapa novo precisa do lugar, vai para o primeiro lote livre da quadra 17, a Recepção.
+3. Antes e depois, contar terrenos, casas, empresas, ciclos abertos, obras, estoque e ordens. Diferença em qualquer um desfaz a transação.
+4. Guardar a cópia do mapa anterior e registrar na auditoria o de e o para de cada lote.
+5. Relógios de produção e de obra não são tocados, nem IPI, nível, funcionários ou anúncios.
+6. O admin vê a conferência antes de confirmar. Sem espaço na Recepção, a troca não começa.
+
+**Mudança do jogador:** uma grátis por terreno e por empresa, sem prazo, para um lote livre (`FOR UPDATE` no destino, com a mesma trava). O endereço muda e o CNP continua.
+
+## 8. Polícia, bombeiros, ocorrências, educação e quartel
+
+- **Duas carreiras novas** em `CAREERS`, com as regras das seis de hoje. Polícia: Xerife, Policial, Investigador, Inspetor, Delegado. Bombeiros: Brigadista, Bombeiro, Socorrista, Chefe de equipe, Comandante. Cada uma precisa de banco de perguntas (admissão, quiz e promoção), Biblioteca, árvore de habilidades e dois jogos.
+- **Prédios:** o posto do xerife (fase Bairro) é trocado pela Delegacia (fase Cidade). Os bombeiros têm prédio próprio na mesma quadra.
+- **Ocorrências:** desafio curto no motor de atividades, com prazo. Quem é da carreira ganha XP dentro do teto; não pagam Đ. Vencida, some. Nunca alteram casa, empresa, produção nem saldo. Polícia não tem nenhum poder sobre outro jogador: punição continua só na Justiça (doc 24).
+- **Educação:** creche e escola técnica são obras; Escola, Academia e universidade continuam como estão.
+- **Quartel:** prédio com `WorldKind.opens` para a tela Quartel do Conflito. Só apresentação: nenhuma regra do doc 33 muda.
+
+## 9. Aviões e pesquisas
+
 - **Construção espontânea:** as casas novas de cada fase são só visuais, em lotes sem dono e sem objeto. Nunca ocupam lote de cidadão.
 - **Aviões:** um por vez, no máximo a cada 5 minutos. Avisos do jogo e do admin, com auditoria; nunca texto de jogador. Param com movimento reduzido e no modo economia.
 - **Pesquisas:** cada tecnologia ganha uma peça no mapa, lida de `unlocked_technologies`. As de Defesa mudam só a aparência.
 
-## 8. Etapas
+## 10. Etapas
 
-1. Bairro vivo: atributos, votação, quatro obras e casas novas.
-2. Pesquisas no mapa e aviões com avisos.
-3. Empresa que cresce.
-4. Porto e trem: cinco obras de Cidade, fundo, importações e mapa maior.
-5. Aeroporto: três obras de Metrópole e pedidos com pressa.
-6. Móveis e máquinas.
+1. Mapa novo: 50×50, quadra padrão, troca segura e mudança grátis.
+2. Bairro vivo: atributos, votação e as sete primeiras obras.
+3. Polícia e bombeiros: carreiras, ocorrências, delegacia e prédio dos bombeiros.
+4. Pesquisas no mapa e aviões com avisos.
+5. Empresa que cresce.
+6. Porto e trem: as outras sete obras de Cidade, fundo e importações.
+7. Quartel e aeroporto: quatro obras de Metrópole e pedidos com pressa.
+8. Móveis e máquinas.
 
-As etapas 1, 3, 4, 5 e 6 pedem simulação de 20 e 90 jogadores. Registrar a data de cada uma no doc 40, porque o teste da Alpha corre junto.
+As etapas 2, 5, 6, 7 e 8 pedem simulação de 20 e 90 jogadores. Registrar a data de cada uma no doc 40, porque o teste da Alpha corre junto.
 
-## 9. À espera do dono
+## 11. À espera do dono
 
 | Assunto | Recomendação |
 | --- | --- |
-| Efeito dos atributos | +3% acima de 70, −5% abaixo de 40, cada um |
+| Tamanho do mapa | 50×50 lotes, 25 quadras |
+| Terrenos na troca | Ficam no lugar; só vai para a Recepção quem está onde entra prédio novo |
+| Mudança de lugar | Uma grátis por terreno e por empresa, sem prazo |
+| Polícia e bombeiros | Duas carreiras novas |
+| Ocorrências | Nunca estragam nada, e a polícia nunca pune jogador |
+| Efeito dos atributos | Seis: +2% acima de 70, −3% abaixo de 40, cada um |
 | Prêmio de quem ajuda | XP e nome na placa, sem Đ |
 | Material das obras | Pago pelo preço do Mercado Nacional |
 | Preço para fora | Porto +25%, avião +40% |
 | Fundo das exportações | Đ100 mil, até Đ2 mil por dia |
 | Preço das ampliações | Đ2.500 e Đ4.500 |
-| Mapa maior | 52×52 lotes |
 | Pesquisa nova | Aviação civil |
 
-## 10. Gerar de novo
+## 12. Gerar de novo
 
 ```bash
 node scripts/prototipos/evolucao-3d.mjs <pasta> 1   # fotos das cenas (96 no lugar de 1: quadros do vídeo)
