@@ -12,6 +12,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   acceleratorBalance,
+  achievements,
   ActivityRegistry,
   bootstrapState,
   completeOnboarding,
@@ -20,6 +21,7 @@ import {
   listMinigameItems,
   loadMinigameBank,
   minigameContentStats,
+  planForYou,
   registerMinigames,
   rewardsToday,
   startSession,
@@ -261,5 +263,39 @@ describe.skipIf(!baseUrl)('mini jogos (integração)', () => {
       'minigame.item_updated',
       'minigame.item_updated',
     ]);
+  });
+
+  it('partida de verdade conta no plano do dia, nos primeiros passos e nas medalhas', async () => {
+    for (const [game, area, step] of [
+      ['quiz', 'estudo', 'quiz'],
+      ['quiz_diario', 'estudo', 'quiz'],
+      ['despacho', 'jogo', 'jogo'],
+      ['memoria', 'jogo', 'jogo'],
+    ] as const) {
+      const u = await citizen();
+      const state = async () => {
+        const p = await planForYou(db, u, [], TZ, at(120));
+        return [
+          p.daily.areas.find((a) => a.id === area)!.done,
+          p.journey.steps.find((s) => s.id === step)!.done,
+        ];
+      };
+      expect(await state(), game).toEqual([false, false]);
+      const s = await startSession(db, registry, u, MINIGAMES[game].code, { tz: TZ, now: T0 });
+      const pairs = (cards: string[]) =>
+        cards.flatMap((c, i) => (cards.indexOf(c) === i ? [i, cards.lastIndexOf(c)] : []));
+      const answer = async () => {
+        if (game === 'memoria') return { flips: pairs((s.public as MemoriaPublic).cards) };
+        const secret = await secretOf(s.sessionId);
+        return game === 'despacho'
+          ? { decisions: secret.cases!.map((c) => c.decision) }
+          : { answers: secret.rounds!.map((r) => r.correct) };
+      };
+      const r = await finishSession(db, registry, u, s.sessionId, await answer(), { now: at(60) });
+      expect(r.score, game).toBeGreaterThan(0);
+      expect(await state(), game).toEqual([true, true]);
+      const medal = (await achievements(db, u)).find((m) => m.id === 'nota_maxima')!;
+      expect(medal.earned, game).toBe(area === 'estudo');
+    }
   });
 });

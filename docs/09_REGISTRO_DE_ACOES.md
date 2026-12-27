@@ -1333,6 +1333,23 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Quizzes e jogos voltam a contar no plano, nos passos e nas medalhas
+
+**Origem:** relato de um jogador, que não conseguia concluir as tarefas. O dono pediu para validar e autorizou no cartão corrigir e enviar à `main`.
+
+- **Defeito:** as partidas são gravadas como `minigame.quiz`, `minigame.quiz_diario`, `minigame.despacho` e `minigame.memoria`, mas o plano do dia, os primeiros passos e as medalhas procuravam os nomes curtos. Quiz da Escola, Despacho e Memória nunca contavam, e ninguém fechava os sete primeiros passos.
+- **Por que os testes não viram:** eles gravavam a partida já com o nome curto. Agora há um teste que joga de verdade os quatro jogos e confere as três contagens.
+- **Correção:** `QUIZ_CODES` e `BUILDING_GAME_CODES`, em `packages/shared/src/minigames.ts`, são a única lista usada.
+- **Efeito:** os primeiros passos e as medalhas Estudante e Nota máxima reconhecem as partidas antigas. O prêmio do plano de dias passados não volta.
+- **Decisão do dono (27/12/2026):** os seis jogos novos em 3D também contam em Jogar, no plano do dia e nos primeiros passos. Os jogos de carreira continuam contando em Trabalhar, pela missão.
+- **Tela:** Carreiras e o passo "Aliste-se" dizem que entrar em outra carreira não tira a pessoa da atual.
+- **Conferido:** todas as verificações limpas; Plano do dia e Carreiras vistos em 384 e 320 px, sem rolagem lateral.
+- **Sem** migration, parâmetro novo ou APK novo. **Enviado à `main`** em 27/12/2026, com autorização do dono para esta entrega.
+
+**Pendente:** o dono reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

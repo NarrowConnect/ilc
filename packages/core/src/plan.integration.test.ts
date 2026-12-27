@@ -13,6 +13,7 @@ import {
   users,
   worldObjects,
 } from '@nd/db';
+import { MINIGAMES } from '@nd/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -91,9 +92,9 @@ describe.skipIf(!baseUrl)('plano do dia (integração)', () => {
   it('três áreas diferentes fecham o dia; o prêmio sai uma vez só e um novo dia recomeça', async () => {
     const u = await citizen();
     expect((await plan(u)).next).toMatchObject({ title: 'Escolha o seu lote', route: '/mundo' });
-    await play(u, 'quiz_diario', 80);
-    await play(u, 'quiz', 80); // mesma área: não conta de novo
-    await play(u, 'memoria', 0); // sem pontos: não conta
+    await play(u, MINIGAMES.quiz_diario.code, 80);
+    await play(u, MINIGAMES.quiz.code, 80); // mesma área: não conta de novo
+    await play(u, MINIGAMES.memoria.code, 0); // sem pontos: não conta
     await post(u);
     expect((await plan(u)).daily).toMatchObject({ done: 2, need: 3, claimed: false });
     expect(await codeOf(claimDaily(db, u, TZ, T0))).toBe('PLAN_INCOMPLETE');
@@ -136,8 +137,8 @@ describe.skipIf(!baseUrl)('plano do dia (integração)', () => {
       .insert(plots)
       .values({ cnp: 'CNP-PLAN-1', ownerUserId: u, worldObjectId: obj!.id })
       .returning();
-    await play(u, 'quiz', 50);
-    await play(u, 'despacho', 50);
+    await play(u, MINIGAMES.quiz.code, 50);
+    await play(u, MINIGAMES.despacho.code, 50);
     await post(u);
     await db.insert(plotBuilds).values({
       plotId: plot!.id,
