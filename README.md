@@ -52,6 +52,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/50_REVISAO_DE_UX.md`](docs/50_REVISAO_DE_UX.md)                                         | Revisão da experiência do jogador, atalhos e balões do Mundo                                        |
 | [`docs/52_PLANO_BAIRRO_QUE_CRESCE.md`](docs/52_PLANO_BAIRRO_QUE_CRESCE.md)                     | Bairro que cresce: mapa maior, obras, polícia, porto e trem (plano)                                 |
 | [`docs/53_ETAPAS_DO_BAIRRO.md`](docs/53_ETAPAS_DO_BAIRRO.md)                                   | Bairro que cresce: etapas, situação e troca do mapa                                                 |
+| [`docs/51_MANUTENCAO.md`](docs/51_MANUTENCAO.md)                                               | Manutenção do jogo durante o deploy                                                                 |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                                       | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

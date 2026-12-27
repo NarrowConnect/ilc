@@ -2,7 +2,8 @@ import { sql } from 'drizzle-orm';
 import type { Db } from './client.js';
 import { systemStatus } from './schema.js';
 
-export async function setStatus(db: Db, key: string, value: unknown) {
+/** Aceita também a transação de quem precisa gravar junto com outra coisa. */
+export async function setStatus(db: Pick<Db, 'insert'>, key: string, value: unknown) {
   await db
     .insert(systemStatus)
     .values({ key, value })

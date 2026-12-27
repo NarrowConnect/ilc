@@ -251,7 +251,8 @@ Faça isto logo depois do primeiro deploy.
 
 1. Faça o merge na `main` (pelo PR; o CI precisa estar verde).
 2. Confirme que o último backup é recente (seção 6, passo 8).
-3. No Easypanel, clique em **Deploy** **nesta ordem**:
+3. Feche o jogo em **Mais → Manutenção do jogo** e reabra depois do passo 4 ([doc 51](51_MANUTENCAO.md)).
+   No Easypanel, clique em **Deploy** **nesta ordem**:
    1. `ilc-api`: aplica as migrations novas.
    2. `ilc-worker`.
    3. `ilc` (web).

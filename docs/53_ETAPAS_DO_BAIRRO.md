@@ -4,7 +4,7 @@
 
 | Etapa | Entrega | Depende de | Migration | Simulação | Situação |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Modo de manutenção (conversa própria) | – | – | Não | Em andamento |
+| 0 | Modo de manutenção (conversa própria) | – | – | Não | Na `main` ([doc 51](51_MANUTENCAO.md)) |
 | 1 | Mapa novo e mudança grátis | – | `0052` | Não | **Programada** |
 | 2 | Bairro vivo | 1 | Sim | Sim | A fazer |
 | 3 | Polícia e bombeiros | 2 | Sim | Não | A fazer |
@@ -39,7 +39,7 @@
 | `GET /admin/world/growth` | admin | Conferência, sem gravar nada |
 | `POST /admin/world/growth` | admin | Faz a troca, uma vez só |
 
-**Para pôr no ar:** backup recente, deploy de `ilc-api`, `ilc-worker` e `ilc`, e depois Mundo, Construir, **Conferir a troca**. Até a troca, o mapa de hoje aparece com um gramado vazio ao lado.
+**Para pôr no ar:** backup recente, ligar a manutenção (doc 51), deploy de `ilc-api`, `ilc-worker` e `ilc`, conferir e trocar em Mundo, Construir, **Conferir a troca**, e reabrir o jogo. Até a troca, o mapa de hoje aparece com um gramado vazio ao lado.
 
 ## Etapa 2: bairro vivo
 

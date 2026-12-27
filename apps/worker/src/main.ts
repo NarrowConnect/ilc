@@ -23,6 +23,7 @@ import {
   gameDate,
   payGuaranteedIncome,
   collectPush,
+  getMaintenance,
   deliverPush,
   prunePush,
 } from '@nd/core';
@@ -227,6 +228,8 @@ try {
     const senders = createPushSenders(vapid, firebase);
     await boss.schedule(QUEUES.push, '* * * * *', null, { tz: env.TZ_GAME });
     await boss.work(QUEUES.push, async () => {
+      // Ninguém é chamado para um jogo fechado (doc 51). Na volta, sai o que ainda estiver na validade.
+      if ((await getMaintenance(db)).on) return;
       await collectPush(db);
       const r = await deliverPush(db, senders, env.TZ_GAME);
       if (r.sent || r.failed)

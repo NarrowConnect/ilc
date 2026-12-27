@@ -17,6 +17,8 @@ import { Spy } from './screens/Spy';
 import { SpyTest } from './screens/SpyTest';
 import { SpyTestAdmin } from './screens/SpyTestAdmin';
 import { Squad } from './screens/Squad';
+import { Maintenance, MaintenanceStrip } from './screens/Maintenance';
+import { MaintenanceAdmin } from './screens/MaintenanceAdmin';
 import { Medals } from './screens/Medals';
 import { Plan } from './screens/Plan';
 import { AlphaAdmin } from './screens/AlphaAdmin';
@@ -34,6 +36,7 @@ const World = lazy(() => import('./screens/World'));
 const Conflict = lazy(() => import('./screens/Conflict'));
 import { useSession } from './session';
 import { listenPushTaps, syncPush } from './push';
+import { useHeld, useMaintenance } from './maintenance';
 import { BottomNav } from './shell';
 import { screenRetry } from './net';
 import { LoadFail, Spinner } from './ui';
@@ -43,7 +46,7 @@ import { PlanNewsWatch } from './PlanNews';
 import { listenTouches } from './sound';
 
 export function App() {
-  const { status, me, start } = useSession();
+  const { status, me } = useSession();
   const path = usePath();
 
   useEffect(() => {
@@ -64,6 +67,27 @@ export function App() {
   useEffect(() => {
     if (userId) void syncPush();
   }, [userId]);
+
+  // Manutenção (doc 51): fecha o jogo para todos, menos para a administração.
+  const upkeep = useMaintenance();
+  const held = useHeld();
+  const [staff, setStaff] = useState(false);
+  const admin = status === 'authed' && !!me?.user.roles.includes('admin');
+  if (upkeep?.kind === 'on' && status !== 'loading' && !held && !admin && !(status === 'anon' && staff))
+    return <Maintenance upkeep={upkeep} onStaff={status === 'anon' ? () => setStaff(true) : undefined} />;
+
+  return (
+    <>
+      <Screens path={path} tries={tries} />
+      {admin && upkeep?.kind === 'on' && path !== '/admin/manutencao' ? <MaintenanceStrip /> : null}
+      {/* Por cima, sem desmontar: o que a pessoa escrevia continua lá quando o servidor volta. */}
+      {upkeep?.kind === 'down' && !held ? <Maintenance upkeep={upkeep} /> : null}
+    </>
+  );
+}
+
+function Screens({ path, tries }: { path: string; tries: number }) {
+  const { status, me, start } = useSession();
 
   // Link de teste do jogo dos espiões: funciona sem conta e não abre mais nada do app.
   if (path === '/teste') return <SpyTest />;
@@ -127,6 +151,9 @@ export function App() {
         break;
       case '/admin/alpha':
         screen = me.user.roles.includes('admin') ? <AlphaAdmin /> : <Home />;
+        break;
+      case '/admin/manutencao':
+        screen = me.user.roles.includes('admin') ? <MaintenanceAdmin /> : <Home />;
         break;
       case '/admin/testes':
         screen = me.user.roles.includes('admin') ? <SpyTestAdmin /> : <Home />;

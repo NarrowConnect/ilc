@@ -1,3 +1,4 @@
+import { noteResponse, noteStatus } from './maintenance';
 import { loadFailed, movesPlan, noteWrite, planMoved } from './net';
 
 /** Cliente da API: access token só em memória; a sessão é restaurada pelo cookie httpOnly de refresh. */
@@ -49,6 +50,8 @@ export function refreshSession(): Promise<Refresh> {
     headers: { 'X-ND-Client': 'web' },
   })
     .then(async (r) => {
+      // Um 404 ou uma página do caminho não dizem nada sobre a conta.
+      if (noteResponse(r)) return 'offline' as const;
       if (!r.ok) return sessionEnded(r.status) ? ('lost' as const) : ('offline' as const);
       const b = await r.json();
       accessToken = b.accessToken;
@@ -69,6 +72,7 @@ interface Opts {
   retry?: boolean;
 }
 
+const UPKEEP = 'O jogo está fora do ar por alguns instantes. Tente de novo daqui a pouco.';
 const OFFLINE = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
 
 export function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
@@ -93,12 +97,20 @@ async function send<T>(path: string, opts: Opts): Promise<T> {
   }).catch(() => {
     throw new ApiError(0, 'SEM_CONEXAO', OFFLINE);
   });
+  if (noteResponse(res)) throw new ApiError(503, 'FORA_DO_AR', UPKEEP);
   if (res.status === 401 && opts.retry !== false && !path.startsWith('/auth/')) {
     const r = await refreshSession();
     if (r === 'ok') return send<T>(path, { ...opts, retry: false });
     if (r === 'offline') throw new ApiError(0, 'SEM_CONEXAO', OFFLINE);
     accessToken = null;
     onSessionLost?.();
+  }
+  if (res.status === 503) {
+    const b = await res
+      .clone()
+      .json()
+      .catch(() => null);
+    if (b?.code === 'MAINTENANCE') noteStatus({ on: true, message: b.details?.message ?? '' });
   }
   if (res.status === 403) {
     const b = await res

@@ -12,6 +12,7 @@ import {
   type Session,
 } from './api';
 
+import { noteStatus, type MaintenanceStatus } from './maintenance';
 import { dropPush } from './push';
 import { resetToday } from './today';
 
@@ -71,6 +72,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMe(null);
       setStatus('anon');
     });
+    // Quem ainda não entrou só descobre a manutenção perguntando.
+    api<MaintenanceStatus>('/maintenance').then(noteStatus, () => {});
     api<PublicConfig>('/config')
       .then(setConfig)
       .catch(() => {});
