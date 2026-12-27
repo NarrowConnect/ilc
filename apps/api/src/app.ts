@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import type { DomainContext } from './context.js';
 import { MAX_UPLOAD_BYTES } from './integrations/r2.js';
 import { authGuards } from './plugins/auth.js';
+import { maintenance } from './plugins/maintenance.js';
 import { registerSecurity, type SecurityOptions } from './plugins/security.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
@@ -45,10 +46,13 @@ export async function buildApp(deps: AppDeps) {
 
   if (deps.domain) {
     const ctx = { ...deps.domain, guards: authGuards(deps.domain) };
+    const upkeep = maintenance(ctx);
     await app.register(cookie);
     await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
     await app.register(
       async (v1) => {
+        v1.addHook('onRequest', upkeep.gate);
+        await v1.register(upkeep.routes);
         await v1.register(configRoutes, ctx);
         await v1.register(authRoutes, { ...ctx, prefix: '/auth' });
         await v1.register(meRoutes, ctx);

@@ -1387,6 +1387,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Manutenção do jogo durante o deploy
+
+- **Pedido do dono:** colocar o jogo em manutenção enquanto faz o deploy, antes do plano do bairro (exceção aos 7 dias da Alpha).
+- **Feito:** [doc 51](51_MANUTENCAO.md). Botão do admin com recado opcional, bloqueio no servidor para quem não é da administração, tela que volta sozinha e a mesma tela quando a API está fora do ar.
+- **Escolhas (o dono pode mudar):** o worker continua rodando; só os avisos no celular esperam a reabertura. O jogo não reabre sozinho.
+- **Achado:** se o worker estiver parado à 00:00, a renda daquele dia não sai sozinha. Já era assim; por enquanto, evitar deploy em cima da meia-noite.
+- **Conferido:** testes, tipos, lint e formatação; telas em 384 e 320 px, com o jogo fechando, a API caindo e voltando. O deploy de verdade no Easypanel não foi testado.
+- **Sem** migration, parâmetro novo ou APK novo.
+- **Pendente:** autorização do dono para enviar à `main`; depois, implantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem. A tela só ajuda a partir do deploy seguinte.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

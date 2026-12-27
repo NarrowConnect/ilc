@@ -57,6 +57,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | **Guia de continuidade (conversa nova começa aqui)**   | `docs/48_GUIA_DE_CONTINUIDADE.md`                                        |
 | Miniaturas do bairro, promoção e serviços militares    | `docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`                           |
 | Revisão da experiência do jogador e atalhos do Mundo   | `docs/50_REVISAO_DE_UX.md`                                               |
+| Manutenção do jogo durante o deploy                    | `docs/51_MANUTENCAO.md`                                                  |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -141,6 +142,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Avisos no celular** (doc 36): só o worker envia, a partir do que já aconteceu. Nunca leve saldo nem texto de outra pessoa. Assunto novo entra em `PUSH_TOPICS`.
 - **Som** (doc 44): botões, abas e avisos já soam sozinhos. Momento importante chama `play()`, tela viva usa `useAmbient()`, e jogo novo entra em `GAME_SCENES`. Nunca toque áudio fora de `src/sound`.
 - **Microinterações** (doc 45): `Button` e `Spinner` já mostram trabalho e falha sozinhos; falha nunca vira lista vazia. Fim de jogo usa `FinaleView`, `celebrate()` só para conquista de verdade e vibração só por `buzz()`.
+- **Manutenção** (doc 51): rota nova já nasce fechada durante a manutenção. A tela é a de `src/maintenance.ts`; partida ao vivo usa `holdMaintenance()`.
 - **Tarefa que conta avisa na hora** (doc 50): gravação nova que cumpra uma área do plano entra em `movesPlan`, em `net.ts`. Atalho para o Mundo leva ao lugar certo: `/mundo#terreno`, `/mundo#produzir` ou `/mundo#empresa/<id>/<aba>`.
 - **Tela vazia** diz o que vai aparecer ali e, quando der, tem um botão. Nota interna do catálogo nunca chega ao jogador.
 - **Janela alta** (`Sheet` com `tall`): o conteúdo rola; use `.talk` para rolar só a lista e `.sheet-foot` para prender o botão principal acima da barra do celular.

@@ -28,6 +28,8 @@ function signal() {
 }
 /** Uma leitura falhou. */
 export const loadFailed = signal();
+/** O servidor voltou depois de uma parada: quem mostra "Tentar de novo" tenta sozinho (doc 51). */
+export const serverBack = signal();
 /** Pedido para montar a tela de novo, do zero. */
 export const screenRetry = signal();
 /** Algo que pode contar no plano do dia foi gravado. */

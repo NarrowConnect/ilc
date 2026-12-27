@@ -13,6 +13,7 @@ import { Bug, CircleHelp, LogOut, MessageSquarePlus, Plus, Shirt, Users, Zap } f
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { money } from '../format';
+import { holdMaintenance } from '../maintenance';
 import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
@@ -220,7 +221,15 @@ export function Spy({ access = CITIZEN }: { access?: SpyAccess }) {
     <LookSheet open={dressing} onClose={() => setDressing(false)} onSaved={() => conn.current?.refresh()} />
   );
 
-  if (room?.phase === 'ronda')
+  // Partida em andamento termina antes de a tela de manutenção aparecer (doc 51).
+  const playing = room?.phase === 'ronda';
+  useEffect(() => {
+    if (!playing) return;
+    holdMaintenance(true);
+    return () => holdMaintenance(false);
+  }, [playing]);
+
+  if (playing)
     return (
       <>
         <Suspense
