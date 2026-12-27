@@ -1297,6 +1297,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Plano: miniaturas no bairro, serviços militares animados e aviso de promoção
+
+- **Pedido do dono:** plano e protótipo em PDF para miniaturas e contagem na edição do bairro, quatro serviços por patente com animação própria, horas que faltam para a promoção e aviso ao poder evoluir.
+- **Feito:** [doc 49](49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md) e [`Bairro_e_servicos_militares.pdf`](prototipo/Bairro_e_servicos_militares.pdf), com telas e as 20 cenas desenhadas com o soldado do jogo. **Nada foi programado no jogo.**
+- **Visto ao planejar:** o General não ganha nenhum serviço, e quem é promovido pela fila não recebe aviso.
+- **Pendente:** as decisões do dono (doc 49, seção 7).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
