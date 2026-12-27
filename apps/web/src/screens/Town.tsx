@@ -1,24 +1,19 @@
-import { BANNER, PRODUCTS, TOWN_MATERIALS, type TownMaterial, type TownWorkSpec } from '@nd/shared';
+import { BANNER, PRODUCTS, TOWN_MATERIALS, townWork, type TownMaterial, type TownWorkSpec } from '@nd/shared';
 import {
   ArrowDown,
   ArrowUp,
   Check,
   ChevronRight,
   Clock,
-  Droplets,
   Factory,
   GraduationCap,
   Hammer,
-  HeartPulse,
   MapPin,
   PackageCheck,
-  ShieldCheck,
   ShoppingBasket,
   Siren,
-  Smile,
   Users,
   Vote,
-  Wheat,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -33,16 +28,11 @@ import { celebrate } from '../ui/celebrate';
 import { ConfirmButton, useExplain } from '../ui/Hint';
 import { siteKind } from '../world/models';
 import { kindThumbs } from '../world/thumbs';
+import { ATTR_ICONS, attrInfo, givesText, signedPct, type CityAttribute, type Gives } from './city-parts';
 import { bestGift, giftNet, helpText, type Stock, type WorkNeeds } from './town-rules';
 import './Town.css';
 
-interface Attribute {
-  id: string;
-  name: string;
-  value: number;
-  band: 'alta' | 'normal' | 'baixa';
-  pct: number;
-  nearLow: boolean;
+interface Attribute extends CityAttribute {
   change: number | null;
 }
 interface WorkCard {
@@ -98,7 +88,15 @@ interface Overview {
   poll: { id: string; endsAt: string; voted: boolean; options: WorkCard[] } | null;
   work: Work | null;
   today: 'obra' | 'projeto' | 'pronto' | 'sem_missao';
-  finished: { id: string; name: string; kind: string | null; closedAt: string; helpers: Helper[] }[];
+  finished: {
+    id: string;
+    name: string;
+    kind: string | null;
+    work: string;
+    gives: Gives | null;
+    closedAt: string;
+    helpers: Helper[];
+  }[];
   admin: {
     grown: boolean;
     ministryCents: number;
@@ -111,16 +109,8 @@ const tabFromHash = (): Tab | null => {
   const h = location.hash.slice(1);
   return h === 'votacao' || h === 'obra' ? 'obra' : h === 'prontas' ? 'prontas' : null;
 };
-const ICONS: Record<string, typeof Droplets> = {
-  agua_esgoto: Droplets,
-  saude: HeartPulse,
-  comida: Wheat,
-  educacao: GraduationCap,
-  seguranca: ShieldCheck,
-  felicidade: Smile,
-};
 const STAGES = { 1: 'Fundação', 2: 'Estrutura', 3: 'Acabamento' };
-const pct = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}%`;
+const pct = signedPct;
 const num = (n: number) => n.toLocaleString('pt-BR');
 const daysText = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
 
@@ -219,7 +209,7 @@ function Attributes({ data, go }: { data: Overview; go: () => void }) {
       </section>
       <section aria-label="Atributos do bairro">
         {data.attributes.map((a) => {
-          const Icon = ICONS[a.id] ?? Smile;
+          const Icon = ATTR_ICONS[a.id];
           const text =
             a.band === 'alta'
               ? `Alta: ${pct(a.pct)} de produção`
@@ -234,11 +224,7 @@ function Attributes({ data, go }: { data: Overview; go: () => void }) {
               className={`town-attr ${a.band}`}
               onClick={() =>
                 explain({
-                  icon: <Icon />,
-                  title: a.name,
-                  text: ABOUT[a.id],
-                  rows: [
-                    { icon: <Icon />, label: 'Agora', value: `${a.value} de 100` },
+                  ...attrInfo(a, [
                     ...(a.change === null
                       ? []
                       : [
@@ -248,7 +234,6 @@ function Attributes({ data, go }: { data: Overview; go: () => void }) {
                             value: a.change ? `${a.change > 0 ? '+' : '−'}${Math.abs(a.change)}` : 'Igual',
                           },
                         ]),
-                    { icon: <Factory />, label: 'Na produção', value: a.pct ? pct(a.pct) : 'Não muda' },
                     ...(a.id === 'educacao'
                       ? [
                           {
@@ -267,7 +252,7 @@ function Attributes({ data, go }: { data: Overview; go: () => void }) {
                           },
                         ]
                       : []),
-                  ],
+                  ]),
                   ...(a.id === 'seguranca' && data.calls.max
                     ? { action: { label: 'Ver ocorrências', run: () => navigate('/ocorrencias') } }
                     : {}),
@@ -314,14 +299,6 @@ function Attributes({ data, go }: { data: Overview; go: () => void }) {
     </>
   );
 }
-const ABOUT: Record<string, string> = {
-  agua_esgoto: 'A média entre quem tem água e quem tem esgoto. Cai quando chega gente e não há obra nova.',
-  saude: 'Quantos habitantes têm atendimento. As pesquisas de saúde também somam aqui.',
-  comida: 'Quantos habitantes encontram comida perto de casa.',
-  educacao: 'Quantos habitantes têm vaga. Os quizzes que todos terminam no dia somam pontos até meia-noite.',
-  seguranca: 'Quantos habitantes têm proteção por perto. Cada ocorrência resolvida soma até a meia-noite.',
-  felicidade: 'Metade vem dos outros cinco atributos, metade do lazer.',
-};
 
 // ───────────── Votação ─────────────
 
@@ -711,6 +688,7 @@ function Finished({ data, go }: { data: Overview; go: () => void }) {
             <div className="grow">
               <h2 className="town-name">{f.name}</h2>
               <div className="sm">Pronta {ago(f.closedAt)}</div>
+              <div>{f.gives ? givesText(f.gives, true) : `${townWork(f.work)?.brings ?? ''}.`}</div>
             </div>
           </div>
           <Helpers list={f.helpers} empty="Sem registro de ajuda." limit={5} />

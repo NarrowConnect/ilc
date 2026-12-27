@@ -13,6 +13,8 @@ import {
   townPhase,
   townProgress,
   townSiteStage,
+  townIndex,
+  townSources,
   townWork,
   workBefore,
   workLevel,
@@ -29,6 +31,42 @@ describe('atributos do bairro', () => {
     const a = townAttributes({ population: 100_000, served: {} }, R);
     expect(a.map((x) => x.value)).toEqual([50, 50, 50, 50, 50, 50]);
     expect(townBonusPct(a, R)).toBe(0);
+  });
+
+  it('as partes de cada índice somam o número da tela, sem contar o que passa de 100', () => {
+    const works = [
+      { work: 'caixa', people: 30_000 },
+      { work: 'tratamento', people: 50_000 },
+      { work: 'posto', people: 30_000 },
+      { work: 'hospital', people: 50_000 },
+      { work: 'coreto', people: 30_000 },
+      { work: 'porto', people: 0 },
+    ];
+    for (const population of [83_457, 100_000, 137_111, 400_000]) {
+      const points = { saude: 10, educacao: 3 };
+      const a = townAttributes(
+        { population, served: { agua: 80_000, saude: 80_000, lazer: 30_000 }, points },
+        R,
+      );
+      const src = townSources({ population, works, points }, R);
+      for (const x of a)
+        expect(
+          src[x.id].reduce((n, s) => n + s.points, 0),
+          x.id,
+        ).toBe(x.value);
+    }
+    const src = townSources({ population: 100_000, works }, R);
+    // 50 de antes, 30 do posto e só 20 dos 50 do hospital: o índice para em 100.
+    expect(src.saude.map((s) => [s.id, s.points])).toEqual([
+      ['base', 50],
+      ['posto', 30],
+      ['hospital', 20],
+      ['extra', 0],
+    ]);
+  });
+
+  it('o número geral é a média dos seis', () => {
+    expect(townIndex([{ value: 80 }, { value: 50 }, { value: 51 }])).toBe(60);
   });
 
   it('água e esgoto é a média das duas contas, e só o par chega à faixa alta', () => {

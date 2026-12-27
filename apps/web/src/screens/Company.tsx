@@ -31,8 +31,10 @@ import {
   Coins,
   Factory,
   Flame,
+  FlaskConical,
   Gauge,
   Gift,
+  GraduationCap,
   Hammer,
   Layers,
   Medal,
@@ -125,7 +127,7 @@ interface RunView {
 interface StageView extends StageInfo {
   recipe: Recipe;
   bonusNowPct: number;
-  townPct: number;
+  bonusParts: BonusParts;
   nextOutputQty: number;
   current: RunView | null;
   auto: { today: number; done: number; waiting: boolean };
@@ -133,6 +135,30 @@ interface StageView extends StageInfo {
   special: boolean;
   other: Recipe | null;
 }
+interface BonusParts {
+  active: number;
+  team: number;
+  research: number;
+  skills: number;
+  town: number;
+}
+/** De onde vem o bônus, inclusive o que ainda não soma: a pessoa vê onde dá para ganhar mais. */
+const bonusRows = (p: BonusParts) =>
+  (
+    [
+      [<Flame />, 'Sua atividade de hoje', p.active],
+      [<Users />, 'Equipe', p.team],
+      [<FlaskConical />, 'Pesquisas', p.research],
+      [<GraduationCap />, 'Suas habilidades', p.skills],
+      [<Building2 />, 'Índices da cidade', p.town],
+    ] as const
+  ).map(([icon, label, n]) => ({
+    icon,
+    label,
+    value: n
+      ? `${n < 0 ? '−' : '+'}${Math.abs(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
+      : '0%',
+  }));
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}%`;
 
 interface CompanyView {
@@ -152,8 +178,6 @@ interface CompanyView {
   multiplier: number;
   /** Bônus da etapa em que a empresa abriu. */
   bonusNowPct: number;
-  /** Parte que vem dos atributos do bairro (doc 53). */
-  townPct: number;
   activeToday: boolean;
   recent: RunView[];
   objectId: string | null;
@@ -481,7 +505,8 @@ export function CompanyPanel({
               label={company.bonusNowPct > 0 ? 'Bônus de produção' : 'Perda de produção'}
               value={signed(company.bonusNowPct)}
               tone={company.bonusNowPct > 0 ? 'ok' : 'danger'}
-              text={`Quanto o próximo ciclo muda: soma a sua atividade do dia, a equipe, as pesquisas, as suas habilidades e o bairro${company.townPct ? ` (${signed(company.townPct)})` : ''}.`}
+              text="Quanto o próximo ciclo muda. A atividade soma no dia em que você joga alguma partida."
+              rows={bonusRows(company.stages.find((s) => s.activity === company.activity)!.bonusParts)}
             />
           ) : null}
         </div>
@@ -897,10 +922,8 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
               text: `${r.input ? `${qtyLabel(r.input.product, needed)} → ` : ''}${qtyLabel(r.output.product, s.nextOutputQty)} em ${formatDuration(r.seconds)}`,
               rows: s.bonusNowPct
                 ? [
+                    ...bonusRows(s.bonusParts).filter((r) => r.value !== '0%'),
                     { icon: <TrendingUp />, label: 'Bônus incluído', value: signed(s.bonusNowPct) },
-                    ...(s.townPct
-                      ? [{ icon: <Building2 />, label: 'Parte do bairro', value: signed(s.townPct) }]
-                      : []),
                   ]
                 : [],
               blocked: missing
@@ -982,6 +1005,11 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
                 title: `Subir para ${c.nextLevel.name}`,
                 text: 'A empresa produz mais em cada ciclo e ganha novas vagas. Os insumos por ciclo também aumentam.',
                 rows: [
+                  {
+                    icon: <Package />,
+                    label: 'Produção por ciclo',
+                    value: `${c.multiplier}× para ${c.nextLevel.multiplier}×`,
+                  },
                   { icon: <Coins />, label: 'Sai do caixa', value: money(c.nextLevel.costCents) },
                   { icon: <Coins />, label: 'Caixa livre', value: money(freeCash(c)) },
                 ],

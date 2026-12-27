@@ -217,7 +217,7 @@ describe.skipIf(!baseUrl)('bairro vivo (integração)', () => {
     const map = await listWorld(db);
     expect(map.find((o) => o.kind === 'posto_saude')).toMatchObject({ x: 34, y: 12 });
     expect(map.some((o) => o.x === 35 && o.y === 12)).toBe(false);
-    expect((await mapTown(db)).works).toMatchObject([{ done: false, stage: 1 }]);
+    expect((await mapTown(db, TZ)).works).toMatchObject([{ done: false, stage: 1 }]);
   });
 
   it('empresa entrega material, recebe da verba e nunca passa do que falta', async () => {
@@ -316,6 +316,15 @@ describe.skipIf(!baseUrl)('bairro vivo (integração)', () => {
     expect(o.attributes.find((a) => a.id === 'saude')).toMatchObject({ value: 80, band: 'alta', pct: 2 });
     expect(o.bonusPct).toBe(2);
     expect(o.finished[0]!.helpers.map((h) => h.name)).toEqual(['Ana', null]);
+    // O mapa e a tela do bairro contam a mesma história: a parte da obra dentro do índice.
+    const { city, works } = await mapTown(db, TZ, at(20));
+    const health = city!.attributes.find((x) => x.id === 'saude')!;
+    expect(health.sources.reduce((sum, x) => sum + x.points, 0)).toBe(health.value);
+    const part = health.sources.find((x) => x.id === 'posto')!.points;
+    expect(part).toBeGreaterThan(0);
+    expect(works[0]).toMatchObject({ gives: { attribute: 'Saúde', points: part }, done: true });
+    expect(o.finished[0]!.gives).toEqual(works[0]!.gives);
+    expect(city!.index).toBe(o.index);
     const [acc] = await db.select().from(accounts).where(eq(accounts.code, 'town:works'));
     expect(await balanceOf(db, acc!.id)).toBe(0);
     expect((await checkLedger(db)).ok).toBe(true);
@@ -456,10 +465,11 @@ describe.skipIf(!baseUrl)('bairro vivo (integração)', () => {
     // Nível II: o prédio fica no lugar durante a obra e cresce quando ela termina, sem mudar a fase.
     await reset(['porto'], 'porto_2');
     await tick(29);
-    const map = await mapTown(db);
+    const map = await mapTown(db, TZ);
     const port = (await listWorld(db)).find((o) => o.kind === 'porto')!;
     expect(map.upgrading).toEqual([{ objectId: port.id, id: expect.any(String) }]);
     expect(map.works.map((x) => x.done)).toEqual([true]);
+    expect(map.works[0]).toMatchObject({ work: 'porto', gives: null });
     const up = (await see(ana, 29)).work!;
     await db
       .update(townWorks)

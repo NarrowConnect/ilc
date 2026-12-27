@@ -40,12 +40,13 @@ import {
   townPhase,
   townProgress,
   townRulesSchema,
+  townIndex,
   townSiteStage,
+  townSources,
   townWork,
   workBefore,
   WORLD_SIZE,
   worldKind,
-  type TownAttribute,
   type TownMaterial,
   type TownRules,
   type TownService,
@@ -136,6 +137,52 @@ async function quizzesOn(db: Conn, day: string): Promise<number> {
     ),
   );
 }
+
+/** Os seis índices de agora e de onde vem cada ponto. O mapa e a tela do bairro mostram a mesma conta. */
+async function townDetail(db: Conn, rules: TownRules, day: string) {
+  const t = await townNow(db, rules, day);
+  const works = await db
+    .select({ work: townWorks.work, people: townWorks.people })
+    .from(townWorks)
+    .where(eq(townWorks.status, 'concluida'))
+    .orderBy(asc(townWorks.closedAt));
+  const sources = townSources({ population: t.population, works, points: t.points }, rules);
+  /** O que uma obra soma: já pronta, a parte dela no índice; ainda não, quanto o índice subiria hoje. */
+  const gives = (id: string, people: number, done: boolean) => {
+    const def = townWork(id);
+    if (!def?.service) return null;
+    const attribute = SERVICE_ATTRIBUTE[def.service];
+    const now = t.attributes.find((a) => a.id === attribute)!;
+    if (done)
+      return {
+        attribute: now.name,
+        points: sources[attribute].find((s) => s.id === id)?.points ?? 0,
+        people,
+      };
+    const served = { ...t.served, [def.service]: (t.served[def.service] ?? 0) + people };
+    const after = townAttributes({ population: t.population, served, points: t.points }, rules);
+    return {
+      attribute: now.name,
+      points: after.find((a) => a.id === attribute)!.value - now.value,
+      people,
+    };
+  };
+  return {
+    ...t,
+    index: townIndex(t.attributes),
+    attributes: t.attributes.map((a) => ({ ...a, sources: sources[a.id].filter((s) => s.points > 0) })),
+    gives,
+  };
+}
+
+const bandsOf = (r: TownRules) => ({
+  low: r.low,
+  high: r.high,
+  highPct: r.highPct,
+  lowPct: r.lowPct,
+  maxBonusPct: r.maxBonusPct,
+  maxPenaltyPct: r.maxPenaltyPct,
+});
 
 async function townNow(db: Conn, rules: TownRules, day: string) {
   const population = await latestPopulation(db, await getNumber(db, 'pop.size'));
@@ -762,8 +809,9 @@ export async function townTick(db: Db, opts: { tz: string; now?: Date }) {
 // ───────────── Telas ─────────────
 
 /** O que o mapa desenha: prédio pronto ou canteiro, e se as ruas já têm tampas de esgoto. */
-export async function mapTown(db: Db) {
+export async function mapTown(db: Db, tz: string, now = new Date()) {
   const cfg = await townConfig(db);
+  const t = cfg.open ? await townDetail(db, cfg.rules, gameDate(now, tz)) : null;
   const rows = await db
     .select()
     .from(townWorks)
@@ -772,6 +820,16 @@ export async function mapTown(db: Db) {
   return {
     open: cfg.open,
     voting: cfg.open && poll > 0,
+    /** Painel do mapa: o número geral, os seis índices e o que eles fazem com a produção. */
+    city: t
+      ? {
+          index: t.index,
+          bonusPct: t.bonusPct,
+          quizzesPerPoint: cfg.rules.quizzesPerPoint,
+          bands: bandsOf(cfg.rules),
+          attributes: t.attributes,
+        }
+      : null,
     /** Chamados abertos e equipes que já saem pelas ruas (etapa 3). */
     incidents: await mapIncidents(db),
     sewer: rows.some((r) => r.work === 'esgoto' && r.status === 'concluida'),
@@ -786,6 +844,8 @@ export async function mapTown(db: Db) {
       .map((r) => ({
         objectId: r.worldObjectId!,
         id: r.id,
+        work: r.work,
+        gives: t?.gives(r.work, r.people, r.status === 'concluida') ?? null,
         done: r.status === 'concluida',
         stage: townSiteStage(townProgress(doneOf(r), needsOf(r))),
       })),
@@ -826,7 +886,7 @@ async function plaque(db: Db, workId: string, viewerId: string) {
 export async function townOverview(db: Db, userId: string, tz: string, isAdmin: boolean, now = new Date()) {
   const cfg = await townConfig(db);
   const day = gameDate(now, tz);
-  const t = await townNow(db, cfg.rules, day);
+  const t = await townDetail(db, cfg.rules, day);
   const rows = await db.select().from(townWorks).orderBy(asc(townWorks.closedAt));
   const done = rows.filter((r) => r.status === 'concluida');
   const [before] = await db
@@ -844,12 +904,8 @@ export async function townOverview(db: Db, userId: string, tz: string, isAdmin: 
     : false;
   /** Pontos que uma obra soma hoje no atributo dela. */
   const gain = (def: TownWorkDef, people: number) => {
-    if (!def.service) return { attribute: null, points: 0 };
-    const id = SERVICE_ATTRIBUTE[def.service];
-    const served = { ...t.served, [def.service]: (t.served[def.service] ?? 0) + people };
-    const after = townAttributes({ population: t.population, served, points: t.points }, cfg.rules);
-    const v = (l: TownAttribute[]) => l.find((a) => a.id === id)!;
-    return { attribute: v(after).name, points: v(after).value - v(t.attributes).value };
+    const g = t.gives(def.id, people, false);
+    return { attribute: g?.attribute ?? null, points: g?.points ?? 0 };
   };
   const card = (id: string) => {
     const def = townWork(id)!;
@@ -893,14 +949,8 @@ export async function townOverview(db: Db, userId: string, tz: string, isAdmin: 
       /** Diferença para o retrato do dia anterior; null no primeiro dia. */
       change: before ? a.value - (before.attributes[a.id] ?? a.value) : null,
     })),
-    bands: {
-      low: cfg.rules.low,
-      high: cfg.rules.high,
-      highPct: cfg.rules.highPct,
-      lowPct: cfg.rules.lowPct,
-      maxBonusPct: cfg.rules.maxBonusPct,
-      maxPenaltyPct: cfg.rules.maxPenaltyPct,
-    },
+    index: t.index,
+    bands: bandsOf(cfg.rules),
     quizzes: {
       today: t.quizzes,
       points: t.points.educacao,
@@ -947,6 +997,8 @@ export async function townOverview(db: Db, userId: string, tz: string, isAdmin: 
         id: r.id,
         name: townWork(r.work)?.name ?? r.work,
         kind: townWork(r.work)?.kind ?? null,
+        work: r.work,
+        gives: t.gives(r.work, r.people, true),
         objectId:
           r.worldObjectId ?? done.find((b) => b.work === townWork(r.work)?.upgrades)?.worldObjectId ?? null,
         closedAt: r.closedAt!.toISOString(),

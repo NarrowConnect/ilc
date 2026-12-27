@@ -1546,6 +1546,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Índices da cidade no mapa e bônus das construções
+
+- **Pedido do dono:** um painel no Mundo com o índice geral da cidade, que abre e mostra a porcentagem dos outros, e a descrição dos bônus nas construções e evoluções.
+- **Feito:** painel à esquerda do mapa, o que cada obra, nível e pesquisa soma, e o bônus da empresa aberto em partes ([doc 53](53_ETAPAS_DO_BAIRRO.md), última seção). O geral é a média dos seis índices.
+- **Conferido:** testes, tipos, lint e formatação; painel, balões, porto e empresa vistos no navegador, o painel também a 320 px e com índices baixos.
+- **Sem** migration, parâmetro novo, APK novo ou mudança de valor. **Pendente:** autorização para a `main` e deploy de `ilc-api`, `ilc-worker` e `ilc`.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

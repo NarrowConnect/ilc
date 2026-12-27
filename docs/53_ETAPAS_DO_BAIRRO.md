@@ -484,3 +484,13 @@ Quem pergunta o que uma etapa faz usa `madeBy(etapa)`, nunca só `MAKES`.
 
 - Medir num celular de verdade.
 - Os preços, a demanda e o efeito das máquinas são ilustrativos: o dono pode mudar na Configuração.
+
+## Índices no mapa e bônus das construções (27/12/2026)
+
+Pedido do dono, com um desenho por cima da tela do Mundo.
+
+- **Painel no mapa:** à esquerda, abaixo do título, o número geral da cidade, que é a média dos seis índices. Tocar abre os seis com a porcentagem e o efeito na produção. Tocar num índice diz o que está somando nele. Um ponto vermelho avisa que há índice baixo escondido pela média. Só aparece com o bairro aberto, e some ao construir ou escolher lote.
+- **Construções:** o balão e a tela de cada obra coletiva dizem quantos pontos ela soma e quantos habitantes atende; no canteiro, quanto vai somar. Porto e aeroporto listam o que cada nível traz. As obras prontas mostram o mesmo em Nosso bairro, e as pesquisas no mapa mostram o efeito.
+- **Empresa:** o bônus de produção abre em partes (atividade do dia, equipe, pesquisas, habilidades e índices da cidade), com zero no que ainda não soma. Subir de nível mostra a produção antes e depois.
+- **Casa do terreno:** a tela diz que a casa só muda o visual e não soma bônus. É o que já valia.
+- **Técnico:** `townSources` faz a mesma conta de `townAttributes` e as partes fecham com o número da tela; o que passa de 100 numa conta não aparece. `mapTown` devolve `city` e `gives` por obra, e `runPlan` devolve `bonusParts`. Textos e painel em `apps/web/src/screens/city-parts.tsx`. **Nenhuma regra nem valor da economia mudou.**

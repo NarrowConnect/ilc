@@ -63,6 +63,8 @@ import { CompanyPanel, OpenCompany, RenameSheet, type CompanyTab, type MapCompan
 import { Prize, worthToday } from './Games';
 import { MinigamePage, rewardSummary, type AnyGame, type MinigameInfo } from './Minigame';
 import { Art, GameThumb, Thumb, type ArtId } from '../ui/Art';
+import { BuildingBonus, buildingText, CityPanel, type City, type Gives } from './city-parts';
+import { effectText } from './research-text';
 import { PlotBuild } from './PlotBuild';
 import { MapTags, type MapTag } from '../world/MapTags';
 import { readTarget } from '../world/target';
@@ -95,7 +97,9 @@ interface TownMap {
   open: boolean;
   voting: boolean;
   sewer: boolean;
-  works: { objectId: string; id: string; done: boolean; stage: number }[];
+  /** Índices da cidade para o painel do mapa; nulo com o bairro fechado. */
+  city: City | null;
+  works: { objectId: string; id: string; done: boolean; stage: number; gives: Gives | null }[];
   /** Prédio pronto que os cidadãos estão levando ao próximo nível. */
   upgrading: { objectId: string; id: string }[];
   /** Polícia e bombeiros: equipes na rua e chamados abertos. */
@@ -137,6 +141,7 @@ interface MapTech {
   name: string;
   area: string;
   done: boolean;
+  effects: Parameters<typeof effectText>[0];
 }
 
 /** Prédios de onde saem a polícia e os bombeiros. */
@@ -207,6 +212,7 @@ export default function World() {
       open: false,
       voting: false,
       sewer: false,
+      city: null,
       works: [],
       upgrading: [],
       incidents: { teams: { policia: false, bombeiro: false }, calls: [] },
@@ -927,6 +933,9 @@ export default function World() {
             }}
           />
         )}
+        {land.town.city && objects?.length && !tool && !choosing && !page ? (
+          <CityPanel city={land.town.city} />
+        ) : null}
         <div className="world-zoom">
           <button className="iconbtn" aria-label="Aproximar" onClick={() => viewRef.current?.zoomBy(1.25)}>
             <Plus size={18} />
@@ -1024,6 +1033,7 @@ export default function World() {
                 <div className="pop-sub">
                   {tech.done ? techProp(tech.id)!.text : 'Pesquisa em andamento. A peça aparece aqui no fim.'}
                 </div>
+                <div className="pop-gives">{effectText(tech.effects, tech.id)}</div>
                 <div className="pop-actions">
                   <PopAction
                     icon={<FlaskConical size={18} />}
@@ -1214,6 +1224,9 @@ export default function World() {
           onPlay={(id) => play(id)}
           games={(worldKind(selected.kind)?.minigames ?? []).map((id) => games[id as AnyGame] ?? null)}
           onPlotChanged={() => void reload()}
+          bonus={
+            <BuildingBonus kind={selected.kind} city={land.town.city} work={workByObject.get(selected.id)} />
+          }
           relocate={{
             blocked: moveBlock(selected.id),
             run: () => startMoving(selected.id, 'seu terreno'),
@@ -1322,6 +1335,7 @@ export default function World() {
     const mine = !!plot?.mine || !!company?.mine;
     const work = workByObject.get(obj.id);
     const call = callByObject.get(obj.id);
+    const gives = buildingText(obj.kind, land.town.city, work);
     const title = call
       ? call.title
       : company
@@ -1356,6 +1370,7 @@ export default function World() {
       <>
         <div className="pop-title">{title}</div>
         <div className="pop-sub">{sub}</div>
+        {gives && !call ? <div className="pop-gives">{gives}</div> : null}
         <div className="pop-actions">
           {canClaim ? (
             <PopAction
@@ -1706,6 +1721,7 @@ function DetailPage({
   onPlay,
   games,
   onPlotChanged,
+  bonus,
   relocate,
 }: {
   obj: WorldObj;
@@ -1721,6 +1737,8 @@ function DetailPage({
   onPlay: (id: AnyGame) => void;
   games: (MinigameInfo | null)[];
   onPlotChanged: () => void;
+  /** O que o prédio soma nos índices e o que cada evolução traz. */
+  bonus: ReactNode;
   relocate: { blocked: string | null; run: () => void };
 }) {
   const k = worldKind(obj.kind)!;
@@ -1751,6 +1769,7 @@ function DetailPage({
           <p className="muted" style={{ margin: 0 }}>
             {plot?.mine ? 'Seu endereço na nação.' : k.description}
           </p>
+          {bonus}
           {(k.minigames ?? []).map((id, n) => {
             const game = games[n] ?? null;
             return (

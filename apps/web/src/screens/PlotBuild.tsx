@@ -163,7 +163,7 @@ export function PlotBuild({
             explain({
               icon: <Layers />,
               title: 'Nível do terreno',
-              text: 'Cada obra concluída sobe um nível e muda a casa que aparece no mapa.',
+              text: 'Cada obra concluída sobe um nível e muda a casa que aparece no mapa. A casa não soma nos índices nem na produção.',
             })
           }
         >
@@ -251,6 +251,9 @@ export function PlotBuild({
       ) : plot.next ? (
         <Card>
           <h2 style={{ fontSize: 20 }}>Construir: {plot.next.name}</h2>
+          <p className="sm" style={{ margin: '4px 0 0' }}>
+            Muda a casa que todos veem no mapa. Não soma bônus de produção.
+          </p>
           <div className="stats" style={{ margin: '12px 0' }}>
             <Stat
               icon={<Coins />}

@@ -57,6 +57,14 @@ export const NEWS: readonly NewsItem[] = [
     route: '/mundo#empresa',
   },
   {
+    id: 'indices-no-mapa',
+    art: 'mundo',
+    title: 'Índices da cidade no mapa',
+    text: 'Toque no número à esquerda para ver os seis e o que cada obra está somando.',
+    route: '/mundo',
+    needs: 'bairro',
+  },
+  {
     id: 'nome-da-empresa',
     art: 'fabrica',
     title: 'Troque o nome da empresa',

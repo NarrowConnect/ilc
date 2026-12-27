@@ -779,15 +779,19 @@ async function runPlan(
   const team = crew.productionPct;
   // Atributos do bairro (doc 53): soma ou tira, e fica gravado no ciclo.
   const townPct = await townProductionPct(db, today);
-  const bonus =
-    (active ? cfg.activeBonusPct : 0) +
-    team +
-    (await techEffect(db, 'production_multiplier_pct', c.activity)) +
-    perks.runBonusPct +
-    townPct;
+  /** As partes do bônus, para a tela mostrar o que está somando. */
+  const parts = {
+    active: active ? cfg.activeBonusPct : 0,
+    team,
+    research: await techEffect(db, 'production_multiplier_pct', c.activity),
+    skills: perks.runBonusPct,
+    town: townPct,
+  };
+  const bonus = Object.values(parts).reduce((a, n) => a + n, 0);
   return {
     seconds: Math.max(1, Math.floor((recipe.seconds * (100 - timeCut)) / 100)),
     bonusPct: Math.round(bonus),
+    bonusParts: parts,
     townPct,
     autoPicks: crew.autoPicks,
     inputQty: recipe.input ? runInput(recipe.input.qty, mult, team) : 0,
@@ -2529,6 +2533,8 @@ export interface StageView {
   special: boolean;
   other: Recipe | null;
   bonusNowPct: number;
+  /** De onde vem o bônus, em %. */
+  bonusParts: { active: number; team: number; research: number; skills: number; town: number };
   townPct: number;
   nextInputQty: number;
   nextOutputQty: number;
@@ -2661,6 +2667,7 @@ export async function myCompanies(
         special: s.special,
         other: SPECIALS[s.activity] ? recipeOf(cfg, { ...s, special: !s.special }) : null,
         bonusNowPct: plan.bonusPct,
+        bonusParts: plan.bonusParts,
         townPct: plan.townPct,
         nextInputQty: plan.inputQty,
         nextOutputQty: plan.outputQty,

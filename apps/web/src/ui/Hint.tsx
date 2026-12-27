@@ -209,14 +209,22 @@ export function Stat({
   value,
   text,
   tone,
+  rows,
 }: {
   icon: ReactNode;
   label: string;
   value: ReactNode;
   text?: ReactNode;
   tone?: 'ok' | 'danger' | 'gold';
+  /** As partes que formam o número, antes do total. */
+  rows?: HintInfo['rows'];
 }) {
-  const info = { icon, title: label, text, rows: [{ icon, label: 'Agora', value }] };
+  const info = {
+    icon,
+    title: label,
+    text,
+    rows: [...(rows ?? []), { icon, label: rows?.length ? 'Total' : 'Agora', value }],
+  };
   const explain = useExplain();
   const hold = useHold(info);
   return (

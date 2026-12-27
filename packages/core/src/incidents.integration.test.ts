@@ -134,7 +134,7 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
       ['fumaca', false],
     ]);
     expect(o.items[0]!.place).toBeTruthy();
-    expect((await mapTown(db)).incidents.teams).toEqual({ policia: true, bombeiro: true });
+    expect((await mapTown(db, TZ)).incidents.teams).toEqual({ policia: true, bombeiro: true });
   });
 
   it('um chamado por hora em cada carreira, sem repetir o tipo aberto', async () => {

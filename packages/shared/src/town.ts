@@ -445,6 +445,80 @@ export function townAttributes(input: TownInput, r: TownRules): TownAttribute[] 
   });
 }
 
+/** O número geral da cidade: a média dos seis índices. */
+export const townIndex = (attributes: readonly Pick<TownAttribute, 'value'>[]): number =>
+  Math.round(attributes.reduce((a, x) => a + x.value, 0) / Math.max(1, attributes.length));
+
+export interface TownSource {
+  /** Obra que soma; as outras partes usam `base`, `outros` e `extra`. */
+  id: string;
+  name: string;
+  points: number;
+}
+/** Nome do que soma além das obras, em cada conta. */
+const EXTRA: Partial<Record<TownService, string>> = {
+  saude: 'Pesquisas de saúde',
+  educacao: 'Quizzes de hoje',
+  seguranca: 'Ocorrências de hoje',
+};
+/**
+ * De onde vem cada índice, com a mesma conta de `townAttributes`. As partes somam exatamente o número da tela,
+ * e o que passa de 100 numa conta não aparece, porque não está somando.
+ */
+export function townSources(
+  input: { population: number; works: { work: string; people: number }[]; points?: TownInput['points'] },
+  r: TownRules,
+): Record<TownAttributeId, TownSource[]> {
+  const pop = Math.max(1, input.population);
+  const parts = (s: TownService, weight: number): TownSource[] => {
+    const list = [
+      { id: 'base', name: 'O que já existia', raw: (r.startServed / pop) * 100 },
+      ...input.works.flatMap((w) => {
+        const def = townWork(w.work);
+        return def?.service === s ? [{ id: def.id, name: def.name, raw: (w.people / pop) * 100 }] : [];
+      }),
+      { id: 'extra', name: EXTRA[s] ?? 'Outros', raw: input.points?.[s] ?? 0 },
+    ];
+    let sum = 0;
+    return list.map(({ id, name, raw }) => {
+      const before = Math.min(100, sum);
+      sum += raw;
+      return { id, name, points: (Math.min(100, sum) - before) * weight };
+    });
+  };
+  const basic = {
+    agua_esgoto: [...parts('agua', 0.5), ...parts('esgoto', 0.5)],
+    saude: parts('saude', 1),
+    comida: parts('comida', 1),
+    educacao: parts('educacao', 1),
+    seguranca: parts('seguranca', 1),
+  };
+  const mean = Object.values(basic).reduce((a, l) => a + l.reduce((b, x) => b + x.points, 0), 0) / 5;
+  const all: Record<TownAttributeId, TownSource[]> = {
+    ...basic,
+    felicidade: [{ id: 'outros', name: 'Os outros cinco índices', points: mean / 2 }, ...parts('lazer', 0.5)],
+  };
+  /** Junta as partes repetidas (água e esgoto têm duas bases) e arredonda pelo acumulado, para a soma fechar. */
+  const tidy = (list: TownSource[]) => {
+    const merged = new Map<string, TownSource>();
+    for (const s of list) {
+      const had = merged.get(s.id);
+      if (had) had.points += s.points;
+      else merged.set(s.id, { ...s });
+    }
+    let sum = 0;
+    return [...merged.values()].map((s) => {
+      const before = Math.round(sum);
+      sum += s.points;
+      return { ...s, points: Math.round(sum) - before };
+    });
+  };
+  return Object.fromEntries(TOWN_ATTRIBUTES.map(({ id }) => [id, tidy(all[id])])) as Record<
+    TownAttributeId,
+    TownSource[]
+  >;
+}
+
 /** Soma dos seis na produção de todas as empresas, dentro dos limites. */
 export function townBonusPct(attributes: readonly TownAttribute[], r: TownRules): number {
   const sum = attributes.reduce((a, x) => a + x.pct, 0);

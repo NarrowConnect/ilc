@@ -30,13 +30,19 @@ const audit = (tx: Tx, actorId: string, action: string, id: string, oldData: unk
 
 /** Pesquisas prontas e em andamento que têm lugar no bairro. */
 export async function mapTechs(db: Db) {
+  const cols = {
+    id: technologies.id,
+    name: technologies.name,
+    area: technologies.area,
+    effects: technologies.effects,
+  };
   const done = await db
-    .select({ id: technologies.id, name: technologies.name, area: technologies.area })
+    .select(cols)
     .from(unlockedTechnologies)
     .innerJoin(technologies, eq(technologies.id, unlockedTechnologies.technologyId))
     .orderBy(asc(unlockedTechnologies.unlockedAt));
   const doing = await db
-    .select({ id: technologies.id, name: technologies.name, area: technologies.area })
+    .select(cols)
     .from(researchProjects)
     .innerJoin(technologies, eq(technologies.id, researchProjects.technologyId))
     .where(inArray(researchProjects.status, ['ativo', 'suspenso']));
