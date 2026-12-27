@@ -3,7 +3,7 @@ import { PlanIcon } from './planIcons';
 import { navigate } from './router';
 import { useToday } from './today';
 import { Button, Sheet } from './ui';
-import { buzz, play } from './sound';
+import { buzz, play, useHymnCut } from './sound';
 import { celebrate } from './ui/celebrate';
 
 const KEY = 'nd.wins';
@@ -34,9 +34,11 @@ export function Wins({ path }: { path: string }) {
   const seen = read();
   const win = CALM.includes(path) ? today?.plan.wins.find((w) => !seen.includes(w.id)) : undefined;
   const won = win?.id;
+  const rank = !!won?.startsWith('patente:');
+  useHymnCut(rank);
   useEffect(() => {
     if (!won) return;
-    play('conquista');
+    if (!won.startsWith('patente:')) play('conquista');
     buzz([20, 60, 40]);
     celebrate();
   }, [won]);

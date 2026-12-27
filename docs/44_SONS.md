@@ -1,6 +1,6 @@
 # 44 — Sons do aplicativo
 
-Som de fundo, das telas, dos momentos e dos toques, pedido do dono em 24/12/2026. Tudo é feito na hora pelo próprio aparelho: não há arquivo de áudio, nada a baixar e nenhum som copiado.
+Som de fundo, das telas, dos momentos e dos toques, pedido do dono em 24/12/2026. Tudo é feito na hora pelo próprio aparelho, sem arquivo de áudio. A exceção é o hino, enviado pelo dono ([doc 51](51_CONSTITUICAO_E_HINO.md)).
 
 ## 1. O que toca
 
@@ -23,13 +23,13 @@ Som de fundo, das telas, dos momentos e dos toques, pedido do dono em 24/12/2026
 - Nada toca antes do primeiro toque na tela: é regra dos navegadores.
 - Com o app fora da tela, tudo silencia.
 - Só toca um fundo por vez. O jogo aberto por cima do Mundo cala a cidade, e a pausa cala o jogo.
-- Início, Governo, Cidadão, Carteira e as outras telas de leitura não têm fundo, só toques.
+- Governo e a tela de entrada têm o hino. Início, Cidadão, Carteira e as outras telas de leitura não têm fundo, só toques.
 - Nos jogos, os botões não têm som de interface por cima do som do jogo.
 - No Infiltrados, nenhum som revela o que a pessoa não veria.
 
 ## 3. Ajustes de quem usa
 
-Em Perfil, seção **Som**: sons do aplicativo (chave geral), som ambiente, toques e avisos, e o volume. A escolha fica no aparelho. O botão de som dos jogos e da sala do Infiltrados é a mesma chave geral; quem já tinha desligado lá continua sem som.
+Em Perfil, seção **Som**: sons do aplicativo (chave geral), som ambiente, hino, toques e avisos, e o volume. A escolha fica no aparelho. O botão de som dos jogos e da sala do Infiltrados é a mesma chave geral; quem já tinha desligado lá continua sem som.
 
 ## 4. Como o código se organiza
 
@@ -48,12 +48,12 @@ Em Perfil, seção **Som**: sons do aplicativo (chave geral), som ambiente, toqu
 ## 5. Conferência
 
 - Todos os efeitos e fundos foram calculados no navegador para medir volume: nenhum estoura, e os fundos ficam abaixo dos momentos.
-- No navegador: silêncio antes do primeiro toque; cidade no Mundo; guerra no Conflito; nada em Governo; radar no Vigia do Radar e silêncio na pausa; nada com a chave geral desligada.
+- No navegador: silêncio antes do primeiro toque; cidade no Mundo; guerra no Conflito; o hino em Governo; radar no Vigia do Radar e silêncio na pausa; nada com a chave geral desligada.
 
 ## 6. Decisões tomadas na entrega (o dono pode mudar)
 
 - Som ligado de início, em 70% do volume.
-- Sem música contínua, só ambiente: música em repetição cansa em sessões longas.
+- Sem música contínua, só ambiente: música em repetição cansa em sessões longas. Por isso o hino toca uma vez e não repete.
 - Os sons do app não seguem a chave de silencioso do aparelho em todos os celulares; por isso há a chave geral no Perfil.
 
 ## 7. O que falta

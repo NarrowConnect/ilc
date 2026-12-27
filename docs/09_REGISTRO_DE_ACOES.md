@@ -1383,7 +1383,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** [doc 50](50_REVISAO_DE_UX.md). Aviso na hora quando uma tarefa conta, atalhos que abrem o lugar certo, balões e lista de lugares no Mundo, começo guiado, prova de carreira explicada, telas vazias com saída e textos internos trocados.
 - **Defeitos corrigidos:** números parados na aba Cidadão, saída da conta quando o servidor está ocupado, abas do menu apagadas e aviso de erro atrás da janela.
 - **Sem** migration, parâmetro novo, mudança de economia ou APK novo.
-- **Pendente:** autorização do dono para enviar à `main`; conferir num celular de verdade; a decisão sobre o dinheiro do começo (doc 50, seção 5).
+- **Enviada à `main`** com autorização do dono (27/12/2026). **Pendente:** ele implantar; conferir num celular de verdade; a decisão sobre o dinheiro do começo (doc 50, seção 5).
+
+---
+
+## 27/12/2026 — Constituição para ler e hino no jogo
+
+- **Pedidos do dono:** ler a Constituição na aba Governo, para saber sobre o quiz; o hino enviado por ele na entrada e em Governo; 15 segundos dele na promoção.
+- **Feito:** [doc 51](51_CONSTITUICAO_E_HINO.md). Aba Constituição com oito assuntos, que cobrem as 42 perguntas do banco; hino com chave própria no Perfil e botão nas telas.
+- **Decisão:** o texto é um resumo do que já foi aprovado, porque o oficial, de 104 artigos, não está nos arquivos do projeto.
+- **Pendente:** o dono enviar o texto oficial; ouvir num celular; autorização para a `main`.
 
 ---
 

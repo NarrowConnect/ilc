@@ -57,6 +57,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | **Guia de continuidade (conversa nova começa aqui)**   | `docs/48_GUIA_DE_CONTINUIDADE.md`                                        |
 | Miniaturas do bairro, promoção e serviços militares    | `docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`                           |
 | Revisão da experiência do jogador e atalhos do Mundo   | `docs/50_REVISAO_DE_UX.md`                                               |
+| Constituição para ler e hino                           | `docs/51_CONSTITUICAO_E_HINO.md`                                         |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -84,7 +85,7 @@ apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/androi
   src/spy        Jogo dos espiões: conexão, ronda 3D na horizontal (Match.tsx, arquivo-scene.ts) e painel de teste; aparência (look3d.ts) (doc 39)
   src/conflict   Mapa de guerra 3D (war-scene.ts), peças (soldier.ts, pieces.ts), desafios (ChallengeGame.tsx) e, em services/, as cenas dos 20 serviços e a ajuda (doc 49)
   src/arcade     Telas dos novos mini jogos: casca (Shell.tsx), peças 3D (kit.ts) e um arquivo por jogo (doc 42)
-  src/sound      Som do app inteiro, sem arquivos: efeitos, ambiente e toques (doc 44)
+  src/sound      Som do app inteiro: efeitos, ambiente e toques feitos na hora, e o hino em audio/ (docs 44 e 51)
   src/ui         Componentes base (Sheet, Tabs, Field, toast…)
 packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras, empresas e Mercado Nacional
 packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
@@ -139,7 +140,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Botão voltar** (doc 35, seção 4): janela nova por cima da tela usa `Sheet`, `PageShell`, `Popover` ou `useBack(aberta, fechar)`. Nunca use `history` direto.
 - **Toque na partida** (doc 39, seção 0.8): botão da partida usa `{...tap(agir)}`, nunca `onClick`; medidas das tarefas em `--p`; altura e largura do jogo em `cqh` e `cqw`. Janela em que se perde trabalho ao fechar usa `Sheet` com `solid`.
 - **Avisos no celular** (doc 36): só o worker envia, a partir do que já aconteceu. Nunca leve saldo nem texto de outra pessoa. Assunto novo entra em `PUSH_TOPICS`.
-- **Som** (doc 44): botões, abas e avisos já soam sozinhos. Momento importante chama `play()`, tela viva usa `useAmbient()`, e jogo novo entra em `GAME_SCENES`. Nunca toque áudio fora de `src/sound`.
+- **Som** (doc 44): botões, abas e avisos já soam sozinhos. Momento importante chama `play()`, tela viva usa `useAmbient()`, e jogo novo entra em `GAME_SCENES`. Nunca toque áudio fora de `src/sound`. A única gravação é o hino (doc 51). Pergunta nova no Quiz Constitucional precisa estar em `constitution-text.ts`.
 - **Microinterações** (doc 45): `Button` e `Spinner` já mostram trabalho e falha sozinhos; falha nunca vira lista vazia. Fim de jogo usa `FinaleView`, `celebrate()` só para conquista de verdade e vibração só por `buzz()`.
 - **Tarefa que conta avisa na hora** (doc 50): gravação nova que cumpra uma área do plano entra em `movesPlan`, em `net.ts`. Atalho para o Mundo leva ao lugar certo: `/mundo#terreno`, `/mundo#produzir` ou `/mundo#empresa/<id>/<aba>`.
 - **Tela vazia** diz o que vai aparecer ali e, quando der, tem um botão. Nota interna do catálogo nunca chega ao jogador.

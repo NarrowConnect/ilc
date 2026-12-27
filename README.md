@@ -50,6 +50,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/48_GUIA_DE_CONTINUIDADE.md`](docs/48_GUIA_DE_CONTINUIDADE.md)                           | Guia para uma conversa nova continuar o trabalho                                                    |
 | [`docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`](docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md) | Miniaturas do bairro, aviso de promoção e serviços militares animados                               |
 | [`docs/50_REVISAO_DE_UX.md`](docs/50_REVISAO_DE_UX.md)                                         | Revisão da experiência do jogador, atalhos e balões do Mundo                                        |
+| [`docs/51_CONSTITUICAO_E_HINO.md`](docs/51_CONSTITUICAO_E_HINO.md)                             | Constituição para ler em Governo e hino                                                             |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                                       | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

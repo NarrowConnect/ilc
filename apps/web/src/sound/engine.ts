@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * Som do aplicativo (doc 44): tudo é feito na hora pelo próprio aparelho, sem arquivo para baixar.
+ * A exceção é o hino (`hymn.ts`), que é uma gravação.
  * Dois canais, efeitos e ambiente, passam por um volume geral e por um limitador.
  */
 export interface SoundPrefs {
@@ -9,6 +10,8 @@ export interface SoundPrefs {
   on: boolean;
   /** Som de fundo do Mundo, do Conflito e dos jogos. */
   ambient: boolean;
+  /** O hino na entrada, no Governo e na promoção. */
+  music: boolean;
   /** Toques em botões, abas e janelas. */
   touch: boolean;
   /** Tremor do aparelho nos momentos importantes e nos jogos. Não depende da chave geral do som. */
@@ -19,18 +22,26 @@ export interface SoundPrefs {
 const KEY = 'nd_som';
 /** Escolha antiga, de quando só o Infiltrados tinha som. */
 const OLD_KEY = 'nd_som_infiltrados';
-const DEFAULTS: SoundPrefs = { on: true, ambient: true, touch: true, vibrate: true, volume: 0.7 };
+const DEFAULTS: SoundPrefs = {
+  on: true,
+  ambient: true,
+  music: true,
+  touch: true,
+  vibrate: true,
+  volume: 0.7,
+};
 export function readPrefs(store: Pick<Storage, 'getItem'>): SoundPrefs {
   try {
     const raw = store.getItem(KEY);
     if (!raw) return { ...DEFAULTS, on: store.getItem(OLD_KEY) !== '0' };
     const p = JSON.parse(raw) as Partial<SoundPrefs>;
-    const flag = (k: 'on' | 'ambient' | 'touch' | 'vibrate') =>
+    const flag = (k: 'on' | 'ambient' | 'music' | 'touch' | 'vibrate') =>
       typeof p[k] === 'boolean' ? p[k] : DEFAULTS[k];
     const v = typeof p.volume === 'number' && p.volume >= 0 && p.volume <= 1 ? p.volume : DEFAULTS.volume;
     return {
       on: flag('on'),
       ambient: flag('ambient'),
+      music: flag('music'),
       touch: flag('touch'),
       vibrate: flag('vibrate'),
       volume: v,

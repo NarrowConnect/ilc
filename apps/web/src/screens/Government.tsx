@@ -5,11 +5,14 @@ import { api, ApiError } from '../api';
 import { money, when } from '../format';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
+import { useAmbient } from '../sound';
+import { Constitution } from './Constitution';
 import { Events } from './Events';
 import { Participation } from './Participation';
 import { Research } from './Research';
 import { Card, Field, Pill, Spinner, Tabs, useToast } from '../ui';
 import { Thumb } from '../ui/Art';
+import { HymnButton } from '../ui/HymnButton';
 import { Act, ConfirmButton, useExplain } from '../ui/Hint';
 
 interface Portal {
@@ -51,14 +54,15 @@ interface Pending {
 
 const toCents = (t: string) => Math.round(Number(t.replace(/\./g, '').replace(',', '.')) * 100);
 
-type Tab = 'portal' | 'eventos' | 'despesas' | 'ciencia' | 'votacao' | 'admin';
+type Tab = 'portal' | 'eventos' | 'despesas' | 'ciencia' | 'votacao' | 'constituicao' | 'admin';
 const tabFromHash = (): Tab | null =>
-  (['votacao', 'eventos', 'ciencia'] as const).find((t) => location.hash === `#${t}`) ?? null;
+  (['votacao', 'eventos', 'ciencia', 'constituicao'] as const).find((t) => location.hash === `#${t}`) ?? null;
 
 /** Governo: Portal da Transparência (todos) e orçamento (administradores). Doc 16, F5-10. */
 export function Government() {
   const { me } = useSession();
   const isAdmin = !!me?.user.roles.includes('admin');
+  useAmbient('hinoBaixo');
   const [tab, setTab] = useState<Tab>(() => tabFromHash() ?? 'portal');
   // Um aviso ou atalho pode pedir outra aba com esta tela já aberta.
   useEffect(() => {
@@ -81,7 +85,7 @@ export function Government() {
 
   return (
     <>
-      <TopBar title="Governo" />
+      <TopBar title="Governo" right={<HymnButton />} />
       <main className="page">
         {!portal ? (
           <Spinner />
@@ -90,6 +94,7 @@ export function Government() {
             <Tabs
               tabs={[
                 { id: 'portal', label: 'Orçamento' },
+                { id: 'constituicao', label: 'Constituição' },
                 { id: 'eventos', label: 'Eventos' },
                 { id: 'ciencia', label: 'Ciência' },
                 { id: 'votacao', label: 'Votação' },
@@ -120,6 +125,7 @@ export function Government() {
                 )}
               </Card>
             )}
+            {tab === 'constituicao' && <Constitution />}
             {tab === 'eventos' && <Events isAdmin={isAdmin} />}
             {tab === 'ciencia' && <Research isAdmin={isAdmin} />}
             {tab === 'votacao' && <Participation isAdmin={isAdmin} />}

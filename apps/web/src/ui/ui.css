@@ -1199,6 +1199,7 @@ body {
 
 /* Entrada */
 .welcome {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -1207,6 +1208,13 @@ body {
   flex: 1 1 260px;
   height: auto;
   min-height: 220px;
+}
+.welcome-hymn {
+  position: absolute;
+  top: calc(var(--safe-top) + 12px);
+  right: 12px;
+  border-radius: var(--r-sm);
+  background: rgb(11 16 24 / 72%);
 }
 .welcome-box {
   position: relative;
@@ -2743,4 +2751,25 @@ button.trait {
 .plan-area.locked > span svg {
   flex: none;
   color: var(--muted);
+}
+
+/* Texto para ler com calma: Constituição (doc 51) */
+.law {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  line-height: 1.5;
+}
+.law h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.law p {
+  margin: 0;
+}
+.law ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
 }

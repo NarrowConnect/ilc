@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Session } from '../api';
 import { ApkLink, AppUpdatePrompt, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
+import { wakeSound, useAmbient } from '../sound';
 import { TopBar } from '../shell';
 import { Button, Field } from '../ui';
+import { HymnButton } from '../ui/HymnButton';
 import { Art } from '../ui/Art';
 
 declare global {
@@ -81,6 +83,9 @@ function GoogleButton({ clientId, onToken }: { clientId: string; onToken: (t: st
 
 export function Login() {
   const { config, signIn } = useSession();
+  // Onde o aparelho deixa, o hino começa sozinho; no navegador, no primeiro toque.
+  useAmbient('hino');
+  useEffect(wakeSound, []);
   const [typing, setTyping] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [step, setStep] = useState<'id' | 'code'>('id');
@@ -142,7 +147,7 @@ export function Login() {
   if (step === 'code')
     return (
       <>
-        <TopBar title="Código de acesso" back={() => setStep('id')} />
+        <TopBar title="Código de acesso" back={() => setStep('id')} right={<HymnButton />} />
         <main className="page">
           <form className="stack" style={{ gap: 20 }} onSubmit={verify}>
             <h2 className="title">Digite os 6 números</h2>
@@ -184,6 +189,9 @@ export function Login() {
   return (
     <main className="welcome under-bar">
       <Art id="cidade" className="welcome-art" />
+      <div className="welcome-hymn">
+        <HymnButton />
+      </div>
       <div className="welcome-box">
         {notices}
         <div className="row" style={{ gap: 14 }}>

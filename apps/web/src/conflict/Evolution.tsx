@@ -39,7 +39,7 @@ import { RankClock } from '../ui/RankClock';
 import '../ui/skills.css';
 import { SERVICE_ICON } from './icons';
 import type { War } from './types';
-import { play } from '../sound';
+import { play, useHymnCut } from '../sound';
 
 export const RANKS = CAREERS.find((c) => c.id === 'militar')!.ranks;
 const days = (n: number) => `${n} dia${n === 1 ? '' : 's'}`;
@@ -381,16 +381,17 @@ export function Celebration({
   onRepeat: (service: string) => void;
   onSkills: () => void;
 }) {
+  const promoted = !!done && done.before.me.rank !== done.after.me.rank;
+  useHymnCut(promoted);
   useEffect(() => {
-    if (done) play(done.before.me.rank !== done.after.me.rank ? 'promocao' : 'conquista');
-  }, [done]);
+    if (done && !promoted) play('conquista');
+  }, [done, promoted]);
   if (!done) return null;
   const { before: a, after: b, service } = done;
   const p = b.progress;
   const xp = p.xp - a.progress.xp;
   const points = p.points.total - a.progress.points.total;
   const medals = p.medals.filter((m) => m.earned && !a.progress.medals.find((x) => x.id === m.id)?.earned);
-  const promoted = b.me.rank !== a.me.rank;
   const def = service ? serviceById(service)! : null;
   return (
     <Sheet open onClose={onClose}>

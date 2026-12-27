@@ -1,9 +1,9 @@
 import { arcade, EMBLEMS, type MinigameId } from '@nd/shared';
-import { ArrowLeft, ChevronLeft, Check, RotateCcw, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, Check, RotateCcw, ScrollText, Trophy, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { ARCADE_RULES, arcadeSummary } from '../arcade/info';
-import { useBack } from '../router';
+import { navigate, useBack } from '../router';
 import { money } from '../format';
 import { Button, Card, Spinner, ProgressBar } from '../ui';
 import { Art, GameThumb, type ArtId } from '../ui/Art';
@@ -339,6 +339,11 @@ function Intro({
           <li>Nota mínima de {game.passScore}% para receber. O prêmio acompanha a nota.</li>
         ) : null}
       </ul>
+      {game.id === 'quiz' ? (
+        <Button block variant="secondary" onClick={() => navigate('/governo#constituicao')}>
+          <ScrollText size={18} /> Ler a Constituição antes
+        </Button>
+      ) : null}
       <button
         className="linkish"
         onClick={() =>

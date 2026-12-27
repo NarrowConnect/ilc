@@ -273,6 +273,7 @@ function SoundCard() {
   const rows = [
     ['on', 'Sons do aplicativo'],
     ['ambient', 'Som ambiente'],
+    ['music', 'Hino'],
     ['touch', 'Toques e avisos'],
   ] as const;
   return (

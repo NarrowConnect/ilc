@@ -1,5 +1,7 @@
 import type { arcade } from '@nd/shared';
 import { useEffect, useRef } from 'react';
+import { play } from './effects';
+import { isHymn, startCut, startHymn, type HymnId } from './hymn';
 import { getPrefs, liveBus, onPrefs, onWake, pen, type Bus, type Pen } from './engine';
 
 /** Som de fundo: camadas contínuas (vento, mar, máquina) e acontecimentos soltos (pássaro, trovão). */
@@ -352,30 +354,34 @@ export function startScene(b: Bus, id: SceneId) {
 }
 
 /** Quem abriu por último manda: o jogo por cima do Mundo cala a cidade. */
-const stack: { id: SceneId }[] = [];
-let playing: { id: SceneId; stop: () => void; fill: (n: number) => void } | null = null;
+type Background = SceneId | HymnId;
+const stack: { id: Background }[] = [];
+let playing: { id: Background; stop: () => void; fill: (n: number) => void } | null = null;
+/** Trecho da promoção no ar: nenhum fundo toca, seja qual for a tela aberta depois. */
+let hushed = 0;
 let timer: ReturnType<typeof setInterval> | undefined;
 function sync() {
   const p = getPrefs();
   const b = liveBus();
+  const top = stack.at(-1)?.id;
+  const want = !hushed && p.on && (isHymn(top) ? p.music : p.ambient) ? top : undefined;
   // Suspenso (fora do app): a cena fica como está e volta sozinha.
-  if (!b && playing && p.on && p.ambient && stack.at(-1)?.id === playing.id) return;
-  const want = p.on && p.ambient ? stack.at(-1)?.id : undefined;
+  if (!b && playing && want === playing.id) return;
   if (playing && playing.id !== want) {
     playing.stop();
     playing = null;
     clearInterval(timer);
   }
   if (!b || !want || want === 'silencio' || playing) return;
-  playing = { id: want, ...startScene(b, want) };
+  playing = { id: want, ...(isHymn(want) ? startHymn(b, want) : startScene(b, want)) };
   playing.fill(1.6);
   timer = setInterval(() => liveBus() && playing?.fill(1.6), 1000);
 }
 onWake(sync);
 onPrefs(sync);
 /** Som de fundo enquanto o componente estiver na tela. Nulo não muda nada. */
-export function useAmbient(id: SceneId | null) {
-  const me = useRef<{ id: SceneId } | null>(null);
+export function useAmbient(id: Background | null) {
+  const me = useRef<{ id: Background } | null>(null);
   useEffect(() => {
     if (!id) return;
     // Trocar de cena (anoiteceu, começou batalha) não passa por cima de quem abriu depois.
@@ -392,6 +398,34 @@ export function useAmbient(id: SceneId | null) {
       setTimeout(sync, 0);
     };
   }, [off]);
+}
+/** Promoção: 15 segundos do hino, com o fundo calado. Fechar a janela antes cala aos poucos. */
+export function useHymnCut(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    let mine = false;
+    const free = () => {
+      if (mine) hushed--;
+      mine = false;
+      sync();
+    };
+    const instead = () => {
+      free();
+      play('promocao');
+    };
+    const halt = startCut(instead, free);
+    if (!halt) {
+      play('promocao');
+      return;
+    }
+    mine = true;
+    hushed++;
+    sync();
+    return () => {
+      halt();
+      free();
+    };
+  }, [on]);
 }
 /** A cena que toca agora, para a conferência. */
 export const nowPlaying = () => playing?.id ?? null;
