@@ -86,7 +86,9 @@ export function Trade({
   onSold,
 }: {
   companyId: string;
+  /** Produto que a empresa vende: o da última etapa. */
   output: ProductId;
+  /** Insumo que ela compra. */
   input: ProductId | null;
   /** Insumo que falta para o próximo ciclo. */
   need: number;

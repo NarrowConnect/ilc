@@ -247,6 +247,7 @@ export const LEDGER_REASONS = [
   'company_capital',
   'company_withdrawal',
   'company_upgrade',
+  'company_expansion',
   'staff_training',
   'market_sale',
   'market_purchase',
@@ -618,13 +619,46 @@ export const companies = pgTable(
     insolventDays: integer('insolvent_days').notNull().default(0),
     /** Fim do prazo de recuperação; vencido sem sair da insolvência, a empresa é encerrada. */
     recoveryUntil: date('recovery_until'),
-    /** Desde quando o Automático da equipe espera insumo para começar um ciclo (doc 46). */
+    /** Sem uso desde a migration 0056: a espera passou para `company_stages`. Fica até todos os serviços trocarem de versão. */
     autoWaitingSince: timestamp('auto_waiting_since', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .default(sql`now()`),
   },
   (t) => [index('companies_owner_idx').on(t.ownerUserId), check('companies_level', sql`${t.level} >= 1`)],
+);
+
+/** Etapas da empresa (doc 53, etapa 5): a atividade com que ela abriu e as ampliações pela cadeia. */
+export const companyStages = pgTable(
+  'company_stages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    activity: text('activity', { enum: COMPANY_ACTIVITY_VALUES }).notNull(),
+    status: text('status', { enum: ['em_obra', 'pronta'] }).notNull(),
+    costCents: integer('cost_cents').notNull().default(0),
+    /** Parte do que ela faz que fica guardada para a etapa seguinte: 100, 50 ou 0. */
+    keepPct: integer('keep_pct').notNull().default(100),
+    /** Quanto do produto dela, no depósito, está guardado para a etapa seguinte. */
+    reservedQty: integer('reserved_qty').notNull().default(0),
+    /** Desde quando o Automático da equipe espera insumo para começar um ciclo (doc 46). */
+    autoWaitingSince: timestamp('auto_waiting_since', { withTimezone: true }),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    readyAt: timestamp('ready_at', { withTimezone: true }).notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('company_stages_activity_uq').on(t.companyId, t.activity),
+    uniqueIndex('company_stages_one_work_uq')
+      .on(t.companyId)
+      .where(sql`${t.status} = 'em_obra'`),
+    index('company_stages_status_ready_idx').on(t.status, t.readyAt),
+    check('company_stages_keep', sql`${t.keepPct} between 0 and 100 and ${t.reservedQty} >= 0`),
+  ],
 );
 
 /** Estoque das empresas: só inserção (entrada positiva ou negativa). Saldo = soma por produto. */
@@ -661,6 +695,8 @@ export const productionRuns = pgTable(
     companyId: uuid('company_id')
       .notNull()
       .references(() => companies.id),
+    /** Etapa que produz. Um ciclo aberto por etapa. */
+    activity: text('activity', { enum: COMPANY_ACTIVITY_VALUES }).notNull(),
     inputProduct: text('input_product', { enum: PRODUCT_VALUES }),
     inputQty: integer('input_qty').notNull().default(0),
     outputProduct: text('output_product', { enum: PRODUCT_VALUES }).notNull(),
@@ -682,7 +718,7 @@ export const productionRuns = pgTable(
   },
   (t) => [
     uniqueIndex('production_runs_one_open_uq')
-      .on(t.companyId)
+      .on(t.companyId, t.activity)
       .where(sql`${t.status} = 'em_producao'`),
     index('production_runs_status_finish_idx').on(t.status, t.finishAt),
     check(
@@ -801,7 +837,7 @@ export const companyEvents = pgTable(
       .notNull()
       .references(() => companies.id),
     day: date('day').notNull(),
-    kind: text('kind', { enum: ['recuperacao', 'recuperada', 'encerrada'] }).notNull(),
+    kind: text('kind', { enum: ['recuperacao', 'recuperada', 'encerrada', 'ampliada'] }).notNull(),
     detail: text('detail').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()

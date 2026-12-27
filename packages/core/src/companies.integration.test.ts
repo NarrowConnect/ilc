@@ -1,5 +1,6 @@
 import {
   companies,
+  companyStages,
   companyStaff,
   companyStatements,
   companyTaxPeriods,
@@ -538,6 +539,7 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     const worked = (n: number, k = 0) =>
       db.insert(productionRuns).values({
         companyId: id,
+        activity: 'moinho',
         outputProduct: 'farinha',
         outputQty: 1,
         baseSeconds: 60,
@@ -567,7 +569,9 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     // Sem insumo, espera e avisa uma vez; nunca compra.
     expect(await startAutoRuns(db, opts(d7))).toBe(0);
     const waiting = async () =>
-      (await db.select().from(companies).where(eq(companies.id, id)))[0]!.autoWaitingSince?.toISOString();
+      (
+        await db.select().from(companyStages).where(eq(companyStages.companyId, id))
+      )[0]!.autoWaitingSince?.toISOString();
     expect(await waiting()).toBe(d7.toISOString());
     await startAutoRuns(db, opts(day(7, 1)));
     expect(await waiting()).toBe(d7.toISOString());

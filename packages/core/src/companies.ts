@@ -2,6 +2,7 @@ import {
   auditLog,
   companies,
   companyEvents,
+  companyStages,
   companyStaff,
   companyStatements,
   companyTaxPeriods,
@@ -62,6 +63,16 @@ import {
   supplyPrice,
   withCut,
   WORLD_SIZE,
+  expansionFor,
+  expansionsSchema,
+  growthOptions,
+  inChainOrder,
+  makerOf,
+  MAKES,
+  nextStage,
+  previousStage,
+  type Expansion,
+  type KeepPct,
   type AcceleratorKind,
   type ActivityId,
   type CompanyLevel,
@@ -75,7 +86,7 @@ import {
   type TaxPeriod,
 } from '@nd/shared';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, gte, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { useAccelerator } from './accelerators.js';
 import { activeEventEffects } from './econ-events.js';
 import { DomainError } from './errors.js';
@@ -100,6 +111,9 @@ export interface CompanyConfig {
   maxPerCitizen: number;
   levels: CompanyLevel[];
   recipes: Record<ActivityId, Recipe>;
+  /** Ampliações (doc 53, etapa 5): preço e obra, e se há ampliação nova agora. */
+  expansions: Expansion[];
+  expansionsOpen: boolean;
   activeBonusPct: number;
   population: number;
   activeSharePct: number;
@@ -195,6 +209,8 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'cne.max_per_citizen',
     'cne.levels',
     'cne.activities',
+    'cne.expansions',
+    'cne.expansions_open',
     'cne.active_bonus_pct',
     'pop.size',
     'pop.active_share_pct',
@@ -249,6 +265,8 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     maxPerCitizen: s['cne.max_per_citizen'] as number,
     levels: parsed(companyLevelsSchema, s['cne.levels'], 'cne.levels'),
     recipes: parsed(recipesSchema, s['cne.activities'], 'cne.activities') as Record<ActivityId, Recipe>,
+    expansions: parsed(expansionsSchema, s['cne.expansions'], 'cne.expansions'),
+    expansionsOpen: s['cne.expansions_open'] === 1,
     activeBonusPct: s['cne.active_bonus_pct'] as number,
     population: await latestPopulation(db, s['pop.size'] as number),
     activeSharePct: s['pop.active_share_pct'] as number,
@@ -340,9 +358,10 @@ export async function moveStock(
     refId?: string;
   },
 ) {
+  let left: number | null = null;
   if (input.qty < 0) {
-    const stock = await stockOf(tx, input.companyId);
-    if (stock[input.product] < -input.qty)
+    left = (await stockOf(tx, input.companyId))[input.product] + input.qty;
+    if (left < 0)
       throw new DomainError('STOCK_INSUFFICIENT', 'Estoque insuficiente para esta operação.', 422);
   }
   await tx.insert(stockEntries).values({
@@ -354,6 +373,35 @@ export async function moveStock(
     refType: input.refType,
     refId: input.refId,
   });
+  await moveReserve(tx, input, left);
+}
+
+/**
+ * O que está guardado para a etapa seguinte (doc 53, etapa 5) acompanha o depósito: a produção entra na
+ * parte escolhida pelo dono, a compra entra inteira, o insumo sai dali primeiro, e a venda nunca deixa
+ * guardado mais do que há. Só vale para o produto que a própria empresa faz.
+ */
+async function moveReserve(
+  tx: Tx,
+  m: { companyId: string; product: ProductId; qty: number; reason: string },
+  left: number | null,
+) {
+  const maker = makerOf(m.product);
+  if (!maker) return;
+  const { keepPct, reservedQty } = companyStages;
+  const value =
+    left !== null
+      ? sql`greatest(0, least(${reservedQty} + ${m.reason === 'insumo' ? m.qty : 0}::int, ${left}::int))`
+      : m.reason === 'compra'
+        ? sql`${reservedQty} + ${m.qty}::int`
+        : m.reason === 'producao'
+          ? sql`${reservedQty} + ${m.qty}::int * ${keepPct} / 100`
+          : // Anúncio cancelado: o que volta era da venda, a não ser que tudo fique guardado.
+            sql`${reservedQty} + case when ${keepPct} = 100 then ${m.qty}::int else 0 end`;
+  await tx
+    .update(companyStages)
+    .set({ reservedQty: value })
+    .where(and(eq(companyStages.companyId, m.companyId), eq(companyStages.activity, maker)));
 }
 
 // ───────────── ordens do Mercado: travas e fechamento ─────────────
@@ -478,6 +526,15 @@ export async function openCompany(
         plotId: plot!.id,
       })
       .returning({ id: companies.id });
+    const born = new Date();
+    await tx.insert(companyStages).values({
+      companyId: co!.id,
+      activity: input.activity,
+      status: 'pronta',
+      startedAt: born,
+      readyAt: born,
+      completedAt: born,
+    });
 
     // Sem saldo para o lote ou o capital, `transfer` lança INSUFFICIENT_FUNDS e nada é criado.
     if (lotPrice > 0)
@@ -537,6 +594,8 @@ type RunRow = typeof productionRuns.$inferSelect;
 
 export interface RunView {
   id: string;
+  /** Etapa que produz. */
+  activity: ActivityId;
   status: 'em_producao' | 'concluida';
   inputProduct: ProductId | null;
   inputQty: number;
@@ -556,6 +615,7 @@ export interface RunView {
 function runView(r: RunRow, maxParcels: number): RunView {
   return {
     id: r.id,
+    activity: r.activity,
     status: r.status,
     inputProduct: r.inputProduct as ProductId | null,
     inputQty: r.inputQty,
@@ -588,23 +648,29 @@ async function completeRun(tx: Tx, r: RunRow, now: Date) {
     .where(eq(productionRuns.id, r.id));
 }
 
-/** Conclui os ciclos vencidos (job do worker a cada minuto; as telas também chamam). */
+/**
+ * Conclui os ciclos vencidos (job do worker a cada minuto; as telas também chamam). Um ciclo por transação:
+ * cada um mexe no guardado da sua empresa, e segurar várias de uma vez poderia travar com uma venda.
+ */
 export async function completeDueRuns(db: Db, now = new Date(), companyId?: string): Promise<number> {
-  return db.transaction(async (tx) => {
-    const due = await tx
-      .select()
-      .from(productionRuns)
-      .where(
-        and(
-          eq(productionRuns.status, 'em_producao'),
-          lte(productionRuns.finishAt, now),
-          companyId ? eq(productionRuns.companyId, companyId) : undefined,
-        ),
-      )
-      .for('update', { skipLocked: true });
-    for (const r of due) await completeRun(tx, r, now);
-    return due.length;
-  });
+  const due = and(
+    eq(productionRuns.status, 'em_producao'),
+    lte(productionRuns.finishAt, now),
+    companyId ? eq(productionRuns.companyId, companyId) : undefined,
+  );
+  let done = 0;
+  for (const { id } of await db.select({ id: productionRuns.id }).from(productionRuns).where(due))
+    await db.transaction(async (tx) => {
+      const [r] = await tx
+        .select()
+        .from(productionRuns)
+        .where(and(eq(productionRuns.id, id), due))
+        .for('update', { skipLocked: true });
+      if (!r) return;
+      await completeRun(tx, r, now);
+      done++;
+    });
+  return done;
 }
 
 /** O dono concluiu alguma atividade hoje? (base do bônus do turno ativo) */
@@ -658,13 +724,31 @@ async function runPlan(
   };
 }
 
-const openRun = async (db: Conn, companyId: string) =>
+const openRun = async (db: Conn, companyId: string, activity: ActivityId) =>
   (
     await db
       .select({ id: productionRuns.id })
       .from(productionRuns)
-      .where(and(eq(productionRuns.companyId, companyId), eq(productionRuns.status, 'em_producao')))
+      .where(
+        and(
+          eq(productionRuns.companyId, companyId),
+          eq(productionRuns.activity, activity),
+          eq(productionRuns.status, 'em_producao'),
+        ),
+      )
   )[0];
+
+type StageRow = typeof companyStages.$inferSelect;
+
+/** Etapas da empresa, na ordem da cadeia. */
+export async function stagesOf(db: Conn, companyId: string): Promise<StageRow[]> {
+  return inChainOrder(await db.select().from(companyStages).where(eq(companyStages.companyId, companyId)));
+}
+const readyOf = (stages: readonly StageRow[], activity: ActivityId | null) =>
+  stages.find((s) => s.activity === activity && s.status === 'pronta');
+
+const stageIs = (companyId: string, activity: ActivityId) =>
+  and(eq(companyStages.companyId, companyId), eq(companyStages.activity, activity));
 
 /** Grava o ciclo planejado e gasta o insumo. Quem chama já tem a trava da empresa. */
 async function beginRun(
@@ -680,6 +764,7 @@ async function beginRun(
     .insert(productionRuns)
     .values({
       companyId: c.id,
+      activity: c.activity,
       inputProduct: recipe.input?.product ?? null,
       inputQty: plan.inputQty,
       outputProduct: recipe.output.product,
@@ -701,23 +786,26 @@ async function beginRun(
       refType: 'production_run',
       refId: row!.id,
     });
-  await tx.update(companies).set({ autoWaitingSince: null }).where(eq(companies.id, c.id));
+  await tx.update(companyStages).set({ autoWaitingSince: null }).where(stageIs(c.id, c.activity));
   return row!;
 }
 
-/** Inicia um ciclo de produção: gasta o insumo agora e marca o fim em tempo real. */
+/** Inicia um ciclo de uma etapa (sem dizer qual, a da abertura): gasta o insumo agora e marca o fim em tempo real. */
 export async function startRun(
   db: Db,
   userId: string,
   companyId: string,
-  opts: { tz: string; now?: Date },
+  opts: { tz: string; now?: Date; activity?: ActivityId },
 ): Promise<RunView> {
   const now = opts.now ?? new Date();
   const cfg = await companyConfig(db);
   return db.transaction(async (tx) => {
-    const c = await ownCompany(tx, userId, companyId);
-    await lockCompany(tx, c.id);
-    if (await openRun(tx, c.id))
+    const own = await ownCompany(tx, userId, companyId);
+    await lockCompany(tx, own.id);
+    const c = { ...own, activity: opts.activity ?? own.activity };
+    if (!readyOf(await stagesOf(tx, c.id), c.activity))
+      throw new DomainError('STAGE_NOT_READY', 'A empresa ainda não tem esta etapa pronta.', 409);
+    if (await openRun(tx, c.id, c.activity))
       throw new DomainError('RUN_IN_PROGRESS', 'Já há um ciclo de produção em andamento.', 409);
     const today = gameDate(now, opts.tz);
     const active = await activeToday(tx, userId, today);
@@ -726,14 +814,21 @@ export async function startRun(
   });
 }
 
-/** Ciclos que já começaram sozinhos num dia de jogo. */
-async function autoRunsStarted(db: Conn, companyId: string, day: string, tz: string): Promise<number> {
+/** Ciclos de uma etapa que já começaram sozinhos num dia de jogo. */
+async function autoRunsStarted(
+  db: Conn,
+  companyId: string,
+  activity: ActivityId,
+  day: string,
+  tz: string,
+): Promise<number> {
   const [r] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(productionRuns)
     .where(
       and(
         eq(productionRuns.companyId, companyId),
+        eq(productionRuns.activity, activity),
         eq(productionRuns.auto, true),
         sql`(${productionRuns.startedAt} at time zone ${tz})::date = ${day}::date`,
       ),
@@ -742,39 +837,44 @@ async function autoRunsStarted(db: Conn, companyId: string, day: string, tz: str
 }
 
 /**
- * Habilidade Automático (doc 46): empresa parada, com cota do dia e insumo no depósito, começa o ciclo
- * sozinha. Nunca compra nada: sem insumo, marca a espera, e o aviso sai uma vez por espera. Roda no
- * worker a cada minuto, depois de concluir os ciclos vencidos.
+ * Habilidade Automático (doc 46): etapa parada, com cota do dia e insumo no depósito, começa o ciclo
+ * sozinha. Nunca compra nada: sem insumo, marca a espera, e o aviso sai uma vez por espera. A etapa que
+ * recebe de outra da mesma empresa usa só o que está guardado para ela e espera calada: o material vem
+ * da própria produção. Roda no worker a cada minuto, depois de concluir os ciclos vencidos.
  */
 export async function startAutoRuns(db: Db, opts: { tz: string; now?: Date }): Promise<number> {
   const now = opts.now ?? new Date();
   const today = gameDate(now, opts.tz);
-  const idle = await db.execute<{ id: string }>(sql`
-    select c.id from companies c
-    where c.status <> 'encerrada'
+  const idle = await db.execute<{ id: string; activity: ActivityId }>(sql`
+    select c.id, g.activity from companies c join company_stages g on g.company_id = c.id
+    where c.status <> 'encerrada' and g.status = 'pronta'
       and exists (select 1 from company_staff s
         where s.company_id = c.id and s.status = 'ativo' and s.skills @> '["automatico"]'::jsonb)
       and not exists (select 1 from production_runs r
-        where r.company_id = c.id and r.status = 'em_producao')`);
+        where r.company_id = c.id and r.activity = g.activity and r.status = 'em_producao')`);
   if (!idle.rows.length) return 0;
   const cfg = await companyConfig(db);
   let started = 0;
-  for (const { id } of idle.rows)
+  for (const { id, activity } of idle.rows)
     // Uma empresa com problema não pode parar as outras.
     try {
       const done = await db.transaction(async (tx) => {
         await lockCompany(tx, id);
-        const [c] = await tx.select().from(companies).where(eq(companies.id, id));
-        if (!c || c.status === 'encerrada' || (await openRun(tx, id))) return false;
+        const [own] = await tx.select().from(companies).where(eq(companies.id, id));
+        if (!own || own.status === 'encerrada' || (await openRun(tx, id, activity))) return false;
+        const c = { ...own, activity };
+        const stages = await stagesOf(tx, id);
         const active = await activeToday(tx, c.ownerUserId, today);
         const plan = await runPlan(tx, cfg, c, active, today, await perksOf(tx, c.ownerUserId));
         const slots = maxStaff(cfg.maxStaffByLevel, c.level);
         const quota = autoRunsOn(today, plan.autoPicks, slots, cfg.staffRules.autoPerDay);
-        if ((await autoRunsStarted(tx, id, today, opts.tz)) >= quota) return false;
-        const input = cfg.recipes[c.activity].input;
+        if ((await autoRunsStarted(tx, id, activity, today, opts.tz)) >= quota) return false;
+        const input = cfg.recipes[activity].input;
+        const feeder = readyOf(stages, previousStage(activity));
+        if (input && feeder && feeder.reservedQty < plan.inputQty) return false;
         if (input && (await stockOf(tx, id))[input.product] < plan.inputQty) {
-          if (!c.autoWaitingSince)
-            await tx.update(companies).set({ autoWaitingSince: now }).where(eq(companies.id, id));
+          if (!feeder && !readyOf(stages, activity)?.autoWaitingSince)
+            await tx.update(companyStages).set({ autoWaitingSince: now }).where(stageIs(id, activity));
           return false;
         }
         await beginRun(tx, cfg, c, plan, now, true);
@@ -882,6 +982,152 @@ export async function upgradeCompany(
     return { level: next.level };
   });
 }
+
+// ───────────── ampliar pela cadeia (doc 53, etapa 5) ─────────────
+
+/** Começa a obra de uma etapa vizinha: o preço sai do caixa livre para o Tesouro. Uma obra por vez. */
+export async function expandCompany(
+  db: Db,
+  userId: string,
+  companyId: string,
+  activity: ActivityId,
+  opts: { tz: string; now?: Date },
+): Promise<{ readyAt: string }> {
+  const now = opts.now ?? new Date();
+  const cfg = await companyConfig(db);
+  return db.transaction(async (tx) => {
+    const c = await ownCompany(tx, userId, companyId);
+    await lockCompany(tx, c.id);
+    notInRecovery(c);
+    const stages = await stagesOf(tx, c.id);
+    if (stages.some((s) => s.activity === activity))
+      throw new DomainError('STAGE_EXISTS', 'A empresa já tem esta etapa.', 409);
+    if (!cfg.expansionsOpen)
+      throw new DomainError('EXPANSIONS_CLOSED', 'As ampliações estão fechadas agora.', 409);
+    if (stages.some((s) => s.status === 'em_obra'))
+      throw new DomainError('STAGE_IN_WORK', 'Espere a obra em andamento terminar.', 409);
+    if (!growthOptions(stages.map((s) => s.activity)).includes(activity))
+      throw new DomainError('BAD_STAGE', 'Esta etapa não faz parte da cadeia da empresa.', 400);
+    const next = expansionFor(cfg.expansions, stages.length);
+    const name = COMPANY_ACTIVITIES[activity].name;
+    await ensureFreeCash(tx, c, next.costCents, cfg, gameDate(now, opts.tz));
+    if (next.costCents > 0)
+      await transfer(tx, {
+        from: c.accountId,
+        to: await systemAccountId(tx, 'treasury'),
+        amountCents: next.costCents,
+        reason: 'company_expansion',
+        description: `${c.name}: obra de ${name.toLowerCase()}`,
+        idempotencyKey: `cne:expand:${c.id}:${activity}`,
+        refType: 'company',
+        refId: c.id,
+      });
+    const readyAt = new Date(now.getTime() + next.seconds * 1000);
+    await tx.insert(companyStages).values({
+      companyId: c.id,
+      activity,
+      status: 'em_obra',
+      costCents: next.costCents,
+      startedAt: now,
+      readyAt,
+    });
+    await tx.insert(auditLog).values({
+      actorId: userId,
+      actorKind: 'user',
+      action: 'company.expanded',
+      entity: 'company',
+      entityId: c.id,
+      oldData: { stages: stages.map((s) => s.activity) },
+      newData: { activity, costCents: next.costCents, seconds: next.seconds },
+    });
+    return { readyAt: readyAt.toISOString() };
+  });
+}
+
+/** Conclui as ampliações vencidas (worker, a cada minuto; as telas também chamam). */
+export async function completeStages(
+  db: Db,
+  opts: { tz: string; now?: Date },
+  companyId?: string,
+): Promise<number> {
+  const now = opts.now ?? new Date();
+  const due = and(
+    eq(companyStages.status, 'em_obra'),
+    lte(companyStages.readyAt, now),
+    companyId ? eq(companyStages.companyId, companyId) : undefined,
+  );
+  const list = await db
+    .select({ id: companyStages.id, companyId: companyStages.companyId })
+    .from(companyStages)
+    .innerJoin(companies, eq(companies.id, companyStages.companyId))
+    .where(and(due, ne(companies.status, 'encerrada')));
+  if (!list.length) return 0;
+  const cfg = await companyConfig(db);
+  let done = 0;
+  for (const d of list)
+    await db.transaction(async (tx) => {
+      await lockCompany(tx, d.companyId);
+      const [s] = await tx
+        .update(companyStages)
+        .set({ status: 'pronta', completedAt: now })
+        .where(and(eq(companyStages.id, d.id), eq(companyStages.status, 'em_obra')))
+        .returning();
+      if (!s) return;
+      // O que já está no depósito passa a contar como guardado para a etapa que o usa.
+      const stock = await stockOf(tx, s.companyId);
+      for (const a of [previousStage(s.activity), s.activity])
+        if (a)
+          await tx
+            .update(companyStages)
+            .set({ reservedQty: sql`${stock[MAKES[a]]}::int * ${companyStages.keepPct} / 100` })
+            .where(stageIs(s.companyId, a));
+      // Quem esperava comprar o insumo agora recebe da própria empresa.
+      await tx
+        .update(companyStages)
+        .set({ autoWaitingSince: null })
+        .where(eq(companyStages.companyId, s.companyId));
+      // A equipe passa a cuidar também da etapa nova: o teto do salário dela sobe junto.
+      await tx
+        .update(companyStaff)
+        .set({ dailyWageCents: sql`${companyStaff.dailyWageCents} + ${cfg.wages[s.activity]}::int` })
+        .where(and(eq(companyStaff.companyId, s.companyId), ne(companyStaff.status, 'dispensado')));
+      await addEvent(
+        tx,
+        s.companyId,
+        gameDate(now, opts.tz),
+        'ampliada',
+        `${COMPANY_ACTIVITIES[s.activity].name} pronta para produzir.`,
+      );
+      done++;
+    });
+  return done;
+}
+
+/** Escolhe quanto do que a etapa faz fica guardado para a seguinte. Vale já para o que está no depósito. */
+export async function setStageKeep(
+  db: Db,
+  userId: string,
+  companyId: string,
+  activity: ActivityId,
+  keepPct: KeepPct,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const c = await ownCompany(tx, userId, companyId);
+    await lockCompany(tx, c.id);
+    const stages = await stagesOf(tx, c.id);
+    if (!readyOf(stages, activity) || !readyOf(stages, nextStage(activity)))
+      throw new DomainError('STAGE_NOT_READY', 'Esta escolha precisa da etapa seguinte pronta.', 409);
+    const stock = (await stockOf(tx, c.id))[MAKES[activity]];
+    await tx
+      .update(companyStages)
+      .set({ keepPct, reservedQty: Math.floor((stock * keepPct) / 100) })
+      .where(stageIs(c.id, activity));
+  });
+}
+
+/** Salário de referência de quem trabalha em todas as etapas prontas. */
+const crewWage = (cfg: CompanyConfig, stages: readonly StageRow[]) =>
+  stages.filter((s) => s.status === 'pronta').reduce((n, s) => n + cfg.wages[s.activity], 0);
 
 // ───────────── Mercado Nacional ─────────────
 
@@ -1308,7 +1554,7 @@ export async function hireStaff(
         'Não há mão de obra livre na população agora. Tente de novo quando ela crescer.',
         409,
       );
-    const wage = cfg.wages[c.activity];
+    const wage = crewWage(cfg, await stagesOf(tx, c.id));
     const [row] = await tx
       .insert(companyStaff)
       .values({
@@ -1341,7 +1587,9 @@ export async function companyTodo(db: Conn, userId: string, tz: string) {
   for (const c of rows) {
     const crew = (await staffViews(db, c.id, tz, staffRules)).filter((w) => w.status === 'ativo');
     const ready = crew.filter((w) => w.training?.daysLeft === 0).length;
-    const waiting = c.autoWaitingSince !== null && crew.some((w) => w.skills.includes('automatico'));
+    const waiting =
+      (await stagesOf(db, c.id)).some((s) => s.autoWaitingSince) &&
+      crew.some((w) => w.skills.includes('automatico'));
     if (ready || waiting) out.push({ id: c.id, name: c.name, waiting, ready });
   }
   return out;
@@ -1554,7 +1802,7 @@ async function addEvent(
   tx: Tx,
   companyId: string,
   day: string,
-  kind: 'recuperacao' | 'recuperada' | 'encerrada',
+  kind: CompanyEventView['kind'],
   detail: string,
 ) {
   await tx.insert(companyEvents).values({ companyId, day, kind, detail });
@@ -1691,7 +1939,6 @@ async function settleClosedOrders(db: Db, cfg: CompanyConfig) {
 /** Encerra a empresa: cancela as ordens, conclui o ciclo, dispensa a equipe, vende o estoque com deságio, devolve o caixa e o lote. */
 async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: string, cfg: CompanyConfig) {
   await lockWorld(tx);
-  await closeCompanyOrders(tx, c.id);
   const now = new Date();
   const runs = await tx
     .select()
@@ -1699,6 +1946,7 @@ async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: s
     .where(and(eq(productionRuns.companyId, c.id), eq(productionRuns.status, 'em_producao')))
     .for('update');
   for (const r of runs) await completeRun(tx, r, now);
+  await closeCompanyOrders(tx, c.id);
   await tx
     .update(companyStaff)
     .set({ status: 'dispensado', endedDay: day })
@@ -1722,7 +1970,7 @@ async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: s
 
 export interface CompanyEventView {
   day: string;
-  kind: 'recuperacao' | 'recuperada' | 'encerrada';
+  kind: 'recuperacao' | 'recuperada' | 'encerrada' | 'ampliada';
   detail: string;
 }
 
@@ -2148,12 +2396,40 @@ export async function companyStatementViews(
 
 // ───────────── leitura ─────────────
 
+/** Uma etapa da empresa (doc 53, etapa 5). Os números são os do próximo ciclo dela, com tudo somado. */
+export interface StageView {
+  activity: ActivityId;
+  status: 'em_obra' | 'pronta';
+  startedAt: string;
+  readyAt: string;
+  recipe: Recipe;
+  bonusNowPct: number;
+  townPct: number;
+  nextInputQty: number;
+  nextOutputQty: number;
+  current: RunView | null;
+  /** Automático: quantos ciclos começam sozinhos hoje, quantos já começaram e se espera insumo. */
+  auto: { today: number; done: number; waiting: boolean };
+  /** Etapa pronta que entrega o insumo desta. */
+  fedBy: ActivityId | null;
+  /** Etapa pronta que usa o que esta faz. */
+  feeds: ActivityId | null;
+  keepPct: number;
+  /** Quanto do produto desta etapa está guardado para a seguinte. */
+  reservedQty: number;
+}
+
 export interface CompanyView {
   id: string;
   cne: string;
   cnp: string;
   name: string;
+  /** Atividade com que a empresa abriu. Receita, ciclo e bônus logo abaixo são os dela. */
   activity: ActivityId;
+  /** Todas as etapas, na ordem da cadeia. */
+  stages: StageView[];
+  /** Etapas que dá para construir agora, com preço e tempo. */
+  expansion: { open: boolean; options: ({ activity: ActivityId } & Expansion)[] };
   level: number;
   levelName: string;
   nextLevel: CompanyLevel | null;
@@ -2191,7 +2467,7 @@ export interface CompanyView {
   staffWageCents: number;
   staffBonusEachPct: number;
   staffRules: StaffRules;
-  /** Automático: quantos ciclos começam sozinhos hoje, quantos já começaram e se espera insumo. */
+  /** Automático somado em todas as etapas. */
   auto: { today: number; done: number; waiting: boolean };
   /** Caixa comprometido em ordens de compra abertas. */
   committedCents: number;
@@ -2225,40 +2501,75 @@ export async function myCompanies(
   const out: CompanyView[] = [];
   for (const { c, cnp, objectId } of rows) {
     await completeDueRuns(db, now, c.id);
+    await completeStages(db, opts, c.id);
+    const rowsOf = await stagesOf(db, c.id);
     const runs = await db
       .select()
       .from(productionRuns)
       .where(eq(productionRuns.companyId, c.id))
       .orderBy(desc(productionRuns.startedAt))
-      .limit(6);
+      .limit(6 * rowsOf.length);
     const lvl = cfg.levels.find((l) => l.level === c.level);
-    const plan = await runPlan(db, cfg, c, active, today, perks);
     const slots = maxStaff(cfg.maxStaffByLevel, c.level);
+    const stages: StageView[] = [];
+    for (const s of rowsOf) {
+      const plan = await runPlan(db, cfg, { ...c, activity: s.activity }, active, today, perks);
+      const open = runs.find((r) => r.status === 'em_producao' && r.activity === s.activity);
+      const feeds = s.status === 'pronta' ? (readyOf(rowsOf, nextStage(s.activity))?.activity ?? null) : null;
+      stages.push({
+        activity: s.activity,
+        status: s.status,
+        startedAt: s.startedAt.toISOString(),
+        readyAt: s.readyAt.toISOString(),
+        // Tempo já com pesquisas e habilidades: é o que o próximo ciclo vai durar.
+        recipe: { ...cfg.recipes[s.activity], seconds: plan.seconds },
+        bonusNowPct: plan.bonusPct,
+        townPct: plan.townPct,
+        nextInputQty: plan.inputQty,
+        nextOutputQty: plan.outputQty,
+        current: open ? runView(open, cfg.maxParcels) : null,
+        auto: {
+          today: autoRunsOn(today, plan.autoPicks, slots, cfg.staffRules.autoPerDay),
+          done: await autoRunsStarted(db, c.id, s.activity, today, opts.tz),
+          waiting: s.autoWaitingSince !== null,
+        },
+        fedBy: readyOf(rowsOf, previousStage(s.activity))?.activity ?? null,
+        feeds,
+        keepPct: s.keepPct,
+        reservedQty: feeds ? s.reservedQty : 0,
+      });
+    }
+    const main = stages.find((s) => s.activity === c.activity)!;
+    const building = rowsOf.some((s) => s.status === 'em_obra');
     out.push({
       id: c.id,
       cne: c.cne,
       cnp,
       name: c.name,
       activity: c.activity,
+      stages,
+      expansion: {
+        open: cfg.expansionsOpen,
+        options: building
+          ? []
+          : growthOptions(rowsOf.map((s) => s.activity)).map((activity) => ({
+              activity,
+              ...expansionFor(cfg.expansions, rowsOf.length),
+            })),
+      },
       level: c.level,
       levelName: lvl?.name ?? `Nível ${c.level}`,
       nextLevel: nextOf(c.level),
       balanceCents: await balanceOf(db, c.accountId),
       stock: await stockOf(db, c.id),
-      // Tempo já com pesquisas e habilidades: é o que o próximo ciclo vai durar.
-      recipe: { ...cfg.recipes[c.activity], seconds: plan.seconds },
+      recipe: main.recipe,
       activeToday: active,
       multiplier: lvl?.multiplier ?? 1,
-      bonusNowPct: plan.bonusPct,
-      townPct: plan.townPct,
-      nextInputQty: plan.inputQty,
-      nextOutputQty: plan.outputQty,
-      current: runs.find((r) => r.status === 'em_producao')
-        ? runView(
-            runs.find((r) => r.status === 'em_producao')!,
-            cfg.maxParcels,
-          )
-        : null,
+      bonusNowPct: main.bonusNowPct,
+      townPct: main.townPct,
+      nextInputQty: main.nextInputQty,
+      nextOutputQty: main.nextOutputQty,
+      current: main.current,
       recent: runs.filter((r) => r.status === 'concluida').map((r) => runView(r, cfg.maxParcels)),
       objectId,
       createdAt: c.createdAt.toISOString(),
@@ -2271,12 +2582,12 @@ export async function myCompanies(
       staff: await staffViews(db, c.id, opts.tz, cfg.staffRules),
       staffRules: cfg.staffRules,
       auto: {
-        today: autoRunsOn(today, plan.autoPicks, slots, cfg.staffRules.autoPerDay),
-        done: await autoRunsStarted(db, c.id, today, opts.tz),
-        waiting: c.autoWaitingSince !== null,
+        today: stages.reduce((n, s) => n + (s.status === 'pronta' ? s.auto.today : 0), 0),
+        done: stages.reduce((n, s) => n + s.auto.done, 0),
+        waiting: stages.some((s) => s.auto.waiting),
       },
       staffCap: slots,
-      staffWageCents: cfg.wages[c.activity],
+      staffWageCents: crewWage(cfg, rowsOf),
       staffBonusEachPct: slots ? cfg.teamBonusPct / slots : 0,
       committedCents: await committedBuys(db, c.id),
       status: c.status as 'ativa' | 'recuperacao',
@@ -2296,6 +2607,10 @@ export interface MapCompany {
   cne: string;
   activity: ActivityId;
   activityName: string;
+  /** Etapas prontas, na ordem da cadeia. */
+  stages: ActivityId[];
+  /** Etapa em obra. */
+  building: ActivityId | null;
   level: number;
   producing: boolean;
   recovering: boolean;
@@ -2318,18 +2633,39 @@ export async function mapCompanies(db: Db, viewerId: string): Promise<MapCompany
     .from(companies)
     .innerJoin(plots, eq(plots.id, companies.plotId))
     .where(ne(companies.status, 'encerrada'));
+  const all = await db
+    .select({
+      companyId: companyStages.companyId,
+      activity: companyStages.activity,
+      status: companyStages.status,
+    })
+    .from(companyStages)
+    .where(
+      inArray(
+        companyStages.companyId,
+        rows.map((r) => r.id),
+      ),
+    );
+  const byCompany = new Map(rows.map((r) => [r.id, all.filter((s) => s.companyId === r.id)]));
+  const list = new Intl.ListFormat('pt-BR');
   return rows
     .filter((r) => r.objectId)
-    .map((r) => ({
-      objectId: r.objectId!,
-      companyId: r.id,
-      name: r.name,
-      cne: r.cne,
-      activity: r.activity,
-      activityName: COMPANY_ACTIVITIES[r.activity].name,
-      level: r.level,
-      producing: r.producing,
-      recovering: r.status === 'recuperacao',
-      mine: r.owner === viewerId,
-    }));
+    .map((r) => {
+      const own = byCompany.get(r.id) ?? [];
+      const stages = inChainOrder(own.filter((s) => s.status === 'pronta')).map((s) => s.activity);
+      return {
+        objectId: r.objectId!,
+        companyId: r.id,
+        name: r.name,
+        cne: r.cne,
+        activity: r.activity,
+        activityName: list.format(stages.map((a) => COMPANY_ACTIVITIES[a].name)),
+        stages,
+        building: own.find((s) => s.status === 'em_obra')?.activity ?? null,
+        level: r.level,
+        producing: r.producing,
+        recovering: r.status === 'recuperacao',
+        mine: r.owner === viewerId,
+      };
+    });
 }

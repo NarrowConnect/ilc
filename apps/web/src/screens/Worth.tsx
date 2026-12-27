@@ -1,4 +1,4 @@
-import { PRODUCTS, WORTH_MIN_DAYS, type ProductId } from '@nd/shared';
+import { COMPANY_ACTIVITIES, PRODUCTS, WORTH_MIN_DAYS, type ActivityId, type ProductId } from '@nd/shared';
 import { AlertTriangle, CalendarClock, Store, TrendingUp, Users } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api } from '../api';
@@ -8,6 +8,7 @@ import { profitBars, shortMoney } from './goals-rules';
 
 /** Painel "Vale a pena?" (doc 47, seção 3.2). Todas as contas vêm do servidor. */
 interface WorthData {
+  activity: ActivityId;
   days: { day: string; resultCents: number }[];
   resultCents: number;
   ileCents: number;
@@ -19,6 +20,8 @@ interface WorthData {
     outCents: number;
     leftCents: number;
     guess: boolean;
+    /** O insumo vem de outra etapa da empresa. */
+    own: boolean;
   };
   sales: { qty: number; nextRun: boolean; nowQty: number; nowCents: number; citizensCents: number };
   upgrade:
@@ -41,6 +44,8 @@ export function WorthSheet({
 }: {
   open: boolean;
   companyId: string;
+  /** Etapas prontas: a conta por unidade é de uma por vez. */
+  stages: ActivityId[];
   /** Parte do lucro que vai para a equipe; null sem equipe. */
   payrollPct: string | null;
   onMarket: () => void;
@@ -68,19 +73,22 @@ const days = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'dia' : 'd
 
 function Panel({
   companyId,
+  stages,
   payrollPct,
   onMarket,
 }: {
   companyId: string;
+  stages: ActivityId[];
   payrollPct: string | null;
   onMarket: () => void;
 }) {
   const [w, setW] = useState<WorthData | null>(null);
+  const [stage, setStage] = useState<ActivityId | null>(null);
   const load = useCallback(() => {
-    api<WorthData>(`/companies/${companyId}/worth`)
+    api<WorthData>(`/companies/${companyId}/worth${stage ? `?activity=${stage}` : ''}`)
       .then(setW)
       .catch(() => {});
-  }, [companyId]);
+  }, [companyId, stage]);
   useEffect(load, [load]);
   if (!w) return <Spinner retry={load} />;
   const { unit, sales, upgrade } = w;
@@ -105,6 +113,15 @@ function Panel({
         )}
       </section>
 
+      {stages.length > 1 ? (
+        <div className="chips" role="group" aria-label="Etapa">
+          {stages.map((a) => (
+            <button key={a} className="chip" aria-pressed={w.activity === a} onClick={() => setStage(a)}>
+              {COMPANY_ACTIVITIES[a].name}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <section>
         <h3 className="h">Cada {oneOf(unit.product)}</h3>
         <dl className="worth-sum">
@@ -115,7 +132,7 @@ function Panel({
           {unit.input ? (
             <div>
               <dt>
-                Sai em {lower(unit.input)}
+                {unit.own ? 'O que renderia vendido como' : 'Sai em'} {lower(unit.input)}
                 {unit.guess ? ' (preço de hoje)' : ''}
               </dt>
               <dd>{cents(unit.outCents)}</dd>
@@ -128,7 +145,9 @@ function Panel({
         </dl>
         {left <= 0 ? (
           <Note icon={<AlertTriangle />} warn>
-            Vender ao país assim dá prejuízo. Procure insumo mais barato ou anuncie a cidadãos.
+            {unit.own
+              ? 'Hoje rende mais vender o insumo do que transformar.'
+              : 'Vender ao país assim dá prejuízo. Procure insumo mais barato ou anuncie a cidadãos.'}
           </Note>
         ) : payrollPct ? (
           <p className="sm">A equipe recebe depois: {payrollPct}% do lucro novo.</p>

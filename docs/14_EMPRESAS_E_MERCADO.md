@@ -29,7 +29,7 @@ Os números são todos **ilustrativos** e ficam em `settings`. O admin ajusta na
 ### Produzir (produção híbrida, Modelo C)
 
 - Cada atividade tem uma **receita** (`cne.activities`): insumo (ou nenhum, no caso da fazenda), produto, quantidade e duração.
-- **Iniciar ciclo:** gasta o insumo do estoque da empresa e termina em `finish_at`. É um ciclo aberto por empresa.
+- **Iniciar ciclo:** gasta o insumo do estoque da empresa e termina em `finish_at`. É um ciclo aberto por etapa da empresa (seção 18).
 - **Quantidade produzida** = receita × multiplicador do nível × (1 + bônus de atividade). O bônus (`cne.active_bonus_pct`) vale se o dono concluiu alguma atividade no dia.
 - **Aceleradores** `producao` ou `universal`: a mesma regra das obras (1/15 por parcela, no máximo 5).
 - **Concluir:** o job `cne.complete_runs` do worker, a cada minuto, põe o produto no estoque. A tela da empresa também conclui ao abrir.
@@ -341,3 +341,12 @@ O Mercado entre jogadores ganhou outra tela e uma correção no casamento. **Nen
 - **Onde fica:** sai do caixa e vai para o depósito de uma empresa do cidadão. Quem não tem empresa precisa abrir uma.
 - **Telas:** `/recursos` (`Resources.tsx`), aberta pelo Mercado Nacional no Mundo, pela aba Mercado da empresa, pela obra do bairro e pela obra da casa. `/recursos#tabua` abre no produto que falta.
 - **Sem** migration nem rota nova: é a mesma compra (`tradeWithMarket`), com a trava por produto.
+
+## 18. Empresa com várias etapas (27/12/2026)
+
+![Mercado da empresa ampliada](assets/bairro-etapa5/mercado.jpg)
+
+- A empresa pode ampliar pela própria cadeia, no mesmo lote: fazenda, moinho e padaria; madeireira e serraria; mineradora e siderúrgica. Regras, valores, rotas e simulação no [doc 53](53_ETAPAS_DO_BAIRRO.md), etapa 5.
+- **Atividade principal:** `companies.activity` continua sendo a primeira. Código novo que pergunta "o que esta empresa faz" lê `company_stages`, nunca só `companies.activity`.
+- **Guardado:** `company_stages.reserved_qty` é a parte do depósito separada para a etapa seguinte. É só uma sugestão de venda, não prende o estoque.
+- **Custo do insumo próprio:** o que a empresa mesma produziu não entra como compra no lucro da venda.

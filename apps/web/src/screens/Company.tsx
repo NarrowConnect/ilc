@@ -6,11 +6,15 @@ import {
   type AcceleratorKind,
   type ActivityId,
   type CompanyLevel,
+  type Expansion,
   type ProductId,
   type Recipe,
   type StaffRules,
   autoText,
   crewEffects,
+  MAKES,
+  makerOf,
+  nextStage,
   sellTotal,
   taxOn,
 } from '@nd/shared';
@@ -49,7 +53,7 @@ import { api, ApiError } from '../api';
 import { dayText, money, unitPrice } from '../format';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
 import { navigate } from '../router';
-import { Thumb, type ArtId } from '../ui/Art';
+import { Thumb } from '../ui/Art';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
 import { buzz, play } from '../sound';
 import { Count } from '../ui/Finale';
@@ -62,6 +66,16 @@ import { mergeSales, type Sale } from './sales-rules';
 import { GoalsSheet, useGoals } from './Goals';
 import { Trade, type Offers, type OrderView, type TradeStart } from './Trade';
 import { WorthSheet } from './Worth';
+import {
+  FirmPicture,
+  GrowEntry,
+  GrowSheet,
+  KeepChoice,
+  StageLine,
+  StageWork,
+  type StageInfo,
+} from './Stages';
+import { freeToSell, lacking, ofStage, theStage } from './stage-rules';
 
 /**
  * Empresas (CNE) — doc 14. Abrir empresa num lote livre e administrar a empresa:
@@ -76,6 +90,8 @@ export interface MapCompany {
   cne: string;
   activity: ActivityId;
   activityName: string;
+  stages: ActivityId[];
+  building: ActivityId | null;
   level: number;
   producing: boolean;
   recovering: boolean;
@@ -84,6 +100,7 @@ export interface MapCompany {
 
 interface RunView {
   id: string;
+  activity: ActivityId;
   status: 'em_producao' | 'concluida';
   inputProduct: ProductId | null;
   inputQty: number;
@@ -98,6 +115,15 @@ interface RunView {
   startedAt: string;
   finishAt: string;
 }
+/** Uma etapa da empresa, com os números do próximo ciclo dela (doc 53, etapa 5). */
+interface StageView extends StageInfo {
+  recipe: Recipe;
+  bonusNowPct: number;
+  townPct: number;
+  nextOutputQty: number;
+  current: RunView | null;
+  auto: { today: number; done: number; waiting: boolean };
+}
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}%`;
 
 interface CompanyView {
@@ -106,20 +132,19 @@ interface CompanyView {
   cnp: string;
   name: string;
   activity: ActivityId;
+  stages: StageView[];
+  expansion: { open: boolean; options: ({ activity: ActivityId } & Expansion)[] };
   level: number;
   levelName: string;
   nextLevel: CompanyLevel | null;
   balanceCents: number;
   stock: Record<ProductId, number>;
-  recipe: Recipe;
   multiplier: number;
+  /** Bônus da etapa em que a empresa abriu. */
   bonusNowPct: number;
   /** Parte que vem dos atributos do bairro (doc 53). */
   townPct: number;
-  nextInputQty: number;
-  nextOutputQty: number;
   activeToday: boolean;
-  current: RunView | null;
   recent: RunView[];
   objectId: string | null;
   today: StatementView;
@@ -140,7 +165,7 @@ interface CompanyView {
   status: 'ativa' | 'recuperacao';
   insolventDays: number;
   recoveryUntil: string | null;
-  events: { day: string; kind: 'recuperacao' | 'recuperada' | 'encerrada'; detail: string }[];
+  events: { day: string; kind: 'recuperacao' | 'recuperada' | 'encerrada' | 'ampliada'; detail: string }[];
 }
 /** Demonstrativo de um dia (doc 15). `closed: false` é o dia de hoje, com o ILE só provisionado. */
 interface StatementView {
@@ -241,12 +266,6 @@ function useAction(onOk: () => void) {
   };
   return { busy, run };
 }
-
-const ACTIVITY_ART: Partial<Record<ActivityId, ArtId>> = {
-  fazenda: 'mundo',
-  madeireira: 'mundo',
-  padaria: 'cidade',
-};
 
 const ICON: Record<ActivityId, ReactNode> = {
   fazenda: <Wheat size={20} />,
@@ -397,10 +416,11 @@ export function CompanyPanel({
   const [open, setOpen] = useState<'worth' | 'goals' | null>(null);
 
   // O mapa mostra "produzindo"; se o servidor disser outra coisa, o mapa recarrega.
-  const producing = !!company?.current;
+  const done = company ? ready(company).length : 0;
+  const producing = !!company?.stages.some((s) => s.current);
   useEffect(() => {
-    if (company && producing !== map.producing) onChanged();
-  }, [company?.id, producing]);
+    if (company && (producing !== map.producing || done !== map.stages.length)) onChanged();
+  }, [company?.id, producing, done]);
 
   if (!map.mine) return <PublicCompany map={map} />;
   if (error) return <Card>{error}</Card>;
@@ -428,7 +448,7 @@ export function CompanyPanel({
             <b className="big">{money(company.balanceCents)}</b>
             <span className="sm">{company.levelName}</span>
           </button>
-          <Thumb id={ACTIVITY_ART[company.activity] ?? 'fabrica'} size={72} />
+          <FirmPicture stages={ready(company).map((s) => s.activity)} />
         </div>
         <div className="stats" style={{ marginTop: 12 }}>
           <Stat
@@ -516,6 +536,7 @@ export function CompanyPanel({
       <WorthSheet
         open={open === 'worth'}
         companyId={company.id}
+        stages={ready(company).map((s) => s.activity)}
         payrollPct={
           company.staff.some((x) => x.status === 'ativo')
             ? share(
@@ -616,13 +637,19 @@ function TeamAway({ c }: { c: CompanyView }) {
     return () => clearTimeout(t);
   }, [show]);
   if (!away?.runs) return null;
-  const unit = PRODUCTS[c.recipe.output.product].unit;
+  // Com mais de uma etapa, somar trigo com pão não diz nada: conta os ciclos.
+  const only = c.stages.length === 1 ? PRODUCTS[MAKES[c.activity]].unit : null;
   return (
     <div className="team-away">
       <Zap />
       <span>
         <b>
-          <Count to={away.qty} show={(n) => `+${n.toLocaleString('pt-BR')} ${unit}`} />
+          <Count
+            to={only ? away.qty : away.runs}
+            show={(n) =>
+              only ? `+${n.toLocaleString('pt-BR')} ${only}` : `+${n} ${n === 1 ? 'ciclo' : 'ciclos'}`
+            }
+          />
         </b>
         <span className="sm">
           Sua equipe começou {away.more ? 'pelo menos ' : ''}
@@ -633,10 +660,28 @@ function TeamAway({ c }: { c: CompanyView }) {
   );
 }
 
+const ready = (c: CompanyView) => c.stages.filter((s) => s.status === 'pronta');
+
 function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; onDone: () => void }) {
   const { busy, run } = useAction(onDone);
-  const cur = c.current;
-  const now = useNow(!!cur);
+  // Abre na etapa que pede a pessoa: parada e com insumo; senão, a última pronta.
+  const [picked, setPicked] = useState<ActivityId | null>(null);
+  const [first] = useState(
+    () =>
+      ready(c).find((s) => !s.current && !lacking(s.recipe.input ? c.stock[s.recipe.input.product] : 0, s))
+        ?.activity ?? ready(c).at(-1)!.activity,
+  );
+  const s = c.stages.find((x) => x.activity === (picked ?? first)) ?? ready(c)[0]!;
+  const [growing, setGrowing] = useState(false);
+  const cur = s.current;
+  const now = useNow(c.stages.some((x) => x.current || x.status === 'em_obra'));
+  // Outra etapa terminou com a tela aberta: recarrega também.
+  const ends = Math.min(
+    ...c.stages.flatMap((x) =>
+      x.status === 'em_obra' ? [Date.parse(x.readyAt)] : x.current ? [Date.parse(x.current.finishAt)] : [],
+    ),
+  );
+  const over = ends <= now;
   const left = cur ? Math.max(0, (new Date(cur.finishAt).getTime() - now) / 1000) : 0;
   const [kind, setKind] = useState<AcceleratorKind>(() =>
     (data.accelerators.producao ?? 0) > 0 ? 'producao' : 'universal',
@@ -645,14 +690,14 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
 
   // Terminou com a tela aberta: recarrega para o servidor concluir.
   useEffect(() => {
-    if (cur && left <= 0) {
+    if (over) {
       const t = setTimeout(onDone, 1500);
       return () => clearTimeout(t);
     }
-  }, [cur, left, onDone]);
+  }, [over, ends, onDone]);
 
-  const r = c.recipe;
-  const needed = c.nextInputQty;
+  const r = s.recipe;
+  const needed = s.nextInputQty;
   const has = r.input ? c.stock[r.input.product] : 0;
   const missing = r.input ? Math.max(0, needed - has) : 0;
   const balance = data.accelerators[kind] ?? 0;
@@ -661,7 +706,12 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
   return (
     <>
       <TeamAway c={c} />
-      {cur ? (
+      {c.stages.length > 1 ? (
+        <StageLine stages={c.stages} chosen={s.activity} now={now} onChoose={setPicked} />
+      ) : null}
+      {s.status === 'em_obra' ? (
+        <StageWork s={s} now={now} />
+      ) : cur ? (
         <Card title={`Produzindo ${qtyLabel(cur.outputProduct, cur.outputQty)}`}>
           <ProgressBar
             value={Math.max(0, cur.baseSeconds - left)}
@@ -745,7 +795,9 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
           ) : null}
         </Card>
       ) : (
-        <Card title="Novo ciclo">
+        <Card
+          title={c.stages.length > 1 ? `Novo ciclo: ${COMPANY_ACTIVITIES[s.activity].name}` : 'Novo ciclo'}
+        >
           <div className="stats" style={{ marginBottom: 12 }}>
             {r.input ? (
               <Stat
@@ -753,13 +805,13 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
                 label={`Usa ${PRODUCTS[r.input.product].name.toLowerCase()}`}
                 value={`${has.toLocaleString('pt-BR')}/${needed.toLocaleString('pt-BR')} ${PRODUCTS[r.input.product].unit}`}
                 tone={missing ? 'danger' : 'ok'}
-                text="O que há no estoque e o que o ciclo consome. Compre o que falta na aba Mercado."
+                text={`O que há no estoque e o que o ciclo consome. ${s.fedBy ? `Vem ${ofStage(s.fedBy)}; se faltar, dá para comprar na aba Mercado.` : 'Compre o que falta na aba Mercado.'}`}
               />
             ) : null}
             <Stat
               icon={<Package />}
               label={`Produz ${PRODUCTS[r.output.product].name.toLowerCase()}`}
-              value={`${c.nextOutputQty.toLocaleString('pt-BR')} ${PRODUCTS[r.output.product].unit}`}
+              value={`${s.nextOutputQty.toLocaleString('pt-BR')} ${PRODUCTS[r.output.product].unit}`}
               text="Já com a equipe e os outros bônus. Vai para o estoque quando o ciclo termina."
             />
             <Stat
@@ -777,7 +829,7 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
               />
             )}
           </div>
-          {c.auto.waiting && missing ? (
+          {s.auto.waiting && missing ? (
             <p className="sm" style={{ marginBottom: 12 }}>
               A equipe quer começar sozinha e espera o insumo. Compre na aba Mercado.
             </p>
@@ -787,21 +839,25 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
             info={{
               icon: <Play />,
               title: 'Iniciar produção',
-              text: `${r.input ? `${qtyLabel(r.input.product, needed)} → ` : ''}${qtyLabel(r.output.product, c.nextOutputQty)} em ${formatDuration(r.seconds)}`,
-              rows: c.bonusNowPct
+              text: `${r.input ? `${qtyLabel(r.input.product, needed)} → ` : ''}${qtyLabel(r.output.product, s.nextOutputQty)} em ${formatDuration(r.seconds)}`,
+              rows: s.bonusNowPct
                 ? [
-                    { icon: <TrendingUp />, label: 'Bônus incluído', value: signed(c.bonusNowPct) },
-                    ...(c.townPct
-                      ? [{ icon: <Building2 />, label: 'Parte do bairro', value: signed(c.townPct) }]
+                    { icon: <TrendingUp />, label: 'Bônus incluído', value: signed(s.bonusNowPct) },
+                    ...(s.townPct
+                      ? [{ icon: <Building2 />, label: 'Parte do bairro', value: signed(s.townPct) }]
                       : []),
                   ]
                 : [],
               blocked: missing
-                ? `Faltam ${qtyLabel(r.input!.product, missing)}. Compre na aba Mercado.`
+                ? `Faltam ${qtyLabel(r.input!.product, missing)}. ${s.fedBy ? `Produza mais n${theStage(s.fedBy)} ou compre` : 'Compre'} na aba Mercado.`
                 : null,
               action: {
                 label: 'Iniciar',
-                run: () => run(() => api(`/companies/${c.id}/runs`, { body: {} }), 'Produção iniciada'),
+                run: () =>
+                  run(
+                    () => api(`/companies/${c.id}/runs`, { body: { activity: s.activity } }),
+                    'Produção iniciada',
+                  ),
               },
             }}
           >
@@ -809,7 +865,20 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
           </ConfirmButton>
         </Card>
       )}
+      <KeepChoice companyId={c.id} s={s} busy={busy} run={run} />
       <StockList stock={c.stock} />
+      <GrowEntry expansion={c.expansion} onOpen={() => setGrowing(true)} />
+      <GrowSheet
+        open={growing}
+        company={c}
+        freeCents={freeCash(c)}
+        recipes={data.config.recipes}
+        market={data.market}
+        icBps={data.config.icBps}
+        busy={busy}
+        run={run}
+        onClose={() => setGrowing(false)}
+      />
       <Card title="Nível da empresa">
         {c.nextLevel ? (
           <>
@@ -882,11 +951,25 @@ function Market({
   const [selling, setSelling] = useState(false);
   const [trade, setTrade] = useState<TradeStart | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
-  const r = c.recipe;
-  // O que a empresa produz vem primeiro; depois o insumo e o que mais houver no estoque.
+  const stages = ready(c);
+  const last = stages.at(-1)!;
+  const final = MAKES[last.activity];
+  /** Etapa que faz o produto e etapa que o usa como insumo. */
+  const maker = (p: ProductId) => stages.find((s) => s.activity === makerOf(p));
+  const user = (p: ProductId) => stages.find((s) => s.recipe.input?.product === p);
+  // O insumo que a empresa compra de fora: o da primeira etapa.
+  const bought = stages[0]!;
+  const input = bought.recipe.input?.product ?? null;
+  const lacksOf = (p: ProductId) => lacking(c.stock[p], user(p));
+  // O produto final vem primeiro; depois o insumo e o que mais houver no estoque. O que só passa de uma
+  // etapa para a outra aparece quando sobra, quando falta ou quando parte dele é para vender.
+  const rank = (p: ProductId) => (p === final ? 0 : p === input ? 1 : 2);
   const relevant = data.market
-    .filter((m) => m.product === r.output.product || m.product === r.input?.product || c.stock[m.product] > 0)
-    .sort((a, b) => Number(b.product === r.output.product) - Number(a.product === r.output.product));
+    .filter(({ product: p }) => {
+      const m = maker(p);
+      return p === final || p === input || c.stock[p] > 0 || lacksOf(p) > 0 || (m && m.keepPct < 100);
+    })
+    .sort((a, b) => rank(a.product) - rank(b.product));
 
   /** Mostra o recibo do que acabou de ser vendido. Sem recibo, ao menos diz quanto entrou. */
   const showSale = async (buyer: Sale['buyer'], known: Set<string>, fallback: string) => {
@@ -928,8 +1011,7 @@ function Market({
       return ok;
     });
 
-  const inputNeed = c.nextInputQty;
-  const lacks = r.input ? Math.max(0, inputNeed - c.stock[r.input.product]) : 0;
+  const lacks = input ? lacksOf(input) : 0;
   const staff = c.staff.filter((x) => x.status === 'ativo').length;
   const ctx: SaleContext = {
     icPct: pct(data.config.icBps),
@@ -945,14 +1027,14 @@ function Market({
           beforeCents: freeBefore,
         }
       : null,
-    next: c.current
+    next: stages.every((s) => s.current)
       ? null
       : lacks
         ? {
-            label: `Comprar ${PRODUCTS[r.input!.product].name.toLowerCase()} para o próximo ciclo`,
+            label: `Comprar ${PRODUCTS[input!].name.toLowerCase()} para o próximo ciclo`,
             run: () => {
-              setQty((q) => ({ ...q, [`${r.input!.product}:compra`]: String(lacks) }));
-              document.getElementById('comprar-insumo')?.scrollIntoView({ block: 'center' });
+              setQty((q) => ({ ...q, [`${input}:compra`]: String(lacks) }));
+              document.getElementById(`comprar-${input}`)?.scrollIntoView({ block: 'center' });
             },
           }
         : { label: 'Produzir de novo', run: () => goTo('producao') },
@@ -964,13 +1046,18 @@ function Market({
       {relevant.map((m) => {
         const p = PRODUCTS[m.product];
         const name = p.name.toLowerCase();
-        const own = m.product === r.output.product;
-        const isInput = m.product === r.input?.product;
+        const made = maker(m.product);
+        const own = !!made;
+        const uses = user(m.product);
+        const isInput = !!uses;
+        const need = lacksOf(m.product);
         const stock = c.stock[m.product];
+        const kept = stock - freeToSell(stock, made);
         const most = Math.min(stock, m.demandLeft);
         const typed = qty[`${m.product}:venda`];
-        // O produto da empresa já vem com tudo que dá para vender; o insumo, só se a pessoa quiser.
-        const n = Number(typed ?? (own ? most : 0));
+        // O produto da empresa já vem com tudo que não está guardado; o insumo, só se a pessoa quiser.
+        const hint = own ? Math.min(most, stock - kept) : 0;
+        const n = Number(typed ?? hint);
         const total = gross(n, m);
         const net = total - taxOn(total, data.config.icBps);
         const buyN = Number(qty[`${m.product}:compra`] ?? 0);
@@ -992,6 +1079,12 @@ function Market({
                   . O país paga <b className="sale-num">{unitPrice(m.priceCents)}</b> por {p.unit} e hoje
                   ainda compra {m.demandLeft.toLocaleString('pt-BR')} {p.unit}.
                 </p>
+                {kept > 0 ? (
+                  <p className="sm" style={{ margin: '6px 0 0' }}>
+                    Guardado para {theStage(nextStage(made!.activity)!)}: {kept.toLocaleString('pt-BR')}{' '}
+                    {p.unit}. Mude na aba Produção.
+                  </p>
+                ) : null}
                 {isInput && !own ? (
                   <p className="sm" style={{ margin: '6px 0 0' }}>
                     Este é o seu insumo. Comprar de volta custa {unitPrice(m.supplyPriceCents)}: venda só se
@@ -1005,7 +1098,7 @@ function Market({
                     aria-label={`Quantidade de ${p.name} para vender`}
                     placeholder="Quantidade"
                     style={{ flex: 1, minWidth: 0 }}
-                    value={typed ?? (own && most ? String(most) : '')}
+                    value={typed ?? (hint ? String(hint) : '')}
                     onChange={(e) => set(e.target.value.replace(/\D/g, ''))}
                   />
                   <button
@@ -1062,13 +1155,13 @@ function Market({
               </>
             ) : own ? (
               <p className="sm" style={{ margin: 0 }}>
-                {c.current
-                  ? `Quando a produção terminar, venda aqui. O país paga ${unitPrice(m.priceCents)} por ${p.unit}.`
-                  : `Nada para vender ainda. Inicie uma produção: o país paga ${unitPrice(m.priceCents)} por ${p.unit}.`}
+                {made!.current
+                  ? `Quando a produção terminar, venda aqui. O país paga ${unitPrice(m.priceCents)} por ${p.unit.replace('.', '')}.`
+                  : `Nada para vender ainda. Inicie uma produção: o país paga ${unitPrice(m.priceCents)} por ${p.unit.replace('.', '')}.`}
               </p>
             ) : null}
-            {isInput && (m.supply > 0 || m.quota > 0) ? (
-              <div id="comprar-insumo" style={stock > 0 ? { marginTop: 18 } : undefined}>
+            {isInput && (!own || need > 0) && (m.supply > 0 || m.quota > 0) ? (
+              <div id={`comprar-${m.product}`} style={stock > 0 ? { marginTop: 18 } : undefined}>
                 <p className="sm" style={{ margin: 0 }}>
                   Comprar para produzir: {unitPrice(m.supplyPriceCents)} por {p.unit}. O Mercado ainda vende{' '}
                   {m.supplyLeft.toLocaleString('pt-BR')} {p.unit} hoje.
@@ -1089,7 +1182,7 @@ function Market({
                     className="chip"
                     disabled={working}
                     onClick={() =>
-                      setQty((q) => ({ ...q, [`${m.product}:compra`]: String(lacks || inputNeed) }))
+                      setQty((q) => ({ ...q, [`${m.product}:compra`]: String(need || uses!.nextInputQty) }))
                     }
                   >
                     Um ciclo
@@ -1120,7 +1213,7 @@ function Market({
                 </div>
               </div>
             ) : null}
-            {isInput && ask && (ask.priceCents < nation || m.supplyLeft <= 0) ? (
+            {isInput && (!own || need > 0) && ask && (ask.priceCents < nation || m.supplyLeft <= 0) ? (
               <BetterOffer onClick={() => go('compra')}>
                 Um cidadão vende por <b>{unitPrice(ask.priceCents).replace(' ', '\u00a0')}</b> cada {p.unit},
                 até {ask.qty.toLocaleString('pt-BR')} {p.unit}
@@ -1154,9 +1247,9 @@ function Market({
       />
       <Trade
         companyId={c.id}
-        output={r.output.product}
-        input={r.input?.product ?? null}
-        need={lacks || inputNeed}
+        output={final}
+        input={input}
+        need={lacks || bought.nextInputQty}
         stock={c.stock}
         freeCents={freeCash(c)}
         orders={c.orders}
@@ -1449,7 +1542,9 @@ function Accounts({ c, data }: { c: CompanyView; data: CompaniesData }) {
                     ? 'Entrou em recuperação'
                     : e.kind === 'recuperada'
                       ? 'Recuperada'
-                      : 'Encerrada'}
+                      : e.kind === 'ampliada'
+                        ? 'Ampliada'
+                        : 'Encerrada'}
                   , {dayLabel(e.day)}
                 </div>
                 <div className="sm">{e.detail}</div>

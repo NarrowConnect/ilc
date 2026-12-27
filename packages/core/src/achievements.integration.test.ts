@@ -188,6 +188,7 @@ describe.skipIf(!baseUrl)('medalhas (integração)', () => {
       db.insert(productionRuns).values(
         Array.from({ length: n }, () => ({
           companyId,
+          activity: 'fazenda' as const,
           outputProduct: 'trigo' as const,
           outputQty: 1,
           baseSeconds: 1,

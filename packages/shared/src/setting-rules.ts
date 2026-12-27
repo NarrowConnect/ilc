@@ -11,6 +11,7 @@ import {
 } from './companies.js';
 import { allocationSchema, releaseRulesSchema, splitSchema } from './budget.js';
 import { trainingCostsSchema } from './staff.js';
+import { expansionsSchema, recipesChainError } from './stages.js';
 import { rankRulesSchema } from './careers.js';
 import { perCategorySchema } from './civic.js';
 import { copaPrizesSchema } from './copa.js';
@@ -70,7 +71,10 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'econ.inflation_bands_bps': bySchema(inflationBandsSchema),
   'cnp.build_levels': bySchema(buildLevelsSchema),
   'cne.levels': bySchema(companyLevelsSchema),
-  'cne.activities': bySchema(recipesSchema),
+  'cne.activities': (v) =>
+    bySchema(recipesSchema)(v) ?? recipesChainError(v as Parameters<typeof recipesChainError>[0]),
+  'cne.expansions': bySchema(expansionsSchema),
+  'cne.expansions_open': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'cne.max_staff_by_level': bySchema(staffByLevelSchema),
   'jobs.reference_wages': bySchema(wagesSchema),
   'market.product_categories': bySchema(categoriesSchema),

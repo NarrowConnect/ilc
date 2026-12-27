@@ -1274,6 +1274,36 @@ const BUILDERS: Record<string, () => Mb> = {
   pinheiro: () => new Mb().pine(0.5, 0.5, 1.5),
 };
 
+/**
+ * Lote de empresa com mais de uma etapa (doc 53, etapa 5): os modelos de cada uma, menores, no mesmo lote.
+ * O mais alto fica atrás para nenhum sumir.
+ */
+const FIRM_SPOTS: Record<number, [x: number, z: number, scale: number][]> = {
+  2: [
+    [0.03, 0.03, 0.54],
+    [0.43, 0.43, 0.54],
+  ],
+  3: [
+    [0.03, 0.03, 0.47],
+    [0.5, 0.03, 0.47],
+    [0.26, 0.5, 0.47],
+  ],
+};
+function firm(stages: string[]): THREE.BufferGeometry {
+  const base = new Mb().box(0.96, 0.025, 0.96, C.sand, 0.5, 0, 0.5).build();
+  const parts = stages.map((a, i) => {
+    const [x, z, s] = FIRM_SPOTS[stages.length]![i]!;
+    return modelGeometry(a)
+      .clone()
+      .scale(s, s * 1.2, s)
+      .translate(x, 0.025, z);
+  });
+  return mergeGeometries([base, ...parts])!;
+}
+/** Modelo do lote de uma empresa, pelas etapas prontas na ordem da cadeia. */
+export const firmKind = (stages: readonly string[]) =>
+  stages.length > 1 ? `firm:${stages.join('+')}` : stages[0]!;
+
 const cache = new Map<string, THREE.BufferGeometry>();
 
 /** Geometria do modelo (em cache). Ruas usam `road:<mask>`. */
@@ -1285,7 +1315,9 @@ export function modelGeometry(kind: string, roadMask = 0): THREE.BufferGeometry 
     g =
       kind === 'rua'
         ? roadGeometry(roadMask)
-        : (site === 'site' ? canteiro(of!, Number(stage)) : (BUILDERS[kind] ?? casa)()).build();
+        : site === 'firm'
+          ? firm(of!.split('+'))
+          : (site === 'site' ? canteiro(of!, Number(stage)) : (BUILDERS[kind] ?? casa)()).build();
     cache.set(key, g);
   }
   return g;

@@ -9,7 +9,7 @@
 | 2 | Bairro vivo | 1 | `0053` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
 | 3 | Polícia e bombeiros | 2 | `0054` | Não | Na `main` (falta o dono implantar e importar as provas) |
 | 4 | Pesquisas no mapa e aviões | 1 | `0055` | Não | Na `main` (falta o dono implantar) |
-| 5 | Empresa que cresce | – | Sim | Sim | A fazer |
+| 5 | Empresa que cresce | – | `0056` | Feita | Pronta na branch (falta autorizar a `main`) |
 | 6 | Porto e trem | 2 e 5 | Sim | Sim | A fazer |
 | 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | Sim | Sim | A fazer |
 | 8 | Móveis e máquinas | 5 | Sim | Sim | A fazer |
@@ -206,10 +206,77 @@ Com 36 peças e uma placa no mapa, o quadro passa de 164 mil para 189 mil triân
 
 ## Etapa 5: empresa que cresce
 
-- **Tabela:** `company_stages` (empresa, atividade, situação, datas). O índice de um ciclo aberto passa a ser por empresa e etapa; a migration cria a primeira etapa de cada empresa de hoje.
-- **Settings:** `cne.expansions` (preço e horas) e `cne.expansions_open`.
-- Revisar tudo o que assume uma atividade por empresa: funcionários, Automático, painel "Vale a pena?", metas, falência e ILE.
-- Tela: aba Produção com as etapas em linha e o destino do que é produzido (guardar, usar na próxima ou vender).
+| Ampliar | Obra no mapa | Três etapas no lote | Produção |
+| --- | --- | --- | --- |
+| ![Ampliar](assets/bairro-etapa5/ampliar.jpg) | ![Obra](assets/bairro-etapa5/obra.jpg) | ![Mapa](assets/bairro-etapa5/mapa.jpg) | ![Produção](assets/bairro-etapa5/producao.jpg) |
+
+### Como funciona
+
+| Parte | Regra |
+| --- | --- |
+| Cadeias | Fazenda, moinho e padaria; madeireira e serraria; mineradora e siderúrgica. A empresa cresce para a etapa vizinha, para a frente ou para trás |
+| Preço e prazo | Segunda etapa: Đ 2.500 e 24 horas. Terceira: Đ 4.500 e 48 horas. Sai do caixa livre da empresa para o Tesouro. Uma obra por vez |
+| Durante a obra | As outras etapas continuam produzindo. No mapa aparece o guindaste |
+| Produção | Cada etapa tem o próprio ciclo e todas trabalham ao mesmo tempo |
+| O que é comum | Lote, depósito, caixa, nível e equipe valem para todas as etapas |
+| Destino | O que uma etapa faz pode ir todo para a seguinte, metade ou ser todo vendido. A escolha só guarda uma parte e muda a venda sugerida: o dono ainda pode vender à mão |
+| Automático | O limite de ciclos vale por etapa. Etapa que depende da anterior espera o material da própria empresa, sem comprar fora |
+| Equipe | O salário de referência é a soma das etapas prontas. Ao terminar uma obra, o de quem já trabalha sobe junto. O salário continua sendo parte do lucro (doc 46) |
+| Falência | As etapas saem com a empresa. Produção já vencida entra no depósito antes da liquidação |
+
+### Onde está
+
+| Parte | Arquivo |
+| --- | --- |
+| Regras puras | `packages/shared/src/stages.ts` (cadeias, preço, destino) |
+| Domínio | `expandCompany`, `completeStages` e `setStageKeep`, em `packages/core/src/companies.ts` |
+| Banco | Migration `0056`: `company_stages` e `production_runs.activity`. Cria a primeira etapa de cada empresa de hoje. Um ciclo aberto por empresa e etapa |
+| Settings | `cne.expansions` (preço e horas) e `cne.expansions_open` (0 fecha só as ampliações novas) |
+| Job | O mesmo `cne.complete_runs`, a cada minuto, conclui as obras antes dos ciclos |
+| Telas | `Stages.tsx` (linha das etapas, destino, ampliar) dentro de `Company.tsx`; "Vale a pena?" por etapa |
+| Mapa | `firm`, em `world/models.ts`: monta as etapas no mesmo lote |
+| Aviso no celular | "Ampliação pronta", no assunto obras e produção |
+
+| Rota | O que faz |
+| --- | --- |
+| `POST /companies/:id/stages` | Começa a obra de uma etapa (`activity`) |
+| `POST /companies/:id/keep` | Muda o destino (`activity`, `keepPct`: 100, 50 ou 0) |
+| `POST /companies/:id/runs` | Aceita `activity`, para escolher a etapa |
+| `GET /companies/:id/worth` | Aceita `activity`, para ver a conta de uma etapa |
+
+### Simulação
+
+90 dias, 40 participantes e 28 empresas, com e sem ampliação. Nenhuma regra do dinheiro foi quebrada. Arquivos em `docs/assets/simulacao/bairro/` (`sim-90d-40b-s1` e `sim-90d-40b-s1-ampliada`).
+
+| No fim | Sem ampliar | Com ampliação |
+| --- | --- | --- |
+| Produção do país no último dia | Đ 12.277 | Đ 21.858 |
+| Etapas em funcionamento | 28 | 65 |
+| Pães vendidos por dia | 1.248 | 10.400 (tudo o que o país compra) |
+| Inflação | 0 | 0 |
+
+| Lucro por empresa em 90 dias (média, com ampliação) | Đ |
+| --- | --- |
+| Só fazenda | 18.900 |
+| Fazenda, moinho e padaria | 57.200 |
+| Madeireira e serraria | 40.400 |
+| Mineradora e siderúrgica | 42.200 |
+
+**O que pede atenção:**
+
+- **Quem fica com uma etapa só pode ganhar menos.** Uma padaria que nunca ampliou caiu de Đ 6.800 para Đ 2.900 no período, porque mais gente vende pão.
+- **O pão chega ao limite.** Com 40 participantes, o país já compra tudo o que quer por dia. O porto (etapa 6) abre outra saída.
+- **O fundo do Mercado Nacional gasta cerca de três vezes mais rápido** e é reposto pela Reserva: ela foi de Đ 8,0 para Đ 7,4 milhões em 90 dias. Vale acompanhar no Portal da Transparência.
+
+### Pôr no ar
+
+1. Deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada (doc 51). Não precisa de APK novo.
+2. As ampliações já nascem abertas. Para fechar as novas, ponha 0 em `cne.expansions_open`, na Configuração.
+
+### O que falta conferir
+
+- Medir num celular de verdade.
+- **Pão especial**, do plano, fica para quando houver quem o compre (etapas 6 ou 8). Marcenaria e máquinas são da etapa 8.
 
 ## Etapa 6: porto e trem
 

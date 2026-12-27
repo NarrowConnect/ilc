@@ -359,6 +359,24 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: '12.2 / 12.4',
   },
   {
+    key: 'cne.expansions',
+    value: [
+      { costCents: 2_500_00, seconds: 24 * 3600 },
+      { costCents: 4_500_00, seconds: 48 * 3600 },
+    ],
+    description:
+      'Ampliação da empresa: preço (pago ao Tesouro) e tempo de obra da segunda etapa e da terceira, em qualquer cadeia',
+    status: 'aprovado',
+    ref: 'doc 53, etapa 5',
+  },
+  {
+    key: 'cne.expansions_open',
+    value: 1,
+    description: 'Novas ampliações de empresas: 1 liga, 0 desliga. Quem já ampliou continua produzindo',
+    status: 'ilustrativo',
+    ref: 'doc 53, etapa 5',
+  },
+  {
     key: 'cne.active_bonus_pct',
     value: 20,
     unit: 'pct',

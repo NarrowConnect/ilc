@@ -35,6 +35,8 @@ import {
   closeIncomeTaxPeriods,
   closePropertyTaxPeriods,
   completeDueRuns,
+  completeStages,
+  expandCompany,
   completeOnboarding,
   economySnapshot,
   gameDate,
@@ -98,7 +100,8 @@ const SEED = arg('seed', 1);
 const TOWN = arg('town', 0) === 1;
 const MILLS = arg('mills', 0);
 const QUOTA = arg('quota', 0) === 1;
-const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}`;
+const EXPAND = arg('expand', 0) === 1;
+const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}${EXPAND ? '-ampliada' : ''}`;
 const OUT = resolve(process.env.INIT_CWD ?? process.cwd(), argStr('out', 'docs/assets/simulacao'));
 
 /** Gerador pseudoaleatório determinístico (mulberry32). */
@@ -131,7 +134,7 @@ if (!base) {
 
 const url = await prepareTestDatabase(
   base,
-  `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${MILLS}${Number(QUOTA)}`,
+  `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${MILLS}${Number(QUOTA)}${Number(EXPAND)}`,
 );
 const { db, pool } = createDb(url);
 
@@ -359,17 +362,21 @@ async function botStep(b: Bot, now: Date) {
     const w = await walletOf(b.id);
     if (w > 20_00)
       await safe(() => moveCompanyMoney(db, b.id, view.id, 'aportar', Math.min(w, 100_00), opts));
-  } else if (view.balanceCents > 3000_00) {
+  } else if (view.balanceCents > (EXPAND && view.expansion.options.length ? 5000_00 : 3000_00)) {
     await safe(() => moveCompanyMoney(db, b.id, view.id, 'retirar', 500_00, opts));
   }
-  // Vende o que produziu.
-  const out = view.recipe.output.product as ProductId;
-  const have = view.stock[out] ?? 0;
-  const left = have - (await botGives(b, view.id, out, have, now));
-  if (left > 0)
-    await safe(() =>
-      tradeWithMarket(db, b.id, { companyId: view.id, product: out, qty: left, side: 'venda' }, opts),
-    );
+  // Vende o que produziu. Com a etapa seguinte pronta, guarda insumo para dois ciclos dela e vende a sobra.
+  for (const st of view.stages.filter((x) => x.status === 'pronta')) {
+    const out = st.recipe.output.product as ProductId;
+    const have = view.stock[out] ?? 0;
+    const next = view.stages.find((x) => x.activity === st.feeds);
+    const kept = next ? next.nextInputQty * 2 : 0;
+    const left = have - kept - (await botGives(b, view.id, out, have, now));
+    if (left > 0)
+      await safe(() =>
+        tradeWithMarket(db, b.id, { companyId: view.id, product: out, qty: left, side: 'venda' }, opts),
+      );
+  }
   // Contrata até encher as vagas: a folha só sai do lucro (doc 46).
   if (view.staff.length < view.staffCap) await safe(() => hireStaff(db, b.id, view.id, opts));
   // Treina quem já pode: Automático primeiro, depois Produção (doc 46, seção 4).
@@ -384,31 +391,27 @@ async function botStep(b: Bot, now: Date) {
           opts,
         ),
       );
-  // Compra insumo e começa um ciclo.
-  if (!view.current || view.auto.today > 0) {
-    if (view.recipe.input) {
+  // Compra insumo e começa um ciclo em cada etapa. O que vem da própria empresa não se compra.
+  for (const st of view.stages.filter((x) => x.status === 'pronta')) {
+    if (st.current && st.auto.today === 0) continue;
+    if (st.recipe.input && !st.fedBy) {
+      const product = st.recipe.input.product as ProductId;
       // Folga para a produção de quem acabou de ser contratado, e um ciclo a mais para o Automático.
       const need =
-        view.nextInputQty * (view.auto.today > 0 ? 2 : 1) +
-        (view.staff.length < view.staffCap ? view.recipe.input.qty : 0);
-      const have = view.stock[view.recipe.input.product as ProductId] ?? 0;
+        st.nextInputQty * (st.auto.today > 0 ? 2 : 1) +
+        (view.staff.length < view.staffCap ? st.recipe.input.qty : 0);
+      const have = view.stock[product] ?? 0;
       if (have < need)
         await safe(() =>
-          tradeWithMarket(
-            db,
-            b.id,
-            {
-              companyId: view.id,
-              product: view.recipe.input!.product as ProductId,
-              qty: need - have,
-              side: 'compra',
-            },
-            opts,
-          ),
+          tradeWithMarket(db, b.id, { companyId: view.id, product, qty: need - have, side: 'compra' }, opts),
         );
     }
-    if (!view.current) await safe(() => startRun(db, b.id, view.id, opts));
+    if (!st.current) await safe(() => startRun(db, b.id, view.id, { ...opts, activity: st.activity }));
   }
+  // Amplia para a frente assim que o caixa cobre a obra (doc 53, etapa 5).
+  const grow = EXPAND ? view.expansion.options.at(-1) : undefined;
+  if (grow && view.balanceCents > grow.costCents + 200_00)
+    await safe(() => expandCompany(db, b.id, view.id, grow.activity, opts));
   // Especuladores reinvestem: sobem de nível quando há caixa.
   if (b.profile === 'especulador' && view.balanceCents > 1500_00) {
     if (view.nextLevel) await safe(() => upgradeCompany(db, b.id, view.id, opts));
@@ -447,6 +450,8 @@ interface Row {
   townValues: string;
   townDone: number;
   townPaidCents: number;
+  stages: number;
+  breadSold: number;
 }
 const rows: Row[] = [];
 const violations: string[] = [];
@@ -514,6 +519,10 @@ async function metrics(day: number, now: Date): Promise<Row> {
     townValues: town ? town.attributes.map((a) => a.value).join(' ') : '',
     townDone: town?.finished.length ?? 0,
     townPaidCents: await q(sql`select coalesce(sum(total_cents),0) as v from town_work_gifts`),
+    stages: await q(sql`select count(*) as v from company_stages where status = 'pronta'`),
+    breadSold: await q(
+      sql`select coalesce(sum(qty),0) as v from npc_market_trades where product = 'pao' and side = 'venda' and day = ${date}`,
+    ),
   };
 }
 
@@ -535,6 +544,7 @@ for (let d = 0; d < DAYS; d++) {
   await economySnapshot(db, { tz: TZ, now: new Date(start.getTime() + 60_000) });
   for (let s = 0; s < STEPS_PER_DAY; s++) {
     const now = new Date(start.getTime() + ((s * 24) / STEPS_PER_DAY) * 3_600_000 + 5 * 60_000);
+    await completeStages(db, { tz: TZ, now });
     await completeDueRuns(db, now);
     await researchTick(db, now);
     if (TOWN) await townTick(db, { tz: TZ, now });

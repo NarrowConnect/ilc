@@ -50,6 +50,7 @@ import { navigate } from '../router';
 import { TopBar } from '../shell';
 import { Button, Card, Field, LoadFail, Sheet, Spinner, Tabs, useToast } from '../ui';
 import { Act, ConfirmButton, useExplain, useHold, type HintInfo } from '../ui/Hint';
+import { firmKind } from '../world/models';
 import { kindThumbs } from '../world/thumbs';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
 import { CompanyPanel, OpenCompany, type CompanyTab, type MapCompany } from './Company';
@@ -362,7 +363,8 @@ export default function World() {
           x: o.x,
           y: o.y,
           tone: company.mine ? 'mine' : 'owned',
-          company: company.activity,
+          company: firmKind(company.stages),
+          building: !!company.building,
           producing: company.producing,
         });
       else if (plot)

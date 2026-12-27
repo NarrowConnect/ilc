@@ -1475,6 +1475,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
 - **Pendente:** deploy. Falta medir num celular de verdade.
 
+---
+
+## 27/12/2026 — Bairro que cresce, etapa 5: empresa que cresce
+
+- **Pedido do dono:** a fazenda evoluir para moinho e padaria dentro da própria empresa, e seguir para esta etapa.
+- **Programado:** ampliação pela cadeia no mesmo lote, com obra de 24 ou 48 horas; uma produção por etapa; destino do que é produzido; prédios juntos no mapa; aviso no celular. Migration `0056`. Detalhes no [doc 53](53_ETAPAS_DO_BAIRRO.md).
+- **Escolhas (o dono pode mudar):** as três cadeias entram juntas; o crescimento vale nos dois sentidos; nível e equipe são comuns às etapas; as ampliações nascem abertas; o pão especial espera quem o compre.
+- **Simulado** 90 dias com 40 participantes. A produção do país cresce 78% e a inflação fica em zero. Quem fica com uma etapa só pode ganhar menos, e o fundo do Mercado usa mais a Reserva.
+- **Conferido:** testes, tipos, lint e formatação; ampliar, obra, etapas, destino, mercado e mapa vistos no navegador, também em tela de 320 px.
+- **Pendente:** autorização do dono para a `main` e deploy. Falta medir num celular de verdade.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

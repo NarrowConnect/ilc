@@ -1,5 +1,7 @@
 import {
   accelerateRun,
+  expandCompany,
+  setStageKeep,
   bestOffers,
   cancelOrder,
   companySales,
@@ -27,6 +29,7 @@ import {
 import {
   ACCELERATOR_KINDS,
   ACTIVITY_IDS,
+  keepSchema,
   PRODUCT_IDS,
   staffSkillSchema,
   type ActivityId,
@@ -47,6 +50,7 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
   const limited = { ...citizen, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
   const opts = () => ({ tz: ctx.tz });
   const idParam = z.object({ id: z.uuid() });
+  const activitySchema = z.enum(ACTIVITY_IDS as [ActivityId, ...ActivityId[]]);
 
   /** Tudo que a tela de empresas precisa: as empresas do cidadão, a configuração pública e o Mercado do dia. */
   app.get('/companies', citizen, async (req) => {
@@ -83,7 +87,7 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
     const body = z
       .object({
         name: z.string().max(80),
-        activity: z.enum(ACTIVITY_IDS as [ActivityId, ...ActivityId[]]),
+        activity: activitySchema,
         objectId: z.uuid().nullish(),
       })
       .parse(req.body ?? {});
@@ -92,7 +96,23 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
 
   app.post('/companies/:id/runs', limited, async (req) => {
     const { id } = idParam.parse(req.params);
-    return startRun(ctx.db, req.user!.id, id, opts());
+    const { activity } = z.object({ activity: activitySchema.optional() }).parse(req.body ?? {});
+    return startRun(ctx.db, req.user!.id, id, { ...opts(), activity });
+  });
+
+  /** Amplia a empresa pela cadeia (doc 53, etapa 5): começa a obra de uma etapa vizinha. */
+  app.post('/companies/:id/stages', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const { activity } = z.object({ activity: activitySchema }).parse(req.body ?? {});
+    return expandCompany(ctx.db, req.user!.id, id, activity, opts());
+  });
+
+  /** Destino do que uma etapa faz: quanto fica guardado para a seguinte. */
+  app.post('/companies/:id/keep', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const body = z.object({ activity: activitySchema, keepPct: keepSchema }).parse(req.body ?? {});
+    await setStageKeep(ctx.db, req.user!.id, id, body.activity, body.keepPct);
+    return { ok: true };
   });
 
   app.post('/runs/:id/accelerate', limited, async (req) => {
@@ -129,7 +149,8 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
   /** Painel "Vale a pena?": lucro da semana, sobra por unidade, onde vender e retorno do nível (doc 47). */
   app.get('/companies/:id/worth', citizen, async (req) => {
     const { id } = idParam.parse(req.params);
-    return companyWorth(ctx.db, req.user!.id, id, opts());
+    const { activity } = z.object({ activity: activitySchema.optional() }).parse(req.query ?? {});
+    return companyWorth(ctx.db, req.user!.id, id, { ...opts(), activity });
   });
 
   app.post('/companies/:id/money', limited, async (req) => {

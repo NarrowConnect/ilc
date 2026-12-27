@@ -1,7 +1,7 @@
 import type { Db } from '@nd/db';
-import { buybackPrice, milestoneCrossed, type ProductId, type Recipe } from '@nd/shared';
+import { buybackPrice, milestoneCrossed, previousStage, type ProductId, type Recipe } from '@nd/shared';
 import { sql } from 'drizzle-orm';
-import { companyConfig, ownCompany } from './companies.js';
+import { companyConfig, ownCompany, stagesOf } from './companies.js';
 
 /** Uma venda explicada (doc 14, seção 12). Só leitura: nada aqui muda dinheiro nem estoque. */
 export interface SaleView {
@@ -98,8 +98,16 @@ export async function companySales(db: Db, userId: string, companyId: string): P
     order by created_at desc, s.id desc
     limit ${SHOWN}`);
 
-  const recipe = cfg.recipes[c.activity];
-  const inputUnit = await recentInputCost(db, c.id, recipe);
+  // Custo do insumo de cada produto da casa. O que vem de outra etapa da empresa não foi comprado: sem custo.
+  const ready = (await stagesOf(db, c.id)).filter((s) => s.status === 'pronta').map((s) => s.activity);
+  const costs = new Map<ProductId, number>();
+  for (const a of ready) {
+    const recipe = cfg.recipes[a];
+    const feeder = previousStage(a);
+    const unit = feeder && ready.includes(feeder) ? null : await recentInputCost(db, c.id, recipe);
+    if (unit !== null && recipe.input)
+      costs.set(recipe.output.product, (unit * recipe.input.qty) / recipe.output.qty);
+  }
 
   const sales = rows.rows.map((r): SaleView => {
     const net = Number(r.gross) - Number(r.tax);
@@ -123,10 +131,7 @@ export async function companySales(db: Db, userId: string, companyId: string): P
       record: n > 1 && net > Number(r.best ?? 0),
       milestoneCents: milestoneCrossed(Number(r.sum_net) - net, Number(r.sum_net)),
       referenceCents: same ? reference : null,
-      inputCents:
-        inputUnit !== null && recipe.input && recipe.output.product === r.product
-          ? Math.round((inputUnit * recipe.input.qty * Number(r.qty)) / recipe.output.qty)
-          : null,
+      inputCents: costs.has(r.product) ? Math.round(costs.get(r.product)! * Number(r.qty)) : null,
     };
   });
   return {

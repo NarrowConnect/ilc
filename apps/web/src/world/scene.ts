@@ -39,7 +39,7 @@ export interface LotMark {
   level?: number;
   /** Obra em andamento: mostra o canteiro. */
   building?: boolean;
-  /** Lote de empresa: modelo da atividade (fazenda, moinho, padaria) no lugar da casa. */
+  /** Lote de empresa: modelo das etapas dela (`firmKind`) no lugar da casa. */
   company?: string;
   /** A empresa está produzindo agora: sai fumaça da chaminé. */
   producing?: boolean;
@@ -438,7 +438,7 @@ export class WorldView {
       marks.map((m) => ({
         x: m.x,
         y: m.y,
-        building: !!m.building && !m.company,
+        building: !!m.building,
         smoking: m.producing ? m.company : undefined,
       })),
     );

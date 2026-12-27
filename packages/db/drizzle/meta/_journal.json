@@ -393,6 +393,13 @@
       "when": 1798397123765,
       "tag": "0055_pesquisas_e_avioes",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798398034587,
+      "tag": "0056_empresa_que_cresce",
+      "breakpoints": true
     }
   ]
 }

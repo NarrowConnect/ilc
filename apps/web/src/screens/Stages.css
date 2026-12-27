@@ -1,0 +1,117 @@
+/* Etapas da empresa (doc 53, etapa 5) */
+.stages {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+.stages > svg {
+  flex: none;
+  align-self: center;
+  color: var(--muted);
+}
+.stages button {
+  flex: 1;
+  min-width: 0;
+  max-width: 150px;
+  padding: 6px 6px 10px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+.stages button[aria-pressed='true'] {
+  border-color: var(--text);
+}
+.stages img,
+.stage-pic {
+  display: block;
+  width: 100%;
+  height: 58px;
+  margin-bottom: 6px;
+  object-fit: cover;
+  border-radius: 11px;
+  background: #a5d46a;
+}
+.stages b {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.stages small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.stages .on small {
+  color: var(--ok);
+}
+.firm-pic {
+  flex: none;
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 16px;
+  background: #a5d46a;
+}
+.grow-shot {
+  position: relative;
+}
+.grow-shot img {
+  display: block;
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  border-radius: 16px;
+  background: #a5d46a;
+}
+.grow-shot span {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: rgb(13 17 27 / 85%);
+  font-size: 13px;
+}
+.grow-list {
+  display: grid;
+  gap: 8px;
+}
+.grow-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px 8px 8px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.grow-row[aria-pressed='true'] {
+  border-color: var(--text);
+}
+.grow-row.later {
+  opacity: 0.6;
+}
+.grow-row .stage-pic {
+  flex: none;
+  width: 78px;
+  margin: 0;
+}
+.grow-row > span:not(.pill) {
+  flex: 1;
+  min-width: 0;
+}
+.grow-row em {
+  flex: none;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

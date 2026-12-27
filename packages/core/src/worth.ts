@@ -1,5 +1,6 @@
 import { companyStatements, npcMarketTrades, populationDays, type Db } from '@nd/db';
 import {
+  buybackPrice,
   compareSales,
   dailyDemand,
   paybackDays,
@@ -9,6 +10,7 @@ import {
   withCut,
   WORTH_DAYS,
   WORTH_MIN_DAYS,
+  type ActivityId,
   type ProductId,
 } from '@nd/shared';
 import { and, eq, gte, lte, sql } from 'drizzle-orm';
@@ -20,6 +22,8 @@ import { gameDate } from './time.js';
 
 /** Painel "Vale a pena?" (doc 47, seção 3.2). Só leitura, só para o dono. */
 export interface WorthView {
+  /** Etapa a que se refere a conta por unidade; o lucro da semana é da empresa inteira. */
+  activity: ActivityId;
   /** Um item por dia fechado da janela, do mais antigo ao de ontem; dia sem movimento vale zero. */
   days: { day: string; resultCents: number }[];
   resultCents: number;
@@ -35,6 +39,8 @@ export interface WorthView {
     leftCents: number;
     /** O insumo ainda não foi comprado: vale o preço de hoje do Mercado Nacional. */
     guess: boolean;
+    /** O insumo vem de outra etapa da empresa: vale o que renderia se fosse vendido. */
+    own: boolean;
   };
   sales: {
     qty: number;
@@ -63,7 +69,7 @@ export async function companyWorth(
   db: Db,
   userId: string,
   companyId: string,
-  opts: { tz: string; now?: Date },
+  opts: { tz: string; now?: Date; activity?: ActivityId },
 ): Promise<WorthView> {
   await ownCompany(db, userId, companyId);
   const c = (await myCompanies(db, userId, opts)).find((x) => x.id === companyId);
@@ -96,22 +102,28 @@ export async function companyWorth(
     cfg.ileBps,
   );
 
-  const recipe = cfg.recipes[c.activity];
+  // Sem escolha, a última etapa pronta: é o que a empresa vende de mais valor.
+  const ready = c.stages.filter((s) => s.status === 'pronta');
+  const stage = ready.find((s) => s.activity === opts.activity) ?? ready.at(-1)!;
+  const recipe = cfg.recipes[stage.activity];
   const product = recipe.output.product;
   const market = (await marketToday(db, opts)).find((m) => m.product === product)!;
-  const bought = await recentInputCost(db, c.id, recipe);
   const input = recipe.input?.product ?? null;
+  const own = stage.fedBy !== null && input !== null;
+  const bought = own ? null : await recentInputCost(db, c.id, recipe);
   const cut = (await perksOf(db, userId)).supplyPct;
-  const supply = input
-    ? Math.max(
-        cfg.prices[input],
-        withCut(supplyPrice(cfg.prices[input], cfg.supplyMarginsBps[cfg.categories[input]]), cut),
-      )
-    : null;
+  const supply = own
+    ? buybackPrice(cfg.prices[input], cfg.buyMarginsBps[cfg.categories[input]]) * (1 - cfg.icBps / 10_000)
+    : input
+      ? Math.max(
+          cfg.prices[input],
+          withCut(supplyPrice(cfg.prices[input], cfg.supplyMarginsBps[cfg.categories[input]]), cut),
+        )
+      : null;
   // Produto que a população não consome só se vende a outros cidadãos.
   const price = market.demand > 0 ? market.priceCents : market.referenceCents;
   const stock = c.stock[product];
-  const qty = stock || c.nextOutputQty;
+  const qty = stock || stage.nextOutputQty;
   const next = c.nextLevel;
   const missingDays = Math.max(0, WORTH_MIN_DAYS - closed.length);
   const payback = next
@@ -119,12 +131,14 @@ export async function companyWorth(
     : null;
 
   return {
+    activity: stage.activity,
     days,
     ...profit,
     unit: {
       product,
       input,
-      guess: input !== null && bought === null,
+      guess: !own && input !== null && bought === null,
+      own,
       ...unitMargin({
         priceCents: price,
         icBps: cfg.icBps,

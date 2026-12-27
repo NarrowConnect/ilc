@@ -1,6 +1,7 @@
 import {
   civicCases,
   companies,
+  companyStages,
   copaEditions,
   feedNotifications,
   marketOrders,
@@ -20,6 +21,7 @@ import {
   type Db,
 } from '@nd/db';
 import {
+  COMPANY_ACTIVITIES,
   DEFAULT_PUSH_RULES,
   isQuietHour,
   PRODUCTS,
@@ -287,18 +289,47 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
 
   // Automático da equipe parado por falta de insumo (doc 46): um aviso por espera.
   const waiting = await db
-    .select()
-    .from(companies)
-    .where(and(gt(companies.autoWaitingSince, since), ne(companies.status, 'encerrada')));
+    .select({
+      id: companies.id,
+      ownerUserId: companies.ownerUserId,
+      name: companies.name,
+      since: companyStages.autoWaitingSince,
+    })
+    .from(companyStages)
+    .innerJoin(companies, eq(companies.id, companyStages.companyId))
+    .where(and(gt(companyStages.autoWaitingSince, since), ne(companies.status, 'encerrada')));
   for (const c of waiting)
     out.push({
       userId: c.ownerUserId,
       topic: 'producao',
-      key: `insumo:${c.id}:${c.autoWaitingSince!.getTime()}`,
+      key: `insumo:${c.id}:${c.since!.getTime()}`,
       title: `${c.name}: falta insumo`,
       body: 'A equipe quer começar outro ciclo e o depósito está sem insumo.',
       route: `/mundo#empresa/${c.id}/mercado`,
-      at: c.autoWaitingSince!,
+      at: c.since!,
+    });
+
+  // Ampliação pronta (doc 53, etapa 5). A etapa da abertura nasce pronta, sem obra e sem aviso.
+  const expanded = await db
+    .select({ stage: companyStages, ownerUserId: companies.ownerUserId, name: companies.name })
+    .from(companyStages)
+    .innerJoin(companies, eq(companies.id, companyStages.companyId))
+    .where(
+      and(
+        gt(companyStages.completedAt, since),
+        gt(companyStages.readyAt, companyStages.startedAt),
+        ne(companies.status, 'encerrada'),
+      ),
+    );
+  for (const { stage, ownerUserId, name } of expanded)
+    out.push({
+      userId: ownerUserId,
+      topic: 'producao',
+      key: `ampliacao:${stage.id}`,
+      title: `${name}: ampliação pronta`,
+      body: `${COMPANY_ACTIVITIES[stage.activity].name}: a obra terminou. Já dá para começar o primeiro ciclo.`,
+      route: `/mundo#empresa/${stage.companyId}/producao`,
+      at: stage.completedAt!,
     });
 
   // Anúncios (doc 14, seção 15). Quem fez a negociação está com o app aberto: só avisa o dono do anúncio que

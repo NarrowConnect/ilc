@@ -768,6 +768,19 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await get('/api/v1/world', u.token)).json().planes.messages).toEqual([]);
   });
 
+  it('empresa que cresce: só o dono amplia, e etapa ou destino fora da lista não passam', async () => {
+    const u = await loginEmail('moleira@nd.dev');
+    await post('/api/v1/me/onboarding', { ...citizen, nickname: 'moleira_um' }, u.token);
+    const url = `/api/v1/companies/${crypto.randomUUID()}`;
+    expect((await post(`${url}/stages`, { activity: 'moinho' }, u.token)).statusCode).toBe(404);
+    expect((await post(`${url}/keep`, { activity: 'fazenda', keepPct: 50 }, u.token)).statusCode).toBe(404);
+    expect((await post(`${url}/runs`, { activity: 'moinho' }, u.token)).statusCode).toBe(404);
+    expect((await get(`${url}/worth?activity=moinho`, u.token)).statusCode).toBe(404);
+    expect((await post(`${url}/stages`, { activity: 'mina' }, u.token)).statusCode).toBe(400);
+    expect((await post(`${url}/keep`, { activity: 'fazenda', keepPct: 30 }, u.token)).statusCode).toBe(400);
+    expect((await post(`${url}/stages`, { activity: 'moinho' })).statusCode).toBe(401);
+  });
+
   it('manutenção: fecha para os jogadores, a administração entra, e fica na auditoria', async () => {
     const u = await loginEmail('parado@nd.dev');
     const admin = await loginEmail('conteudo@nd.dev');

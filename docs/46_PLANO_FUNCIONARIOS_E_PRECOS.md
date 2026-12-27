@@ -56,6 +56,7 @@ O preço de referência vale para todos. O Mercado Nacional continua comprando a
 - Em qualquer nível, um funcionário acrescenta a mesma quantidade: na fazenda, 30 kg de trigo por ciclo.
 - Lucro é venda − imposto da venda − insumos. **Sem lucro não há salário**, como já é hoje.
 - A produção extra da equipe gasta insumo na mesma medida. Sem isso, moinho e padaria ganhariam muito mais que a fazenda com a mesma equipe.
+- **Empresa com várias etapas** (doc 53, etapa 5): a mesma equipe trabalha em todas, e o salário de referência é a soma das etapas prontas.
 - Contratar sempre aumenta o ganho do dono: 966 combinações de empresa, nível, equipe e habilidades conferidas, nenhuma com perda.
 
 ## 4. Níveis e habilidades do funcionário

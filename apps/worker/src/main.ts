@@ -18,6 +18,7 @@ import {
   warTick,
   civicRehabilitate,
   completeDueRuns,
+  completeStages,
   expireOrders,
   startAutoRuns,
   expireStaleSessions,
@@ -114,6 +115,8 @@ try {
   await boss.createQueue(QUEUES.runs);
   await boss.schedule(QUEUES.runs, '* * * * *', null, { tz: env.TZ_GAME });
   await boss.work(QUEUES.runs, async () => {
+    const g = await completeStages(db, { tz: env.TZ_GAME });
+    if (g > 0) console.log(`[empresas] ${g} ampliações prontas`);
     const n = await completeDueRuns(db);
     if (n > 0) console.log(`[empresas] ${n} ciclos de produção concluídos`);
     // Habilidade Automático dos funcionários (doc 46): recomeça logo depois de concluir.
