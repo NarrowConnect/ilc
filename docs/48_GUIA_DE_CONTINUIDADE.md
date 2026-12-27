@@ -14,7 +14,7 @@
 | Item                | Estado em 27/12/2026                                                                       |
 | ------------------- | ------------------------------------------------------------------------------------------ |
 | Branch de trabalho  | `claude/eager-lamport-7gj48x`                                                              |
-| `main`              | `805752f`, com as verificações verdes. Falta nela só o plano do doc 47, este guia e os scripts |
+| `main`              | Com a fase 1 das empresas (27/12/2026); falta o dono implantar |
 | PR                  | Nenhum aberto                                                                              |
 | Versão              | 2.5.0 (raiz, `package.json`; o APK tira a versão daí)                                      |
 | Última migration    | `packages/db/drizzle/0050_funcionarios_habilidades.sql`                                    |
@@ -68,7 +68,6 @@
 
 | Assunto                                                                       | Onde ver              | Recomendação                         |
 | ----------------------------------------------------------------------------- | --------------------- | ------------------------------------ |
-| **Enviar a fase 1 das empresas à `main`** (programada em 27/12/2026)          | Doc 47, seção 3.3     | Ver as telas e enviar                |
 | As oito decisões das melhorias das empresas                                   | Doc 47, seção 9       | A coluna "Recomendação"              |
 | Regra de branches para o projeto novo                                         | Seção 10 deste guia   | Uma branch por conversa              |
 | Validar a venda explicada                                                     | Doc 46, seção 9       | –                                    |
@@ -82,7 +81,7 @@
 
 ## 6. Próximos trabalhos, em ordem
 
-### 6.1 Empresas, fase 1 (programada em 27/12/2026, branch `claude/project-thread-7t5g7n`)
+### 6.1 Empresas, fase 1 (entregue e enviada à `main` em 27/12/2026)
 
 1. **Falência não cancela ordens abertas.** Visto por leitura, sem reproduzir. Escreva primeiro o teste que falha, em `packages/core/src/companies.integration.test.ts`. `liquidateCompany` está em `packages/core/src/companies.ts`; o fechamento de ordem é `closeOrder`, em `market.ts`. Cuidado: ordens travam **produto antes de empresa**, e a liquidação já segura a empresa.
 2. **Medalhas da empresa.** Tuplas em `CIVIL` (`packages/shared/src/achievements.ts`) e medidas em `ALL` (`packages/core/src/achievements.ts`). São recalculadas a cada consulta, então a medida não pode cair.

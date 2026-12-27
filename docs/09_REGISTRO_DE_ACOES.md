@@ -1291,7 +1291,9 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Decisões tomadas na entrega (o dono pode mudar):** doc 47, seção 3.3.
 - **Conferido:** testes, com encerramento e compras ao mesmo tempo; telas no navegador em 384 e 320 px, sem rolagem lateral, e o botão voltar.
 
-**Pendente:** o dono ver as telas e autorizar o envio à `main`. Depois, reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem. Não precisa de APK novo.
+**Enviado à `main`** em 27/12/2026, com autorização do dono para esta entrega. Foram junto o doc 47, o guia (doc 48) e `scripts/dev`.
+
+**Pendente:** o dono reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, e conferir som, vibração e confete no celular. Não precisa de APK novo.
 
 ---
 
