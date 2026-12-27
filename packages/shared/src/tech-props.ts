@@ -68,6 +68,11 @@ export const TECH_PROPS: readonly TechProp[] = [
   ),
   p('lancadores_orbitais', [46, 42], [3, 3], 'O foguete na base de lançamento.', 'Turbinas'),
   p('estacao_orbital', [42, 46], [2, 2], 'A sala de controle. À noite, a estação passa no céu.', 'Turbinas'),
+  p('aviacao_civil', [31, 42], [3, 2], 'O hangar da escola de pilotos.'),
+  p('carga_aerea', [35, 42], [3, 2], 'Caixas prontas para o próximo avião.'),
+  p('aeroporto_internacional', [31, 46], [2, 2], 'O globo com as rotas para outros países.'),
+  p('terminal_conteineres', [41, 31], [3, 3], 'O pórtico que empilha contêineres.', 'Estação e porto'),
+  p('porto_automatico', [42, 35], [2, 2], 'Carrinhos que levam a carga sem motorista.', 'Estação e porto'),
 ];
 export const techProp = (id: string) => TECH_PROPS.find((t) => t.id === id);
 

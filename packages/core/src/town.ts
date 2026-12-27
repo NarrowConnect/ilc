@@ -22,6 +22,7 @@ import {
 import {
   buybackPrice,
   careerById,
+  countsForPhase,
   footprint,
   placementProblem,
   PRODUCTS,
@@ -29,6 +30,7 @@ import {
   reservedSite,
   sellTotal,
   SERVICE_ATTRIBUTE,
+  starterWorld,
   taxOn,
   TOWN_MATERIALS,
   TOWN_WORKS,
@@ -40,6 +42,7 @@ import {
   townRulesSchema,
   townSiteStage,
   townWork,
+  workBefore,
   WORLD_SIZE,
   worldKind,
   type TownAttribute,
@@ -232,7 +235,7 @@ async function candidates(tx: Conn, cfg: TownConfig): Promise<TownWorkDef[]> {
       (r) => r.work,
     ),
   );
-  const { level } = townPhase(done.size, cfg.rules);
+  const { level } = townPhase([...done].filter(countsForPhase).length, cfg.rules);
   // A ordem do catálogo desempata: o `sort` do JavaScript é estável.
   const techs = new Set(
     (await tx.select({ id: unlockedTechnologies.technologyId }).from(unlockedTechnologies)).map((t) => t.id),
@@ -242,14 +245,16 @@ async function candidates(tx: Conn, cfg: TownConfig): Promise<TownWorkDef[]> {
       !made.has(w.id) &&
       cfg.specs[w.id]?.open &&
       level >= (w.phase ?? 1) &&
-      (!w.replaces || done.has(w.replaces)) &&
+      (!workBefore(w) || done.has(workBefore(w)!)) &&
       (!w.tech || techs.has(w.tech)),
   );
   const need = (w: TownWorkDef) => served[w.service!] ?? 0;
   const care = ready.filter((w) => w.service).sort((a, b) => need(a) - need(b));
-  // Porto e estação não atendem habitantes: um deles ocupa sempre a terceira vaga da votação.
+  // O que não atende habitantes (porto, aeroporto e os níveis) tem sempre a terceira vaga da votação,
+  // e as outras quando faltam obras de atendimento.
   const opens = ready.filter((w) => !w.service);
-  return [...care.slice(0, opens.length ? 2 : 3), ...opens.slice(0, 1)];
+  const first = care.slice(0, opens.length ? 2 : 3);
+  return [...first, ...opens.slice(0, 3 - first.length)];
 }
 
 async function closePoll(tx: Tx, poll: typeof townPolls.$inferSelect) {
@@ -268,8 +273,47 @@ async function closePoll(tx: Tx, poll: typeof townPolls.$inferSelect) {
 
 // ───────────── Prédio no mapa ─────────────
 
+/** Confere se um ponto do mapa cai dentro de um elemento. */
+const insideOf = (at: WorldPlacement) => {
+  const { w, h } = footprint(at);
+  return (o: { x: number; y: number }) => o.x >= at.x && o.x < at.x + w && o.y >= at.y && o.y < at.y + h;
+};
+
+/** Devolve as ruas que o prédio cobriu, quando a obra dele é cancelada. */
+async function restoreRoads(tx: Tx, def: TownWorkDef) {
+  const covered = insideOf({ kind: def.kind, ...def.site });
+  const taken = new Set(
+    (await tx.select({ x: worldObjects.x, y: worldObjects.y }).from(worldObjects)).map(
+      (o) => `${o.x},${o.y}`,
+    ),
+  );
+  const roads = starterWorld().filter((o) => o.kind === 'rua' && covered(o) && !taken.has(`${o.x},${o.y}`));
+  if (roads.length)
+    await tx.insert(worldObjects).values(roads.map(({ kind, x, y, rot }) => ({ kind, x, y, rot })));
+}
+
+/** Maior nível pronto de uma obra; a própria obra quando não há nenhum. */
+async function topOf(tx: Conn, def: TownWorkDef): Promise<TownWorkDef> {
+  const ups = (TOWN_WORKS as readonly TownWorkDef[]).filter((w) => w.upgrades === def.id);
+  if (!ups.length) return def;
+  const done = await tx
+    .select({ work: townWorks.work })
+    .from(townWorks)
+    .where(
+      and(
+        eq(townWorks.status, 'concluida'),
+        inArray(
+          townWorks.work,
+          ups.map((w) => w.id),
+        ),
+      ),
+    );
+  return ups.filter((w) => done.some((d) => d.work === w.id)).sort((a, b) => b.level! - a.level!)[0] ?? def;
+}
+
 /** Põe o prédio no lugar guardado; se alguém ocupou, no espaço livre mais perto. Sem espaço: null. */
-async function placeBuilding(tx: Tx, def: TownWorkDef): Promise<string | null> {
+async function placeBuilding(tx: Tx, base: TownWorkDef): Promise<string | null> {
+  const def = await topOf(tx, base);
   const kind = worldKind(def.kind)!;
   const all = await tx
     .select({
@@ -280,8 +324,11 @@ async function placeBuilding(tx: Tx, def: TownWorkDef): Promise<string | null> {
       rot: worldObjects.rot,
     })
     .from(worldObjects);
-  const solid = all.filter((o) => !GREEN.has(o.kind));
   const spot = (x: number, y: number, rot: number): WorldPlacement => ({ kind: def.kind, x, y, rot });
+  const inside = insideOf(spot(def.site.x, def.site.y, def.site.rot));
+  /** O que sai de baixo do prédio: o verde e, no aeroporto, o fim das ruas que passa pela pista. */
+  const loose = (o: WorldPlacement) => GREEN.has(o.kind) || (!!def.paves && o.kind === 'rua' && inside(o));
+  const solid = all.filter((o) => !loose(o));
   let at: WorldPlacement | null = spot(def.site.x, def.site.y, def.site.rot);
   if (placementProblem(at, solid)) {
     const free: { p: WorldPlacement; d: number }[] = [];
@@ -295,10 +342,8 @@ async function placeBuilding(tx: Tx, def: TownWorkDef): Promise<string | null> {
     at = free.sort((a, b) => a.d - b.d)[0]?.p ?? null;
   }
   if (!at) return null;
-  const { w, h } = footprint(at);
-  const under = all.filter(
-    (o) => GREEN.has(o.kind) && o.x >= at.x && o.x < at.x + w && o.y >= at.y && o.y < at.y + h,
-  );
+  const covered = insideOf(at);
+  const under = all.filter((o) => loose(o) && covered(o));
   if (under.length)
     await tx.delete(worldObjects).where(
       inArray(
@@ -368,7 +413,8 @@ async function openWork(tx: Tx, w: WorkRow, cfg: TownConfig, now: Date): Promise
       await tx.delete(worldObjects).where(eq(worldObjects.id, old.worldObjectId));
     }
   }
-  const worldObjectId = await placeBuilding(tx, def);
+  // Nível II ou III: o prédio que já existe continua funcionando durante a obra.
+  const worldObjectId = def.upgrades ? null : await placeBuilding(tx, def);
   await tx
     .update(townWorks)
     .set({
@@ -475,6 +521,16 @@ async function finishWork(tx: Tx, w: WorkRow, cfg: TownConfig, day: string, now:
   }
   await returnBudget(tx, w);
   await tx.update(townWorks).set({ status: 'concluida', closedAt: now }).where(eq(townWorks.id, w.id));
+  // O prédio do nível anterior cresce no mesmo lugar.
+  const def = townWork(w.work);
+  if (def?.upgrades) {
+    const [base] = await tx
+      .select({ objectId: townWorks.worldObjectId })
+      .from(townWorks)
+      .where(and(eq(townWorks.work, def.upgrades), eq(townWorks.status, 'concluida')));
+    if (base?.objectId)
+      await tx.update(worldObjects).set({ kind: def.kind }).where(eq(worldObjects.id, base.objectId));
+  }
   await audit(tx, null, 'town.work_done', w.id, { work: w.work, helpers: helpers.length, rewarded });
 }
 
@@ -492,6 +548,8 @@ export async function cancelTownWork(db: Db, actorId: string, id: string, now = 
       .set({ status: 'cancelada', closedAt: now, worldObjectId: null })
       .where(eq(townWorks.id, id));
     if (w.worldObjectId) await tx.delete(worldObjects).where(eq(worldObjects.id, w.worldObjectId));
+    const def = townWork(w.work);
+    if (def?.paves && w.worldObjectId) await restoreRoads(tx, def);
     await audit(tx, actorId, 'town.work_cancelled', id, { work: w.work, done: doneOf(w) });
     return { status: 'cancelada' as const };
   });
@@ -680,7 +738,7 @@ export async function townTick(db: Db, opts: { tz: string; now?: Date }) {
       (TOWN_WORKS as readonly TownWorkDef[]).filter((d) => up.has(d.id)).map((d) => d.replaces),
     );
     for (const l of lost) {
-      if (taken.has(l.work)) continue;
+      if (taken.has(l.work) || townWork(l.work)?.upgrades) continue;
       const id = await placeBuilding(tx, townWork(l.work)!);
       if (id) await tx.update(townWorks).set({ worldObjectId: id }).where(eq(townWorks.id, l.id));
     }
@@ -717,6 +775,12 @@ export async function mapTown(db: Db) {
     /** Chamados abertos e equipes que já saem pelas ruas (etapa 3). */
     incidents: await mapIncidents(db),
     sewer: rows.some((r) => r.work === 'esgoto' && r.status === 'concluida'),
+    /** Prédio que está subindo de nível: continua inteiro, com a obra ao lado. */
+    upgrading: rows.flatMap((r) => {
+      const of = r.status === 'em_obra' ? townWork(r.work)?.upgrades : undefined;
+      const objectId = of && rows.find((b) => b.work === of)?.worldObjectId;
+      return objectId ? [{ objectId, id: r.id }] : [];
+    }),
     works: rows
       .filter((r) => r.worldObjectId)
       .map((r) => ({
@@ -820,6 +884,7 @@ export async function townOverview(db: Db, userId: string, tz: string, isAdmin: 
     .from(townWorkDays)
     .where(and(eq(townWorkDays.userId, userId), eq(townWorkDays.day, day)));
   const last = done.at(-1);
+  const counted = done.filter((r) => countsForPhase(r.work)).length;
   return {
     open: cfg.open,
     population: t.population,
@@ -845,7 +910,7 @@ export async function townOverview(db: Db, userId: string, tz: string, isAdmin: 
     /** Ocorrências resolvidas hoje e os pontos de Segurança que elas somam. */
     calls: { solved: t.calls.solved, points: t.calls.points, max: t.calls.rules.maxPoints },
     bonusPct: cfg.open ? t.bonusPct : 0,
-    phase: { ...townPhase(done.length, cfg.rules), done: done.length },
+    phase: { ...townPhase(counted, cfg.rules), done: counted },
     poll: poll
       ? { id: poll.id, endsAt: poll.endsAt.toISOString(), voted, options: poll.options.map(card) }
       : null,
@@ -882,7 +947,8 @@ export async function townOverview(db: Db, userId: string, tz: string, isAdmin: 
         id: r.id,
         name: townWork(r.work)?.name ?? r.work,
         kind: townWork(r.work)?.kind ?? null,
-        objectId: r.worldObjectId,
+        objectId:
+          r.worldObjectId ?? done.find((b) => b.work === townWork(r.work)?.upgrades)?.worldObjectId ?? null,
         closedAt: r.closedAt!.toISOString(),
         helpers: await plaque(db, r.id, userId),
       })),

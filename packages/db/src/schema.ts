@@ -2743,8 +2743,12 @@ export const tradeShips = pgTable(
   'trade_ships',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    /** Ordem da fila. */
-    seq: integer('seq').notNull().unique(),
+    /** Navio ou pedido do aeroporto: o fundo e o limite do dia são os mesmos. */
+    via: text('via', { enum: ['navio', 'aviao'] })
+      .notNull()
+      .default('navio'),
+    /** Ordem da fila de cada um. */
+    seq: integer('seq').notNull(),
     country: text('country').notNull(),
     product: text('product', { enum: PRODUCT_VALUES }).notNull(),
     days: integer('days').notNull(),
@@ -2766,6 +2770,7 @@ export const tradeShips = pgTable(
       .default(sql`now()`),
   },
   (t) => [
+    uniqueIndex('trade_ships_seq_uq').on(t.via, t.seq),
     index('trade_ships_status_idx').on(t.status, t.seq),
     index('trade_ships_day_idx').on(t.dockedDay),
     check('trade_ships_loaded', sql`${t.loaded} between 0 and ${t.qty}`),
@@ -2791,7 +2796,7 @@ export const exportLoads = pgTable(
     qty: integer('qty').notNull(),
     totalCents: bigint('total_cents', { mode: 'number' }).notNull(),
     taxCents: bigint('tax_cents', { mode: 'number' }).notNull(),
-    via: text('via', { enum: ['mao', 'trem'] }).notNull(),
+    via: text('via', { enum: ['mao', 'trem', 'aviao'] }).notNull(),
     day: date('day').notNull(),
     idempotencyKey: text('idempotency_key').notNull().unique(),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -2862,10 +2867,10 @@ export const importedItems = pgTable(
   ],
 );
 
-/** Vendas fora do Mercado: material das obras do bairro e carga dos navios. Contam como receita da empresa. */
+/** Vendas fora do Mercado: material das obras do bairro e carga de navios e aviões. Contam como receita da empresa. */
 export const outsideSales = pgView('outside_sales', {
   id: uuid('id').notNull(),
-  buyer: text('buyer', { enum: ['obra', 'navio'] }).notNull(),
+  buyer: text('buyer', { enum: ['obra', 'navio', 'aviao'] }).notNull(),
   userId: uuid('user_id').notNull(),
   companyId: uuid('company_id').notNull(),
   product: text('product').notNull(),
@@ -2877,4 +2882,4 @@ export const outsideSales = pgView('outside_sales', {
 }).as(sql`
   select id, 'obra' as buyer, user_id, company_id, product, qty, total_cents, tax_cents, day, created_at from town_work_gifts
   union all
-  select id, 'navio' as buyer, user_id, company_id, product, qty, total_cents, tax_cents, day, created_at from export_loads`);
+  select id, case via when 'aviao' then 'aviao' else 'navio' end as buyer, user_id, company_id, product, qty, total_cents, tax_cents, day, created_at from export_loads`);

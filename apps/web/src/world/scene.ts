@@ -1,8 +1,17 @@
-import { cellsOf, footprint, SOFT_KINDS, WORLD_SIZE, worldKind, type WorldPlacement } from '@nd/shared';
+import {
+  baseKind,
+  cellsOf,
+  footprint,
+  SOFT_KINDS,
+  WORLD_SIZE,
+  worldKind,
+  type WorldPlacement,
+} from '@nd/shared';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { daylight, fxUniforms, hash2, localHour, QualityMeter, withFx } from './fx';
 import { WorldLife, type LifeCall, type LifeTeams } from './life';
+import { Airfield } from './airfield';
 import { WorldHarbor, type MapPort } from './harbor';
 import { C, modelGeometry, plotHouseHeight, plotHouseKind, siteKind } from './models';
 import { Banner, type PlaneMessage } from './plane';
@@ -67,6 +76,7 @@ export class WorldView {
   private life = new WorldLife(this.material, this.fx);
   private techs = new WorldTechs(this.material);
   private harbor = new WorldHarbor(this.material);
+  private airfield = new Airfield(this.material);
   private plane = new Banner(this.material);
   /** Popup, ferramenta ou escolha de lote: nenhum avião começa a passar. */
   private quiet = false;
@@ -157,6 +167,7 @@ export class WorldView {
       this.life.group,
       this.techs.group,
       this.harbor.group,
+      this.airfield.group,
       this.plane.group,
     );
     this.life.setQuality(this.meter.level);
@@ -254,11 +265,11 @@ export class WorldView {
     };
     for (const [id, o] of this.objects) {
       const n = next.get(id);
-      if (!n || n.x !== o.x || n.y !== o.y || n.rot !== o.rot) touch(o);
+      if (!n || n.kind !== o.kind || n.x !== o.x || n.y !== o.y || n.rot !== o.rot) touch(o);
     }
     for (const [id, o] of next) {
       const p = this.objects.get(id);
-      if (!p || p.x !== o.x || p.y !== o.y || p.rot !== o.rot) touch(o);
+      if (!p || p.kind !== o.kind || p.x !== o.x || p.y !== o.y || p.rot !== o.rot) touch(o);
     }
     this.objects = next;
     this.occupancy.clear();
@@ -303,6 +314,8 @@ export class WorldView {
     this.invalidate();
   }
   private techKey = '[]';
+  /** Prédio pronto que está subindo de nível: ganha uma grua ao lado. */
+  private upgrading = new Set<string>();
   techAt(cell: Cell): string | null {
     return this.techs.at(cell.x, cell.y);
   }
@@ -319,11 +332,15 @@ export class WorldView {
   }
 
   /** Obras do bairro em andamento (por elemento) e se as ruas já têm tampas de esgoto (doc 53). */
-  setTown(sites: { objectId: string; stage: number }[], sewer: boolean) {
+  setTown(sites: { objectId: string; stage: number }[], sewer: boolean, upgrading: readonly string[] = []) {
     const next = new Map(sites.map((s) => [s.objectId, s.stage]));
     const ids = [...new Set([...this.sites.keys(), ...next.keys()])];
-    const changed = ids.filter((id) => this.sites.get(id) !== next.get(id));
+    const changed = [
+      ...ids.filter((id) => this.sites.get(id) !== next.get(id)),
+      ...[...this.upgrading, ...upgrading].filter((id) => this.upgrading.has(id) !== upgrading.includes(id)),
+    ];
     this.sites = next;
+    this.upgrading = new Set(upgrading);
     for (const id of changed) {
       const o = this.objects.get(id);
       if (o) this.rebuildChunk(this.chunkKey(o.x, o.y));
@@ -336,10 +353,11 @@ export class WorldView {
     this.invalidate();
   }
 
-  /** Mar, navios e trem. O mar aparece desde a obra do porto. */
+  /** Mar, navios, trem e aviões do aeroporto. O mar aparece desde a obra do porto. */
   setPort(port: MapPort) {
-    const site = [...this.objects.values()].find((o) => o.kind === 'porto') ?? null;
-    if (!this.harbor.set(site, port)) return;
+    const of = (kind: string) => [...this.objects.values()].find((o) => baseKind(o.kind) === kind) ?? null;
+    if (this.airfield.set(port.airLevel ? of('aeroporto') : null, port.flights)) this.invalidate();
+    if (!this.harbor.set(of('porto'), port)) return;
     this.techs.hideMovers(this.harbor.running ? 'ferrovias_modernas' : null);
     this.invalidate();
   }
@@ -369,7 +387,11 @@ export class WorldView {
           (this.roads.has(`${o.x - 1},${o.y}`) ? 8 : 0)
         : 0;
     const stage = o.id ? this.sites.get(o.id) : undefined;
-    const g = modelGeometry(stage ? siteKind(o.kind, stage) : o.kind, mask).clone();
+    let g = modelGeometry(stage ? siteKind(o.kind, stage) : o.kind, mask).clone();
+    if (o.id && this.upgrading.has(o.id)) {
+      const [x, z] = baseKind(o.kind) === 'porto' ? [0.62, 3.3] : [21, 3.2];
+      g = mergeGeometries([g, modelGeometry('grua').clone().translate(x, 0.04, z)])!;
+    }
     if (o.kind !== 'rua' && k && o.rot) {
       // Gira em torno do centro do modelo e reposiciona no canto do espaço ocupado.
       g.translate(-k.w / 2, 0, -k.h / 2);
@@ -538,7 +560,7 @@ export class WorldView {
       geo,
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }),
     );
-    m.position.set(p.x + w / 2, 0.03, p.y + h / 2);
+    m.position.set(p.x + w / 2, 0.05, p.y + h / 2);
     const edges = new THREE.LineSegments(
       new THREE.EdgesGeometry(geo),
       new THREE.LineBasicMaterial({ color }),
@@ -614,6 +636,7 @@ export class WorldView {
     }
     const alive = (this.meter.level > 0 && !this.paused) || this.life.celebrating;
     if (alive) this.meter.tick(time);
+    if (this.meter.level === 0 && this.airfield.settle()) this.needsRender = true;
     const step = this.meter.level === 1 ? 66 : 32;
     const animate = alive && time - this.lastFrame >= step;
     if (!this.needsRender && !animate) return;
@@ -627,6 +650,7 @@ export class WorldView {
       if (this.meter.level > 0) {
         this.techs.update(now, this.fx.uNight.value, this.target);
         this.harbor.update(now);
+        this.airfield.update(now);
         this.plane.update(now, dt, this.camera, this.target, !this.quiet);
       }
     }
@@ -677,6 +701,7 @@ export class WorldView {
     const hits = this.raycaster.intersectObjects(
       [
         ...this.harbor.ships,
+        ...this.airfield.meshes,
         ...this.chunks.values(),
         ...(this.techs.still ? [this.techs.still] : []),
         this.ground,
@@ -686,6 +711,7 @@ export class WorldView {
     const hit = hits[0];
     if (!hit) return null;
     if (this.harbor.ships.includes(hit.object as THREE.Mesh)) return this.harbor.door;
+    if (this.airfield.meshes.includes(hit.object as THREE.Mesh)) return this.airfield.door;
     const p = hit.point.clone();
     if (hit.face && hit.object !== this.ground) p.addScaledVector(hit.face.normal, -0.02);
     const cell = { x: Math.floor(p.x), y: Math.floor(p.z) };
@@ -762,6 +788,7 @@ export class WorldView {
     this.life.dispose();
     this.techs.dispose();
     this.harbor.dispose();
+    this.airfield.dispose();
     this.plane.dispose();
     this.renderer.dispose();
   }

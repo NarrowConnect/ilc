@@ -125,6 +125,7 @@ const ITEM_STEP: Record<TodayKind, { icon: string; label: string }> = {
   votacao: { icon: 'voto', label: 'Votar' },
   bairro: { icon: 'martelo', label: 'Participar' },
   navio: { icon: 'fabrica', label: 'Embarcar' },
+  aviao: { icon: 'fabrica', label: 'Mandar' },
   ocorrencia: { icon: 'escudo', label: 'Atender' },
   copa: { icon: 'trofeu', label: 'Participar' },
   evento: { icon: 'calendario', label: 'Ver evento' },

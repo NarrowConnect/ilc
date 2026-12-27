@@ -8,6 +8,7 @@
  *   TEST_DATABASE_URL=postgres://nd:nd@localhost:5432/nd_test pnpm sim --days 30 --bots 200
  *
  * Porto e trem (doc 53, etapa 6): `--port 1` começa com os dois prontos e o comércio aberto;
+ * `--air N` junta o aeroporto, com ele e o porto no nível N (etapa 7);
  * Bairro vivo (doc 53): `--town 1` abre o bairro, com votação, material e dias de trabalho dos bots;
  * `--mills 1` garante uma serraria e uma siderúrgica entre os bots, com ou sem o bairro; `--mills 2` tira
  * todas. `--quota 1` faz os bots comprarem tábua e aço dos recursos do dia para a obra.
@@ -60,6 +61,7 @@ import {
   trainStaff,
   buyImport,
   portTick,
+  sendFlight,
   loadShip,
   setTrain,
   trainTick,
@@ -84,7 +86,7 @@ import {
   worldVersions,
 } from '@nd/db';
 import { eq } from 'drizzle-orm';
-import { ACTIVITY_IDS, IMPORTS, reservedSite, type ActivityId, type ProductId } from '@nd/shared';
+import { ACTIVITY_IDS, IMPORTS, reservedSite, TOWN_WORKS, type ActivityId, type ProductId } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -109,8 +111,10 @@ const MILLS = arg('mills', 0);
 const QUOTA = arg('quota', 0) === 1;
 const EXPAND = arg('expand', 0) === 1;
 /** `--port 1`: porto e estação já prontos, com o comércio de fora aberto (doc 53, etapa 6). */
-const PORT = arg('port', 0) === 1;
-const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}${EXPAND ? '-ampliada' : ''}${PORT ? '-porto' : ''}`;
+/** `--air 1` a `3`: o aeroporto também pronto, com ele e o porto nesse nível (etapa 7). */
+const AIR = arg('air', 0);
+const PORT = arg('port', 0) === 1 || AIR > 0;
+const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}${EXPAND ? '-ampliada' : ''}${PORT ? '-porto' : ''}${AIR ? `-aeroporto${AIR}` : ''}`;
 const OUT = resolve(process.env.INIT_CWD ?? process.cwd(), argStr('out', 'docs/assets/simulacao'));
 
 /** Gerador pseudoaleatório determinístico (mulberry32). */
@@ -143,7 +147,7 @@ if (!base) {
 
 const url = await prepareTestDatabase(
   base,
-  `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${MILLS}${Number(QUOTA)}${Number(EXPAND)}${Number(PORT)}`,
+  `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${MILLS}${Number(QUOTA)}${Number(EXPAND)}${Number(PORT)}${AIR}`,
 );
 const { db, pool } = createDb(url);
 
@@ -265,7 +269,13 @@ if (TOWN) {
 
 if (PORT) {
   await db.update(settings).set({ value: 1 }).where(eq(settings.key, 'trade.open'));
-  for (const work of ['porto', 'estacao'])
+  const ready = TOWN_WORKS.map((w) => w.id as string).filter(
+    (id) =>
+      id === 'porto' ||
+      id === 'estacao' ||
+      (AIR > 0 && (id === 'aeroporto' || (/^(porto|aeroporto)_/.test(id) && Number(id.slice(-1)) <= AIR))),
+  );
+  for (const work of ready)
     await db.insert(townWorks).values({
       work,
       status: 'concluida',
@@ -278,6 +288,12 @@ async function botPort(b: Bot, companyId: string, stock: Partial<Record<ProductI
   if (!PORT) return;
   if (rand() < 0.5)
     for (const s of await db.select().from(tradeShips).where(eq(tradeShips.status, 'cais'))) {
+      if (s.via === 'aviao') {
+        const send = { companyId, key: randomUUID() };
+        if ((stock[s.product] ?? 0) >= s.qty)
+          await safe(() => sendFlight(db, b.id, s.id, send, { tz: TZ, now }));
+        continue;
+      }
       const qty = Math.min(stock[s.product] ?? 0, Math.floor(s.qty / 4), s.qty - s.loaded);
       if (qty > 0)
         await safe(() => loadShip(db, b.id, s.id, { companyId, qty, key: randomUUID() }, { tz: TZ, now }));
@@ -496,6 +512,8 @@ interface Row {
   ships: number;
   exportedCents: number;
   byTrain: number;
+  flights: number;
+  byPlane: number;
   importsCents: number;
 }
 const rows: Row[] = [];
@@ -566,8 +584,10 @@ async function metrics(day: number, now: Date): Promise<Row> {
     townPaidCents: await q(sql`select coalesce(sum(total_cents),0) as v from town_work_gifts`),
     stages: await q(sql`select count(*) as v from company_stages where status = 'pronta'`),
     tradeFundCents: await account('trade_fund'),
-    ships: await q(sql`select count(*) as v from trade_ships where status <> 'previsto'`),
+    ships: await q(sql`select count(*) as v from trade_ships where via = 'navio' and status <> 'previsto'`),
     exportedCents: await q(sql`select coalesce(sum(total_cents),0) as v from export_loads`),
+    flights: await q(sql`select count(*) as v from trade_ships where via = 'aviao'`),
+    byPlane: await q(sql`select coalesce(sum(total_cents),0) as v from export_loads where via = 'aviao'`),
     byTrain: await q(sql`select coalesce(sum(total_cents),0) as v from export_loads where via = 'trem'`),
     importsCents: await q(
       sql`select coalesce(sum(amount_cents),0) as v from ledger_entries where reason = 'import_purchase' and amount_cents > 0`,

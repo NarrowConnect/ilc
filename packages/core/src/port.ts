@@ -18,26 +18,33 @@ import {
   buybackPrice,
   COMPANY_ACTIVITIES,
   countryById,
+  flightRulesSchema,
+  flightsPerDay,
   importById,
   importPricesSchema,
   IMPORTS,
   lastTrain,
   makerOf,
   MAKES,
+  nextFlight,
   nextShip,
   nextStage,
   nextTrain,
   PRODUCT_IDS,
   PRODUCTS,
   sellTotal,
+  shipBerths,
   shipQty,
   shipRulesSchema,
   shipShare,
   shipUnitMilli,
   taxOn,
+  townWork,
   trainQty,
   trainRulesSchema,
+  workLevel,
   type ActivityId,
+  type FlightRules,
   type ImportId,
   type ProductId,
   type ShipRules,
@@ -52,9 +59,10 @@ import { getSettings } from './settings.js';
 import { gameDate } from './time.js';
 
 /**
- * Porto e trem (doc 53, etapa 6).
+ * Porto, trem e aeroporto (doc 53, etapas 6 e 7).
  * - Navios compram com o fundo de comércio, aberto uma vez pela Reserva e reposto pelos enfeites de fora.
  * - A carga inteira cabe no fundo e no limite do dia antes de o navio encostar, então embarque nunca fica sem pagar.
+ * - O avião usa o mesmo fundo e o mesmo limite do dia: um pedido é de uma empresa só, inteiro.
  * - O trem usa o mesmo embarque manual e nunca leva o que está guardado para a próxima etapa.
  * - Ordem das travas: empresa, navio.
  */
@@ -74,6 +82,7 @@ interface PortConfig {
   fundCents: number;
   limitCents: number;
   ship: ShipRules;
+  flight: FlightRules;
   train: TrainRules;
   imports: Record<ImportId, number>;
 }
@@ -83,6 +92,7 @@ async function portConfig(db: Conn): Promise<PortConfig> {
     'trade.fund_cents',
     'trade.daily_limit_cents',
     'trade.ship',
+    'trade.flight',
     'trade.train',
     'trade.imports',
   ]);
@@ -91,33 +101,51 @@ async function portConfig(db: Conn): Promise<PortConfig> {
     fundCents: s['trade.fund_cents'] as number,
     limitCents: s['trade.daily_limit_cents'] as number,
     ship: shipRulesSchema.parse(s['trade.ship']),
+    flight: flightRulesSchema.parse(s['trade.flight']),
     train: trainRulesSchema.parse(s['trade.train']),
     imports: importPricesSchema.parse(s['trade.imports']) as Record<ImportId, number>,
   };
 }
 
-/** Quais prédios já estão prontos. */
+/** Nível de cada prédio pronto; 0 antes de ele existir. */
 async function buildings(db: Conn) {
   const rows = await db
     .select({ work: townWorks.work })
     .from(townWorks)
-    .where(and(eq(townWorks.status, 'concluida'), inArray(townWorks.work, ['porto', 'estacao'])));
-  return { port: rows.some((r) => r.work === 'porto'), station: rows.some((r) => r.work === 'estacao') };
+    .where(eq(townWorks.status, 'concluida'));
+  const done = new Set(rows.map((r) => r.work));
+  return {
+    port: workLevel('porto', done),
+    station: workLevel('estacao', done),
+    airport: workLevel('aeroporto', done),
+  };
 }
 
-const docked = (db: Conn) =>
-  db.select().from(tradeShips).where(eq(tradeShips.status, 'cais')).orderBy(asc(tradeShips.seq));
+const waitingOf = (db: Conn, via: ShipRow['via']) =>
+  db
+    .select()
+    .from(tradeShips)
+    .where(and(eq(tradeShips.via, via), eq(tradeShips.status, 'cais')))
+    .orderBy(asc(tradeShips.seq));
+const docked = (db: Conn) => waitingOf(db, 'navio');
+/** Pedidos do aeroporto à espera de uma empresa. */
+const flightsOpen = (db: Conn) => waitingOf(db, 'aviao');
 
-/** Pago por unidade no porto hoje, em milésimos de centavo. */
-async function unitMilliOf(db: Conn, product: ProductId, rules: ShipRules) {
+/** Pago por unidade para fora hoje, em milésimos de centavo. */
+async function unitMilliOf(db: Conn, product: ProductId, rules: { premiumPct: number }) {
   const c = await companyConfig(db);
   return shipUnitMilli(buybackPrice(c.prices[product], c.buyMarginsBps[c.categories[product]]), rules);
 }
 
 /** Valor que o dia ainda permite abrir, e o que sobra no fundo depois das cargas prometidas. */
 async function room(db: Conn, cfg: PortConfig, day: string) {
+  // Quem já partiu gasta só o que pagou: pedido que venceu sem carga devolve o lugar dele no dia.
+  const spent = sql`case when ${tradeShips.status} = 'partiu' then ${tradeShips.paidCents} else ${tradeShips.totalCents} end`;
   const [d] = await db
-    .select({ used: sql<number>`coalesce(sum(${tradeShips.totalCents}), 0)::bigint` })
+    .select({
+      used: sql<number>`coalesce(sum(${spent}), 0)::bigint`,
+      air: sql<number>`coalesce(sum(${spent}) filter (where ${tradeShips.via} = 'aviao'), 0)::bigint`,
+    })
     .from(tradeShips)
     .where(eq(tradeShips.dockedDay, day));
   const [p] = await db
@@ -127,9 +155,15 @@ async function room(db: Conn, cfg: PortConfig, day: string) {
     .from(tradeShips)
     .where(eq(tradeShips.status, 'cais'));
   const fund = await balanceOf(db, await systemAccountId(db, 'trade_fund'));
+  const dayCents = Math.max(0, cfg.limitCents - Number(d?.used ?? 0));
   return {
     fundCents: fund,
-    dayCents: Math.max(0, cfg.limitCents - Number(d?.used ?? 0)),
+    dayCents,
+    /** Parte do dia que ainda é dos aviões. */
+    airCents: Math.max(
+      0,
+      Math.min(dayCents, (cfg.limitCents * cfg.flight.dayPct) / 100 - Number(d?.air ?? 0)),
+    ),
     freeCents: Math.max(0, fund - Number(p?.promised ?? 0)),
   };
 }
@@ -177,12 +211,12 @@ async function openFund(tx: Tx, cfg: PortConfig): Promise<boolean> {
 
 /**
  * `trade.tick`: solta o navio cheio ou vencido, anuncia os próximos e encosta o primeiro da fila quando
- * cabe no limite do dia e no fundo. Pode repetir à vontade.
+ * cabe no limite do dia e no fundo. Depois abre os pedidos do aeroporto. Pode repetir à vontade.
  */
 export async function portTick(db: Db, opts: { tz: string; now?: Date }) {
   const now = opts.now ?? new Date();
   const day = gameDate(now, opts.tz);
-  const out = { left: 0, docked: 0 };
+  const out = { left: 0, docked: 0, flights: 0 };
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('trade-port'))`);
     // Porto fechado no meio do caminho: quem já venceu vai embora do mesmo jeito.
@@ -199,54 +233,113 @@ export async function portTick(db: Db, opts: { tz: string; now?: Date }) {
     out.left = gone.length;
 
     const cfg = await portConfig(tx);
-    if (!cfg.open || !(await buildings(tx)).port || !(await openFund(tx, cfg))) return out;
-
+    const up = await buildings(tx);
+    if (!cfg.open || !(up.port || up.airport) || !(await openFund(tx, cfg))) return out;
     const products = await madeHere(tx);
-    const free = cfg.ship.berths - (await docked(tx)).length;
-    let queue = await tx
-      .select()
-      .from(tradeShips)
-      .where(eq(tradeShips.status, 'previsto'))
-      .orderBy(asc(tradeShips.seq));
-    const [top] = await tx.select().from(tradeShips).orderBy(desc(tradeShips.seq)).limit(1);
-    let [seq, last] = [top?.seq ?? 0, (top?.product ?? null) as ProductId | null];
-    const fill = async (size: number) => {
-      while (products.length && queue.length < size) {
-        const s = nextShip(++seq, products, last, cfg.ship);
-        last = s.product;
-        const [row] = await tx
-          .insert(tradeShips)
-          .values({ seq, ...s, createdAt: now })
-          .returning();
-        queue.push(row!);
-      }
-    };
-    await fill(Math.max(0, free) + AHEAD);
-    for (let i = 0; i < free && queue.length; i++) {
-      const r = await room(tx, cfg, day);
-      const cents = Math.min(cfg.ship.loadCents, r.dayCents, r.freeCents);
-      if (cents < (cfg.ship.loadCents * cfg.ship.minLoadPct) / 100) break;
-      const ship = queue[0]!;
-      const priceMilli = await unitMilliOf(tx, ship.product, cfg.ship);
-      const qty = shipQty(cents, priceMilli);
-      if (qty <= 0) break;
-      await tx
-        .update(tradeShips)
-        .set({
-          status: 'cais',
-          qty,
-          priceMilli,
-          totalCents: sellTotal(priceMilli / 1000, qty),
-          dockedDay: day,
-          dockedAt: now,
-          leavesAt: new Date(now.getTime() + ship.days * DAY),
-        })
-        .where(eq(tradeShips.id, ship.id));
-      queue = queue.slice(1);
-      out.docked++;
-    }
+    if (up.port) out.docked = await dockShips(tx, cfg, up.port, products, day, now);
+    if (up.airport) out.flights = await openFlight(tx, cfg, up.airport, products, opts.tz, now);
     return out;
   });
+}
+
+const lastOf = async (tx: Tx, via: ShipRow['via']) =>
+  (
+    await tx.select().from(tradeShips).where(eq(tradeShips.via, via)).orderBy(desc(tradeShips.seq)).limit(1)
+  )[0];
+
+/** Anuncia os próximos navios e encosta os que cabem: um por nível do porto. */
+async function dockShips(
+  tx: Tx,
+  cfg: PortConfig,
+  level: number,
+  products: ProductId[],
+  day: string,
+  now: Date,
+): Promise<number> {
+  const free = shipBerths(level) - (await docked(tx)).length;
+  let queue = await tx
+    .select()
+    .from(tradeShips)
+    .where(and(eq(tradeShips.via, 'navio'), eq(tradeShips.status, 'previsto')))
+    .orderBy(asc(tradeShips.seq));
+  const top = await lastOf(tx, 'navio');
+  let [seq, last] = [top?.seq ?? 0, top?.product ?? null];
+  while (products.length && queue.length < Math.max(0, free) + AHEAD) {
+    const s = nextShip(++seq, products, last, cfg.ship);
+    last = s.product;
+    const [row] = await tx
+      .insert(tradeShips)
+      .values({ seq, ...s, createdAt: now })
+      .returning();
+    queue.push(row!);
+  }
+  let came = 0;
+  for (let i = 0; i < free && queue.length; i++) {
+    const r = await room(tx, cfg, day);
+    const cents = Math.min(cfg.ship.loadCents, r.dayCents, r.freeCents);
+    if (cents < (cfg.ship.loadCents * cfg.ship.minLoadPct) / 100) break;
+    const ship = queue[0]!;
+    const priceMilli = await unitMilliOf(tx, ship.product, cfg.ship);
+    const qty = shipQty(cents, priceMilli);
+    if (qty <= 0) break;
+    await tx
+      .update(tradeShips)
+      .set({
+        status: 'cais',
+        qty,
+        priceMilli,
+        totalCents: sellTotal(priceMilli / 1000, qty),
+        dockedDay: day,
+        dockedAt: now,
+        leavesAt: new Date(now.getTime() + ship.days * DAY),
+      })
+      .where(eq(tradeShips.id, ship.id));
+    queue = queue.slice(1);
+    came++;
+  }
+  return came;
+}
+
+/** Abre no máximo um pedido por passada, dentro do horário e do intervalo, para o dia não acabar cedo. */
+async function openFlight(
+  tx: Tx,
+  cfg: PortConfig,
+  level: number,
+  products: ProductId[],
+  tz: string,
+  now: Date,
+): Promise<number> {
+  const f = cfg.flight;
+  const { hour } = clock(now, tz);
+  if (!products.length || hour < f.fromHour || hour >= f.toHour) return 0;
+  if ((await flightsOpen(tx)).length >= f.open) return 0;
+  const top = await lastOf(tx, 'aviao');
+  if (top && now.getTime() - top.createdAt.getTime() < f.gapMinutes * 60_000) return 0;
+  const day = gameDate(now, tz);
+  const seq = (top?.seq ?? 0) + 1;
+  const next = nextFlight(seq, products, top?.product ?? null, level, f);
+  const r = await room(tx, cfg, day);
+  const cents = Math.min(next.cents, r.airCents, r.freeCents);
+  if (cents < f.minCents) return 0;
+  const priceMilli = await unitMilliOf(tx, next.product, f);
+  const qty = shipQty(cents, priceMilli);
+  if (qty <= 0) return 0;
+  await tx.insert(tradeShips).values({
+    via: 'aviao',
+    seq,
+    country: next.country,
+    product: next.product,
+    days: 0,
+    status: 'cais',
+    qty,
+    priceMilli,
+    totalCents: sellTotal(priceMilli / 1000, qty),
+    dockedDay: day,
+    dockedAt: now,
+    leavesAt: new Date(now.getTime() + next.hours * HOUR),
+    createdAt: now,
+  });
+  return 1;
 }
 
 // ───────────── Embarcar ─────────────
@@ -268,7 +361,7 @@ async function putOnBoard(
     company: { id: string; accountId: string; ownerUserId: string };
     ship: ShipRow;
     qty: number;
-    via: 'mao' | 'trem';
+    via: 'mao' | 'trem' | 'aviao';
     key: string;
     day: string;
     now: Date;
@@ -303,7 +396,7 @@ async function putOnBoard(
     key: `export:${load!.id}`,
     ...ref,
   });
-  const label = `${qty} × ${PRODUCTS[ship.product].name.toLowerCase()} para o navio ${countryById(ship.country)?.of ?? 'de fora'}`;
+  const label = `${qty} × ${PRODUCTS[ship.product].name.toLowerCase()} para o ${ship.via === 'aviao' ? 'avião' : 'navio'} ${countryById(ship.country)?.of ?? 'de fora'}`;
   await transfer(tx, {
     from: await systemAccountId(tx, 'trade_fund'),
     to: c.accountId,
@@ -359,7 +452,7 @@ export async function loadShip(
     const cfg = await portConfig(tx);
     if (!cfg.open) throw new DomainError('PORT_CLOSED', 'O porto está fechado agora', 409);
     const ship = await lockShip(tx, shipId);
-    if (!ship) throw new DomainError('SHIP_NOT_FOUND', 'Navio não encontrado', 404);
+    if (!ship || ship.via !== 'navio') throw new DomainError('SHIP_NOT_FOUND', 'Navio não encontrado', 404);
     if (ship.status !== 'cais' || !ship.leavesAt || now >= ship.leavesAt)
       throw new DomainError('SHIP_LEFT', 'Este navio não está mais no cais', 409);
     if (ship.loaded >= ship.qty) throw new DomainError('SHIP_FULL', 'O navio já está cheio', 409);
@@ -381,6 +474,55 @@ export async function loadShip(
       day: gameDate(now, opts.tz),
       now,
     });
+  });
+}
+
+// ───────────── Aeroporto ─────────────
+
+/** Envios de avião que a pessoa já fez hoje, com qualquer empresa. */
+const flightsSent = (db: Conn, userId: string, day: string) =>
+  db.$count(
+    exportLoads,
+    and(eq(exportLoads.userId, userId), eq(exportLoads.day, day), eq(exportLoads.via, 'aviao')),
+  );
+
+/** Uma empresa manda o pedido inteiro e o avião parte. O cliente só escolhe o pedido e a empresa. */
+export async function sendFlight(
+  db: Db,
+  userId: string,
+  flightId: string,
+  input: { companyId: string; key: string },
+  opts: { tz: string; now?: Date },
+) {
+  const now = opts.now ?? new Date();
+  const day = gameDate(now, opts.tz);
+  const key = `${userId}:${input.key}`;
+  return db.transaction(async (tx) => {
+    const c = await ownCompany(tx, userId, input.companyId);
+    await lockCompany(tx, c.id);
+    // Duas empresas da mesma pessoa ao mesmo tempo contam no mesmo limite do dia.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`trade-air:${userId}`}))`);
+    const [again] = await tx.select().from(exportLoads).where(eq(exportLoads.idempotencyKey, key));
+    if (again)
+      return { qty: again.qty, totalCents: again.totalCents, netCents: again.totalCents - again.taxCents };
+    const cfg = await portConfig(tx);
+    const { airport } = await buildings(tx);
+    if (!cfg.open || !airport) throw new DomainError('PORT_CLOSED', 'O aeroporto está fechado agora', 409);
+    const f = await lockShip(tx, flightId);
+    if (!f || f.via !== 'aviao') throw new DomainError('FLIGHT_NOT_FOUND', 'Pedido não encontrado', 404);
+    if (f.loaded > 0) throw new DomainError('FLIGHT_TAKEN', 'Outra empresa já mandou este pedido', 409);
+    if (f.status !== 'cais' || !f.leavesAt || now >= f.leavesAt)
+      throw new DomainError('FLIGHT_LEFT', 'O prazo deste pedido acabou', 409);
+    const max = flightsPerDay(airport, cfg.flight);
+    if ((await flightsSent(tx, userId, day)) >= max)
+      throw new DomainError(
+        'FLIGHT_DAY',
+        max === 1 ? 'Você já mandou o seu pedido de hoje' : `Você já mandou os seus ${max} pedidos de hoje`,
+        409,
+      );
+    const sent = await putOnBoard(tx, { company: c, ship: f, qty: f.qty, via: 'aviao', key, day, now });
+    await tx.update(tradeShips).set({ status: 'partiu', leftAt: now }).where(eq(tradeShips.id, f.id));
+    return sent;
   });
 }
 
@@ -582,46 +724,24 @@ export async function mapPort(db: Db) {
     .innerJoin(plots, eq(plots.id, importedItems.plotId))
     .innerJoin(worldObjects, eq(worldObjects.id, plots.worldObjectId));
   return {
-    open: cfg.open && up.port,
-    train: cfg.open && up.port && up.station,
+    open: cfg.open && !!up.port,
+    level: up.port,
+    airLevel: up.airport,
+    train: cfg.open && !!up.port && !!up.station,
     ships: ships.map((s) => ({
       id: s.id,
       country: s.country,
       fill: s.qty ? Math.round((s.loaded / s.qty) * 4) / 4 : 0,
     })),
+    /** Pedidos do aeroporto à espera: cada um é um avião parado no pátio. */
+    flights:
+      cfg.open && up.airport ? (await flightsOpen(db)).map((f) => ({ id: f.id, country: f.country })) : [],
     ornaments,
   };
 }
 
-export async function portOverview(db: Db, userId: string, opts: { tz: string; now?: Date }) {
-  const now = opts.now ?? new Date();
-  const day = gameDate(now, opts.tz);
-  const cfg = await portConfig(db);
-  const c = await companyConfig(db);
-  const market = (p: ProductId) => buybackPrice(c.prices[p], c.buyMarginsBps[c.categories[p]]);
-  const r = await room(db, cfg, day);
-  const rows = await db
-    .select()
-    .from(tradeShips)
-    .where(inArray(tradeShips.status, ['cais', 'previsto']))
-    .orderBy(asc(tradeShips.seq));
-  const ships = [];
-  for (const s of rows.filter((x) => x.status === 'cais' && x.leavesAt! > now)) {
-    const l = await leftFor(db, s, userId, cfg.ship);
-    ships.push({
-      id: s.id,
-      country: s.country,
-      product: s.product,
-      qty: s.qty,
-      loaded: s.loaded,
-      unitCents: s.priceMilli / 1000,
-      marketUnitCents: market(s.product),
-      leavesAt: s.leavesAt!.toISOString(),
-      mine: l.mine,
-      left: l.left,
-      share: shipShare(s.qty, cfg.ship),
-    });
-  }
+/** As empresas da pessoa, com o que têm no depósito, o que está guardado e as viagens de trem. */
+async function firmsOf(db: Db, userId: string) {
   const own = await db
     .select()
     .from(companies)
@@ -658,6 +778,39 @@ export async function portOverview(db: Db, userId: string, opts: { tz: string; n
       })),
     });
   }
+  return firms;
+}
+
+export async function portOverview(db: Db, userId: string, opts: { tz: string; now?: Date }) {
+  const now = opts.now ?? new Date();
+  const day = gameDate(now, opts.tz);
+  const cfg = await portConfig(db);
+  const c = await companyConfig(db);
+  const market = (p: ProductId) => buybackPrice(c.prices[p], c.buyMarginsBps[c.categories[p]]);
+  const r = await room(db, cfg, day);
+  const rows = await db
+    .select()
+    .from(tradeShips)
+    .where(and(eq(tradeShips.via, 'navio'), inArray(tradeShips.status, ['cais', 'previsto'])))
+    .orderBy(asc(tradeShips.seq));
+  const ships = [];
+  for (const s of rows.filter((x) => x.status === 'cais' && x.leavesAt! > now)) {
+    const l = await leftFor(db, s, userId, cfg.ship);
+    ships.push({
+      id: s.id,
+      country: s.country,
+      product: s.product,
+      qty: s.qty,
+      loaded: s.loaded,
+      unitCents: s.priceMilli / 1000,
+      marketUnitCents: market(s.product),
+      leavesAt: s.leavesAt!.toISOString(),
+      mine: l.mine,
+      left: l.left,
+      share: shipShare(s.qty, cfg.ship),
+    });
+  }
+  const firms = await firmsOf(db, userId);
   const lands = await db
     .select({ id: plots.id, cnp: plots.cnp, purpose: plots.purpose, company: companies.name })
     .from(plots)
@@ -665,18 +818,18 @@ export async function portOverview(db: Db, userId: string, opts: { tz: string; n
     .where(and(eq(plots.ownerUserId, userId), isNotNull(plots.worldObjectId)))
     .orderBy(asc(plots.createdAt));
   const mine = await db.select().from(importedItems).where(eq(importedItems.userId, userId));
-  const works = await db
-    .select({ work: townWorks.work, status: townWorks.status })
-    .from(townWorks)
-    .where(and(inArray(townWorks.work, ['porto', 'estacao']), ne(townWorks.status, 'cancelada')));
-  const statusOf = (w: string) => works.find((x) => x.work === w)?.status ?? null;
+  const works = await worksOf(db);
+  const level = (await buildings(db)).port;
   const { hour } = clock(now, opts.tz);
   const enough = (cfg.ship.loadCents * cfg.ship.minLoadPct) / 100;
   return {
     open: cfg.open,
     /** Situação das duas obras: nulo antes de o bairro escolher. */
-    port: statusOf('porto'),
-    station: statusOf('estacao'),
+    port: works.statusOf('porto'),
+    station: works.statusOf('estacao'),
+    level,
+    berths: shipBerths(level),
+    upgrade: works.nextLevel('porto', level),
     ships,
     next: rows
       .filter((x) => x.status === 'previsto')
@@ -689,7 +842,7 @@ export async function portOverview(db: Db, userId: string, opts: { tz: string; n
       })),
     /** Por que não há navio novo agora. */
     waiting:
-      ships.length >= cfg.ship.berths || !rows.length
+      ships.length >= shipBerths(level) || !rows.length
         ? null
         : r.freeCents < enough
           ? ('fundo' as const)
@@ -711,13 +864,83 @@ export async function portOverview(db: Db, userId: string, opts: { tz: string; n
     walletCents: await walletOf(db, userId),
   };
 }
+
+/** Situação das obras de transporte. */
+async function worksOf(db: Db) {
+  const rows = await db
+    .select({ work: townWorks.work, status: townWorks.status })
+    .from(townWorks)
+    .where(ne(townWorks.status, 'cancelada'));
+  const statusOf = (w: string) => rows.find((x) => x.work === w)?.status ?? null;
+  /** O próximo nível, a pesquisa que o libera e em que pé está. Nulo no nível III e antes do prédio. */
+  const nextLevel = (base: 'porto' | 'aeroporto', level: number) => {
+    const def = level ? townWork(`${base}_${level + 1}`) : undefined;
+    return def ? { name: def.name, brings: def.brings!, tech: def.tech!, status: statusOf(def.id) } : null;
+  };
+  return { statusOf, nextLevel };
+}
+
+export async function airportOverview(db: Db, userId: string, opts: { tz: string; now?: Date }) {
+  const now = opts.now ?? new Date();
+  const day = gameDate(now, opts.tz);
+  const cfg = await portConfig(db);
+  const c = await companyConfig(db);
+  const market = (p: ProductId) => buybackPrice(c.prices[p], c.buyMarginsBps[c.categories[p]]);
+  const level = (await buildings(db)).airport;
+  const works = await worksOf(db);
+  const r = await room(db, cfg, day);
+  const { hour } = clock(now, opts.tz);
+  const f = cfg.flight;
+  const flights = cfg.open && level ? (await flightsOpen(db)).filter((x) => x.leavesAt! > now) : [];
+  return {
+    open: cfg.open,
+    airport: works.statusOf('aeroporto'),
+    level,
+    upgrade: works.nextLevel('aeroporto', level),
+    flights: flights.map((x) => ({
+      id: x.id,
+      country: x.country,
+      product: x.product,
+      qty: x.qty,
+      unitCents: x.priceMilli / 1000,
+      marketUnitCents: market(x.product),
+      leavesAt: x.leavesAt!.toISOString(),
+    })),
+    sentToday: await flightsSent(db, userId, day),
+    perDay: flightsPerDay(level, f),
+    /** Por que não há pedido novo agora. */
+    waiting:
+      flights.length || !level || !cfg.open
+        ? null
+        : hour < f.fromHour || hour >= f.toHour
+          ? ('noite' as const)
+          : r.freeCents < f.minCents
+            ? ('fundo' as const)
+            : r.airCents < f.minCents
+              ? ('dia' as const)
+              : ('chegando' as const),
+    fromHour: f.fromHour,
+    toHour: f.toHour,
+    premiumPct: f.premiumPct,
+    limitCents: cfg.limitCents,
+    icBps: c.icBps,
+    companies: await firmsOf(db, userId),
+  };
+}
+
 async function walletOf(db: Db, userId: string) {
   const id = await citizenAccountId(db, userId);
   return id ? balanceOf(db, id) : 0;
 }
 
-/** Quem tem o produto do navio em estoque, fora do que está guardado, e ainda tem parte para embarcar. */
-async function whoCanLoad(db: Db, ship: ShipRow, rules: ShipRules, only?: string): Promise<string[]> {
+/** Quem tem no depósito, fora do que está guardado, o que o navio ou o avião compra, e ainda pode mandar. */
+async function whoCanLoad(
+  db: Db,
+  ship: ShipRow,
+  limit: number,
+  day: string,
+  only?: string,
+): Promise<string[]> {
   const maker = makerOf(ship.product);
   const next = maker && nextStage(maker);
   const kept = next
@@ -725,26 +948,37 @@ async function whoCanLoad(db: Db, ship: ShipRow, rules: ShipRules, only?: string
         and g.status = 'pronta' and exists (select 1 from company_stages n
           where n.company_id = c.id and n.activity = ${next} and n.status = 'pronta')), 0)`
     : sql`0`;
+  // Navio: qualquer sobra serve, até a parte da pessoa. Avião: o pedido inteiro, até os envios do dia.
+  const air = ship.via === 'aviao';
   const r = await db.execute<{ user_id: string }>(sql`
     select distinct c.owner_user_id as user_id
     from companies c
     where c.status <> 'encerrada' ${only ? sql`and c.owner_user_id = ${only}` : sql``}
       and coalesce((select sum(s.qty) from stock_entries s
-        where s.company_id = c.id and s.product = ${ship.product}), 0) > ${kept}
-      and coalesce((select sum(l.qty) from export_loads l
-        where l.ship_id = ${ship.id} and l.user_id = c.owner_user_id), 0) < ${shipShare(ship.qty, rules)}`);
+        where s.company_id = c.id and s.product = ${ship.product}), 0) >= ${kept} + ${air ? ship.qty : 1}
+      and ${
+        air
+          ? sql`(select count(*) from export_loads l
+              where l.user_id = c.owner_user_id and l.via = 'aviao' and l.day = ${day}::date)`
+          : sql`coalesce((select sum(l.qty) from export_loads l
+              where l.ship_id = ${ship.id} and l.user_id = c.owner_user_id), 0)`
+      } < ${limit}`);
   return r.rows.map((x) => x.user_id);
 }
 
-/** Navio que compra o que a pessoa tem agora, para "Para você hoje". */
-export async function portTodo(db: Db, userId: string, now = new Date()) {
+/** Navio ou avião que compra o que a pessoa tem agora, para "Para você hoje". O de prazo mais curto primeiro. */
+export async function portTodo(db: Db, userId: string, tz: string, now = new Date()) {
   const cfg = await portConfig(db);
   if (!cfg.open) return null;
-  for (const s of await docked(db)) {
+  const day = gameDate(now, tz);
+  const perDay = flightsPerDay((await buildings(db)).airport, cfg.flight);
+  for (const s of [...(await flightsOpen(db)), ...(await docked(db))]) {
     if (!s.leavesAt || s.leavesAt <= now || s.loaded >= s.qty) continue;
-    if ((await whoCanLoad(db, s, cfg.ship, userId)).length)
+    const limit = s.via === 'aviao' ? perDay : shipShare(s.qty, cfg.ship);
+    if ((await whoCanLoad(db, s, limit, day, userId)).length)
       return {
         id: s.id,
+        via: s.via,
         country: countryById(s.country)?.of ?? 'de fora',
         product: PRODUCTS[s.product].name.toLowerCase(),
         leavesAt: s.leavesAt,
@@ -753,12 +987,25 @@ export async function portTodo(db: Db, userId: string, now = new Date()) {
   return null;
 }
 
-/** Avisos no celular: navio que compra o que a pessoa tem, última chamada e trem que voltou vazio. */
+/** Avisos no celular: navio ou avião que compra o que a pessoa tem, última chamada e trem que voltou vazio. */
 export async function portNews(db: Db, since: Date, now: Date) {
   const out: { userId: string; key: string; title: string; body: string; route: string; at: Date }[] = [];
   const cfg = await portConfig(db);
   if (!cfg.open) return out;
   const recent = (d: Date) => d >= since && d <= now;
+  const perDay = flightsPerDay((await buildings(db)).airport, cfg.flight);
+  for (const f of await flightsOpen(db)) {
+    if (!f.leavesAt || !f.dockedAt || f.leavesAt <= now || !recent(f.dockedAt)) continue;
+    for (const userId of await whoCanLoad(db, f, perDay, f.dockedDay!))
+      out.push({
+        userId,
+        key: `voo:${f.id}`,
+        title: `Avião ${countryById(f.country)?.of ?? 'de fora'} com pressa`,
+        body: `Ele compra ${PRODUCTS[f.product].name.toLowerCase()} e paga bem. Você tem o pedido inteiro no depósito.`,
+        route: '/aeroporto',
+        at: f.dockedAt,
+      });
+  }
   for (const s of await docked(db)) {
     if (!s.leavesAt || !s.dockedAt || s.leavesAt <= now || s.loaded >= s.qty) continue;
     const call = new Date(Math.max(s.leavesAt.getTime() - LAST_CALL, s.dockedAt.getTime()));
@@ -766,7 +1013,7 @@ export async function portNews(db: Db, since: Date, now: Date) {
     if (!arrived && !recent(call)) continue;
     const country = countryById(s.country)?.of ?? 'de fora';
     const product = PRODUCTS[s.product].name.toLowerCase();
-    for (const userId of await whoCanLoad(db, s, cfg.ship))
+    for (const userId of await whoCanLoad(db, s, shipShare(s.qty, cfg.ship), s.dockedDay!))
       out.push(
         arrived
           ? {
@@ -811,7 +1058,7 @@ export async function portNews(db: Db, since: Date, now: Date) {
   return out;
 }
 
-/** Aviso de navio que já foi embora não sai mais. */
+/** Aviso de navio ou avião que já foi embora não sai mais. */
 export async function dropGoneShipPush(db: Db, now: Date) {
   await db
     .update(pushOutbox)
@@ -820,8 +1067,8 @@ export async function dropGoneShipPush(db: Db, now: Date) {
       and(
         eq(pushOutbox.topic, 'transporte'),
         eq(pushOutbox.status, 'pendente'),
-        sql`${pushOutbox.key} like 'navio:%'`,
-        sql`not exists (select 1 from ${tradeShips} where ${pushOutbox.key} like 'navio:' || ${tradeShips.id} || ':%'
+        sql`(${pushOutbox.key} like 'navio:%' or ${pushOutbox.key} like 'voo:%')`,
+        sql`not exists (select 1 from ${tradeShips} where split_part(${pushOutbox.key}, ':', 2) = ${tradeShips.id}::text
           and ${tradeShips.status} = 'cais' and ${tradeShips.leavesAt} > ${now.toISOString()}::timestamptz)`,
       ),
     );

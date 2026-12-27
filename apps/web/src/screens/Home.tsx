@@ -1,6 +1,7 @@
 import {
   Hammer,
   Ship,
+  Plane,
   Siren,
   CalendarDays,
   ChevronDown,
@@ -34,6 +35,7 @@ const KIND_ICON = {
   empresa: Factory,
   bairro: Hammer,
   ocorrencia: Siren,
+  aviao: Plane,
   navio: Ship,
 } as const;
 import { lazy, Suspense, useEffect, useState } from 'react';

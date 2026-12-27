@@ -39,8 +39,9 @@ export const PUSH_TOPICS = [
   },
   {
     id: 'transporte',
-    title: 'Porto e trem',
-    about: 'Quando um navio compra o que você tem no depósito, está de saída, ou o trem sai sem a sua carga.',
+    title: 'Porto, trem e aeroporto',
+    about:
+      'Quando um navio ou avião compra o que você tem no depósito, está de saída, ou o trem sai sem a sua carga.',
   },
   {
     id: 'ocorrencias',

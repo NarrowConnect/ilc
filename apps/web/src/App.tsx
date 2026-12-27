@@ -34,6 +34,7 @@ import { PublicProfile } from './screens/PublicProfile';
 // O 3D (three.js) só é baixado quando o cidadão abre o Mundo.
 const World = lazy(() => import('./screens/World'));
 const Town = lazy(() => import('./screens/Town'));
+const Airport = lazy(() => import('./screens/Airport'));
 const Port = lazy(() => import('./screens/Port'));
 const Resources = lazy(() => import('./screens/Resources'));
 const Incidents = lazy(() => import('./screens/Incidents'));
@@ -144,6 +145,19 @@ function Screens({ path, tries }: { path: string; tries: number }) {
             }
           >
             <World />
+          </Suspense>
+        );
+        break;
+      case '/aeroporto':
+        screen = (
+          <Suspense
+            fallback={
+              <main className="center-page">
+                <Spinner quiet />
+              </main>
+            }
+          >
+            <Airport />
           </Suspense>
         );
         break;

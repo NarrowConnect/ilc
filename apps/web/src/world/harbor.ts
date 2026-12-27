@@ -1,16 +1,22 @@
 import { WORLD_SIZE, worldKind } from '@nd/shared';
 import * as THREE from 'three';
-import { farol, hullOf, navio, portTrain, sea } from './harbor-models';
+import { berth, farol, hullOf, navio, portTrain, sea } from './harbor-models';
+import type { MapFlight } from './airfield';
 import { Mb } from './mb';
 import { trilho } from './tech-parts';
 
 /** O que o servidor conta do porto para o mapa (doc 53, etapa 6). */
 export interface MapPort {
   open: boolean;
+  /** Nível do porto e do aeroporto prontos; 0 antes do prédio. */
+  level: number;
+  airLevel: number;
   /** O trem liga a estação ao cais. */
   train: boolean;
   /** `fill`: quanto da carga já subiu, de 0 a 1, em quartos. */
   ships: { id: string; country: string; fill: number }[];
+  /** Pedidos do aeroporto à espera de uma empresa. */
+  flights: MapFlight[];
   ornaments: { objectId: string; item: string }[];
 }
 
@@ -19,6 +25,8 @@ const SEA = { z: 7, w: 8, d: 35 };
 /** Linha do trem: a mesma dos trilhos da pesquisa e do cais. */
 const RAIL_X = 48.3;
 const ARRIVE = 14;
+/** Vagas dos navios ao longo da costa, a partir do meio do porto: uma por nível. */
+const BERTHS = [0, 9.2, -9.2];
 const ease = (u: number) => u * u * (3 - 2 * u);
 
 /** Mar, navios e trem do porto. Só cenário: a carga e o preço estão na tela do Porto. */
@@ -30,6 +38,8 @@ export class WorldHarbor {
   private train: THREE.Mesh | null = null;
   private arrivals = new Map<string, number>();
   private known: Set<string> | null = null;
+  /** Vaga de cada navio: quem já está no cais não muda de lugar quando outro parte. */
+  private slots = new Map<string, number>();
   private key = '';
 
   constructor(private material: THREE.Material) {}
@@ -40,7 +50,7 @@ export class WorldHarbor {
 
   /** `site`: onde está o porto, mesmo ainda em obra. Devolve se algo mudou. */
   set(site: { x: number; y: number } | null, port: MapPort): boolean {
-    const key = JSON.stringify([site, port.train, port.ships]);
+    const key = JSON.stringify([site, port.train, port.ships, port.level]);
     if (key === this.key) return false;
     this.key = key;
     this.clear();
@@ -54,10 +64,27 @@ export class WorldHarbor {
     );
     // Os trilhos atravessam a rua entre a estação e o cais.
     if (port.train) still.piece(trilho(false).translate(RAIL_X - 0.5, 0.01, site.y - 1));
+    const mid = site.y + len / 2;
+    for (const off of BERTHS.slice(1, port.level))
+      still.piece(
+        berth()
+          .build()
+          .translate(WORLD_SIZE + 0.3, 0, mid + off),
+      );
     this.add(still.build());
-    port.ships.forEach((s, i) => {
+    for (const id of [...this.slots.keys()]) if (!port.ships.some((s) => s.id === id)) this.slots.delete(id);
+    port.ships.forEach((s) => {
+      const taken = new Set(this.slots.values());
+      if (!this.slots.has(s.id))
+        this.slots.set(
+          s.id,
+          Math.max(
+            0,
+            BERTHS.findIndex((_, i) => !taken.has(i)),
+          ),
+        );
       const o = this.add(navio(s.fill, hullOf(s.country)).build(), true);
-      o.position.set(WORLD_SIZE + 1.65, -0.42, site.y + len / 2 - 0.2 + i * 9);
+      o.position.set(WORLD_SIZE + 1.65, -0.42, mid - 0.2 + BERTHS[this.slots.get(s.id)!]!);
       o.userData.z = o.position.z;
       o.userData.id = s.id;
       this.ships.push(o);

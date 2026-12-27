@@ -2,8 +2,8 @@ import { z } from 'zod';
 import type { ProductId } from './companies.js';
 
 /**
- * Porto e trem (doc 53, etapa 6): navios que compram dos jogadores, trem que leva a carga e enfeites
- * de fora. Regras puras: a mesma conta vale na tela, no servidor e no simulador.
+ * Porto, trem e aeroporto (doc 53, etapas 6 e 7): navios e aviões que compram dos jogadores, trem que
+ * leva a carga e enfeites de fora. Regras puras: a mesma conta vale na tela, no servidor e no simulador.
  */
 
 /** Países de fora, todos inventados. `of`: como o nome entra depois de "navio". `hull`: cor do casco do navio. */
@@ -27,8 +27,6 @@ export const shipRulesSchema = z
     maxDays: z.number().int().min(1).max(14),
     /** Parte da carga que cada pessoa pode embarcar (%). */
     sharePct: z.number().int().min(1).max(100),
-    /** Navios no cais ao mesmo tempo. */
-    berths: z.number().int().min(1).max(3),
   })
   .refine((v) => v.minDays <= v.maxDays, 'O prazo menor não pode passar do maior');
 export type ShipRules = z.infer<typeof shipRulesSchema>;
@@ -39,8 +37,61 @@ export const DEFAULT_SHIP_RULES: ShipRules = {
   minDays: 1,
   maxDays: 3,
   sharePct: 25,
-  berths: 1,
 };
+
+/** Navios no cais ao mesmo tempo: um por nível do porto. */
+export const shipBerths = (portLevel: number) => Math.max(0, Math.min(3, portLevel));
+
+const hours = z.number().int().min(1).max(48);
+export const flightRulesSchema = z
+  .object({
+    /** Quanto o avião paga acima do que o Mercado Nacional paga (%). */
+    premiumPct: z.number().int().min(0).max(100),
+    /** Valor de um pedido, do menor ao maior. */
+    minCents: z.number().int().min(5_00).max(1_000_000_00),
+    maxCents: z.number().int().min(5_00).max(1_000_000_00),
+    /** Prazo de cada pedido, e o prazo com o Aeroporto III. */
+    minHours: hours,
+    maxHours: hours,
+    longMinHours: hours,
+    longMaxHours: hours,
+    /** Pedidos abertos ao mesmo tempo e minutos entre um e outro. */
+    open: z.number().int().min(1).max(6),
+    gapMinutes: z.number().int().min(5).max(720),
+    /** Pedidos novos só chegam entre estas horas do dia. */
+    fromHour: z.number().int().min(0).max(23),
+    toHour: z.number().int().min(1).max(24),
+    /** Envios de cada pessoa por dia, e com o Aeroporto II. */
+    perDay: z.number().int().min(1).max(10),
+    perDayCargo: z.number().int().min(1).max(10),
+    /** Parte do limite do dia que os aviões podem usar; o resto fica para os navios (%). */
+    dayPct: z.number().int().min(1).max(100),
+  })
+  .refine((v) => v.minCents <= v.maxCents, 'O pedido menor não pode passar do maior')
+  .refine(
+    (v) => v.minHours <= v.maxHours && v.longMinHours <= v.longMaxHours,
+    'O prazo menor não pode passar do maior',
+  )
+  .refine((v) => v.fromHour < v.toHour, 'A hora de abrir precisa vir antes da de fechar');
+export type FlightRules = z.infer<typeof flightRulesSchema>;
+export const DEFAULT_FLIGHT_RULES: FlightRules = {
+  premiumPct: 40,
+  minCents: 60_00,
+  maxCents: 160_00,
+  minHours: 3,
+  maxHours: 6,
+  longMinHours: 6,
+  longMaxHours: 12,
+  open: 3,
+  gapMinutes: 90,
+  fromHour: 7,
+  toHour: 21,
+  perDay: 1,
+  perDayCargo: 2,
+  dayPct: 30,
+};
+/** Envios de avião por pessoa no dia, pelo nível do aeroporto. */
+export const flightsPerDay = (level: number, r: FlightRules) => (level >= 2 ? r.perDayCargo : r.perDay);
 
 export const trainRulesSchema = z.object({
   /** Horas do dia em que o trem sai. */
@@ -114,7 +165,7 @@ export const DEFAULT_IMPORT_PRICES: Record<ImportId, number> = {
 };
 
 /** Preço por unidade no porto, em milésimos de centavo, a partir do que o Mercado Nacional paga. */
-export const shipUnitMilli = (marketUnitCents: number, r: ShipRules) =>
+export const shipUnitMilli = (marketUnitCents: number, r: { premiumPct: number }) =>
   Math.round(marketUnitCents * 10 * (100 + r.premiumPct));
 
 /** Tamanho da carga que cabe no valor, em número redondo que se divide pelas partes. */
@@ -141,6 +192,26 @@ export function nextShip(seq: number, products: readonly ProductId[], last: Prod
     country: COUNTRIES[scatter(seq * 3) % COUNTRIES.length]!.id as CountryId,
     product: pool[scatter(seq * 3 + 1) % pool.length]!,
     days: r.minDays + (scatter(seq * 3 + 2) % (r.maxDays - r.minDays + 1)),
+  };
+}
+
+/** País, produto, valor e prazo em horas do pedido de número `seq`. */
+export function nextFlight(
+  seq: number,
+  products: readonly ProductId[],
+  last: ProductId | null,
+  level: number,
+  r: FlightRules,
+) {
+  const pool = products.length > 1 ? products.filter((p) => p !== last) : products;
+  // Outra sequência: o avião não repete o país e o produto do navio de mesmo número.
+  const n = 100_000 + seq * 4;
+  const [min, max] = level >= 3 ? [r.longMinHours, r.longMaxHours] : [r.minHours, r.maxHours];
+  return {
+    country: COUNTRIES[scatter(n) % COUNTRIES.length]!.id as CountryId,
+    product: pool[scatter(n + 1) % pool.length]!,
+    hours: min + (scatter(n + 2) % (max - min + 1)),
+    cents: r.minCents + (scatter(n + 3) % (r.maxCents - r.minCents + 1)),
   };
 }
 

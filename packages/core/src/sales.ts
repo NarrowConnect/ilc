@@ -10,7 +10,7 @@ export interface SaleView {
   product: ProductId;
   qty: number;
   /** `obra`: material entregue a uma obra do bairro, pago pelo governo. `navio`: carga embarcada no porto. */
-  buyer: 'mercado' | 'cidadao' | 'obra' | 'navio';
+  buyer: 'mercado' | 'cidadao' | 'obra' | 'navio' | 'aviao';
   /** Preço por unidade em centavos, com fração. */
   unitCents: number;
   grossCents: number;

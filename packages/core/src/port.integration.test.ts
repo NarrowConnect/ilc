@@ -14,11 +14,18 @@ import {
   trainTrips,
   users,
 } from '@nd/db';
-import { DEFAULT_IMPORT_PRICES, shipShare, DEFAULT_SHIP_RULES, taxOn } from '@nd/shared';
+import {
+  DEFAULT_FLIGHT_RULES,
+  DEFAULT_IMPORT_PRICES,
+  shipShare,
+  DEFAULT_SHIP_RULES,
+  taxOn,
+} from '@nd/shared';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  airportOverview,
   balanceOf,
   bootstrapState,
   buyImport,
@@ -40,6 +47,7 @@ import {
   portNews,
   portOverview,
   portTick,
+  sendFlight,
   setTrain,
   stockOf,
   systemAccountId,
@@ -115,19 +123,19 @@ describe.skipIf(!baseUrl)('porto e trem (integração)', () => {
     const reserve = async () => balanceOf(db, await systemAccountId(db, 'bcd_reserve'));
     const before = await reserve();
     await set('trade.open', 1);
-    expect(await tick(0)).toEqual({ left: 0, docked: 0 });
+    expect(await tick(0)).toEqual({ left: 0, docked: 0, flights: 0 });
     await set('trade.open', 0);
     await work('porto');
-    expect(await tick(0)).toEqual({ left: 0, docked: 0 });
+    expect(await tick(0)).toEqual({ left: 0, docked: 0, flights: 0 });
     expect(await fund()).toBe(0);
     expect(await codeOf(buyImport(db, who.ana!, 'gnomo'))).toBe('PORT_CLOSED');
     await set('trade.open', 1);
-    expect(await tick(0)).toEqual({ left: 0, docked: 1 });
+    expect(await tick(0)).toEqual({ left: 0, docked: 1, flights: 0 });
     expect(await fund()).toBe(100_000_00);
     expect(before - (await reserve())).toBe(100_000_00);
     // Repetir não abre outro fundo nem outro navio, mesmo com o valor mudado depois.
     await set('trade.fund_cents', 50_000_00);
-    expect(await tick(0)).toEqual({ left: 0, docked: 0 });
+    expect(await tick(0)).toEqual({ left: 0, docked: 0, flights: 0 });
     expect(await fund()).toBe(100_000_00);
   });
 
@@ -197,9 +205,9 @@ describe.skipIf(!baseUrl)('porto e trem (integração)', () => {
     const [row] = await db.select().from(tradeShips).where(eq(tradeShips.id, s.id));
     expect(row!.loaded).toBe(row!.qty);
     // Cheio, ele sai; o próximo espera o limite do dia seguinte.
-    expect(await tick(1)).toEqual({ left: 1, docked: 0 });
+    expect(await tick(1)).toEqual({ left: 1, docked: 0, flights: 0 });
     expect(await see('ana', 1)).toMatchObject({ ships: [], waiting: 'dia' });
-    expect(await tick(13)).toEqual({ left: 0, docked: 1 });
+    expect(await tick(13)).toEqual({ left: 0, docked: 1, flights: 0 });
     await set('trade.ship', DEFAULT_SHIP_RULES);
   });
 
@@ -266,6 +274,111 @@ describe.skipIf(!baseUrl)('porto e trem (integração)', () => {
     expect(await db.$count(importedItems)).toBe(2);
   });
 
+  describe('aeroporto', () => {
+    /** 5/1/2027, 0h em Brasília. */
+    const D = 12 + 24 * 8;
+    const air = (u: string, h: number) => airportOverview(db, who[u]!, { tz: TZ, now: at(h) });
+    const fly = (u: string, id: string, h: number, key: string = randomUUID()) =>
+      sendFlight(db, who[u]!, id, { companyId: firm[u]!, key }, { tz: TZ, now: at(h) });
+    const stock = (qty: number) =>
+      Promise.all(['ana', 'bia', 'caio'].flatMap((u) => [give(u, 'trigo', qty), give(u, 'farinha', qty)]));
+
+    it('sem o prédio nada abre; com ele, um pedido por vez, de dia e com intervalo', async () => {
+      expect((await tick(D + 6)).flights).toBe(0);
+      expect(await air('ana', D + 6)).toMatchObject({ airport: null, level: 0, upgrade: null, flights: [] });
+      await work('aeroporto');
+      expect((await tick(D + 6)).flights).toBe(0);
+      expect((await air('ana', D + 6)).waiting).toBe('noite');
+      expect((await tick(D + 7)).flights).toBe(1);
+      expect((await tick(D + 8)).flights).toBe(0);
+      expect((await tick(D + 8.5)).flights).toBe(1);
+      const v = await air('ana', D + 8.5);
+      expect(v).toMatchObject({ level: 1, perDay: 1, sentToday: 0, upgrade: { tech: 'carga_aerea' } });
+      for (const f of v.flights) {
+        expect(f.unitCents).toBeCloseTo(f.marketUnitCents * 1.4, 2);
+        const [row] = await db.select().from(tradeShips).where(eq(tradeShips.id, f.id));
+        expect(row!.totalCents).toBeLessThanOrEqual(DEFAULT_FLIGHT_RULES.maxCents);
+      }
+      expect((await mapPort(db)).flights).toHaveLength(2);
+      // O porto não mistura os pedidos do avião com os navios.
+      expect((await see('ana', D + 8.5)).ships.map((s) => s.id)).not.toContain(v.flights[0]!.id);
+    });
+
+    it('um pedido é de uma empresa só, pago na hora, e cada pessoa manda um por dia', async () => {
+      const [first, second] = (await air('ana', D + 9)).flights;
+      await stock(2000);
+      const todo = await todayForYou(db, who.ana!, false, TZ, at(D + 9));
+      expect(todo.items.map((i) => i.id)).toContain(`aviao:${first!.id}`);
+      const news = (await portNews(db, at(D + 6), at(D + 9))).filter((x) => x.key === `voo:${first!.id}`);
+      expect(news.map((x) => x.userId)).toContain(who.ana);
+      expect(news[0]!.route).toBe('/aeroporto');
+      expect(await codeOf(load('ana', first!.id, 1, D + 9))).toBe('SHIP_NOT_FOUND');
+      const box = await fund();
+      const race = await Promise.all([
+        codeOf(fly('ana', first!.id, D + 9)),
+        codeOf(fly('bia', first!.id, D + 9)),
+      ]);
+      expect([...race].sort()).toEqual(['FLIGHT_TAKEN', 'ok']);
+      const [won, lost] = race[0] === 'ok' ? ['ana', 'bia'] : ['bia', 'ana'];
+      const [row] = await db.select().from(tradeShips).where(eq(tradeShips.id, first!.id));
+      expect(row).toMatchObject({ status: 'partiu', loaded: row!.qty, paidCents: row!.totalCents });
+      expect(box - (await fund())).toBe(row!.totalCents);
+      expect(await codeOf(fly(won!, second!.id, D + 9))).toBe('FLIGHT_DAY');
+      const key = randomUUID();
+      const twice = await Promise.all([
+        fly(lost!, second!.id, D + 9, key),
+        fly(lost!, second!.id, D + 9, key),
+      ]);
+      expect(twice[0]).toEqual(twice[1]);
+      expect((await companySales(db, who[won!]!, firm[won!]!)).sales[0]).toMatchObject({ buyer: 'aviao' });
+      expect((await air(won!, D + 9)).sentToday).toBe(1);
+    });
+
+    it('os aviões ficam na parte deles do dia, e o pedido vencido devolve o lugar', async () => {
+      const next = D + 24;
+      const max = (2000_00 * DEFAULT_FLIGHT_RULES.dayPct) / 100;
+      await set('trade.flight', { ...DEFAULT_FLIGHT_RULES, open: 6, gapMinutes: 5, longMinHours: 12 });
+      let n = 0;
+      for (let i = 0; i < 12; i++) n += (await tick(next + 7 + i / 10)).flights;
+      const rows = await db
+        .select()
+        .from(tradeShips)
+        .where(eq(tradeShips.dockedDay, gameDate(at(next + 7), TZ)));
+      const planes = rows.filter((r) => r.via === 'aviao');
+      expect(planes).toHaveLength(n);
+      expect(n).toBeGreaterThanOrEqual(3);
+      expect(planes.reduce((a, r) => a + r.totalCents, 0)).toBeLessThanOrEqual(max);
+      expect(await codeOf(fly('ana', planes[0]!.id, next + 20))).toBe('FLIGHT_LEFT');
+      // Seis horas depois todos venceram, e o mesmo dia ainda recebe pedidos.
+      const again = await tick(next + 15);
+      expect(again.left).toBeGreaterThanOrEqual(n);
+      expect(again.flights).toBe(1);
+      await set('trade.flight', DEFAULT_FLIGHT_RULES);
+    });
+
+    it('os níveis liberam dois envios por dia, prazo maior e mais navios no cais', async () => {
+      const day = D + 48;
+      await work('aeroporto_2');
+      await work('aeroporto_3');
+      await work('porto_2');
+      await tick(day + 7);
+      await tick(day + 9);
+      const v = await air('ana', day + 9);
+      expect(v).toMatchObject({ level: 3, perDay: 2, upgrade: null });
+      for (const f of v.flights) {
+        expect(new Date(f.leavesAt).getTime() - at(day + 9).getTime()).toBeGreaterThan(3 * HOUR);
+        expect((await fly('ana', f.id, day + 9)).netCents).toBeGreaterThan(0);
+      }
+      expect(v.flights).toHaveLength(2);
+      const port = await see('ana', day + 9);
+      expect(port).toMatchObject({ level: 2, berths: 2, upgrade: { tech: 'porto_automatico' } });
+      // O limite do dia não cresce: o segundo navio encosta no dia seguinte.
+      await tick(day + 25);
+      expect((await see('ana', day + 25)).ships.length).toBeGreaterThanOrEqual(1);
+      expect((await see('ana', day + 25)).ships.length).toBeLessThanOrEqual(2);
+    });
+  });
+
   it('sem dinheiro no fundo, nenhum navio encosta; e as contas fecham', async () => {
     const left = await fund();
     await db.transaction(async (tx) =>
@@ -278,9 +391,9 @@ describe.skipIf(!baseUrl)('porto e trem (integração)', () => {
         idempotencyKey: 'seca',
       }),
     );
-    expect((await tick(24 * 8)).docked).toBe(0);
-    await tick(24 * 12);
-    expect(await see('ana', 24 * 12)).toMatchObject({ ships: [], waiting: 'fundo' });
+    expect((await tick(24 * 14)).docked).toBe(0);
+    await tick(24 * 18);
+    expect(await see('ana', 24 * 18)).toMatchObject({ ships: [], waiting: 'fundo' });
     expect(await closeCompanyDays(db, { tz: TZ, now: at(24 * 3) })).toBeGreaterThan(0);
     expect((await checkLedger(db)).ok).toBe(true);
     expect(await db.$count(ledgerEntries, eq(ledgerEntries.reason, 'export_sale'))).toBe(

@@ -11,7 +11,7 @@
 | 4 | Pesquisas no mapa e aviões | 1 | `0055` | Não | Na `main` (falta o dono implantar) |
 | 5 | Empresa que cresce | – | `0056` | Feita | Na `main` (falta o dono implantar) |
 | 6 | Porto e trem | 2 e 5 | `0057` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
-| 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | Sim | Sim | A fazer |
+| 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | `0058` | Feita | Pronta na branch (falta o dono autorizar o envio) |
 | 8 | Móveis e máquinas | 5 | Sim | Sim | A fazer |
 
 **Regra de pronto, para todas:** testes de integração do que mexe com dinheiro ou estoque, telas vistas no navegador, valores no catálogo de `settings`, aviso novo em `PUSH_TOPICS`, documentação e data registrada no doc 40. Etapa que mexe na economia nasce com interruptor desligado, para o dono ligar.
@@ -166,7 +166,7 @@ As perguntas dos exames e os textos da Biblioteca **não estão no repositório*
 
 | Parte | Regra |
 | --- | --- |
-| Peças | Cada uma das 37 pesquisas tem uma peça. Pronta, ela aparece no bairro; em andamento, há uma placa no lugar. O efeito da pesquisa não muda |
+| Peças | Cada pesquisa tem uma peça (eram 37; a etapa 7 levou a 42). Pronta, ela aparece no bairro; em andamento, há uma placa no lugar. O efeito da pesquisa não muda |
 | Quando vale | Assim que o deploy terminar, mesmo com o bairro vivo desligado. As pesquisas já concluídas aparecem na hora |
 | Lugar | Calculado no aparelho: o preferido ou, se estiver ocupado, o livre mais perto. Desvia de tudo o que existe e dos lugares de obra futura. Sem espaço, a peça não aparece |
 | O que não é | A peça não é objeto do mapa: não ocupa lote, não impede construção e não se move no Construir. Se alguém construir ali, ela muda de lugar. Árvore e flor debaixo dela só deixam de ser desenhadas |
@@ -182,7 +182,7 @@ As perguntas dos exames e os textos da Biblioteca **não estão no repositório*
 
 - **Regras:** `packages/shared/src/tech-props.ts` (peça, lugar e texto) e `planes.ts` (limites do recado). Pesquisa nova em `SEED_TECHS` precisa de uma peça: o teste cobra.
 - **Servidor:** `packages/core/src/planes.ts`. Tabela `town_banners`, migration `0055`.
-- **Mapa:** em `apps/web/src/world`, `tech-parts.ts` (peças básicas), `tech-models.ts` (os 37 modelos), `techs.ts` (desenho e toque) e `plane.ts` (avião).
+- **Mapa:** em `apps/web/src/world`, `tech-parts.ts` (peças básicas), `tech-models.ts` (os modelos), `techs.ts` (desenho e toque) e `plane.ts` (avião).
 
 | Rota | Quem | O que faz |
 | --- | --- | --- |
@@ -345,10 +345,76 @@ Sete obras da fase Cidade (sete obras prontas ou mais): tratamento de água, tra
 - Medir num celular de verdade.
 - O segundo lugar no cais e os níveis do porto são da etapa 7. O pão especial e os móveis, da etapa 8.
 
-## Etapa 7: quartel, aeroporto e níveis
+## Etapa 7: quartel, aeroporto e níveis (pronta na branch)
 
-- Quartel com `opens` para o Conflito, teatro, estádio e aeroporto.
-- Cinco pesquisas novas em `SEED_TECHS` e o nível de cada prédio em `town_works.level`. Níveis II e III mudam a peça no mapa e o limite de navios, de voos e de prazo.
+| Aeroporto I | Aeroporto III | Porto III | Quartel |
+| --- | --- | --- | --- |
+| ![Aeroporto I](assets/bairro-etapa7/mapa-aeroporto-1.jpg) | ![Aeroporto III](assets/bairro-etapa7/mapa-aeroporto-3.jpg) | ![Porto III](assets/bairro-etapa7/mapa-porto-3.jpg) | ![Quartel](assets/bairro-etapa7/mapa-quartel.jpg) |
+
+| Tela do Aeroporto | Mandar um pedido | Votação | Teatro e estádio |
+| --- | --- | --- | --- |
+| ![Aeroporto](assets/bairro-etapa7/tela-aeroporto.jpg) | ![Mandar](assets/bairro-etapa7/tela-mandar.jpg) | ![Votação](assets/bairro-etapa7/votacao.jpg) | ![Teatro e estádio](assets/bairro-etapa7/mapa-teatro-e-estadio.jpg) |
+
+### Obras novas
+
+| Obra | Material | Dias | O que traz |
+| --- | --- | --- | --- |
+| Quartel | 1.500 tábuas, 1.200 aços | 5 | Segurança para mais 10 mil; abre os serviços militares |
+| Teatro | 900 e 400 | 5 | Lazer para mais 30 mil |
+| Estádio | 1.500 e 1.500 | 8 | Lazer para mais 50 mil |
+| Aeroporto | 2.500 e 3.000 | 14 | Pedidos com pressa de outros países; pede a pesquisa Aviação civil |
+| Porto II e III | o mesmo do porto | 10 | Dois e três navios ao mesmo tempo; Terminal de contêineres e Porto automático |
+| Aeroporto II e III | o mesmo do aeroporto | 14 | Dois envios por dia; depois, mais horas de prazo e segunda pista; Carga aérea e Aeroporto internacional |
+
+As quatro primeiras são da fase Metrópole: entram na votação com 16 obras prontas. Os níveis não contam para a fase.
+
+### Regras
+
+- **Nível:** é uma obra coletiva comum, em cima do prédio que já existe. Ele continua funcionando durante a obra, com um guindaste no mapa. Ao terminar, o `kind` do prédio muda e o lugar é o mesmo.
+- **Votação:** duas obras que cuidam de atributo e uma que abre algo novo. Quando faltam as primeiras, as que abrem completam as três opções.
+- **Aeroporto no mapa:** ocupa 29×9 e tira 18 pontas de rua que ficam embaixo dele (`paves`). Cancelar a obra devolve as ruas.
+- **Pedido de avião:** até três abertos, chegam das 7h às 21h, com pelo menos 90 minutos entre um e outro. Vale Đ 60 a 160, espera de 3 a 6 horas (6 a 12 no nível III) e paga 40% a mais que o Mercado Nacional.
+- **Quem manda:** uma empresa só, com o pedido inteiro. É pago na hora, com IC, e o avião parte. Um envio por dia para cada pessoa; dois no nível II.
+- **Dinheiro:** sai do mesmo caixa e do mesmo limite por dia do porto. Os aviões usam até 30% do limite. Pedido que venceu devolve a sua parte.
+- **Comprar no Mercado Nacional para mandar de avião** rende menos de 10%, num pedido pequeno por dia. É pouco para virar atalho; há teste que segura esse teto.
+
+### Onde está
+
+| Parte | Onde |
+| --- | --- |
+| Regras puras | `shared/town.ts` (`TOWN_WORKS`, `workBefore`, `workLevel`), `shared/port.ts` (`nextFlight`, `flightsPerDay`, `shipBerths`) e `baseKind` em `world.ts` |
+| Dinheiro e estoque | `core/port.ts` (`openFlight`, `sendFlight`, `airportOverview`), pelo mesmo caminho do navio |
+| Tabelas | `trade_ships.via` separa navio e avião; `outside_sales` tem o comprador `aviao` |
+| Settings | `trade.flight` e as obras novas em `town.works` |
+| Rotas | `GET /airport` e `POST /airport/flights/:id/send` |
+| Telas | `Airport.tsx` (`/aeroporto`), níveis em `Port.tsx`, partes comuns em `port-parts.tsx` |
+| Mapa | `world/city-models.ts` (prédios) e `airfield.ts` (aviões parados e decolagem) |
+| Pesquisas | Cinco novas em `SEED_TECHS`, com peça em `TECH_PROPS`: são 42 |
+| Aviso no celular | No assunto do porto, que passou a se chamar "Porto, trem e aeroporto" |
+
+### Simulação
+
+90 dias, 40 participantes e 28 empresas que ampliam (`--port 1 --air 1` e `--air 3`). Nenhuma regra do dinheiro foi quebrada. Arquivos em `docs/assets/simulacao/bairro/`.
+
+| No fim | Só o porto | Aeroporto I | Porto e aeroporto III |
+| --- | --- | --- | --- |
+| Navios que encostaram | 74 | 76 | 81 |
+| Pedidos de avião | 0 | 601 | 426 |
+| Vendido a outros países | Đ 103.192 | Đ 130.232 | Đ 140.733 |
+| Por avião | 0 | Đ 24.577 | Đ 33.750 |
+| Caixa do porto | Đ 37.558 | Đ 10.518 | Đ 17 |
+| Inflação | 0 | 0 | 0 |
+
+**O que pede atenção:** com o aeroporto, o caixa do porto dura cerca de três meses, contra cinco só com o porto. Quando ele acaba, navios e aviões esperam a compra de enfeites, e ninguém perde nada. As saídas são baixar o limite por dia ou dar mais motivo para comprar enfeites. A simulação começa com tudo pronto; no jogo, cada nível leva semanas.
+
+### Pôr no ar
+
+1. Deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada (doc 51). Não precisa de APK novo.
+2. As obras e as pesquisas aparecem sozinhas quando chega a vez de cada uma. O aeroporto abre junto com o comércio do porto (`trade.open`).
+
+### O que falta conferir
+
+- Medir num celular de verdade. No modo economia do mapa, o avião some em vez de decolar.
 
 ## Etapa 8: móveis e máquinas
 

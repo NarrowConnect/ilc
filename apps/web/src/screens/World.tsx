@@ -1,5 +1,6 @@
 import {
   arcade,
+  baseKind,
   footprint,
   PLACEMENT_MESSAGES,
   placementProblem,
@@ -32,6 +33,8 @@ import {
   Pencil,
   Plus,
   RotateCw,
+  Plane,
+  Shield,
   Ship,
   Siren,
   TrainFront,
@@ -92,6 +95,8 @@ interface TownMap {
   voting: boolean;
   sewer: boolean;
   works: { objectId: string; id: string; done: boolean; stage: number }[];
+  /** Prédio pronto que os cidadãos estão levando ao próximo nível. */
+  upgrading: { objectId: string; id: string }[];
   /** Polícia e bombeiros: equipes na rua e chamados abertos. */
   incidents: { teams: { policia: boolean; bombeiro: boolean }; calls: MapCall[] };
 }
@@ -172,6 +177,12 @@ const isSingle = (kind: string) => {
   return !!k && k.w === 1 && k.h === 1;
 };
 
+const PAGE_ICON: Record<string, ReactNode> = {
+  estacao: <TrainFront size={18} />,
+  aeroporto: <Plane size={18} />,
+  quartel: <Shield size={18} />,
+};
+
 export default function World() {
   const { me } = useSession();
   const isAdmin = me?.user.roles.includes('admin') ?? false;
@@ -195,11 +206,12 @@ export default function World() {
       voting: false,
       sewer: false,
       works: [],
+      upgrading: [],
       incidents: { teams: { policia: false, bombeiro: false }, calls: [] },
     },
     techs: [],
     planes: { minutes: 0, messages: [] },
-    port: { open: false, train: false, ships: [], ornaments: [] },
+    port: { open: false, level: 0, airLevel: 0, train: false, ships: [], flights: [], ornaments: [] },
     grownAt: null,
     canGrow: false,
   });
@@ -310,7 +322,11 @@ export default function World() {
   useEffect(() => {
     if (!objects) return;
     const sites = land.town.works.filter((w) => !w.done);
-    viewRef.current?.setTown(sites, land.town.sewer);
+    viewRef.current?.setTown(
+      sites,
+      land.town.sewer,
+      land.town.upgrading.map((u) => u.objectId),
+    );
     viewRef.current?.setCalls(land.town.incidents.teams, land.town.incidents.calls);
   }, [objects, land.town]);
 
@@ -621,6 +637,17 @@ export default function World() {
           icon: <Hammer size={17} />,
           text: 'Obra do bairro',
           label: worldKind(obj.kind)?.name ?? 'Obra do bairro',
+        });
+    }
+    for (const u of land.town.upgrading) {
+      const obj = land.town.open && objects?.find((o) => o.id === u.objectId);
+      if (obj)
+        out.push({
+          obj,
+          tone: 'play',
+          icon: <Hammer size={17} />,
+          text: 'Próximo nível',
+          label: `${worldKind(obj.kind)?.name ?? 'Prédio'}: próximo nível em obra`,
         });
     }
     for (const [id, c] of callByObject) {
@@ -1407,9 +1434,17 @@ export default function World() {
               onClick={() => navigate('/recursos')}
             />
           ) : null}
+          {land.town.upgrading.some((u) => u.objectId === obj.id) ? (
+            <PopAction
+              icon={<Hammer size={18} />}
+              label="Ajudar"
+              about="Este prédio está subindo de nível. Veja o que falta para a obra."
+              onClick={() => navigate('/bairro#obra')}
+            />
+          ) : null}
           {k.page && (!work || work.done) ? (
             <PopAction
-              icon={obj.kind === 'estacao' ? <TrainFront size={18} /> : <Ship size={18} />}
+              icon={PAGE_ICON[baseKind(obj.kind)] ?? <Ship size={18} />}
               label={k.page.label}
               primary
               about={k.page.about}

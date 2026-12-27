@@ -1,11 +1,19 @@
-import { buyImport, loadShip, placeImport, portOverview, setTrain } from '@nd/core';
+import {
+  airportOverview,
+  buyImport,
+  loadShip,
+  placeImport,
+  portOverview,
+  sendFlight,
+  setTrain,
+} from '@nd/core';
 import { IMPORT_IDS, TRAIN_KEEP_OPTIONS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
 import type { AuthGuards } from '../plugins/auth.js';
 
-/** Porto, trem e enfeites de fora (doc 53, etapa 6). O preço é sempre o do servidor. */
+/** Porto, trem, enfeites de fora e aeroporto (doc 53, etapas 6 e 7). O preço é sempre o do servidor. */
 export async function portRoutes(app: FastifyInstance, ctx: DomainContext & { guards: AuthGuards }) {
   const citizen = { preHandler: ctx.guards.citizen };
   const limited = { ...citizen, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
@@ -19,6 +27,14 @@ export async function portRoutes(app: FastifyInstance, ctx: DomainContext & { gu
       .object({ companyId: z.uuid(), qty: z.number().int().min(1).max(1_000_000), key: z.uuid() })
       .parse(req.body);
     return loadShip(ctx.db, req.user!.id, id, body, { tz: ctx.tz });
+  });
+
+  app.get('/airport', citizen, async (req) => airportOverview(ctx.db, req.user!.id, { tz: ctx.tz }));
+
+  app.post('/airport/flights/:id/send', limited, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z.object({ companyId: z.uuid(), key: z.uuid() }).parse(req.body);
+    return sendFlight(ctx.db, req.user!.id, id, body, { tz: ctx.tz });
   });
 
   app.post('/port/train', limited, async (req) => {

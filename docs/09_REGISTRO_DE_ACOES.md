@@ -1499,6 +1499,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
 - **Pendente:** deploy, construir o porto e abrir o comércio. Falta medir num celular de verdade.
 
+---
+
+## 27/12/2026 — Bairro que cresce, etapa 7: quartel, aeroporto e níveis
+
+- **Pedido do dono:** seguir para esta etapa; porto e aeroporto evoluem com pesquisas.
+- **Programado:** quartel, teatro, estádio e aeroporto; níveis II e III do porto e do aeroporto; cinco pesquisas novas; pedidos de avião com prazo curto; tela Aeroporto; aviões que decolam no mapa. Migration `0058`. Detalhes no [doc 53](53_ETAPAS_DO_BAIRRO.md).
+- **Escolhas (o dono pode mudar):** o avião paga 40% acima do Mercado Nacional; um pedido por pessoa por dia, dois no nível II; os aviões usam até 30% do limite diário do porto; cada nível custa o mesmo que a primeira obra.
+- **Simulado** 90 dias com 40 participantes, no nível I e no III: inflação zero. O caixa do porto passa a durar cerca de três meses, em vez de cinco.
+- **Corrigido junto:** a marca de seleção riscava as pistas; no modo economia do mapa, um avião de saída ficaria preso na pista.
+- **Conferido:** testes, tipos, lint e formatação; prédios, obras, níveis, decolagem, noite, votação e envio vistos no navegador, também em tela de 320 px.
+- **Pendente:** autorização para a `main` e deploy. Falta medir num celular de verdade.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

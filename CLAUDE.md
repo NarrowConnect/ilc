@@ -235,7 +235,8 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - polícia e bombeiros (doc 53, etapa 3; tela `/ocorrencias`): duas carreiras, quatro jogos e ocorrências que rendem XP e Segurança, nunca Đ, e nunca agem sobre outro jogador; as perguntas das provas entram por `POST /admin/careers/import`;
   - pesquisas no mapa e aviões (doc 53, etapa 4): pesquisa nova em `SEED_TECHS` precisa de peça em `TECH_PROPS`; a peça é enfeite calculado no aparelho, nunca linha do mapa; o avião leva fatos do jogo e recados do admin, nunca texto de jogador;
   - empresa que cresce (doc 53, etapa 5): até três etapas da mesma cadeia num lote, em `company_stages`; código que pergunta o que a empresa faz lê as etapas, nunca só `companies.activity`;
-  - porto e trem (doc 53, etapa 6; job `trade.tick`, tela `/porto`): navios compram das empresas com um caixa próprio e limite por dia, o trem leva a carga e enfeites de fora repõem o caixa; nasce desligado (`trade.open`); quem soma venda para obra ou navio lê `outside_sales`;
+  - porto e trem (doc 53, etapa 6; job `trade.tick`, tela `/porto`): navios compram das empresas com um caixa próprio e limite por dia, o trem leva a carga e enfeites de fora repõem o caixa; nasce desligado (`trade.open`); quem soma venda para obra, navio ou avião lê `outside_sales`;
+  - aeroporto e níveis (doc 53, etapa 7; tela `/aeroporto`): pedidos de avião são linhas de `trade_ships` com `via` `aviao`, do mesmo caixa do porto; nível II ou III troca o `kind` do prédio (`porto_2`), então quem procura um prédio usa `baseKind()`;
   - recursos do dia (`/recursos`, doc 14, seção 17): cota diária garantida por cidadão no Mercado Nacional (`market.citizen_daily_quota`);
   - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; questionário a cada dois dias de uso e painel `/admin/alpha`. Sem função nova antes do fim da avaliação;
 - **Aguardando o dono:**

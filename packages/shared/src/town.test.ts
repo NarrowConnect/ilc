@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from './settings.js';
 import { validateSettingValue } from './setting-rules.js';
 import {
+  countsForPhase,
   DEFAULT_TOWN_RULES as R,
   DEFAULT_TOWN_WORKS,
   quizPoints,
@@ -12,8 +13,13 @@ import {
   townPhase,
   townProgress,
   townSiteStage,
+  townWork,
+  workBefore,
+  workLevel,
+  type TownWorkDef,
 } from './town.js';
-import { placementProblem, RESERVED_SITES, reservedSite, worldKind } from './world.js';
+import { SEED_TECHS } from './research.js';
+import { baseKind, cellsOf, placementProblem, RESERVED_SITES, reservedSite, worldKind } from './world.js';
 import { starterWorld } from './world-template.js';
 
 const of = (list: ReturnType<typeof townAttributes>, id: string) => list.find((a) => a.id === id)!;
@@ -84,25 +90,52 @@ describe('catálogo das obras', () => {
   it('cada prédio existe no Mundo, cabe no lugar guardado e não encosta em nada', () => {
     // A vegetação do lugar sai quando a obra abre; aqui só conta o que fica.
     const map = starterWorld().filter((o) => worldKind(o.kind)?.category !== 'natureza');
-    for (const w of TOWN_WORKS) {
+    for (const w of TOWN_WORKS as readonly TownWorkDef[]) {
       const k = worldKind(w.kind)!;
       expect(k, w.kind).toBeTruthy();
       const site = reservedSite(w.site.x, w.site.y);
       expect(site, w.id).toBeTruthy();
       expect(w.site.x + k.w).toBeLessThanOrEqual(site!.x + site!.w);
       expect(w.site.y + k.h).toBeLessThanOrEqual(site!.y + site!.h);
-      // A delegacia entra onde estava o posto do xerife.
-      const old = 'replaces' in w ? TOWN_WORKS.find((o) => o.id === w.replaces)! : null;
+      // A delegacia entra onde estava o posto do xerife; os níveis II e III, no lugar do anterior.
+      const old = workBefore(w) ? townWork(workBefore(w)!)! : null;
       if (old)
         map.splice(
           map.findIndex((o) => o.kind === old.kind),
           1,
         );
       const at = { kind: w.kind, ...w.site };
+      // O aeroporto cobre o fim das ruas que passa pela pista.
+      if (w.paves) {
+        const under = new Set(cellsOf(at).map(String));
+        const roads = map.filter((o) => o.kind === 'rua' && under.has(String([o.x, o.y])));
+        expect(roads.length).toBeGreaterThan(0);
+        for (const r of roads) map.splice(map.indexOf(r), 1);
+      }
       expect(placementProblem(at, map), w.id).toBeNull();
       map.push(at);
     }
     expect(RESERVED_SITES.length).toBeGreaterThan(7);
+  });
+
+  it('vinte obras fazem a Metrópole, e os níveis II e III vêm em ordem, cada um com a sua pesquisa', () => {
+    const works = TOWN_WORKS as readonly TownWorkDef[];
+    expect(works.filter((w) => countsForPhase(w.id))).toHaveLength(R.phases[2]);
+    const ups = works.filter((w) => w.upgrades);
+    expect(ups).toHaveLength(4);
+    for (const w of ups) {
+      expect(workLevel(w.upgrades!, new Set([w.upgrades!]))).toBe(1);
+      expect(DEFAULT_TOWN_WORKS[w.id as 'porto_2']).toEqual(DEFAULT_TOWN_WORKS[w.upgrades as 'porto']);
+      expect(baseKind(w.kind)).toBe(townWork(w.upgrades!)!.kind);
+    }
+    expect(workBefore(townWork('porto_3')!)).toBe('porto_2');
+    expect(workLevel('porto', new Set(['porto', 'porto_2', 'aeroporto_2']))).toBe(2);
+    expect(workLevel('aeroporto', new Set())).toBe(0);
+    for (const w of works.filter((x) => x.tech))
+      expect(
+        SEED_TECHS.some((t) => t.id === w.tech),
+        w.id,
+      ).toBe(true);
   });
 
   it('os parâmetros do catálogo passam na própria validação', () => {

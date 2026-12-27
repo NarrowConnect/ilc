@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import * as A from './city-models';
 import * as H from './harbor-models';
 import { C, Mb } from './mb';
 
@@ -891,10 +892,19 @@ const TOWN: Record<string, { build: () => Mb; w: number; d: number; h: number }>
   armazem: { build: () => placa(H.armazem(), 2.6, 1.75), w: 3, d: 2, h: 0.95 },
   estacao: { build: () => placa(H.estacao(), 0.25, 6.7), w: 2, d: 7, h: 0.8 },
   porto: { build: () => placa(H.porto(), 0.3, 8.7), w: 4, d: 9, h: 1.1 },
+  porto_2: { build: () => placa(H.porto(2), 0.3, 8.7), w: 4, d: 9, h: 1.1 },
+  porto_3: { build: () => placa(H.porto(3), 0.3, 8.7), w: 4, d: 9, h: 1.1 },
+  quartel: { build: () => placa(A.quartel(), 1.4, 3.97), w: 5, d: 4, h: 0.85 },
+  teatro: { build: () => placa(A.teatro(), 2.6, 1.9), w: 3, d: 2, h: 0.9 },
+  estadio: { build: () => placa(A.estadio(), 3.1, 2.8), w: 4, d: 3, h: 0.6 },
+  aeroporto: { build: () => placa(A.aeroporto(), 7, 2.2), w: 29, d: 9, h: 0.9 },
+  aeroporto_2: { build: () => placa(A.aeroporto(2), 6.4, 2.2), w: 29, d: 9, h: 0.9 },
+  aeroporto_3: { build: () => placa(A.aeroporto(3), 6.4, 2.2), w: 29, d: 9, h: 0.9 },
 };
 
 /** Canteiro em três passos: fundação, estrutura e o prédio quase pronto entre andaimes. */
 function canteiro(kind: string, stage: number) {
+  if (kind.startsWith('aeroporto')) return A.airportSite(stage);
   const t = TOWN[kind]!;
   const { w, d, h } = t;
   const [x0, x1, z0, z1] = [0.3, w - 0.3, 0.3, d - 0.55];
@@ -1030,6 +1040,7 @@ const BUILDERS: Record<string, () => Mb> = {
   siderurgica,
   ...Object.fromEntries(Object.entries(TOWN).map(([k, t]) => [k, t.build])),
   poste,
+  grua: A.craneTower,
   arvore: () => new Mb().box(0.5, 0.02, 0.5, C.grassDark, 0.5, 0, 0.5).tree(0.5, 0.5, 1.4),
   pinheiro: () => new Mb().pine(0.5, 0.5, 1.5),
 };
@@ -1071,7 +1082,7 @@ export function modelGeometry(kind: string, roadMask = 0): THREE.BufferGeometry 
   const key = kind === 'rua' ? `road:${roadMask}` : kind;
   let g = cache.get(key);
   if (!g) {
-    const [site, of, stage, extra] = kind.split(':');
+    const [site, of, stage, extra, level] = kind.split(':');
     g =
       kind === 'rua'
         ? roadGeometry(roadMask)
@@ -1080,7 +1091,10 @@ export function modelGeometry(kind: string, roadMask = 0): THREE.BufferGeometry 
           : site === 'enfeite'
             ? H.ornament(of!).build()
             : site === 'cena'
-              ? H.harborScene(of!, stage, extra).build()
+              ? (of === 'aeroporto'
+                  ? A.airScene(Number(stage), extra ? extra.split('+').map(H.hullOf) : [])
+                  : H.harborScene(of!, stage, extra, Number(level ?? 1))
+                ).build()
               : (site === 'site' ? canteiro(of!, Number(stage)) : (BUILDERS[kind] ?? casa)()).build();
     cache.set(key, g);
   }

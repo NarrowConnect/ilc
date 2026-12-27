@@ -95,11 +95,18 @@ export async function planeFeed(db: Db, now = new Date()) {
     else if (w.closedAt && w.closedAt >= since)
       out.push({ id: `pronta:${w.id}`, text: bannerText(`Obra pronta: ${name}`), route: '/bairro' });
   }
-  for (const s of (await mapPort(db)).ships)
+  const port = await mapPort(db);
+  for (const s of port.ships)
     out.push({
       id: `navio:${s.id}`,
       text: bannerText(`Navio ${countryById(s.country)?.of ?? 'de fora'} no cais`),
       route: '/porto',
+    });
+  for (const f of port.flights.slice(0, 1))
+    out.push({
+      id: `voo:${f.id}`,
+      text: bannerText(`Pedido ${countryById(f.country)?.of ?? 'de fora'} no aeroporto`),
+      route: '/aeroporto',
     });
   return { minutes, messages: out };
 }

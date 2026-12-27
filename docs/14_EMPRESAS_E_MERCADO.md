@@ -354,4 +354,5 @@ O Mercado entre jogadores ganhou outra tela e uma correção no casamento. **Nen
 ## 19. Porto: vender para outros países (27/12/2026)
 
 - Com o porto pronto e o comércio aberto, navios compram o que as empresas fazem, 25% acima do que o Mercado Nacional paga. O trem leva a carga sozinho nas horas marcadas. A venda paga IC e entra na receita do dia como as outras. Regras e simulação no [doc 53](53_ETAPAS_DO_BAIRRO.md), etapa 6.
-- Quem soma vendas fora do Mercado e das ordens lê a visão `outside_sales`, que junta obras do bairro e navios.
+- Quem soma vendas fora do Mercado e das ordens lê a visão `outside_sales`, que junta obras do bairro, navios e aviões.
+- Com o aeroporto, aviões levam pedidos pequenos e pagam 40% a mais, do mesmo caixa e do mesmo limite (doc 53, etapa 7).

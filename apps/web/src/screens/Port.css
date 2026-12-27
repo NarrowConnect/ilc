@@ -74,3 +74,16 @@
   background: var(--text);
   color: var(--bg);
 }
+.port-next {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.port-next .h,
+.port-next .sm {
+  display: block;
+}

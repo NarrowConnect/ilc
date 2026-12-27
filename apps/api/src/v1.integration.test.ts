@@ -724,6 +724,19 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await post(`/api/v1/admin/town/works/${id}/cancel`, {}, admin.token)).statusCode).toBe(404);
   });
 
+  it('aeroporto: o cidadão vê; sem o prédio ninguém manda; o valor nunca vem do aparelho', async () => {
+    const u = await loginEmail('piloto@nd.dev');
+    await post('/api/v1/me/onboarding', { ...citizen, nickname: 'piloto_um' }, u.token);
+    expect((await get('/api/v1/airport')).statusCode).toBe(401);
+    const seen = (await get('/api/v1/airport', u.token)).json();
+    expect(seen).toMatchObject({ open: false, airport: null, level: 0, flights: [], waiting: null });
+    const id = '00000000-0000-4000-8000-000000000000';
+    const send = `/api/v1/airport/flights/${id}/send`;
+    expect((await post(send, { companyId: id, key: id })).statusCode).toBe(401);
+    expect((await post(send, { companyId: id, key: id }, u.token)).statusCode).toBe(404);
+    expect((await post(send, { companyId: id, key: 'x' }, u.token)).statusCode).toBe(400);
+  });
+
   it('porto: o cidadão vê tudo; fechado, ninguém embarca nem compra; o valor nunca vem do aparelho', async () => {
     const u = await loginEmail('marujo@nd.dev');
     await post('/api/v1/me/onboarding', { ...citizen, nickname: 'marujo_um' }, u.token);

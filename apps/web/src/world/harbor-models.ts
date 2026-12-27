@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { countryById } from '@nd/shared';
 import { SEA } from './fx';
+import { controlTower } from './city-models';
 import { C, Mb } from './mb';
 import * as P from './tech-parts';
 
@@ -113,15 +114,27 @@ export function estacao() {
   );
 }
 
-/** Cais: escritório, pátio, trilhos e dois guindastes com a lança sobre o mar (+X). */
-export function porto() {
+/** Cais: escritório, pátio, trilhos e guindastes com a lança sobre o mar (+X). Cada nível traz mais deles. */
+export function porto(level = 1) {
+  const cranes = level === 1 ? [1.1, 5.2] : [0.5, 2.6, 4.7, 6.8];
   const m = new Mb()
     .box(3.9, 0.05, 8.9, C.sand, 2, 0, 4.5)
     .box(0.9, 0.02, 8.9, C.stoneDark, 3.5, 0.05, 4.5)
     .box(0.05, 0.02, 8.7, C.gold, 3.86, 0.07, 4.5);
   for (let z = 0; z < 9; z++) m.piece(P.trilho(false).translate(1.8, 0.02, z));
-  for (const z of [1.1, 5.2]) m.piece(P.guindaste().scale(0.75, 0.75, 0.75).translate(2.98, 0.07, z));
+  for (const z of cranes) m.piece(P.guindaste().scale(0.75, 0.75, 0.75).translate(2.98, 0.07, z));
   for (let i = 0; i < 6; i++) m.cyl(0.05, 0.06, 0.12, C.dark, 3.74, 0.07, 0.6 + i * 1.55, 8);
+  // Porto automático: torre de controle, energia do sol e luzes no chão guiando a carga.
+  if (level === 3) {
+    controlTower(m, 0.85, 1.05, 0.95);
+    m.piece(P.solar().scale(0.62, 0.5, 0.62).translate(0.2, 0.05, 2.1));
+    for (let i = 0; i < 9; i++)
+      m.add(new THREE.BoxGeometry(0.1, 0.03, 0.1), C.glass, 2.86, 0.085, 0.5 + i, 0, { glow: 1.5 });
+    return m
+      .flag(0.25, 3.6, 0.05, 1.3)
+      .piece(P.patio(2, 10, 4).scale(0.78, 0.78, 0.78).translate(0.12, 0.05, 4.1))
+      .piece(P.patio(1, 5, 3).scale(0.6, 0.6, 0.6).translate(0.1, 1, 4.6));
+  }
   // Escritório do porto, com a faixa azul e a âncora dourada.
   m.box(1.2, 0.9, 1.5, C.white, 0.85, 0.05, 1.15)
     .windows(0.85, 1.15, 1.2, 1.5, 0.1, 2, 0.42)
@@ -134,12 +147,33 @@ export function porto() {
     .box(0.05, 0.05, 0.3, C.gold, 1.47, 0.55, 1.15);
   return m
     .flag(0.3, 2.3, 0.05, 1.3)
-    .piece(P.patio(2, 7, 2).scale(0.78, 0.78, 0.78).translate(0.12, 0.05, 4.9))
+    .piece(
+      P.patio(2, level === 1 ? 7 : 10, 2)
+        .scale(0.78, 0.78, 0.78)
+        .translate(0.12, 0.05, level === 1 ? 4.9 : 4),
+    )
     .piece(
       P.caminhao(C.red, C.roofBlue)
         .rotateY(Math.PI / 2)
-        .translate(1.1, 0.05, 3.6),
+        .translate(1.1, 0.05, level === 1 ? 3.6 : 3),
     );
+}
+
+/** Cais de madeira para o segundo e o terceiro navio, encostado na ilha. */
+export function berth() {
+  const m = new Mb().box(0.62, 0.08, 7.6, C.wood, 0.31, -0.1, 0);
+  for (let i = 0; i < 6; i++)
+    m.cyl(0.05, 0.06, 0.12, C.dark, 0.5, -0.02, -3.4 + i * 1.36, 8).cyl(
+      0.05,
+      0.05,
+      0.7,
+      C.dirtDark,
+      0.55,
+      -0.75,
+      -3.4 + i * 1.36,
+      6,
+    );
+  return m;
 }
 
 /** Navio de carga com a proa em +Z. `cheio`: de 0 a 1, quanto da carga já subiu. */
@@ -302,7 +336,7 @@ export const portTrain = () => P.trem(['trigo', C.roofTeal, 'tabua', C.roofBlue,
 export const hullOf = (country: string) => countryById(country)?.hull ?? C.navy;
 
 /** Cena parada para a foto das telas: `navio` no cais (ou o cais vazio) e `trem` na estação. */
-export function harborScene(what: string, country = '', fill = '1'): Mb {
+export function harborScene(what: string, country = '', fill = '1', level = 1): Mb {
   const at = (m: Mb, x: number, y: number, z: number) => m.build().translate(x, y, z);
   const m = new Mb();
   if (what === 'trem') {
@@ -318,7 +352,7 @@ export function harborScene(what: string, country = '', fill = '1'): Mb {
       .tree(3.4, 4.6, 1);
   }
   m.box(4.2, 0.3, 9.4, C.grass, 1.9, -0.3, 4.5)
-    .piece(at(porto(), 0, 0, 0))
+    .piece(at(porto(level), 0, 0, 0))
     .piece(sea(4.4, 9.4).translate(4, 0, -0.2));
   if (what === 'navio')
     m.piece(navio(Number(fill), hullOf(country)).build().scale(0.82, 0.82, 0.82).translate(5.35, -0.45, 4.3));

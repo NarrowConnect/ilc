@@ -27,3 +27,22 @@ export function tripText(t: { result: TrainResult; product: ProductId | null; qt
 /** Quando a viagem marcada acontece de novo. */
 export const hourText = (h: number, next: { hour: number; tomorrow: boolean }) =>
   next.tomorrow || h < next.hour ? 'Sai amanhã' : 'Sai hoje';
+
+/** Se a pessoa pode mandar um pedido do avião agora e, se não, o que falta. */
+export function flightState(
+  firms: Stocked[],
+  f: { product: ProductId; qty: number },
+  left: number,
+): { ok: true } | { ok: false; why: string } {
+  const have = Math.max(0, ...firms.map((c) => c.stock[f.product]));
+  const { unit, name } = PRODUCTS[f.product];
+  const n = (x: number) => `${x.toLocaleString('pt-BR')} ${unit}`;
+  if (left <= 0) return { ok: false, why: 'Você já mandou o que podia hoje. Amanhã tem mais.' };
+  if (have >= f.qty) return { ok: true };
+  return {
+    ok: false,
+    why: have
+      ? `Faltam ${n(f.qty - have)} no depósito: você tem ${n(have)} de ${name.toLowerCase()}.`
+      : `Nenhuma empresa sua tem ${name.toLowerCase()} no depósito.`,
+  };
+}

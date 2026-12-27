@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { jet } from './city-models';
 import { C, Mb } from './models';
 import * as P from './tech-parts';
 
@@ -551,6 +552,115 @@ const BUILD: Record<string, () => TechModel> = {
           .cyl(0.02, 0.02, 0.6, C.red, 1, 1.2, 0.95, 6),
       )
       .done(),
+
+  // ───────────── Transporte do bairro (etapa 7) ─────────────
+  aviacao_civil: () =>
+    S()
+      .base(3, 2, C.asphalt)
+      .draw((m) => {
+        // Hangar redondo, com a boca para a frente.
+        const arch = new THREE.CylinderGeometry(0.72, 0.72, 1.2, 20, 1, false, 0, Math.PI);
+        m.add(arch.rotateZ(Math.PI / 2).rotateY(Math.PI / 2), C.roofBlue, 0.95, FLOOR, 0.8)
+          .box(1.1, 0.5, 0.03, C.dark, 0.95, FLOOR, 1.41)
+          .box(0.5, 0.012, 0.05, C.line, 2.2, FLOOR, 1.75)
+          .cyl(0.02, 0.02, 0.7, C.metal, 2.75, FLOOR, 0.3, 6)
+          .cyl(0.04, 0.09, 0.02, C.orange, 2.75, 0.74, 0.3, 8);
+      })
+      .put(jet(C.red).build(), 2.05, 1.05, { s: 0.42, r: -0.5, y: FLOOR })
+      .people([[1.6, 1.7]])
+      .done(),
+  carga_aerea: () =>
+    S()
+      .base(3, 2)
+      .draw((m) => {
+        for (let i = 0; i < 9; i++)
+          m.box(
+            0.34,
+            0.28,
+            0.34,
+            [C.gold, C.roofTeal, C.red, C.roofBlue][(i * 3) % 4]!,
+            0.5 + (i % 3) * 0.42,
+            0.09 + Math.floor(i / 6) * 0.28,
+            0.5 + (Math.floor(i / 3) % 2) * 0.46,
+          );
+        m.box(1.4, 0.04, 1.05, C.wood, 0.92, FLOOR, 0.73);
+      })
+      .put(P.esteira(1.3), 2.2, 0.6)
+      .put(P.caminhao(C.navy, C.white), 1.9, 1.5, { s: 1.4 })
+      .done(),
+  aeroporto_internacional: () =>
+    S()
+      .base(2, 2)
+      .draw((m) => {
+        m.cyl(0.5, 0.6, 0.16, C.stone, 1, FLOOR, 1, 20).cyl(0.05, 0.07, 0.3, C.metal, 1, 0.2, 1, 8);
+      })
+      .move(
+        (() => {
+          const m = new Mb().add(new THREE.IcosahedronGeometry(0.52, 2), C.roofBlue, 0, 0, 0);
+          for (const [a, b, r] of [
+            [0.3, 0.2, 0.26],
+            [1.6, -0.3, 0.3],
+            [2.7, 0.5, 0.2],
+            [3.9, 0, 0.32],
+            [5.2, -0.1, 0.22],
+          ] as const) {
+            const p = new THREE.Vector3().setFromSphericalCoords(0.36, Math.PI / 2 - b, a);
+            m.ball(r * 0.85, C.leaf, p.x, p.y, p.z, 1);
+          }
+          m.add(new THREE.TorusGeometry(0.62, 0.015, 5, 36).rotateX(1.2), C.gold, 0, 0, 0);
+          return m.build();
+        })(),
+        [1, 1, 1],
+        (o, t) => {
+          o.rotation.y = t * 0.35;
+        },
+      )
+      .done(),
+  terminal_conteineres: () =>
+    S()
+      .base(3, 3, C.stoneDark)
+      .put(P.patio(2, 4, 5), 1.5, 1.5, { s: 0.92 })
+      .draw((m) => {
+        // Pórtico sobre as pilhas.
+        for (const x of [0.3, 2.7]) for (const z of [1, 1.6]) m.box(0.1, 1.9, 0.1, C.roofBlue, x, FLOOR, z);
+        for (const z of [1, 1.6]) m.box(2.5, 0.12, 0.1, C.roofBlue, 1.5, 1.9, z);
+      })
+      .move(
+        new Mb()
+          .box(0.4, 0.16, 0.74, C.white, 0, 0.7, 0)
+          .box(0.02, 0.5, 0.02, C.dark, -0.1, 0.22, 0)
+          .box(0.02, 0.5, 0.02, C.dark, 0.1, 0.22, 0)
+          .box(0.7, 0.24, 0.34, C.gold, 0, 0, 0)
+          .build(),
+        [0.8, 1.26, 1.3],
+        (o, t) => {
+          const u = swing(t, 16);
+          o.position.x += 1.4 * (u * u * (3 - 2 * u));
+        },
+      )
+      .done(),
+  porto_automatico: () => {
+    const cart = (c: string) =>
+      new Mb()
+        .box(0.5, 0.09, 0.3, C.white, 0, 0.05, 0)
+        .box(0.44, 0.2, 0.26, c, 0, 0.14, 0)
+        .add(new THREE.BoxGeometry(0.06, 0.04, 0.3), C.glass, 0.25, 0.08, 0, 0, { glow: 1.5 })
+        .build();
+    const s = S()
+      .base(2, 2, C.stoneDark)
+      .draw((m) => {
+        for (const z of [0.55, 1.45])
+          m.add(new THREE.BoxGeometry(1.7, 0.01, 0.04), C.glass, 1, FLOOR + 0.005, z, 0, { glow: 1.2 });
+        m.box(0.3, 0.5, 0.3, C.navy, 1, FLOOR, 1).box(0.24, 0.16, 0.31, SCREEN, 1, 0.32, 1);
+      });
+    [C.red, C.roofTeal].forEach((c, i) =>
+      s.move(cart(c), [0.4, FLOOR, i ? 1.45 : 0.55], (o, t) => {
+        const u = swing(t + i * 6, 12);
+        o.position.x += 1.2 * (u * u * (3 - 2 * u));
+      }),
+    );
+    return s.done();
+  },
 };
 
 const cache = new Map<string, TechModel>();

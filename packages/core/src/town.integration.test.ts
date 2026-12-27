@@ -431,4 +431,49 @@ describe.skipIf(!baseUrl)('bairro vivo (integração)', () => {
     expect(options[2]).toMatchObject({ id: 'porto', attribute: null, points: 0 });
     expect(options[2]!.brings).toMatch(/outros países/);
   });
+
+  it('o aeroporto cobre o fim das ruas, e cancelar a obra devolve as ruas', async () => {
+    const reset = async (done: string[], running: string) => {
+      await db.update(townPolls).set({ status: 'encerrada' });
+      await db.update(townWorks).set({ status: 'cancelada', worldObjectId: null });
+      for (const work of done)
+        await db.insert(townWorks).values({ work, status: 'concluida', closedAt: at(27) });
+      await db.insert(townWorks).values({ work: running });
+    };
+    const kinds = async () => (await listWorld(db)).map((o) => o.kind);
+    const roads = async () => (await kinds()).filter((k) => k === 'rua').length;
+    const before = await roads();
+    await reset([], 'aeroporto');
+    await tick(28);
+    const w = (await see(ana, 28)).work!;
+    expect(w).toMatchObject({ name: 'Aeroporto', status: 'em_obra' });
+    expect(await kinds()).toContain('aeroporto');
+    expect(await roads()).toBe(before - 18);
+    await cancelTownWork(db, admin, w.id, at(28));
+    expect(await roads()).toBe(before);
+    expect(await kinds()).not.toContain('aeroporto');
+
+    // Nível II: o prédio fica no lugar durante a obra e cresce quando ela termina, sem mudar a fase.
+    await reset(['porto'], 'porto_2');
+    await tick(29);
+    const map = await mapTown(db);
+    const port = (await listWorld(db)).find((o) => o.kind === 'porto')!;
+    expect(map.upgrading).toEqual([{ objectId: port.id, id: expect.any(String) }]);
+    expect(map.works.map((x) => x.done)).toEqual([true]);
+    const up = (await see(ana, 29)).work!;
+    await db
+      .update(townWorks)
+      .set({ doneTabua: up.needs.tabua, doneAco: up.needs.aco, doneWork: up.needs.work })
+      .where(eq(townWorks.id, up.id));
+    await tick(29 + 24 * 10);
+    const later = await see(ana, 29 + 24 * 10);
+    expect(later.phase.done).toBe(1);
+    expect(later.finished.map((f) => f.objectId)).toEqual([port.id, port.id]);
+    expect((await listWorld(db)).find((o) => o.id === port.id)?.kind).toBe('porto_2');
+    // Se o prédio sumir do mapa, volta já no nível em que estava.
+    await db.delete(worldObjects).where(eq(worldObjects.id, port.id));
+    await tick(30 + 24 * 10);
+    const kindsNow = await kinds();
+    expect(kindsNow.filter((k) => k.startsWith('porto'))).toEqual(['porto_2']);
+  });
 });

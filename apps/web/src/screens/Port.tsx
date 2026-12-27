@@ -1,5 +1,4 @@
 import {
-  countryById,
   IMPORTS,
   makerOf,
   PRODUCTS,
@@ -7,19 +6,8 @@ import {
   type CountryId,
   type ImportId,
   type ProductId,
-  type TrainResult,
 } from '@nd/shared';
-import {
-  Anchor,
-  Clock,
-  Coins,
-  Gift,
-  Hammer,
-  MapPin,
-  Ship as ShipIcon,
-  TrainFront,
-  Wallet,
-} from 'lucide-react';
+import { Anchor, Clock, Coins, Gift, MapPin, Ship as ShipIcon, TrainFront, Wallet } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money, unitPrice, whenAhead } from '../format';
@@ -31,6 +19,18 @@ import { Button, Card, Field, LoadFail, Pill, ProgressBar, Sheet, Spinner, Tabs,
 import { ConfirmButton } from '../ui/Hint';
 import { kindThumbs } from '../world/thumbs';
 import { bestLoad, freeStock, hourText, tripText } from './port-rules';
+import {
+  land,
+  loadText,
+  NextLevel,
+  NotBuilt,
+  num,
+  per,
+  Pic,
+  type Firm,
+  type Upgrade,
+  type WorkStatus,
+} from './port-parts';
 import { giftNet } from './town-rules';
 import './Town.css';
 import './Port.css';
@@ -48,27 +48,13 @@ interface Ship {
   left: number;
   share: number;
 }
-interface Firm {
-  id: string;
-  name: string;
-  stock: Record<ProductId, number>;
-  makes: ProductId[];
-  reserved: Partial<Record<ProductId, number>>;
-  train: { hours: number[]; keepQty: number };
-  trips: {
-    day: string;
-    hour: number;
-    result: TrainResult;
-    product: ProductId | null;
-    qty: number;
-    netCents: number;
-  }[];
-}
-type WorkStatus = 'verba' | 'em_obra' | 'concluida' | null;
 interface Data {
   open: boolean;
   port: WorkStatus;
   station: WorkStatus;
+  level: number;
+  berths: number;
+  upgrade: Upgrade;
   ships: Ship[];
   next: { id: string; country: CountryId; product: ProductId; days: number; unitCents: number }[];
   waiting: 'fundo' | 'dia' | 'chegando' | null;
@@ -87,13 +73,8 @@ interface Data {
 type Tab = 'porto' | 'trem' | 'enfeites';
 const tabFromHash = (): Tab =>
   location.hash === '#trem' ? 'trem' : location.hash === '#enfeites' ? 'enfeites' : 'porto';
-const num = (n: number) => n.toLocaleString('pt-BR');
-const load_ = (p: ProductId, n: number) =>
-  `${num(n)} ${PRODUCTS[p].unit} de ${PRODUCTS[p].name.toLowerCase()}`;
-const land = (c: CountryId) => countryById(c)!.of;
-const per = (p: ProductId) => PRODUCTS[p].unit.replace('.', '');
 
-/** Porto (doc 53, etapa 6): navios que compram dos jogadores, o trem que leva a carga e os enfeites de fora. */
+/** Porto (doc 53, etapas 6 e 7): navios que compram dos jogadores, o trem que leva a carga e os enfeites de fora. */
 export default function Port() {
   const { me } = useSession();
   const isAdmin = me?.user.roles.includes('admin') ?? false;
@@ -139,7 +120,7 @@ export default function Port() {
             {tab === 'trem' ? (
               <Train data={data} reload={load} />
             ) : data.port !== 'concluida' ? (
-              <NotBuilt status={data.port} name="porto" research="Portos modernos" />
+              <NotBuilt status={data.port} the="O porto" research="Portos modernos" />
             ) : !data.open ? (
               <Card>
                 <h2 className="title">O porto está pronto</h2>
@@ -160,30 +141,12 @@ export default function Port() {
   );
 }
 
-function NotBuilt({ status, name, research }: { status: WorkStatus; name: string; research: string }) {
-  const building = status === 'em_obra' || status === 'verba';
-  const the = name === 'porto' ? 'O porto' : 'A estação';
-  return (
-    <Card>
-      <h2 className="title">{building ? `${the} está em obra` : `${the} ainda não existe`}</h2>
-      <p className="muted">
-        {building
-          ? 'Os cidadãos estão construindo juntos. Material e dias de trabalho fazem a obra andar.'
-          : `Quando a pesquisa ${research} ficar pronta, esta obra entra na votação do bairro.`}
-      </p>
-      <Button block onClick={() => navigate(building ? '/bairro#obra' : '/bairro')}>
-        <Hammer size={20} /> {building ? 'Ajudar na obra' : 'Ver as obras do bairro'}
-      </Button>
-    </Card>
-  );
-}
-
 // ───────────── Navios ─────────────
 
 const WAIT = {
   fundo:
     'O porto espera juntar dinheiro para a próxima carga. Cada enfeite de fora que alguém compra ajuda a encher esse caixa.',
-  dia: 'O porto já comprou tudo o que podia hoje. O próximo navio encosta depois da meia-noite.',
+  dia: 'Hoje já não sobra o bastante para outro navio. O próximo encosta depois da meia-noite.',
   chegando: 'O próximo navio encosta em poucos minutos.',
 };
 
@@ -191,8 +154,8 @@ function Dock({ data, reload }: { data: Data; reload: () => Promise<void> }) {
   const [open, setOpen] = useState<Ship | null>(null);
   const first = data.ships[0];
   const scene = first
-    ? `cena:navio:${first.country}:${Math.round((first.loaded / first.qty) * 4) / 4}`
-    : 'cena:porto';
+    ? `cena:navio:${first.country}:${Math.round((first.loaded / first.qty) * 4) / 4}:${data.level}`
+    : `cena:porto:::${data.level}`;
   const makers = [...data.ships, ...data.next].map((s) => makerOf(s.product)!);
   const key = [scene, ...makers].join(',');
   const pics = useMemo(() => kindThumbs(key.split(',')), [key]);
@@ -202,7 +165,11 @@ function Dock({ data, reload }: { data: Data; reload: () => Promise<void> }) {
         {pics[scene] ? <img src={pics[scene]} alt="" /> : null}
         <span className="pill-over">
           <ShipIcon size={18} />
-          {first ? `Navio ${land(first.country)} no cais` : 'Cais livre'}
+          {data.ships.length > 1
+            ? `${data.ships.length} navios no cais`
+            : first
+              ? `Navio ${land(first.country)} no cais`
+              : 'Cais livre'}
         </span>
       </div>
       {data.ships.map((s) => {
@@ -212,7 +179,7 @@ function Dock({ data, reload }: { data: Data; reload: () => Promise<void> }) {
             <div className="port-row">
               <Pic src={pics[makerOf(s.product)!]} />
               <div className="grow">
-                <div className="h">{load_(s.product, s.qty)}</div>
+                <div className="h">{loadText(s.product, s.qty)}</div>
                 <div className="sm">
                   O navio paga {unitPrice(s.unitCents)} por {per(s.product)}
                 </div>
@@ -235,7 +202,7 @@ function Dock({ data, reload }: { data: Data; reload: () => Promise<void> }) {
               </p>
             ) : s.left <= 0 ? (
               <p className="sm" style={{ margin: 0 }}>
-                Você embarcou {load_(s.product, s.mine)}, a sua parte neste navio. O resto é dos outros
+                Você embarcou {loadText(s.product, s.mine)}, a sua parte neste navio. O resto é dos outros
                 cidadãos.
               </p>
             ) : (
@@ -248,7 +215,7 @@ function Dock({ data, reload }: { data: Data; reload: () => Promise<void> }) {
       })}
       {data.waiting ? (
         <Card>
-          <h2 className="title">Nenhum navio no cais</h2>
+          <h2 className="title">{data.ships.length ? 'Ainda cabe outro navio' : 'Nenhum navio no cais'}</h2>
           <p className="muted" style={{ marginBottom: 0 }}>
             {WAIT[data.waiting]}
           </p>
@@ -281,16 +248,14 @@ function Dock({ data, reload }: { data: Data; reload: () => Promise<void> }) {
               ? `Hoje o porto ainda pode encomendar ${money(data.dayLeftCents)}`
               : 'As encomendas de hoje já saíram'}
           </div>
-          <div className="sm">Limite do dia: {money(data.limitCents)}</div>
+          <div className="sm">Limite do dia, com o aeroporto: {money(data.limitCents)}</div>
         </div>
       </div>
+      <NextLevel upgrade={data.upgrade} />
       {open ? <LoadSheet ship={open} data={data} close={() => setOpen(null)} reload={reload} /> : null}
     </>
   );
 }
-
-const Pic = ({ src }: { src?: string }) =>
-  src ? <img className="town-mini port-mini" src={src} alt="" /> : null;
 
 function LoadSheet({
   ship: s,
@@ -410,7 +375,7 @@ function LoadSheet({
       <div className="sheet-foot">
         <Button block disabled={busy || !ok} onClick={() => send()}>
           {ok
-            ? `Embarcar ${load_(s.product, qty)}`
+            ? `Embarcar ${loadText(s.product, qty)}`
             : qty > max
               ? `Cabem até ${num(max)}`
               : 'Informe a quantidade'}
@@ -426,7 +391,7 @@ function Train({ data, reload }: { data: Data; reload: () => Promise<void> }) {
   const [firmId, setFirmId] = useState<string | null>(null);
   const pics = useMemo(() => kindThumbs(['cena:trem']), []);
   if (data.station !== 'concluida')
-    return <NotBuilt status={data.station} name="estação" research="Ferrovias modernas" />;
+    return <NotBuilt status={data.station} the="A estação" research="Ferrovias modernas" />;
   const firm = data.companies.find((c) => c.id === firmId) ?? data.companies[0];
   const { next } = data.train;
   return (

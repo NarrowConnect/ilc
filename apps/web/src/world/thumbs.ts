@@ -6,6 +6,8 @@ const W = 320;
 const H = 220;
 /** Cena do porto e do trem: foto larga, que enche o quadro. */
 const SCENE = { w: 780, h: 440, zoom: 1.45 };
+/** A pista é comprida demais para uma foto: o aeroporto aparece pelo terminal e pelo pátio. */
+const AIRPORT = /^(?:cena:)?aeroporto(?:_(\d))?/;
 const cache = new Map<string, string>();
 
 /**
@@ -45,12 +47,14 @@ function shoot(kinds: string[]) {
       const wide = k.startsWith('cena:');
       r.setSize(wide ? SCENE.w : W, wide ? SCENE.h : H, false);
       cam.aspect = wide ? SCENE.w / SCENE.h : W / H;
-      cam.zoom = wide ? SCENE.zoom : 1;
+      const air = AIRPORT.exec(k);
+      cam.zoom = air ? 1.9 : wide ? SCENE.zoom : 1;
       cam.updateProjectionMatrix();
       // Rua reta, com vizinhas dos dois lados.
-      const g = modelGeometry(k, 5);
+      const g = modelGeometry(air && !wide ? `cena:aeroporto:${air[1] ?? 1}:costa_rubra` : k, 5);
       g.computeBoundingBox();
       const c = g.boundingBox!.getCenter(new THREE.Vector3());
+      if (air) c.z += 0.5;
       const p = g.getAttribute('position');
       // Aproxima até o elemento encostar na borda da foto.
       let d = 1;

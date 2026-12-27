@@ -37,6 +37,17 @@ export interface WorldKind {
   work?: boolean;
 }
 
+const PORT_PAGE = {
+  route: '/porto',
+  label: 'Porto',
+  about: 'Navios de outros países, o que eles compram e os enfeites de fora.',
+};
+const AIR_PAGE = {
+  route: '/aeroporto',
+  label: 'Aeroporto',
+  about: 'Pedidos de outros países que saem de avião em poucas horas.',
+};
+
 export const WORLD_KINDS = [
   // Instituições: cada uma lembra o que faz.
   {
@@ -387,12 +398,98 @@ export const WORLD_KINDS = [
     h: 9,
     unique: true,
     work: true,
-    page: {
-      route: '/porto',
-      label: 'Porto',
-      about: 'Navios de outros países, o que eles compram e os enfeites de fora.',
-    },
+    page: PORT_PAGE,
     description: 'Obra coletiva do bairro. Navios de outros países compram o que as empresas fazem.',
+  },
+  {
+    kind: 'porto_2',
+    name: 'Porto II',
+    category: 'economia',
+    w: 4,
+    h: 9,
+    unique: true,
+    work: true,
+    page: PORT_PAGE,
+    description: 'Obra coletiva do bairro. O terminal de contêineres recebe dois navios ao mesmo tempo.',
+  },
+  {
+    kind: 'porto_3',
+    name: 'Porto III',
+    category: 'economia',
+    w: 4,
+    h: 9,
+    unique: true,
+    work: true,
+    page: PORT_PAGE,
+    description: 'Obra coletiva do bairro. O porto automático recebe três navios ao mesmo tempo.',
+  },
+  {
+    kind: 'quartel',
+    name: 'Quartel',
+    category: 'instituicao',
+    w: 5,
+    h: 4,
+    unique: true,
+    work: true,
+    page: {
+      route: '/conflito#servicos',
+      label: 'Quartel',
+      about: 'A sua patente, os serviços militares e a tropa.',
+    },
+    description: 'Obra coletiva do bairro. A casa da carreira militar, com a tropa no pátio.',
+  },
+  {
+    kind: 'teatro',
+    name: 'Teatro',
+    category: 'lazer',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Obra coletiva do bairro. Lazer para mais 30 mil habitantes.',
+  },
+  {
+    kind: 'estadio',
+    name: 'Estádio',
+    category: 'lazer',
+    w: 4,
+    h: 3,
+    unique: true,
+    work: true,
+    description: 'Obra coletiva do bairro. Lazer para mais 50 mil habitantes.',
+  },
+  {
+    kind: 'aeroporto',
+    name: 'Aeroporto',
+    category: 'economia',
+    w: 29,
+    h: 9,
+    unique: true,
+    work: true,
+    page: AIR_PAGE,
+    description: 'Obra coletiva do bairro. Pedidos pequenos, com pressa e bem pagos.',
+  },
+  {
+    kind: 'aeroporto_2',
+    name: 'Aeroporto II',
+    category: 'economia',
+    w: 29,
+    h: 9,
+    unique: true,
+    work: true,
+    page: AIR_PAGE,
+    description: 'Obra coletiva do bairro. Com a carga aérea, cada cidadão manda dois pedidos por dia.',
+  },
+  {
+    kind: 'aeroporto_3',
+    name: 'Aeroporto III',
+    category: 'economia',
+    w: 29,
+    h: 9,
+    unique: true,
+    work: true,
+    page: AIR_PAGE,
+    description: 'Obra coletiva do bairro. Duas pistas e mais horas para mandar cada pedido.',
   },
 
   // Ruas e lotes
@@ -435,6 +532,9 @@ const byKind = new Map<string, WorldKind>(WORLD_KINDS.map((k) => [k.kind, k]));
 export function worldKind(kind: string): WorldKind | undefined {
   return byKind.get(kind);
 }
+
+/** Prédio que tem níveis: `porto_3` é o porto no nível III. */
+export const baseKind = (kind: string) => kind.replace(/_[23]$/, '');
 
 /** Rotação em quartos de volta (0–3). */
 export type Rotation = 0 | 1 | 2 | 3;

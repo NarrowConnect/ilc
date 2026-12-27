@@ -49,6 +49,11 @@ export interface TownWorkDef {
   phase?: number;
   /** Obra que precisa estar pronta antes; o prédio novo entra no lugar do dela. */
   replaces?: string;
+  /** Nível II ou III de outra obra: o mesmo prédio, maior e no mesmo lugar. */
+  upgrades?: string;
+  level?: 2 | 3;
+  /** Tira a rua que passa por dentro do lugar guardado. */
+  paves?: boolean;
 }
 
 /** Obras já programadas. As outras do plano entram nas etapas seguintes (doc 53). */
@@ -191,10 +196,101 @@ export const TOWN_WORKS = [
     phase: 2,
     tech: 'portos_modernos',
   },
+  {
+    id: 'quartel',
+    name: 'Quartel',
+    kind: 'quartel',
+    service: 'seguranca',
+    serves: 'Segurança',
+    site: { x: 32, y: 32, rot: 0 },
+    phase: 3,
+  },
+  {
+    id: 'teatro',
+    name: 'Teatro',
+    kind: 'teatro',
+    service: 'lazer',
+    serves: 'Lazer',
+    site: { x: 2, y: 6, rot: 0 },
+    phase: 3,
+  },
+  {
+    id: 'estadio',
+    name: 'Estádio',
+    kind: 'estadio',
+    service: 'lazer',
+    serves: 'Lazer',
+    site: { x: 2, y: 2, rot: 0 },
+    phase: 3,
+  },
+  {
+    id: 'aeroporto',
+    name: 'Aeroporto',
+    kind: 'aeroporto',
+    brings: 'Pedidos pequenos que pagam mais e saem em poucas horas',
+    site: { x: 1, y: 41, rot: 0 },
+    phase: 3,
+    tech: 'aviacao_civil',
+    paves: true,
+  },
+  {
+    id: 'porto_2',
+    name: 'Porto II',
+    kind: 'porto_2',
+    brings: 'Dois navios no cais ao mesmo tempo',
+    site: { x: 46, y: 21, rot: 0 },
+    phase: 3,
+    tech: 'terminal_conteineres',
+    upgrades: 'porto',
+    level: 2,
+  },
+  {
+    id: 'aeroporto_2',
+    name: 'Aeroporto II',
+    kind: 'aeroporto_2',
+    brings: 'Dois envios de avião por dia para cada cidadão',
+    site: { x: 1, y: 41, rot: 0 },
+    phase: 3,
+    tech: 'carga_aerea',
+    upgrades: 'aeroporto',
+    level: 2,
+  },
+  {
+    id: 'porto_3',
+    name: 'Porto III',
+    kind: 'porto_3',
+    brings: 'Três navios no cais ao mesmo tempo',
+    site: { x: 46, y: 21, rot: 0 },
+    phase: 3,
+    tech: 'porto_automatico',
+    upgrades: 'porto',
+    level: 3,
+  },
+  {
+    id: 'aeroporto_3',
+    name: 'Aeroporto III',
+    kind: 'aeroporto_3',
+    brings: 'Mais horas para mandar cada pedido',
+    site: { x: 1, y: 41, rot: 0 },
+    phase: 3,
+    tech: 'aeroporto_internacional',
+    upgrades: 'aeroporto',
+    level: 3,
+  },
 ] as const satisfies readonly TownWorkDef[];
 export type TownWorkId = (typeof TOWN_WORKS)[number]['id'];
 export const TOWN_WORK_IDS = TOWN_WORKS.map((w) => w.id) as [TownWorkId, ...TownWorkId[]];
 export const townWork = (id: string): TownWorkDef | undefined => TOWN_WORKS.find((w) => w.id === id);
+/** Obra que precisa estar pronta antes desta. */
+export const workBefore = (w: TownWorkDef): string | undefined =>
+  w.upgrades ? (w.level === 3 ? `${w.upgrades}_2` : w.upgrades) : w.replaces;
+/** Nível de um prédio pelas obras prontas: 0 antes da primeira, depois I, II e III. */
+export const workLevel = (base: string, done: ReadonlySet<string>): number =>
+  done.has(base)
+    ? 1 + TOWN_WORKS.filter((w) => 'upgrades' in w && w.upgrades === base && done.has(w.id)).length
+    : 0;
+/** Obra que conta para a fase do bairro: os níveis II e III melhoram um prédio que já contou. */
+export const countsForPhase = (id: string) => !townWork(id)?.upgrades;
 
 /** Material que as obras usam, na ordem da tela. */
 export const TOWN_MATERIALS = ['tabua', 'aco'] as const satisfies readonly ProductId[];
@@ -232,6 +328,14 @@ export const DEFAULT_TOWN_WORKS: Record<TownWorkId, TownWorkSpec> = {
   armazem: { open: true, tabua: 1500, aco: 500, days: 5, people: 50_000 },
   estacao: { open: true, tabua: 1500, aco: 1800, days: 8, people: 0 },
   porto: { open: true, tabua: 2000, aco: 2000, days: 10, people: 0 },
+  quartel: { open: true, tabua: 1500, aco: 1200, days: 5, people: 10_000 },
+  teatro: { open: true, tabua: 900, aco: 400, days: 5, people: 30_000 },
+  estadio: { open: true, tabua: 1500, aco: 1500, days: 8, people: 50_000 },
+  aeroporto: { open: true, tabua: 2500, aco: 3000, days: 14, people: 0 },
+  porto_2: { open: true, tabua: 2000, aco: 2000, days: 10, people: 0 },
+  aeroporto_2: { open: true, tabua: 2500, aco: 3000, days: 14, people: 0 },
+  porto_3: { open: true, tabua: 2000, aco: 2000, days: 10, people: 0 },
+  aeroporto_3: { open: true, tabua: 2500, aco: 3000, days: 14, people: 0 },
 };
 
 const points = z.number().int().min(0).max(100);

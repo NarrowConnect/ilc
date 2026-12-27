@@ -179,14 +179,16 @@ try {
       );
   });
 
-  // Porto e trem (doc 53, etapa 6): navio que chega ou sai e a última viagem do trem.
+  // Porto, aeroporto e trem (doc 53): navio que chega ou sai, pedido novo do avião e a última viagem do trem.
   await boss.createQueue(QUEUES.trade);
   await boss.schedule(QUEUES.trade, '*/5 * * * *', null, { tz: env.TZ_GAME });
   await boss.work(QUEUES.trade, async () => {
     const r = await portTick(db, { tz: env.TZ_GAME });
     const t = await trainTick(db, { tz: env.TZ_GAME });
-    if (r.docked || r.left || t)
-      console.log(`[porto] navios que chegaram ${r.docked} e saíram ${r.left}, empresas no trem ${t}`);
+    if (r.docked || r.left || r.flights || t)
+      console.log(
+        `[porto] navios que chegaram ${r.docked}, partidas ${r.left}, pedidos de avião ${r.flights}, empresas no trem ${t}`,
+      );
   });
 
   // Copa (doc 31): apura a edição vencida e abre a próxima quando chega o intervalo.

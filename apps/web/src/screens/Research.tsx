@@ -164,7 +164,7 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
                       {t.name} <Pill tone={STATE[t.state].tone}>{STATE[t.state].label}</Pill>
                     </div>
                     <div className="sm">{techAbout(t.description)}</div>
-                    <div className="sm">{effectText(t.effects)}</div>
+                    <div className="sm">{effectText(t.effects, t.id)}</div>
                     {techProp(t.id) ? (
                       <div className="sm">No bairro: {onMap(techProp(t.id)!.text)}</div>
                     ) : null}

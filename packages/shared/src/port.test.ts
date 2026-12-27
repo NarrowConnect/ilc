@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   buybackPrice,
+  DEFAULT_FLIGHT_RULES,
   DEFAULT_IMPORT_PRICES,
   DEFAULT_SHIP_RULES,
   DEFAULT_TRAIN_RULES,
   IMPORTS,
+  flightRulesSchema,
+  flightsPerDay,
   importPricesSchema,
+  nextFlight,
+  shipBerths,
   lastTrain,
   nextShip,
   nextTrain,
@@ -21,6 +26,7 @@ import {
 import { DEFAULT_SETTINGS } from './settings.js';
 
 const R = DEFAULT_SHIP_RULES;
+const F = DEFAULT_FLIGHT_RULES;
 const catalog = (key: string) => DEFAULT_SETTINGS.find((s) => s.key === key)!.value;
 
 describe('porto e trem', () => {
@@ -44,12 +50,16 @@ describe('porto e trem', () => {
     }
   });
 
-  it('comprar do Mercado Nacional para embarcar nunca dá lucro', () => {
+  it('comprar do Mercado Nacional para embarcar nunca dá lucro; no avião, quase nada', () => {
     const margins = catalog('market.npc_margins_bps') as Record<string, number>;
     const ic = catalog('tax.ic_bps') as number;
     for (const m of Object.values(margins)) {
-      const out = shipUnitMilli(buybackPrice(1000, m), R) / 1000;
-      expect(out * (1 - ic / 10_000)).toBeLessThan(1000 * (1 + m / 10_000));
+      const net = (r: { premiumPct: number }) =>
+        (shipUnitMilli(buybackPrice(1000, m), r) / 1000) * (1 - ic / 10_000);
+      const cost = 1000 * (1 + m / 10_000);
+      expect(net(R)).toBeLessThan(cost);
+      // O avião paga 40% a mais, com um pedido pequeno por dia: o ganho fica abaixo de 10%.
+      expect(net(F)).toBeLessThan(cost * 1.1);
     }
   });
 
@@ -68,6 +78,30 @@ describe('porto e trem', () => {
     }
     expect(seen.size).toBe(3 + 4 + 3);
     expect(nextShip(9, ['pao'], 'pao', R).product).toBe('pao');
+  });
+
+  it('pedidos do avião: repetíveis, dentro do valor e do prazo de cada nível', () => {
+    expect(flightRulesSchema.safeParse(F).success).toBe(true);
+    expect(flightRulesSchema.safeParse({ ...F, fromHour: 22 }).success).toBe(false);
+    const list: ProductId[] = ['pao', 'aco', 'tabua'];
+    for (const [level, min, max] of [
+      [1, F.minHours, F.maxHours],
+      [2, F.minHours, F.maxHours],
+      [3, F.longMinHours, F.longMaxHours],
+    ] as const) {
+      const seen = new Set<number>();
+      for (let i = 1; i <= 80; i++) {
+        const f = nextFlight(i, list, 'aco', level, F);
+        expect(nextFlight(i, list, 'aco', level, F)).toEqual(f);
+        expect(f.product).not.toBe('aco');
+        expect(f.cents).toBeGreaterThanOrEqual(F.minCents);
+        expect(f.cents).toBeLessThanOrEqual(F.maxCents);
+        seen.add(f.hours);
+      }
+      expect([Math.min(...seen), Math.max(...seen)]).toEqual([min, max]);
+    }
+    expect([1, 2, 3].map((n) => flightsPerDay(n, F))).toEqual([1, 2, 2]);
+    expect([0, 1, 2, 3].map(shipBerths)).toEqual([0, 1, 2, 3]);
   });
 
   it('o trem respeita o guardado, o mínimo e o espaço', () => {

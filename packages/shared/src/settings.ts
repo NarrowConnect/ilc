@@ -1,5 +1,10 @@
 import { DEFAULT_INCIDENT_RULES } from './incidents.js';
-import { DEFAULT_IMPORT_PRICES, DEFAULT_SHIP_RULES, DEFAULT_TRAIN_RULES } from './port.js';
+import {
+  DEFAULT_IMPORT_PRICES,
+  DEFAULT_FLIGHT_RULES,
+  DEFAULT_SHIP_RULES,
+  DEFAULT_TRAIN_RULES,
+} from './port.js';
 import { DEFAULT_TOWN_RULES, DEFAULT_TOWN_WORKS } from './town.js';
 import { DEFAULT_PUSH_RULES } from './push.js';
 import { DEFAULT_SQUAD_RULES } from './squads.js';
@@ -1506,7 +1511,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'trade.daily_limit_cents',
     value: 2000_00,
     unit: 'money',
-    description: 'Valor máximo das cargas que o porto abre por dia',
+    description: 'Valor máximo das cargas que o porto e o aeroporto abrem por dia, somados',
     status: 'aprovado',
     ref: 'doc 53',
   },
@@ -1514,8 +1519,16 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'trade.ship',
     value: DEFAULT_SHIP_RULES,
     description:
-      'Navios: quanto pagam acima do Mercado Nacional, valor da carga em centavos, prazo em dias, parte de cada pessoa e navios no cais',
+      'Navios: quanto pagam acima do Mercado Nacional, valor da carga em centavos, prazo em dias e parte de cada pessoa',
     status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'trade.flight',
+    value: DEFAULT_FLIGHT_RULES,
+    description:
+      'Aviões: quanto pagam acima do Mercado Nacional, valor do pedido em centavos, prazo em horas, pedidos abertos, horário, envios por pessoa e parte do limite do dia',
+    status: 'ilustrativo',
     ref: 'doc 53',
   },
   {

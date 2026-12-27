@@ -44,6 +44,10 @@ Governo → aba **Ciência**: índice de saúde, vagas, PP/h, aceleradores, árv
 - Dono: rodar a distribuição de orçamento (o ministério de C&T precisa de saldo) e aprovar os valores `ilustrativo` de `research.*`.
 - F6-7 PP ativo (minigame), F6-9 SNPP (Fase 4), F6-11 conteúdo e simulação.
 
+## 4.1 Pesquisas que abrem obras (27/12/2026)
+
+Aviação civil, Carga aérea, Aeroporto internacional, Terminal de contêineres e Porto automático não mudam números: cada uma libera uma obra do bairro (doc 53, etapa 7), e o cartão diz qual. São 42 pesquisas no total.
+
 ## 5. Responsividade (mobile e APK)
 
 Revisão de rolagem horizontal em 320 e 360 px: `.page` com coluna `minmax(0,1fr)`, `grid2/grid3` e `between` com `min-width:0`, `.big` com `clamp`, abas com rolagem própria e `overflow-x: clip` em `html/body`. Conferido em Início, Carteira, Jogos, Governo, Perfil, Economia e Mundo (sem rolagem lateral da página).

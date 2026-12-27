@@ -1,4 +1,4 @@
-import { COMPANY_ACTIVITIES, type ActivityId, type EffectKind } from '@nd/shared';
+import { COMPANY_ACTIVITIES, TOWN_WORKS, type ActivityId, type EffectKind } from '@nd/shared';
 
 /** Efeito em frase de gente. O que o jogo ainda não usa não aparece como número solto. */
 const TEXT: Partial<Record<EffectKind, (n: number, who: string | undefined) => string>> = {
@@ -9,10 +9,18 @@ const TEXT: Partial<Record<EffectKind, (n: number, who: string | undefined) => s
   research_slots: (n) => (n === 1 ? 'Mais uma vaga de pesquisa' : `Mais ${n} vagas de pesquisa`),
   health_index_pts: (n) => `Saúde do país: +${n}`,
 };
-export function effectText(effects: { kind: EffectKind; target?: string; value: number }[]): string {
+/** Obra do bairro que só entra em votação depois desta pesquisa. */
+const workOf = (techId?: string) => TOWN_WORKS.find((w) => 'tech' in w && w.tech === techId && techId)?.name;
+
+export function effectText(
+  effects: { kind: EffectKind; target?: string; value: number }[],
+  techId?: string,
+): string {
   const known = effects.flatMap(
     (e) => TEXT[e.kind]?.(e.value, COMPANY_ACTIVITIES[e.target as ActivityId]?.name) ?? [],
   );
+  const work = workOf(techId);
+  if (work) known.push(`Libera a obra ${work} no bairro`);
   return known.length ? known.join(', ') : 'Abre novidades numa próxima fase do jogo';
 }
 /** Tira as notas internas do catálogo, como "(reservada)" e "(abstrata)". */

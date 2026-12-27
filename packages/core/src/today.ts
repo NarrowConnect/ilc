@@ -31,6 +31,7 @@ export type TodayKind =
   | 'empresa'
   | 'bairro'
   | 'navio'
+  | 'aviao'
   | 'ocorrencia';
 
 export interface TodayItem {
@@ -102,15 +103,15 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       deadline: null,
     });
 
-  // Navio no cais que compra o que a pessoa tem no depósito (doc 53, etapa 6).
-  const ship = await portTodo(db, userId, now);
+  // Navio no cais ou pedido do aeroporto que compra o que a pessoa tem no depósito (doc 53).
+  const ship = await portTodo(db, userId, tz, now);
   if (ship)
     items.push({
-      id: `navio:${ship.id}`,
-      kind: 'navio',
-      title: `Navio ${ship.country} compra ${ship.product}`,
+      id: `${ship.via}:${ship.id}`,
+      kind: ship.via,
+      title: `${ship.via === 'aviao' ? 'Avião' : 'Navio'} ${ship.country} compra ${ship.product}`,
       detail: 'Você tem no depósito, e ele paga mais que o Mercado Nacional',
-      route: '/porto',
+      route: ship.via === 'aviao' ? '/aeroporto' : '/porto',
       deadline: ship.leavesAt.toISOString(),
     });
 

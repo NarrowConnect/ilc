@@ -18,7 +18,8 @@ export interface TodayItem {
     | 'empresa'
     | 'bairro'
     | 'ocorrencia'
-    | 'navio';
+    | 'navio'
+    | 'aviao';
   title: string;
   detail: string;
   route: string;
