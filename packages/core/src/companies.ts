@@ -69,6 +69,12 @@ import {
   inChainOrder,
   makerOf,
   MAKES,
+  machineRulesSchema,
+  machinesNeeded,
+  SPECIALS,
+  specialRecipesSchema,
+  type MachineRules,
+  type SpecialRecipes,
   nextStage,
   previousStage,
   type Expansion,
@@ -111,6 +117,9 @@ export interface CompanyConfig {
   maxPerCitizen: number;
   levels: CompanyLevel[];
   recipes: Record<ActivityId, Recipe>;
+  /** Receitas especiais e máquinas (doc 53, etapa 8). */
+  specials: SpecialRecipes;
+  machines: MachineRules;
   /** Ampliações (doc 53, etapa 5): preço e obra, e se há ampliação nova agora. */
   expansions: Expansion[];
   expansionsOpen: boolean;
@@ -209,6 +218,8 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'cne.max_per_citizen',
     'cne.levels',
     'cne.activities',
+    'cne.special_recipes',
+    'cne.machines',
     'cne.expansions',
     'cne.expansions_open',
     'cne.active_bonus_pct',
@@ -265,6 +276,8 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     maxPerCitizen: s['cne.max_per_citizen'] as number,
     levels: parsed(companyLevelsSchema, s['cne.levels'], 'cne.levels'),
     recipes: parsed(recipesSchema, s['cne.activities'], 'cne.activities') as Record<ActivityId, Recipe>,
+    specials: parsed(specialRecipesSchema, s['cne.special_recipes'], 'cne.special_recipes'),
+    machines: parsed(machineRulesSchema, s['cne.machines'], 'cne.machines'),
     expansions: parsed(expansionsSchema, s['cne.expansions'], 'cne.expansions'),
     expansionsOpen: s['cne.expansions_open'] === 1,
     activeBonusPct: s['cne.active_bonus_pct'] as number,
@@ -352,7 +365,7 @@ export async function moveStock(
     companyId: string;
     product: ProductId;
     qty: number;
-    reason: 'producao' | 'insumo' | 'venda' | 'compra' | 'reserva' | 'obra' | 'exportacao';
+    reason: (typeof stockEntries.$inferInsert)['reason'];
     key: string;
     refType?: string;
     refId?: string;
@@ -683,17 +696,33 @@ async function activeToday(db: Conn, userId: string, day: string): Promise<boole
   return !!row;
 }
 
+const multiplierOf = (cfg: CompanyConfig, level: number) =>
+  cfg.levels.find((l) => l.level === level)?.multiplier ?? 1;
+
+/** Receita que a etapa segue agora: a comum ou a especial escolhida pelo dono (doc 53, etapa 8). */
+export const recipeOf = (
+  cfg: Pick<CompanyConfig, 'recipes' | 'specials'>,
+  s: { activity: ActivityId; special: boolean },
+): Recipe => (s.special && cfg.specials[s.activity]) || cfg.recipes[s.activity];
+
+/** Uma etapa com o que decide o próximo ciclo dela. */
+type Runner = Pick<typeof companies.$inferSelect, 'id' | 'level' | 'machinesUntil'> & {
+  activity: ActivityId;
+  special: boolean;
+};
+
 /** O que um ciclo iniciado agora gastaria, renderia e demoraria. A tela e o servidor usam a mesma conta. */
 async function runPlan(
   db: Conn,
   cfg: CompanyConfig,
-  c: { id: string; activity: ActivityId; level: number },
+  c: Runner,
   active: boolean,
+  now: Date,
   today: string,
   perks: Awaited<ReturnType<typeof perksOf>>,
 ) {
-  const recipe = cfg.recipes[c.activity];
-  const mult = cfg.levels.find((l) => l.level === c.level)?.multiplier ?? 1;
+  const recipe = recipeOf(cfg, c);
+  const mult = multiplierOf(cfg, c.level);
   // Tecnologias desbloqueadas (doc 20): o ciclo guarda o efeito vigente no início.
   const crew = crewEffects(
     await activeCrew(db, c.id),
@@ -703,7 +732,10 @@ async function runPlan(
   );
   const timeCut = Math.min(
     90,
-    (await techEffect(db, 'run_time_reduction_pct', c.activity)) + perks.runTimePct + crew.speedPct,
+    (await techEffect(db, 'run_time_reduction_pct', c.activity)) +
+      perks.runTimePct +
+      crew.speedPct +
+      (c.machinesUntil && c.machinesUntil > now ? cfg.machines.speedPct : 0),
   );
   const team = crew.productionPct;
   // Atributos do bairro (doc 53): soma ou tira, e fica gravado no ciclo.
@@ -754,12 +786,12 @@ const stageIs = (companyId: string, activity: ActivityId) =>
 async function beginRun(
   tx: Tx,
   cfg: CompanyConfig,
-  c: { id: string; activity: ActivityId },
+  c: Runner,
   plan: Awaited<ReturnType<typeof runPlan>>,
   now: Date,
   auto: boolean,
 ): Promise<RunRow> {
-  const recipe = cfg.recipes[c.activity];
+  const recipe = recipeOf(cfg, c);
   const [row] = await tx
     .insert(productionRuns)
     .values({
@@ -802,14 +834,14 @@ export async function startRun(
   return db.transaction(async (tx) => {
     const own = await ownCompany(tx, userId, companyId);
     await lockCompany(tx, own.id);
-    const c = { ...own, activity: opts.activity ?? own.activity };
-    if (!readyOf(await stagesOf(tx, c.id), c.activity))
-      throw new DomainError('STAGE_NOT_READY', 'A empresa ainda não tem esta etapa pronta.', 409);
+    const stage = readyOf(await stagesOf(tx, own.id), opts.activity ?? own.activity);
+    if (!stage) throw new DomainError('STAGE_NOT_READY', 'A empresa ainda não tem esta etapa pronta.', 409);
+    const c = { ...own, activity: stage.activity, special: stage.special };
     if (await openRun(tx, c.id, c.activity))
       throw new DomainError('RUN_IN_PROGRESS', 'Já há um ciclo de produção em andamento.', 409);
     const today = gameDate(now, opts.tz);
     const active = await activeToday(tx, userId, today);
-    const plan = await runPlan(tx, cfg, c, active, today, await perksOf(tx, userId));
+    const plan = await runPlan(tx, cfg, c, active, now, today, await perksOf(tx, userId));
     return runView(await beginRun(tx, cfg, c, plan, now, false), cfg.maxParcels);
   });
 }
@@ -862,18 +894,20 @@ export async function startAutoRuns(db: Db, opts: { tz: string; now?: Date }): P
         await lockCompany(tx, id);
         const [own] = await tx.select().from(companies).where(eq(companies.id, id));
         if (!own || own.status === 'encerrada' || (await openRun(tx, id, activity))) return false;
-        const c = { ...own, activity };
         const stages = await stagesOf(tx, id);
+        const stage = readyOf(stages, activity);
+        if (!stage) return false;
+        const c = { ...own, activity, special: stage.special };
         const active = await activeToday(tx, c.ownerUserId, today);
-        const plan = await runPlan(tx, cfg, c, active, today, await perksOf(tx, c.ownerUserId));
+        const plan = await runPlan(tx, cfg, c, active, now, today, await perksOf(tx, c.ownerUserId));
         const slots = maxStaff(cfg.maxStaffByLevel, c.level);
         const quota = autoRunsOn(today, plan.autoPicks, slots, cfg.staffRules.autoPerDay);
         if ((await autoRunsStarted(tx, id, activity, today, opts.tz)) >= quota) return false;
-        const input = cfg.recipes[activity].input;
+        const input = recipeOf(cfg, stage).input;
         const feeder = readyOf(stages, previousStage(activity));
         if (input && feeder && feeder.reservedQty < plan.inputQty) return false;
         if (input && (await stockOf(tx, id))[input.product] < plan.inputQty) {
-          if (!feeder && !readyOf(stages, activity)?.autoWaitingSince)
+          if (!feeder && !stage.autoWaitingSince)
             await tx.update(companyStages).set({ autoWaitingSince: now }).where(stageIs(id, activity));
           return false;
         }
@@ -1122,6 +1156,55 @@ export async function setStageKeep(
       .update(companyStages)
       .set({ keepPct, reservedQty: Math.floor((stock * keepPct) / 100) })
       .where(stageIs(c.id, activity));
+  });
+}
+
+/** Escolhe entre a receita comum e a especial de uma etapa. Vale a partir do próximo ciclo. */
+export async function setStageRecipe(
+  db: Db,
+  userId: string,
+  companyId: string,
+  activity: ActivityId,
+  special: boolean,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const c = await ownCompany(tx, userId, companyId);
+    await lockCompany(tx, c.id);
+    if (!SPECIALS[activity]) throw new DomainError('NO_SPECIAL', 'Esta etapa só tem uma receita.', 400);
+    if (!readyOf(await stagesOf(tx, c.id), activity))
+      throw new DomainError('STAGE_NOT_READY', 'A empresa ainda não tem esta etapa pronta.', 409);
+    await tx.update(companyStages).set({ special }).where(stageIs(c.id, activity));
+  });
+}
+
+/** Instala máquinas do depósito: todos os ciclos novos da empresa ficam mais curtos por alguns dias. */
+export async function installMachines(
+  db: Db,
+  userId: string,
+  companyId: string,
+  now = new Date(),
+): Promise<{ qty: number; until: string }> {
+  const cfg = await companyConfig(db);
+  return db.transaction(async (tx) => {
+    const own = await ownCompany(tx, userId, companyId);
+    await lockCompany(tx, own.id);
+    const [c] = await tx.select().from(companies).where(eq(companies.id, own.id));
+    if (c!.machinesUntil && c!.machinesUntil > now)
+      throw new DomainError('MACHINES_ON', 'As máquinas desta empresa ainda estão funcionando.', 409);
+    const stages = (await stagesOf(tx, own.id)).filter((s) => s.status === 'pronta').length;
+    const qty = machinesNeeded(cfg.machines, multiplierOf(cfg, c!.level), stages);
+    const until = new Date(now.getTime() + cfg.machines.days * 86_400_000);
+    await moveStock(tx, {
+      companyId: own.id,
+      product: 'maquinas',
+      qty: -qty,
+      reason: 'maquina',
+      key: `machines:${own.id}:${now.getTime()}`,
+      refType: 'company',
+      refId: own.id,
+    });
+    await tx.update(companies).set({ machinesUntil: until }).where(eq(companies.id, own.id));
+    return { qty, until: until.toISOString() };
   });
 }
 
@@ -2403,6 +2486,9 @@ export interface StageView {
   startedAt: string;
   readyAt: string;
   recipe: Recipe;
+  /** Faz a receita especial. `other` é a que ela não faz agora, com o tempo do catálogo; nula se só tem uma. */
+  special: boolean;
+  other: Recipe | null;
   bonusNowPct: number;
   townPct: number;
   nextInputQty: number;
@@ -2469,6 +2555,8 @@ export interface CompanyView {
   staffRules: StaffRules;
   /** Automático somado em todas as etapas. */
   auto: { today: number; done: number; waiting: boolean };
+  /** Máquinas: até quando funcionam, quantas a próxima instalação gasta e o que elas fazem. */
+  machines: { until: string | null; qty: number; speedPct: number; days: number };
   /** Caixa comprometido em ordens de compra abertas. */
   committedCents: number;
   /** `recuperacao`: insolvente; veja `recoveryUntil` e o histórico em `events`. */
@@ -2513,7 +2601,15 @@ export async function myCompanies(
     const slots = maxStaff(cfg.maxStaffByLevel, c.level);
     const stages: StageView[] = [];
     for (const s of rowsOf) {
-      const plan = await runPlan(db, cfg, { ...c, activity: s.activity }, active, today, perks);
+      const plan = await runPlan(
+        db,
+        cfg,
+        { ...c, activity: s.activity, special: s.special },
+        active,
+        now,
+        today,
+        perks,
+      );
       const open = runs.find((r) => r.status === 'em_producao' && r.activity === s.activity);
       const feeds = s.status === 'pronta' ? (readyOf(rowsOf, nextStage(s.activity))?.activity ?? null) : null;
       stages.push({
@@ -2522,7 +2618,9 @@ export async function myCompanies(
         startedAt: s.startedAt.toISOString(),
         readyAt: s.readyAt.toISOString(),
         // Tempo já com pesquisas e habilidades: é o que o próximo ciclo vai durar.
-        recipe: { ...cfg.recipes[s.activity], seconds: plan.seconds },
+        recipe: { ...recipeOf(cfg, s), seconds: plan.seconds },
+        special: s.special,
+        other: SPECIALS[s.activity] ? recipeOf(cfg, { ...s, special: !s.special }) : null,
         bonusNowPct: plan.bonusPct,
         townPct: plan.townPct,
         nextInputQty: plan.inputQty,
@@ -2589,6 +2687,16 @@ export async function myCompanies(
       staffCap: slots,
       staffWageCents: crewWage(cfg, rowsOf),
       staffBonusEachPct: slots ? cfg.teamBonusPct / slots : 0,
+      machines: {
+        until: c.machinesUntil && c.machinesUntil > now ? c.machinesUntil.toISOString() : null,
+        qty: machinesNeeded(
+          cfg.machines,
+          multiplierOf(cfg, c.level),
+          rowsOf.filter((s) => s.status === 'pronta').length,
+        ),
+        speedPct: cfg.machines.speedPct,
+        days: cfg.machines.days,
+      },
       committedCents: await committedBuys(db, c.id),
       status: c.status as 'ativa' | 'recuperacao',
       insolventDays: c.insolventDays,

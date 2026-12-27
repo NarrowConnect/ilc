@@ -101,6 +101,9 @@ describe.skipIf(!baseUrl)('preços novos num banco em uso (integração)', () =>
       tabua: 80,
       minerio: 40,
       aco: 150,
+      pao_especial: 260,
+      moveis: 650,
+      maquinas: 800,
     });
     await set('payroll.margin_pct', 60);
     await db.insert(settings).values({

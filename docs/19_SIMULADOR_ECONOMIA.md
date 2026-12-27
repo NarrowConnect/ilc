@@ -14,6 +14,7 @@ TEST_DATABASE_URL=postgres://nd:nd@localhost:5432/nd_test pnpm sim --days 30 --b
 # empresa que cresce (doc 53, etapa 5): --expand 1 deixa os bots ampliarem; colunas stages e breadSold
 # porto e trem (doc 53, etapa 6): --port 1 começa com os dois prontos; colunas tradeFundCents, ships, exportedCents, byTrain e importsCents
 # aeroporto (doc 53, etapa 7): --air 1, 2 ou 3 começa com o porto e o aeroporto nesse nível; colunas flights e byPlane
+# móveis e máquinas (doc 53, etapa 8): --goods 1 faz os bots usarem pão especial, máquinas e enfeites; colunas goodsSold, machinesOn e furniture
 ```
 
 O pacote é `scripts/sim` (`@nd/sim`, entrou no workspace `scripts/*`). Usa um banco temporário derivado de `TEST_DATABASE_URL` (`…_sim`, recriado a cada execução) e chama as **funções de domínio reais**: `completeOnboarding`, `openCompany`, `startRun`, `completeDueRuns`, `tradeWithMarket`, `moveCompanyMoney`, `upgradeCompany`, `hireStaff`, `payGuaranteedIncome`, `populationDaily`, `closeCompanyDays`, `closePropertyTaxMonths` e `economySnapshot`. Nenhuma regra de economia é reimplementada. Todas as regras já recebem `now`, então o relógio é simulado (3 passos por dia, a cada 8 h).

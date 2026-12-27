@@ -25,6 +25,12 @@ import {
   IMPORTS,
   lastTrain,
   makerOf,
+  furnitureById,
+  type OrnamentId,
+  type FurnitureId,
+  FURNITURE,
+  furnitureCostsSchema,
+  madeBy,
   MAKES,
   nextFlight,
   nextShip,
@@ -173,11 +179,11 @@ async function room(db: Conn, cfg: PortConfig, day: string) {
 /** Produtos que alguma empresa aberta sabe fazer, na ordem do catálogo. */
 async function madeHere(tx: Conn): Promise<ProductId[]> {
   const rows = await tx
-    .selectDistinct({ activity: companyStages.activity })
+    .selectDistinct({ activity: companyStages.activity, special: companyStages.special })
     .from(companyStages)
     .innerJoin(companies, eq(companies.id, companyStages.companyId))
     .where(and(eq(companyStages.status, 'pronta'), ne(companies.status, 'encerrada')));
-  const made = new Set(rows.map((r) => MAKES[r.activity]));
+  const made = new Set(rows.map(madeBy));
   return PRODUCT_IDS.filter((p) => made.has(p));
 }
 
@@ -610,7 +616,7 @@ export async function trainTick(db: Db, opts: { tz: string; now?: Date }): Promi
       let sent: { ship: ShipRow; qty: number; netCents: number } | null = null;
       for (const { id } of await docked(tx)) {
         const ship = (await lockShip(tx, id))!;
-        const maker = stages.find((s) => MAKES[s.activity] === ship.product);
+        const maker = stages.find((s) => s.activity === makerOf(ship.product));
         if (!maker || ship.status !== 'cais' || !ship.leavesAt || now >= ship.leavesAt) continue;
         const { left } = await leftFor(tx, ship, c.ownerUserId, cfg.ship);
         if (left <= 0) {
@@ -689,8 +695,69 @@ export async function buyImport(db: Db, userId: string, item: ImportId, now = ne
   });
 }
 
+/** Monta um enfeite com os móveis do depósito de uma empresa da pessoa (doc 53, etapa 8). */
+export async function makeFurniture(
+  db: Db,
+  userId: string,
+  item: FurnitureId,
+  companyId: string,
+  now = new Date(),
+) {
+  const def = furnitureById(item);
+  if (!def) throw new DomainError('IMPORT_NOT_FOUND', 'Enfeite não encontrado', 404);
+  const cost = (await furnitureCosts(db))[item];
+  return db.transaction(async (tx) => {
+    const c = await ownCompany(tx, userId, companyId);
+    await lockCompany(tx, c.id);
+    const [row] = await tx
+      .insert(importedItems)
+      .values({ userId, item, priceCents: 0, createdAt: now })
+      .onConflictDoNothing()
+      .returning({ id: importedItems.id });
+    if (!row) throw new DomainError('IMPORT_OWNED', 'Você já tem este enfeite', 409);
+    await moveStock(tx, {
+      companyId: c.id,
+      product: 'moveis',
+      qty: -cost,
+      reason: 'movel',
+      key: `furniture:${row.id}`,
+      refType: 'import',
+      refId: row.id,
+    });
+    return { id: row.id };
+  });
+}
+/** Terrenos da pessoa que já estão no mapa. */
+const plotsOf = (db: Db, userId: string) =>
+  db
+    .select({ id: plots.id, cnp: plots.cnp, purpose: plots.purpose, company: companies.name })
+    .from(plots)
+    .leftJoin(companies, and(eq(companies.plotId, plots.id), ne(companies.status, 'encerrada')))
+    .where(and(eq(plots.ownerUserId, userId), isNotNull(plots.worldObjectId)))
+    .orderBy(asc(plots.createdAt));
+const furnitureCosts = async (db: Db) =>
+  furnitureCostsSchema.parse((await getSettings(db, ['cnp.furniture']))['cnp.furniture']);
+
+/** Enfeites que a pessoa tem ou pode montar, e onde pode pôr. Não depende do porto. */
+export async function ornamentsOverview(db: Db, userId: string) {
+  const costs = await furnitureCosts(db);
+  const mine = await db.select().from(importedItems).where(eq(importedItems.userId, userId));
+  const own = await db
+    .select({ id: companies.id, name: companies.name })
+    .from(companies)
+    .where(and(eq(companies.ownerUserId, userId), ne(companies.status, 'encerrada')))
+    .orderBy(asc(companies.createdAt));
+  return {
+    furniture: FURNITURE.map((f) => ({ id: f.id, qty: costs[f.id] })),
+    /** O baú: móveis montados e enfeites de fora. */
+    mine: mine.map((m) => ({ id: m.item as OrnamentId, plotId: m.plotId })),
+    companies: await Promise.all(own.map(async (c) => ({ ...c, moveis: (await stockOf(db, c.id)).moveis }))),
+    plots: await plotsOf(db, userId),
+  };
+}
+
 /** Põe o enfeite num terreno da pessoa, ou guarda (`plotId` nulo). O que estava no terreno volta para o baú. */
-export async function placeImport(db: Db, userId: string, item: ImportId, plotId: string | null) {
+export async function placeImport(db: Db, userId: string, item: OrnamentId, plotId: string | null) {
   return db.transaction(async (tx) => {
     const mine = await tx
       .select()
@@ -761,7 +828,7 @@ async function firmsOf(db: Db, userId: string) {
       id: o.id,
       name: o.name,
       stock: await stockOf(db, o.id),
-      makes: stages.map((s) => MAKES[s.activity]),
+      makes: stages.map(madeBy),
       /** Guardado para a próxima etapa, por produto. */
       reserved: Object.fromEntries(
         stages.map((s) => [MAKES[s.activity], keptFor(stages, s.activity)]),
@@ -811,12 +878,7 @@ export async function portOverview(db: Db, userId: string, opts: { tz: string; n
     });
   }
   const firms = await firmsOf(db, userId);
-  const lands = await db
-    .select({ id: plots.id, cnp: plots.cnp, purpose: plots.purpose, company: companies.name })
-    .from(plots)
-    .leftJoin(companies, and(eq(companies.plotId, plots.id), ne(companies.status, 'encerrada')))
-    .where(and(eq(plots.ownerUserId, userId), isNotNull(plots.worldObjectId)))
-    .orderBy(asc(plots.createdAt));
+  const lands = await plotsOf(db, userId);
   const mine = await db.select().from(importedItems).where(eq(importedItems.userId, userId));
   const works = await worksOf(db);
   const level = (await buildings(db)).port;

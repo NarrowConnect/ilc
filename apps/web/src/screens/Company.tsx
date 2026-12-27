@@ -12,6 +12,7 @@ import {
   type StaffRules,
   autoText,
   crewEffects,
+  madeBy,
   MAKES,
   makerOf,
   nextStage,
@@ -22,6 +23,8 @@ import {
   Building2,
   ArrowDownToLine,
   AlertTriangle,
+  Armchair,
+  Cog,
   ArrowUpFromLine,
   ChevronRight,
   Clock,
@@ -71,10 +74,13 @@ import {
   GrowEntry,
   GrowSheet,
   KeepChoice,
+  RecipeChoice,
   StageLine,
   StageWork,
   type StageInfo,
 } from './Stages';
+import { per } from './port-parts';
+import { MachinesCard, type MachinesInfo } from './Machines';
 import { freeToSell, lacking, ofStage, theStage } from './stage-rules';
 
 /**
@@ -123,6 +129,9 @@ interface StageView extends StageInfo {
   nextOutputQty: number;
   current: RunView | null;
   auto: { today: number; done: number; waiting: boolean };
+  /** Faz a receita especial; `other` é a que ela não faz agora, quando há duas (doc 53, etapa 8). */
+  special: boolean;
+  other: Recipe | null;
 }
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}%`;
 
@@ -134,6 +143,7 @@ interface CompanyView {
   activity: ActivityId;
   stages: StageView[];
   expansion: { open: boolean; options: ({ activity: ActivityId } & Expansion)[] };
+  machines: MachinesInfo;
   level: number;
   levelName: string;
   nextLevel: CompanyLevel | null;
@@ -275,6 +285,8 @@ const ICON: Record<ActivityId, ReactNode> = {
   serraria: <Hammer size={20} />,
   mineradora: <Pickaxe size={20} />,
   siderurgica: <Flame size={20} />,
+  marcenaria: <Armchair size={20} />,
+  fabrica_maquinas: <Cog size={20} />,
 };
 
 // ───────────────────────────── Abrir empresa ─────────────────────────────
@@ -588,7 +600,7 @@ function StockList({ stock }: { stock: Record<ProductId, number> }) {
     <section>
       <h2 style={{ fontSize: 18, marginBottom: 12 }}>Estoque</h2>
       {items.length ? (
-        <div className="figures">
+        <div className="figures stock-list">
           {items.map((p) => (
             <div key={p}>
               <b>{stock[p].toLocaleString('pt-BR')}</b>
@@ -865,8 +877,30 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
           </ConfirmButton>
         </Card>
       )}
+      {s.status === 'pronta' && s.other ? (
+        <RecipeChoice
+          companyId={c.id}
+          s={{ ...s, other: s.other }}
+          market={data.market}
+          busy={busy}
+          run={run}
+        />
+      ) : null}
       <KeepChoice companyId={c.id} s={s} busy={busy} run={run} />
       <StockList stock={c.stock} />
+      {c.stock.moveis > 0 ? (
+        <button className="town-opt" onClick={() => navigate('/enfeites')}>
+          <Armchair />
+          <span className="grow">
+            <span className="h">Enfeitar o terreno</span>
+            <span className="sm" style={{ display: 'block' }}>
+              Monte um banco, uma mesa ou um balanço com os móveis do estoque
+            </span>
+          </span>
+          <ChevronRight size={18} color="var(--muted)" />
+        </button>
+      ) : null}
+      <MachinesCard companyId={c.id} m={c.machines} have={c.stock.maquinas} now={now} busy={busy} run={run} />
       <GrowEntry expansion={c.expansion} onOpen={() => setGrowing(true)} />
       <GrowSheet
         open={growing}
@@ -953,7 +987,7 @@ function Market({
   const [qty, setQty] = useState<Record<string, string>>({});
   const stages = ready(c);
   const last = stages.at(-1)!;
-  const final = MAKES[last.activity];
+  const final = madeBy(last);
   /** Etapa que faz o produto e etapa que o usa como insumo. */
   const maker = (p: ProductId) => stages.find((s) => s.activity === makerOf(p));
   const user = (p: ProductId) => stages.find((s) => s.recipe.input?.product === p);
@@ -1074,15 +1108,15 @@ function Market({
                 <p className="sm" style={{ margin: 0 }}>
                   Você tem{' '}
                   <b className="sale-num">
-                    {stock.toLocaleString('pt-BR')} {p.unit}
+                    {stock.toLocaleString('pt-BR')} {per(m.product)}
                   </b>
                   . O país paga <b className="sale-num">{unitPrice(m.priceCents)}</b> por {p.unit} e hoje
-                  ainda compra {m.demandLeft.toLocaleString('pt-BR')} {p.unit}.
+                  ainda compra {m.demandLeft.toLocaleString('pt-BR')} {per(m.product)}.
                 </p>
                 {kept > 0 ? (
                   <p className="sm" style={{ margin: '6px 0 0' }}>
                     Guardado para {theStage(nextStage(made!.activity)!)}: {kept.toLocaleString('pt-BR')}{' '}
-                    {p.unit}. Mude na aba Produção.
+                    {per(m.product)}. Mude na aba Produção.
                   </p>
                 ) : null}
                 {isInput && !own ? (

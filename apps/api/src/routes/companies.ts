@@ -2,6 +2,8 @@ import {
   accelerateRun,
   expandCompany,
   setStageKeep,
+  setStageRecipe,
+  installMachines,
   bestOffers,
   cancelOrder,
   companySales,
@@ -113,6 +115,20 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
     const body = z.object({ activity: activitySchema, keepPct: keepSchema }).parse(req.body ?? {});
     await setStageKeep(ctx.db, req.user!.id, id, body.activity, body.keepPct);
     return { ok: true };
+  });
+
+  /** Receita comum ou especial de uma etapa (doc 53, etapa 8). */
+  app.post('/companies/:id/recipe', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const body = z.object({ activity: activitySchema, special: z.boolean() }).parse(req.body ?? {});
+    await setStageRecipe(ctx.db, req.user!.id, id, body.activity, body.special);
+    return { ok: true };
+  });
+
+  /** Instala máquinas do depósito: ciclos mais curtos por alguns dias. */
+  app.post('/companies/:id/machines', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    return installMachines(ctx.db, req.user!.id, id);
   });
 
   app.post('/runs/:id/accelerate', limited, async (req) => {

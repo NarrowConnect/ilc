@@ -7,10 +7,15 @@ import {
   expansionFor,
   growthOptions,
   inChainOrder,
+  machinesNeeded,
+  madeBy,
+  makerOf,
   recipesChainError,
   validateSettingValue,
   type ActivityId,
+  type MachineRules,
   type Recipe,
+  type SpecialRecipes,
 } from './index.js';
 
 const value = <T>(key: string) => DEFAULT_SETTINGS.find((s) => s.key === key)!.value as T;
@@ -26,7 +31,7 @@ describe('empresa que cresce', () => {
     expect(growthOptions(['moinho'])).toEqual(['fazenda', 'padaria']);
     expect(growthOptions(['moinho', 'fazenda'])).toEqual(['padaria']);
     expect(growthOptions(['fazenda', 'moinho', 'padaria'])).toEqual([]);
-    expect(growthOptions(['siderurgica'])).toEqual(['mineradora']);
+    expect(growthOptions(['siderurgica'])).toEqual(['mineradora', 'fabrica_maquinas']);
     const list = (['padaria', 'fazenda', 'moinho'] as const).map((activity) => ({ activity }));
     expect(inChainOrder(list).map((s) => s.activity)).toEqual(['fazenda', 'moinho', 'padaria']);
   });
@@ -44,6 +49,24 @@ describe('empresa que cresce', () => {
     expect(validateSettingValue('cne.activities', broken, recipes)).toMatch('farinha');
     const noInput = { ...recipes, padaria: { ...recipes.padaria, input: null } };
     expect(validateSettingValue('cne.activities', noInput, recipes)).toMatch('farinha');
+  });
+
+  it('a receita especial usa o mesmo insumo e faz outro produto', () => {
+    const specials = value<SpecialRecipes>('cne.special_recipes');
+    expect(specials.padaria!.input?.product).toBe(recipes.padaria.input?.product);
+    expect(makerOf('pao_especial')).toBe('padaria');
+    expect(madeBy({ activity: 'padaria' })).toBe('pao');
+    expect(madeBy({ activity: 'padaria', special: true })).toBe('pao_especial');
+    expect(madeBy({ activity: 'moinho', special: true })).toBe('farinha');
+    expect(makerOf('moveis')).toBe('marcenaria');
+    const wrong = { padaria: { ...specials.padaria!, input: { product: 'trigo', qty: 1 } } };
+    expect(validateSettingValue('cne.special_recipes', wrong, specials)).toMatch('farinha');
+  });
+
+  it('máquinas pedem mais em empresa maior', () => {
+    const rules = value<MachineRules>('cne.machines');
+    expect(machinesNeeded(rules, 1, 1)).toBe(5);
+    expect(machinesNeeded(rules, 2, 3)).toBe(30);
   });
 
   it('100 kg de trigo viram 80 kg de farinha ou 200 pães', () => {

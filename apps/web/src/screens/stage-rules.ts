@@ -32,6 +32,8 @@ const NAMES: Record<ActivityId, string> = {
   serraria: 'a serraria',
   mineradora: 'a mineradora',
   siderurgica: 'a siderúrgica',
+  marcenaria: 'a marcenaria',
+  fabrica_maquinas: 'a fábrica de máquinas',
 };
 /** "o moinho", "a padaria". */
 export const theStage = (a: ActivityId) => NAMES[a];

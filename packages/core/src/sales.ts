@@ -99,14 +99,16 @@ export async function companySales(db: Db, userId: string, companyId: string): P
     limit ${SHOWN}`);
 
   // Custo do insumo de cada produto da casa. O que vem de outra etapa da empresa não foi comprado: sem custo.
-  const ready = (await stagesOf(db, c.id)).filter((s) => s.status === 'pronta').map((s) => s.activity);
+  const ready = (await stagesOf(db, c.id)).filter((s) => s.status === 'pronta');
   const costs = new Map<ProductId, number>();
-  for (const a of ready) {
-    const recipe = cfg.recipes[a];
-    const feeder = previousStage(a);
-    const unit = feeder && ready.includes(feeder) ? null : await recentInputCost(db, c.id, recipe);
-    if (unit !== null && recipe.input)
-      costs.set(recipe.output.product, (unit * recipe.input.qty) / recipe.output.qty);
+  for (const { activity } of ready) {
+    const feeder = previousStage(activity);
+    if (feeder && ready.some((s) => s.activity === feeder)) continue;
+    // A especial usa o mesmo insumo da comum.
+    const unit = await recentInputCost(db, c.id, cfg.recipes[activity]);
+    for (const recipe of [cfg.recipes[activity], cfg.specials[activity]])
+      if (unit !== null && recipe?.input)
+        costs.set(recipe.output.product, (unit * recipe.input.qty) / recipe.output.qty);
   }
 
   const sales = rows.rows.map((r): SaleView => {

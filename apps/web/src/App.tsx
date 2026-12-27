@@ -36,6 +36,7 @@ const World = lazy(() => import('./screens/World'));
 const Town = lazy(() => import('./screens/Town'));
 const Airport = lazy(() => import('./screens/Airport'));
 const Port = lazy(() => import('./screens/Port'));
+const Ornaments = lazy(() => import('./screens/Ornaments'));
 const Resources = lazy(() => import('./screens/Resources'));
 const Incidents = lazy(() => import('./screens/Incidents'));
 const Conflict = lazy(() => import('./screens/Conflict'));
@@ -158,6 +159,19 @@ function Screens({ path, tries }: { path: string; tries: number }) {
             }
           >
             <Airport />
+          </Suspense>
+        );
+        break;
+      case '/enfeites':
+        screen = (
+          <Suspense
+            fallback={
+              <main className="center-page">
+                <Spinner quiet />
+              </main>
+            }
+          >
+            <Ornaments />
           </Suspense>
         );
         break;

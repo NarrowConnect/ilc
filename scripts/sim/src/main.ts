@@ -9,6 +9,7 @@
  *
  * Porto e trem (doc 53, etapa 6): `--port 1` começa com os dois prontos e o comércio aberto;
  * `--air N` junta o aeroporto, com ele e o porto no nível N (etapa 7);
+ * `--goods 1`: metade das padarias faz pão especial, e as empresas instalam máquinas e montam móveis (etapa 8);
  * Bairro vivo (doc 53): `--town 1` abre o bairro, com votação, material e dias de trabalho dos bots;
  * `--mills 1` garante uma serraria e uma siderúrgica entre os bots, com ou sem o bairro; `--mills 2` tira
  * todas. `--quota 1` faz os bots comprarem tábua e aço dos recursos do dia para a obra.
@@ -39,6 +40,9 @@ import {
   completeDueRuns,
   completeStages,
   expandCompany,
+  installMachines,
+  makeFurniture,
+  setStageRecipe,
   completeOnboarding,
   economySnapshot,
   gameDate,
@@ -86,7 +90,15 @@ import {
   worldVersions,
 } from '@nd/db';
 import { eq } from 'drizzle-orm';
-import { ACTIVITY_IDS, IMPORTS, reservedSite, TOWN_WORKS, type ActivityId, type ProductId } from '@nd/shared';
+import {
+  ACTIVITY_IDS,
+  FURNITURE_IDS,
+  IMPORTS,
+  reservedSite,
+  TOWN_WORKS,
+  type ActivityId,
+  type ProductId,
+} from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -114,7 +126,8 @@ const EXPAND = arg('expand', 0) === 1;
 /** `--air 1` a `3`: o aeroporto também pronto, com ele e o porto nesse nível (etapa 7). */
 const AIR = arg('air', 0);
 const PORT = arg('port', 0) === 1 || AIR > 0;
-const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}${EXPAND ? '-ampliada' : ''}${PORT ? '-porto' : ''}${AIR ? `-aeroporto${AIR}` : ''}`;
+const GOODS = arg('goods', 0) === 1;
+const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}${EXPAND ? '-ampliada' : ''}${PORT ? '-porto' : ''}${AIR ? `-aeroporto${AIR}` : ''}${GOODS ? '-moveis' : ''}`;
 const OUT = resolve(process.env.INIT_CWD ?? process.cwd(), argStr('out', 'docs/assets/simulacao'));
 
 /** Gerador pseudoaleatório determinístico (mulberry32). */
@@ -147,7 +160,7 @@ if (!base) {
 
 const url = await prepareTestDatabase(
   base,
-  `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${MILLS}${Number(QUOTA)}${Number(EXPAND)}${Number(PORT)}${AIR}`,
+  `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${MILLS}${Number(QUOTA)}${Number(EXPAND)}${Number(PORT)}${AIR}${Number(GOODS)}`,
 );
 const { db, pool } = createDb(url);
 
@@ -387,6 +400,28 @@ const safe = async <T>(fn: () => Promise<T>): Promise<T | null> => {
   }
 };
 
+/** Etapa 8: pão especial em metade das padarias, máquinas da casa ou da cota do dia e móveis no terreno. */
+async function botGoods(b: Bot, view: Awaited<ReturnType<typeof myCompanies>>[number], now: Date) {
+  if (!GOODS) return;
+  const bakery = view.stages.find((s) => s.activity === 'padaria' && s.status === 'pronta');
+  if (bakery && !bakery.special && b.lot.x % 2)
+    await safe(() => setStageRecipe(db, b.id, view.id, 'padaria', true));
+  if (view.stock.moveis > 0)
+    for (const item of FURNITURE_IDS) await safe(() => makeFurniture(db, b.id, item, view.id, now));
+  if (view.machines.until) return;
+  const lack = view.machines.qty - view.stock.maquinas;
+  if (lack > 0)
+    await safe(() =>
+      tradeWithMarket(
+        db,
+        b.id,
+        { companyId: view.id, product: 'maquinas', qty: Math.min(lack, 3), side: 'compra' },
+        { tz: TZ, now },
+      ),
+    );
+  await safe(() => installMachines(db, b.id, view.id, now));
+}
+
 async function botStep(b: Bot, now: Date) {
   if (b.profile === 'ocioso') return;
   const opts = { tz: TZ, now };
@@ -414,6 +449,7 @@ async function botStep(b: Bot, now: Date) {
   } else if (view.balanceCents > (EXPAND && view.expansion.options.length ? 5000_00 : 3000_00)) {
     await safe(() => moveCompanyMoney(db, b.id, view.id, 'retirar', 500_00, opts));
   }
+  await botGoods(b, view, now);
   await botPort(b, view.id, view.stock, now);
   // Vende o que produziu. Com a etapa seguinte pronta, guarda insumo para dois ciclos dela e vende a sobra.
   for (const st of view.stages.filter((x) => x.status === 'pronta')) {
@@ -508,6 +544,9 @@ interface Row {
   townPaidCents: number;
   stages: number;
   breadSold: number;
+  goodsSold: string;
+  machinesOn: number;
+  furniture: number;
   tradeFundCents: number;
   ships: number;
   exportedCents: number;
@@ -592,6 +631,14 @@ async function metrics(day: number, now: Date): Promise<Row> {
     importsCents: await q(
       sql`select coalesce(sum(amount_cents),0) as v from ledger_entries where reason = 'import_purchase' and amount_cents > 0`,
     ),
+    goodsSold: (
+      await db.execute<{ v: string }>(sql`
+        select coalesce(string_agg(product || ':' || n, ' ' order by product), '') as v from (
+          select product, sum(qty) as n from npc_market_trades
+          where product in ('pao_especial','moveis','maquinas') and side = 'venda' and day = ${date} group by product) t`)
+    ).rows[0]!.v,
+    machinesOn: await q(sql`select count(*) as v from companies where machines_until > ${now.toISOString()}`),
+    furniture: await q(sql`select count(*) as v from stock_entries where reason = 'movel'`),
     breadSold: await q(
       sql`select coalesce(sum(qty),0) as v from npc_market_trades where product = 'pao' and side = 'venda' and day = ${date}`,
     ),

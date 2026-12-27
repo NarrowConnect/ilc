@@ -136,6 +136,9 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
         tabua: 80,
         minerio: 40,
         aco: 150,
+        pao_especial: 260,
+        moveis: 650,
+        maquinas: 800,
       },
       'market.npc_demand_per_1000': {
         trigo: 10,
@@ -145,6 +148,9 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
         tabua: 10,
         minerio: 0,
         aco: 8,
+        pao_especial: 0,
+        moveis: 0,
+        maquinas: 0,
       },
       'market.npc_supply_per_day': {
         trigo: 2000,
@@ -154,6 +160,9 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
         tabua: 0,
         minerio: 1500,
         aco: 0,
+        pao_especial: 0,
+        moveis: 0,
+        maquinas: 0,
       },
     }))
       await db.update(settings).set({ value }).where(eq(settings.key, key));
@@ -191,6 +200,9 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
       tabua: 0,
       minerio: 0,
       aco: 0,
+      pao_especial: 0,
+      moveis: 0,
+      maquinas: 0,
     });
     // No mapa aparece como empresa, não como terreno residencial; e não entra nas obras da casa.
     expect((await mapCompanies(db, u)).find((c) => c.objectId === lote.id)).toMatchObject({

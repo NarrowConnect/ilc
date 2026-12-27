@@ -636,6 +636,99 @@ function siderurgica() {
   return m;
 }
 
+/** Marcenaria: oficina de porta larga, com a bancada, a mesa e as cadeiras prontas na calçada. */
+function marcenaria() {
+  const m = new Mb()
+    .box(0.94, 0.04, 0.94, C.sidewalk, 0.5, 0, 0.5)
+    .box(0.72, 0.36, 0.46, C.cream, 0.5, 0.04, 0.33)
+    .gable(0.8, 0.2, 0.54, C.roofRed, 0.5, 0.4, 0.33)
+    .box(0.3, 0.26, 0.02, C.dark, 0.36, 0.04, 0.565)
+    .box(0.36, 0.03, 0.04, C.wood, 0.36, 0.3, 0.57)
+    .box(0.17, 0.13, 0.02, C.glass, 0.7, 0.17, 0.565)
+    .box(0.21, 0.02, 0.04, C.wood, 0.7, 0.15, 0.57);
+  // Bancada dentro da porta, com a tábua sendo lixada.
+  m.box(0.2, 0.025, 0.05, C.wood, 0.36, 0.13, 0.585).box(0.1, 0.02, 0.03, C.gold, 0.38, 0.155, 0.59);
+  // Mesa posta entre duas cadeiras.
+  m.box(0.24, 0.025, 0.16, C.wood, 0.34, 0.16, 0.8);
+  for (const x of [0.25, 0.43]) for (const z of [0.74, 0.86]) m.box(0.022, 0.12, 0.022, C.wood, x, 0.04, z);
+  const chair = (x: number, back: number, c: string) =>
+    m
+      .box(0.09, 0.02, 0.09, c, x, 0.11, 0.8)
+      .box(0.02, 0.13, 0.09, c, x + back, 0.12, 0.8)
+      .box(0.07, 0.07, 0.07, C.wood, x, 0.04, 0.8);
+  chair(0.15, -0.04, C.roofTeal);
+  chair(0.53, 0.04, C.roofTeal);
+  // Guarda-roupa pronto para entregar e as tábuas em pé.
+  m.box(0.16, 0.26, 0.11, C.wood, 0.79, 0.04, 0.74)
+    .box(0.012, 0.22, 0.01, C.dark, 0.79, 0.06, 0.798)
+    .box(0.014, 0.03, 0.014, C.gold, 0.765, 0.16, 0.8)
+    .box(0.014, 0.03, 0.014, C.gold, 0.815, 0.16, 0.8);
+  return m;
+}
+
+/** Fábrica de máquinas: telhado em dentes de serra, engrenagem na fachada e a máquina pronta no pátio. */
+function fabricaMaquinas() {
+  const m = new Mb()
+    .box(0.94, 0.04, 0.94, C.asphalt, 0.5, 0, 0.5)
+    .box(0.78, 0.36, 0.5, C.roofBlue, 0.5, 0.04, 0.35)
+    .box(0.8, 0.04, 0.52, C.white, 0.5, 0.4, 0.35);
+  for (let i = 0; i < 3; i++) {
+    const x = 0.24 + i * 0.26;
+    const tooth = new THREE.BufferGeometry();
+    tooth.setAttribute('position', new THREE.Float32BufferAttribute(prism(0.26, 0.17, 0.5), 3));
+    tooth.computeVertexNormals();
+    m.add(tooth, C.stone, x, 0.44, 0.35).box(0.012, 0.11, 0.42, C.glass, x + 0.133, 0.46, 0.35);
+  }
+  // Engrenagem na fachada.
+  const wheel = (r: number, d: number, c: string, z: number) =>
+    m.add(new THREE.CylinderGeometry(r, r, d, 18).rotateX(Math.PI / 2), c, 0.32, 0.24, z);
+  for (let i = 0; i < 8; i++)
+    m.add(
+      new THREE.BoxGeometry(0.045, 0.05, 0.035).translate(0, 0.125, 0).rotateZ((i * Math.PI) / 4),
+      C.gold,
+      0.32,
+      0.24,
+      0.615,
+    );
+  wheel(0.11, 0.035, C.gold, 0.615);
+  wheel(0.045, 0.045, C.dark, 0.615);
+  m.box(0.24, 0.24, 0.02, C.dark, 0.68, 0.04, 0.605).box(0.24, 0.02, 0.025, C.gold, 0.68, 0.28, 0.605);
+  // Chaminé, a máquina pronta e as caixas.
+  m.cyl(0.045, 0.055, 0.4, C.stoneDark, 0.82, 0.4, 0.17, 10).cyl(
+    0.05,
+    0.05,
+    0.04,
+    C.red,
+    0.82,
+    0.72,
+    0.17,
+    10,
+  );
+  m.box(0.2, 0.09, 0.13, C.red, 0.7, 0.08, 0.8)
+    .box(0.09, 0.09, 0.11, C.metal, 0.75, 0.17, 0.8)
+    .cyl(0.014, 0.014, 0.09, C.dark, 0.64, 0.17, 0.8, 8);
+  for (const x of [0.63, 0.77])
+    for (const z of [0.735, 0.865])
+      m.add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12).rotateX(Math.PI / 2), C.dark, x, 0.085, z);
+  return m
+    .box(0.13, 0.11, 0.12, C.wood, 0.2, 0.04, 0.8)
+    .box(0.1, 0.09, 0.1, C.wood, 0.34, 0.04, 0.83)
+    .box(0.09, 0.08, 0.09, C.wood, 0.21, 0.15, 0.8);
+}
+
+/** Dente de serra: sobe da esquerda e cai reto na direita. Triângulos soltos, em volta do centro. */
+function prism(w: number, h: number, d: number): number[] {
+  const [l, r, f, b] = [-w / 2, w / 2, d / 2, -d / 2];
+  return [
+    [l, 0, f, r, 0, f, r, h, f],
+    [r, 0, b, l, 0, b, r, h, b],
+    [l, 0, f, r, h, f, r, h, b],
+    [l, 0, f, r, h, b, l, 0, b],
+    [r, 0, f, r, 0, b, r, h, b],
+    [r, 0, f, r, h, b, r, h, f],
+  ].flat();
+}
+
 // ───────────────────────────── Obras do bairro — doc 53 ─────────────────────────────
 
 /** Placa dourada com quem ajudou na obra: fica na frente de todo prédio feito pelos cidadãos. */
@@ -1038,6 +1131,8 @@ const BUILDERS: Record<string, () => Mb> = {
   serraria,
   mineradora,
   siderurgica,
+  marcenaria,
+  fabrica_maquinas: fabricaMaquinas,
   ...Object.fromEntries(Object.entries(TOWN).map(([k, t]) => [k, t.build])),
   poste,
   grua: A.craneTower,

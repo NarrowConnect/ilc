@@ -59,14 +59,21 @@ export function WorthSheet({
 }
 
 const lower = (p: ProductId) => PRODUCTS[p].name.toLowerCase();
+/** Quem se conta por unidade: no singular e no plural. */
+const WORDS: Partial<Record<ProductId, [one: string, many: string]>> = {
+  pao: ['pão', 'pães'],
+  tabua: ['tábua', 'tábuas'],
+  pao_especial: ['pão especial', 'pães especiais'],
+  moveis: ['móvel', 'móveis'],
+  maquinas: ['máquina', 'máquinas'],
+};
 /** "300 pães", "80 kg de farinha". */
 const amountOf = (p: ProductId, q: number) => {
   const n = q.toLocaleString('pt-BR');
-  if (p === 'pao') return `${n} ${q === 1 ? 'pão' : 'pães'}`;
-  if (p === 'tabua') return `${n} ${q === 1 ? 'tábua' : 'tábuas'}`;
-  return `${n} kg de ${lower(p)}`;
+  const w = WORDS[p];
+  return w ? `${n} ${w[q === 1 ? 0 : 1]}` : `${n} kg de ${lower(p)}`;
 };
-const oneOf = (p: ProductId) => (PRODUCTS[p].unit === 'kg' ? `kg de ${lower(p)}` : lower(p));
+const oneOf = (p: ProductId) => WORDS[p]?.[0] ?? `kg de ${lower(p)}`;
 /** Preço por unidade ao centavo: a terceira casa só atrapalha a comparação. */
 const cents = (c: number) => (c < 0 ? `− ${unitPrice(Math.round(-c))}` : unitPrice(Math.round(c)));
 const days = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'dia' : 'dias'}`;

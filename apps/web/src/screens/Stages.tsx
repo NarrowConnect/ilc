@@ -12,7 +12,7 @@ import {
 import { ChevronRight, Clock, Coins, Hammer, Lock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { api } from '../api';
-import { money } from '../format';
+import { money, unitPrice } from '../format';
 import { Pill, ProgressBar, Sheet } from '../ui';
 import { ConfirmButton } from '../ui/Hint';
 import { firmKind } from '../world/models';
@@ -150,6 +150,59 @@ export function KeepChoice({
         {s.keepPct === 0
           ? 'A aba Mercado sugere vender tudo, e a equipe não usa este material sozinha.'
           : `Guardado para ${theStage(s.feeds)}: ${s.reservedQty.toLocaleString('pt-BR')} ${p.unit}. A venda sugerida deixa essa parte no depósito.`}
+      </p>
+    </section>
+  );
+}
+
+/** Receita comum ou especial, para a etapa que tem duas (doc 53, etapa 8). */
+export function RecipeChoice({
+  companyId,
+  s,
+  market,
+  busy,
+  run,
+}: {
+  companyId: string;
+  s: { activity: ActivityId; special: boolean; recipe: Recipe; other: Recipe };
+  market: readonly { product: string; priceCents: number }[];
+  busy: boolean;
+  run: Run;
+}) {
+  const options = [
+    { special: false, recipe: s.special ? s.other : s.recipe },
+    { special: true, recipe: s.special ? s.recipe : s.other },
+  ];
+  const { output } = s.special ? options[1]!.recipe : options[0]!.recipe;
+  const price = market.find((m) => m.product === output.product)?.priceCents ?? 0;
+  return (
+    <section>
+      <h2 style={{ fontSize: 18, marginBottom: 10 }}>O que {theStage(s.activity)} faz</h2>
+      <div className="chips" role="group" aria-label={`O que ${theStage(s.activity)} faz`}>
+        {options.map((o) => (
+          <button
+            key={String(o.special)}
+            className="chip"
+            aria-pressed={s.special === o.special}
+            disabled={busy}
+            onClick={() =>
+              s.special !== o.special &&
+              void run(
+                () =>
+                  api(`/companies/${companyId}/recipe`, {
+                    body: { activity: s.activity, special: o.special },
+                  }),
+                'Vale a partir do próximo ciclo',
+              )
+            }
+          >
+            {o.special ? PRODUCTS[o.recipe.output.product].name : 'Pão comum'}
+          </button>
+        ))}
+      </div>
+      <p className="sm" style={{ margin: '10px 0 0' }}>
+        {recipeText(options[s.special ? 1 : 0]!.recipe)}. O Mercado Nacional paga {unitPrice(price)} por
+        unidade hoje.
       </p>
     </section>
   );

@@ -2,12 +2,14 @@ import {
   airportOverview,
   buyImport,
   loadShip,
+  makeFurniture,
+  ornamentsOverview,
   placeImport,
   portOverview,
   sendFlight,
   setTrain,
 } from '@nd/core';
-import { IMPORT_IDS, TRAIN_KEEP_OPTIONS } from '@nd/shared';
+import { FURNITURE_IDS, IMPORT_IDS, ORNAMENT_IDS, TRAIN_KEEP_OPTIONS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -53,5 +55,20 @@ export async function portRoutes(app: FastifyInstance, ctx: DomainContext & { gu
   app.post('/port/imports/:item/place', limited, async (req) => {
     const { plotId } = z.object({ plotId: z.uuid().nullable() }).parse(req.body);
     return placeImport(ctx.db, req.user!.id, itemOf(req), plotId);
+  });
+
+  /** Enfeites do terreno: os de fora e os feitos com móveis (doc 53, etapa 8). Não dependem do porto. */
+  app.get('/ornaments', citizen, async (req) => ornamentsOverview(ctx.db, req.user!.id));
+
+  app.post('/ornaments/:item/make', limited, async (req) => {
+    const { item } = z.object({ item: z.enum(FURNITURE_IDS) }).parse(req.params);
+    const { companyId } = z.object({ companyId: z.uuid() }).parse(req.body);
+    return makeFurniture(ctx.db, req.user!.id, item, companyId);
+  });
+
+  app.post('/ornaments/:item/place', limited, async (req) => {
+    const { item } = z.object({ item: z.enum(ORNAMENT_IDS) }).parse(req.params);
+    const { plotId } = z.object({ plotId: z.uuid().nullable() }).parse(req.body);
+    return placeImport(ctx.db, req.user!.id, item, plotId);
   });
 }

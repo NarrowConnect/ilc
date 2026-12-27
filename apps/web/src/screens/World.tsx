@@ -15,6 +15,7 @@ import {
   type WorldPlacement,
 } from '@nd/shared';
 import {
+  Armchair,
   Award,
   ChevronLeft,
   Check,
@@ -520,6 +521,8 @@ export default function World() {
   /** Leva a câmera ao lugar e abre as ações dele. */
   function visit(o: WorldObj) {
     setPlaces(false);
+    // Uma tela completa aberta por endereço direto mostraria outro lugar.
+    setPage(null);
     viewRef.current?.focus(o, 1.6);
     setPop({ type: 'object', obj: o });
   }
@@ -1766,6 +1769,9 @@ function DetailPage({
                 mapLevel={plot.level}
                 onChanged={onPlotChanged}
               />
+              <Button block variant="secondary" onClick={() => navigate('/enfeites')}>
+                <Armchair size={20} /> Enfeitar o terreno
+              </Button>
               <ConfirmButton
                 variant="secondary"
                 info={{

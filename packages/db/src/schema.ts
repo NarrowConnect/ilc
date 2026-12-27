@@ -594,8 +594,21 @@ export const COMPANY_ACTIVITY_VALUES = [
   'serraria',
   'mineradora',
   'siderurgica',
+  'marcenaria',
+  'fabrica_maquinas',
 ] as const;
-export const PRODUCT_VALUES = ['trigo', 'farinha', 'pao', 'madeira', 'tabua', 'minerio', 'aco'] as const;
+export const PRODUCT_VALUES = [
+  'trigo',
+  'farinha',
+  'pao',
+  'madeira',
+  'tabua',
+  'minerio',
+  'aco',
+  'pao_especial',
+  'moveis',
+  'maquinas',
+] as const;
 
 /** Empresa registrada no CNE. O dinheiro fica na conta `business` própria; o lote é um terreno com finalidade `empresa`. */
 export const companies = pgTable(
@@ -627,6 +640,8 @@ export const companies = pgTable(
     recoveryUntil: date('recovery_until'),
     /** Sem uso desde a migration 0056: a espera passou para `company_stages`. Fica até todos os serviços trocarem de versão. */
     autoWaitingSince: timestamp('auto_waiting_since', { withTimezone: true }),
+    /** Até quando as máquinas instaladas encurtam os ciclos (doc 53, etapa 8). */
+    machinesUntil: timestamp('machines_until', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .default(sql`now()`),
@@ -649,6 +664,8 @@ export const companyStages = pgTable(
     keepPct: integer('keep_pct').notNull().default(100),
     /** Quanto do produto dela, no depósito, está guardado para a etapa seguinte. */
     reservedQty: integer('reserved_qty').notNull().default(0),
+    /** Faz a receita especial, em vez da comum, a partir do próximo ciclo (doc 53, etapa 8). */
+    special: boolean('special').notNull().default(false),
     /** Desde quando o Automático da equipe espera insumo para começar um ciclo (doc 46). */
     autoWaitingSince: timestamp('auto_waiting_since', { withTimezone: true }),
     startedAt: timestamp('started_at', { withTimezone: true })
@@ -678,7 +695,18 @@ export const stockEntries = pgTable(
     product: text('product', { enum: PRODUCT_VALUES }).notNull(),
     qty: integer('qty').notNull(),
     reason: text('reason', {
-      enum: ['producao', 'insumo', 'venda', 'compra', 'ajuste', 'reserva', 'obra', 'exportacao'],
+      enum: [
+        'producao',
+        'insumo',
+        'venda',
+        'compra',
+        'ajuste',
+        'reserva',
+        'obra',
+        'exportacao',
+        'maquina',
+        'movel',
+      ],
     }).notNull(),
     refType: text('ref_type'),
     refId: text('ref_id'),

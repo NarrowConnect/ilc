@@ -7,7 +7,17 @@ import {
   type ImportId,
   type ProductId,
 } from '@nd/shared';
-import { Anchor, Clock, Coins, Gift, MapPin, Ship as ShipIcon, TrainFront, Wallet } from 'lucide-react';
+import {
+  Anchor,
+  Armchair,
+  Clock,
+  Coins,
+  Gift,
+  MapPin,
+  Ship as ShipIcon,
+  TrainFront,
+  Wallet,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money, unitPrice, whenAhead } from '../format';
@@ -30,6 +40,7 @@ import {
   type Firm,
   type Upgrade,
   type WorkStatus,
+  PlaceField,
 } from './port-parts';
 import { giftNet } from './town-rules';
 import './Town.css';
@@ -521,7 +532,6 @@ function Imports({ data, reload }: { data: Data; reload: () => Promise<void> }) 
       setBusy(false);
     }
   };
-  const plotName = (p: Data['plots'][number]) => p.company ?? `Terreno ${p.cnp}`;
   const list = [...data.imports].sort((a, b) => a.priceCents - b.priceCents);
   return (
     <>
@@ -568,32 +578,19 @@ function Imports({ data, reload }: { data: Data; reload: () => Promise<void> }) 
                 >
                   Comprar por {money(i.priceCents)}
                 </ConfirmButton>
-              ) : data.plots.length ? (
-                <Field label="Onde fica">
-                  <select
-                    className="input"
-                    disabled={busy}
-                    value={i.plotId ?? ''}
-                    onChange={(e) =>
-                      void act(
-                        `/port/imports/${i.id}/place`,
-                        { plotId: e.target.value || null },
-                        e.target.value ? 'Enfeite no lugar' : 'Enfeite guardado',
-                      )
-                    }
-                  >
-                    <option value="">Guardado</option>
-                    {data.plots.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {plotName(p)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
               ) : (
-                <p className="sm" style={{ margin: 0 }}>
-                  Já é seu. Escolha um terreno no Mundo para mostrar o enfeite.
-                </p>
+                <PlaceField
+                  plotId={i.plotId}
+                  plots={data.plots}
+                  busy={busy}
+                  onPlace={(plotId) =>
+                    void act(
+                      `/port/imports/${i.id}/place`,
+                      { plotId },
+                      plotId ? 'Enfeite no lugar' : 'Enfeite guardado',
+                    )
+                  }
+                />
               )}
             </section>
           );
@@ -602,6 +599,9 @@ function Imports({ data, reload }: { data: Data; reload: () => Promise<void> }) 
       <p className="sm" style={{ margin: 0 }}>
         Cada terreno mostra um enfeite por vez.
       </p>
+      <Button block variant="secondary" onClick={() => navigate('/enfeites')}>
+        <Armchair size={18} /> Enfeites feitos com móveis
+      </Button>
       <Button block variant="secondary" onClick={() => navigate('/mundo')}>
         <MapPin size={18} /> Ver no mapa
       </Button>

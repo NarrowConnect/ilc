@@ -223,7 +223,7 @@ export function farol() {
     .cone(0.24, 0.2, C.red, 0, 2.41, 0, 14);
 }
 
-/** Enfeites de fora, um por terreno. Cabem num canto do lote. */
+/** Enfeites de fora e os feitos com móveis, um por terreno. Cabem num canto do lote. */
 const ORNAMENTS: Record<string, () => Mb> = {
   cerejeira: () => {
     const wind = { sway: (_x: number, y: number) => Math.max(0, y - 0.2) };
@@ -318,6 +318,56 @@ const ORNAMENTS: Record<string, () => Mb> = {
       .add(new THREE.BoxGeometry(0.025, 0.16, 0.025).rotateZ(-0.5), C.gold, 0.075, 0.45, 0)
       .add(new THREE.BoxGeometry(0.025, 0.13, 0.025).rotateZ(-0.35), C.goldDark, -0.06, 0.35, 0)
       .ball(0.03, '#ffe08a', 0.12, 0.55, 0, 1),
+  banco: () => {
+    const m = new Mb();
+    for (const x of [-0.13, 0.13])
+      m.box(0.025, 0.1, 0.12, C.dark, x, 0, 0).box(0.025, 0.14, 0.02, C.dark, x, 0.1, -0.055);
+    for (const z of [-0.035, 0.005, 0.045]) m.box(0.34, 0.018, 0.032, C.wood, 0, 0.1, z);
+    for (const y of [0.145, 0.195]) m.box(0.34, 0.034, 0.016, C.wood, 0, y, -0.045);
+    return m;
+  },
+  mesa: () => {
+    const m = new Mb().box(0.32, 0.022, 0.16, C.wood, 0, 0.17, 0);
+    for (const z of [-0.14, 0.14]) m.box(0.32, 0.02, 0.06, C.wood, 0, 0.09, z);
+    for (const x of [-0.1, 0.1])
+      m.box(0.024, 0.17, 0.05, C.stoneDark, x, 0, 0).box(0.024, 0.02, 0.32, C.stoneDark, x, 0.075, 0);
+    // Toalha xadrez, cesta e uma maçã.
+    return m
+      .box(0.16, 0.006, 0.165, C.red, 0, 0.192, 0)
+      .box(0.05, 0.008, 0.167, C.white, 0, 0.192, 0)
+      .box(0.07, 0.045, 0.05, C.goldDark, -0.02, 0.2, 0)
+      .ball(0.018, C.red, 0.05, 0.215, 0.02, 1);
+  },
+  balanco: () => {
+    const wind = {
+      sway: (_x: number, y: number) => Math.max(0, 0.4 - y) * 0.8,
+    };
+    const m = new Mb().box(0.42, 0.025, 0.03, C.wood, 0, 0.42, 0);
+    for (const x of [-0.18, 0.18])
+      for (const s of [-1, 1])
+        m.add(new THREE.BoxGeometry(0.024, 0.45, 0.024).rotateX(s * 0.3), C.wood, x, 0.215, s * 0.065);
+    for (const x of [-0.07, 0.07])
+      m.add(new THREE.BoxGeometry(0.008, 0.3, 0.008), C.dark, x, 0.27, 0, 0, wind);
+    return m.add(new THREE.BoxGeometry(0.19, 0.02, 0.08), C.red, 0, 0.12, 0, 0, wind);
+  },
+  pergolado: () => {
+    const m = new Mb().box(0.4, 0.02, 0.34, C.sidewalk, 0, 0, 0);
+    for (const x of [-0.16, 0.16]) for (const z of [-0.13, 0.13]) m.box(0.03, 0.38, 0.03, C.wood, x, 0.02, z);
+    for (const z of [-0.13, 0.13]) m.box(0.42, 0.028, 0.028, C.wood, 0, 0.4, z);
+    for (let i = 0; i < 5; i++) m.box(0.024, 0.024, 0.36, C.wood, -0.16 + i * 0.08, 0.428, 0);
+    for (const [r, x, y, z, c] of [
+      [0.06, -0.15, 0.46, 0.1, C.leaf],
+      [0.05, -0.05, 0.47, 0.13, C.pink],
+      [0.055, 0.06, 0.47, 0.1, C.leaf],
+      [0.05, 0.15, 0.46, 0.13, C.pink],
+      [0.05, 0.12, 0.47, -0.05, C.purple],
+      [0.055, -0.1, 0.47, -0.06, C.purple],
+      [0.04, -0.17, 0.33, 0.14, C.leaf],
+      [0.03, -0.17, 0.26, 0.15, C.pink],
+    ] as const)
+      m.add(new THREE.IcosahedronGeometry(r, 1), c, x, y, z);
+    return m.box(0.2, 0.05, 0.06, C.cream, 0, 0.02, -0.02);
+  },
 };
 export const ornament = (id: string) => (ORNAMENTS[id] ?? ORNAMENTS.gnomo!)();
 

@@ -1,3 +1,4 @@
+import { DEFAULT_FURNITURE_COSTS } from './furniture.js';
 import { DEFAULT_INCIDENT_RULES } from './incidents.js';
 import {
   DEFAULT_IMPORT_PRICES,
@@ -359,10 +360,48 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
         output: { product: 'aco', qty: 60 },
         seconds: 6 * 3600,
       },
+      marcenaria: {
+        input: { product: 'tabua', qty: 40 },
+        output: { product: 'moveis', qty: 20 },
+        seconds: 4 * 3600,
+      },
+      fabrica_maquinas: {
+        input: { product: 'aco', qty: 40 },
+        output: { product: 'maquinas', qty: 20 },
+        seconds: 5 * 3600,
+      },
     },
     description: 'Receita de um ciclo de produção por atividade (insumo, produto e duração em segundos)',
     status: 'aprovado',
     ref: '12.2 / 12.4',
+  },
+  {
+    key: 'cne.special_recipes',
+    value: {
+      padaria: {
+        input: { product: 'farinha', qty: 40 },
+        output: { product: 'pao_especial', qty: 60 },
+        seconds: 6 * 3600,
+      },
+    },
+    description: 'Receita especial que o dono da etapa pode escolher no lugar da comum',
+    status: 'ilustrativo',
+    ref: 'doc 53, etapa 8',
+  },
+  {
+    key: 'cne.machines',
+    value: { qty: 5, speedPct: 10, days: 7 },
+    description:
+      'Máquinas instaladas: quantas por etapa no nível I (sobe com o nível), quanto o ciclo encurta (%) e por quantos dias',
+    status: 'ilustrativo',
+    ref: 'doc 53, etapa 8',
+  },
+  {
+    key: 'cnp.furniture',
+    value: DEFAULT_FURNITURE_COSTS,
+    description: 'Móveis que cada enfeite de terreno gasta do depósito de uma empresa do dono',
+    status: 'ilustrativo',
+    ref: 'doc 53, etapa 8',
   },
   {
     key: 'cne.expansions',
@@ -457,6 +496,8 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
       serraria: 80_00,
       mineradora: 60_00,
       siderurgica: 100_00,
+      marcenaria: 90_00,
+      fabrica_maquinas: 110_00,
     },
     description: 'Salário diário de um funcionário por atividade (pago do caixa da empresa)',
     status: 'ilustrativo',
@@ -526,7 +567,18 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'market.reference_prices',
-    value: { trigo: 60, farinha: 170, pao: 130, madeira: 50, tabua: 170, minerio: 60, aco: 220 },
+    value: {
+      trigo: 60,
+      farinha: 170,
+      pao: 130,
+      madeira: 50,
+      tabua: 170,
+      minerio: 60,
+      aco: 220,
+      pao_especial: 260,
+      moveis: 650,
+      maquinas: 800,
+    },
     description:
       'Preço de referência inicial por unidade, em centavos. O Mercado Nacional compra abaixo dele e vende acima',
     status: 'aprovado',
@@ -550,6 +602,9 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
       tabua: 'essential',
       minerio: 'common',
       aco: 'strategic',
+      pao_especial: 'common',
+      moveis: 'common',
+      maquinas: 'strategic',
     },
     description: 'Categoria de cada produto no Mercado entre jogadores: strategic, essential ou common',
     status: 'aprovado',
@@ -601,7 +656,18 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'market.npc_demand_per_1000',
-    value: { trigo: 60, farinha: 40, pao: 80, madeira: 40, tabua: 30, minerio: 40, aco: 25 },
+    value: {
+      trigo: 60,
+      farinha: 40,
+      pao: 80,
+      madeira: 40,
+      tabua: 30,
+      minerio: 40,
+      aco: 25,
+      pao_especial: 5,
+      moveis: 8,
+      maquinas: 6,
+    },
     description:
       'Consumo diário por mil habitantes: quanto o Mercado Nacional compra por dia (somando todos)',
     status: 'aprovado',
@@ -609,14 +675,36 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'market.npc_supply_per_day',
-    value: { trigo: 6000, farinha: 3000, pao: 0, madeira: 4000, tabua: 0, minerio: 4000, aco: 0 },
+    value: {
+      trigo: 6000,
+      farinha: 3000,
+      pao: 0,
+      madeira: 4000,
+      tabua: 0,
+      minerio: 4000,
+      aco: 0,
+      pao_especial: 0,
+      moveis: 0,
+      maquinas: 0,
+    },
     description: 'Quanto o Mercado Nacional vende por dia a empresas que precisam de insumo',
     status: 'aprovado',
     ref: 'doc 14',
   },
   {
     key: 'market.citizen_daily_quota',
-    value: { trigo: 50, farinha: 40, pao: 0, madeira: 50, tabua: 20, minerio: 50, aco: 10 },
+    value: {
+      trigo: 50,
+      farinha: 40,
+      pao: 0,
+      madeira: 50,
+      tabua: 20,
+      minerio: 50,
+      aco: 10,
+      pao_especial: 0,
+      moveis: 5,
+      maquinas: 3,
+    },
     description:
       'Recursos do dia: quanto cada cidadão sempre pode comprar do Mercado Nacional por dia, mesmo quando a oferta nacional acaba',
     status: 'ilustrativo',
@@ -1187,7 +1275,18 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
 
   {
     key: 'snee.basket',
-    value: { trigo: 3, farinha: 3, pao: 5, madeira: 1, tabua: 2, minerio: 1, aco: 2 },
+    value: {
+      trigo: 3,
+      farinha: 3,
+      pao: 5,
+      madeira: 1,
+      tabua: 2,
+      minerio: 1,
+      aco: 2,
+      pao_especial: 0,
+      moveis: 0,
+      maquinas: 0,
+    },
     description:
       'Cesta de preços da inflação: peso de cada produto (o índice soma preço de referência × peso; 0 tira o produto da cesta)',
     status: 'aprovado',

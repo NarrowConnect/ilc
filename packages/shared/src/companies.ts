@@ -13,6 +13,9 @@ export const PRODUCTS = {
   tabua: { name: 'Tábua', unit: 'un.' },
   minerio: { name: 'Minério de ferro', unit: 'kg' },
   aco: { name: 'Aço', unit: 'kg' },
+  pao_especial: { name: 'Pão especial', unit: 'un.' },
+  moveis: { name: 'Móveis', unit: 'un.' },
+  maquinas: { name: 'Máquinas', unit: 'un.' },
 } as const;
 export type ProductId = keyof typeof PRODUCTS;
 export const PRODUCT_IDS = Object.keys(PRODUCTS) as ProductId[];
@@ -29,6 +32,13 @@ export const COMPANY_ACTIVITIES = {
     sector: 'Industrial',
     model: 'siderurgica',
     jobTitle: 'Operador siderúrgico',
+  },
+  marcenaria: { name: 'Marcenaria', sector: 'Industrial', model: 'marcenaria', jobTitle: 'Marceneiro' },
+  fabrica_maquinas: {
+    name: 'Fábrica de máquinas',
+    sector: 'Industrial',
+    model: 'fabrica_maquinas',
+    jobTitle: 'Montador de máquinas',
   },
 } as const;
 export type ActivityId = keyof typeof COMPANY_ACTIVITIES;

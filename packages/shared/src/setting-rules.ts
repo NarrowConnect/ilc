@@ -11,11 +11,12 @@ import {
 } from './companies.js';
 import { allocationSchema, releaseRulesSchema, splitSchema } from './budget.js';
 import { trainingCostsSchema } from './staff.js';
-import { expansionsSchema, recipesChainError } from './stages.js';
+import { expansionsSchema, machineRulesSchema, recipesChainError, specialRecipesSchema } from './stages.js';
 import { rankRulesSchema } from './careers.js';
 import { perCategorySchema } from './civic.js';
 import { copaPrizesSchema } from './copa.js';
 import { gradeThresholdsSchema } from './merit.js';
+import { furnitureCostsSchema } from './furniture.js';
 import { orderDaysSchema } from './trade.js';
 import { inflationBandsSchema } from './snee.js';
 import { divisionSpecsSchema, servicesSchema, warRulesSchema } from './war/rules.js';
@@ -75,6 +76,9 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'cne.activities': (v) =>
     bySchema(recipesSchema)(v) ?? recipesChainError(v as Parameters<typeof recipesChainError>[0]),
   'cne.expansions': bySchema(expansionsSchema),
+  'cne.special_recipes': bySchema(specialRecipesSchema),
+  'cne.machines': bySchema(machineRulesSchema),
+  'cnp.furniture': bySchema(furnitureCostsSchema),
   'cne.expansions_open': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'cne.max_staff_by_level': bySchema(staffByLevelSchema),
   'jobs.reference_wages': bySchema(wagesSchema),

@@ -11,7 +11,7 @@ import {
   settings,
   users,
 } from '@nd/db';
-import type { ActivityId } from '@nd/shared';
+import type { ActivityId, ProductId } from '@nd/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -28,6 +28,12 @@ import {
   completeStages,
   expandCompany,
   hireStaff,
+  installMachines,
+  makeFurniture,
+  moveStock,
+  ornamentsOverview,
+  placeImport,
+  setStageRecipe,
   mapCompanies,
   moveCompanyMoney,
   myCompanies,
@@ -296,5 +302,69 @@ describe.skipIf(!baseUrl)('empresa que cresce (integração)', () => {
     expect(c.staff.map((s) => s.dailyWageCents)).toEqual([120_00, 120_00]);
     expect(c.staffWageCents).toBe(120_00);
     expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  const give = (f: { id: string }, product: ProductId, qty: number) =>
+    db.transaction((tx) =>
+      moveStock(tx, { companyId: f.id, product, qty, reason: 'compra', key: `g:${f.id}:${product}` }),
+    );
+
+  it('pão especial: escolha do dono, vale no ciclo seguinte, e só a padaria tem', async () => {
+    const f = await firm('padaria');
+    const other = await firm('moinho');
+    await give(f, 'farinha', 200);
+    expect(await stage(f, 'padaria', T0)).toMatchObject({
+      special: false,
+      other: { output: { product: 'pao_especial' } },
+    });
+    expect((await stage(other, 'moinho', T0)).other).toBeNull();
+    await run(f, 'padaria', T0);
+    await setStageRecipe(db, f.user, f.id, 'padaria', true);
+    expect((await stage(f, 'padaria', T0)).current!.outputProduct).toBe('pao');
+    await completeDueRuns(db, hours(6));
+    await run(f, 'padaria', hours(6));
+    await completeDueRuns(db, hours(12));
+    expect(await stockOf(db, f.id)).toMatchObject({ pao: 100, pao_especial: 60, farinha: 120 });
+    const w = await companyWorth(db, f.user, f.id, opts(hours(12)));
+    expect(w.unit).toMatchObject({ product: 'pao_especial' });
+    expect(await codeOf(setStageRecipe(db, other.user, other.id, 'moinho', true))).toBe('NO_SPECIAL');
+    expect(await codeOf(setStageRecipe(db, other.user, f.id, 'padaria', false))).toBe('COMPANY_NOT_FOUND');
+  });
+
+  it('máquinas: saem do depósito uma vez só, encurtam os ciclos novos e param no prazo', async () => {
+    const f = await firm('fazenda');
+    expect(await codeOf(installMachines(db, f.user, f.id, T0))).toBe('STOCK_INSUFFICIENT');
+    await give(f, 'maquinas', 12);
+    const before = (await stage(f, 'fazenda', T0)).recipe.seconds;
+    const taps = await Promise.all([1, 2].map(() => codeOf(installMachines(db, f.user, f.id, T0))));
+    expect(taps.sort()).toEqual(['MACHINES_ON', 'ok']);
+    expect((await stockOf(db, f.id)).maquinas).toBe(7);
+    const on = await view(f, T0);
+    expect(on.machines).toMatchObject({ qty: 5, speedPct: 10, until: hours(7 * 24).toISOString() });
+    expect(on.stages[0]!.recipe.seconds).toBe(before * 0.9);
+    const { finishAt } = (await run(f, 'fazenda', T0)) as { finishAt: string | Date };
+    expect(new Date(finishAt).getTime() - T0.getTime()).toBe(before * 900);
+    const off = await view(f, hours(7 * 24));
+    expect(off.machines.until).toBeNull();
+    expect(off.stages[0]!.recipe.seconds).toBe(before);
+    expect(await codeOf(installMachines(db, f.user, f.id, hours(7 * 24)))).toBe('ok');
+  });
+
+  it('cadeia inteira até os móveis, e o móvel vira enfeite uma vez só', async () => {
+    const f = await firm('serraria');
+    await grow(f, 'marcenaria');
+    await give(f, 'tabua', 40);
+    await run(f, 'marcenaria', T0);
+    await completeDueRuns(db, hours(4));
+    expect(await stockOf(db, f.id)).toMatchObject({ tabua: 0, moveis: 20 });
+    expect(await codeOf(makeFurniture(db, f.user, 'mesa', f.id))).toBe('STOCK_INSUFFICIENT');
+    const taps = await Promise.all([1, 2].map(() => codeOf(makeFurniture(db, f.user, 'banco', f.id))));
+    expect(taps.sort()).toEqual(['IMPORT_OWNED', 'ok']);
+    expect((await stockOf(db, f.id)).moveis).toBe(0);
+    const o = await ornamentsOverview(db, f.user);
+    expect(o.mine).toEqual([{ id: 'banco', plotId: null }]);
+    expect(o.plots).toHaveLength(1);
+    await placeImport(db, f.user, 'banco', o.plots[0]!.id);
+    expect((await ornamentsOverview(db, f.user)).mine[0]!.plotId).toBe(o.plots[0]!.id);
   });
 });

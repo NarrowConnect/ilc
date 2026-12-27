@@ -758,6 +758,20 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await post('/api/v1/port/imports/dragao/buy', {}, u.token)).statusCode).toBe(400);
   });
 
+  it('enfeites de móveis: abrem sem o porto, e só com empresa e enfeite de verdade', async () => {
+    const u = await loginEmail('moveis@nd.dev');
+    await post('/api/v1/me/onboarding', { ...citizen, nickname: 'moveis_um' }, u.token);
+    expect((await get('/api/v1/ornaments')).statusCode).toBe(401);
+    const seen = (await get('/api/v1/ornaments', u.token)).json();
+    expect(seen).toMatchObject({ mine: [], companies: [], plots: [] });
+    expect(seen.furniture).toHaveLength(4);
+    const companyId = crypto.randomUUID();
+    expect((await post('/api/v1/ornaments/banco/make', { companyId }, u.token)).statusCode).toBe(404);
+    expect((await post('/api/v1/ornaments/gnomo/make', { companyId }, u.token)).statusCode).toBe(400);
+    expect((await post('/api/v1/ornaments/banco/place', { plotId: null }, u.token)).statusCode).toBe(404);
+    expect((await post('/api/v1/ornaments/trono/place', { plotId: null }, u.token)).statusCode).toBe(400);
+  });
+
   it('ocorrências: cidadão vê a lista; importar perguntas é só da administração e não repete', async () => {
     const u = await loginEmail('ronda@nd.dev');
     await post('/api/v1/me/onboarding', { ...citizen, nickname: 'ronda_um' }, u.token);
@@ -812,6 +826,12 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await get(`${url}/worth?activity=moinho`, u.token)).statusCode).toBe(404);
     expect((await post(`${url}/stages`, { activity: 'mina' }, u.token)).statusCode).toBe(400);
     expect((await post(`${url}/keep`, { activity: 'fazenda', keepPct: 30 }, u.token)).statusCode).toBe(400);
+    expect((await post(`${url}/recipe`, { activity: 'padaria', special: true }, u.token)).statusCode).toBe(
+      404,
+    );
+    expect((await post(`${url}/recipe`, { activity: 'padaria' }, u.token)).statusCode).toBe(400);
+    expect((await post(`${url}/machines`, {}, u.token)).statusCode).toBe(404);
+    expect((await post(`${url}/machines`, {})).statusCode).toBe(401);
     expect((await post(`${url}/stages`, { activity: 'moinho' })).statusCode).toBe(401);
   });
 

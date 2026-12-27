@@ -222,7 +222,7 @@ Resposta recomendada da Q5.3: **Extrativista** (madeira e ferro) e **Industrial*
 - **Parâmetros** (todos `ilustrativo`, ajustáveis na Configuração): receitas em `cne.activities`; preços de referência (madeira Đ0,30, tábua Đ0,80, minério Đ0,40, aço Đ1,50); demanda da população por mil habitantes (tábua 10, aço 8; matéria-prima 0); oferta NPC (madeira e minério 1.500/dia); categorias (tábua essencial, aço **estratégico**, demais comuns); salários (Đ50, Đ80, Đ60 e Đ100 por dia).
 - **Migration `0017_segunda_leva_setores`:** o seed nunca sobrescreve valor, e os validadores exigem todos os produtos e atividades. Por isso a migration acrescenta as chaves novas às configurações **já gravadas** (`novo || atual`: o que o admin editou vence). Sem ela, um banco em produção daria `BAD_SETTING` em toda empresa.
 - **Telas:** quatro modelos 3D novos (madeireira, serraria, mineradora, siderúrgica) e ícones na tela da empresa.
-- **Não entrou:** a marcenaria (móveis) e as máquinas. A cadeia de 3 elos do plano fica para uma próxima leva; hoje há duas cadeias de 2 elos.
+- **Entrou depois (27/12/2026):** a marcenaria (móveis) e a fábrica de máquinas, com a migration `0059` (seção 20 e doc 53, etapa 8). Na época: A cadeia de 3 elos do plano fica para uma próxima leva; hoje há duas cadeias de 2 elos.
 - **Como acrescentar outro setor:** receita do doc 16, seção F5-7, mais uma migration que mescle as chaves nas configurações existentes.
 
 
@@ -356,3 +356,13 @@ O Mercado entre jogadores ganhou outra tela e uma correção no casamento. **Nen
 - Com o porto pronto e o comércio aberto, navios compram o que as empresas fazem, 25% acima do que o Mercado Nacional paga. O trem leva a carga sozinho nas horas marcadas. A venda paga IC e entra na receita do dia como as outras. Regras e simulação no [doc 53](53_ETAPAS_DO_BAIRRO.md), etapa 6.
 - Quem soma vendas fora do Mercado e das ordens lê a visão `outside_sales`, que junta obras do bairro, navios e aviões.
 - Com o aeroporto, aviões levam pedidos pequenos e pagam 40% a mais, do mesmo caixa e do mesmo limite (doc 53, etapa 7).
+
+## 20. Móveis, máquinas e pão especial (27/12/2026)
+
+![Receita, estoque e máquinas](assets/bairro-etapa8/empresa.jpg)
+
+- **Terceira etapa** nas outras duas cadeias: marcenaria (tábua vira móvel) e fábrica de máquinas (aço vira máquina). São nove atividades e dez produtos.
+- **Duas receitas na padaria:** `company_stages.special` guarda a escolha, e `recipeOf()` devolve a receita em vigor. Código novo nunca lê `cfg.recipes` direto para saber o que uma etapa faz.
+- **Máquinas instaladas** encurtam em 10% os ciclos que começam nos 7 dias seguintes (`companies.machines_until`).
+- **Móveis** também viram enfeites do terreno em `/enfeites`.
+- Valores, regras e simulação no [doc 53](53_ETAPAS_DO_BAIRRO.md), etapa 8.

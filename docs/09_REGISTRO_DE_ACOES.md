@@ -1512,6 +1512,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
 - **Pendente:** deploy. Falta medir num celular de verdade.
 
+---
+
+## 27/12/2026 — Bairro que cresce, etapa 8: móveis, máquinas e pão especial
+
+- **Origem:** última etapa do plano aprovado pelo dono (doc 52).
+- **Programado:** marcenaria e fábrica de máquinas, com os prédios no mapa; pão especial como segunda receita da padaria; máquinas que encurtam os ciclos por 7 dias; quatro enfeites de terreno feitos com móveis; tela Enfeites. Migration `0059`. Detalhes no [doc 53](53_ETAPAS_DO_BAIRRO.md).
+- **Escolhas (o dono pode mudar):** preços, demanda e receitas dos três produtos; máquinas com 10% de efeito; peso zero na cesta da inflação; vale desde o deploy, junto com as ampliações.
+- **Simulado** 90 dias com 40 participantes: inflação zero e nenhuma regra do dinheiro quebrada.
+- **Corrigido junto:** o aviso "O bairro cresceu" podia mostrar os dados do lugar errado quando o Mundo abria por um atalho; a aba Mercado repetia o ponto em "un."; o estoque agora quebra em linhas na tela pequena.
+- **Conferido:** testes, tipos, lint e formatação; prédios, receita, máquinas, enfeites, venda e recursos do dia vistos no navegador, também em tela de 320 px.
+- **Pendente:** autorização do dono para a `main` e o deploy. Falta medir num celular de verdade.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

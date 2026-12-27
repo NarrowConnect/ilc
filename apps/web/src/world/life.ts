@@ -39,6 +39,7 @@ const CONFETTI = 90;
 const CHIMNEY: Record<string, [number, number, number]> = {
   fabrica: [1.72, 1.36, 0.35],
   siderurgica: [0.4, 1.0, 0.4],
+  fabrica_maquinas: [0.82, 0.8, 0.17],
   padaria: [0.72, 0.76, 0.32],
 };
 const FOUNTAIN: Record<string, [number, number, number]> = {

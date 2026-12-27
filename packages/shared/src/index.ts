@@ -52,6 +52,7 @@ export * from './spy-map.js';
 export * as arcade from './arcade/index.js';
 export * from './town.js';
 export * from './port.js';
+export * from './furniture.js';
 export * from './tech-props.js';
 export * from './planes.js';
 export * from './incidents.js';

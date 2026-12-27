@@ -12,7 +12,7 @@
 | 5 | Empresa que cresce | – | `0056` | Feita | Na `main` (falta o dono implantar) |
 | 6 | Porto e trem | 2 e 5 | `0057` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
 | 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | `0058` | Feita | Na `main` (falta o dono implantar; abre com o comércio do porto) |
-| 8 | Móveis e máquinas | 5 | Sim | Sim | A fazer |
+| 8 | Móveis, máquinas e pão especial | 5 | `0059` | Feita | Pronta na branch (falta o dono autorizar a `main`) |
 
 **Regra de pronto, para todas:** testes de integração do que mexe com dinheiro ou estoque, telas vistas no navegador, valores no catálogo de `settings`, aviso novo em `PUSH_TOPICS`, documentação e data registrada no doc 40. Etapa que mexe na economia nasce com interruptor desligado, para o dono ligar.
 
@@ -343,7 +343,7 @@ Sete obras da fase Cidade (sete obras prontas ou mais): tratamento de água, tra
 ### O que falta conferir
 
 - Medir num celular de verdade.
-- O segundo lugar no cais e os níveis do porto são da etapa 7. O pão especial e os móveis, da etapa 8.
+- O segundo lugar no cais e os níveis do porto são da etapa 7. O pão especial e os móveis são da etapa 8.
 
 ## Etapa 7: quartel, aeroporto e níveis (na `main`)
 
@@ -416,7 +416,71 @@ As quatro primeiras são da fase Metrópole: entram na votação com 16 obras pr
 
 - Medir num celular de verdade. No modo economia do mapa, o avião some em vez de decolar.
 
-## Etapa 8: móveis e máquinas
+## Etapa 8: móveis, máquinas e pão especial (pronta na branch)
 
-- Produtos novos em `PRODUCTS`, com migration que completa os mapas já gravados em `settings`.
-- Preços e demanda só depois do simulador.
+![Fábrica de máquinas no mapa e mesa no terreno](assets/bairro-etapa8/mapa.jpg)
+
+As cadeias da madeira e do minério ganham a terceira etapa, e a padaria ganha uma segunda receita. Cada produto novo serve para algo no jogo, além de vender.
+
+### Regras
+
+| Produto | Quem faz | Por ciclo | Tempo | Referência | Para que serve |
+| --- | --- | --- | --- | --- | --- |
+| Pão especial | Padaria, se o dono escolher | 40 kg de farinha → 60 un. | 6 h | Đ 2,60 | Outro mercado quando o pão comum enche |
+| Móveis | Marcenaria, depois da serraria | 40 tábuas → 20 un. | 4 h | Đ 6,50 | Vender ou montar enfeites do terreno |
+| Máquinas | Fábrica de máquinas, depois da siderúrgica | 40 kg de aço → 20 un. | 5 h | Đ 8,00 | Vender ou instalar na empresa |
+
+- **Ampliar:** mesmo preço e mesma obra da terceira etapa que já valiam (`cne.expansions`: Đ 4.500 e 48 h). Também dá para abrir uma empresa já como marcenaria ou fábrica de máquinas.
+- **Pão especial:** o dono troca a receita na aba Produção. Vale a partir do próximo ciclo e pode voltar quando quiser. O ciclo em andamento não muda.
+- **Máquinas:** instalar gasta 5 do estoque por etapa pronta, vezes a produção do nível. Todo ciclo que **começar** nos 7 dias seguintes leva 10% menos tempo. Não acumula: só dá para instalar outras quando as atuais param.
+- **Enfeites de móveis:** banco (20), mesa (40), balanço (70) e pergolado (120 móveis). Cada pessoa tem um de cada, para sempre, no mesmo baú dos enfeites de fora; cada terreno mostra um por vez. Não depende do porto.
+- **Recursos do dia:** 5 móveis e 3 máquinas por cidadão. Pão especial não entra.
+- **Outros países:** navios e aviões pedem os três produtos quando alguém no bairro os faz.
+- **Inflação:** os três ficam com peso zero na cesta, para não mexer no índice que o dono já acompanha.
+
+### Onde está
+
+| Parte | Onde |
+| --- | --- |
+| Regras puras | `shared/stages.ts` (`CHAINS`, `SPECIALS`, `madeBy`, `machinesNeeded`) e `shared/furniture.ts` |
+| Produção | `core/companies.ts` (`recipeOf`, `runPlan`, `setStageRecipe`, `installMachines`) |
+| Enfeites | `core/port.ts` (`ornamentsOverview`, `makeFurniture`, `placeImport`) |
+| Banco | `companies.machines_until`, `company_stages.special` e os motivos de estoque `maquina` e `movel`. A migration `0059` completa os mapas já gravados em `settings`: o que o admin editou vence |
+| Settings | `cne.special_recipes`, `cne.machines` e `cnp.furniture`, todos ilustrativos |
+| Rotas | `POST /companies/:id/recipe`, `POST /companies/:id/machines`, `GET /ornaments`, `POST /ornaments/:item/make` e `/place` |
+| Telas | `Company.tsx`, `Machines.tsx`, `RecipeChoice` em `Stages.tsx` e `Ornaments.tsx` (`/enfeites`) |
+| Mapa | `marcenaria` e `fabrica_maquinas` em `world/models.ts`; os quatro móveis em `world/harbor-models.ts` |
+
+Quem pergunta o que uma etapa faz usa `madeBy(etapa)`, nunca só `MAKES`.
+
+![Receita, estoque e máquinas](assets/bairro-etapa8/empresa.jpg)
+
+![Enfeites e Vale a pena](assets/bairro-etapa8/enfeites.jpg)
+
+### Simulação
+
+90 dias, 40 participantes, 28 empresas que ampliam, porto e aeroporto no nível I (`--expand 1 --air 1 --goods 1`). Nenhuma regra do dinheiro foi quebrada. Arquivos em `docs/assets/simulacao/bairro/`.
+
+| No fim | Etapa 7 | Com a etapa 8 |
+| --- | --- | --- |
+| Etapas prontas | 65 | 70 |
+| Fundo do Mercado Nacional | Đ 68.213 | Đ 82.960 |
+| Caixa do porto | Đ 10.518 | Đ 34.886 |
+| Vendido a outros países | Đ 130.232 | Đ 105.864 |
+| Produção do último dia | Đ 24.409 | Đ 20.823 |
+| Pão comum vendido no último dia | 11.952 | 2.208 |
+| Inflação | 0 | 0 |
+
+- No último dia o país comprou 960 móveis, 646 máquinas e 372 pães especiais.
+- Os participantes montaram 24 enfeites, e em média 18 das 28 empresas ficaram com máquinas funcionando.
+- **A comparação não é só da etapa:** com nove atividades, o sorteio inicial das empresas muda, e há menos padarias. Por isso a produção total menor não quer dizer que a etapa piora a economia. O que a simulação mostra é que ela não cria inflação nem esvazia os fundos mais depressa.
+
+### Pôr no ar
+
+1. Deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada (doc 51). Não precisa de APK novo.
+2. Vale desde o deploy, junto com as ampliações (`cne.expansions_open`). Para segurar as etapas novas, feche as ampliações.
+
+### O que falta conferir
+
+- Medir num celular de verdade.
+- Os preços, a demanda e o efeito das máquinas são ilustrativos: o dono pode mudar na Configuração.

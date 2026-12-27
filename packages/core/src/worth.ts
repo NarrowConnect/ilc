@@ -15,7 +15,7 @@ import {
 } from '@nd/shared';
 import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { perksOf } from './career-skills.js';
-import { companyConfig, marketToday, myCompanies, ownCompany } from './companies.js';
+import { companyConfig, marketToday, myCompanies, ownCompany, recipeOf } from './companies.js';
 import { DomainError } from './errors.js';
 import { recentInputCost } from './sales.js';
 import { gameDate } from './time.js';
@@ -105,7 +105,7 @@ export async function companyWorth(
   // Sem escolha, a última etapa pronta: é o que a empresa vende de mais valor.
   const ready = c.stages.filter((s) => s.status === 'pronta');
   const stage = ready.find((s) => s.activity === opts.activity) ?? ready.at(-1)!;
-  const recipe = cfg.recipes[stage.activity];
+  const recipe = recipeOf(cfg, stage);
   const product = recipe.output.product;
   const market = (await marketToday(db, opts)).find((m) => m.product === product)!;
   const input = recipe.input?.product ?? null;
