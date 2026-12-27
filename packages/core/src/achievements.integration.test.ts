@@ -3,7 +3,13 @@ import {
   activitySessions,
   careerMembers,
   careerSkills,
+  companies,
+  companyStaff,
   createDb,
+  npcMarketTrades,
+  plots,
+  productionRuns,
+  stockEntries,
   feedPosts,
   militaryServices,
   prepareTestDatabase,
@@ -20,6 +26,7 @@ import {
   DomainError,
   listFeed,
   militaryStats,
+  openAccount,
   publicMedals,
   publicProfile,
   removeOwnPost,
@@ -138,6 +145,104 @@ describe.skipIf(!baseUrl)('medalhas (integração)', () => {
       skills: 0,
     });
     expect(await earned(u)).toEqual(['primeiro']);
+  });
+
+  it('medalhas da empresa: um a menos não vale, a meta exata vale, e falir ou dispensar não tira (doc 47)', async () => {
+    const [u, other] = [await citizen(), await citizen()];
+    const company = async (owner: string, k: string) => {
+      const [plot] = await db
+        .insert(plots)
+        .values({ cnp: `CNP-M${k}`, ownerUserId: owner, status: 'construido', purpose: 'empresa' })
+        .returning();
+      const accountId = await db.transaction((tx) =>
+        openAccount(tx, { kind: 'business', name: `M${k}`, ownerUserId: owner }),
+      );
+      const [c] = await db
+        .insert(companies)
+        .values({
+          cne: `CNE-M${k}`,
+          ownerUserId: owner,
+          name: `Empresa ${k}`,
+          activity: 'fazenda',
+          accountId,
+          plotId: plot!.id,
+        })
+        .returning();
+      return c!.id;
+    };
+    const [a, b] = [await company(u, '1'), await company(u, '2')];
+    let k = 0;
+    const made = (companyId: string, qty: number, reason: 'producao' | 'compra' = 'producao') =>
+      db.insert(stockEntries).values({ companyId, product: 'trigo', qty, reason, idempotencyKey: `m${++k}` });
+    const sold = (companyId: string, totalCents: number, side: 'venda' | 'compra' = 'venda') =>
+      db.insert(npcMarketTrades).values({
+        day: '2029-03-10',
+        companyId,
+        product: 'trigo',
+        side,
+        qty: 1,
+        unitPriceCents: 1,
+        totalCents,
+      });
+    const cycles = (companyId: string, n: number) =>
+      db.insert(productionRuns).values(
+        Array.from({ length: n }, () => ({
+          companyId,
+          outputProduct: 'trigo' as const,
+          outputQty: 1,
+          baseSeconds: 1,
+          status: 'concluida' as const,
+          startedAt: T0,
+          finishAt: T0,
+          completedAt: T0,
+        })),
+      );
+    const crew = (companyId: string, n: number, status: 'ativo' | 'dispensado' = 'ativo') =>
+      db.insert(companyStaff).values({
+        companyId,
+        title: 't',
+        dailyWageCents: 1,
+        hiredDay: '2029-03-01',
+        status,
+        skills: Array.from({ length: n }, () => 'producao' as const),
+      });
+    const goal = async (id: string) => (await achievements(db, u)).find((x) => x.id === id)!;
+    expect(await earned(u)).toEqual(['empreendedor']);
+
+    // Um a menos em tudo, somando as duas empresas; compra não é produção nem venda.
+    await made(a, 6_000);
+    await made(b, 3_999);
+    await made(b, 500, 'compra');
+    await sold(a, 9_999_99);
+    await sold(a, 500_00, 'compra');
+    await cycles(a, 60);
+    await cycles(b, 39);
+    await crew(a, 2);
+    await company(other, '3').then((id) => made(id, 10_000));
+    expect(await goal('dez_mil')).toMatchObject({ have: 9_999, earned: false });
+    expect(await goal('vendas_10k')).toMatchObject({ have: 999_999, earned: false });
+    expect(await goal('forno_aceso')).toMatchObject({ have: 99, earned: false });
+    expect(await goal('primeiro_mestre')).toMatchObject({ have: 2, earned: false });
+    expect(await goal('pequena_empresa')).toMatchObject({ have: 1, earned: false });
+
+    // A meta exata, com uma empresa encerrada e um Mestre dispensado.
+    await made(b, 1);
+    await sold(b, 1);
+    await cycles(b, 1);
+    await crew(a, 3, 'dispensado');
+    await db.update(companies).set({ level: 2, status: 'encerrada' }).where(eq(companies.id, b));
+    const now = await earned(u);
+    for (const id of ['dez_mil', 'vendas_10k', 'forno_aceso', 'primeiro_mestre', 'pequena_empresa'])
+      expect(now).toContain(id);
+    expect(now).not.toContain('grande_empresa');
+    expect(await goal('equipe_mestre')).toMatchObject({ have: 1, earned: false });
+    await crew(b, 3);
+    await db.update(companies).set({ level: 4 }).where(eq(companies.id, b));
+    expect(await earned(u)).toEqual(expect.arrayContaining(['equipe_mestre', 'grande_empresa']));
+    expect([await codeOf(shareMedal(db, u, 'dez_mil')), await codeOf(shareMedal(db, u, 'dez_mil'))]).toEqual([
+      'ok',
+      'MEDAL_SHARED',
+    ]);
   });
 
   it('mostrar no Feed: só conquistada, uma no ar por medalha, com cartão próprio', async () => {

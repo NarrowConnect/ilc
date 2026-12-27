@@ -1280,6 +1280,21 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Empresas, fase 1: falência, metas e "Vale a pena?"
+
+**Decisão do dono:** começar a fase 1 inteira do [doc 47](47_PLANO_MELHORIAS_EMPRESAS.md) agora, como exceção aos 7 dias de teste, em branch própria (`claude/project-thread-7t5g7n`). Nada vai para a `main` sem o pedido dele. As outras fases e a regra geral de branches seguem sem resposta.
+
+- **Falência (defeito confirmado por teste e corrigido):** a empresa encerrada deixava as ordens na fila do Mercado. O dono perdia o produto reservado, e a compra sem caixa fazia falhar a venda de quem casasse com ela. Agora as ordens são canceladas antes da liquidação, o casamento e o livro ignoram empresa encerrada, e o fechamento diário acerta sozinho as que ficaram para trás ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 6).
+- **Metas:** sete medalhas novas da empresa, só reconhecimento, com as mais próximas e a comemoração (doc 14, seção 13).
+- **"Vale a pena?":** lucro da semana, sobra por unidade, onde vender e em quantos dias o próximo nível se paga.
+- **Sem migration, sem parâmetro novo e sem Đ novo.** Por isso não houve simulação de economia.
+- **Decisões tomadas na entrega (o dono pode mudar):** doc 47, seção 3.3.
+- **Conferido:** testes, com encerramento e compras ao mesmo tempo; telas no navegador em 384 e 320 px, sem rolagem lateral, e o botão voltar.
+
+**Pendente:** o dono ver as telas e autorizar o envio à `main`. Depois, reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem. Não precisa de APK novo.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

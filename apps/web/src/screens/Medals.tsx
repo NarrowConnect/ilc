@@ -1,18 +1,16 @@
 import { ACHIEVEMENT_AREAS, type AchievementView } from '@nd/shared';
-import { Eye, EyeOff, Medal } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, ApiError } from '../api';
+import { api } from '../api';
 import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
-import { ProgressBar, Spinner, useToast } from '../ui';
+import { ProgressBar, Spinner } from '../ui';
 import { Act } from '../ui/Hint';
-import { MedalIcon } from '../ui/MedalIcon';
-import '../ui/skills.css';
+import { MedalTile } from './MedalTile';
 
 /** Medalhas da pessoa (doc 34, etapa 5): o que conquistou, o que falta e mostrar no Feed. */
 export function Medals() {
-  const toast = useToast();
   const { me } = useSession();
   const [items, setItems] = useState<AchievementView[] | null>(null);
   useEffect(() => {
@@ -20,16 +18,6 @@ export function Medals() {
       .then((r) => setItems(r.items))
       .catch(() => {});
   }, []);
-  const share = async (m: AchievementView) => {
-    try {
-      await api('/medals/share', { body: { medal: m.id } });
-      toast('Sua medalha está no Feed', 'ok');
-      return true;
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
-      return false;
-    }
-  };
   const visible = !!me?.profile?.privacy.showMerits;
   const earned = items?.filter((m) => m.earned).length ?? 0;
   return (
@@ -77,35 +65,7 @@ export function Medals() {
                   {items
                     .filter((m) => m.area === a.id)
                     .map((m) => (
-                      <Act
-                        key={m.id}
-                        className={`medal ${m.earned ? 'on' : ''}`}
-                        info={{
-                          icon: <MedalIcon id={m.icon} />,
-                          title: m.name,
-                          text: m.earned
-                            ? `${m.description}. Se quiser, mostre no Feed: todos os cidadãos veem a publicação.`
-                            : `${m.description}.`,
-                          rows: [
-                            {
-                              icon: <Medal />,
-                              label: m.earned ? 'Conquistada' : 'Progresso',
-                              value: `${m.have}/${m.goal}`,
-                            },
-                          ],
-                          ...(m.earned ? { action: { label: 'Publicar', run: () => share(m) } } : {}),
-                        }}
-                      >
-                        <span className="medal-ico">
-                          <MedalIcon id={m.icon} size={28} />
-                        </span>
-                        <span>{m.name}</span>
-                        {m.earned || m.goal === 1 ? null : (
-                          <small>
-                            {m.have} de {m.goal}
-                          </small>
-                        )}
-                      </Act>
+                      <MedalTile key={m.id} m={m} />
                     ))}
                 </div>
               </section>

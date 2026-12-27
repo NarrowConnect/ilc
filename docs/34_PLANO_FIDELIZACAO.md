@@ -122,7 +122,7 @@ Cinco carreiras, dois ramos em cada, três degraus por ramo: 30 habilidades, cad
 
 ![Árvore civil, medalhas, Feed e perfil](assets/plano/habilidades-e-medalhas.png)
 
-- **25 medalhas** em quatro áreas: Cidadania, Saber, Construção e empresas, Militar. As nove militares são as mesmas do Conflito.
+- **36 medalhas** em cinco áreas: Cidadania, Saber, Construção e empresas, Infiltrados, Militar. Sete da empresa entraram em 27/12/2026 ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 13). As nove militares são as mesmas do Conflito.
 - **São calculadas do histórico:** quem já jogava recebe na hora o que já fez. Não pagam Đ, XP nem acelerador.
 - **Tela `/medalhas`,** em Cidadão: o que foi conquistado e quanto falta para o resto.
 - **Mostrar no Feed:** a pessoa escolhe a medalha e confirma. O servidor confere a conquista. Cada medalha tem no máximo uma publicação no ar e conta no limite diário de publicações.

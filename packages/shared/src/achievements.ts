@@ -1,3 +1,4 @@
+import { CURRENCY_SYMBOL } from './money.js';
 import { MEDALS } from './war/skills.js';
 
 /**
@@ -70,6 +71,69 @@ const CIVIL = [
   ['construtor', 'producao', 'Construtor', 'martelo', 'builds', 3, 'Conclua 3 obras'],
   ['empreendedor', 'producao', 'Empreendedor', 'loja', 'companies', 1, 'Abra uma empresa'],
   ['produtor', 'producao', 'Produtor', 'fabrica', 'runs', 25, 'Conclua 25 ciclos de produção'],
+  [
+    'forno_aceso',
+    'producao',
+    'Forno sempre aceso',
+    'fogueira',
+    'runs',
+    100,
+    'Conclua 100 ciclos de produção',
+  ],
+  [
+    'dez_mil',
+    'producao',
+    'Dez mil unidades',
+    'estoque',
+    'unitsProduced',
+    10_000,
+    'Produza 10.000 unidades nas suas empresas',
+  ],
+  [
+    'vendas_10k',
+    'producao',
+    'Đ 10 mil em vendas',
+    'moedas',
+    'salesCents',
+    10_000_00,
+    'Venda Đ 10.000 em produtos',
+  ],
+  [
+    'pequena_empresa',
+    'producao',
+    'Pequena empresa',
+    'predio',
+    'companyLevel',
+    2,
+    'Leve uma empresa ao nível 2',
+  ],
+  [
+    'grande_empresa',
+    'producao',
+    'Grande empresa',
+    'predios',
+    'companyLevel',
+    4,
+    'Leve uma empresa ao nível 4',
+  ],
+  [
+    'primeiro_mestre',
+    'producao',
+    'Primeiro Mestre',
+    'capacete',
+    'staffLevel',
+    3,
+    'Treine um funcionário até Mestre',
+  ],
+  [
+    'equipe_mestre',
+    'producao',
+    'Dupla de Mestres',
+    'acordo',
+    'masters',
+    2,
+    'Treine dois funcionários até Mestre',
+  ],
   ['primeira_ronda', 'arquivo', 'Primeira ronda', 'lanterna', 'spyMatches', 1, 'Termine uma partida'],
   ['guarda_noturno', 'arquivo', 'Guarda noturno', 'lua', 'spyMatches', 25, 'Termine 25 partidas'],
   ['olho_vivo', 'arquivo', 'Olho vivo', 'olho', 'spyGuardWins', 10, 'Vença 10 vezes como guarda'],
@@ -109,3 +173,33 @@ export const achievementsOf = (s: AchievementStats) =>
     earned: s[a.metric] >= a.goal,
   }));
 export type AchievementView = ReturnType<typeof achievementsOf>[number];
+
+/** Medidas que vêm das empresas da pessoa: são as "Metas" na tela da empresa (doc 47, seção 3.1). */
+const COMPANY_METRICS: readonly AchievementMetric[] = [
+  'companies',
+  'runs',
+  'unitsProduced',
+  'salesCents',
+  'companyLevel',
+  'staffLevel',
+  'masters',
+];
+export const companyGoals = <T extends { metric: AchievementMetric }>(items: readonly T[]) =>
+  items.filter((a) => COMPANY_METRICS.includes(a.metric));
+
+/** As que faltam, da mais perto de concluir para a mais longe. */
+export const nearestGoals = (items: readonly AchievementView[], n: number) =>
+  items
+    .filter((a) => !a.earned)
+    .sort((a, b) => b.have / b.goal - a.have / a.goal || a.goal - b.goal)
+    .slice(0, n);
+
+/** "8.140 de 10.000", "Đ 6.320 de 10.000", "nível 1 de 2". */
+export function goalText({ metric, have, goal }: Pick<AchievementView, 'metric' | 'have' | 'goal'>): string {
+  const n = (v: number) => v.toLocaleString('pt-BR');
+  if (metric === 'salesCents')
+    return `${CURRENCY_SYMBOL}\u00a0${n(Math.floor(have / 100))} de ${n(goal / 100)}`;
+  if (metric === 'companyLevel') return `nível ${n(have)} de ${n(goal)}`;
+  if (metric === 'staffLevel') return `${n(have)} de ${n(goal)} treinos`;
+  return `${n(have)} de ${n(goal)}`;
+}

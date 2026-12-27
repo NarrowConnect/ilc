@@ -2300,3 +2300,197 @@ button.trait {
 .auto-run svg {
   color: var(--gold);
 }
+
+/* Empresa: atalhos, painel "Vale a pena?" e metas (doc 47, fase 1) */
+.firm-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.firm-links button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+.firm-links svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.firm-links span {
+  display: grid;
+  min-width: 0;
+}
+.firm-links b {
+  font-size: clamp(14px, 4.2vw, 16px);
+  font-stretch: 88%;
+}
+.firm-links small {
+  color: var(--muted);
+  font-size: 13px;
+  font-stretch: 92%;
+}
+.firm-links .new {
+  background: var(--gold);
+  color: var(--ink);
+}
+.firm-links .new small {
+  color: inherit;
+}
+.worth,
+.goals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  padding-bottom: 12px;
+}
+.worth > section,
+.goals > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.worth p,
+.goals p {
+  margin: 0;
+}
+.worth-bars {
+  display: flex;
+  gap: 6px;
+}
+.worth-bars > div {
+  flex: 1;
+  max-width: 56px;
+  min-width: 0;
+  text-align: center;
+}
+/* A folga em cima e embaixo é do número de cada barra. */
+.worth-area {
+  position: relative;
+  height: 96px;
+  margin: 22px 0;
+}
+.worth-area i {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  min-height: 2px;
+  border-radius: 5px 5px 0 0;
+  background: var(--info);
+}
+.worth-area i.loss {
+  border-radius: 0 0 5px 5px;
+  background: var(--danger);
+}
+.worth-area small {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-stretch: 85%;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.worth-bars em {
+  color: var(--muted);
+  font-size: 13px;
+  font-style: normal;
+}
+.worth-sum {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.worth-sum > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.worth-sum dt {
+  color: var(--muted);
+  font-size: 15px;
+}
+.worth-sum dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.worth-sum .left dd {
+  color: var(--gold);
+  font-size: 19px;
+}
+.worth-sum .loss dd {
+  color: var(--danger);
+  font-size: 19px;
+}
+.worth-way {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.worth-way > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--muted);
+}
+.worth-way > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.worth-way small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.worth-way .num {
+  white-space: nowrap;
+}
+.worth-note {
+  display: flex;
+  gap: 10px;
+  font-size: 15px;
+}
+.worth-note svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  color: var(--ok);
+}
+.worth-note.warn svg {
+  color: var(--warn);
+}
+.goals-won {
+  justify-items: center;
+  text-align: center;
+}
+.goals-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.goals-row > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+.goals-row .progress-label b {
+  color: var(--text);
+}

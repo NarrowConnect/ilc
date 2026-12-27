@@ -12,9 +12,11 @@ import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gte, lt, ne, sql } from 'drizzle-orm';
 import {
   baseReferences,
+  closeOrder,
   committedBuys,
   companyConfig,
   lockCompany,
+  lockProduct,
   moveStock,
   ownCompany,
   stockOf,
@@ -33,10 +35,6 @@ import { gameDate } from './time.js';
 
 type Opts = { tz: string; now?: Date };
 const money = (c: number) => `Đ ${(c / 100).toFixed(2).replace('.', ',')}`;
-
-async function lockProduct(tx: Tx, product: string) {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'market:' + product}))`);
-}
 
 /** Quantas negociações recentes olhar para achar as que valem, depois do limite por par de empresas. */
 const REF_SCAN = 10;
@@ -215,6 +213,7 @@ export async function placeOrder(
           eq(marketOrders.product, product),
           eq(marketOrders.side, buy ? 'venda' : 'compra'),
           eq(marketOrders.status, 'aberta'),
+          ne(companies.status, 'encerrada'),
           ne(companies.ownerUserId, userId),
           buy
             ? sql`${marketOrders.limitPriceCents} <= ${limitPriceCents}`
@@ -322,26 +321,6 @@ async function executeTrade(
   });
 }
 
-/** Fecha uma ordem aberta e devolve ao estoque o que ela guardava. Quem chama já tem as travas. */
-async function closeOrder(tx: Tx, o: typeof marketOrders.$inferSelect) {
-  if (o.side === 'venda' && o.qtyLeft > 0)
-    await moveStock(tx, {
-      companyId: o.companyId,
-      product: o.product as ProductId,
-      qty: o.qtyLeft,
-      reason: 'reserva',
-      key: `order:${o.id}:release`,
-      refType: 'market_order',
-      refId: o.id,
-    });
-  const [fresh] = await tx
-    .update(marketOrders)
-    .set({ status: 'cancelada' })
-    .where(eq(marketOrders.id, o.id))
-    .returning();
-  return fresh!;
-}
-
 /**
  * Cancela as ordens abertas cujo preço ficou fora da faixa aceita hoje e devolve o que elas guardavam.
  * Usada quando a tabela de preços muda: uma venda pelo preço antigo seria prejuízo certo para quem a deixou.
@@ -410,11 +389,13 @@ export async function marketBook(db: Db, product: ProductId): Promise<BookView> 
         qty: sql<number>`sum(${marketOrders.qtyLeft})::int`,
       })
       .from(marketOrders)
+      .innerJoin(companies, eq(companies.id, marketOrders.companyId))
       .where(
         and(
           eq(marketOrders.product, product),
           eq(marketOrders.side, side),
           eq(marketOrders.status, 'aberta'),
+          ne(companies.status, 'encerrada'),
         ),
       )
       .groupBy(marketOrders.limitPriceCents)

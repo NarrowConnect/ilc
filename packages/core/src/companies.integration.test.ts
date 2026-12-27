@@ -7,6 +7,7 @@ import {
   prepareTestDatabase,
   plots,
   rewardGrants,
+  marketOrders,
   marketTrades,
   settings,
   seedDefaults,
@@ -29,6 +30,7 @@ import {
   completeOnboarding,
   cancelOrder,
   companySales,
+  companyWorth,
   fireStaff,
   marketBook,
   myOrders,
@@ -47,6 +49,7 @@ import {
   reactivateStaff,
   startAutoRuns,
   startRun,
+  stockOf,
   swapStaffSkill,
   todayForYou,
   trainStaff,
@@ -910,6 +913,195 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
       ),
     ).toBe('PRICE_BAND');
     expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('falência com ordens abertas: cancela, liquida o que estava reservado e nada mais casa com ela (doc 47)', async () => {
+    const set = (key: string, value: number) =>
+      db.update(settings).set({ value }).where(eq(settings.key, key));
+    await set('bankruptcy.grace_days', 2);
+    await set('bankruptcy.recovery_days', 3);
+    const lot = await placeObject(db, admin, { kind: 'lote', x: 33, y: 5 });
+    const lotB = await placeObject(db, admin, { kind: 'lote', x: 35, y: 5 });
+    const [u, other] = [await citizen(), await citizen()];
+    await fund(u, 1000_00, 'f15');
+    await fund(other, 1000_00, 'f16');
+    const { id } = await openCompany(db, u, {
+      name: 'Roça Anunciada',
+      activity: 'fazenda',
+      objectId: lot.id,
+    });
+    const b = await openCompany(db, other, { name: 'Moinho Atento', activity: 'moinho', objectId: lotB.id });
+    await startRun(db, u, id, opts());
+    await completeDueRuns(db, at(8 * H)); // 100 kg de trigo
+    const T = opts(at(9 * H));
+    const order = (side: 'venda' | 'compra', qty: number, limitPriceCents: number) =>
+      placeOrder(db, u, { companyId: id, side, product: 'trigo', qty, limitPriceCents }, T);
+    await order('venda', 60, 26);
+    await order('compra', 10, 14);
+    await hireStaff(db, u, id, opts());
+    await suspend(id);
+    await moveCompanyMoney(db, u, id, 'retirar', 500_00 - 1_40, T); // fica só o que a compra reservou
+    const before = await wallet(u);
+
+    await closeCompanyDays(db, opts(at(200 * H)));
+    const [co] = await db.select().from(companies).where(eq(companies.id, id));
+    expect(co!.status).toBe('encerrada');
+    const orders = () => db.select().from(marketOrders).where(eq(marketOrders.companyId, id));
+    expect((await orders()).map((o) => o.status)).toEqual(['cancelada', 'cancelada']);
+    // Os 100 kg inteiros × Đ0,20 × 70%, mais o caixa que a compra guardava.
+    expect(await wallet(u)).toBe(before + 14_00 + 1_40);
+    expect((await stockOf(db, id)).trigo).toBe(0);
+
+    // Empresa encerrada antes da correção, com a venda ainda na fila: não casa, não aparece e é acertada.
+    await db.insert(stockEntries).values([
+      { companyId: id, product: 'trigo', qty: 60, reason: 'ajuste', idempotencyKey: 'antiga-1' },
+      { companyId: id, product: 'trigo', qty: -60, reason: 'reserva', idempotencyKey: 'antiga-2' },
+    ]);
+    await db
+      .insert(marketOrders)
+      .values({ companyId: id, side: 'venda', product: 'trigo', qty: 60, qtyLeft: 60, limitPriceCents: 15 });
+    expect((await marketBook(db, 'trigo')).asks.some((l) => l.priceCents === 15)).toBe(false);
+    const buy = await placeOrder(
+      db,
+      other,
+      { companyId: b.id, side: 'compra', product: 'trigo', qty: 10, limitPriceCents: 15 },
+      opts(at(201 * H)),
+    );
+    expect(buy.filledQty).toBe(0);
+    await cancelOrder(db, other, buy.order.id);
+    await closeCompanyDays(db, opts(at(201 * H)));
+    await closeCompanyDays(db, opts(at(201 * H)));
+    expect((await orders()).every((o) => o.status === 'cancelada')).toBe(true);
+    expect(await wallet(u)).toBe(before + 14_00 + 1_40 + 8_40);
+    expect((await stockOf(db, id)).trigo).toBe(0);
+    await set('bankruptcy.grace_days', 7);
+    await set('bankruptcy.recovery_days', 14);
+    expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('falência e compra ao mesmo tempo: sem impasse, e cada quilo é vendido uma vez só', async () => {
+    const set = (key: string, value: number) =>
+      db.update(settings).set({ value }).where(eq(settings.key, key));
+    await set('bankruptcy.grace_days', 1);
+    await set('bankruptcy.recovery_days', 1);
+    const lot = await placeObject(db, admin, { kind: 'lote', x: 37, y: 5 });
+    const lotB = await placeObject(db, admin, { kind: 'lote', x: 39, y: 5 });
+    const [u, other] = [await citizen(), await citizen()];
+    await fund(u, 1000_00, 'f17');
+    await fund(other, 1000_00, 'f18');
+    const { id } = await openCompany(db, u, { name: 'Roça Corrida', activity: 'fazenda', objectId: lot.id });
+    const b = await openCompany(db, other, { name: 'Moinho Veloz', activity: 'moinho', objectId: lotB.id });
+    await startRun(db, u, id, opts());
+    await completeDueRuns(db, at(8 * H));
+    const T = opts(at(9 * H));
+    const sale = { companyId: id, side: 'venda' as const, product: 'trigo' as const, limitPriceCents: 14 };
+    for (let i = 0; i < 5; i++) await placeOrder(db, u, { ...sale, qty: 20 }, T);
+    await hireStaff(db, u, id, opts());
+    await suspend(id);
+    const buy = () =>
+      placeOrder(
+        db,
+        other,
+        { companyId: b.id, side: 'compra', product: 'trigo', qty: 5, limitPriceCents: 14 },
+        opts(at(150 * H)),
+      );
+    const [, ...buys] = await Promise.all([
+      closeCompanyDays(db, opts(at(150 * H))),
+      ...Array.from({ length: 6 }, buy),
+    ]);
+    const [co] = await db.select().from(companies).where(eq(companies.id, id));
+    expect(co!.status).toBe('encerrada');
+    const bought = buys.reduce((a, r) => a + r.filledQty, 0);
+    expect((await stockOf(db, b.id)).trigo).toBe(bought);
+    expect((await stockOf(db, id)).trigo).toBe(0);
+    expect(await balanceOf(db, co!.accountId)).toBe(0);
+    for (const o of await myOrders(db, b.id)) await cancelOrder(db, other, o.id);
+    await set('bankruptcy.grace_days', 7);
+    await set('bankruptcy.recovery_days', 14);
+    expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('painel "Vale a pena?": lucro da semana, sobra por unidade, onde vender e retorno do nível (doc 47)', async () => {
+    const lot = await placeObject(db, admin, { kind: 'lote', x: 5, y: 9 });
+    const u = await citizen();
+    await fund(u, 1000_00, 'f19');
+    const { id } = await openCompany(db, u, { name: 'Moinho Contas', activity: 'moinho', objectId: lot.id });
+    // Datas longe das dos outros testes: a demanda do dia é nacional.
+    const T = opts(new Date('2027-06-20T15:00:00Z'));
+    await db
+      .update(companies)
+      .set({ createdAt: new Date('2027-06-15T12:00:00Z') })
+      .where(eq(companies.id, id));
+    const cfg = await companyConfig(db);
+    const recipe = cfg.recipes.moinho;
+    let w = await companyWorth(db, u, id, T);
+    expect(w.days.map((d) => d.day)).toEqual([
+      '2027-06-15',
+      '2027-06-16',
+      '2027-06-17',
+      '2027-06-18',
+      '2027-06-19',
+    ]);
+    expect(w).toMatchObject({
+      netCents: 0,
+      unit: { product: 'farinha', input: 'trigo', guess: true },
+      sales: { nextRun: true },
+      upgrade: { state: 'poucos_dias', missingDays: 3, paybackDays: null },
+    });
+
+    const day = (d: string, resultCents: number) =>
+      db.insert(companyStatements).values({
+        companyId: id,
+        day: d,
+        revenueCents: 0,
+        salesTaxCents: 0,
+        inputsCents: 0,
+        resultCents,
+        ileBps: 1000,
+        ileDueCents: 0,
+        ilePaidCents: 0,
+      });
+    await day('2027-06-10', 9_999_00); // fora da janela de sete dias
+    await day('2027-06-16', -100_00);
+    await day('2027-06-17', 300_00);
+    expect((await companyWorth(db, u, id, T)).upgrade).toMatchObject({
+      state: 'poucos_dias',
+      missingDays: 1,
+    });
+    await day('2027-06-19', 300_00);
+    await tradeWithMarket(db, u, { companyId: id, side: 'compra', product: 'trigo', qty: 100 }, T);
+    await db.insert(stockEntries).values({
+      companyId: id,
+      product: 'farinha',
+      qty: 50,
+      reason: 'ajuste',
+      idempotencyKey: 'worth-1',
+    });
+    w = await companyWorth(db, u, id, T);
+    expect(w).toMatchObject({ resultCents: 500_00, ileCents: 50_00, netCents: 450_00 });
+    // Cinco dias de vida: Đ90 por dia, e o nível II soma outros Đ90.
+    const cost = (await myCompanies(db, u, T))[0]!.nextLevel!.costCents;
+    expect(w.upgrade).toMatchObject({ state: 'ok', times: 2, paybackDays: Math.ceil(cost / 90_00) });
+    expect(w.unit.guess).toBe(false);
+    const m = (await marketToday(db, T)).find((x) => x.product === 'farinha')!;
+    const trigo = (await marketToday(db, T)).find((x) => x.product === 'trigo')!;
+    expect(w.unit.inCents).toBeCloseTo(m.priceCents * 0.95);
+    expect(w.unit.outCents).toBeCloseTo(
+      (Math.ceil(trigo.supplyPriceCents * 100) / 100) * (recipe.input!.qty / recipe.output.qty),
+    );
+    // A prévia é o que a venda paga de verdade.
+    expect(w.sales).toMatchObject({ qty: 50, nowQty: 50, nextRun: false });
+    const sale = await tradeWithMarket(
+      db,
+      u,
+      { companyId: id, side: 'venda', product: 'farinha', qty: 50 },
+      T,
+    );
+    expect(w.sales.nowCents).toBe(sale.netCents);
+    expect(w.sales.citizensCents).toBeGreaterThan(w.sales.nowCents);
+    expect((await companyWorth(db, u, id, T)).upgrade).toMatchObject({ marketFull: m.demand <= 50 });
+
+    expect(await codeOf(companyWorth(db, admin, id, T))).toBe('COMPANY_NOT_FOUND');
   });
 
   it('até 10 ordens abertas por jogador, somando as empresas (doc 40)', async () => {

@@ -2,6 +2,7 @@ import {
   accelerateRun,
   cancelOrder,
   companySales,
+  companyWorth,
   marketBook,
   myOrders,
   placeOrder,
@@ -117,6 +118,12 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
   app.get('/companies/:id/sales', citizen, async (req) => {
     const { id } = idParam.parse(req.params);
     return companySales(ctx.db, req.user!.id, id);
+  });
+
+  /** Painel "Vale a pena?": lucro da semana, sobra por unidade, onde vender e retorno do nível (doc 47). */
+  app.get('/companies/:id/worth', citizen, async (req) => {
+    const { id } = idParam.parse(req.params);
+    return companyWorth(ctx.db, req.user!.id, id, opts());
   });
 
   app.post('/companies/:id/money', limited, async (req) => {

@@ -46,7 +46,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/44_SONS.md`](docs/44_SONS.md)                                               | Sons do app: ambiente, telas, momentos, toques e ajustes                                            |
 | [`docs/45_MICROINTERACOES.md`](docs/45_MICROINTERACOES.md)                         | Review de microinterações, fim de partida e sensação de conquista                                   |
 | [`docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md`](docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md) | Preços, equipe, níveis e habilidades dos funcionários                                               |
-| [`docs/47_PLANO_MELHORIAS_EMPRESAS.md`](docs/47_PLANO_MELHORIAS_EMPRESAS.md)       | Melhorias das empresas: plano técnico por fases (proposta)                                          |
+| [`docs/47_PLANO_MELHORIAS_EMPRESAS.md`](docs/47_PLANO_MELHORIAS_EMPRESAS.md)       | Melhorias das empresas: plano por fases (fase 1 programada)                                         |
 | [`docs/48_GUIA_DE_CONTINUIDADE.md`](docs/48_GUIA_DE_CONTINUIDADE.md)               | Guia para uma conversa nova continuar o trabalho                                                    |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                     | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                 | Homologação: fila única de decisões e indicações de mérito                                          |
@@ -108,6 +108,7 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 5 (funcionários):** contratar funcionários NPC, bônus de produção e folha paga no fechamento diário ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (falência):** empresa sem caixa para a folha entra em recuperação e, vencido o prazo, é encerrada com o lote devolvido ao Estado, sem punição ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (mercado entre jogadores):** livro de ofertas com preço limite, casamento automático, IC retido e faixa regulada ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
+- **Empresas, melhorias da fase 1:** painel "Vale a pena?", metas com medalhas e ordens canceladas na falência ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (população):** a população virtual cresce por dia (4 dias = 1 ano), limita os empregos e move a demanda do Mercado ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (setores):** madeireira, serraria, mineradora e siderúrgica, com tábua e aço para as obras ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Layout refinado (2.2.0):** aplicado em todas as telas ([detalhes](docs/35_LAYOUT_REFINADO.md)).

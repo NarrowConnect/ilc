@@ -173,6 +173,7 @@ Critério de saída da Fase 5 (doc 03). **Nada punitivo:** sem advertência, sem
 - **Insolvência:** ao fechar cada dia, a empresa com funcionário `suspenso` (sem caixa para o salário) soma um dia de insolvência; sem suspensos, o contador zera. O fechamento diário também passa pelos dias seguintes à suspensão, para o contador andar sem depender de venda.
 - **Recuperação:** com `bankruptcy.grace_days` (7) dias seguidos, a empresa vira `recuperacao` e ganha prazo de `bankruptcy.recovery_days` (14). Nela, produz, vende e aporta, mas **não contrata, não sobe de nível e não retira** (`IN_RECOVERY`). Regularizar a folha (aportar e reativar a equipe, ou dispensar) leva a `recuperada` no próximo fechamento.
 - **Encerramento:** vencido o prazo ainda insolvente, o fechamento conclui o ciclo em andamento, dispensa a equipe, vende o estoque ao Tesouro pelo preço de referência menos `bankruptcy.liquidation_discount_pct` (30%, sem IC e sem cota do Mercado), devolve o caixa ao dono e **libera o lote** (`plots.world_object_id` fica nulo e o lote reaparece livre no mapa; o terreno antigo fica só como histórico). Empresa encerrada não conta em `cne.max_per_citizen`.
+- **Ordens abertas (27/12/2026):** são canceladas no encerramento, antes da liquidação: o produto reservado volta ao estoque e é vendido junto. O fechamento trava os produtos antes da empresa, na mesma ordem de `placeOrder`. O casamento e o livro ignoram empresa encerrada. Ordens deixadas por encerramentos antigos são acertadas por `settleClosedOrders()` no fechamento diário, com o mesmo deságio, e o valor vai para o dono.
 - **Dívida:** não existe; o ledger não permite saldo negativo.
 - **Dados:** `companies.status` ganhou `recuperacao`, mais `insolvent_days` e `recovery_until`; tabela `company_events` (só inserção) com `recuperacao`, `recuperada` e `encerrada` (migration `0014_falencia`).
 - **Telas:** faixa "Em recuperação" na empresa, aviso de dias de insolvência, histórico em Contas e selo "Em recuperação" no popup do mapa (capturas em `docs/assets/falencia/`).
@@ -256,3 +257,24 @@ A venda ao Mercado Nacional e a venda entre jogadores terminam num **recibo**: q
 - Ordem atendida por vários compradores vira um recibo só, com o preço médio.
 - Vendas a outros cidadãos com a pessoa fora aparecem em "Suas vendas" (`nd.sale.seen.<empresa>`).
 - Se o recibo não carregar, a venda continua feita e um aviso diz quanto entrou.
+
+## 13. "Vale a pena?" e metas (27/12/2026)
+
+Dois atalhos no topo da empresa, acima das abas ([doc 47](47_PLANO_MELHORIAS_EMPRESAS.md), fase 1). Os números das imagens são de exemplo.
+
+![Atalhos e painel Vale a pena](assets/empresas-fase1/vale-a-pena.jpg)
+![Metas da empresa](assets/empresas-fase1/metas.jpg)
+
+**"Vale a pena?"**
+
+- **Leitura, sem tabela nova:** `companyWorth()` (`packages/core/src/worth.ts`), em `GET /companies/:id/worth`, só para o dono. As contas puras estão em `packages/shared/src/worth.ts`.
+- **Lucro:** até sete dias fechados, sem contar os de antes de a empresa existir. Dia sem movimento vale zero. O imposto sobre o lucro (ILE) é calculado sobre o total do período.
+- **Cada unidade:** o que entra sem o IC, menos o insumo pela média das 10 compras mais recentes. Sem compra, vale o preço de hoje do Mercado Nacional, e a tela avisa. A folha não entra: a tela lembra a parte da equipe.
+- **Onde vender:** ao Mercado Nacional, até onde ele ainda compra hoje, ou "até" quanto daria pela referência entre cidadãos. Sem estoque, a conta é do próximo ciclo.
+- **Próximo nível:** custo ÷ (lucro médio por dia × (fator novo ÷ fator atual − 1)), já sem o ILE. Pede três dias fechados com movimento e lucro. Não conta vagas novas. Avisa se o Mercado comprou toda a demanda em algum dia da semana.
+
+**Metas**
+
+- As medalhas que vêm das empresas (`companyGoals()`), com as quatro mais próximas. As mesmas aparecem em `/medalhas`.
+- Medem a pessoa, somando todas as empresas, inclusive as encerradas, e os funcionários dispensados. Assim, nenhuma medalha cai.
+- Medalha nova deixa o atalho dourado. A comemoração acontece ao abrir, uma vez por aparelho (`nd.goals.seen.<pessoa>`).

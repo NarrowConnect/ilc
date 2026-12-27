@@ -342,6 +342,43 @@ export async function moveStock(
   });
 }
 
+// ───────────── ordens do Mercado: travas e fechamento ─────────────
+
+/** Trava do livro de um produto. Sempre ANTES da trava da empresa; vários produtos, na ordem de `PRODUCT_IDS`. */
+export async function lockProduct(tx: Tx, product: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'market:' + product}))`);
+}
+
+/** Fecha uma ordem aberta e devolve ao estoque o que ela guardava. Quem chama já tem as travas. */
+export async function closeOrder(tx: Tx, o: typeof marketOrders.$inferSelect) {
+  if (o.side === 'venda' && o.qtyLeft > 0)
+    await moveStock(tx, {
+      companyId: o.companyId,
+      product: o.product as ProductId,
+      qty: o.qtyLeft,
+      reason: 'reserva',
+      key: `order:${o.id}:release`,
+      refType: 'market_order',
+      refId: o.id,
+    });
+  const [fresh] = await tx
+    .update(marketOrders)
+    .set({ status: 'cancelada' })
+    .where(eq(marketOrders.id, o.id))
+    .returning();
+  return fresh!;
+}
+
+/** Cancela todas as ordens abertas de uma empresa. Quem chama já tem a trava de todos os produtos e a da empresa. */
+async function closeCompanyOrders(tx: Tx, companyId: string) {
+  const open = await tx
+    .select()
+    .from(marketOrders)
+    .where(and(eq(marketOrders.companyId, companyId), eq(marketOrders.status, 'aberta')))
+    .for('update');
+  for (const o of open) await closeOrder(tx, o);
+}
+
 // ───────────── abrir ─────────────
 
 export interface OpenCompanyInput {
@@ -1462,7 +1499,14 @@ async function addEvent(
  * insolvência; passado `grace_days` entra em recuperação; sair da insolvência a recupera; vencido o
  * prazo sem sair, é encerrada. Nada disso gera sanção cívica.
  */
-async function advanceSolvency(tx: Tx, companyId: string, day: string, cfg: CompanyConfig) {
+async function advanceSolvency(
+  tx: Tx,
+  companyId: string,
+  day: string,
+  cfg: CompanyConfig,
+  /** O chamador já travou os produtos? Sem isso não dá para fechar as ordens, e o encerramento fica para o próximo dia. */
+  booksLocked: boolean,
+) {
   const [c] = await tx.select().from(companies).where(eq(companies.id, companyId));
   if (!c || c.status === 'encerrada') return;
   const [susp] = await tx
@@ -1497,25 +1541,15 @@ async function advanceSolvency(tx: Tx, companyId: string, day: string, cfg: Comp
       .set({ status: 'ativa', insolventDays: 0, recoveryUntil: null })
       .where(eq(companies.id, c.id));
     await addEvent(tx, c.id, day, 'recuperada', 'Folha regularizada: a empresa voltou ao normal.');
-  } else if (c.recoveryUntil && day >= c.recoveryUntil) await liquidateCompany(tx, c, day, cfg);
+  } else if (booksLocked && c.recoveryUntil && day >= c.recoveryUntil)
+    await liquidateCompany(tx, c, day, cfg);
   else await tx.update(companies).set({ insolventDays: days }).where(eq(companies.id, c.id));
 }
 
-/** Encerra a empresa: conclui o ciclo, dispensa a equipe, vende o estoque com deságio, devolve o caixa e o lote. */
-async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: string, cfg: CompanyConfig) {
-  await lockWorld(tx);
-  const now = new Date();
-  const runs = await tx
-    .select()
-    .from(productionRuns)
-    .where(and(eq(productionRuns.companyId, c.id), eq(productionRuns.status, 'em_producao')))
-    .for('update');
-  for (const r of runs) await completeRun(tx, r, now);
-  await tx
-    .update(companyStaff)
-    .set({ status: 'dispensado', endedDay: day })
-    .where(and(eq(companyStaff.companyId, c.id), sql`${companyStaff.status} <> 'dispensado'`));
+type Closing = Pick<typeof companies.$inferSelect, 'id' | 'name' | 'accountId' | 'ownerUserId'>;
 
+/** Vende todo o estoque ao Mercado Nacional com o deságio da liquidação. Devolve quanto entrou. */
+async function sellOffStock(tx: Tx, c: Closing, cfg: CompanyConfig, key: string): Promise<number> {
   const fund = await systemAccountId(tx, 'npc_fund');
   const stock = await stockOf(tx, c.id);
   let proceeds = 0;
@@ -1528,7 +1562,7 @@ async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: s
       product,
       qty: -qty,
       reason: 'venda',
-      key: `liq:${c.id}:${product}`,
+      key: `${key}:${product}`,
       refType: 'company',
       refId: c.id,
     });
@@ -1541,13 +1575,16 @@ async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: s
       amountCents: proceeds,
       reason: 'market_sale',
       description: `Liquidação do estoque: ${c.name}`,
-      idempotencyKey: `liq:${c.id}:stock`,
+      idempotencyKey: `${key}:stock`,
       refType: 'company',
       refId: c.id,
       meta: { discountPct: cfg.liquidationDiscountPct },
     });
-  // O ILE do período em curso é acertado antes de devolver o caixa.
-  await chargeIle(tx, c, taxPeriodOf(day, cfg.taxAnchor, cfg.taxPeriodDays), cfg);
+  return proceeds;
+}
+
+/** Devolve ao dono o caixa de uma empresa encerrada. */
+async function returnCash(tx: Tx, c: Closing, key: string) {
   const cash = await balanceOf(tx, c.accountId);
   const owner = await citizenAccountId(tx, c.ownerUserId);
   if (cash > 0 && owner)
@@ -1557,10 +1594,54 @@ async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: s
       amountCents: cash,
       reason: 'company_withdrawal',
       description: `Caixa devolvido no encerramento de ${c.name}`,
-      idempotencyKey: `liq:${c.id}:cash`,
+      idempotencyKey: `${key}:cash`,
       refType: 'company',
       refId: c.id,
     });
+}
+
+/**
+ * Empresas encerradas antes da correção do doc 47 deixaram ordens na fila: cancela, vende o que elas
+ * guardavam nas mesmas condições da liquidação e paga ao dono. Sem ordens assim, não faz nada.
+ */
+async function settleClosedOrders(db: Db, cfg: CompanyConfig) {
+  const rows = await db
+    .selectDistinct({ id: companies.id })
+    .from(marketOrders)
+    .innerJoin(companies, eq(companies.id, marketOrders.companyId))
+    .where(and(eq(marketOrders.status, 'aberta'), eq(companies.status, 'encerrada')));
+  for (const { id } of rows)
+    await db.transaction(async (tx) => {
+      for (const product of PRODUCT_IDS) await lockProduct(tx, product);
+      await lockCompany(tx, id);
+      const [c] = await tx.select().from(companies).where(eq(companies.id, id));
+      await closeCompanyOrders(tx, id);
+      const key = `liq:${id}:ordens`;
+      await sellOffStock(tx, c!, cfg, key);
+      await returnCash(tx, c!, key);
+    });
+}
+
+/** Encerra a empresa: cancela as ordens, conclui o ciclo, dispensa a equipe, vende o estoque com deságio, devolve o caixa e o lote. */
+async function liquidateCompany(tx: Tx, c: typeof companies.$inferSelect, day: string, cfg: CompanyConfig) {
+  await lockWorld(tx);
+  await closeCompanyOrders(tx, c.id);
+  const now = new Date();
+  const runs = await tx
+    .select()
+    .from(productionRuns)
+    .where(and(eq(productionRuns.companyId, c.id), eq(productionRuns.status, 'em_producao')))
+    .for('update');
+  for (const r of runs) await completeRun(tx, r, now);
+  await tx
+    .update(companyStaff)
+    .set({ status: 'dispensado', endedDay: day })
+    .where(and(eq(companyStaff.companyId, c.id), sql`${companyStaff.status} <> 'dispensado'`));
+
+  const proceeds = await sellOffStock(tx, c, cfg, `liq:${c.id}`);
+  // O ILE do período em curso é acertado antes de devolver o caixa.
+  await chargeIle(tx, c, taxPeriodOf(day, cfg.taxAnchor, cfg.taxPeriodDays), cfg);
+  await returnCash(tx, c, `liq:${c.id}`);
   // O lote volta ao Estado: fica livre no mapa para outro cidadão. O terreno antigo fica só como histórico.
   await tx.update(plots).set({ worldObjectId: null, status: 'livre' }).where(eq(plots.id, c.plotId));
   await tx.update(companies).set({ status: 'encerrada', recoveryUntil: null }).where(eq(companies.id, c.id));
@@ -1818,9 +1899,17 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
     where not exists (select 1 from company_statements st where st.company_id = x.company_id and st.day::text = x.day)
     order by day
     limit ${CLOSE_BATCH}`);
+  await settleClosedOrders(db, cfg);
   let closed = 0;
   for (const p of pending.rows) {
     const done = await db.transaction(async (tx) => {
+      // Empresa que pode ser encerrada hoje: as ordens dela travam o produto antes da empresa.
+      const [now] = await tx
+        .select({ status: companies.status, until: companies.recoveryUntil })
+        .from(companies)
+        .where(eq(companies.id, p.company_id));
+      const ending = now?.status === 'recuperacao' && !!now.until && p.day >= now.until;
+      if (ending) for (const product of PRODUCT_IDS) await lockProduct(tx, product);
       await lockCompany(tx, p.company_id);
       const [exists] = await tx
         .select({ id: companyStatements.id })
@@ -1858,7 +1947,7 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
         ilePaidCents: 0,
         ledgerEntryId: null,
       });
-      await advanceSolvency(tx, c.id, p.day, cfg);
+      await advanceSolvency(tx, c.id, p.day, cfg, ending);
       return true;
     });
     if (done) closed++;

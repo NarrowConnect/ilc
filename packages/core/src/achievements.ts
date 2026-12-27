@@ -68,6 +68,23 @@ const ALL: Record<AchievementMetric, (u: SQL) => SQL> = {
   runs: (u) =>
     sql`(select count(*) from production_runs r join companies c on c.id = r.company_id
       where c.owner_user_id = ${u} and r.status = 'concluida')`,
+  // Empresas encerradas contam em todas: a medalha é recalculada a cada consulta e não pode cair.
+  unitsProduced: (u) =>
+    sql`(select coalesce(sum(s.qty), 0) from stock_entries s join companies c on c.id = s.company_id
+      where c.owner_user_id = ${u} and s.reason = 'producao')`,
+  salesCents: (u) =>
+    sql`((select coalesce(sum(t.total_cents), 0) from npc_market_trades t join companies c on c.id = t.company_id
+        where c.owner_user_id = ${u} and t.side = 'venda')
+      + (select coalesce(sum(t.total_cents), 0) from market_trades t join companies c on c.id = t.seller_company_id
+        where c.owner_user_id = ${u}))`,
+  companyLevel: (u) => sql`(select coalesce(max(level), 0) from companies where owner_user_id = ${u})`,
+  // Quem já foi dispensado também conta.
+  staffLevel: (u) =>
+    sql`(select coalesce(max(jsonb_array_length(s.skills)), 0) from company_staff s join companies c on c.id = s.company_id
+      where c.owner_user_id = ${u})`,
+  masters: (u) =>
+    sql`(select count(*) from company_staff s join companies c on c.id = s.company_id
+      where c.owner_user_id = ${u} and jsonb_array_length(s.skills) >= 3)`,
 };
 
 async function measure<K extends string>(db: Conn, userId: string, metrics: Record<K, (u: SQL) => SQL>) {

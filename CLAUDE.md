@@ -53,7 +53,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Sons: ambiente, momentos, toques e ajustes             | `docs/44_SONS.md`                                                        |
 | Microinterações e sensação de conquista                | `docs/45_MICROINTERACOES.md`                                             |
 | Preços, equipe, níveis e habilidades dos funcionários  | `docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md`                                 |
-| Melhorias das empresas: plano por fases (proposta)     | `docs/47_PLANO_MELHORIAS_EMPRESAS.md`                                    |
+| Melhorias das empresas: plano e fase 1 programada      | `docs/47_PLANO_MELHORIAS_EMPRESAS.md`                                    |
 | **Guia de continuidade (conversa nova começa aqui)**   | `docs/48_GUIA_DE_CONTINUIDADE.md`                                        |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
@@ -198,7 +198,8 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - empresas (CNE) da cadeia agrícola num lote comprado do Estado, ciclos de produção e Mercado Nacional da população virtual (doc 14);
   - tributos das empresas: IC na venda e ILE no fechamento diário, com demonstrativo (doc 15);
   - funcionários NPC das empresas, com +60% de produção por 20% do lucro com a equipe completa, níveis por treino e habilidades Automático, Produção e Rapidez (docs 14 e 46);
-  - falência e recuperação das empresas, com liquidação e lote devolvido (doc 14, seção 6);
+  - falência e recuperação das empresas, com ordens canceladas, liquidação e lote devolvido (doc 14, seção 6); quem mexe em ordens trava os produtos antes da empresa;
+  - painel "Vale a pena?" e metas da empresa (doc 14, seção 13); medida de medalha nunca pode cair;
   - mercado entre jogadores: ordens com preço limite, casamento, IC e faixa regulada (doc 14, seção 7);
   - oferta do Mercado Nacional que recua conforme os jogadores produzem (doc 14, seção 8);
   - população virtual que cresce por dia e limita os empregos (doc 14, seção 9);

@@ -1,6 +1,6 @@
 # 47 — Plano técnico: melhorias das empresas
 
-> **Situação (25/12/2026): plano, à espera da aprovação do dono. Nada aqui foi programado.** A versão em linguagem simples, com os desenhos das telas, é o PDF [`Melhorias_das_empresas.pdf`](prototipo/Melhorias_das_empresas.pdf).
+> **Situação (27/12/2026): fase 1 programada, com a correção da falência, e à espera da autorização para ir à `main`. As fases 2 a 6 esperam a resposta do dono; nada delas foi programado.** A versão em linguagem simples, com os desenhos das telas, é o PDF [`Melhorias_das_empresas.pdf`](prototipo/Melhorias_das_empresas.pdf).
 >
 > Nomes de tabelas, colunas, chaves e rotas **novas** são propostas. As que já existem estão citadas com o arquivo. Todo valor novo entra em `settings` como `ilustrativo`.
 
@@ -71,6 +71,16 @@ Os números das melhorias são os da lista apresentada ao dono. A regra da Alpha
 - **Limite da conta:** ela supõe que o Mercado compra a produção a mais. Se a demanda do dia já acabou nesta semana, a tela avisa.
 - **Venda a cidadãos** aparece como "até", porque depende de comprador.
 
+### 3.3 Como ficou no jogo (27/12/2026)
+
+Detalhe em [doc 14](14_EMPRESAS_E_MERCADO.md), seções 6 e 13. **Decisões tomadas na entrega (o dono pode mudar):**
+
+- **Atalhos no topo da empresa**, visíveis em todas as abas, em vez de um bloco na aba Informações, que a empresa não tem.
+- **"Primeiro Mestre" mede os treinos** do funcionário mais avançado (`staffLevel`, meta 3), para o progresso andar. "Equipe mestre" virou "Dupla de Mestres", porque conta pessoas treinadas, não a equipe de hoje.
+- **A comemoração espera a pessoa abrir as Metas**, para não disputar a tela com o recibo da venda. Usa `celebrate()` sem `FinaleView`, que é feita para estrelas e pontos de partida.
+- **O lucro desconta o ILE calculado**, não o pago: desde a Alpha ele só é cobrado no fim do período, e ignorá-lo deixaria o prazo otimista.
+- **Ordens presas de falências antigas são acertadas sozinhas**, com pagamento ao dono.
+
 ## 4. Fase 2
 
 ### 4.1 Ordens com validade e histórico (melhoria 6)
@@ -89,7 +99,7 @@ Os números das melhorias são os da lista apresentada ao dono. A regra da Alpha
 **Reaproveita:** `liquidateCompany` (`packages/core/src/companies.ts`), que hoje conclui os ciclos, dispensa a equipe, vende o estoque com deságio, cobra o ILE, devolve o caixa e libera o lote.
 
 - `liquidateCompany` ganha o motivo (`insolvencia` ou `voluntario`), para o texto do evento e para a devolução do lote.
-- **Defeito encontrado ao planejar (por leitura do código, ainda sem teste):** a falência não cancela as ordens abertas da empresa. O produto reservado numa venda fica de fora da liquidação, e a ordem continua na fila do Mercado depois do encerramento. Vale para hoje, então a correção deve ir **junto com a fase 1**, sem esperar esta melhoria.
+- **Defeito encontrado ao planejar (por leitura do código, ainda sem teste; confirmado e corrigido em 27/12/2026):** a falência não cancela as ordens abertas da empresa. O produto reservado numa venda fica de fora da liquidação, e a ordem continua na fila do Mercado depois do encerramento. Vale para hoje, então a correção deve ir **junto com a fase 1**, sem esperar esta melhoria.
 - **Cuidado na correção:** as ordens travam produto antes de empresa, e a liquidação já segura a empresa. Fechar as ordens numa etapa anterior, com as travas na ordem certa, e fazer o casamento ignorar empresa encerrada.
 - **Antes de encerrar** também é acertada a folha do dia.
 - **Devolução do lote:** `cne.close_lot_refund_pct` (50) sobre o que foi pago, saindo do Tesouro, que recebeu a compra. Só no encerramento voluntário.
@@ -196,7 +206,7 @@ A conta que decide o desenho: um funcionário comum acrescenta cerca de **Đ24**
 
 | Nº  | Decisão                | Recomendação                                                                 | Resposta |
 | --- | ---------------------- | ---------------------------------------------------------------------------- | -------- |
-| 1   | Por onde começar       | Fase 1 já; as outras depois dos 7 dias de teste                              |          |
+| 1   | Por onde começar       | Fase 1 já; as outras depois dos 7 dias de teste                              | Fase 1 já (27/12/2026) |
 | 2   | Medalhas da empresa    | Só reconhecimento, sem Đ                                                     |          |
 | 3   | Encomenda da população | 10% acima do que o Mercado paga, dentro da demanda do dia                    |          |
 | 4   | Encomenda do governo   | No máximo metade dos tributos dos últimos 30 dias                            |          |

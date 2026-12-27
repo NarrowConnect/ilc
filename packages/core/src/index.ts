@@ -15,6 +15,7 @@ export * from './accelerators.js';
 export * from './builds.js';
 export * from './companies.js';
 export * from './sales.js';
+export * from './worth.js';
 export * from './population.js';
 export * from './property-tax.js';
 export * from './income-tax.js';

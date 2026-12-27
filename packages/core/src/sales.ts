@@ -1,5 +1,5 @@
 import type { Db } from '@nd/db';
-import { buybackPrice, milestoneCrossed, type ProductId } from '@nd/shared';
+import { buybackPrice, milestoneCrossed, type ProductId, type Recipe } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import { companyConfig, ownCompany } from './companies.js';
 
@@ -35,6 +35,24 @@ export interface SalesView {
 const SHOWN = 20;
 /** Compras recentes que entram no custo estimado do insumo. */
 const RECENT_BUYS = 10;
+
+/** Preço médio por unidade de insumo nas compras recentes; null sem insumo ou sem compra. */
+export async function recentInputCost(db: Db, companyId: string, recipe: Recipe): Promise<number | null> {
+  if (!recipe.input) return null;
+  const [b] = (
+    await db.execute<{ total: string | null; qty: string | null }>(sql`
+      select sum(total_cents) as total, sum(qty) as qty from (
+        select total_cents, qty from (
+          select total_cents, qty, created_at from npc_market_trades
+          where company_id = ${companyId} and side = 'compra' and product = ${recipe.input.product}
+          union all
+          select total_cents, qty, created_at from market_trades
+          where buyer_company_id = ${companyId} and product = ${recipe.input.product}
+        ) x order by created_at desc limit ${RECENT_BUYS}
+      ) y`)
+  ).rows;
+  return Number(b?.qty ?? 0) > 0 ? Number(b!.total) / Number(b!.qty) : null;
+}
 
 /** Últimas vendas da empresa, ao Mercado Nacional e a outros cidadãos, da mais nova para a mais antiga. */
 export async function companySales(db: Db, userId: string, companyId: string): Promise<SalesView> {
@@ -77,22 +95,7 @@ export async function companySales(db: Db, userId: string, companyId: string): P
     limit ${SHOWN}`);
 
   const recipe = cfg.recipes[c.activity];
-  let inputUnit: number | null = null;
-  if (recipe.input) {
-    const [b] = (
-      await db.execute<{ total: string | null; qty: string | null }>(sql`
-        select sum(total_cents) as total, sum(qty) as qty from (
-          select total_cents, qty from (
-            select total_cents, qty, created_at from npc_market_trades
-            where company_id = ${c.id} and side = 'compra' and product = ${recipe.input.product}
-            union all
-            select total_cents, qty, created_at from market_trades
-            where buyer_company_id = ${c.id} and product = ${recipe.input.product}
-          ) x order by created_at desc limit ${RECENT_BUYS}
-        ) y`)
-    ).rows;
-    if (Number(b?.qty ?? 0) > 0) inputUnit = Number(b!.total) / Number(b!.qty);
-  }
+  const inputUnit = await recentInputCost(db, c.id, recipe);
 
   const sales = rows.rows.map((r): SaleView => {
     const net = Number(r.gross) - Number(r.tax);

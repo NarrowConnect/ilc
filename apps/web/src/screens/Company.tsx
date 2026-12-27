@@ -29,10 +29,12 @@ import {
   Gift,
   Hammer,
   Layers,
+  Medal,
   Package,
   Pickaxe,
   Play,
   Receipt,
+  Scale,
   Store,
   TreePine,
   TrendingUp,
@@ -55,6 +57,8 @@ import { StaffRow, StaffSheet, TeamProgress, useDaysGained, type StaffMember } f
 import { awayRuns } from './staff-rules';
 import { SalesCard, SaleSheet, useSales, type SaleContext } from './Sales';
 import { mergeSales, type Sale } from './sales-rules';
+import { GoalsSheet, useGoals } from './Goals';
+import { WorthSheet } from './Worth';
 
 /**
  * Empresas (CNE) — doc 14. Abrir empresa num lote livre e administrar a empresa:
@@ -386,6 +390,8 @@ export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: (
   const { data, error, load } = useCompanies();
   const [tab, setTab] = useState<Tab>('producao');
   const company = data?.companies.find((c) => c.id === map.companyId) ?? null;
+  const goals = useGoals(map.mine, data);
+  const [open, setOpen] = useState<'worth' | 'goals' | null>(null);
 
   // O mapa mostra "produzindo"; se o servidor disser outra coisa, o mapa recarrega.
   const producing = !!company?.current;
@@ -444,6 +450,28 @@ export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: (
             />
           ) : null}
         </div>
+        <div className="firm-links">
+          <button onClick={() => setOpen('worth')}>
+            <Scale />
+            <span>
+              <b>Vale a pena?</b>
+              <small>Lucro e preço</small>
+            </span>
+          </button>
+          <button className={goals.fresh.length ? 'new' : ''} onClick={() => setOpen('goals')}>
+            <Medal />
+            <span>
+              <b>Metas</b>
+              <small>
+                {goals.fresh.length
+                  ? 'Nova medalha'
+                  : goals.items
+                    ? `${goals.items.filter((m) => m.earned).length} de ${goals.items.length}`
+                    : 'Medalhas'}
+              </small>
+            </span>
+          </button>
+        </div>
       </div>
       {company.status === 'recuperacao' ? (
         <Card>
@@ -482,6 +510,25 @@ export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: (
       {tab === 'equipe' ? <Team c={company} onDone={refresh} /> : null}
       {tab === 'dinheiro' ? <Money c={company} onDone={refresh} /> : null}
       {tab === 'contas' ? <Accounts c={company} data={data} /> : null}
+      <WorthSheet
+        open={open === 'worth'}
+        companyId={company.id}
+        payrollPct={
+          company.staff.some((x) => x.status === 'ativo')
+            ? share(
+                company.staff.filter((x) => x.status === 'ativo').length,
+                company.payrollMarginPct,
+                company.staffCap,
+              )
+            : null
+        }
+        onMarket={() => {
+          setOpen(null);
+          setTab('mercado');
+        }}
+        onClose={() => setOpen(null)}
+      />
+      <GoalsSheet open={open === 'goals'} goals={goals} onClose={() => setOpen(null)} />
     </>
   );
 }

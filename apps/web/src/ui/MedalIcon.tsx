@@ -1,5 +1,12 @@
 import {
   Eye,
+  FlameKindling,
+  Boxes,
+  HandCoins,
+  Building,
+  Building2,
+  HardHat,
+  Handshake,
   Flashlight,
   Moon,
   VenetianMask,
@@ -86,6 +93,13 @@ const ICONS: Record<string, LucideIcon> = {
   lua: Moon,
   olho: Eye,
   mascara: VenetianMask,
+  fogueira: FlameKindling,
+  estoque: Boxes,
+  moedas: HandCoins,
+  predio: Building,
+  predios: Building2,
+  capacete: HardHat,
+  acordo: Handshake,
 };
 export const MedalIcon = ({ id, size = 22 }: { id: string; size?: number }) => {
   const I = ICONS[id] ?? Star;
