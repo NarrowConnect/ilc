@@ -1542,7 +1542,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Foto:** o perfil público e a lista do esquadrão só olhavam a foto enviada no app e ignoravam a da conta Google, que o Feed já mostrava.
 - **Nome da empresa:** lápis ao lado do nome, na tela da empresa. De graça e sem limite de trocas; o dono pode mudar isso ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 21).
 - **Conferido:** testes, tipos, lint e formatação; 33 telas medidas no navegador, parte a 390 px e parte a 320 px, sem botões encostados; foto e troca de nome vistas funcionando.
-- **Sem** migration, parâmetro novo ou APK novo. **Pendente:** autorização para a `main` e deploy de `ilc-api`, `ilc-worker` e `ilc`.
+- **Sem** migration, parâmetro novo ou APK novo. **Enviado à `main`** em 27/12/2026, a pedido do dono, só esta entrega. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`.
 
 ---
 
