@@ -9,7 +9,7 @@
 | 2 | Bairro vivo | 1 | `0053` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
 | 3 | Polícia e bombeiros | 2 | `0054` | Não | Na `main` (falta o dono implantar e importar as provas) |
 | 4 | Pesquisas no mapa e aviões | 1 | `0055` | Não | Na `main` (falta o dono implantar) |
-| 5 | Empresa que cresce | – | `0056` | Feita | Pronta na branch (falta autorizar a `main`) |
+| 5 | Empresa que cresce | – | `0056` | Feita | Na `main` (falta o dono implantar) |
 | 6 | Porto e trem | 2 e 5 | Sim | Sim | A fazer |
 | 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | Sim | Sim | A fazer |
 | 8 | Móveis e máquinas | 5 | Sim | Sim | A fazer |
@@ -204,7 +204,7 @@ Com 36 peças e uma placa no mapa, o quadro passa de 164 mil para 189 mil triân
 
 - Medir num celular de verdade.
 
-## Etapa 5: empresa que cresce
+## Etapa 5: empresa que cresce (na `main`)
 
 | Ampliar | Obra no mapa | Três etapas no lote | Produção |
 | --- | --- | --- | --- |

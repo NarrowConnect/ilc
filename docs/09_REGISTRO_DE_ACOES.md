@@ -1484,7 +1484,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Escolhas (o dono pode mudar):** as três cadeias entram juntas; o crescimento vale nos dois sentidos; nível e equipe são comuns às etapas; as ampliações nascem abertas; o pão especial espera quem o compre.
 - **Simulado** 90 dias com 40 participantes. A produção do país cresce 78% e a inflação fica em zero. Quem fica com uma etapa só pode ganhar menos, e o fundo do Mercado usa mais a Reserva.
 - **Conferido:** testes, tipos, lint e formatação; ampliar, obra, etapas, destino, mercado e mapa vistos no navegador, também em tela de 320 px.
-- **Pendente:** autorização do dono para a `main` e deploy. Falta medir num celular de verdade.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
+- **Pendente:** deploy. Falta medir num celular de verdade.
 
 ## Próximos passos (em ordem)
 
