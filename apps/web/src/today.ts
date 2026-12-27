@@ -15,7 +15,8 @@ export interface TodayItem {
     | 'servico'
     | 'esquadrao'
     | 'evento'
-    | 'empresa';
+    | 'empresa'
+    | 'bairro';
   title: string;
   detail: string;
   route: string;

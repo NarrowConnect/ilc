@@ -1,4 +1,5 @@
 import {
+  Hammer,
   CalendarDays,
   ChevronDown,
   CircleFadingPlus,
@@ -29,6 +30,7 @@ const KIND_ICON = {
   esquadrao: Users,
   evento: CalendarDays,
   empresa: Factory,
+  bairro: Hammer,
 } as const;
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, type Announcement } from '../api';

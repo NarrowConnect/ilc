@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { daylight, fxUniforms, hash2, localHour, QualityMeter, withFx } from './fx';
 import { WorldLife } from './life';
-import { C, modelGeometry, plotHouseHeight, plotHouseKind } from './models';
+import { C, modelGeometry, plotHouseHeight, plotHouseKind, siteKind } from './models';
 
 export interface WorldObj extends WorldPlacement {
   id: string;
@@ -65,6 +65,8 @@ export class WorldView {
   private lastLight = 0;
   private chunks = new Map<string, THREE.Mesh>();
   private objects = new Map<string, WorldObj>();
+  /** Passo do canteiro (1 a 3) de cada obra do bairro em andamento. */
+  private sites = new Map<string, number>();
   private occupancy = new Map<string, string>();
   private roads = new Set<string>();
   private ground: THREE.Mesh;
@@ -250,6 +252,24 @@ export class WorldView {
     this.invalidate();
   }
 
+  /** Obras do bairro em andamento (por elemento) e se as ruas já têm tampas de esgoto (doc 53). */
+  setTown(sites: { objectId: string; stage: number }[], sewer: boolean) {
+    const next = new Map(sites.map((s) => [s.objectId, s.stage]));
+    const ids = [...new Set([...this.sites.keys(), ...next.keys()])];
+    const changed = ids.filter((id) => this.sites.get(id) !== next.get(id));
+    this.sites = next;
+    for (const id of changed) {
+      const o = this.objects.get(id);
+      if (o) this.rebuildChunk(this.chunkKey(o.x, o.y));
+    }
+    this.life.setTown(
+      ids.flatMap((id) => (next.has(id) && this.objects.get(id) ? [this.objects.get(id)!] : [])),
+      sewer,
+      (x, y) => this.occupancy.has(`${x},${y}`),
+    );
+    this.invalidate();
+  }
+
   objectAt(cell: Cell): WorldObj | null {
     const id = this.occupancy.get(`${cell.x},${cell.y}`);
     return id ? (this.objects.get(id) ?? null) : null;
@@ -259,7 +279,7 @@ export class WorldView {
     return `${Math.floor(x / CHUNK)}:${Math.floor(y / CHUNK)}`;
   }
 
-  private placedGeometry(o: WorldPlacement): THREE.BufferGeometry {
+  private placedGeometry(o: WorldPlacement & { id?: string }): THREE.BufferGeometry {
     const k = worldKind(o.kind);
     const mask =
       o.kind === 'rua'
@@ -268,7 +288,8 @@ export class WorldView {
           (this.roads.has(`${o.x},${o.y + 1}`) ? 4 : 0) |
           (this.roads.has(`${o.x - 1},${o.y}`) ? 8 : 0)
         : 0;
-    const g = modelGeometry(o.kind, mask).clone();
+    const stage = o.id ? this.sites.get(o.id) : undefined;
+    const g = modelGeometry(stage ? siteKind(o.kind, stage) : o.kind, mask).clone();
     if (o.kind !== 'rua' && k && o.rot) {
       // Gira em torno do centro do modelo e reposiciona no canto do espaço ocupado.
       g.translate(-k.w / 2, 0, -k.h / 2);

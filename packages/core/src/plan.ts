@@ -69,13 +69,16 @@ function areaChecks(day: string, tz: string): Record<PlanArea, Check> {
         or exists (select 1 from production_runs r join companies c on c.id = r.company_id
           where c.owner_user_id = ${u} and ${today('r.started_at')})
         or exists (select 1 from market_orders o join companies c on c.id = o.company_id
-          where c.owner_user_id = ${u} and ${today('o.created_at')}))`,
+          where c.owner_user_id = ${u} and ${today('o.created_at')})
+        or exists (select 1 from town_work_gifts where user_id = ${u} and day = ${day}::date))`,
     trabalho: (u) =>
       sql`(exists (select 1 from mission_claims where user_id = ${u} and day = ${day}::date)
-        or exists (select 1 from project_contributions where user_id = ${u} and day = ${day}::date))`,
+        or exists (select 1 from project_contributions where user_id = ${u} and day = ${day}::date)
+        or exists (select 1 from town_work_days where user_id = ${u} and day = ${day}::date))`,
     nacao: (u) =>
       sql`(exists (select 1 from military_services where user_id = ${u} and day = ${day}::date and status = 'sucesso')
-        or exists (select 1 from snpp_participation where user_id = ${u} and ${today('created_at')}))`,
+        or exists (select 1 from snpp_participation where user_id = ${u} and ${today('created_at')})
+        or exists (select 1 from town_poll_voters where user_id = ${u} and day = ${day}::date))`,
     convivio: (u) =>
       sql`(exists (select 1 from feed_posts where author_id = ${u} and status = 'publicado' and ${today('created_at')})
         or exists (select 1 from feed_comments where author_id = ${u} and status = 'publicado' and ${today('created_at')}))`,
@@ -117,6 +120,7 @@ const ITEM_STEP: Record<TodayKind, { icon: string; label: string }> = {
   missao: { icon: 'capacete', label: 'Resgatar' },
   promocao: { icon: 'coroa', label: 'Evoluir' },
   votacao: { icon: 'voto', label: 'Votar' },
+  bairro: { icon: 'martelo', label: 'Participar' },
   copa: { icon: 'trofeu', label: 'Participar' },
   evento: { icon: 'calendario', label: 'Ver evento' },
   empresa: { icon: 'fabrica', label: 'Abrir' },
@@ -154,15 +158,15 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
   const claimed = new Set(claims.map((c) => c.key));
   const steps = JOURNEY.map((s) => ({ ...s, done: journeyDone[s.id] }));
   const military = careers.some((c) => c.career === 'militar');
-  const voting = items.some((i) => i.kind === 'votacao');
+  const vote = items.find((i) => i.kind === 'votacao' || i.route === '/bairro#votacao');
   /** O que falta para a área abrir, e onde se resolve. Área já feita nunca aparece fechada. */
   const areaNow = (id: PlanArea): { route?: string; locked: string | null } => {
     if (areasDone[id]) return { locked: null };
     if (id === 'trabalho' && !careers.length)
       return { locked: 'As missões abrem quando você entra numa carreira, com uma prova curta.' };
     if (id === 'nacao' && !military)
-      return voting
-        ? { route: '/governo#votacao', locked: null }
+      return vote
+        ? { route: vote.route, locked: null }
         : { route: '/carreiras', locked: 'Abre com o alistamento militar, ou quando houver votação aberta.' };
     return { locked: null };
   };

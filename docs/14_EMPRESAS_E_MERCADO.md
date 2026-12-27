@@ -324,3 +324,8 @@ O Mercado entre jogadores ganhou outra tela e uma correção no casamento. **Nen
 
 - O prazo já vem marcado em 7 dias.
 - Os anúncios abertos antes desta versão continuam sem prazo.
+
+## 16. Bairro e obras coletivas (27/12/2026)
+
+- Com o bairro aberto (`town.open`), os seis atributos somam até 12% ou tiram até 18% da produção de todas as empresas. O valor vale para o ciclo que começa e aparece na tela da empresa.
+- Entregar tábua ou aço a uma obra é uma venda ao governo, pelo preço de compra do Mercado Nacional e com IC. Não gasta a cota de demanda do Mercado. Detalhes no [doc 53](53_ETAPAS_DO_BAIRRO.md).

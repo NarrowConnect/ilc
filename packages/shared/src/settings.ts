@@ -1,3 +1,4 @@
+import { DEFAULT_TOWN_RULES, DEFAULT_TOWN_WORKS } from './town.js';
 import { DEFAULT_PUSH_RULES } from './push.js';
 import { DEFAULT_SQUAD_RULES } from './squads.js';
 import { DEFAULT_PLAN_RULES } from './plan.js';
@@ -1400,5 +1401,37 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     description: 'Dia em que começa a contagem dos dias de uso para o questionário',
     status: 'aprovado',
     ref: 'doc 40',
+  },
+  // Bairro vivo (docs 52 e 53)
+  {
+    key: 'town.open',
+    value: 0,
+    description:
+      'Bairro vivo: atributos, votação e obras coletivas (1 liga, 0 desliga). Desligado, a produção das empresas não muda',
+    status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'town.attributes',
+    value: DEFAULT_TOWN_RULES,
+    description:
+      'Atributos do bairro: habitantes atendidos no começo, faixas alta e baixa, efeito na produção e seus limites, pontos do dia, tamanho das obras pelos jogadores ativos, XP de quem ajuda e fases',
+    status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'town.works',
+    value: DEFAULT_TOWN_WORKS,
+    description:
+      'Obras do bairro: liberada para votação, tábua, aço (kg), prazo mínimo em dias e habitantes atendidos',
+    status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'town.vote_days',
+    value: 2,
+    description: 'Duração da votação que escolhe a próxima obra do bairro, em dias',
+    status: 'aprovado',
+    ref: 'doc 53',
   },
 ];

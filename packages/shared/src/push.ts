@@ -32,6 +32,11 @@ export const PUSH_TOPICS = [
     title: 'Seu terreno',
     about: 'Quando o mapa do bairro muda ou o seu terreno troca de lugar.',
   },
+  {
+    id: 'bairro',
+    title: 'Obras do bairro',
+    about: 'Quando abre a votação de uma obra, ela começa ou fica pronta, e quando um atributo está caindo.',
+  },
   { id: 'votacao', title: 'Votação aberta', about: 'Quando uma etapa da votação popular começa.' },
   {
     id: 'eventos',

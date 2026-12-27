@@ -2459,3 +2459,180 @@ export const alphaChecks = pgTable('alpha_checks', {
     .notNull()
     .default(sql`now()`),
 });
+
+// ───────────────────────────── Bairro vivo (docs 52 e 53) ─────────────────────────────
+
+const townWorkId = () =>
+  uuid('work_id')
+    .notNull()
+    .references((): AnyPgColumn => townWorks.id);
+
+/** Votação que escolhe a próxima obra. Uma aberta por vez. */
+export const townPolls = pgTable(
+  'town_polls',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Obras em votação, da mais precisa para a menos: é também o desempate. */
+    options: jsonb('options').$type<string[]>().notNull(),
+    status: text('status', { enum: ['aberta', 'encerrada'] })
+      .notNull()
+      .default('aberta'),
+    winner: text('winner'),
+    /** Votos por obra, gravados só no fechamento. */
+    result: jsonb('result').$type<Record<string, number>>(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    uniqueIndex('town_polls_open_uq')
+      .on(t.status)
+      .where(sql`${t.status} = 'aberta'`),
+  ],
+);
+
+/** Quem votou, sem o voto. Só inserção. */
+export const townPollVoters = pgTable(
+  'town_poll_voters',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    pollId: uuid('poll_id')
+      .notNull()
+      .references(() => townPolls.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    /** Só o dia: o voto conta no plano do dia, sem a hora que ajudaria a adivinhar a cédula. */
+    day: date('day').notNull(),
+  },
+  (t) => [uniqueIndex('town_poll_voters_uq').on(t.pollId, t.userId)],
+);
+
+/** Cédula sem dono e sem hora, como no SNPP (doc 23). Só inserção. */
+export const townVotes = pgTable(
+  'town_votes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    pollId: uuid('poll_id')
+      .notNull()
+      .references(() => townPolls.id),
+    work: text('work').notNull(),
+  },
+  (t) => [index('town_votes_poll_idx').on(t.pollId)],
+);
+
+/** Uma obra do bairro. O pedido, os preços e a verba ficam fixos quando ela abre. */
+export const townWorks = pgTable(
+  'town_works',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    work: text('work').notNull(),
+    /** `verba`: escolhida, à espera de saldo no Ministério da Infraestrutura. */
+    status: text('status', { enum: ['verba', 'em_obra', 'concluida', 'cancelada'] })
+      .notNull()
+      .default('verba'),
+    pollId: uuid('poll_id').references(() => townPolls.id),
+    /** Habitantes que ela passa a atender. */
+    people: integer('people').notNull().default(0),
+    needTabua: integer('need_tabua').notNull().default(0),
+    needAco: integer('need_aco').notNull().default(0),
+    needWork: integer('need_work').notNull().default(0),
+    doneTabua: integer('done_tabua').notNull().default(0),
+    doneAco: integer('done_aco').notNull().default(0),
+    doneWork: integer('done_work').notNull().default(0),
+    /** Preço pago por unidade, em milésimos de centavo. */
+    priceTabuaMilli: bigint('price_tabua_milli', { mode: 'number' }).notNull().default(0),
+    priceAcoMilli: bigint('price_aco_milli', { mode: 'number' }).notNull().default(0),
+    budgetCents: bigint('budget_cents', { mode: 'number' }).notNull().default(0),
+    paidCents: bigint('paid_cents', { mode: 'number' }).notNull().default(0),
+    /** Prédio no mapa. Fica nulo se alguém o tirar; o job põe de volta. */
+    worldObjectId: uuid('world_object_id')
+      .unique()
+      .references(() => worldObjects.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    openedAt: timestamp('opened_at', { withTimezone: true }),
+    /** Antes deste momento a obra não termina, mesmo com tudo entregue. */
+    readyAt: timestamp('ready_at', { withTimezone: true }),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('town_works_work_uq')
+      .on(t.work)
+      .where(sql`${t.status} <> 'cancelada'`),
+    // Uma obra por vez.
+    uniqueIndex('town_works_running_uq')
+      .on(sql`(1)`)
+      .where(sql`${t.status} in ('verba','em_obra')`),
+    check(
+      'town_works_done',
+      sql`${t.doneTabua} between 0 and ${t.needTabua} and ${t.doneAco} between 0 and ${t.needAco} and ${t.doneWork} between 0 and ${t.needWork}`,
+    ),
+    check('town_works_paid', sql`${t.paidCents} between 0 and ${t.budgetCents}`),
+  ],
+);
+
+/** Entrega de material de uma empresa para a obra. Só inserção. */
+export const townWorkGifts = pgTable(
+  'town_work_gifts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    workId: townWorkId(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    product: text('product').notNull(),
+    qty: integer('qty').notNull(),
+    totalCents: bigint('total_cents', { mode: 'number' }).notNull(),
+    taxCents: bigint('tax_cents', { mode: 'number' }).notNull(),
+    day: date('day').notNull(),
+    /** Vem da tela: repetir o mesmo envio não entrega duas vezes. */
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('town_work_gifts_work_idx').on(t.workId),
+    index('town_work_gifts_company_day_idx').on(t.companyId, t.day),
+    check('town_work_gifts_qty', sql`${t.qty} > 0`),
+  ],
+);
+
+/** Um dia de trabalho na obra: no máximo um por cidadão e dia de jogo. Só inserção. */
+export const townWorkDays = pgTable(
+  'town_work_days',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    workId: townWorkId(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    career: text('career').notNull(),
+    day: date('day').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('town_work_days_user_day_uq').on(t.userId, t.day),
+    index('town_work_days_work_idx').on(t.workId),
+  ],
+);
+
+/** Retrato do bairro no começo de cada dia de jogo: explica a mudança na tela. Só inserção. */
+export const townDays = pgTable('town_days', {
+  day: date('day').primaryKey(),
+  population: integer('population').notNull(),
+  /** Valor de cada atributo, de 0 a 100. */
+  attributes: jsonb('attributes').$type<Record<string, number>>().notNull(),
+  bonusPct: integer('bonus_pct').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});

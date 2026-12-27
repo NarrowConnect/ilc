@@ -7,6 +7,9 @@
  *
  *   TEST_DATABASE_URL=postgres://nd:nd@localhost:5432/nd_test pnpm sim --days 30 --bots 200
  *
+ * Bairro vivo (doc 53): `--town 1` abre o bairro, com votação, material e dias de trabalho dos bots;
+ * `--mills 1` garante uma serraria e uma siderúrgica entre os bots, com ou sem o bairro.
+ *
  * Verificações diárias (o script sai com código 1 se alguma falhar):
  *   - o ledger fecha (`checkLedger`) e nenhum Đ nasce fora do BCD;
  *   - o Tesouro nunca fica negativo;
@@ -34,6 +37,8 @@ import {
   completeOnboarding,
   economySnapshot,
   gameDate,
+  giveMaterial,
+  giveWorkDay,
   hireStaff,
   moveCompanyMoney,
   myCompanies,
@@ -49,13 +54,29 @@ import {
   startAutoRuns,
   startRun,
   trainStaff,
+  townOverview,
+  townTick,
   tradeWithMarket,
   upgradeCompany,
+  voteTown,
 } from '@nd/core';
-import { activitySessions, createDb, prepareTestDatabase, seedDefaults, users } from '@nd/db';
+import {
+  activitySessions,
+  careerMembers,
+  createDb,
+  missionClaims,
+  prepareTestDatabase,
+  seedDefaults,
+  settings,
+  townPolls,
+  townWorks,
+  users,
+  worldVersions,
+} from '@nd/db';
 import { eq } from 'drizzle-orm';
-import { ACTIVITY_IDS, type ActivityId, type ProductId } from '@nd/shared';
+import { ACTIVITY_IDS, reservedSite, type ActivityId, type ProductId } from '@nd/shared';
 import { sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -73,6 +94,9 @@ function argStr(name: string, fallback: string): string {
 const DAYS = arg('days', 30);
 const BOTS = arg('bots', 200);
 const SEED = arg('seed', 1);
+const TOWN = arg('town', 0) === 1;
+const MILLS = arg('mills', 0) === 1;
+const TAG = `${TOWN ? '-bairro' : ''}${MILLS ? '-usinas' : ''}`;
 const OUT = resolve(process.env.INIT_CWD ?? process.cwd(), argStr('out', 'docs/assets/simulacao'));
 
 /** Gerador pseudoaleatório determinístico (mulberry32). */
@@ -103,7 +127,7 @@ if (!base) {
   process.exit(2);
 }
 
-const url = await prepareTestDatabase(base, `sim_${DAYS}_${BOTS}_${SEED}`);
+const url = await prepareTestDatabase(base, `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${Number(MILLS)}`);
 const { db, pool } = createDb(url);
 
 const dayStart = (d: number, t0: Date) => new Date(t0.getTime() + d * 86_400_000);
@@ -178,7 +202,7 @@ async function botResearch(b: Bot, now: Date, date: string) {
 // ── Bots ──
 const bots: Bot[] = [];
 const lots: { x: number; y: number }[] = [];
-for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) lots.push({ x, y });
+for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) if (!reservedSite(x, y)) lots.push({ x, y });
 const heavy: ActivityId[] = ['fazenda', 'madeireira', 'mineradora'];
 for (let i = 0; i < BOTS; i++) {
   const r = rand();
@@ -205,6 +229,51 @@ for (let i = 0; i < BOTS; i++) {
     { tz: TZ, now: t0 },
   );
   bots.push({ id: u!.id, profile, activity, companyId: null, lot: lots[i]! });
+}
+
+if (MILLS) {
+  const makers = bots.filter((b) => b.profile !== 'ocioso');
+  makers[0]!.activity = 'serraria';
+  makers[1]!.activity = 'siderurgica';
+}
+if (TOWN) {
+  await db.update(settings).set({ value: 1 }).where(eq(settings.key, 'town.open'));
+  // As obras pedem o mapa já trocado (doc 53, etapa 1).
+  await db.insert(worldVersions).values({ kind: 'troca', snapshot: [], report: {}, createdBy: adminId });
+  for (const b of bots)
+    await db.insert(careerMembers).values({ userId: b.id, career: 'engenheiro', rank: 0 });
+}
+
+// ── Bairro vivo: vota, dá o dia de trabalho e metade do estoque que a obra pede ──
+async function botTown(b: Bot, now: Date, date: string) {
+  if (!TOWN || b.profile === 'ocioso') return;
+  const [poll] = await db.select().from(townPolls).where(eq(townPolls.status, 'aberta'));
+  if (poll && now < poll.endsAt) {
+    const pick = poll.options[Math.floor(rand() * poll.options.length)]!;
+    await safe(() => voteTown(db, b.id, poll.id, pick, TZ, now));
+  }
+  const [work] = await db.select().from(townWorks).where(eq(townWorks.status, 'em_obra'));
+  if (!work || rand() > (b.profile === 'ativo' ? 0.8 : 0.4)) return;
+  await db.insert(missionClaims).values({
+    userId: b.id,
+    career: 'engenheiro',
+    missionId: 'engenheiro.quiz',
+    day: date,
+    xpGranted: 20,
+  });
+  await safe(() => giveWorkDay(db, b.id, work.id, TZ, now));
+}
+async function botGives(b: Bot, companyId: string, product: ProductId, have: number, now: Date) {
+  if (!TOWN || (product !== 'tabua' && product !== 'aco')) return 0;
+  const [w] = await db.select().from(townWorks).where(eq(townWorks.status, 'em_obra'));
+  if (!w) return 0;
+  const missing = product === 'tabua' ? w.needTabua - w.doneTabua : w.needAco - w.doneAco;
+  const qty = Math.min(missing, Math.ceil(have / 2));
+  if (qty < 1) return 0;
+  const r = await safe(() =>
+    giveMaterial(db, b.id, w.id, { companyId, product, qty, key: randomUUID() }, { tz: TZ, now }),
+  );
+  return r ? qty : 0;
 }
 
 async function walletOf(userId: string): Promise<number> {
@@ -272,14 +341,11 @@ async function botStep(b: Bot, now: Date) {
   }
   // Vende o que produziu.
   const out = view.recipe.output.product as ProductId;
-  if ((view.stock[out] ?? 0) > 0)
+  const have = view.stock[out] ?? 0;
+  const left = have - (await botGives(b, view.id, out, have, now));
+  if (left > 0)
     await safe(() =>
-      tradeWithMarket(
-        db,
-        b.id,
-        { companyId: view.id, product: out, qty: view.stock[out]!, side: 'venda' },
-        opts,
-      ),
+      tradeWithMarket(db, b.id, { companyId: view.id, product: out, qty: left, side: 'venda' }, opts),
     );
   // Contrata até encher as vagas: a folha só sai do lucro (doc 46).
   if (view.staff.length < view.staffCap) await safe(() => hireStaff(db, b.id, view.id, opts));
@@ -354,6 +420,10 @@ interface Row {
   healthIndex: number;
   researchSpentCents: number;
   researchRewardCents: number;
+  townPct: number;
+  townValues: string;
+  townDone: number;
+  townPaidCents: number;
 }
 const rows: Row[] = [];
 const violations: string[] = [];
@@ -380,6 +450,7 @@ async function metrics(day: number, now: Date): Promise<Row> {
     await db.execute<{ basket: string; infl: string | null; band: string; gdp: string }>(sql`
       select basket_cents as basket, inflation_bps as infl, band, gdp_cents as gdp from econ_snapshots order by day desc limit 1`)
   ).rows[0];
+  const town = TOWN ? await townOverview(db, adminId, TZ, true, now) : null;
   return {
     day,
     date,
@@ -416,6 +487,10 @@ async function metrics(day: number, now: Date): Promise<Row> {
     healthIndex: (await researchOverview(db, now)).healthIndex,
     researchSpentCents,
     researchRewardCents,
+    townPct: town?.bonusPct ?? 0,
+    townValues: town ? town.attributes.map((a) => a.value).join(' ') : '',
+    townDone: town?.finished.length ?? 0,
+    townPaidCents: await q(sql`select coalesce(sum(total_cents),0) as v from town_work_gifts`),
   };
 }
 
@@ -439,15 +514,20 @@ for (let d = 0; d < DAYS; d++) {
     const now = new Date(start.getTime() + ((s * 24) / STEPS_PER_DAY) * 3_600_000 + 5 * 60_000);
     await completeDueRuns(db, now);
     await researchTick(db, now);
+    if (TOWN) await townTick(db, { tz: TZ, now });
     if (s === 0) await researchAdmin(date, now, d);
     for (const b of bots) {
       await botStep(b, now);
-      if (s === 1) await botResearch(b, now, date);
+      if (s === 1) {
+        await botResearch(b, now, date);
+        await botTown(b, now, date);
+      }
     }
     // Entre as visitas, o worker conclui os ciclos e a equipe recomeça sozinha.
     for (let h = 1; h < 24 / STEPS_PER_DAY; h++) {
       const t = new Date(now.getTime() + h * 3_600_000);
       await completeDueRuns(db, t);
+      if (TOWN) await townTick(db, { tz: TZ, now: t });
       await startAutoRuns(db, { tz: TZ, now: t });
     }
   }
@@ -463,7 +543,7 @@ for (let d = 0; d < DAYS; d++) {
 
 // ── Saídas ──
 mkdirSync(OUT, { recursive: true });
-const stem = `sim-${DAYS}d-${BOTS}b-s${SEED}`;
+const stem = `sim-${DAYS}d-${BOTS}b-s${SEED}${TAG}`;
 const header = Object.keys(rows[0]!).join(',');
 writeFileSync(
   resolve(OUT, `${stem}.csv`),

@@ -93,6 +93,8 @@ Rodadas em banco separado, com `pnpm sim`. Arquivos em [`docs/assets/simulacao/a
 
 **O que elas não mostram:** os participantes simulados negociam só com o Mercado Nacional. Por isso a referência não anda e a inflação fica em zero. O preço entre jogadores só pode ser avaliado com pessoas. A Copa, as carreiras e a guerra também não são jogadas pelo simulador: são cobertas pelos testes automáticos.
 
+**Bairro vivo (27/12/2026):** a etapa 2 do bairro mexe na produção das empresas e nasce desligada. A simulação está no [doc 53](53_ETAPAS_DO_BAIRRO.md). Anote aqui a data em que o dono abrir o bairro, para separar o antes e o depois na avaliação.
+
 ## 6. Respostas às dúvidas técnicas dos documentos
 
 | Dúvida | Resposta |

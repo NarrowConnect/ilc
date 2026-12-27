@@ -1,0 +1,119 @@
+/* Bairro vivo (doc 53): atributos, obra e votação. */
+.town-attr {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.town-attr .top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.town-attr .top > svg {
+  flex: none;
+  color: var(--muted);
+}
+.town-attr b {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.town-attr.alta b {
+  color: var(--ok);
+}
+.town-attr.baixa b {
+  color: var(--danger);
+}
+.town-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.town-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--info);
+}
+.alta .town-bar > span {
+  background: var(--ok);
+}
+.baixa .town-bar > span {
+  background: var(--danger);
+}
+/* Riscos das faixas: abaixo do primeiro tira produção, do segundo em diante soma. */
+.town-bar > i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--muted);
+}
+.town-pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 190px;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: #a5d46a;
+}
+.town-pic img {
+  width: min(100%, 340px);
+  height: 210px;
+  object-fit: contain;
+}
+.town-pic .pill-over {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgb(10 14 22 / 0.82);
+  color: #fff;
+  font-weight: 700;
+}
+.town-opt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.town-opt[aria-checked='true'] {
+  border-color: var(--text);
+}
+.town-opt img,
+.town-mini {
+  flex: none;
+  width: 104px;
+  height: 78px;
+  padding: 4px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #a5d46a;
+}
+.town-mini {
+  width: 64px;
+  height: 50px;
+}
+.town-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}

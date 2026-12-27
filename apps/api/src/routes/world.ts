@@ -13,6 +13,7 @@ import {
   previewGrowth,
   removeObject,
   updateObject,
+  mapTown,
 } from '@nd/core';
 import { WORLD_KIND_IDS, WORLD_SIZE } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
@@ -46,6 +47,8 @@ export async function worldRoutes(app: FastifyInstance, ctx: DomainContext & { g
       freeLots: stats.freeLots,
       // Quantos terrenos esperam lote: só a administração vê.
       waitingPlots: isAdmin ? stats.waitingPlots : null,
+      // Obras do bairro (doc 53): prédio pronto ou canteiro, e as tampas da rede de esgoto.
+      town: await mapTown(ctx.db),
       grownAt: growth.grownAt,
       canGrow: isAdmin && growth.canGrow,
     };

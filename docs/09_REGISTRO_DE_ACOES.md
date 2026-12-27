@@ -1437,7 +1437,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Programado:** mapa de 50 × 50, troca que mantém terrenos, empresas, obras e produções, e uma mudança grátis por terreno e por empresa. Migration `0052`.
 - **Diferença do plano:** a troca não refaz o que o admin montou; só tira árvores no caminho e lotes vazios em lugar guardado.
 - **Corrigido junto:** lote de empresa encerrada aparecia como terreno esperando lugar.
-- **Pendente:** autorização para enviar à `main`, deploy e a troca pelo botão em Construir. Falta medir num celular de verdade.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
+- **Pendente:** deploy e a troca pelo botão em Construir. Falta medir num celular de verdade.
+
+---
+
+## 27/12/2026 — Bairro que cresce, etapa 2: bairro vivo
+
+- **Programado:** seis atributos que somam ou tiram produção das empresas, votação da próxima obra, sete obras coletivas com material das empresas e dias de trabalho, prédios e canteiro no mapa, tela Nosso bairro e avisos. Migration `0053`. Detalhes no [doc 53](53_ETAPAS_DO_BAIRRO.md).
+- **Escolhas (o dono pode mudar):** nasce desligado; o pedido da obra acompanha os jogadores ativos; o dia de trabalho vai para a obra ou para um projeto nacional; empate ou nenhum voto dá a primeira da lista; prédio de obra não se remove.
+- **Simulado** com 20 e 90 participantes; resultado no doc 53.
+- **Achado:** o Mercado Nacional não vende tábua nem aço. Sem uma serraria e uma siderúrgica entre os jogadores, a obra não termina.
+- **Pendente:** autorização para enviar à `main`, deploy e abrir o bairro. Falta medir num celular de verdade.
 
 ## Próximos passos (em ordem)
 

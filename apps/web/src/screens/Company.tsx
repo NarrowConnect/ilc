@@ -17,6 +17,7 @@ import {
   withCut,
 } from '@nd/shared';
 import {
+  Building2,
   ArrowDownToLine,
   AlertTriangle,
   ArrowUpFromLine,
@@ -95,6 +96,8 @@ interface RunView {
   startedAt: string;
   finishAt: string;
 }
+const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}%`;
+
 interface CompanyView {
   id: string;
   cne: string;
@@ -109,6 +112,8 @@ interface CompanyView {
   recipe: Recipe;
   multiplier: number;
   bonusNowPct: number;
+  /** Parte que vem dos atributos do bairro (doc 53). */
+  townPct: number;
   nextInputQty: number;
   nextOutputQty: number;
   activeToday: boolean;
@@ -438,10 +443,10 @@ export function CompanyPanel({
           {company.bonusNowPct ? (
             <Stat
               icon={<TrendingUp />}
-              label="Bônus de produção"
-              value={`+${company.bonusNowPct}%`}
-              tone="ok"
-              text="O próximo ciclo rende isto a mais: soma a sua atividade do dia, a equipe, as pesquisas e as suas habilidades."
+              label={company.bonusNowPct > 0 ? 'Bônus de produção' : 'Perda de produção'}
+              value={signed(company.bonusNowPct)}
+              tone={company.bonusNowPct > 0 ? 'ok' : 'danger'}
+              text={`Quanto o próximo ciclo muda: soma a sua atividade do dia, a equipe, as pesquisas, as suas habilidades e o bairro${company.townPct ? ` (${signed(company.townPct)})` : ''}.`}
             />
           ) : null}
         </div>
@@ -673,7 +678,9 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
           ) : null}
           <div className="sm" style={{ marginTop: 8 }}>
             Ciclo de {formatDuration(cur.baseSeconds)}
-            {cur.bonusPct ? `, bônus de +${cur.bonusPct}%` : ''}
+            {cur.bonusPct
+              ? `, ${cur.bonusPct > 0 ? 'bônus de +' : 'perda de −'}${Math.abs(cur.bonusPct)}%`
+              : ''}
             {cur.reducedSeconds ? `, aceleradores tiraram ${formatDuration(cur.reducedSeconds)}` : ''}
           </div>
           {cur.parcelsRoom > 0 && left > 0 ? (
@@ -779,7 +786,12 @@ function Production({ c, data, onDone }: { c: CompanyView; data: CompaniesData; 
               title: 'Iniciar produção',
               text: `${r.input ? `${qtyLabel(r.input.product, needed)} → ` : ''}${qtyLabel(r.output.product, c.nextOutputQty)} em ${formatDuration(r.seconds)}`,
               rows: c.bonusNowPct
-                ? [{ icon: <TrendingUp />, label: 'Bônus incluído', value: `+${c.bonusNowPct}%` }]
+                ? [
+                    { icon: <TrendingUp />, label: 'Bônus incluído', value: signed(c.bonusNowPct) },
+                    ...(c.townPct
+                      ? [{ icon: <Building2 />, label: 'Parte do bairro', value: signed(c.townPct) }]
+                      : []),
+                  ]
                 : [],
               blocked: missing
                 ? `Faltam ${qtyLabel(r.input!.product, missing)}. Compre na aba Mercado.`

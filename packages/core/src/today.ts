@@ -8,6 +8,7 @@ import { eventsSoonFor } from './events.js';
 import { feedNotificationCount, moderationQueue } from './feed.js';
 import { homologationQueue } from './homologation.js';
 import { squadReward } from './squads.js';
+import { townTodo } from './town.js';
 import { serviceWaiting } from './war.js';
 
 /**
@@ -25,7 +26,8 @@ export type TodayKind =
   | 'servico'
   | 'esquadrao'
   | 'evento'
-  | 'empresa';
+  | 'empresa'
+  | 'bairro';
 
 export interface TodayItem {
   id: string;
@@ -74,6 +76,27 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       deadline: ends.toISOString(),
     });
   }
+
+  // Bairro (doc 53): votação da próxima obra e dia de trabalho pronto.
+  const town = await townTodo(db, userId, tz, now);
+  if (town.poll)
+    items.push({
+      id: `bairro:${town.poll.id}`,
+      kind: 'bairro',
+      title: 'Escolha a próxima obra do bairro',
+      detail: 'Um voto por cidadão, em segredo',
+      route: '/bairro#votacao',
+      deadline: town.poll.endsAt.toISOString(),
+    });
+  if (town.work)
+    items.push({
+      id: `obra:${town.work.id}`,
+      kind: 'bairro',
+      title: `Trabalhe na obra: ${town.work.name}`,
+      detail: 'Sua missão de hoje vale um dia de trabalho',
+      route: '/bairro#obra',
+      deadline: null,
+    });
 
   // Copa aberta em que a pessoa ainda não fez a prova.
   const copa = await openCopaFor(db, userId, now);

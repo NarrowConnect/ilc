@@ -31,6 +31,8 @@ export interface WorldKind {
   opens?: string;
   /** Só pode existir um no mapa (ex.: Palácio do Governo). */
   unique?: boolean;
+  /** Nasce de uma obra do bairro (doc 53): não entra na lista de elementos do admin. */
+  work?: boolean;
 }
 
 export const WORLD_KINDS = [
@@ -219,6 +221,78 @@ export const WORLD_KINDS = [
   },
   { kind: 'quadra', name: 'Quadra', category: 'lazer', w: 2, h: 1, description: 'Quadra poliesportiva.' },
   { kind: 'fonte', name: 'Fonte', category: 'lazer', w: 1, h: 1, description: 'Chafariz.' },
+
+  // Obras do bairro (doc 53): só entram no mapa quando os cidadãos as constroem.
+  {
+    kind: 'caixa_dagua',
+    name: 'Caixa d’água',
+    category: 'instituicao',
+    w: 2,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Torre azul que abastece o bairro. Obra feita pelos cidadãos.',
+  },
+  {
+    kind: 'rede_esgoto',
+    name: 'Rede de esgoto',
+    category: 'instituicao',
+    w: 2,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Casa de bombas da rede de esgoto. As tampas nas ruas são dela. Obra feita pelos cidadãos.',
+  },
+  {
+    kind: 'posto_saude',
+    name: 'Posto de saúde',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Atendimento perto de casa, com ambulância na porta. Obra feita pelos cidadãos.',
+  },
+  {
+    kind: 'feira',
+    name: 'Feira coberta',
+    category: 'economia',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Barracas de comida fresca. Obra feita pelos cidadãos.',
+  },
+  {
+    kind: 'creche',
+    name: 'Creche',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Salas coloridas e parquinho. Obra feita pelos cidadãos.',
+  },
+  {
+    kind: 'posto_xerife',
+    name: 'Posto do xerife',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'A primeira segurança do bairro. Obra feita pelos cidadãos.',
+  },
+  {
+    kind: 'coreto',
+    name: 'Praça com coreto',
+    category: 'lazer',
+    w: 2,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Praça com música e bancos. Obra feita pelos cidadãos.',
+  },
 
   // Ruas e lotes
   {

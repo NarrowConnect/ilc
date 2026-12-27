@@ -48,6 +48,7 @@ import {
 import { promotionNews } from './careers.js';
 import { eventNews } from './events.js';
 import { getSettings } from './settings.js';
+import { townNews } from './town.js';
 
 /**
  * Avisos no celular (doc 36). O worker lê o que já aconteceu no jogo, põe na fila e envia.
@@ -380,6 +381,8 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
 
   for (const n of await eventNews(db, since, now))
     out.push({ ...n, topic: 'eventos', route: '/governo#eventos' });
+
+  for (const n of await townNews(db, since, now)) out.push({ ...n, topic: 'bairro', userId: null });
 
   for (const n of await promotionNews(db, since, now)) out.push({ ...n, topic: 'carreira' });
 

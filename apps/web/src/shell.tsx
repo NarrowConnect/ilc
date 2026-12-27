@@ -50,7 +50,7 @@ export const NAV = [
     label: 'Mundo',
     about: 'A cidade em 3D: seu terreno, obras, empresas e os prédios com mini jogos.',
     Icon: Globe2,
-    match: ['/mundo'],
+    match: ['/mundo', '/bairro'],
   },
   {
     path: '/conflito',

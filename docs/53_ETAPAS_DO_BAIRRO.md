@@ -5,8 +5,8 @@
 | Etapa | Entrega | Depende de | Migration | Simulação | Situação |
 | --- | --- | --- | --- | --- | --- |
 | 0 | Modo de manutenção (conversa própria) | – | – | Não | Na `main` ([doc 51](51_MANUTENCAO.md)) |
-| 1 | Mapa novo e mudança grátis | – | `0052` | Não | **Programada** |
-| 2 | Bairro vivo | 1 | Sim | Sim | A fazer |
+| 1 | Mapa novo e mudança grátis | – | `0052` | Não | Na `main` (falta o dono implantar e trocar o mapa) |
+| 2 | Bairro vivo | 1 | `0053` | Feita | **Programada** |
 | 3 | Polícia e bombeiros | 2 | Sim | Não | A fazer |
 | 4 | Pesquisas no mapa e aviões | 1 | Sim | Não | A fazer |
 | 5 | Empresa que cresce | – | Sim | Sim | A fazer |
@@ -16,7 +16,7 @@
 
 **Regra de pronto, para todas:** testes de integração do que mexe com dinheiro ou estoque, telas vistas no navegador, valores no catálogo de `settings`, aviso novo em `PUSH_TOPICS`, documentação e data registrada no doc 40. Etapa que mexe na economia nasce com interruptor desligado, para o dono ligar.
 
-## Etapa 1: mapa novo (programada)
+## Etapa 1: mapa novo (na `main`)
 
 | Conferência | Aviso ao jogador | Escolher o lote | Depois da mudança |
 | --- | --- | --- | --- |
@@ -41,17 +41,71 @@
 
 **Para pôr no ar:** backup recente, ligar a manutenção (doc 51), deploy de `ilc-api`, `ilc-worker` e `ilc`, conferir e trocar em Mundo, Construir, **Conferir a troca**, e reabrir o jogo. Até a troca, o mapa de hoje aparece com um gramado vazio ao lado.
 
-## Etapa 2: bairro vivo
+## Etapa 2: bairro vivo (programada)
 
-- **Tabelas:** `town_works` (obra, situação, material e trabalho pedidos, verba, datas), `town_work_gifts` (entrega de material, só inserção, chave idempotente), `town_work_days` (um por cidadão e dia), `town_days` (retrato diário dos atributos, só inserção) e `town_votes` (voto secreto, como no SNPP).
-- **Settings:** `town.open`, `town.attributes` (faixas e efeito), `town.works` (as 20 obras, com material, dias e habitantes) e `town.vote_days`.
-- **Regras puras em `shared/town.ts`:** conta dos seis atributos, fase do bairro e bônus de produção.
-- **Produção:** o bônus entra na soma de `startRun` e fica gravado no ciclo.
-- **Entrega de material:** estoque da empresa sai, a verba do ministério paga pelo preço do Mercado Nacional, com IC. Trava na ordem produto, empresa, obra.
-- **Job:** `town.tick`, a cada 10 minutos: fecha votação, conclui obra, põe o prédio no mapa em `RESERVED_SITES` e grava o retrato do dia.
-- **Telas:** Bairro (atributos e fase), Obra (o que falta, Entregar, Trabalhar), Votação e lista de obras no admin.
-- **Mapa:** sete prédios, canteiro da obra, tampas de esgoto e placa com quem ajudou.
-- **Decidir na etapa:** o dia de trabalho conta na obra do bairro ou no projeto nacional, à escolha da pessoa.
+![Telas](assets/bairro-vivo/telas.jpg)
+
+![Os sete prédios](assets/bairro-vivo/predios.jpg)
+
+Nasce **desligado** (`town.open` em 0): sem votação, sem obra e sem efeito na produção.
+
+### Como funciona
+
+| Parte | Regra |
+| --- | --- |
+| Atributos | Seis números de 0 a 100: gente atendida dividida pela população. Começam com 50 mil atendidos em cada conta. Água e esgoto dividem um atributo; Felicidade é a média dos outros com o lazer |
+| Produção | Cada atributo em 70 ou mais soma 2%; abaixo de 40, tira 3%. Limites: +12% e −18%. Vale para todas as empresas e fica gravado no ciclo que começa |
+| Educação | Os quizzes de todos somam até 10 pontos no dia (1 a cada 10 quizzes) |
+| Saúde | Soma o índice de saúde da pesquisa |
+| Votação | Até três obras liberadas, a do atributo mais fraco primeiro. Dura dois dias, voto secreto e único. Empate ou nenhum voto: vence a primeira da lista. Com uma só obra, ela abre sem votação |
+| Verba | A obra vencedora espera até o Ministério da Infraestrutura ter o dinheiro. Ao abrir, a verba fica separada na conta `town:works`, com o preço travado; o que sobra volta |
+| Tamanho | O pedido vale para 20 jogadores ativos na semana e acompanha o número real, de 0,25 a 10 vezes. Fica fixo quando a obra abre |
+| Material | Sai do depósito da empresa e o governo paga pelo preço de compra do Mercado Nacional, com IC. Conta como venda no demonstrativo, no ILE, nas metas e nas medalhas |
+| Trabalho | Uma missão de carreira cumprida vale um dia, na obra **ou** num projeto nacional |
+| Fim | Só depois do prazo mínimo. O prédio aparece no mapa. Quem deu um dia ou 20 unidades recebe 50 XP de carreira, e o nome entra na placa se a pessoa permite o nome no terreno |
+| Fase | Vila, Bairro (7 obras), Cidade (16) e Metrópole (20). Nunca volta |
+
+### Onde está
+
+- **Regras puras:** `shared/town.ts`. **Domínio:** `core/town.ts`. **Job:** `town.tick`, a cada 5 minutos: fecha votação, abre e conclui obra e grava o retrato do dia.
+- **Tabelas (`0053`):** `town_polls`, `town_poll_voters`, `town_votes`, `town_works`, `town_work_gifts`, `town_work_days` e `town_days`. Votos, entregas, dias e retratos são só inserção, por trigger. O voto não guarda quem votou; a lista de quem votou não guarda a escolha nem a hora.
+- **Settings:** `town.open`, `town.attributes`, `town.works` e `town.vote_days`, todos ilustrativos.
+- **Travas, nesta ordem:** mapa, empresa, obra.
+- **Mapa:** os sete tipos têm `work: true` em `world.ts`. O admin move e gira, mas não coloca nem remove. A rede de esgoto é a Casa de bombas e põe tampas nas ruas.
+- **Telas:** `/bairro` (`Town.tsx`), com Bairro, Obra ou Votação, Prontas e Administrar. No Mundo: canteiro em três fases, popup **Ajudar** e "Nosso bairro" em Lugares. Também em Para você hoje, no plano do dia e no assunto novo "Obras do bairro" dos avisos.
+
+| Rota | Quem | O que faz |
+| --- | --- | --- |
+| `GET /town` | cidadão | Atributos, votação, obra, placas (e as obras liberadas, para o admin) |
+| `POST /town/polls/:id/vote` | cidadão | Vota em `{ work }`, uma vez |
+| `POST /town/works/:id/material` | cidadão | Entrega `{ companyId, product, qty, key }` |
+| `POST /town/works/:id/work` | cidadão | Dá o dia de trabalho |
+| `POST /admin/town/works/:id/cancel` | admin | Cancela, devolve a verba e audita. O material já foi pago e não volta |
+
+### Simulação
+
+Rodada em 27/12/2026 com `pnpm sim` (`--town 1` contra `--town 0`). Arquivos em [`simulacao/bairro/`](assets/simulacao/bairro/). O livro de contas fechou em todos os dias, sem conta negativa.
+
+| Participantes | Dias | Obras prontas | Bônus no fim | PIB do último dia, sem e com o bairro | Pago às empresas |
+| --- | --- | --- | --- | --- | --- |
+| 20 | 30 | 6 | +10% | Đ9.768 e Đ10.029 | Đ4.799 |
+| 20, com usinas garantidas | 30 | 6 | +10% | Đ11.004 e Đ11.292 | Đ4.799 |
+| 20, outro sorteio | 30 | 6 | +8% | só com o bairro | Đ4.493 |
+| 20 | 90 | 7 | 0 | só com o bairro | Đ4.989 |
+| 90 | 30 | 3 | +4% | Đ13.860 e Đ14.072 | Đ12.668 |
+
+- **O efeito na economia é pequeno:** o PIB do último dia sobe de 1,5% a 2,7%, e o Tesouro quase não muda.
+- **O ritmo é de uma obra a cada cinco dias com 20 jogadores.** Com 90, cai para uma a cada dez, porque o pedido cresce e as serrarias e siderúrgicas não dão conta. Se incomodar, reduza `tabua` e `aco` em `town.works`.
+- **A população cresce e o bônus se desfaz:** depois da sétima obra, no dia 32, os atributos saem da faixa alta em cerca de 20 dias. Pela mesma curva, sem obra nova cairiam abaixo de 40 perto do dia 145. As etapas 3, 6 e 7 trazem as obras seguintes.
+- **Se ninguém ajudar em obra nenhuma,** os atributos caem abaixo de 40 perto do dia 50, e a produção perde os 18%. É a decisão do dono de o atributo baixo tirar produção.
+- Os participantes simulados não respondem quizzes. O bônus diário de Educação e o interesse das pessoas em votar e ajudar só aparecem com gente de verdade.
+
+### Pôr no ar
+
+1. Deploy de `ilc-api`, `ilc-worker` e `ilc`. Sem APK novo.
+2. Trocar o mapa (etapa 1), se ainda não foi trocado.
+3. Distribuir o orçamento, para a Infraestrutura ter verba.
+4. Em **Nosso bairro, Administrar**, tocar em **Abrir o bairro**.
 
 ## Etapa 3: polícia e bombeiros
 

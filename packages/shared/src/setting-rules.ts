@@ -22,6 +22,7 @@ import { planRulesSchema } from './plan.js';
 import { careerSkillRulesSchema } from './career-skills.js';
 import { progressRulesSchema } from './war/skills.js';
 import { buildLevelsSchema } from './construction.js';
+import { townRulesSchema, townWorksSchema } from './town.js';
 import { DEFAULT_SETTINGS, type SettingDef } from './settings.js';
 
 /**
@@ -84,6 +85,9 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
       : 'Use data e hora no formato AAAA-MM-DDTHH:MM:SSZ',
   'tax.period_anchor': isDay,
   'survey.start_day': isDay,
+  'town.attributes': bySchema(townRulesSchema),
+  'town.works': bySchema(townWorksSchema),
+  'town.open': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'survey.enabled': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'market.reference_prices': bySchema(perProductSchema),
   'market.npc_demand_per_1000': bySchema(perProductSchema),
@@ -98,6 +102,7 @@ const MIN: Record<string, number> = {
   'market.ref_window_trades': 1,
   'tax.period_days': 1,
   'survey.every_days': 1,
+  'town.vote_days': 1,
   'market.max_open_orders': 1,
   'bankruptcy.recovery_days': 1,
   'accelerators.max_parcels_per_project': 0,

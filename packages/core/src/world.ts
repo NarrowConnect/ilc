@@ -4,6 +4,7 @@ import {
   plots,
   productionRuns,
   profiles,
+  townWorks,
   worldObjects,
   worldVersions,
   type Db,
@@ -79,6 +80,8 @@ export interface PlaceInput {
 }
 
 export async function placeObject(db: Db, actorId: string, input: PlaceInput): Promise<WorldObject> {
+  if (worldKind(input.kind)?.work)
+    throw new DomainError('TOWN_WORK', 'Este prédio nasce de uma obra do bairro', 409);
   return db.transaction(async (tx) => {
     await lockWorld(tx);
     const p = { kind: input.kind, x: input.x, y: input.y, rot: input.rot ?? 0 };
@@ -145,6 +148,12 @@ export async function removeObject(db: Db, actorId: string, id: string): Promise
   await db.transaction(async (tx) => {
     await lockWorld(tx);
     await assertNoPlotOn(tx, id);
+    if (await tx.$count(townWorks, eq(townWorks.worldObjectId, id)))
+      throw new DomainError(
+        'TOWN_WORK',
+        'Este prédio é uma obra do bairro. Você pode mudar o lugar dele.',
+        409,
+      );
     const [row] = await tx.delete(worldObjects).where(eq(worldObjects.id, id)).returning(columns);
     if (!row) throw new DomainError('WORLD_OBJECT_NOT_FOUND', 'Elemento não encontrado', 404);
     await audit(tx, actorId, 'world.removed', id, { old: row });

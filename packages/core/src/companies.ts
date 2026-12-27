@@ -14,6 +14,7 @@ import {
   productionRuns,
   rewardGrants,
   stockEntries,
+  townWorkGifts,
   worldObjects,
   type Db,
 } from '@nd/db';
@@ -80,6 +81,7 @@ import { activeEventEffects } from './econ-events.js';
 import { DomainError } from './errors.js';
 import { perksOf } from './career-skills.js';
 import { techEffect } from './research.js';
+import { townProductionPct } from './town.js';
 import { balanceOf, citizenAccountId, openAccount, systemAccountId, transfer, type Tx } from './ledger.js';
 import { getSettings } from './settings.js';
 import { gameDate } from './time.js';
@@ -613,6 +615,7 @@ async function runPlan(
   cfg: CompanyConfig,
   c: { id: string; activity: ActivityId; level: number },
   active: boolean,
+  today: string,
   perks: Awaited<ReturnType<typeof perksOf>>,
 ) {
   const recipe = cfg.recipes[c.activity];
@@ -629,14 +632,18 @@ async function runPlan(
     (await techEffect(db, 'run_time_reduction_pct', c.activity)) + perks.runTimePct + crew.speedPct,
   );
   const team = crew.productionPct;
+  // Atributos do bairro (doc 53): soma ou tira, e fica gravado no ciclo.
+  const townPct = await townProductionPct(db, today);
   const bonus =
     (active ? cfg.activeBonusPct : 0) +
     team +
     (await techEffect(db, 'production_multiplier_pct', c.activity)) +
-    perks.runBonusPct;
+    perks.runBonusPct +
+    townPct;
   return {
     seconds: Math.max(1, Math.floor((recipe.seconds * (100 - timeCut)) / 100)),
     bonusPct: Math.round(bonus),
+    townPct,
     autoPicks: crew.autoPicks,
     inputQty: recipe.input ? runInput(recipe.input.qty, mult, team) : 0,
     outputQty: runOutput(recipe.output.qty, mult, bonus),
@@ -704,8 +711,9 @@ export async function startRun(
     await lockCompany(tx, c.id);
     if (await openRun(tx, c.id))
       throw new DomainError('RUN_IN_PROGRESS', 'Já há um ciclo de produção em andamento.', 409);
-    const active = await activeToday(tx, userId, gameDate(now, opts.tz));
-    const plan = await runPlan(tx, cfg, c, active, await perksOf(tx, userId));
+    const today = gameDate(now, opts.tz);
+    const active = await activeToday(tx, userId, today);
+    const plan = await runPlan(tx, cfg, c, active, today, await perksOf(tx, userId));
     return runView(await beginRun(tx, cfg, c, plan, now, false), cfg.maxParcels);
   });
 }
@@ -751,7 +759,7 @@ export async function startAutoRuns(db: Db, opts: { tz: string; now?: Date }): P
         const [c] = await tx.select().from(companies).where(eq(companies.id, id));
         if (!c || c.status === 'encerrada' || (await openRun(tx, id))) return false;
         const active = await activeToday(tx, c.ownerUserId, today);
-        const plan = await runPlan(tx, cfg, c, active, await perksOf(tx, c.ownerUserId));
+        const plan = await runPlan(tx, cfg, c, active, today, await perksOf(tx, c.ownerUserId));
         const slots = maxStaff(cfg.maxStaffByLevel, c.level);
         const quota = autoRunsOn(today, plan.autoPicks, slots, cfg.staffRules.autoPerDay);
         if ((await autoRunsStarted(tx, id, today, opts.tz)) >= quota) return false;
@@ -1703,7 +1711,7 @@ export interface StatementView {
 
 /** Vendas, IC e insumos da empresa entre dois dias (inclusive), a partir das operações com o Mercado. */
 async function tradeFigures(db: Conn, companyId: string, from: string | null, to: string) {
-  const span = (day: typeof npcMarketTrades.day | typeof marketTrades.day) =>
+  const span = (day: typeof npcMarketTrades.day | typeof marketTrades.day | typeof townWorkGifts.day) =>
     from ? sql`${day} between ${from}::date and ${to}::date` : sql`${day} <= ${to}::date`;
   const [r] = await db
     .select({
@@ -1726,9 +1734,17 @@ async function tradeFigures(db: Conn, companyId: string, from: string | null, to
         sql`(${marketTrades.sellerCompanyId} = ${companyId} or ${marketTrades.buyerCompanyId} = ${companyId})`,
       ),
     );
+  // Material pago pelo governo nas obras do bairro (doc 53) também é venda.
+  const [g] = await db
+    .select({
+      revenue: sql<number>`coalesce(sum(${townWorkGifts.totalCents}), 0)::bigint`,
+      tax: sql<number>`coalesce(sum(${townWorkGifts.taxCents}), 0)::bigint`,
+    })
+    .from(townWorkGifts)
+    .where(and(eq(townWorkGifts.companyId, companyId), span(townWorkGifts.day)));
   return {
-    revenueCents: Number(r?.revenue ?? 0) + Number(m?.revenue ?? 0),
-    salesTaxCents: Number(r?.tax ?? 0) + Number(m?.tax ?? 0),
+    revenueCents: Number(r?.revenue ?? 0) + Number(m?.revenue ?? 0) + Number(g?.revenue ?? 0),
+    salesTaxCents: Number(r?.tax ?? 0) + Number(m?.tax ?? 0) + Number(g?.tax ?? 0),
     inputsCents: Number(r?.inputs ?? 0) + Number(m?.inputs ?? 0),
   };
 }
@@ -1763,6 +1779,8 @@ async function dailyMargins(db: Conn, companyId: string, from: string | null, to
       select day, total_cents - tax_cents from market_trades where seller_company_id = ${companyId}
       union all
       select day, -total_cents from market_trades where buyer_company_id = ${companyId}
+      union all
+      select day, total_cents - tax_cents from town_work_gifts where company_id = ${companyId}
     ) x
     where day <= ${to}::date and (${from}::date is null or day >= ${from}::date)
     group by day order by day`);
@@ -1903,6 +1921,8 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
       select t.buyer_company_id as company_id, t.day::text as day from market_trades t where t.day < ${today}::date
       union
       select t.seller_company_id as company_id, t.day::text as day from market_trades t where t.day < ${today}::date
+      union
+      select t.company_id, t.day::text as day from town_work_gifts t where t.day < ${today}::date
       union
       select s.company_id, d::date::text as day from company_staff s,
         generate_series(s.hired_day, least(coalesce(s.ended_day - 1, ${today}::date - 1), ${today}::date - 1), interval '1 day') d
@@ -2100,6 +2120,8 @@ export interface CompanyView {
   multiplier: number;
   /** Bônus que um ciclo iniciado agora teria (0 se o dono ainda não esteve ativo hoje). */
   bonusNowPct: number;
+  /** Parte do bônus que vem dos atributos do bairro (doc 53); pode ser negativa. */
+  townPct: number;
   /** O que um ciclo iniciado agora gasta e rende, com tudo somado. */
   nextInputQty: number;
   nextOutputQty: number;
@@ -2167,7 +2189,7 @@ export async function myCompanies(
       .orderBy(desc(productionRuns.startedAt))
       .limit(6);
     const lvl = cfg.levels.find((l) => l.level === c.level);
-    const plan = await runPlan(db, cfg, c, active, perks);
+    const plan = await runPlan(db, cfg, c, active, today, perks);
     const slots = maxStaff(cfg.maxStaffByLevel, c.level);
     out.push({
       id: c.id,
@@ -2185,6 +2207,7 @@ export async function myCompanies(
       activeToday: active,
       multiplier: lvl?.multiplier ?? 1,
       bonusNowPct: plan.bonusPct,
+      townPct: plan.townPct,
       nextInputQty: plan.inputQty,
       nextOutputQty: plan.outputQty,
       current: runs.find((r) => r.status === 'em_producao')

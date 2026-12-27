@@ -697,6 +697,29 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await post(`/api/v1/admin/spy/reports/${id}/decide`, no, admin.token)).statusCode).toBe(404);
   });
 
+  it('bairro: o cidadão vê, vota e ajuda só com o bairro aberto; cancelar obra é da administração', async () => {
+    const u = await loginEmail('vizinho@nd.dev');
+    await post('/api/v1/me/onboarding', { ...citizen, nickname: 'vizinho_um' }, u.token);
+    const admin = await loginEmail('conteudo@nd.dev');
+    expect((await get('/api/v1/town')).statusCode).toBe(401);
+    const seen = await get('/api/v1/town', u.token);
+    expect(seen.statusCode).toBe(200);
+    expect(seen.json()).toMatchObject({ open: false, bonusPct: 0, poll: null, admin: null });
+    expect((await get('/api/v1/town', admin.token)).json().admin).not.toBeNull();
+    const id = '00000000-0000-4000-8000-000000000000';
+    const gift = { companyId: id, product: 'tabua', qty: 10, key: id };
+    expect((await post(`/api/v1/town/polls/${id}/vote`, { work: 'caixa' }, u.token)).statusCode).toBe(404);
+    expect((await post(`/api/v1/town/polls/${id}/vote`, { work: 'castelo' }, u.token)).statusCode).toBe(400);
+    expect((await post(`/api/v1/town/works/${id}/material`, gift, u.token)).statusCode).toBe(404);
+    for (const bad of [{ qty: -1 }, { qty: 1.5 }, { product: 'pao' }])
+      expect((await post(`/api/v1/town/works/${id}/material`, { ...gift, ...bad }, u.token)).statusCode).toBe(
+        400,
+      );
+    expect((await post(`/api/v1/town/works/${id}/work`, {}, u.token)).statusCode).toBe(404);
+    expect((await post(`/api/v1/admin/town/works/${id}/cancel`, {}, u.token)).statusCode).toBe(403);
+    expect((await post(`/api/v1/admin/town/works/${id}/cancel`, {}, admin.token)).statusCode).toBe(404);
+  });
+
   it('manutenção: fecha para os jogadores, a administração entra, e fica na auditoria', async () => {
     const u = await loginEmail('parado@nd.dev');
     const admin = await loginEmail('conteudo@nd.dev');

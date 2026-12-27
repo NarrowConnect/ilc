@@ -10,6 +10,7 @@ Entregue em 19/12/2026 (Fase 5, F5-12, o pacote que fecha a fase). Plano: `docs/
 pg_ctlcluster 16 main start
 TEST_DATABASE_URL=postgres://nd:nd@localhost:5432/nd_test pnpm sim --days 30 --bots 200
 # opções: --seed N (padrão 1), --out pasta (padrão docs/assets/simulacao)
+# bairro vivo (doc 53): --town 1 abre o bairro; --mills 1 garante serraria e siderúrgica
 ```
 
 O pacote é `scripts/sim` (`@nd/sim`, entrou no workspace `scripts/*`). Usa um banco temporário derivado de `TEST_DATABASE_URL` (`…_sim`, recriado a cada execução) e chama as **funções de domínio reais**: `completeOnboarding`, `openCompany`, `startRun`, `completeDueRuns`, `tradeWithMarket`, `moveCompanyMoney`, `upgradeCompany`, `hireStaff`, `payGuaranteedIncome`, `populationDaily`, `closeCompanyDays`, `closePropertyTaxMonths` e `economySnapshot`. Nenhuma regra de economia é reimplementada. Todas as regras já recebem `now`, então o relógio é simulado (3 passos por dia, a cada 8 h).

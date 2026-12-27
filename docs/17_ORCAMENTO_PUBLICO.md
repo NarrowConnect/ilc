@@ -10,6 +10,7 @@ Entregue em 19/12/2026 (Fase 5, F5-10). Plano de origem: `docs/16_PLANO_FASES_5_
 - **Dotação** em `budget.allocation_bps` (soma 10.000 = 100%, `ilustrativo`; padrão: 15/15/15/12/8/5/3/10/10/7). O admin edita em Perfil → Configuração; a validação exige todos os ministérios e soma exata. A sobra de centavos vai para a Reserva.
 - **Distribuição:** o admin informa um valor, que sai do **saldo do Tesouro** e é repartido pelas dotações (motivo `budget_allocation`, chave `budget:<Idempotency-Key>:<ministério>`, só inserção em `budget_allocations`). **Sem emissão para cobrir déficit:** valor acima do saldo falha com `INSUFFICIENT_FUNDS`.
 - **Despesa:** sai da conta do ministério para uma **empresa contratada** (por CNE), nunca para conta pessoal (motivo `public_expense`). Até `budget.large_expense_cents` (Đ5.000, `ilustrativo`) é paga na hora. Acima disso fica `pendente` e **outro administrador** (não quem pediu) aprova ou rejeita; o autor recebe `SAME_APPROVER`. Sem dotação suficiente: `MINISTRY_FUNDS`.
+- **Obras do bairro** (doc 53): a verba sai do Ministério da Infraestrutura quando a obra abre, fica na conta `town:works` e paga cada entrega de material (motivo `public_expense`). O total aparece no Portal. O que sobra volta ao ministério.
 - Toda distribuição e toda mudança de estado de despesa vão para `audit_log` (entidade `budget`).
 - **Interino:** o "ministro" é o administrador. A Homologação real (Fase 4a) substitui a segunda aprovação.
 

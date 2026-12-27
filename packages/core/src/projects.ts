@@ -6,6 +6,7 @@ import {
   projectContributions,
   snppCycles,
   snppProposals,
+  townWorkDays,
   type Db,
 } from '@nd/db';
 import { CAREERS, careerById } from '@nd/shared';
@@ -106,7 +107,7 @@ export async function cancelProject(db: Db, actorId: string, id: string, now = n
 }
 
 /** Carreiras ativas em que a pessoa já cumpriu uma missão hoje: são as que podem contribuir. */
-async function readyCareers(db: Conn, userId: string, day: string): Promise<string[]> {
+export async function readyCareers(db: Conn, userId: string, day: string): Promise<string[]> {
   const rows = await db
     .selectDistinct({ career: missionClaims.career })
     .from(missionClaims)
@@ -119,6 +120,23 @@ async function readyCareers(db: Conn, userId: string, day: string): Promise<stri
     )
     .orderBy(missionClaims.career);
   return rows.map((r) => r.career);
+}
+
+/**
+ * O dia de trabalho é um só: vai para um projeto nacional ou para a obra do bairro (doc 53). Trava a pessoa
+ * e recusa se o dia já foi usado em qualquer um dos dois.
+ */
+export async function lockWorkDay(tx: Tx, userId: string, day: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'work-day:' + userId}))`);
+  if (
+    await tx.$count(
+      projectContributions,
+      and(eq(projectContributions.userId, userId), eq(projectContributions.day, day)),
+    )
+  )
+    throw new DomainError('ALREADY_CONTRIBUTED', 'Você já contribuiu com um projeto hoje', 409);
+  if (await tx.$count(townWorkDays, and(eq(townWorkDays.userId, userId), eq(townWorkDays.day, day))))
+    throw new DomainError('ALREADY_CONTRIBUTED', 'Você já trabalhou na obra do bairro hoje', 409);
 }
 
 export async function contributeToProject(db: Db, userId: string, id: string, tz: string, now = new Date()) {
@@ -137,6 +155,7 @@ export async function contributeToProject(db: Db, userId: string, id: string, tz
           : 'Cumpra hoje uma missão da sua carreira para contribuir',
         403,
       );
+    await lockWorkDay(tx, userId, day);
     const r = await tx
       .insert(projectContributions)
       .values({ projectId: id, userId, career, day, createdAt: now })
@@ -224,6 +243,8 @@ export async function projectsOverview(
     .select({ id: projectContributions.projectId })
     .from(projectContributions)
     .where(and(eq(projectContributions.userId, userId), eq(projectContributions.day, day)));
+  const inTown =
+    (await db.$count(townWorkDays, and(eq(townWorkDays.userId, userId), eq(townWorkDays.day, day)))) > 0;
   const ready = await readyCareers(db, userId, day);
   // Propostas aprovadas no SNPP, sem pesquisa, que ainda não viraram projeto.
   const proposals = isAdmin
@@ -243,6 +264,8 @@ export async function projectsOverview(
     : [];
   return {
     contributedToday: today?.id ?? null,
+    /** O dia de hoje já foi para a obra do bairro (doc 53). */
+    workedInTown: inTown,
     readyCareers: ready,
     xp: await getNumber(db, 'xp.national_project'),
     minContributions: await getNumber(db, 'projects.min_contributions'),
@@ -261,7 +284,10 @@ export async function projectsOverview(
       people: people.find((x) => x.id === p.id)?.n ?? 0,
       mine: mine.find((x) => x.id === p.id)?.n ?? 0,
       canContribute:
-        p.status === 'aberto' && !today && (p.career ? ready.includes(p.career) : ready.length > 0),
+        p.status === 'aberto' &&
+        !today &&
+        !inTown &&
+        (p.career ? ready.includes(p.career) : ready.length > 0),
       closedAt: p.closedAt?.toISOString() ?? null,
     })),
   };

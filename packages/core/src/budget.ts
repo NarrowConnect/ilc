@@ -5,6 +5,7 @@ import {
   budgetAllocations,
   companies,
   publicExpenses,
+  townWorkGifts,
   type Db,
 } from '@nd/db';
 import { MINISTRIES, MINISTRY_IDS, ministryName, splitAllocation, type MinistryId } from '@nd/shared';
@@ -263,6 +264,10 @@ export async function budgetPortal(db: Db) {
     .from(publicExpenses)
     .where(eq(publicExpenses.status, 'paga'))
     .groupBy(publicExpenses.ministry);
+  // Material pago nas obras do bairro (doc 53): sai da verba do Ministério da Infraestrutura.
+  const [works] = await db
+    .select({ total: sql<number>`coalesce(sum(${townWorkGifts.totalCents}), 0)::bigint` })
+    .from(townWorkGifts);
   const pending = await db
     .select({ ministry: publicExpenses.ministry, n: sql<number>`count(*)::int` })
     .from(publicExpenses)
@@ -279,7 +284,9 @@ export async function budgetPortal(db: Db) {
       id: m.id,
       name: m.name,
       allocatedCents: num(alloc.find((a) => a.ministry === m.id)?.total),
-      spentCents: num(spent.find((a) => a.ministry === m.id)?.total),
+      spentCents:
+        num(spent.find((a) => a.ministry === m.id)?.total) +
+        (m.id === 'infraestrutura' ? num(works?.total) : 0),
       balanceCents: acc ? await balanceOf(db, acc.id) : 0,
       pending: pending.find((p) => p.ministry === m.id)?.n ?? 0,
     });

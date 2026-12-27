@@ -1,0 +1,291 @@
+import { z } from 'zod';
+import type { ProductId } from './companies.js';
+
+/**
+ * Bairro vivo (docs 52 e 53): seis atributos, obras coletivas e fase do bairro.
+ * Regras puras: a mesma conta vale na tela, no servidor e no simulador.
+ */
+
+/** O que uma obra atende. Água e esgoto são duas contas e um atributo só. */
+export const TOWN_SERVICES = ['agua', 'esgoto', 'saude', 'comida', 'educacao', 'seguranca', 'lazer'] as const;
+export type TownService = (typeof TOWN_SERVICES)[number];
+
+export const TOWN_ATTRIBUTES = [
+  { id: 'agua_esgoto', name: 'Água e esgoto' },
+  { id: 'saude', name: 'Saúde' },
+  { id: 'comida', name: 'Comida' },
+  { id: 'educacao', name: 'Educação' },
+  { id: 'seguranca', name: 'Segurança' },
+  { id: 'felicidade', name: 'Felicidade' },
+] as const;
+export type TownAttributeId = (typeof TOWN_ATTRIBUTES)[number]['id'];
+
+/** Em que atributo cada obra aparece para o jogador. */
+export const SERVICE_ATTRIBUTE: Record<TownService, TownAttributeId> = {
+  agua: 'agua_esgoto',
+  esgoto: 'agua_esgoto',
+  saude: 'saude',
+  comida: 'comida',
+  educacao: 'educacao',
+  seguranca: 'seguranca',
+  lazer: 'felicidade',
+};
+
+export interface TownWorkDef {
+  id: string;
+  name: string;
+  /** Prédio que a obra põe no Mundo. */
+  kind: string;
+  service: TownService;
+  /** Quem passa a ser atendido, para o texto "Água para mais 30 mil". */
+  serves: string;
+  /** Lugar guardado no mapa (`RESERVED_SITES`). */
+  site: { x: number; y: number; rot: number };
+}
+
+/** Obras já programadas. As outras do plano entram nas etapas seguintes (doc 53). */
+export const TOWN_WORKS = [
+  {
+    id: 'caixa',
+    name: 'Caixa d’água',
+    kind: 'caixa_dagua',
+    service: 'agua',
+    serves: 'Água',
+    site: { x: 31, y: 12, rot: 0 },
+  },
+  {
+    id: 'esgoto',
+    name: 'Rede de esgoto',
+    kind: 'rede_esgoto',
+    service: 'esgoto',
+    serves: 'Esgoto',
+    site: { x: 41, y: 8, rot: 0 },
+  },
+  {
+    id: 'posto',
+    name: 'Posto de saúde',
+    kind: 'posto_saude',
+    service: 'saude',
+    serves: 'Saúde',
+    site: { x: 34, y: 12, rot: 0 },
+  },
+  {
+    id: 'feira',
+    name: 'Feira coberta',
+    kind: 'feira',
+    service: 'comida',
+    serves: 'Comida',
+    site: { x: 31, y: 16, rot: 0 },
+  },
+  {
+    id: 'creche',
+    name: 'Creche',
+    kind: 'creche',
+    service: 'educacao',
+    serves: 'Educação',
+    site: { x: 21, y: 2, rot: 0 },
+  },
+  {
+    id: 'xerife',
+    name: 'Posto do xerife',
+    kind: 'posto_xerife',
+    service: 'seguranca',
+    serves: 'Segurança',
+    site: { x: 21, y: 32, rot: 0 },
+  },
+  {
+    id: 'coreto',
+    name: 'Praça com coreto',
+    kind: 'coreto',
+    service: 'lazer',
+    serves: 'Lazer',
+    site: { x: 36, y: 16, rot: 0 },
+  },
+] as const satisfies readonly TownWorkDef[];
+export type TownWorkId = (typeof TOWN_WORKS)[number]['id'];
+export const TOWN_WORK_IDS = TOWN_WORKS.map((w) => w.id) as [TownWorkId, ...TownWorkId[]];
+export const townWork = (id: string): TownWorkDef | undefined => TOWN_WORKS.find((w) => w.id === id);
+
+/** Material que as obras usam, na ordem da tela. */
+export const TOWN_MATERIALS = ['tabua', 'aco'] as const satisfies readonly ProductId[];
+export type TownMaterial = (typeof TOWN_MATERIALS)[number];
+
+const count = z.number().int().min(0).max(10_000_000);
+
+/** Um item por obra. `open`: liberada pelo dono para entrar em votação. */
+export const townWorkSpecSchema = z.object({
+  open: z.boolean(),
+  tabua: count,
+  aco: count,
+  days: z.number().int().min(1).max(60),
+  people: count,
+});
+export type TownWorkSpec = z.infer<typeof townWorkSpecSchema>;
+export const townWorksSchema = z
+  .record(z.string(), townWorkSpecSchema)
+  .refine((v) => Object.keys(v).every((id) => townWork(id)), 'Obra desconhecida na lista');
+
+export const DEFAULT_TOWN_WORKS: Record<TownWorkId, TownWorkSpec> = {
+  caixa: { open: true, tabua: 600, aco: 300, days: 3, people: 30_000 },
+  esgoto: { open: true, tabua: 300, aco: 500, days: 3, people: 30_000 },
+  posto: { open: true, tabua: 700, aco: 250, days: 3, people: 30_000 },
+  feira: { open: true, tabua: 800, aco: 100, days: 3, people: 30_000 },
+  creche: { open: true, tabua: 700, aco: 200, days: 3, people: 30_000 },
+  xerife: { open: true, tabua: 400, aco: 150, days: 2, people: 30_000 },
+  coreto: { open: true, tabua: 500, aco: 100, days: 2, people: 30_000 },
+};
+
+const points = z.number().int().min(0).max(100);
+export const townRulesSchema = z
+  .object({
+    /** Habitantes já atendidos em cada conta quando o bairro abre. */
+    startServed: count,
+    /** Atributo neste valor ou acima soma produção; abaixo de `low`, tira. */
+    high: points,
+    low: points,
+    highPct: points,
+    lowPct: points,
+    /** Limites da soma dos seis. */
+    maxBonusPct: points,
+    maxPenaltyPct: points,
+    /** Quantos quizzes terminados no dia valem 1 ponto de Educação, e o teto do dia. */
+    quizzesPerPoint: z.number().int().min(1).max(10_000),
+    maxDayPoints: points,
+    /** Pontos acima de `low` em que o jogador já é avisado. */
+    warnMargin: points,
+    /** Os números de `town.works` valem para esta quantidade de jogadores ativos na semana. */
+    baseActives: z.number().int().min(1).max(100_000),
+    minScale: z.number().min(0.05).max(1),
+    maxScale: z.number().min(1).max(100),
+    /** Dias de trabalho pedidos por dia de prazo da obra, com `baseActives` jogadores. */
+    workPerDay: z.number().int().min(1).max(1000),
+    /** XP de carreira de quem ajudou, uma vez por obra, e a partir de quantas unidades de material conta. */
+    helpXp: z.number().int().min(0).max(1000),
+    minHelpQty: z.number().int().min(1).max(10_000),
+    /** Obras prontas para virar Bairro, Cidade e Metrópole. */
+    phases: z.tuple([z.number().int().min(1), z.number().int().min(1), z.number().int().min(1)]),
+  })
+  .refine((v) => v.low < v.high, 'A faixa baixa precisa terminar antes da alta')
+  .refine((v) => v.phases[0] < v.phases[1] && v.phases[1] < v.phases[2], 'As fases precisam crescer');
+export type TownRules = z.infer<typeof townRulesSchema>;
+
+export const DEFAULT_TOWN_RULES: TownRules = {
+  startServed: 50_000,
+  high: 70,
+  low: 40,
+  highPct: 2,
+  lowPct: 3,
+  maxBonusPct: 12,
+  maxPenaltyPct: 18,
+  quizzesPerPoint: 10,
+  maxDayPoints: 10,
+  warnMargin: 3,
+  baseActives: 20,
+  minScale: 0.25,
+  maxScale: 10,
+  workPerDay: 10,
+  helpXp: 50,
+  minHelpQty: 20,
+  phases: [7, 16, 20],
+};
+
+export type TownBand = 'alta' | 'normal' | 'baixa';
+export interface TownAttribute {
+  id: TownAttributeId;
+  name: string;
+  /** De 0 a 100, inteiro: a faixa vale pelo número que aparece na tela. */
+  value: number;
+  band: TownBand;
+  /** Quanto este atributo soma ou tira da produção das empresas (%). */
+  pct: number;
+  /** Ainda normal, mas a poucos pontos de cair. */
+  nearLow: boolean;
+}
+
+export interface TownInput {
+  population: number;
+  /** Habitantes a mais atendidos pelas obras prontas, por conta. */
+  served: Partial<Record<TownService, number>>;
+  /** Pontos da pesquisa (saúde) e do dia. */
+  points?: Partial<Record<TownService, number>>;
+}
+
+/** Pontos de Educação que os quizzes de hoje já valem. */
+export const quizPoints = (quizzes: number, r: TownRules) =>
+  Math.min(r.maxDayPoints, Math.floor(quizzes / r.quizzesPerPoint));
+
+/** Os seis atributos de um momento. Mais gente sem obra nova faz o número cair. */
+export function townAttributes(input: TownInput, r: TownRules): TownAttribute[] {
+  const pop = Math.max(1, input.population);
+  const of = (s: TownService) =>
+    Math.min(100, ((r.startServed + (input.served[s] ?? 0)) / pop) * 100 + (input.points?.[s] ?? 0));
+  const basic = {
+    agua_esgoto: (of('agua') + of('esgoto')) / 2,
+    saude: of('saude'),
+    comida: of('comida'),
+    educacao: of('educacao'),
+    seguranca: of('seguranca'),
+  };
+  const mean = Object.values(basic).reduce((a, b) => a + b, 0) / 5;
+  const values: Record<TownAttributeId, number> = { ...basic, felicidade: (mean + of('lazer')) / 2 };
+  return TOWN_ATTRIBUTES.map(({ id, name }) => {
+    const value = Math.round(values[id]);
+    const band: TownBand = value >= r.high ? 'alta' : value < r.low ? 'baixa' : 'normal';
+    return {
+      id,
+      name,
+      value,
+      band,
+      pct: band === 'alta' ? r.highPct : band === 'baixa' ? -r.lowPct : 0,
+      nearLow: band === 'normal' && value < r.low + r.warnMargin,
+    };
+  });
+}
+
+/** Soma dos seis na produção de todas as empresas, dentro dos limites. */
+export function townBonusPct(attributes: readonly TownAttribute[], r: TownRules): number {
+  const sum = attributes.reduce((a, x) => a + x.pct, 0);
+  return Math.max(-r.maxPenaltyPct, Math.min(r.maxBonusPct, sum));
+}
+
+export const TOWN_PHASES = ['Vila', 'Bairro', 'Cidade', 'Metrópole'] as const;
+export interface TownPhase {
+  level: number;
+  name: (typeof TOWN_PHASES)[number];
+  /** Próxima fase e quantas obras prontas ela pede; null na última. */
+  next: { name: string; works: number } | null;
+}
+/** A fase sai das obras prontas. Obra pronta não se desfaz, então a fase nunca volta. */
+export function townPhase(done: number, r: TownRules): TownPhase {
+  const i = r.phases.filter((n) => done >= n).length;
+  return {
+    level: i + 1,
+    name: TOWN_PHASES[i]!,
+    next: i < 3 ? { name: TOWN_PHASES[i + 1]!, works: r.phases[i]! } : null,
+  };
+}
+
+export interface TownNeeds {
+  tabua: number;
+  aco: number;
+  /** Dias de trabalho somados de todos. */
+  work: number;
+}
+/** O que uma obra pede para o tamanho do bairro agora. Fica fixo quando ela abre. */
+export function townNeeds(spec: TownWorkSpec, actives: number, r: TownRules): TownNeeds {
+  const k = Math.max(r.minScale, Math.min(r.maxScale, actives / r.baseActives));
+  const mat = (n: number) => (n ? Math.max(10, Math.round((n * k) / 10) * 10) : 0);
+  return {
+    tabua: mat(spec.tabua),
+    aco: mat(spec.aco),
+    work: Math.max(1, Math.round(spec.days * r.workPerDay * k)),
+  };
+}
+
+/** Quanto do que a obra pede já chegou, de 0 a 1: cada pedido pesa igual. */
+export function townProgress(done: TownNeeds, needs: TownNeeds): number {
+  const parts = (['tabua', 'aco', 'work'] as const).filter((k) => needs[k] > 0);
+  return parts.length ? parts.reduce((a, k) => a + Math.min(1, done[k] / needs[k]), 0) / parts.length : 1;
+}
+/** Desenho do canteiro: 1 fundação, 2 estrutura, 3 acabamento. */
+export const townSiteStage = (progress: number): 1 | 2 | 3 => (progress < 0.34 ? 1 : progress < 0.8 ? 2 : 3);

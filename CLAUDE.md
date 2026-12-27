@@ -80,10 +80,10 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 
 ```
 apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, builds+accelerators, companies+market, admin, config, health)
-apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), fechamento diário com ILE (cne.close_days), população (pop.daily), avisos no celular (push.tick), backup
+apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), fechamento diário com ILE (cne.close_days), população (pop.daily), avisos no celular (push.tick), obras do bairro (town.tick), backup
 apps/rooms       Serviço de salas do jogo dos espiões (WebSocket, salas na memória, uma réplica; doc 39)
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
-  src/screens    Telas (Feed, Stories, Composer, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Login, Onboarding)
+  src/screens    Telas (Feed, Stories, Composer, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Town, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
   src/spy        Jogo dos espiões: conexão, ronda 3D na horizontal (Match.tsx, arquivo-scene.ts) e painel de teste; aparência (look3d.ts) (doc 39)
   src/conflict   Mapa de guerra 3D (war-scene.ts), peças (soldier.ts, pieces.ts), desafios (ChallengeGame.tsx) e, em services/, as cenas dos 20 serviços e a ajuda (doc 49)
@@ -126,7 +126,7 @@ pnpm dev                             # api :3000, web :5173, worker
 3. **Os parâmetros econômicos ficam em `settings`**, cada um com o status `aprovado`, `ilustrativo` ou `pendente`. Nunca deixe número de economia fixo no código. Trocar a tabela de preços com o jogo em uso pede também `market.prices_since` e o cancelamento das ordens fora da faixa, como em `applyPricePlan` (doc 46, seção 7).
 4. **Teto diário de recompensas** é garantido com advisory lock por usuário.
 5. **Toda edição de admin vai para a auditoria**, com o antes e o depois.
-6. **O Mundo** usa a trava 727002 nas edições e na escolha de lote. Um lote tem no máximo um terreno (índice único). Lote com dono não pode ser removido. Lugar de obra futura fica em `RESERVED_SITES` e não recebe lote (doc 53). As regras de posicionamento ficam em `packages/shared/src/world.ts` e são as mesmas no cliente e no servidor.
+6. **O Mundo** usa a trava 727002 nas edições e na escolha de lote. Um lote tem no máximo um terreno (índice único). Lote com dono não pode ser removido. Lugar de obra futura fica em `RESERVED_SITES` e não recebe lote (doc 53). Prédio de obra coletiva tem `work: true`: só o job o coloca e ninguém o remove. Travas na ordem mapa, empresa, obra. As regras de posicionamento ficam em `packages/shared/src/world.ts` e são as mesmas no cliente e no servidor.
 7. **Erros de domínio** usam `DomainError(code, message, status)`. As mensagens para o usuário são em português.
 8. **Cidadania:** idade mínima de 18 anos. O telefone é opcional: com telefone, o OTP vai por WhatsApp (WAHA); sem telefone, vai por e-mail (Resend).
 9. **Privacidade:** campos novos nascem privados. Nunca registre OTP nem token em log ou resposta.
@@ -231,6 +231,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - medalhas (`/medalhas`), publicadas no Feed e no perfil público com permissão (doc 34, seção 9);
   - esquadrões (`/esquadrao`), com meta semanal de dias completos (doc 34, seção 10);
   - Infiltrados (doc 39, completo): salas abertas ou com chave, 8 tarefas sorteadas, sabotagens, dossiê, aparência, moderação e prédio no Mundo (`WorldKind.opens`); o equilíbrio se mede com `pnpm --filter @nd/rooms sim`;
+  - bairro vivo (doc 53, etapa 2; job `town.tick`, tela `/bairro`): seis atributos que somam ou tiram produção, votação da próxima obra e sete obras coletivas; nasce desligado (`town.open`);
   - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; questionário a cada dois dias de uso e painel `/admin/alpha`. Sem função nova antes do fim da avaliação;
 - **Aguardando o dono:**
   - tetos de Đ por dia e por semana do Infiltrados (em zero, o jogo não paga Đ; doc 39, seção 0.3);

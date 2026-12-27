@@ -93,7 +93,12 @@ export class WorldLife {
   private streetLamps: THREE.Vector3[] = [];
   /** Hidrantes: um no meio de cada lado de quadra. */
   private hydrants: THREE.Vector3[] = [];
+  /** Tampas da rede de esgoto, nas retas (doc 53). */
+  private lids: THREE.Vector3[] = [];
+  private sewer = false;
   private cranes = new THREE.Group();
+  /** Guindastes das obras do bairro, maiores que os dos terrenos. */
+  private bigCranes = new THREE.Group();
   private decor: THREE.Mesh | null = null;
   private confetti: { mesh: THREE.InstancedMesh; at: THREE.Vector3; start: number } | null = null;
   private quality: Quality = 2;
@@ -167,7 +172,7 @@ export class WorldLife {
     beam.vertexColors = true;
     beam.side = THREE.DoubleSide;
     this.beams = inst(cone, MAX_CARS, beam);
-    this.group.add(this.cranes);
+    this.group.add(this.cranes, this.bigCranes);
   }
 
   // ───────────── Dados do mapa ─────────────
@@ -187,6 +192,7 @@ export class WorldLife {
     // Postes pequenos na calçada das retas, um lado de cada vez.
     this.streetLamps = [];
     this.hydrants = [];
+    this.lids = [];
     for (const [k, mask] of this.roads) {
       const [x, y] = k.split(',').map(Number) as [number, number];
       const along = mask === 5 ? y : mask === 10 ? x : -1;
@@ -197,6 +203,15 @@ export class WorldLife {
               ? new THREE.Vector3(x + 0.5 + s, 0, y + 0.3)
               : new THREE.Vector3(x + 0.3, 0, y + 0.5 + s),
           );
+      // Oito por quadra: duas em cada lado, uma em cada mão da rua.
+      if (along % 10 === 3 || along % 10 === 7) {
+        const s = along % 10 === 3 ? 0.2 : -0.2;
+        this.lids.push(
+          mask === 5
+            ? new THREE.Vector3(x + 0.5 + s, 0, y + 0.5)
+            : new THREE.Vector3(x + 0.5, 0, y + 0.5 + s),
+        );
+      }
       if ((mask !== 5 && mask !== 10) || (x + y) % 4) continue;
       const side = (x + y) % 8 ? 0.42 : -0.42;
       this.streetLamps.push(
@@ -354,6 +369,26 @@ export class WorldLife {
     this.beams.visible = n > 0.3;
   }
 
+  /** Guindaste em cada obra do bairro; com a rede de esgoto pronta, as ruas ganham as tampas. */
+  setTown(sites: WorldPlacement[], sewer: boolean, occupied: (x: number, y: number) => boolean) {
+    this.bigCranes.clear();
+    for (const o of sites) {
+      const { w } = footprint(o);
+      const tower = new THREE.Mesh(this.tower, this.material);
+      const arm = new THREE.Mesh(this.arm, this.material);
+      tower.position.set(o.x + w - 0.16, 0.03, o.y + 0.16);
+      arm.position.set(o.x + w - 0.16, 2.35, o.y + 0.16);
+      tower.scale.set(1.5, 1.95, 1.5);
+      arm.scale.setScalar(1.7);
+      arm.userData.phase = hash2(o.x, o.y) * 6;
+      tower.castShadow = true;
+      this.bigCranes.add(tower, arm);
+    }
+    if (this.sewer === sewer) return;
+    this.sewer = sewer;
+    this.buildDecor(occupied);
+  }
+
   /** Matinho, flores, pedras e moitas nos lotes vazios; calçada na beira da rua. Um desenho só. */
   private buildDecor(occupied: (x: number, y: number) => boolean) {
     if (this.decor) {
@@ -367,6 +402,18 @@ export class WorldLife {
       m.cyl(0.03, 0.036, 0.11, C.red, h.x, 0.05, h.z, 7)
         .ball(0.034, C.gold, h.x, 0.165, h.z)
         .box(0.1, 0.03, 0.03, C.gold, h.x, 0.11, h.z);
+    if (this.sewer)
+      for (const l of this.lids)
+        m.cyl(0.1, 0.1, 0.008, C.dark, l.x, 0.03, l.z, 14).cyl(
+          0.075,
+          0.075,
+          0.012,
+          C.metal,
+          l.x,
+          0.03,
+          l.z,
+          14,
+        );
     for (const l of this.streetLamps) {
       const alongZ = this.roads.get(key(Math.floor(l.x), Math.floor(l.z))) === 5;
       const inward = -Math.sign(l.y) * 0.07;
@@ -472,7 +519,7 @@ export class WorldLife {
       this.drive(this.cars, dt, true);
       this.drive(this.people, dt, false);
       this.place(now);
-      for (const c of this.cranes.children)
+      for (const c of [...this.cranes.children, ...this.bigCranes.children])
         if (c.userData.phase !== undefined)
           c.rotation.y = 2.4 + Math.sin(now * 0.35 + (c.userData.phase as number)) * 1.1;
       this.moveSmoke(now);

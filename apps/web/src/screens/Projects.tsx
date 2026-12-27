@@ -27,6 +27,7 @@ interface Project {
 }
 interface Overview {
   contributedToday: string | null;
+  workedInTown: boolean;
   readyCareers: string[];
   xp: number;
   minContributions: number;
@@ -113,6 +114,7 @@ export function Projects() {
       return data!.contributedToday === p.id
         ? 'Você já contribuiu hoje. Volte amanhã.'
         : 'Você já contribuiu com outro projeto hoje.';
+    if (data!.workedInTown) return 'Seu dia de hoje foi para a obra do bairro.';
     return p.careerName
       ? `Cumpra hoje uma missão de ${p.careerName} para contribuir.`
       : 'Cumpra hoje uma missão da sua carreira para contribuir.';

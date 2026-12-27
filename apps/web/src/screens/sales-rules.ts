@@ -6,7 +6,7 @@ export interface Sale {
   at: string;
   product: ProductId;
   qty: number;
-  buyer: 'mercado' | 'cidadao';
+  buyer: 'mercado' | 'cidadao' | 'obra';
   unitCents: number;
   grossCents: number;
   taxCents: number;

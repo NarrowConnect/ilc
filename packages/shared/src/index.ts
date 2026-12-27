@@ -50,3 +50,4 @@ export * from './spy-game.js';
 export * from './spy-look.js';
 export * from './spy-map.js';
 export * as arcade from './arcade/index.js';
+export * from './town.js';

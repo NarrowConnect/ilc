@@ -11,6 +11,7 @@ import {
   type WorldPlacement,
 } from '@nd/shared';
 import {
+  Award,
   ChevronLeft,
   Check,
   Clock,
@@ -73,6 +74,12 @@ interface MyPlot {
   /** A troca do mapa levou este terreno para a Recepção. */
   relocatedAt: string | null;
 }
+interface TownMap {
+  open: boolean;
+  voting: boolean;
+  sewer: boolean;
+  works: { objectId: string; id: string; done: boolean; stage: number }[];
+}
 interface WorldData {
   objects: WorldObj[];
   plots: MapPlot[];
@@ -80,6 +87,8 @@ interface WorldData {
   myPlots: MyPlot[];
   freeLots: number;
   waitingPlots: number | null;
+  /** Bairro vivo (doc 53): obras no mapa, votação aberta e tampas da rede de esgoto. */
+  town: TownMap;
   /** Quando o mapa cresceu; `canGrow`: a troca espera pela administração. */
   grownAt: string | null;
   canGrow: boolean;
@@ -135,6 +144,7 @@ export default function World() {
     myPlots: [],
     freeLots: 0,
     waitingPlots: null,
+    town: { open: false, voting: false, sewer: false, works: [] },
     grownAt: null,
     canGrow: false,
   });
@@ -226,6 +236,11 @@ export default function World() {
   useEffect(() => {
     if (objects) viewRef.current?.setObjects(objects);
   }, [objects]);
+  useEffect(() => {
+    if (!objects) return;
+    const sites = land.town.works.filter((w) => !w.done);
+    viewRef.current?.setTown(sites, land.town.sewer);
+  }, [objects, land.town]);
 
   async function reload() {
     const { objects: list, ...rest } = await api<WorldData>('/world');
@@ -239,6 +254,7 @@ export default function World() {
     () => new Map((land.companies ?? []).map((c) => [c.objectId, c])),
     [land.companies],
   );
+  const workByObject = useMemo(() => new Map(land.town.works.map((w) => [w.objectId, w])), [land.town]);
   const pending = land.myPlots.find((p) => !p.objectId) ?? null;
 
   // Marcas no mapa: meu terreno (pino), terrenos de outros (bandeira) e, ao escolher, lotes livres.
@@ -476,6 +492,17 @@ export default function World() {
           label: c.name,
         });
     }
+    for (const w of land.town.works) {
+      const obj = w.done || !land.town.open ? null : objects?.find((o) => o.id === w.objectId);
+      if (obj)
+        out.push({
+          obj,
+          tone: 'play',
+          icon: <Hammer size={17} />,
+          text: 'Obra do bairro',
+          label: worldKind(obj.kind)?.name ?? 'Obra do bairro',
+        });
+    }
     for (const s of spots)
       if (s.pays || s.k.opens)
         out.push({
@@ -486,7 +513,7 @@ export default function World() {
           label: s.obj.label || s.k.name,
         });
     return out;
-  }, [objects, myLot, myFirms, spots, plotByObject]);
+  }, [objects, myLot, myFirms, spots, plotByObject, land.town]);
 
   useEffect(() => {
     viewRef.current?.setGrid(!!tool);
@@ -897,6 +924,22 @@ export default function World() {
 
       <Sheet open={places} onClose={() => setPlaces(false)} title="Lugares do bairro">
         <div className="list">
+          {land.town.open || isAdmin ? (
+            <Place
+              pic={<Thumb id="obras" size={52} />}
+              title="Nosso bairro"
+              text={
+                !land.town.open
+                  ? 'Fechado. Abra em Administrar'
+                  : land.town.voting
+                    ? 'Escolha a próxima obra'
+                    : land.town.works.some((w) => !w.done)
+                      ? 'Atributos e a obra em andamento'
+                      : 'Atributos e obras prontas'
+              }
+              onClick={() => navigate(land.town.voting ? '/bairro#votacao' : '/bairro')}
+            />
+          ) : null}
           {myLot ? (
             <Place
               pic={<Thumb id="casas" size={52} />}
@@ -1059,6 +1102,7 @@ export default function World() {
     const freeLot = obj.kind === 'lote' && !plot && !company;
     const canClaim = freeLot && !!pending && !moving;
     const mine = !!plot?.mine || !!company?.mine;
+    const work = workByObject.get(obj.id);
     const title = company
       ? company.name
       : plot
@@ -1080,9 +1124,11 @@ export default function World() {
             ? `Lote ${obj.x},${obj.y}, à venda pelo Estado para empresas`
             : canClaim
               ? `Lote ${obj.x},${obj.y}, pode ser o seu terreno`
-              : k.minigames
-                ? k.minigames.map(gameTitle).join(' e ')
-                : k.description;
+              : work && !work.done
+                ? 'Obra dos cidadãos em andamento'
+                : k.minigames
+                  ? k.minigames.map(gameTitle).join(' e ')
+                  : k.description;
     return (
       <>
         <div className="pop-title">{title}</div>
@@ -1126,6 +1172,19 @@ export default function World() {
               primary={!canClaim}
               about="Compra este lote do Estado e abre uma empresa nele. Nada é cobrado antes de você confirmar na próxima tela."
               onClick={() => openCompanyPage(obj.id, 'open-company')}
+            />
+          ) : null}
+          {work ? (
+            <PopAction
+              icon={work.done ? <Award size={18} /> : <Hammer size={18} />}
+              label={work.done ? 'Quem ajudou' : 'Ajudar'}
+              primary={!work.done}
+              about={
+                work.done
+                  ? 'A placa desta obra: quem deu material e dias de trabalho.'
+                  : 'O que falta para a obra e como você pode ajudar.'
+              }
+              onClick={() => navigate(work.done ? '/bairro#prontas' : '/bairro#obra')}
             />
           ) : null}
           <PopAction
@@ -1703,7 +1762,10 @@ function BuildPage({
   waitingPlots: number | null;
 }) {
   const [category, setCategory] = useState<WorldCategory>('instituicao');
-  const kinds = useMemo(() => WORLD_KINDS.filter((k) => k.category === category), [category]);
+  const kinds = useMemo(
+    () => WORLD_KINDS.filter((k) => k.category === category && !('work' in k)),
+    [category],
+  );
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   // Depois de a tela aparecer: a primeira foto de cada categoria leva um instante.
   useEffect(() => {

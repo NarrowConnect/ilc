@@ -9,7 +9,8 @@ export interface SaleView {
   at: string;
   product: ProductId;
   qty: number;
-  buyer: 'mercado' | 'cidadao';
+  /** `obra`: material entregue a uma obra do bairro, pago pelo governo. */
+  buyer: 'mercado' | 'cidadao' | 'obra';
   /** Preço por unidade em centavos, com fração. */
   unitCents: number;
   grossCents: number;
@@ -63,7 +64,7 @@ export async function companySales(db: Db, userId: string, companyId: string): P
     at: string;
     product: ProductId;
     qty: number;
-    buyer: 'mercado' | 'cidadao';
+    buyer: SaleView['buyer'];
     unit_milli: string;
     gross: string;
     tax: string;
@@ -81,6 +82,9 @@ export async function companySales(db: Db, userId: string, companyId: string): P
       union all
       select id::text, created_at, product, qty, 'cidadao', unit_price_cents::bigint * 1000, total_cents, tax_cents
       from market_trades where seller_company_id = ${c.id}
+      union all
+      select 'o' || id::text, created_at, product, qty, 'obra', total_cents * 1000 / qty, total_cents, tax_cents
+      from town_work_gifts where company_id = ${c.id}
     )
     select id, to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at, product, qty, buyer,
       unit_milli, gross, tax,

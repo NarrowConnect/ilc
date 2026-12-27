@@ -882,6 +882,226 @@ function siderurgica() {
   return m;
 }
 
+// ───────────────────────────── Obras do bairro — doc 53 ─────────────────────────────
+
+/** Placa dourada com quem ajudou na obra: fica na frente de todo prédio feito pelos cidadãos. */
+const placa = (m: Mb, x: number, z: number) =>
+  m
+    .box(0.03, 0.16, 0.03, C.dark, x - 0.07, 0.05, z)
+    .box(0.03, 0.16, 0.03, C.dark, x + 0.07, 0.05, z)
+    .box(0.24, 0.13, 0.03, C.gold, x, 0.17, z)
+    .box(0.16, 0.012, 0.012, C.goldDark, x, 0.25, z + 0.018)
+    .box(0.12, 0.012, 0.012, C.goldDark, x, 0.21, z + 0.018);
+
+function caixaDagua() {
+  const m = new Mb().box(1.9, 0.05, 1.9, C.grassDark, 1, 0, 1);
+  for (const x of [0.55, 1.45])
+    for (const z of [0.55, 1.45])
+      m.box(0.26, 0.12, 0.26, C.stoneDark, x, 0.05, z).cyl(0.05, 0.07, 1.3, C.metal, x, 0.15, z, 8);
+  for (const y of [0.6, 1.1]) {
+    for (const z of [0.55, 1.45]) m.box(0.9, 0.04, 0.04, C.metal, 1, y, z);
+    for (const x of [0.55, 1.45]) m.box(0.04, 0.04, 0.9, C.metal, x, y, 1);
+  }
+  m.box(1.2, 0.06, 1.2, C.stone, 1, 1.43, 1)
+    .cyl(0.62, 0.62, 0.75, '#5b9bd8', 1, 1.49, 1, 20)
+    .cyl(0.635, 0.635, 0.12, C.white, 1, 1.8, 1, 20)
+    .cone(0.68, 0.3, C.roofBlue, 1, 2.24, 1, 20)
+    .cyl(0.07, 0.07, 1.4, C.white, 1, 0.05, 1, 10)
+    .tree(0.2, 1.75, 0.7)
+    .tree(1.8, 0.25, 0.6);
+  return placa(m, 1, 1.8);
+}
+
+/** Casa de bombas da rede de esgoto, com o tanque, os canos e a tampa. */
+function redeEsgoto() {
+  const m = new Mb()
+    .box(1.9, 0.05, 1.9, C.sidewalk, 1, 0, 1)
+    .box(0.9, 0.5, 0.7, '#c98a62', 0.62, 0.05, 0.6)
+    .box(0.98, 0.06, 0.78, C.roofTeal, 0.62, 0.55, 0.6)
+    .box(0.2, 0.32, 0.03, C.door, 0.62, 0.05, 0.96)
+    .box(0.16, 0.14, 0.03, C.window, 0.32, 0.26, 0.96)
+    .box(0.16, 0.14, 0.03, C.window, 0.92, 0.26, 0.96)
+    .cyl(0.32, 0.32, 0.34, C.stone, 1.5, 0.05, 0.6, 20)
+    .cyl(0.27, 0.27, 0.02, C.water, 1.5, 0.38, 0.6, 20);
+  const cano = (l: number, x: number, z: number) =>
+    m.add(new THREE.CylinderGeometry(0.06, 0.06, l, 12).rotateZ(Math.PI / 2), C.metal, x, 0.16, z);
+  cano(0.4, 1.15, 0.5);
+  cano(0.9, 1.25, 1.25);
+  m.cyl(0.09, 0.09, 0.1, C.red, 1.25, 0.2, 1.25, 10)
+    .cyl(0.2, 0.2, 0.03, C.dark, 0.5, 0.05, 1.45, 18)
+    .cyl(0.15, 0.15, 0.035, C.metal, 0.5, 0.05, 1.45, 18);
+  return placa(m, 1.5, 1.75);
+}
+
+function postoSaude() {
+  const m = new Mb()
+    .box(2.9, 0.05, 1.9, C.sidewalk, 1.5, 0, 1)
+    .box(1.7, 0.55, 1, C.white, 1.2, 0.05, 0.8)
+    .windows(1.2, 0.8, 1.7, 1, 0.1, 1, 0.36)
+    .box(1.76, 0.07, 1.06, C.roofTeal, 1.2, 0.6, 0.8)
+    .box(0.7, 0.36, 1.1, C.wallGreen, 2.4, 0.05, 0.85)
+    .box(0.76, 0.06, 1.16, C.roofTeal, 2.4, 0.41, 0.85);
+  // Cruz verde na fachada, porta de vidro e ambulância na porta.
+  m.box(0.5, 0.5, 0.06, C.white, 1.2, 0.69, 1.25)
+    .box(0.34, 0.1, 0.03, '#2f9e5b', 1.2, 0.89, 1.29)
+    .box(0.1, 0.34, 0.03, '#2f9e5b', 1.2, 0.77, 1.29)
+    .box(0.4, 0.34, 0.04, C.glass, 1.2, 0.05, 1.32)
+    .box(0.5, 0.2, 0.26, C.white, 0.5, 0.12, 1.65)
+    .box(0.14, 0.12, 0.27, C.glass, 0.3, 0.2, 1.65)
+    .box(0.5, 0.04, 0.27, '#2f9e5b', 0.5, 0.17, 1.65)
+    .tree(2.7, 1.7, 0.8);
+  return placa(m, 1.75, 1.75);
+}
+
+function feira() {
+  const m = new Mb().box(2.9, 0.04, 1.9, C.sidewalk, 1.5, 0, 1);
+  const cor = [C.red, C.gold, C.roofTeal, C.orange, C.roofBlue, C.pink];
+  const fruta = [C.orange, C.red, C.leaf, C.gold, C.purple, C.leafLight];
+  for (let i = 0; i < 6; i++) {
+    const [x, z] = [0.5 + (i % 3), i < 3 ? 0.42 : 1.22];
+    m.box(0.62, 0.2, 0.34, C.wood, x, 0.04, z + 0.1);
+    for (let k = 0; k < 5; k++) m.ball(0.06, fruta[(i + (k % 2)) % 6]!, x - 0.24 + k * 0.12, 0.27, z + 0.12);
+    for (const s of [-0.34, 0.34]) m.box(0.03, 0.55, 0.03, C.white, x + s, 0.04, z - 0.12);
+    for (let k = 0; k < 5; k++)
+      m.box(0.15, 0.04, 0.55, k % 2 ? C.white : cor[i]!, x - 0.3 + k * 0.15, 0.58, z + 0.02);
+  }
+  return placa(m, 1.5, 1.8);
+}
+
+function creche() {
+  const m = new Mb()
+    .box(2.9, 0.05, 1.9, C.sidewalk, 1.5, 0, 1)
+    .box(1.2, 0.015, 1.5, '#f2c27a', 2.25, 0.05, 1);
+  [C.wallYellow, C.wallPink, C.wallBlue].forEach((c, i) =>
+    m
+      .box(0.5, 0.45, 0.9, c, 0.42 + i * 0.5, 0.05, 0.7)
+      .gable(0.54, 0.22, 0.98, [C.roofRed, C.roofTeal, C.orange][i]!, 0.42 + i * 0.5, 0.5, 0.7, true)
+      .box(0.2, 0.18, 0.03, C.window, 0.42 + i * 0.5, 0.2, 1.16),
+  );
+  // Escorregador, balanço e cerca colorida.
+  m.box(0.22, 0.4, 0.22, C.roofBlue, 2.05, 0.05, 0.5).add(
+    new THREE.BoxGeometry(0.62, 0.03, 0.18).rotateZ(-0.62),
+    C.gold,
+    2.42,
+    0.26,
+    0.5,
+  );
+  for (const x of [2, 2.6]) m.box(0.04, 0.5, 0.04, C.red, x, 0.05, 1.25);
+  m.box(0.64, 0.04, 0.04, C.red, 2.3, 0.55, 1.25).box(0.14, 0.03, 0.1, C.purple, 2.3, 0.2, 1.25);
+  for (let i = 0; i < 14; i++)
+    m.box(0.09, 0.2, 0.04, [C.red, C.gold, C.roofBlue, C.leaf][i % 4]!, 0.2 + i * 0.2, 0.05, 1.86);
+  return placa(m, 0.9, 1.5);
+}
+
+/** Estrela de cinco pontas, do xerife. */
+function estrela(m: Mb, r: number, cor: string, x: number, y: number, z: number) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const [a, k] = [(i * Math.PI) / 5, i % 2 ? r * 0.45 : r];
+    if (i) s.lineTo(k * Math.sin(a), k * Math.cos(a));
+    else s.moveTo(0, r);
+  }
+  s.closePath();
+  return m.add(new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: false }), cor, x, y, z);
+}
+
+/** Casa de madeira com varanda, cocho e a estrela na fachada. */
+function postoXerife() {
+  const m = new Mb()
+    .box(2.9, 0.05, 1.9, C.sand, 1.5, 0, 1)
+    .box(1.5, 0.62, 0.9, '#b98455', 1.3, 0.05, 0.75)
+    .box(1.6, 0.42, 0.06, '#a06f45', 1.3, 0.66, 1.22);
+  for (let i = 0; i < 6; i++) m.box(1.52, 0.02, 0.92, '#a06f45', 1.3, 0.1 + i * 0.1, 0.75);
+  m.box(1.7, 0.05, 0.5, C.wood, 1.3, 0.6, 1.42).box(1.7, 0.05, 0.5, C.wood, 1.3, 0.05, 1.42);
+  for (const x of [0.52, 1.04, 1.56, 2.08]) m.box(0.05, 0.52, 0.05, C.wood, x, 0.08, 1.62);
+  m.box(0.26, 0.42, 0.03, C.door, 1.3, 0.1, 1.21);
+  for (const x of [0.85, 1.75]) m.box(0.24, 0.2, 0.03, C.window, x, 0.27, 1.21);
+  estrela(m, 0.2, C.gold, 1.3, 0.88, 1.24);
+  m.box(0.4, 0.14, 0.18, C.wood, 2.5, 0.05, 1.3).box(0.34, 0.02, 0.12, C.water, 2.5, 0.18, 1.3);
+  return placa(m.flag(2.5, 0.4, 0.05, 1.3).tree(0.25, 0.3, 0.7), 0.3, 1.78);
+}
+
+function coreto() {
+  const m = new Mb().cyl(0.95, 0.98, 0.05, C.stone, 1, 0, 1, 20).cyl(0.5, 0.55, 0.16, C.cream, 1, 0.05, 1, 8);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + Math.PI / 8;
+    m.cyl(0.03, 0.03, 0.55, C.white, 1 + 0.42 * Math.cos(a), 0.21, 1 + 0.42 * Math.sin(a), 6).ball(
+      0.07,
+      [C.pink, C.gold, C.red, C.purple][i % 4]!,
+      1 + 0.75 * Math.cos(a),
+      0.1,
+      1 + 0.75 * Math.sin(a),
+    );
+  }
+  return placa(m.cone(0.62, 0.4, C.roofRed, 1, 0.76, 1, 8).ball(0.06, C.gold, 1, 1.2, 1), 1, 1.82);
+}
+
+/** Obras do bairro: altura e tamanho no mapa, para o canteiro caber no prédio que vem. */
+const TOWN: Record<string, { build: () => Mb; w: number; d: number; h: number }> = {
+  caixa_dagua: { build: caixaDagua, w: 2, d: 2, h: 1.5 },
+  rede_esgoto: { build: redeEsgoto, w: 2, d: 2, h: 0.55 },
+  posto_saude: { build: postoSaude, w: 3, d: 2, h: 0.65 },
+  feira: { build: feira, w: 3, d: 2, h: 0.55 },
+  creche: { build: creche, w: 3, d: 2, h: 0.6 },
+  posto_xerife: { build: postoXerife, w: 3, d: 2, h: 0.65 },
+  coreto: { build: coreto, w: 2, d: 2, h: 0.75 },
+};
+
+/** Canteiro em três passos: fundação, estrutura e o prédio quase pronto entre andaimes. */
+function canteiro(kind: string, stage: number) {
+  const t = TOWN[kind]!;
+  const { w, d, h } = t;
+  const [x0, x1, z0, z1] = [0.3, w - 0.3, 0.3, d - 0.55];
+  const m = stage >= 3 ? t.build() : new Mb().box(w - 0.1, 0.05, d - 0.1, C.dirt, w / 2, 0, d / 2);
+  if (stage < 3)
+    m.box(x1 - x0, 0.06, z1 - z0, C.stoneDark, w / 2, 0.05, (z0 + z1) / 2).box(
+      x1 - x0 - 0.16,
+      0.065,
+      z1 - z0 - 0.16,
+      C.dirtDark,
+      w / 2,
+      0.05,
+      (z0 + z1) / 2,
+    );
+  if (stage === 1)
+    for (const x of [x0 + 0.05, w / 2, x1 - 0.05])
+      for (const z of [z0 + 0.05, z1 - 0.05]) m.cyl(0.02, 0.02, 0.22, C.metal, x, 0.1, z, 5);
+  if (stage === 2) {
+    const mid = h * 0.55;
+    for (const x of [x0 + 0.05, w / 2, x1 - 0.05])
+      for (const z of [z0 + 0.05, z1 - 0.05]) m.box(0.08, h, 0.08, C.stone, x, 0.1, z);
+    m.box(x1 - x0, 0.05, z1 - z0, C.cream, w / 2, 0.1 + mid, (z0 + z1) / 2)
+      .box(x1 - x0 - 0.1, mid * 0.7, 0.05, '#c98a62', w / 2, 0.1, z0 + 0.05)
+      .box(0.05, mid * 0.5, z1 - z0 - 0.1, '#c98a62', x0 + 0.05, 0.1, (z0 + z1) / 2);
+  }
+  if (stage >= 2) {
+    // Andaime na frente, com tábuas de pisar.
+    const z = z1 + 0.16;
+    for (let i = 0; i <= w; i++)
+      m.box(0.03, h + 0.2, 0.03, C.orange, x0 + ((x1 - x0) / w) * i, 0.05, z).box(
+        0.03,
+        h + 0.2,
+        0.03,
+        C.orange,
+        x0 + ((x1 - x0) / w) * i,
+        0.05,
+        z + 0.14,
+      );
+    for (const y of [h * 0.45, h]) m.box(x1 - x0, 0.025, 0.16, C.wood, w / 2, y, z + 0.07);
+  }
+  // Tapume listrado, com a frente aberta para o material entrar.
+  for (let i = 0; i < w * 5; i++) {
+    const x = 0.12 + i * 0.196;
+    if (Math.abs(x - w / 2) > 0.36) m.box(0.18, 0.16, 0.03, i % 2 ? C.dark : C.gold, x, 0.05, d - 0.08);
+  }
+  // Pilha de tábuas, tijolos e areia.
+  for (let i = 0; i < 4; i++) m.box(0.36, 0.035, 0.1, C.wood, w - 0.36, 0.05 + i * 0.04, d - 0.24);
+  for (let i = 0; i < 3; i++) m.box(0.3, 0.04, 0.06, C.metal, 0.34, 0.05 + i * 0.045, d - 0.24);
+  return m;
+}
+/** Canteiro da obra que vai virar `kind`; `modelGeometry` o desenha e guarda como qualquer elemento. */
+export const siteKind = (kind: string, stage: number) => (TOWN[kind] ? `site:${kind}:${stage}` : kind);
+
 function poste() {
   return new Mb()
     .cyl(0.06, 0.07, 0.04, C.dark, 0.5, 0, 0.5, 8)
@@ -962,6 +1182,7 @@ const BUILDERS: Record<string, () => Mb> = {
   serraria,
   mineradora,
   siderurgica,
+  ...Object.fromEntries(Object.entries(TOWN).map(([k, t]) => [k, t.build])),
   poste,
   arvore: () => new Mb().box(0.5, 0.02, 0.5, C.grassDark, 0.5, 0, 0.5).tree(0.5, 0.5, 1.4),
   pinheiro: () => new Mb().pine(0.5, 0.5, 1.5),
@@ -974,7 +1195,11 @@ export function modelGeometry(kind: string, roadMask = 0): THREE.BufferGeometry 
   const key = kind === 'rua' ? `road:${roadMask}` : kind;
   let g = cache.get(key);
   if (!g) {
-    g = kind === 'rua' ? roadGeometry(roadMask) : (BUILDERS[kind] ?? casa)().build();
+    const [site, of, stage] = kind.split(':');
+    g =
+      kind === 'rua'
+        ? roadGeometry(roadMask)
+        : (site === 'site' ? canteiro(of!, Number(stage)) : (BUILDERS[kind] ?? casa)()).build();
     cache.set(key, g);
   }
   return g;

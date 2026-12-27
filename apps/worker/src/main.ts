@@ -14,6 +14,7 @@ import {
   researchTick,
   closeDueCycles,
   copaTick,
+  townTick,
   warTick,
   civicRehabilitate,
   completeDueRuns,
@@ -43,6 +44,7 @@ export const QUEUES = {
   closeDays: 'cne.close_days',
   population: 'pop.daily',
   ipi: 'tax.monthly_ipi',
+  town: 'town.tick',
   market: 'market.references',
   orders: 'market.expire_orders',
   careers: 'careers.vacancies',
@@ -158,6 +160,17 @@ try {
   await boss.work(QUEUES.snpp, async () => {
     const n = await closeDueCycles(db);
     if (n > 0) console.log(`[snpp] ${n} etapa(s) de votação encerrada(s)`);
+  });
+
+  // Bairro vivo (doc 53): retrato do dia, votação da próxima obra e andamento do canteiro.
+  await boss.createQueue(QUEUES.town);
+  await boss.schedule(QUEUES.town, '*/5 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.town, async () => {
+    const r = await townTick(db, { tz: env.TZ_GAME });
+    if (r.closed || r.opened || r.finished || r.polls)
+      console.log(
+        `[bairro] votações abertas ${r.polls} e encerradas ${r.closed}, obras abertas ${r.opened} e prontas ${r.finished}`,
+      );
   });
 
   // Copa (doc 31): apura a edição vencida e abre a próxima quando chega o intervalo.
