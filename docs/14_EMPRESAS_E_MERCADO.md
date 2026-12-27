@@ -188,8 +188,8 @@ Critério de saída da Fase 5 (doc 03). **Nada punitivo:** sem advertência, sem
 - **Categorias** (`market.product_categories`): comum (preço livre), essencial e estratégico (`PRICE_BAND`: só preço dentro de `market.price_band_pct` (30%) da referência). Padrão: trigo comum, farinha e pão essenciais.
 - **Preço de referência:** média ponderada das últimas `market.ref_window_trades` (20) negociações; sem negócio, vale a semente `market.reference_prices`. É calculado na leitura (sem job nem tabela de preços): as negociações são só inserção (`market_trades`), então o cálculo é reproduzível. **Desvio do plano:** o doc 16 previa o job `market.price_refs`.
 - **API:** `GET /market/book/:produto`, `POST /companies/:id/orders`, `DELETE /orders/:id`; `GET /companies` traz as ordens abertas de cada empresa.
-- **Tela:** seção "Mercado entre jogadores" na aba Mercado (livro, referência, faixa, enviar e cancelar ordem). Capturas em `docs/assets/mercado-jogadores/`.
-- **Pendente:** ordens com validade, tela 12 completa do protótipo, histórico de negociações na tela, e o recuo do Mercado Nacional (F5-5).
+- **Tela:** "Negociar com cidadãos", na aba Mercado (seção 14).
+- **Pendente:** ordens com validade e histórico por dia (doc 47, seção 4.1).
 
 ## 8. Oferta do Mercado Nacional que recua (F5-5, 19/12/2026)
 
@@ -278,3 +278,34 @@ Dois atalhos no topo da empresa, acima das abas ([doc 47](47_PLANO_MELHORIAS_EMP
 - As medalhas que vêm das empresas (`companyGoals()`), com as quatro mais próximas. As mesmas aparecem em `/medalhas`.
 - Medem a pessoa, somando todas as empresas, inclusive as encerradas, e os funcionários dispensados. Assim, nenhuma medalha cai.
 - Medalha nova deixa o atalho dourado. A comemoração acontece ao abrir, uma vez por aparelho (`nd.goals.seen.<pessoa>`).
+
+## 14. Negociar com cidadãos (27/12/2026)
+
+O Mercado entre jogadores ganhou outra tela e uma correção no casamento. **Nenhum preço, imposto, faixa ou limite mudou.**
+
+![Comprar de cidadãos](assets/mercado-jogadores/negociar.jpg)
+
+**Correções**
+
+- **Compra sem dinheiro travava a venda dos outros.** Uma ordem de compra podia ficar na fila depois de o caixa ser gasto. Quem tentasse vender para ela recebia "Saldo insuficiente", e a venda inteira falhava. Agora a ordem leva o que ainda consegue pagar e sai da fila, e a venda segue com o próximo comprador (`buyerCash` em `market.ts`).
+- **Dinheiro reservado não paga o Mercado Nacional:** `CASH_RESERVED` (409) em `tradeWithMarket`. Era a brecha principal; salário e imposto do dia ainda podem consumir o caixa, e por isso a regra acima existe.
+- O casamento lê as ordens em lotes de 20, em vez de travar todas as do produto.
+
+**Tela** (`apps/web/src/screens/Trade.tsx`)
+
+- Tocar numa oferta preenche preço e quantidade, no limite do estoque ou do caixa livre. A quantidade soma as ofertas melhores que a tocada.
+- O preço já vem sugerido: a referência ou, se for melhor para a pessoa, a melhor oferta do outro lado (`suggestedPrice`).
+- Antes de confirmar, a tela mostra o que negocia na hora e o que fica esperando (`matchPreview`, em `packages/shared/src/trade.ts`). As ofertas da própria pessoa não contam. É uma prévia: quem decide é o servidor, e o preço nunca passa do limite.
+- Avisa quando o país paga mais ou vende mais barato que o preço escolhido.
+- Nos cartões do Mercado Nacional, um atalho aparece quando um cidadão paga mais ou vende mais barato. É só comparação; nada é negociado sozinho.
+- "Seus anúncios" mostra quanto já foi negociado; "Últimas trocas", os três negócios mais recentes. As ofertas se atualizam a cada 20 segundos.
+
+**API:** `GET /market/book/:produto` separa `mine` em cada preço; `GET /companies` traz `offers`; `POST /companies/:id/orders` devolve também `totalCents` e `taxCents`.
+
+**Para o dono decidir**
+
+| Decisão | Recomendação |
+| --- | --- |
+| Prazo nos anúncios (1, 3 ou 7 dias) e aviso no celular quando vender ou vencer | Fazer primeiro (doc 47, seção 4.1) |
+| Ao vender ou comprar do país, usar antes a oferta melhor de um cidadão, sozinho (doc 40, seção 8) | Sim, depois do prazo |
+| Limite de 25% da demanda do país por jogador (doc 40, seção 8) | Só enquanto houver outro vendedor no dia |

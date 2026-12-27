@@ -32,6 +32,7 @@ import {
   companySales,
   companyWorth,
   fireStaff,
+  bestOffers,
   marketBook,
   myOrders,
   placeOrder,
@@ -1102,6 +1103,72 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     expect((await companyWorth(db, u, id, T)).upgrade).toMatchObject({ marketFull: m.demand <= 50 });
 
     expect(await codeOf(companyWorth(db, admin, id, T))).toBe('COMPANY_NOT_FOUND');
+  });
+
+  it('compra sem dinheiro não trava a venda dos outros, e o reservado não paga o Mercado Nacional (doc 14, seção 7)', async () => {
+    const lots = [];
+    for (const x of [23, 25, 27]) lots.push(await placeObject(db, admin, { kind: 'lote', x, y: 9 }));
+    const [s, poor, rich] = [await citizen(), await citizen(), await citizen()];
+    for (const u of [s, poor, rich]) await fund(u, 1000_00, `semcaixa:${u}`);
+    const a = await openCompany(db, s, { name: 'Trigo Bom', activity: 'fazenda', objectId: lots[0]!.id });
+    const b = await openCompany(db, poor, { name: 'Sem Caixa', activity: 'moinho', objectId: lots[1]!.id });
+    const c = await openCompany(db, rich, { name: 'Com Caixa', activity: 'moinho', objectId: lots[2]!.id });
+    await db.insert(stockEntries).values({
+      companyId: a.id,
+      product: 'trigo',
+      qty: 500,
+      reason: 'ajuste',
+      idempotencyKey: 'seed-trigo-semcaixa',
+    });
+    const buy = (u: string, companyId: string, qty: number, limitPriceCents: number) =>
+      placeOrder(db, u, { companyId, side: 'compra', product: 'trigo', qty, limitPriceCents }, opts());
+    const bid = await buy(poor, b.id, 300, 26); // compromete Đ78,00
+
+    // O dinheiro prometido na ordem não compra do Mercado Nacional; o resto do caixa, sim.
+    const [co] = await db.select().from(companies).where(eq(companies.id, b.id));
+    const drain = async (left: number, key: string) =>
+      db.transaction(async (tx) =>
+        transfer(tx, {
+          from: co!.accountId,
+          to: await systemAccountId(tx, 'treasury'),
+          amountCents: (await balanceOf(tx, co!.accountId)) - left,
+          reason: 'adjustment',
+          description: 'teste',
+          idempotencyKey: key,
+        }),
+      );
+    await drain(80_00, 'drain-1');
+    const national = (qty: number) =>
+      tradeWithMarket(db, poor, { companyId: b.id, side: 'compra', product: 'trigo', qty }, opts());
+    expect(await codeOf(national(50))).toBe('CASH_RESERVED');
+    expect(await codeOf(national(5))).toBe('ok');
+
+    // Salário e imposto ainda podem consumir o caixa: com Đ26,10 a ordem leva 100 e sai da fila.
+    await drain(26_10, 'drain-2');
+    await buy(rich, c.id, 50, 25);
+    const sale = await placeOrder(
+      db,
+      s,
+      { companyId: a.id, side: 'venda', product: 'trigo', qty: 200, limitPriceCents: 20 },
+      opts(),
+    );
+    expect(sale).toMatchObject({
+      filledQty: 150,
+      totalCents: 100 * 26 + 50 * 25,
+      order: { qtyLeft: 50, status: 'aberta' },
+    });
+    expect(await balanceOf(db, co!.accountId)).toBe(10);
+    expect(await myOrders(db, b.id)).toHaveLength(0);
+    expect(await codeOf(cancelOrder(db, poor, bid.order.id))).toBe('ORDER_CLOSED');
+
+    // O livro separa o que é meu, e a melhor oferta nunca é a da própria pessoa.
+    expect((await marketBook(db, 'trigo', s)).asks[0]).toEqual({ priceCents: 20, qty: 50, mine: 50 });
+    expect((await marketBook(db, 'trigo', rich)).asks[0]).toEqual({ priceCents: 20, qty: 50, mine: 0 });
+    expect((await bestOffers(db, rich)).trigo?.ask).toEqual({ priceCents: 20, qty: 50 });
+    expect((await bestOffers(db, s)).trigo?.ask ?? null).toBeNull();
+    await cancelOrder(db, s, sale.order.id);
+    expect((await stockOf(db, a.id)).trigo).toBe(350);
+    expect((await checkLedger(db)).ok).toBe(true);
   });
 
   it('até 10 ordens abertas por jogador, somando as empresas (doc 40)', async () => {

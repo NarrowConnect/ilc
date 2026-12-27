@@ -1,5 +1,6 @@
 import {
   accelerateRun,
+  bestOffers,
   cancelOrder,
   companySales,
   companyWorth,
@@ -57,6 +58,8 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
         })),
       ),
       market: await marketToday(ctx.db, opts()),
+      /** Melhor oferta de outros cidadãos por produto, para comparar com o Mercado Nacional. */
+      offers: await bestOffers(ctx.db, req.user!.id),
       accelerators: await acceleratorBalance(ctx.db, req.user!.id),
       config: {
         // Com os descontos das habilidades desta pessoa (doc 34).
@@ -168,7 +171,7 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
     const { product } = z
       .object({ product: z.enum(PRODUCT_IDS as [ProductId, ...ProductId[]]) })
       .parse(req.params);
-    return marketBook(ctx.db, product);
+    return marketBook(ctx.db, product, req.user!.id);
   });
 
   app.post('/companies/:id/orders', limited, async (req) => {
