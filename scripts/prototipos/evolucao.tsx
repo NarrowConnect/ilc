@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
 /// <reference types="vite/client" />
-// Telas do bairro que evolui (doc 50), com os componentes do próprio app. Valores de exemplo.
+// Telas do bairro que evolui (doc 52), com os componentes do próprio app. Valores de exemplo.
 import '@fontsource-variable/archivo/wdth.css';
 import {
   Anchor,

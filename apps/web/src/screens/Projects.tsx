@@ -143,7 +143,14 @@ export function Projects() {
             ) : null}
             {open.length === 0 ? (
               <Card>
-                <p className="sm">Nenhum projeto aberto agora.</p>
+                <h2 style={{ fontSize: 18 }}>Nenhum projeto aberto agora</h2>
+                <p className="sm" style={{ margin: '6px 0 12px' }}>
+                  Num projeto, todos somam trabalho para uma meta do país. Contribui quem cumpriu uma missão
+                  da carreira no dia.
+                </p>
+                <Button block variant="secondary" onClick={() => navigate('/carreiras')}>
+                  Ver carreiras
+                </Button>
               </Card>
             ) : null}
             {open.map((p) => (

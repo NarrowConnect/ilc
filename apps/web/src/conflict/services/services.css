@@ -1,0 +1,292 @@
+/* Serviço em curso (doc 49) */
+.sv-now {
+  display: grid;
+  gap: 12px;
+}
+.sv-now p {
+  margin: 0;
+}
+.sv-scene {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.sv-scene > img,
+.sv-scene > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sv-scene > img {
+  object-fit: cover;
+}
+.sv-scene.live > img {
+  display: none;
+}
+.sv-now-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sv-now-head h2 {
+  margin: 0;
+}
+.sv-ok,
+.sv-ok svg {
+  color: var(--ok);
+}
+
+/* Lista por patente */
+.sv-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 20px 0 4px;
+}
+.sv-group .war-service:last-child {
+  border-bottom: 0;
+}
+.sv-photo {
+  flex: none;
+  width: 96px;
+  height: 60px;
+  border-radius: var(--r-sm);
+  object-fit: cover;
+}
+.war-service.locked .sv-photo {
+  opacity: 0.45;
+}
+.sv-risk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 7px;
+  color: var(--danger);
+}
+.war-service .sv-risk svg:first-child {
+  margin-left: 0;
+}
+
+/* Ajuda na cena */
+.sv-touch {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  min-height: 200px;
+  align-content: start;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sv-touch-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.sv-dots {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.sv-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.sv-dots .on {
+  background: var(--text);
+}
+.sv-dots .ok {
+  background: var(--ok);
+}
+.sv-dots .no {
+  background: var(--danger);
+}
+.sv-time {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--edge);
+  transform-origin: left;
+  animation: sv-time linear forwards;
+}
+@keyframes sv-time {
+  to {
+    transform: scaleX(0);
+  }
+}
+.sv-track {
+  position: relative;
+  width: calc(100% - 28px);
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+.sv-track.big {
+  height: 56px;
+  margin: 24px 0;
+  touch-action: none;
+  cursor: grab;
+}
+.sv-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 8px;
+  background: var(--ok);
+  opacity: 0.55;
+}
+.sv-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--r-sm);
+  background: var(--edge);
+}
+.sv-knob {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 10px;
+  margin-left: -5px;
+  border-radius: 5px;
+  background: var(--text);
+}
+.big .sv-knob {
+  width: 28px;
+  margin-left: -14px;
+  border-radius: 12px;
+}
+.sv-go {
+  width: 100%;
+  min-height: 72px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  touch-action: none;
+}
+.sv-wheel {
+  width: 190px;
+  height: 190px;
+  touch-action: none;
+  cursor: grab;
+}
+.sv-wheel .rail,
+.sv-wheel .zone {
+  fill: none;
+  stroke: var(--surface-2);
+  stroke-width: 16;
+}
+.sv-wheel .zone {
+  stroke: var(--ok);
+}
+.sv-wheel .arm {
+  stroke: var(--muted);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.sv-wheel .knob {
+  fill: var(--text);
+}
+.sv-sign {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: var(--r);
+  background: var(--text);
+  color: var(--bg);
+}
+.sv-dirs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+.sv-dirs button {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* Carga do comboio e mensagem cifrada */
+.convoy-sum {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 10px;
+  color: var(--muted);
+}
+.convoy-sum b {
+  color: var(--text);
+}
+.convoy-sum .over b {
+  color: var(--danger);
+}
+.convoy-items {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.convoy-items button {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  min-height: 68px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+.convoy-items b {
+  grid-column: 1 / -1;
+  font-size: 16px;
+}
+.convoy-items [aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+.cipher {
+  margin: 26px 0;
+  font-size: clamp(26px, 10vw, 40px);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+.cipher-dial {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.cipher-dial button {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.cipher-dial input {
+  width: 100%;
+  accent-color: var(--gold);
+}

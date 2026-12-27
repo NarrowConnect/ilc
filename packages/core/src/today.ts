@@ -145,14 +145,14 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
     }
   }
 
-  // Serviço militar que terminou e espera a conclusão ou o desafio de rota.
+  // Serviço militar que terminou e espera a conclusão ou o desafio final.
   const service = await serviceWaiting(db, userId, now);
   if (service)
     items.push({
       id: `servico:${service.id}`,
       kind: 'servico',
       title: `Serviço militar: ${service.name}`,
-      detail: service.route ? 'Desafio de rota esperando por você' : 'O tempo terminou. Conclua o serviço',
+      detail: service.route ? `${service.route} esperando por você` : 'O tempo terminou. Conclua o serviço',
       route: '/conflito#servicos',
       deadline: null,
     });
@@ -186,7 +186,7 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
         kind: 'empresa',
         title: `${c.name}: falta insumo`,
         detail: 'A equipe quer começar outro ciclo sozinha',
-        route: '/mundo',
+        route: `/mundo#empresa/${c.id}/mercado`,
         deadline: null,
       });
     if (c.ready)
@@ -195,7 +195,7 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
         kind: 'empresa',
         title: `${c.name}: ${c.ready === 1 ? 'um funcionário pode' : `${c.ready} funcionários podem`} treinar`,
         detail: 'Escolha uma habilidade na aba Equipe',
-        route: '/mundo',
+        route: `/mundo#empresa/${c.id}/equipe`,
         deadline: null,
       });
   }

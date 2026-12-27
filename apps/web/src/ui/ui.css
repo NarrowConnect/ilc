@@ -158,7 +158,8 @@ a.btn-primary {
   flex-direction: column;
   align-items: center;
   gap: var(--s2);
-  z-index: 60;
+  /* Acima das janelas: o aviso de erro nasce dentro delas. */
+  z-index: 92;
   pointer-events: none;
 }
 .toast {
@@ -2650,4 +2651,96 @@ button.trait {
 }
 .trade-better svg {
   flex: none;
+}
+
+/* Andamento em traços e o aviso "isto contou" (doc 50) */
+.trail {
+  display: flex;
+  gap: 4px;
+}
+.trail i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #3a465a;
+}
+.trail i.on {
+  background: var(--gold);
+}
+.toast:has(.plan-news) {
+  width: min(92%, 420px);
+  padding: 0;
+  color: var(--text);
+}
+.plan-news {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 12px 14px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.plan-news > svg {
+  flex: none;
+  color: var(--muted);
+}
+.plan-news > svg:first-child {
+  color: var(--gold);
+}
+.plan-news .grow {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.plan-news b {
+  font-size: 16px;
+}
+.plan-news small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.plan-news .trail {
+  margin-top: 6px;
+}
+
+.first-steps {
+  display: grid;
+  gap: 2px;
+  padding: 0 16px 16px;
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.first-steps .next-step {
+  padding: 16px 0 6px;
+  background: none;
+}
+.first-steps .linkish {
+  color: var(--muted);
+  font-size: 14px;
+}
+.plan-area {
+  display: flex;
+  flex-direction: column;
+}
+.plan-area > span > span {
+  display: grid;
+  gap: 1px;
+  padding: 10px 0;
+}
+.plan-area small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.plan-area.locked .art {
+  opacity: 0.4;
+}
+.plan-area.locked > span svg {
+  flex: none;
+  color: var(--muted);
 }

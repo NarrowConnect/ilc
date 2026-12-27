@@ -369,11 +369,21 @@ export function OpenCompany({
 // ───────────────────────────── Empresa ─────────────────────────────
 
 type Tab = 'producao' | 'mercado' | 'equipe' | 'dinheiro' | 'contas';
+export type CompanyTab = Tab;
 
-export function CompanyPanel({ map, onChanged }: { map: MapCompany; onChanged: () => void }) {
+export function CompanyPanel({
+  map,
+  start = 'producao',
+  onChanged,
+}: {
+  map: MapCompany;
+  /** Aba em que abre, quando um aviso leva direto a ela. */
+  start?: Tab;
+  onChanged: () => void;
+}) {
   const explain = useExplain();
   const { data, error, load } = useCompanies();
-  const [tab, setTab] = useState<Tab>('producao');
+  const [tab, setTab] = useState<Tab>(start);
   const company = data?.companies.find((c) => c.id === map.companyId) ?? null;
   const goals = useGoals(map.mine, data);
   const [open, setOpen] = useState<'worth' | 'goals' | null>(null);

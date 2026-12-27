@@ -1,4 +1,12 @@
-import { CAREER_BANK, DEFAULT_SETTINGS, LIBRARY_BANK, SEED_INFRACTIONS, SEED_TECHS } from '@nd/shared';
+import {
+  CAREER_BANK,
+  DEFAULT_SERVICES,
+  DEFAULT_SETTINGS,
+  LIBRARY_BANK,
+  SEED_INFRACTIONS,
+  SEED_TECHS,
+  SERVICE_IDS,
+} from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import type { Db } from './client.js';
 import {
@@ -44,6 +52,10 @@ export async function seedDefaults(db: Db): Promise<{ settings: number; flags: n
     update settings s set description = d.description, ref = d.ref
     from jsonb_to_recordset(${meta}::jsonb) as d(key text, description text, ref text)
     where s.key = d.key and (s.description is distinct from d.description or s.ref is distinct from d.ref)`);
+  // Serviço militar novo entra na tabela gravada com o valor padrão; os que já estão lá não mudam.
+  await db.execute(sql`
+    update settings set value = ${JSON.stringify(DEFAULT_SERVICES)}::jsonb || value
+    where key = 'war.services' and not value ?& ${sql.raw(`array[${SERVICE_IDS.map((i) => `'${i}'`).join()}]`)}`);
   const f = await db
     .insert(featureFlags)
     .values([...DEFAULT_FLAGS])

@@ -5,19 +5,19 @@
     body {
       margin: 0;
     }
-    #c {
+    #palco,
+    #palco canvas {
       display: block;
       width: 100vw;
       height: 100vh;
     }
   </style>
   <body>
-    <canvas id="c"></canvas>
-    <div id="hud"></div>
+    <div id="palco"></div>
     <script type="module">
       import { monta } from './servicos-3d.ts';
       const q = new URLSearchParams(location.search);
-      window.desenha = monta(q.get('cena'));
+      window.desenha = await monta(q.get('cena'));
       window.desenha(Number(q.get('u') ?? 0.3));
       document.title = 'pronto';
     </script>

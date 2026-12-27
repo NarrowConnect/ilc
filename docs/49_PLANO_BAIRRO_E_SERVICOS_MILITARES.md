@@ -1,6 +1,6 @@
 # 49 — Plano: miniaturas no bairro, serviços militares animados e aviso de promoção
 
-> **27/12/2026: etapas 1 e 2 programadas** (bairro, horas e aviso), por escolha do dono. As etapas 3 e 4 (serviços animados, toque e desafios) esperam o fim dos 7 dias de teste da Alpha.
+> **27/12/2026: as quatro etapas estão programadas.** O dono escolheu primeiro as etapas 1 e 2 e, no mesmo dia, pediu os serviços animados já, sem esperar os 7 dias da Alpha.
 
 ![Construir, Carreiras, Evolução e Início](assets/bairro/telas.jpg)
 
@@ -38,9 +38,11 @@
 - **No jogo:** item `promocao` em `todayForYou`, no próximo passo e no contador do menu (Conflito para a militar, Cidadão para as civis). O da militar abre `/conflito#evolucao`.
 - **No celular:** assunto `carreira`, por `promotionNews`, uma vez por pessoa, patente e caso: pode evoluir; só o tempo cumprido, dizendo o que falta; promovido pela fila. Precisa das chaves do doc 36, seção 5.
 
-## 5. Etapa 3: os vinte serviços
+## 5. Etapa 3: os vinte serviços (programada)
 
-| Patente  | Serviço                   | Tempo   | XP  | Material | Chance | Hospital | Existe |
+![Serviço em curso, lista, ajuda e desafios](assets/servicos-militares/telas-no-jogo.jpg)
+
+| Patente  | Serviço                   | Tempo   | XP  | Material | Chance | Hospital | Já existia |
 | -------- | ------------------------- | ------- | --- | -------- | ------ | -------- | ------ |
 | Soldado | Transporte de mantimentos | 20 min | 10 | 4 | – | – | sim |
 | Soldado | Manutenção de equipamentos | 45 min | 18 | 8 | – | – | sim |
@@ -65,30 +67,31 @@
 
 - **Valores ilustrativos nos 14 novos**, à espera do dono. Seguem o ritmo dos atuais. O teto de 80 XP militar por dia não muda, então a promoção não fica mais rápida. Nenhum paga Đ.
 - Os serviços da patente anterior continuam abertos (`minRank`, como hoje).
-- **Cuidado principal:** `servicesSchema` exige uma entrada por serviço, e o banco em uso tem `war.services` gravado com 6. Só acrescentar os 14 faria `payTable` falhar e derrubaria a tela do Conflito inteira. O valor gravado precisa ser completado com o padrão na leitura, com teste que parte dos 6.
+- **Tabela gravada com 6 serviços:** `servicesSchema` completa o que falta com o padrão, e `seedDefaults` grava os novos ao subir a API, sem mudar os que o admin editou. Há teste que parte dos 6.
 - Medalhas contam serviços do histórico: só podem subir. A meta semanal de 40 fica igual.
 
 ### Animação
 
-- As cenas do protótipo estão em `scripts/prototipos/servicos-3d.ts`; cada uma é uma função do tempo e fecha o ciclo sem salto.
-- O soldado é o do dono. Em `tropas.glb` cada parte da armadura já é uma casca separada, então `scripts/prototipos/soldado.ts` separa braços e pernas e os dobra. **Não precisa do `.blend` nem de arquivo novo.**
-- No jogo: carregar sob demanda, uma cena por vez, foto parada na lista e com movimento reduzido, e parar ao sair da tela. Trocar o material do protótipo pelo do mapa, mais leve, e medir num celular.
-- Som de cada cena por `useAmbient()` e `play()` (doc 44).
+- As cenas ficam em `apps/web/src/conflict/services/scenes.ts`; cada uma é uma função do tempo e fecha o ciclo sem salto. O soldado é o do dono: em `tropas.glb` cada parte da armadura já é uma casca separada, e `trooper.ts` separa braços e pernas e os dobra.
+- `ServiceScene` baixa a cena só quando há serviço em curso, uma por vez, e solta a placa de vídeo ao sair. Até ela chegar, sem 3D ou com movimento reduzido, fica a foto (`art/servicos`), a mesma da lista.
+- Som de fundo por serviço em `SERVICE_SCENES` (doc 44).
 - A cruz da saúde é verde: a cruz vermelha é emblema protegido.
+- **Serviço novo** precisa de: `SERVICES`, `DEFAULT_SERVICES`, `TOUCHES`, `SERVICE_ICON`, `SERVICE_SCENES`, uma cena e uma foto; o de risco, também de `CHALLENGE_OF`.
+- **Falta medir** a cena num celular.
 
-## 6. Etapa 4: toque e desafios
+## 6. Etapa 4: ajuda e desafios (programada)
 
-- **Toque:** uma vez por serviço, 10 segundos, opcional, +10% de XP. Cinco gestos servem às 20 cenas: arrastar, girar, tocar no tempo certo, segurar e escolher. O servidor sorteia, confere e aplica o bônus na conclusão; o cliente nunca envia XP.
-- **Desafio final dos serviços de risco:** rota, mensagem cifrada ou carga do comboio, com as regras que já existem.
+- **Ajuda** (`war/touch.ts`, `militar.ajuda`): três jogadas de até 6 segundos, uma vez por serviço, enquanto ele corre. Duas certas bastam para somar `war.touch_xp_pct` (10%, ilustrativo) ao XP. Errar, sair ou não tentar não tira nada. Cinco gestos: tocar no tempo, arrastar, girar, segurar e escolher. O servidor sorteia, confere e aplica.
+- **Desafio final dos de risco** (`CHALLENGE_OF`): rota na Patrulha e na Evacuação; mensagem cifrada nas Trincheiras e no Reconhecimento; carga do comboio no Resgate e no Socorro. Uma chance só; abandonar conta como falha. Se o tempo da rodada acabar, vale o que estava montado.
 
 ## 7. Decisões do dono
 
 | Assunto                       | Recomendação                                                                  |
 | ----------------------------- | ----------------------------------------------------------------------------- |
-| Quando começar | **Decidido em 27/12/2026:** etapas 1 e 2 agora; 3 e 4 depois dos 7 dias de teste da Alpha |
+| Quando começar | **Decidido em 27/12/2026:** etapas 1 e 2 e, no mesmo dia, 3 e 4 também |
 | Uma animação por serviço (20) ou por patente (5) | Por serviço                                                |
 | Serviços da patente anterior  | Continuam abertos                                                             |
-| Valores dos 14 novos          | Os da seção 5                                                                 |
+| Valores dos 14 novos          | Os da seção 5, em uso; o dono pode mudar em Configuração (`war.services`) |
 | Toque na cena                 | Opcional, +10% de XP, sem punição                                             |
 | Horas que faltam | Nas seis carreiras (feito) |
 
@@ -96,7 +99,8 @@
 
 ```bash
 node scripts/prototipos/servicos-3d.mjs <pasta> 1 <cenas…>   # fotos das cenas (60 no lugar de 1: quadros do vídeo)
-node scripts/prototipos/servicos.mjs <pasta>                 # telas
+node scripts/prototipos/servicos.mjs <pasta>                 # telas do protótipo
 # copie os .jpg, com até 900 px, para docs/assets/servicos-militares
 node scripts/prototipos/pdf-servicos.mjs                     # PDF
+# foto da lista: .webp de 400x225 em apps/web/src/art/servicos
 ```

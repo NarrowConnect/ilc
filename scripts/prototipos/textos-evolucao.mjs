@@ -1,4 +1,4 @@
-// Plano do bairro que evolui em linguagem simples (doc 50). Fonte única do PDF.
+// Plano do bairro que evolui em linguagem simples (doc 52). Fonte única do PDF.
 // Todos os valores são propostas, à espera do dono.
 export const PAGO = { pao: 1.105, farinha: 1.445, trigo: 0.48, tabua: 1.445, aco: 1.98 };
 

@@ -28,7 +28,7 @@ import { DailyPanel } from './DailyPanel';
 
 /** Cidadão: tudo que é da pessoa (carteira, indicadores, carreira, justiça). Doc 27. */
 export function Citizen() {
-  const { me } = useSession();
+  const { me, reload } = useSession();
   const explain = useExplain();
   const today = useToday('/cidadao');
   const [wallet, setWallet] = useState<WalletT | null>(null);
@@ -36,7 +36,9 @@ export function Citizen() {
     api<WalletT>('/wallet')
       .then(setWallet)
       .catch(() => {});
-  }, []);
+    // Conduta, mérito e XP mudam com o que a pessoa faz no jogo.
+    void reload();
+  }, [reload]);
   if (!me?.profile) return null;
   const ind = me.indicators;
   const isAdmin = me.user.roles.includes('admin');
@@ -99,12 +101,16 @@ export function Citizen() {
                 'Índice de conduta (ILC). Cai com advertências e volta com o tempo.',
               ],
               [
-                ind.icf.score ?? '–',
+                ind.icf.score,
                 'Fiscal',
-                'Conformidade fiscal (ICF). Aparece quando há empresa com imposto.',
+                'Conformidade fiscal (ICF). Cai quando a sua empresa descumpre uma regra de imposto.',
               ],
               [ind.pmc, 'Mérito', 'Pontos de mérito cívico (PMC). Só vêm de mérito homologado.'],
-              [ind.xp ?? '–', 'XP', 'Experiência da sua carreira. Vem de quiz, leitura e missões.'],
+              [
+                ind.xp,
+                'XP',
+                'Experiência das suas carreiras, somada. Vem de quiz, leitura, missões e serviços.',
+              ],
             ] as const
           ).map(([v, l, text]) => (
             <button key={l} onClick={() => explain({ icon: <Info />, title: l, text })}>

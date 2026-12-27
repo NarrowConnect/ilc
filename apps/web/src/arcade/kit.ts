@@ -45,6 +45,18 @@ export function rod(a: [number, number, number], b: [number, number, number], r:
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.sub(p).normalize());
   return m;
 }
+/** Barra entre dois pontos, já presa a um grupo. */
+export const beam = (
+  a: [number, number, number],
+  b: [number, number, number],
+  r: number,
+  c: Paint,
+  parent: THREE.Object3D,
+) => {
+  const m = rod(a, b, r, c);
+  parent.add(m);
+  return m;
+};
 /** Imagem desenhada na hora, para telas, mostradores e símbolos. */
 export function drawn(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
@@ -57,7 +69,7 @@ export function drawn(w: number, h: number, draw: (x: CanvasRenderingContext2D) 
   return new THREE.MeshBasicMaterial({ map: t, transparent: true });
 }
 
-const city = new THREE.MeshLambertMaterial({ vertexColors: true });
+export const city = new THREE.MeshLambertMaterial({ vertexColors: true });
 const cityGeo = (kind: string, mask = 0) => {
   const g = modelGeometry(kind, mask).clone();
   g.computeBoundingBox();
@@ -260,6 +272,10 @@ export class Scene3D {
       this.renderer.setPixelRatio(this.ratio);
       this.resize();
     } else if (this.sun.castShadow) this.sun.castShadow = false;
+  }
+  /** Um quadro só, sem o laço. */
+  render() {
+    this.renderer.render(this.scene, this.cam);
   }
   dispose() {
     cancelAnimationFrame(this.raf);

@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Gift, Users, Zap } from 'lucide-react';
+import { Check, ChevronRight, Gift, Lock, Users, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { api, ApiError } from '../api';
 import { PlanIcon } from '../planIcons';
@@ -47,6 +47,32 @@ export function PlanStrip({ plan }: { plan: PlanData }) {
         <Gift size={18} />
       </span>
     </button>
+  );
+}
+
+/** Início de quem ainda está nos primeiros passos: a próxima ação grande e o caminho inteiro à vista (doc 50). */
+export function FirstSteps({ plan, extra, onMore }: { plan: PlanData; extra: number; onMore: () => void }) {
+  const { steps } = plan.journey;
+  const done = steps.filter((s) => s.done).length;
+  return (
+    <section className="first-steps">
+      <NextStep step={stepOf(plan)} />
+      <div className="between">
+        <button className="linkish" onClick={() => navigate('/plano')}>
+          Primeiros passos: {done} de {steps.length}
+        </button>
+        {extra ? (
+          <button className="linkish" onClick={onMore}>
+            Mais {extra} para hoje
+          </button>
+        ) : null}
+      </div>
+      <div className="trail" aria-hidden>
+        {steps.map((s) => (
+          <i key={s.id} className={s.done ? 'on' : ''} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -102,19 +128,22 @@ export function Plan() {
                 {daily.areas.map((a) => (
                   <Act
                     key={a.id}
-                    className={`plan-area ${a.done ? 'done' : ''}`}
+                    className={`plan-area ${a.done ? 'done' : ''} ${a.locked ? 'locked' : ''}`}
                     info={{
                       icon: <PlanIcon id={a.icon} />,
                       title: a.title,
-                      text: a.description,
+                      text: a.locked ?? a.description,
                       rows: a.done ? [{ icon: <Check />, label: 'Hoje', value: 'Feito' }] : undefined,
-                      action: { label: 'Ir', run: () => navigate(a.route) },
+                      action: { label: a.locked ? 'Ver carreiras' : 'Ir', run: () => navigate(a.route) },
                     }}
                   >
                     <Art id={AREA_ART[a.id] ?? 'praca'} height={76} />
                     <span>
-                      {a.title}
-                      {a.done ? <Check size={20} aria-label="Feito" /> : null}
+                      <span>
+                        {a.title}
+                        <small>{a.done ? 'Feito hoje' : a.short}</small>
+                      </span>
+                      {a.done ? <Check size={20} aria-label="Feito" /> : a.locked ? <Lock size={17} /> : null}
                     </span>
                   </Act>
                 ))}

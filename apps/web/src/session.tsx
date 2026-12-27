@@ -4,6 +4,7 @@ import {
   ApiError,
   logout as apiLogout,
   refreshSession,
+  sessionEnded,
   setAccessToken,
   setSessionLostHandler,
   type Me,
@@ -12,6 +13,7 @@ import {
 } from './api';
 
 import { dropPush } from './push';
+import { resetToday } from './today';
 
 /** `offline`: há conta neste aparelho, mas o servidor não respondeu. Não é o mesmo que ter saído. */
 type Status = 'loading' | 'anon' | 'authed' | 'offline';
@@ -46,7 +48,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setStatus('authed');
       return m;
     } catch (e) {
-      if (e instanceof ApiError && (e.status === 0 || e.status >= 500)) {
+      if (e instanceof ApiError && !sessionEnded(e.status)) {
         setStatus((s) => (s === 'authed' ? s : 'offline'));
         return null;
       }
@@ -65,6 +67,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setSessionLostHandler(() => {
+      resetToday();
       setMe(null);
       setStatus('anon');
     });
@@ -86,6 +89,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // O aparelho para de receber avisos desta conta antes de a sessão acabar.
     await dropPush();
     await apiLogout();
+    resetToday();
     setMe(null);
     setStatus('anon');
   }, []);

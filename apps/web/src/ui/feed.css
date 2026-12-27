@@ -895,6 +895,11 @@
   font-size: 22px;
   white-space: nowrap;
 }
+@media (max-width: 350px) {
+  .topbar.clean .t {
+    font-size: 17px;
+  }
+}
 
 /* A folha nunca sobe até a barra de notificações */
 .sheet,

@@ -138,6 +138,7 @@ export interface ServiceDef {
   /** Patente mínima (0 a 4). */
   minRank: number;
 }
+/** Quatro por patente (doc 49). Os da patente anterior continuam abertos. */
 export const SERVICES: ServiceDef[] = [
   {
     id: 'mantimentos',
@@ -150,6 +151,20 @@ export const SERVICES: ServiceDef[] = [
     id: 'manutencao',
     name: 'Manutenção de equipamentos',
     description: 'Revise viaturas e geradores na oficina.',
+    risk: false,
+    minRank: 0,
+  },
+  {
+    id: 'acampamento',
+    name: 'Montar acampamento',
+    description: 'Firme as estacas e arme as barracas da tropa.',
+    risk: false,
+    minRank: 0,
+  },
+  {
+    id: 'cozinha',
+    name: 'Cozinha de campanha',
+    description: 'Prepare a comida quente do acampamento.',
     risk: false,
     minRank: 0,
   },
@@ -168,9 +183,44 @@ export const SERVICES: ServiceDef[] = [
     minRank: 1,
   },
   {
+    id: 'radio',
+    name: 'Posto de rádio',
+    description: 'Ache o sinal e mantenha as bases em contato.',
+    risk: false,
+    minRank: 1,
+  },
+  {
+    id: 'socorros',
+    name: 'Primeiros socorros',
+    description: 'Cuide dos feridos na tenda de saúde.',
+    risk: false,
+    minRank: 1,
+  },
+  {
     id: 'trincheira',
     name: 'Apoio em trincheiras',
     description: 'Abasteça uma posição avançada.',
+    risk: true,
+    minRank: 2,
+  },
+  {
+    id: 'recrutas',
+    name: 'Instrução de recrutas',
+    description: 'Comande o treino do pelotão novo.',
+    risk: false,
+    minRank: 2,
+  },
+  {
+    id: 'ponte',
+    name: 'Ponte de campanha',
+    description: 'Monte a travessia, tábua por tábua.',
+    risk: false,
+    minRank: 2,
+  },
+  {
+    id: 'reconhecimento',
+    name: 'Reconhecimento',
+    description: 'Observe o terreno sem ser visto.',
     risk: true,
     minRank: 2,
   },
@@ -180,6 +230,55 @@ export const SERVICES: ServiceDef[] = [
     description: 'Guie um comboio isolado até a linha segura.',
     risk: true,
     minRank: 3,
+  },
+  {
+    id: 'mapa',
+    name: 'Mesa de operações',
+    description: 'Planeje os movimentos com os oficiais.',
+    risk: false,
+    minRank: 3,
+  },
+  {
+    id: 'fortificacao',
+    name: 'Reforço das defesas',
+    description: 'Erga o muro da base com o guindaste.',
+    risk: false,
+    minRank: 3,
+  },
+  {
+    id: 'civis',
+    name: 'Evacuação de civis',
+    description: 'Leve as famílias em segurança até o helicóptero.',
+    risk: true,
+    minRank: 3,
+  },
+  {
+    id: 'revista',
+    name: 'Revista das tropas',
+    description: 'Passe a tropa em revista.',
+    risk: false,
+    minRank: 4,
+  },
+  {
+    id: 'cerimonia',
+    name: 'Cerimônia da bandeira',
+    description: 'Conduza o hasteamento da bandeira.',
+    risk: false,
+    minRank: 4,
+  },
+  {
+    id: 'exercicio',
+    name: 'Exercício nacional',
+    description: 'Coordene o treino dos blindados.',
+    risk: false,
+    minRank: 4,
+  },
+  {
+    id: 'ajuda',
+    name: 'Socorro à população',
+    description: 'Lance mantimentos de paraquedas a quem precisa.',
+    risk: true,
+    minRank: 4,
   },
 ];
 export const SERVICE_IDS = SERVICES.map((s) => s.id) as [string, ...string[]];
@@ -194,19 +293,38 @@ const servicePay = z.object({
   chancePct: z.number().min(0).max(100).default(100),
   hospitalHours: z.number().min(0).max(240).default(0),
 });
-export const servicesSchema = z.object(
-  Object.fromEntries(SERVICES.map((s) => [s.id, servicePay])) as Record<string, typeof servicePay>,
-);
 export type ServicePay = z.infer<typeof servicePay>;
+/** O combinado de um serviço em curso. `touch`: a ajuda na cena, que se tenta uma vez só. */
+export type ServiceTerms = ServicePay & { touch?: 'feito' | 'acertou' };
 
 export const DEFAULT_SERVICES: Record<string, ServicePay> = {
   mantimentos: { minutes: 20, xp: 10, material: 4, chancePct: 100, hospitalHours: 0 },
   manutencao: { minutes: 45, xp: 18, material: 8, chancePct: 100, hospitalHours: 0 },
+  acampamento: { minutes: 30, xp: 13, material: 6, chancePct: 100, hospitalHours: 0 },
+  cozinha: { minutes: 60, xp: 21, material: 9, chancePct: 100, hospitalHours: 0 },
   guarda: { minutes: 120, xp: 30, material: 10, chancePct: 100, hospitalHours: 0 },
   patrulha: { minutes: 30, xp: 30, material: 8, chancePct: 85, hospitalHours: 2 },
+  radio: { minutes: 45, xp: 18, material: 8, chancePct: 100, hospitalHours: 0 },
+  socorros: { minutes: 60, xp: 21, material: 9, chancePct: 100, hospitalHours: 0 },
   trincheira: { minutes: 45, xp: 45, material: 14, chancePct: 75, hospitalHours: 4 },
+  recrutas: { minutes: 60, xp: 21, material: 9, chancePct: 100, hospitalHours: 0 },
+  ponte: { minutes: 90, xp: 26, material: 12, chancePct: 100, hospitalHours: 0 },
+  reconhecimento: { minutes: 40, xp: 38, material: 10, chancePct: 80, hospitalHours: 3 },
   resgate: { minutes: 60, xp: 60, material: 20, chancePct: 65, hospitalHours: 6 },
+  mapa: { minutes: 60, xp: 21, material: 10, chancePct: 100, hospitalHours: 0 },
+  fortificacao: { minutes: 90, xp: 26, material: 14, chancePct: 100, hospitalHours: 0 },
+  civis: { minutes: 50, xp: 50, material: 16, chancePct: 70, hospitalHours: 5 },
+  revista: { minutes: 45, xp: 18, material: 8, chancePct: 100, hospitalHours: 0 },
+  cerimonia: { minutes: 60, xp: 21, material: 10, chancePct: 100, hospitalHours: 0 },
+  exercicio: { minutes: 120, xp: 30, material: 14, chancePct: 100, hospitalHours: 0 },
+  ajuda: { minutes: 60, xp: 60, material: 20, chancePct: 65, hospitalHours: 6 },
 };
+/** O banco pode ter a tabela de antes dos serviços novos: o que falta entra com o valor padrão. */
+export const servicesSchema = z.object(
+  Object.fromEntries(
+    SERVICES.map((s) => [s.id, servicePay.default(DEFAULT_SERVICES[s.id]!)]),
+  ) as unknown as Record<string, typeof servicePay>,
+);
 /** Patente mínima para formar divisões e fortificar (Capitão). Guerra e trégua são do Alto Comando. */
 export const STAFF_RANK = 3;
 

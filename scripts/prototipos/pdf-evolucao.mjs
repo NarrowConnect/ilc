@@ -1,5 +1,5 @@
 /* global console, document, process */
-// PDF do bairro que evolui (doc 50): node scripts/prototipos/pdf-evolucao.mjs
+// PDF do bairro que evolui (doc 52): node scripts/prototipos/pdf-evolucao.mjs
 // Usa as fotos de docs/assets/evolucao (evolucao-3d.mjs e evolucao.mjs).
 import fs from 'node:fs';
 import path from 'node:path';

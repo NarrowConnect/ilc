@@ -1,5 +1,5 @@
 /* global Buffer, console, document, process */
-// Cenas do bairro que evolui (doc 50): node scripts/prototipos/evolucao-3d.mjs <pasta> <quadros> [cena…].
+// Cenas do bairro que evolui (doc 52): node scripts/prototipos/evolucao-3d.mjs <pasta> <quadros> [cena…].
 // Com 1 quadro, grava uma foto de cada cena; com mais, os quadros do vídeo.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

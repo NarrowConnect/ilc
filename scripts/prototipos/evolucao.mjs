@@ -1,5 +1,5 @@
 /* global document, console, process */
-// Telas do bairro que evolui (doc 50): node scripts/prototipos/evolucao.mjs <pasta> [tela…].
+// Telas do bairro que evolui (doc 52): node scripts/prototipos/evolucao.mjs <pasta> [tela…].
 // A pasta já precisa ter as fotos de evolucao-3d.mjs.
 import { spawn } from 'node:child_process';
 import path from 'node:path';

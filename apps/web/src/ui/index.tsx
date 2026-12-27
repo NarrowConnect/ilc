@@ -330,7 +330,7 @@ export const useToast = () => useContext(ToastCtx);
 const isGain = (t: ToastItem) => t.tone === 'ok' && typeof t.text === 'string' && /\+\s?(Đ|\d)/.test(t.text);
 /** Frase longa fica mais tempo na tela. */
 export const readingMs = (text: ReactNode) =>
-  Math.min(8000, Math.max(3000, 1500 + 60 * (typeof text === 'string' ? text.length : 40)));
+  typeof text === 'string' ? Math.min(8000, Math.max(3000, 1500 + 60 * text.length)) : 6000;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);

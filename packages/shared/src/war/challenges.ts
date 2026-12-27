@@ -2,7 +2,7 @@ import { ROUTE_ACTIVITY } from './rules.js';
 
 /**
  * Desafios que fecham os serviços de risco (doc 33, seção 9). Cada serviço tem o seu:
- * patrulha, a rota (`rules.ts`); trincheira, a mensagem cifrada; resgate, a carga do comboio.
+ * a rota (`rules.ts`), a mensagem cifrada ou a carga do comboio.
  * Todos cabem no mesmo prazo, 100 segundos.
  */
 export const CONVOY_ACTIVITY = 'militar.comboio';
@@ -10,13 +10,23 @@ export const MESSAGE_ACTIVITY = 'militar.mensagem';
 export const CHALLENGE_OF: Record<string, string> = {
   patrulha: ROUTE_ACTIVITY,
   trincheira: MESSAGE_ACTIVITY,
+  reconhecimento: MESSAGE_ACTIVITY,
   resgate: CONVOY_ACTIVITY,
+  civis: ROUTE_ACTIVITY,
+  ajuda: CONVOY_ACTIVITY,
 };
 export const CHALLENGE_NAME: Record<string, string> = {
   [ROUTE_ACTIVITY]: 'Desafio de rota',
   [CONVOY_ACTIVITY]: 'Carga do comboio',
   [MESSAGE_ACTIVITY]: 'Mensagem cifrada',
 };
+/** Acertos para passar, em palavras. */
+export const CHALLENGE_GOAL: Record<string, string> = {
+  [ROUTE_ACTIVITY]: '3 acertos em 5',
+  [CONVOY_ACTIVITY]: '3 acertos em 4',
+  [MESSAGE_ACTIVITY]: '3 acertos em 4',
+};
+export const CHALLENGE_SECONDS = 100;
 
 export const CONVOY_ROUNDS = 4;
 export const CONVOY_SECONDS = 25;

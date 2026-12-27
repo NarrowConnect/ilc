@@ -22,6 +22,7 @@ import {
   Trophy,
   User,
   UserRound,
+  VenetianMask,
   Wallet,
   CalendarDays,
 } from 'lucide-react';
@@ -41,7 +42,7 @@ export const NAV = [
     label: 'Início',
     about: 'O Feed da nação, o seu resumo e o que espera por você hoje.',
     Icon: Home,
-    match: ['/', '/plano', '/jogos', '/copa', '/infiltrados'],
+    match: ['/', '/plano', '/jogos', '/copa', '/infiltrados', '/c'],
   },
   {
     path: '/mundo',
@@ -75,6 +76,8 @@ export const NAV = [
       '/perfil',
       '/avisos',
       '/carreiras',
+      '/esquadrao',
+      '/medalhas',
       '/projetos',
       '/justica',
       '/homologacao',
@@ -89,9 +92,16 @@ const DOORS: { path: string; label: string; about: string; art: ArtId; Icon: typ
   {
     path: '/jogos',
     label: 'Jogos',
-    about: 'Quiz, Despacho e Memória em um lugar só.',
+    about: 'Todos os jogos em um lugar só, com o que ainda paga hoje.',
     art: 'museu',
     Icon: Gamepad2,
+  },
+  {
+    path: '/infiltrados',
+    label: 'Infiltrados',
+    about: 'Partida em grupo: ache os espiões no Arquivo, ou seja um deles.',
+    art: 'tropa',
+    Icon: VenetianMask,
   },
   {
     path: '/carreiras',

@@ -1,4 +1,4 @@
-import type { FeedOverlay, FinishedBattle, ServicePay, StaffSkill, StoryPoll, WarState } from '@nd/shared';
+import type { FeedOverlay, FinishedBattle, ServiceTerms, StaffSkill, StoryPoll, WarState } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
@@ -2028,7 +2028,7 @@ export const militaryServices = pgTable(
       .notNull()
       .default('andamento'),
     /** Duração, XP, chance e hospital valendo no momento em que o serviço começou. */
-    terms: jsonb('terms').$type<ServicePay>().notNull(),
+    terms: jsonb('terms').$type<ServiceTerms>().notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
     /** Início do desafio de rota (serviços de risco): começa uma vez só. */

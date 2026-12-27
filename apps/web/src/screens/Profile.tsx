@@ -178,8 +178,8 @@ export function Profile() {
               ['showProfile', 'Perfil visível para outros cidadãos'],
               ['showMerits', 'Condecorações e títulos'],
               ['showBalance', 'Saldo e patrimônio'],
-              ['showIlc', 'ILC'],
-              ['showIcf', 'ICF'],
+              ['showIlc', 'Conduta (ILC)'],
+              ['showIcf', 'Fiscal (ICF)'],
               ['showNameOnPlot', 'Meu nome no terreno do Mundo'],
             ] as [keyof Privacy, string][]
           ).map(([k, label]) => (

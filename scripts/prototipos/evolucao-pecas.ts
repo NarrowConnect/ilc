@@ -1,4 +1,4 @@
-// Peças novas do bairro que evolui (doc 50), no mesmo estilo e com as mesmas cores dos modelos do Mundo.
+// Peças novas do bairro que evolui (doc 52), no mesmo estilo e com as mesmas cores dos modelos do Mundo.
 import * as THREE from 'three';
 import { C, Mb } from '../../apps/web/src/world/models';
 

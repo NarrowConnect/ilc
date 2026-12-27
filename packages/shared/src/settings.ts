@@ -1341,6 +1341,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 33',
   },
   {
+    key: 'war.touch_xp_pct',
+    value: 10,
+    unit: 'pct',
+    description: 'XP a mais para quem acerta a ajuda na cena do serviço militar',
+    status: 'ilustrativo',
+    ref: 'doc 49',
+  },
+  {
     key: 'xp.daily_cap_military',
     value: 80,
     description: 'Teto diário de XP vindo dos serviços militares',

@@ -15,7 +15,7 @@ import { api, ApiError } from '../api';
 import { when } from '../format';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
-import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
+import { Button, Card, Field, Pill, ProgressBar, Sheet, Spinner, Tabs, useToast } from '../ui';
 import { useExplain } from '../ui/Hint';
 
 interface Appeal {
@@ -725,6 +725,7 @@ function MeritCard({ act }: { act: Act }) {
     category: 1,
     justification: '',
   });
+  const [form, setForm] = useState(false);
   const load = useCallback(() => {
     api<MeritData>('/merit').then(setM);
   }, []);
@@ -759,64 +760,70 @@ function MeritCard({ act }: { act: Act }) {
           Suas indicações: {m.nominations.map((n) => `${MERIT_AREA_LABEL[n.area]} (${n.status})`).join(', ')}.
         </p>
       )}
-      <div className="sec">Indicar um mérito</div>
-      <Field label="E-mail do cidadão (vazio = você mesmo)">
-        <input
-          className="input"
-          value={f.nomineeEmail}
-          onChange={(e) => setF({ ...f, nomineeEmail: e.target.value })}
-        />
-      </Field>
-      <Field label="Área">
-        <select
-          className="input"
-          value={f.area}
-          onChange={(e) => setF({ ...f, area: e.target.value as MeritArea })}
-        >
-          {MERIT_AREA_IDS.map((a) => (
-            <option key={a} value={a}>
-              {MERIT_AREA_LABEL[a]}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Categoria sugerida">
-        <select
-          className="input"
-          value={f.category}
-          onChange={(e) => setF({ ...f, category: Number(e.target.value) })}
-        >
-          {CIVIC_CATEGORIES.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Contribuição e comprovação">
-        <textarea
-          className="input"
-          rows={3}
-          maxLength={2000}
-          value={f.justification}
-          onChange={(e) => setF({ ...f, justification: e.target.value })}
-        />
-      </Field>
-      <Button
-        block
-        disabled={f.justification.trim().length < 30}
-        onClick={() =>
-          act(
-            () => api('/merit/nominate', { method: 'POST', body: f }),
-            'Indicação enviada para homologação',
-          ).then(() => {
-            setF({ ...f, justification: '' });
-            load();
-          })
-        }
-      >
-        Enviar indicação
+      <Button block variant="secondary" style={{ marginTop: 12 }} onClick={() => setForm(true)}>
+        Indicar um mérito
       </Button>
+      <Sheet open={form} onClose={() => setForm(false)} title="Indicar um mérito" tall solid>
+        <div className="stack">
+          <Field label="E-mail do cidadão (deixe vazio para indicar você)">
+            <input
+              className="input"
+              value={f.nomineeEmail}
+              onChange={(e) => setF({ ...f, nomineeEmail: e.target.value })}
+            />
+          </Field>
+          <Field label="Área">
+            <select
+              className="input"
+              value={f.area}
+              onChange={(e) => setF({ ...f, area: e.target.value as MeritArea })}
+            >
+              {MERIT_AREA_IDS.map((a) => (
+                <option key={a} value={a}>
+                  {MERIT_AREA_LABEL[a]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Categoria sugerida">
+            <select
+              className="input"
+              value={f.category}
+              onChange={(e) => setF({ ...f, category: Number(e.target.value) })}
+            >
+              {CIVIC_CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="O que a pessoa fez e como comprovar (30 letras ou mais)">
+            <textarea
+              className="input"
+              rows={3}
+              maxLength={2000}
+              value={f.justification}
+              onChange={(e) => setF({ ...f, justification: e.target.value })}
+            />
+          </Field>
+          <Button
+            block
+            disabled={f.justification.trim().length < 30}
+            onClick={() =>
+              act(
+                () => api('/merit/nominate', { method: 'POST', body: f }),
+                'Indicação enviada para homologação',
+              ).then(() => {
+                setF({ ...f, justification: '' });
+                load();
+              })
+            }
+          >
+            Enviar indicação
+          </Button>
+        </div>
+      </Sheet>
     </Card>
   );
 }

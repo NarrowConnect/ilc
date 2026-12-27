@@ -91,7 +91,10 @@ describe.skipIf(!baseUrl)('plano do dia (integração)', () => {
 
   it('três áreas diferentes fecham o dia; o prêmio sai uma vez só e um novo dia recomeça', async () => {
     const u = await citizen();
-    expect((await plan(u)).next).toMatchObject({ title: 'Escolha o seu lote', route: '/mundo' });
+    expect((await plan(u)).next).toMatchObject({ title: 'Escolha o seu lote', route: '/mundo#terreno' });
+    // Quem não tem carreira vê por que Trabalhar e Servir estão fechadas.
+    const locked = (await plan(u)).daily.areas.filter((a) => a.locked).map((a) => a.id);
+    expect(locked).toEqual(['trabalho', 'nacao']);
     await play(u, MINIGAMES.quiz_diario.code, 80);
     await play(u, MINIGAMES.quiz.code, 80); // mesma área: não conta de novo
     await play(u, MINIGAMES.memoria.code, 0); // sem pontos: não conta

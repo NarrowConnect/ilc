@@ -12,7 +12,7 @@ Entrega de 2026-12-20. Motivo: o dono sentiu que havia informação demais difí
 | Mundo | `/mundo` | mapa 3D |
 | Conflito | `/conflito` | mapa de guerra, comando e serviços militares ([doc 33](33_CONFLITO.md)); contador quando um serviço espera a conclusão ou a promoção militar está pronta |
 | Governo | `/governo` | transparência, despesas, ciência, votação |
-| Cidadão | `/cidadao`, `/carteira`, `/perfil`, `/carreiras`, `/justica`, `/homologacao`, `/admin/*` | saldo, indicadores ILC/ICF/PMC/XP, atalhos |
+| Cidadão | `/cidadao`, `/carteira`, `/perfil`, `/carreiras`, `/esquadrao`, `/medalhas`, `/justica`, `/homologacao`, `/admin/*` | saldo, indicadores ILC/ICF/PMC/XP, atalhos |
 | Mais | (folha) | Carteira, Jogos, Carreiras, Justiça, Perfil e, para admin, Homologação, Painel de economia, Configuração |
 
 O Perfil perdeu as seções Carreira e Administração (agora na aba Cidadão e no Mais). Cabe em 320 px (fonte 10,5 px).

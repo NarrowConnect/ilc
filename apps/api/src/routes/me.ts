@@ -1,5 +1,5 @@
-import { completeOnboarding, DEFAULT_PRIVACY, getSettings, type Privacy } from '@nd/core';
-import { auditLog, profiles, TRAJECTORIES, users } from '@nd/db';
+import { civicScore, completeOnboarding, DEFAULT_PRIVACY, getSettings, type Privacy } from '@nd/core';
+import { auditLog, meritAwards, profiles, TRAJECTORIES, users, xpEvents } from '@nd/db';
 import { and, eq, isNotNull, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -44,8 +44,20 @@ export async function meRoutes(app: FastifyInstance, ctx: DomainContext & { guar
   app.get('/me', { preHandler: guards.authenticate }, async (req) => {
     const [u] = await ctx.db.select().from(users).where(eq(users.id, req.user!.id));
     const [p] = await ctx.db.select().from(profiles).where(eq(profiles.userId, u!.id));
-    const s = await getSettings(ctx.db, ['civic.initial_score', 'civic.classes']);
-    const ilc = s['civic.initial_score'] as number;
+    const uid = u!.id;
+    const [s, ilc, icf, [merit], [xp]] = await Promise.all([
+      getSettings(ctx.db, ['civic.classes']),
+      civicScore(ctx.db, uid),
+      civicScore(ctx.db, uid, 'sift'),
+      ctx.db
+        .select({ n: sql<number>`coalesce(sum(${meritAwards.pmc}), 0)::int` })
+        .from(meritAwards)
+        .where(eq(meritAwards.userId, uid)),
+      ctx.db
+        .select({ n: sql<number>`coalesce(sum(${xpEvents.xp}), 0)::int` })
+        .from(xpEvents)
+        .where(eq(xpEvents.userId, uid)),
+    ]);
     return {
       user: {
         id: u!.id,
@@ -70,12 +82,12 @@ export async function meRoutes(app: FastifyInstance, ctx: DomainContext & { guar
           }
         : null,
       avatarHint: u!.googlePicture,
-      // Fase 1: ILC parte de 100; ICF é provisório (sem atividade fiscal); PMC e XP chegam nas fases 4 e 2.
+      // Os mesmos números de Justiça e Carreiras; o XP soma todas as carreiras.
       indicators: {
-        ilc: { score: ilc, ...classify(ilc, s['civic.classes'] as ClassBand[]) },
-        icf: { score: null, provisional: true },
-        pmc: 0,
-        xp: null,
+        ilc: { score: ilc.score, ...classify(ilc.score, s['civic.classes'] as ClassBand[]) },
+        icf: { score: icf.score },
+        pmc: merit!.n,
+        xp: xp!.n,
       },
     };
   });

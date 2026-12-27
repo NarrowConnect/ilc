@@ -1333,6 +1333,20 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Vinte serviços militares animados
+
+- **Decisão do dono:** fazer já os serviços animados, sem esperar os 7 dias da Alpha (muda a escolha feita horas antes).
+- **Serviços:** quatro por patente, 20 no total, cada um com a própria cena 3D feita com o soldado do jogo. O General, que não ganhava nenhum, passa a ter quatro.
+- **Ajuda na cena:** três jogadas curtas, uma vez por serviço; acertar soma 10% de XP, errar não tira nada.
+- **Desafio final:** os serviços de risco agora variam entre rota, mensagem cifrada e carga do comboio.
+- **Valores:** os 14 serviços novos e os 10% da ajuda são ilustrativos, à espera do dono. Nenhum paga Đ e o teto de 80 XP por dia não mudou.
+- **Banco em uso:** a API completa sozinha a tabela `war.services` ao subir, sem mexer no que o admin editou. Sem migration e sem APK novo.
+- **Conferido:** testes, tipos, lint e formatação limpos; os cinco gestos e os três desafios jogados no navegador até o fim, em 384 e 320 px. Falta medir a cena 3D num celular de verdade.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono para esta entrega.
+- **Pendente:** o dono reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
 ## 27/12/2026 — Quizzes e jogos voltam a contar no plano, nos passos e nas medalhas
 
 **Origem:** relato de um jogador, que não conseguia concluir as tarefas. O dono pediu para validar e autorizou no cartão corrigir e enviar à `main`.
@@ -1363,12 +1377,20 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Revisão da experiência do jogador
+
+- **Pedido do dono:** revisar a UX do jogo inteiro, para ficar mais intuitivo e divertido, e autorização para já programar as melhorias de tela.
+- **Feito:** [doc 50](50_REVISAO_DE_UX.md). Aviso na hora quando uma tarefa conta, atalhos que abrem o lugar certo, balões e lista de lugares no Mundo, começo guiado, prova de carreira explicada, telas vazias com saída e textos internos trocados.
+- **Defeitos corrigidos:** números parados na aba Cidadão, saída da conta quando o servidor está ocupado, abas do menu apagadas e aviso de erro atrás da janela.
+- **Sem** migration, parâmetro novo, mudança de economia ou APK novo.
+- **Pendente:** autorização do dono para enviar à `main`; conferir num celular de verdade; a decisão sobre o dinheiro do começo (doc 50, seção 5).
+
 ## 27/12/2026 — Plano do bairro que cresce com os jogadores
 
 - **Pedido do dono:** plano em PDF com protótipo para obras em conjunto com atributos (água, saúde, comida e felicidade), cadeias de produção, porto, exportações com prazo, aeroporto, aviões com avisos, trem e pesquisas visíveis no bairro. Ele pediu perguntas antes do PDF e imagens para cada ideia.
 - **Decisões do dono (cartões):** votação dos jogadores; ajuda com material e trabalho; atributo baixo também reduz a produção; ampliar a própria empresa; fundo próprio para exportações; programar tudo assim que aprovar, sem esperar os 7 dias da Alpha.
-- **Feito:** [doc 50](50_PLANO_BAIRRO_QUE_CRESCE.md) e [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), com cenas 3D e 11 telas. **Nada foi programado no jogo.**
-- **Pendente:** as oito decisões do doc 50, seção 9.
+- **Feito:** [doc 52](52_PLANO_BAIRRO_QUE_CRESCE.md) e [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), com cenas 3D e 11 telas. **Nada foi programado no jogo.**
+- **Pendente:** as oito decisões do doc 52, seção 9.
 
 ---
 

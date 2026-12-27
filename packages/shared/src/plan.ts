@@ -22,12 +22,17 @@ interface PlanDef<T extends string> {
   description: string;
   route: string;
 }
+interface AreaDef extends PlanDef<PlanArea> {
+  /** O que fazer, em poucas palavras, embaixo do nome. */
+  short: string;
+}
 export type PlanArea = 'estudo' | 'jogo' | 'economia' | 'trabalho' | 'nacao' | 'convivio';
-export const PLAN_AREAS: PlanDef<PlanArea>[] = [
+export const PLAN_AREAS: AreaDef[] = [
   {
     id: 'estudo',
     icon: 'livro',
     title: 'Estudar',
+    short: 'Um quiz ou uma leitura',
     description: 'Faça um quiz com ao menos um acerto ou conclua um conteúdo da Biblioteca.',
     route: '/jogos',
   },
@@ -35,6 +40,7 @@ export const PLAN_AREAS: PlanDef<PlanArea>[] = [
     id: 'jogo',
     icon: 'jogo',
     title: 'Jogar',
+    short: 'Um jogo dos prédios',
     description: 'Pontue em qualquer jogo aberto a todos nos prédios ou termine uma partida de Infiltrados.',
     route: '/jogos',
   },
@@ -42,13 +48,15 @@ export const PLAN_AREAS: PlanDef<PlanArea>[] = [
     id: 'economia',
     icon: 'fabrica',
     title: 'Produzir',
+    short: 'Obra ou produção',
     description: 'Comece uma obra ou um ciclo da sua empresa, ou envie uma ordem ao mercado.',
-    route: '/mundo',
+    route: '/mundo#produzir',
   },
   {
     id: 'trabalho',
     icon: 'capacete',
     title: 'Trabalhar',
+    short: 'Missão da carreira',
     description: 'Resgate uma missão da sua carreira ou contribua com um projeto nacional.',
     route: '/carreiras',
   },
@@ -56,6 +64,7 @@ export const PLAN_AREAS: PlanDef<PlanArea>[] = [
     id: 'nacao',
     icon: 'escudo',
     title: 'Servir',
+    short: 'Serviço ou voto',
     description: 'Cumpra um serviço militar ou vote numa consulta aberta.',
     route: '/conflito#servicos',
   },
@@ -63,6 +72,7 @@ export const PLAN_AREAS: PlanDef<PlanArea>[] = [
     id: 'convivio',
     icon: 'conversa',
     title: 'Conviver',
+    short: 'Publicar ou comentar',
     description: 'Publique ou comente no Feed.',
     route: '/',
   },
@@ -75,7 +85,7 @@ export const JOURNEY: PlanDef<JourneyStep>[] = [
     icon: 'mapa',
     title: 'Escolha o seu lote',
     description: 'Seu terreno já é seu. Diga onde ele fica no Mundo.',
-    route: '/mundo',
+    route: '/mundo#terreno',
   },
   {
     id: 'quiz',
@@ -89,7 +99,7 @@ export const JOURNEY: PlanDef<JourneyStep>[] = [
     icon: 'martelo',
     title: 'Comece a sua casa',
     description: 'Inicie a primeira obra no terreno. Ela continua com o app fechado.',
-    route: '/mundo',
+    route: '/mundo#terreno',
   },
   {
     id: 'jogo',

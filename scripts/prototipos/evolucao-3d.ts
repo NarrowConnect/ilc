@@ -1,4 +1,4 @@
-// Cenas do bairro que evolui (doc 50). `cena` escolhe o desenho; `desenha(u)` anda o tempo de 0 a 1.
+// Cenas do bairro que evolui (doc 52). `cena` escolhe o desenho; `desenha(u)` anda o tempo de 0 a 1.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { C, Mb, modelGeometry } from '../../apps/web/src/world/models';

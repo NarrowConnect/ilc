@@ -1,5 +1,7 @@
 import {
   CAREERS,
+  CHALLENGE_NAME,
+  CHALLENGE_OF,
   MEDALS,
   SERVICES,
   serviceById,
@@ -90,7 +92,7 @@ export function nextStep(
   if (s.current?.status === 'rota' && !s.current.routeStarted)
     return {
       icon: <Route size={20} />,
-      title: 'Desafio de rota esperando',
+      title: `${CHALLENGE_NAME[CHALLENGE_OF[s.current.service]!]}: falta só isso`,
       detail: serviceById(s.current.service)!.name,
       label: 'Jogar',
       run: go.route,

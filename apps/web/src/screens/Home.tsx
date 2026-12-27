@@ -39,7 +39,7 @@ import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Round } from '../ui/Round';
 import { Feed } from './Feed';
-import { PlanStrip, stepOf } from './Plan';
+import { FirstSteps, PlanStrip, stepOf } from './Plan';
 import { Notifications } from './Notifications';
 import { useToday } from '../today';
 import { Sheet } from '../ui';
@@ -114,9 +114,12 @@ export function Home() {
           version={version}
           following={tab === 'seguindo'}
           onNewStory={() => setCompose('story')}
+          onNewPost={() => setCompose('post')}
           tabs={
             <>
-              {agenda ? (
+              {agenda && !agenda.plan.journey.claimed ? (
+                <FirstSteps plan={agenda.plan} extra={extra} onMore={() => setToday(true)} />
+              ) : agenda ? (
                 <div className="home-today">
                   <button className="go" onClick={() => navigate(agenda.plan.next.route)}>
                     <PlanIcon id={agenda.plan.next.icon} size={20} />

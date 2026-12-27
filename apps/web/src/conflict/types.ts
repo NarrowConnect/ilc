@@ -52,12 +52,17 @@ export interface War {
   services: {
     items: (ServiceDef & ServicePay & { locked: boolean })[];
     hospitalUntil: string | null;
+    /** XP a mais, em %, para quem acerta a ajuda na cena. */
+    touchPct: number;
     current: {
       id: string;
       service: string;
       status: 'andamento' | 'rota';
       endsAt: string;
       routeStarted: boolean;
+      startedAt: string;
+      touch: 'feito' | 'acertou' | null;
+      xp: number;
     } | null;
   };
   progress: {

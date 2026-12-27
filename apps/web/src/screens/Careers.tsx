@@ -11,6 +11,7 @@ import {
 import {
   Award,
   BookOpen,
+  Clock,
   DoorOpen,
   Gamepad2,
   Gauge,
@@ -81,6 +82,13 @@ interface Data {
   items: Career[];
   skills: string[];
   skillRules: CareerSkillRules;
+  exam?: ExamInfo;
+}
+interface ExamInfo {
+  questions: number;
+  admissionPct: number;
+  retryHours: number;
+  seconds: number;
 }
 
 const CAREER_ART: Record<string, ArtId> = {
@@ -191,11 +199,27 @@ export function Careers() {
         }}
       />
     );
+  const join = async (c: Career) => {
+    const ok = await act(() => api(`/careers/${c.id}/join`, { method: 'POST' }), 'Você entrou na carreira');
+    if (ok) void joined(c);
+    return ok;
+  };
   if (play)
     return (
       <Exam
         career={play.career}
         mode={play.mode}
+        passPct={
+          play.mode === 'admissao'
+            ? data?.exam?.admissionPct
+            : play.mode === 'promocao'
+              ? play.career.member?.promotion.exam.needPct
+              : undefined
+        }
+        retryHours={data?.exam?.retryHours}
+        onJoin={async () => {
+          if (await join(play.career)) setPlay(null);
+        }}
         onClose={() => {
           setPlay(null);
           load();
@@ -335,6 +359,7 @@ export function Careers() {
                       <div className="grow">
                         <PromoteButton
                           c={c}
+                          info={data.exam}
                           busy={busy}
                           exam={() => setPlay({ career: c, mode: 'promocao' })}
                           promote={() =>
@@ -401,19 +426,14 @@ export function Careers() {
                               rows: [{ icon: <Medal />, label: 'Primeira patente', value: c.ranks[0] }],
                               action: {
                                 label: 'Entrar',
-                                run: async () => {
-                                  const ok = await act(
-                                    () => api(`/careers/${c.id}/join`, { method: 'POST' }),
-                                    'Você entrou na carreira',
-                                  );
-                                  if (ok) void joined(c);
-                                },
+                                run: () => void join(c),
                               },
                             }
                           : {
                               icon: <GraduationCap />,
                               title: 'Prova de admissão',
-                              text: 'Uma prova curta sobre a carreira. Se não passar, dá para tentar de novo depois de um tempo.',
+                              text: 'Perguntas sobre a carreira. Fazer a prova não custa nada e não tira você de outra carreira.',
+                              rows: data.exam ? examRows(data.exam, data.exam.admissionPct) : undefined,
                               blocked:
                                 c.questions < 10
                                   ? 'Esta carreira ainda não tem perguntas suficientes.'
@@ -474,11 +494,13 @@ function PromotionStats({ p }: { p: Promotion }) {
 /** Um botão só: exame enquanto ele falta, depois a promoção com o que ainda falta explicado. */
 function PromoteButton({
   c,
+  info,
   busy,
   exam,
   promote,
 }: {
   c: Career;
+  info?: ExamInfo;
   busy: boolean;
   exam: () => void;
   promote: () => Promise<boolean>;
@@ -499,7 +521,8 @@ function PromoteButton({
         info={{
           icon: <GraduationCap />,
           title: 'Exame de promoção',
-          text: `Nota mínima ${p.exam.needPct}% para chegar a ${name}. Se não passar, há um intervalo até a próxima tentativa.`,
+          text: `Para chegar a ${name}.`,
+          rows: info ? examRows(info, p.exam.needPct) : undefined,
           action: { label: 'Começar exame', run: exam },
         }}
       >
@@ -548,21 +571,50 @@ function PromoteButton({
   );
 }
 
-function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: () => void }) {
+/** O tamanho da prova antes de começar. */
+const examRows = (e: ExamInfo, pct: number) => [
+  { icon: <BookOpen />, label: 'Perguntas', value: e.questions },
+  { icon: <Clock />, label: 'Tempo total', value: `${Math.round(e.seconds / 60)} min` },
+  { icon: <Target />, label: 'Para passar', value: `${pct}%` },
+  { icon: <Pause />, label: 'Se não passar', value: `Espera ${e.retryHours} h` },
+];
+
+function Exam({
+  career,
+  mode,
+  passPct,
+  retryHours,
+  onJoin,
+  onClose,
+}: {
+  career: Career;
+  mode: Mode;
+  /** Nota mínima da prova; o Quiz Profissional não tem. */
+  passPct?: number;
+  retryHours?: number;
+  onJoin: () => Promise<void>;
+  onClose: () => void;
+}) {
   const toast = useToast();
-  const [game, setGame] = useState<{ id: string; rounds: Round[] } | null>(null);
+  const [game, setGame] = useState<{ id: string; rounds: Round[]; until: number | null } | null>(null);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [result, setResult] = useState<Played | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<{ sessionId: string; public: { rounds: Round[] } }>(
+    api<{ sessionId: string; deadlineAt?: string; public: { rounds: Round[] } }>(
       `/activities/carreira.${mode}.${career.id}/sessions`,
       {
         method: 'POST',
       },
     )
-      .then((s) => setGame({ id: s.sessionId, rounds: s.public.rounds }))
+      .then((s) =>
+        setGame({
+          id: s.sessionId,
+          rounds: s.public.rounds,
+          until: s.deadlineAt ? Date.parse(s.deadlineAt) : null,
+        }),
+      )
       .catch((e) => {
         toast(e instanceof ApiError ? e.message : 'Não foi possível começar', 'danger');
         onClose();
@@ -580,8 +632,9 @@ function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: 
         body: { submission: { answers: next } },
       });
       setResult(r);
-      play(r.score === 100 ? 'conquista' : 'certo');
-      if (r.score === 100) celebrate('pequeno');
+      const passed = passPct === undefined ? r.score === 100 : r.score >= passPct;
+      play(passed ? 'conquista' : passPct === undefined ? 'certo' : 'aviso');
+      if (passed) celebrate(passPct === undefined ? 'pequeno' : undefined);
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
       onClose();
@@ -601,10 +654,29 @@ function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: 
           <Card
             title={
               <>
+                {passPct === undefined
+                  ? ''
+                  : result.score >= passPct
+                    ? 'Você passou! '
+                    : 'Ainda não foi desta vez. '}
                 Nota <Count to={result.score} show={(n) => `${n}%`} />
               </>
             }
           >
+            {passPct === undefined ? null : (
+              <p className="sm">
+                {result.score < passPct
+                  ? `A nota mínima é ${passPct}%. Dá para tentar de novo${retryHours ? ` em ${retryHours} horas` : ' mais tarde'}. Veja abaixo o que errou.`
+                  : mode === 'admissao'
+                    ? `Falta só entrar. Você começa como ${career.ranks[0]} e continua nas carreiras que já tem.`
+                    : 'Exame cumprido. Ele fica guardado até você completar o resto da promoção.'}
+              </p>
+            )}
+            {mode === 'admissao' && passPct !== undefined && result.score >= passPct ? (
+              <Button block style={{ margin: '4px 0 12px' }} onClick={() => void onJoin()}>
+                Entrar na carreira
+              </Button>
+            ) : null}
             {result.practice ? <p className="sm">Partida de treino: sem XP e sem acelerador.</p> : null}
             {result.accelerators ? (
               <p className="sm">
@@ -618,7 +690,11 @@ function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: 
                 <span style={{ color: 'var(--muted)' }}>{f.explanation}</span>
               </div>
             ))}
-            <Button block onClick={onClose}>
+            <Button
+              block
+              variant={mode === 'admissao' && result.score >= (passPct ?? 101) ? 'ghost' : 'primary'}
+              onClick={onClose}
+            >
               Voltar às carreiras
             </Button>
           </Card>
@@ -627,7 +703,8 @@ function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: 
             <ProgressBar
               value={answers.length}
               max={game.rounds.length}
-              label={`Questão ${answers.length + 1}`}
+              label={`Pergunta ${answers.length + 1} de ${game.rounds.length}`}
+              right={game.until ? <TimeLeft until={game.until} /> : undefined}
             />
             <p style={{ margin: '12px 0' }}>{round.question}</p>
             <div className="stack">
@@ -637,7 +714,7 @@ function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: 
                   variant="ghost"
                   disabled={busy}
                   onClick={() => answer(i)}
-                  style={{ textAlign: 'left' }}
+                  style={{ textAlign: 'left', justifyContent: 'flex-start' }}
                 >
                   {o}
                 </Button>
@@ -648,6 +725,17 @@ function Exam({ career, mode, onClose }: { career: Career; mode: Mode; onClose: 
       </main>
     </>
   );
+}
+
+/** Quanto falta do prazo da prova. O servidor é quem encerra. */
+function TimeLeft({ until }: { until: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const s = Math.max(0, Math.round((until - now) / 1000));
+  return <span role="timer">{`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`}</span>;
 }
 
 interface LibItem {
@@ -717,7 +805,12 @@ function Library({ career, onClose }: { career: Career; onClose: () => void }) {
             {msg ? <p className="sm">{msg}</p> : null}
             <div className="stack">
               {open.options.map((o) => (
-                <Button key={o} variant="ghost" onClick={() => choose(o)} style={{ textAlign: 'left' }}>
+                <Button
+                  key={o}
+                  variant="ghost"
+                  onClick={() => choose(o)}
+                  style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                >
                   {o}
                 </Button>
               ))}

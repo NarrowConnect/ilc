@@ -94,7 +94,10 @@ export function Events({ isAdmin }: { isAdmin: boolean }) {
       {data.next.length === 0 ? (
         <div className="empty">
           <CalendarDays size={28} />
-          <div>Nenhum evento na agenda.</div>
+          <div>
+            Nenhum evento marcado agora. Quando a administração marcar um, ele aparece aqui e em “Para você
+            hoje”.
+          </div>
         </div>
       ) : null}
       {data.next.map((e) => (

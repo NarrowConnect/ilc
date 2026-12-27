@@ -1,5 +1,5 @@
 import { ActivityRegistry, bootstrapState, DomainError, registerMinigames } from '@nd/core';
-import { createDb, otpCodes, prepareTestDatabase, seedDefaults } from '@nd/db';
+import { createDb, otpCodes, prepareTestDatabase, seedDefaults, xpEvents } from '@nd/db';
 import { PRODUCT_IDS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -49,12 +49,14 @@ const google: GoogleVerifier = async (t) => {
 describe.skipIf(!baseUrl)('API v1 (integração)', () => {
   let app: FastifyInstance;
   let pool: { end(): Promise<void> };
+  let db: ReturnType<typeof createDb>['db'];
   const mail = fakeMessenger();
 
   beforeAll(async () => {
     const url = await prepareTestDatabase(baseUrl!, 'api');
     const c = createDb(url);
     pool = c.pool;
+    db = c.db;
     await seedDefaults(c.db);
     await bootstrapState(c.db);
     app = await buildApp({
@@ -189,7 +191,23 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
       nationality: 'Democraciana',
       privacy: { showBalance: false },
     });
-    expect(me.indicators.ilc).toMatchObject({ score: 100, cls: 'A' });
+    expect(me.indicators).toMatchObject({
+      ilc: { score: 100, cls: 'A' },
+      icf: { score: 100 },
+      pmc: 0,
+      xp: 0,
+    });
+    // O XP da aba Cidadão é o de verdade, somando as carreiras.
+    for (const career of ['cientista', 'jurista'])
+      await db.insert(xpEvents).values({
+        userId: me.user.id,
+        career,
+        source: 'quiz',
+        xp: 15,
+        day: '2026-01-01',
+        idempotencyKey: `teste:${career}`,
+      });
+    expect((await get('/api/v1/me', token)).json().indicators.xp).toBe(30);
     const w = (await get('/api/v1/wallet', token)).json();
     expect(w.balanceCents).toBe(500_00);
     expect(w.plots).toHaveLength(1);

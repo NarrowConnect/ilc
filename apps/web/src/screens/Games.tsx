@@ -6,15 +6,16 @@ import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Spinner } from '../ui';
+import { useExplain } from '../ui/Hint';
 import { Art, GameThumb } from '../ui/Art';
 import { MINIGAME_ART, MinigamePage, rewardSummary, type MinigameInfo } from './Minigame';
 import './Minigame.css';
 
 /** Uma partida agora ainda rende Đ, acelerador ou XP. */
-const worthToday = (g: MinigameInfo) => g.ready && g.paidLeft !== 0 && g.ownCapLeftCents !== 0;
+export const worthToday = (g: MinigameInfo) => g.ready && g.paidLeft !== 0 && g.ownCapLeftCents !== 0;
 
 /** O prêmio da próxima partida, curto, por cima da miniatura. */
-function Prize({ g }: { g: MinigameInfo }) {
+export function Prize({ g }: { g: MinigameInfo }) {
   if (g.xp !== undefined) return <>{g.xp} XP</>;
   if (g.rewardKind === 'aceleradores')
     return (
@@ -76,6 +77,7 @@ function Group({ title, children }: { title: string; children: ReactNode[] }) {
 export function Games() {
   const { me } = useSession();
   const isAdmin = me?.user.roles.includes('admin') ?? false;
+  const explain = useExplain();
   const [games, setGames] = useState<MinigameInfo[] | null>(null);
   const [playing, setPlaying] = useState<MinigameInfo | null>(null);
   const [today, setToday] = useState<{ earnedCents: number; capCents: number } | null>(null);
@@ -111,7 +113,16 @@ export function Games() {
       badge={g.locked ? <Lock size={14} /> : worthToday(g) ? <Prize g={g} /> : undefined}
       dim={g.locked}
       disabled={!g.ready}
-      onClick={() => (g.locked ? navigate('/carreiras') : setPlaying(g))}
+      onClick={() =>
+        g.locked
+          ? explain({
+              icon: <Lock />,
+              title: g.title,
+              text: `Este jogo é da carreira ${g.career!.name}. Entre nela com uma prova curta para jogar. Você continua nas carreiras que já tem.`,
+              action: { label: 'Ver carreiras', run: () => navigate('/carreiras') },
+            })
+          : setPlaying(g)
+      }
     />
   );
   return (

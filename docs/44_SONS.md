@@ -43,7 +43,7 @@ Em Perfil, seção **Som**: sons do aplicativo (chave geral), som ambiente, toqu
 
 - **Tela nova já nasce com som de toque.** Peça com som próprio leva `data-som="proprio"`.
 - **Aviso (`toast`) já tem som** conforme o tom: certo, erro ou informação.
-- **Jogo novo** precisa de uma linha em `GAME_SCENES`.
+- **Jogo novo** precisa de uma linha em `GAME_SCENES`; serviço militar novo, em `SERVICE_SCENES`.
 
 ## 5. Conferência
 
