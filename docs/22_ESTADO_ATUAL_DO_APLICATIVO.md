@@ -55,7 +55,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - Abrir uma **empresa (CNE)** num lote comprado do Estado; **7 setores**: fazenda, moinho, padaria, madeireira, serraria, mineradora e siderúrgica, com receitas e cadeia (trigo → farinha → pão; madeira → tábua; minério → aço).
 - **Ciclos de produção em tempo real**, aceleráveis; níveis da empresa; caixa próprio (aportar e retirar).
 - **Mercado Nacional** da população virtual, com demanda por mil habitantes, oferta que recua conforme os jogadores produzem e preços de referência. Cada venda termina num recibo que explica o valor, e as últimas vendas ficam na aba Mercado.
-- **Mercado entre jogadores:** ordens com preço limite, casamento automático, IC retido e faixa regulada. A tela sugere o preço, mostra antes o que acontece na hora e compara com o país.
+- **Mercado entre jogadores:** ordens com preço limite, casamento automático, IC retido e faixa regulada. A tela sugere o preço, mostra antes o que acontece na hora e compara com o país. O anúncio pode ter prazo de 1, 3 ou 7 dias.
 - **"Vale a pena?" e metas:** lucro da semana, sobra por unidade, onde vender, em quantos dias o próximo nível se paga e as medalhas da empresa.
 - **Funcionários NPC** (equipe completa rende +60% e recebe 20% do lucro do dia; sobem de Aprendiz a Mestre com treino e escolhem Automático, Produção ou Rapidez; [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)), **falência e recuperação** (prazo, liquidação, lote devolvido, sem punição).
 - **População virtual** que cresce por dia (4 dias = 1 ano), limita os empregos e move a demanda.

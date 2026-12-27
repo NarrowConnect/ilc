@@ -384,6 +384,7 @@
 - [x] Funcionários que valham a pena: folha menor, produção maior, níveis e habilidades (25/12/2026, [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)).
 - [x] Melhorias das empresas, fase 1: metas e "Vale a pena?" (27/12/2026, [doc 47](47_PLANO_MELHORIAS_EMPRESAS.md)).
 - [ ] Melhorias das empresas, fases 2 a 6: à espera do dono (doc 47, seção 9).
+- [x] Prazo nos anúncios do Mercado, com devolução automática e aviso no celular (27/12/2026, [doc 14](14_EMPRESAS_E_MERCADO.md), seção 15).
 - [x] Negociar com cidadãos: tela nova e compra sem caixa que não trava mais o mercado (27/12/2026, [doc 14](14_EMPRESAS_E_MERCADO.md), seção 14).
 - [x] Falência cancela as ordens abertas da empresa (27/12/2026, [doc 14](14_EMPRESAS_E_MERCADO.md), seção 6).
 

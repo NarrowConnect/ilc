@@ -806,14 +806,19 @@ export const marketOrders = pgTable(
     qty: integer('qty').notNull(),
     qtyLeft: integer('qty_left').notNull(),
     limitPriceCents: integer('limit_price_cents').notNull(),
-    status: text('status', { enum: ['aberta', 'executada', 'cancelada'] })
+    status: text('status', { enum: ['aberta', 'executada', 'cancelada', 'expirada'] })
       .notNull()
       .default('aberta'),
+    /** Quando o anúncio vence; nulo: até negociar tudo ou a pessoa cancelar. */
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    index('market_orders_expires_idx')
+      .on(t.expiresAt)
+      .where(sql`${t.expiresAt} is not null and ${t.status} in ('aberta', 'expirada')`),
     index('market_orders_book_idx').on(t.product, t.side, t.status, t.limitPriceCents, t.createdAt),
     index('market_orders_company_idx').on(t.companyId, t.status),
     check('market_orders_qty', sql`${t.qty} > 0 and ${t.qtyLeft} >= 0 and ${t.qtyLeft} <= ${t.qty}`),

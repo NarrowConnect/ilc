@@ -9,7 +9,7 @@ import {
   type ProductId,
 } from '@nd/shared';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import {
   baseReferences,
   closeOrder,
@@ -107,6 +107,8 @@ export interface OrderInput {
   product: ProductId;
   qty: number;
   limitPriceCents: number;
+  /** Prazo em dias; nulo ou ausente: até negociar tudo ou a pessoa cancelar. */
+  validDays?: number | null;
 }
 
 export interface OrderView {
@@ -117,7 +119,8 @@ export interface OrderView {
   qty: number;
   qtyLeft: number;
   limitPriceCents: number;
-  status: 'aberta' | 'executada' | 'cancelada';
+  status: 'aberta' | 'executada' | 'cancelada' | 'expirada';
+  expiresAt: string | null;
   createdAt: string;
 }
 
@@ -130,8 +133,12 @@ const view = (o: typeof marketOrders.$inferSelect): OrderView => ({
   qtyLeft: o.qtyLeft,
   limitPriceCents: o.limitPriceCents,
   status: o.status,
+  expiresAt: o.expiresAt?.toISOString() ?? null,
   createdAt: o.createdAt.toISOString(),
 });
+
+/** Vencida não negocia nem aparece, mesmo antes de o job devolver o que ela guardava. */
+const inTime = (now: Date) => or(isNull(marketOrders.expiresAt), gt(marketOrders.expiresAt, now));
 
 /** Ordens lidas por vez no casamento: a maioria das negociações usa uma ou duas. */
 const MATCH_BATCH = 20;
@@ -165,7 +172,12 @@ export async function placeOrder(
   if (!Number.isInteger(limitPriceCents) || limitPriceCents <= 0)
     throw new DomainError('BAD_PRICE', 'Preço inválido', 400);
   const cfg = await companyConfig(db);
-  const today = gameDate(opts.now ?? new Date(), opts.tz);
+  const now = opts.now ?? new Date();
+  const today = gameDate(now, opts.tz);
+  const validDays = input.validDays ?? null;
+  if (validDays !== null && !cfg.orderValidDays.includes(validDays))
+    throw new DomainError('BAD_VALIDITY', 'Escolha um dos prazos da lista.', 400);
+  const expiresAt = validDays === null ? null : new Date(now.getTime() + validDays * 86_400_000);
   return db.transaction(async (tx) => {
     await lockProduct(tx, product);
     const c = await ownCompany(tx, userId, input.companyId);
@@ -208,7 +220,7 @@ export async function placeOrder(
 
     const [row] = await tx
       .insert(marketOrders)
-      .values({ companyId: c.id, side, product, qty, qtyLeft: qty, limitPriceCents })
+      .values({ companyId: c.id, side, product, qty, qtyLeft: qty, limitPriceCents, expiresAt })
       .returning();
     const order = row!;
     if (side === 'venda')
@@ -240,6 +252,7 @@ export async function placeOrder(
             eq(marketOrders.status, 'aberta'),
             ne(companies.status, 'encerrada'),
             ne(companies.ownerUserId, userId),
+            inTime(now),
             buy
               ? sql`${marketOrders.limitPriceCents} <= ${limitPriceCents}`
               : sql`${marketOrders.limitPriceCents} >= ${limitPriceCents}`,
@@ -382,6 +395,30 @@ export async function cancelOrdersOutOfBand(tx: Tx): Promise<string[]> {
   return closed;
 }
 
+/**
+ * Encerra os anúncios vencidos e devolve o que eles guardavam (doc 14, seção 15). Um por transação, com as
+ * travas de sempre (produto, depois empresa); repetir ou rodar em paralelo não devolve em dobro.
+ */
+export async function expireOrders(db: Db, now = new Date()): Promise<number> {
+  const due = await db
+    .select({ id: marketOrders.id, product: marketOrders.product, companyId: marketOrders.companyId })
+    .from(marketOrders)
+    .where(and(eq(marketOrders.status, 'aberta'), lte(marketOrders.expiresAt, now)))
+    .orderBy(asc(marketOrders.expiresAt))
+    .limit(500);
+  let closed = 0;
+  for (const d of due)
+    closed += await db.transaction(async (tx) => {
+      await lockProduct(tx, d.product);
+      await lockCompany(tx, d.companyId);
+      const [o] = await tx.select().from(marketOrders).where(eq(marketOrders.id, d.id)).for('update');
+      if (!o || o.status !== 'aberta') return 0;
+      await closeOrder(tx, o, 'expirada');
+      return 1;
+    });
+  return closed;
+}
+
 export async function cancelOrder(db: Db, userId: string, orderId: string): Promise<OrderView> {
   return db.transaction(async (tx) => {
     const [o0] = await tx.select().from(marketOrders).where(eq(marketOrders.id, orderId));
@@ -440,6 +477,7 @@ export async function marketBook(db: Db, product: ProductId, userId?: string): P
           eq(marketOrders.side, side),
           eq(marketOrders.status, 'aberta'),
           ne(companies.status, 'encerrada'),
+          inTime(new Date()),
         ),
       )
       .groupBy(marketOrders.limitPriceCents)
@@ -481,6 +519,7 @@ export async function bestOffers(db: Db, userId: string): Promise<BestOffers> {
     select distinct on (o.product, o.side) o.product, o.side, o.limit_price_cents as price, sum(o.qty_left)::int as qty
     from market_orders o join companies c on c.id = o.company_id
     where o.status = 'aberta' and c.status <> 'encerrada' and c.owner_user_id <> ${userId}
+      and (o.expires_at is null or o.expires_at > now())
     group by o.product, o.side, o.limit_price_cents
     order by o.product, o.side,
       case when o.side = 'venda' then o.limit_price_cents else -o.limit_price_cents end`);
@@ -499,5 +538,22 @@ export async function myOrders(db: Db | Tx, companyId: string): Promise<OrderVie
     .from(marketOrders)
     .where(and(eq(marketOrders.companyId, companyId), eq(marketOrders.status, 'aberta')))
     .orderBy(desc(marketOrders.createdAt));
+  return rows.map(view);
+}
+
+/** Anúncios vencidos nos últimos dias, para a pessoa saber por que o produto ou o dinheiro voltou. */
+export async function expiredOrders(db: Db, companyId: string, now = new Date()): Promise<OrderView[]> {
+  const rows = await db
+    .select()
+    .from(marketOrders)
+    .where(
+      and(
+        eq(marketOrders.companyId, companyId),
+        eq(marketOrders.status, 'expirada'),
+        gt(marketOrders.expiresAt, new Date(now.getTime() - 3 * 86_400_000)),
+      ),
+    )
+    .orderBy(desc(marketOrders.expiresAt))
+    .limit(3);
   return rows.map(view);
 }

@@ -1350,6 +1350,19 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Prazo nos anúncios do Mercado
+
+- **Decisão do dono:** fazer já o prazo dos anúncios, como exceção aos 7 dias da Alpha, e enviar à `main`.
+- **Feito:** prazo de 1, 3 ou 7 dias ou sem prazo, devolução automática do produto ou do dinheiro e o assunto novo "Seus anúncios no Mercado" nos avisos do celular ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 15).
+- **Migration `0051`** (coluna `expires_at`) e parâmetro novo `market.order_valid_days`. Sem Đ novo e sem mudança de preço ou imposto; por isso não houve simulação de economia.
+- **Conferido:** testes, com dois workers e um cancelamento ao mesmo tempo; telas em 384 e 320 px, sem rolagem lateral. O envio real do aviso depende das chaves do dono (doc 36, seção 5).
+
+**Enviado à `main`** em 27/12/2026, com autorização do dono para esta entrega.
+
+**Pendente:** o dono reimplantar `ilc-api` (aplica a migration), `ilc-worker` e `ilc`, nessa ordem. Não precisa de APK novo.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

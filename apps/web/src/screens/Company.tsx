@@ -129,6 +129,7 @@ interface CompanyView {
   staffBonusEachPct: number;
   committedCents: number;
   orders: OrderView[];
+  expired: OrderView[];
   status: 'ativa' | 'recuperacao';
   insolventDays: number;
   recoveryUntil: string | null;
@@ -172,6 +173,7 @@ interface CompaniesData {
     population: number;
     icBps: number;
     ileBps: number;
+    orderValidDays: number[];
   };
 }
 
@@ -1123,6 +1125,8 @@ function Market({
         stock={c.stock}
         freeCents={freeCash(c)}
         orders={c.orders}
+        expired={c.expired}
+        validDays={data.config.orderValidDays}
         country={(p) => {
           const m = data.market.find((x) => x.product === p);
           return {

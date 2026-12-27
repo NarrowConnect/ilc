@@ -2619,6 +2619,17 @@ button.trait {
   align-items: center;
   gap: 8px;
 }
+.trade-mine small {
+  grid-row: 2;
+}
+.trade-mine .act {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.trade-days {
+  display: grid;
+  gap: 8px;
+}
 .trade-better {
   display: flex;
   align-items: center;

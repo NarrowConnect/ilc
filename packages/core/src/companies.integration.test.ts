@@ -9,6 +9,7 @@ import {
   rewardGrants,
   marketOrders,
   marketTrades,
+  pushOutbox,
   settings,
   seedDefaults,
   productionRuns,
@@ -33,6 +34,10 @@ import {
   companyWorth,
   fireStaff,
   bestOffers,
+  collectPush,
+  expiredOrders,
+  expireOrders,
+  savePushDevice,
   marketBook,
   myOrders,
   placeOrder,
@@ -1168,6 +1173,82 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     expect((await bestOffers(db, s)).trigo?.ask ?? null).toBeNull();
     await cancelOrder(db, s, sale.order.id);
     expect((await stockOf(db, a.id)).trigo).toBe(350);
+    expect((await checkLedger(db)).ok).toBe(true);
+  });
+
+  it('prazo do anúncio: vencido não casa, devolve uma vez só e avisa quem não estava no app (doc 14, seção 15)', async () => {
+    const lots = [];
+    for (const x of [29, 31]) lots.push(await placeObject(db, admin, { kind: 'lote', x, y: 9 }));
+    const [s, u] = [await citizen(), await citizen()];
+    for (const who of [s, u]) await fund(who, 1000_00, `prazo:${who}`);
+    const a = await openCompany(db, s, { name: 'Prazo Trigo', activity: 'fazenda', objectId: lots[0]!.id });
+    const b = await openCompany(db, u, { name: 'Prazo Moinho', activity: 'moinho', objectId: lots[1]!.id });
+    await db.insert(stockEntries).values({
+      companyId: a.id,
+      product: 'trigo',
+      qty: 100,
+      reason: 'ajuste',
+      idempotencyKey: 'seed-trigo-prazo',
+    });
+    for (const who of [s, u])
+      await savePushDevice(db, who, { platform: 'app', token: `aparelho-prazo-${who}` });
+    const T = Date.now();
+    const DAY = 86_400_000;
+    const on = (days: number) => ({ tz: TZ, now: new Date(T + days * DAY) });
+    const order = (
+      who: string,
+      companyId: string,
+      side: 'venda' | 'compra',
+      qty: number,
+      validDays: number | null,
+      days = 0,
+      limitPriceCents = 14,
+    ) =>
+      placeOrder(db, who, { companyId, side, product: 'trigo', qty, limitPriceCents, validDays }, on(days));
+
+    expect(await codeOf(order(s, a.id, 'venda', 10, 2))).toBe('BAD_VALIDITY');
+    const ask = await order(s, a.id, 'venda', 60, 1);
+    expect(ask.order.expiresAt).toBe(new Date(T + DAY).toISOString());
+    const forever = await order(s, a.id, 'venda', 10, null, 0, 26);
+    expect(forever.order.expiresAt).toBeNull();
+
+    // Dentro do prazo vende uma parte; depois dele, mesmo sem o job, não casa mais.
+    expect((await order(u, b.id, 'compra', 20, 1, 0.5)).filledQty).toBe(20);
+    const late = await order(u, b.id, 'compra', 5, 3, 1.1);
+    expect(late.filledQty).toBe(0);
+
+    // Dois workers e um cancelamento ao mesmo tempo: o produto volta uma vez só.
+    expect(await expireOrders(db, new Date(T + 0.9 * DAY))).toBe(0);
+    const after = new Date(T + 1.2 * DAY);
+    const [x, y, z] = await Promise.all([
+      expireOrders(db, after),
+      expireOrders(db, after),
+      codeOf(cancelOrder(db, s, ask.order.id)),
+    ]);
+    expect(x + y + (z === 'ok' ? 1 : 0)).toBe(1);
+    expect((await stockOf(db, a.id)).trigo).toBe(100 - 20 - 10);
+    expect((await myOrders(db, a.id)).map((o) => o.id)).toEqual([forever.order.id]);
+
+    // A compra vencida libera o caixa.
+    const committed = async () =>
+      (await myCompanies(db, u, on(5))).find((c) => c.id === b.id)!.committedCents;
+    expect(await committed()).toBe(5 * 14);
+    expect(await expireOrders(db, on(5).now)).toBe(1);
+    expect(await committed()).toBe(0);
+    expect((await expiredOrders(db, b.id, on(5).now)).map((o) => o.id)).toEqual([late.order.id]);
+
+    // Só o dono do anúncio que esperava é avisado da troca; o vencimento, uma vez.
+    const news = () => db.select().from(pushOutbox).where(eq(pushOutbox.topic, 'mercado'));
+    await collectPush(db, new Date());
+    await collectPush(db, new Date());
+    const sold = await news();
+    expect(sold).toHaveLength(1);
+    expect(sold[0]).toMatchObject({ userId: s, title: 'Trigo: venda feita' });
+    await collectPush(db, on(4.2).now);
+    expect((await news()).filter((n) => n.userId === u)).toMatchObject([
+      { key: `anuncio:${late.order.id}:venceu`, title: 'Trigo: anúncio encerrado' },
+    ]);
+    await cancelOrder(db, s, forever.order.id);
     expect((await checkLedger(db)).ok).toBe(true);
   });
 

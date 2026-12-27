@@ -22,6 +22,11 @@ export const PUSH_TOPICS = [
     title: 'Promoção na carreira',
     about: 'Quando você já pode evoluir, o tempo de patente termina ou sua vaga abre.',
   },
+  {
+    id: 'mercado',
+    title: 'Seus anúncios no Mercado',
+    about: 'Quando um cidadão negocia com o seu anúncio ou o prazo dele termina.',
+  },
   { id: 'votacao', title: 'Votação aberta', about: 'Quando uma etapa da votação popular começa.' },
   {
     id: 'eventos',
