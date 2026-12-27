@@ -1525,6 +1525,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
 - **Pendente:** deploy. Falta medir num celular de verdade.
 
+---
+
+## 27/12/2026 — Janela de novidades depois da manutenção
+
+- **Pedido do dono:** um resumo das atualizações para a pessoa abrir depois da manutenção.
+- **Feito:** janela que aparece uma vez na volta, com 11 novidades e atalho para cada uma, e a entrada Novidades na folha Mais ([doc 51](51_MANUTENCAO.md), seção 6). O que ainda está fechado só é anunciado quando o dono abrir.
+- **Conferido:** testes, tipos, lint e formatação; abertura, fechamento, atalho e tela de 320 px vistos no navegador.
+- **Sem** migration, parâmetro novo ou APK novo. **Enviado à `main`** em 27/12/2026, a pedido do dono. **Pendente:** deploy.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

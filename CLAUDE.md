@@ -146,6 +146,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Som** (doc 44): botões, abas e avisos já soam sozinhos. Momento importante chama `play()`, tela viva usa `useAmbient()`, e jogo novo entra em `GAME_SCENES`. Nunca toque áudio fora de `src/sound`. A única gravação é o hino (doc 54). Pergunta nova no Quiz Constitucional precisa estar em `constitution-text.ts`.
 - **Microinterações** (doc 45): `Button` e `Spinner` já mostram trabalho e falha sozinhos; falha nunca vira lista vazia. Fim de jogo usa `FinaleView`, `celebrate()` só para conquista de verdade e vibração só por `buzz()`.
 - **Manutenção** (doc 51): rota nova já nasce fechada durante a manutenção. A tela é a de `src/maintenance.ts`; partida ao vivo usa `holdMaintenance()`.
+- **Novidades** (doc 51, seção 6): entrega que o jogador percebe ganha um item em `NEWS`, em `apps/web/src/changelog.ts`. O que depende de o admin abrir leva `needs`.
 - **Tarefa que conta avisa na hora** (doc 50): gravação nova que cumpra uma área do plano entra em `movesPlan`, em `net.ts`. Atalho para o Mundo leva ao lugar certo: `/mundo#terreno`, `/mundo#produzir`, `/mundo#empresa/<id>/<aba>` ou `/mundo#pesquisa/<id>`.
 - **Tela vazia** diz o que vai aparecer ali e, quando der, tem um botão. Nota interna do catálogo nunca chega ao jogador.
 - **Janela alta** (`Sheet` com `tall`): o conteúdo rola; use `.talk` para rolar só a lista e `.sheet-foot` para prender o botão principal acima da barra do celular.

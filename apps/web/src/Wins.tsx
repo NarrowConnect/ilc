@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { NewsSheet, useNews } from './News';
 import { PlanIcon } from './planIcons';
 import { navigate } from './router';
 import { useToday } from './today';
@@ -29,6 +30,12 @@ const CALM = ['/', '/plano', '/cidadao', '/carreiras', '/carteira', '/governo'];
 
 /** Comemora, uma por vez, o que terminou enquanto a pessoa estava fora: obra pronta, patente nova. */
 export function Wins({ path }: { path: string }) {
+  const [news, closeNews] = useNews(CALM.includes(path));
+  // Uma janela por vez: primeiro as novidades, depois a comemoração.
+  return news.length ? <NewsSheet items={news} onClose={closeNews} /> : <Win path={path} />;
+}
+
+function Win({ path }: { path: string }) {
   const today = useToday();
   const [, bump] = useState(0);
   const seen = read();

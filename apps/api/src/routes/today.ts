@@ -1,4 +1,4 @@
-import { claimDaily, claimJourney, gameDate, markActive, planForYou, todayForYou } from '@nd/core';
+import { claimDaily, claimJourney, gameDate, markActive, openAreas, planForYou, todayForYou } from '@nd/core';
 import type { FastifyInstance } from 'fastify';
 import type { DomainContext } from '../context.js';
 import type { AuthGuards } from '../plugins/auth.js';
@@ -22,7 +22,11 @@ export async function todayRoutes(app: FastifyInstance, ctx: DomainContext & { g
       seen.add(id);
     }
     const today = await todayForYou(ctx.db, id, roles.includes('admin'), ctx.tz);
-    return { ...today, plan: await planForYou(ctx.db, id, today.items, ctx.tz) };
+    return {
+      ...today,
+      open: await openAreas(ctx.db),
+      plan: await planForYou(ctx.db, id, today.items, ctx.tz),
+    };
   });
   app.post('/plan/daily', citizen, async (req) => claimDaily(ctx.db, req.user!.id, ctx.tz));
   app.post('/plan/journey', citizen, async (req) => claimJourney(ctx.db, req.user!.id));

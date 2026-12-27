@@ -16,6 +16,7 @@ import {
   Landmark,
   Menu,
   Scale,
+  Sparkles,
   SlidersHorizontal,
   Swords,
   Target,
@@ -29,6 +30,7 @@ import {
 } from 'lucide-react';
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { UpdateSheet, useApkDownload, useApkUpdate } from './InstallBanner';
+import { AllNews } from './News';
 import { navigate, pressBack, useBack } from './router';
 import { useSession } from './session';
 import { useToday } from './today';
@@ -273,6 +275,7 @@ export function BottomNav({ path }: { path: string }) {
   const [more, setMore] = useState(false);
   const update = useApkUpdate();
   const download = useApkDownload();
+  const [news, setNews] = useState(false);
   const [updating, setUpdating] = useState(false);
   const badge = (p: string) =>
     p === '/governo'
@@ -329,7 +332,28 @@ export function BottomNav({ path }: { path: string }) {
           ))}
         </div>
         <div className="list" style={{ marginTop: 12 }}>
-          {[...MORE, ...(isAdmin ? MORE_ADMIN : [])].map(({ path: p, label, about, Icon }) => (
+          {MORE.map(({ path: p, label, about, Icon }) => (
+            <NavItem key={p} about={about} label={label} icon={<Icon />} className="it" onClick={() => go(p)}>
+              <Icon size={22} color="var(--muted)" />
+              <span className="grow h">{label}</span>
+              <ChevronRight size={18} color="var(--muted)" />
+            </NavItem>
+          ))}
+          <NavItem
+            about="O que mudou nas últimas atualizações."
+            label="Novidades"
+            icon={<Sparkles />}
+            className="it"
+            onClick={() => {
+              setMore(false);
+              setNews(true);
+            }}
+          >
+            <Sparkles size={22} color="var(--muted)" />
+            <span className="grow h">Novidades</span>
+            <ChevronRight size={18} color="var(--muted)" />
+          </NavItem>
+          {(isAdmin ? MORE_ADMIN : []).map(({ path: p, label, about, Icon }) => (
             <NavItem key={p} about={about} label={label} icon={<Icon />} className="it" onClick={() => go(p)}>
               <Icon size={22} color="var(--muted)" />
               <span className="grow h">{label}</span>
@@ -373,6 +397,7 @@ export function BottomNav({ path }: { path: string }) {
           {ALPHA_VERSION}. Os valores podem mudar durante os testes.
         </p>
       </Sheet>
+      <AllNews open={news} onClose={() => setNews(false)} />
       <UpdateSheet apk={update} open={updating} onClose={() => setUpdating(false)} />
     </>
   );

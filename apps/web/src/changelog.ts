@@ -1,0 +1,112 @@
+import type { ArtId } from './ui/Art';
+
+/**
+ * Novidades do jogo (doc 51, seção 6): o que o jogador vê uma vez quando o jogo volta com uma versão nova.
+ * Entrega que o jogador percebe ganha uma linha no alto da lista, com `id` que nunca muda nem se repete.
+ */
+export interface NewsItem {
+  id: string;
+  art: ArtId;
+  title: string;
+  /** O que a pessoa pode fazer agora, em uma frase curta. */
+  text: string;
+  route: string;
+  /** Só aparece quando a administração já abriu esta parte; aberta depois, vira novidade nesse dia. */
+  needs?: NewsArea;
+}
+export type NewsArea = 'mapa' | 'bairro' | 'comercio';
+
+export const NEWS: readonly NewsItem[] = [
+  {
+    id: 'mapa-maior',
+    art: 'mundo',
+    title: 'O bairro cresceu',
+    text: 'O mapa tem 25 quadras. Seu terreno e sua empresa continuam com você.',
+    route: '/mundo#terreno',
+    needs: 'mapa',
+  },
+  {
+    id: 'bairro-vivo',
+    art: 'obras',
+    title: 'Obras feitas por todos',
+    text: 'Vote na próxima obra e ajude a construir. Saúde, água e educação mudam a produção.',
+    route: '/bairro',
+    needs: 'bairro',
+  },
+  {
+    id: 'policia-bombeiros',
+    art: 'vistoria',
+    title: 'Polícia e bombeiros',
+    text: 'Duas carreiras novas, com ocorrências para atender no mapa.',
+    route: '/carreiras',
+    needs: 'bairro',
+  },
+  {
+    id: 'porto',
+    art: 'carga',
+    title: 'Porto aberto',
+    text: 'Navios de outros países compram o que a sua empresa faz.',
+    route: '/porto',
+    needs: 'comercio',
+  },
+  {
+    id: 'empresa-cresce',
+    art: 'fabrica',
+    title: 'Empresas que crescem',
+    text: 'Junte fazenda, moinho e padaria no mesmo lote. Há também móveis e máquinas.',
+    route: '/mundo#empresa',
+  },
+  {
+    id: 'enfeites',
+    art: 'praca',
+    title: 'Enfeites para o terreno',
+    text: 'Monte banco, mesa e balanço com móveis. Todo mundo vê no mapa.',
+    route: '/enfeites',
+  },
+  {
+    id: 'recursos-do-dia',
+    art: 'feira',
+    title: 'Recursos do dia',
+    text: 'Compre um pouco de cada produto todo dia, com cota garantida.',
+    route: '/recursos',
+  },
+  {
+    id: 'negociar',
+    art: 'acordo',
+    title: 'Compra e venda entre jogadores',
+    text: 'Tela nova, com preço sugerido e anúncio com prazo.',
+    route: '/mundo#empresa//mercado',
+  },
+  {
+    id: 'servicos-militares',
+    art: 'tropa',
+    title: 'Serviços militares animados',
+    text: 'São 20, quatro em cada patente. Ajude na cena e ganhe mais XP.',
+    route: '/conflito#servicos',
+  },
+  {
+    id: 'pesquisas-no-mapa',
+    art: 'ciencia',
+    title: 'Pesquisas no mapa',
+    text: 'Cada pesquisa pronta aparece no bairro. Toque nela para saber o que faz.',
+    route: '/mundo',
+  },
+  {
+    id: 'constituicao-hino',
+    art: 'congresso',
+    title: 'Constituição e hino',
+    text: 'Leia a Constituição antes do quiz e ouça o hino da nação.',
+    route: '/governo#constituicao',
+  },
+];
+
+/** O que já se pode usar. */
+export const openNews = (open: readonly string[], list = NEWS) =>
+  list.filter((n) => !n.needs || open.includes(n.needs));
+export const unseenNews = (open: readonly string[], seen: readonly string[], list = NEWS) =>
+  openNews(open, list).filter((n) => !seen.includes(n.id));
+
+const HOUR = 3_600_000;
+/** Quem acabou de chegar não viu a versão antiga: para essa pessoa nada disto é novidade. */
+export const isNewcomer = (createdAt: string, seen: readonly string[] | null, now: number) =>
+  seen === null && now - Date.parse(createdAt) < HOUR;

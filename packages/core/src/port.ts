@@ -62,6 +62,7 @@ import { companyConfig, lockCompany, moveStock, ownCompany, stagesOf, stockOf } 
 import { DomainError } from './errors.js';
 import { balanceOf, citizenAccountId, systemAccountId, transfer, type Tx } from './ledger.js';
 import { getSettings } from './settings.js';
+import { growthState } from './world.js';
 import { gameDate } from './time.js';
 
 /**
@@ -776,6 +777,16 @@ export async function placeImport(db: Db, userId: string, item: OrnamentId, plot
     await tx.update(importedItems).set({ plotId }).where(eq(importedItems.id, own.id));
     return { ok: true };
   });
+}
+
+/** Partes do jogo que a administração já abriu, para as novidades só anunciarem o que se pode usar. */
+export async function openAreas(db: Db): Promise<('mapa' | 'bairro' | 'comercio')[]> {
+  const s = await getSettings(db, ['town.open', 'trade.open']);
+  const out: ('mapa' | 'bairro' | 'comercio')[] = [];
+  if ((await growthState(db)).grownAt) out.push('mapa');
+  if (s['town.open'] === 1) out.push('bairro');
+  if (s['trade.open'] === 1 && (await buildings(db)).port) out.push('comercio');
+  return out;
 }
 
 // ───────────── Telas ─────────────

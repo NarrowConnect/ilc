@@ -765,6 +765,8 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     const seen = (await get('/api/v1/ornaments', u.token)).json();
     expect(seen).toMatchObject({ mine: [], companies: [], plots: [] });
     expect(seen.furniture).toHaveLength(4);
+    // Nada aberto pela administração: as novidades não anunciam o bairro nem o porto.
+    expect((await get('/api/v1/today', u.token)).json().open).toEqual([]);
     const companyId = crypto.randomUUID();
     expect((await post('/api/v1/ornaments/banco/make', { companyId }, u.token)).statusCode).toBe(404);
     expect((await post('/api/v1/ornaments/gnomo/make', { companyId }, u.token)).statusCode).toBe(400);

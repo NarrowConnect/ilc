@@ -2849,3 +2849,18 @@ button.trait {
   white-space: nowrap;
   cursor: pointer;
 }
+
+/* Novidades: foto, nome e uma frase por linha */
+.news-list .it {
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  text-align: left;
+}
+.news-list .thumb {
+  flex: none;
+}
+.news-list .h,
+.news-list .sm {
+  display: block;
+}

@@ -55,3 +55,15 @@ O Easypanel tem um **Maintenance mode** por serviço, com título e subtítulo (
 
 - Não fica em `settings`, porque é estado de operação: não pode ir junto na exportação das configurações.
 - **Emergência**, sem conseguir entrar no app: apague a linha no banco com `delete from system_status where key = 'game.maintenance';`. Vale em 2 segundos.
+
+## 6. Novidades na volta
+
+![Janela de novidades](assets/manutencao/novidades.jpg)
+
+Pedido do dono em 27/12/2026: na volta da manutenção, a pessoa vê um resumo do que mudou.
+
+- **Quando aparece:** uma vez por novidade e por aparelho, na primeira tela calma (Início, Plano, Cidadão, Carreiras, Carteira ou Governo). Vale também se a versão subir sem manutenção. Depois fica em **Mais → Novidades**.
+- **O que mostra:** foto, nome, uma frase e atalho para o lugar. A comemoração de conquista espera a janela fechar.
+- **Nada fechado é anunciado:** o item com `needs` só aparece quando o mapa foi trocado, o bairro abriu ou o comércio do porto abriu. Se o dono abrir dias depois, vira novidade nesse dia. O servidor diz o que está aberto em `GET /today`, campo `open` (`openAreas`, em `core/port.ts`).
+- **Conta nova** (menos de uma hora) não recebe a lista: para ela nada é novidade.
+- **A cada entrega que o jogador percebe:** acrescente um item no alto de `NEWS`, em `apps/web/src/changelog.ts`, com `id` novo, título de até 32 letras e frase de até 90. Quando a lista ficar longa, retire os itens antigos.

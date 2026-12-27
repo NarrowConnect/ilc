@@ -49,6 +49,8 @@ export interface TodayData {
   items: TodayItem[];
   badges: { governo: number; conflito: number; cidadao: number };
   notifications: number;
+  /** Partes do jogo que a administração já abriu; a API antiga não manda. */
+  open?: string[];
 }
 
 let data: TodayData | null = null;
