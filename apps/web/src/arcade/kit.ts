@@ -239,6 +239,13 @@ export class Scene3D {
     );
     return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(...normal), -shift), new THREE.Vector3());
   }
+  /** Onde um ponto da cena aparece na tela, em pixels: para prender botões às peças. */
+  spot(p: [number, number, number]): { x: number; y: number } {
+    this.cam.updateMatrixWorld();
+    const v = new THREE.Vector3(...p).project(this.cam);
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
+  }
   light(from: [number, number, number], to: [number, number, number] = [0, 0, 0]) {
     this.sun.position.set(...from);
     this.sun.target.position.set(...to);

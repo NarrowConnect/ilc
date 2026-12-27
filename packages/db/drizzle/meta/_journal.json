@@ -379,6 +379,13 @@
       "when": 1798393637754,
       "tag": "0053_bairro_vivo",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798395330799,
+      "tag": "0054_ocorrencias_do_bairro",
+      "breakpoints": true
     }
   ]
 }

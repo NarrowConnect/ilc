@@ -92,6 +92,26 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'Confira a senha, a velocidade e, na tela, se ele voa dentro do corredor azul.',
     'Se algo não bate com as regras do alto, é Desconhecido. Aqui ninguém atira.',
   ],
+  pistas: [
+    'Três casos. Leia as três pistas e toque no lugar que serve para todas.',
+    'De primeira vale tudo. Você tem três tentativas em cada caso.',
+    'Os pontos de referência aparecem com o nome no mapa.',
+  ],
+  transito: [
+    'Toque numa rua para abrir. As outras três esperam.',
+    'Trocar de rua leva um instante. Com seis carros na fila, o próximo desiste.',
+    'Ambulância passa na frente da fila: abra a rua dela logo.',
+  ],
+  fumaca: [
+    'Toque numa janela para levar o jato até ela. Ele fica lá até você mudar.',
+    'Fogo sem água cresce e, cheio, passa para a janela ao lado.',
+    'É uma casa de treino, vazia. Quanto antes apagar tudo, melhor a nota.',
+  ],
+  vistoria: [
+    'Ache os quatro riscos e toque neles.',
+    'O que está em ordem não conta. Cada toque errado tira 15 pontos.',
+    'No fim, a tela explica por que cada um é perigoso.',
+  ],
 };
 /** Resumo depois da partida, com os números que o servidor contou. */
 export function arcadeSummary(id: arcade.ArcadeId, s: Record<string, number>): string {
@@ -123,6 +143,16 @@ export function arcadeSummary(id: arcade.ArcadeId, s: Record<string, number>): s
   if (id === 'acordo')
     return s.done ? `Acordo fechado na proposta ${s.done}` : `Sem acordo em ${s.tries} propostas`;
   if (id === 'radar') return `${s.hits} de ${s.total} contatos certos`;
+  if (id === 'pistas')
+    return `${s.hits} de ${s.total} casos resolvidos${s.first ? `, ${s.first} de primeira` : ''}`;
+  if (id === 'transito')
+    return `${s.passed} de ${s.total} carros passaram${s.rush ? `, ${s.quick} de ${s.rush} ${s.rush === 1 ? 'ambulância' : 'ambulâncias'} a tempo` : ''}`;
+  if (id === 'fumaca')
+    return s.left
+      ? `${s.left} ${s.left === 1 ? 'janela ficou' : 'janelas ficaram'} com fogo`
+      : `Tudo apagado em ${s.seconds} segundos`;
+  if (id === 'vistoria')
+    return `${s.hits} de ${s.total} riscos achados${s.wrong ? `, ${s.wrong} ${s.wrong === 1 ? 'toque errado' : 'toques errados'}` : ''}`;
   return s.delivered
     ? `${s.cargo}% da carga inteira, em ${s.seconds} segundos`
     : 'A carga não chegou ao destino';

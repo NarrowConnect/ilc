@@ -41,6 +41,10 @@ export interface TownWorkDef {
   serves: string;
   /** Lugar guardado no mapa (`RESERVED_SITES`). */
   site: { x: number; y: number; rot: number };
+  /** Fase do bairro (1 a 4) que libera a obra. Sem ela, a primeira. */
+  phase?: number;
+  /** Obra que precisa estar pronta antes; o prédio novo entra no lugar do dela. */
+  replaces?: string;
 }
 
 /** Obras já programadas. As outras do plano entram nas etapas seguintes (doc 53). */
@@ -101,6 +105,25 @@ export const TOWN_WORKS = [
     serves: 'Lazer',
     site: { x: 36, y: 16, rot: 0 },
   },
+  {
+    id: 'delegacia',
+    name: 'Delegacia',
+    kind: 'delegacia',
+    service: 'seguranca',
+    serves: 'Segurança',
+    site: { x: 21, y: 32, rot: 0 },
+    phase: 2,
+    replaces: 'xerife',
+  },
+  {
+    id: 'bombeiros',
+    name: 'Corpo de Bombeiros',
+    kind: 'bombeiros',
+    service: 'seguranca',
+    serves: 'Segurança',
+    site: { x: 25, y: 32, rot: 0 },
+    phase: 2,
+  },
 ] as const satisfies readonly TownWorkDef[];
 export type TownWorkId = (typeof TOWN_WORKS)[number]['id'];
 export const TOWN_WORK_IDS = TOWN_WORKS.map((w) => w.id) as [TownWorkId, ...TownWorkId[]];
@@ -133,6 +156,8 @@ export const DEFAULT_TOWN_WORKS: Record<TownWorkId, TownWorkSpec> = {
   creche: { open: true, tabua: 700, aco: 200, days: 3, people: 30_000 },
   xerife: { open: true, tabua: 400, aco: 150, days: 2, people: 30_000 },
   coreto: { open: true, tabua: 500, aco: 100, days: 2, people: 30_000 },
+  delegacia: { open: true, tabua: 900, aco: 600, days: 4, people: 25_000 },
+  bombeiros: { open: true, tabua: 900, aco: 700, days: 4, people: 25_000 },
 };
 
 const points = z.number().int().min(0).max(100);

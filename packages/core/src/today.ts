@@ -8,6 +8,7 @@ import { eventsSoonFor } from './events.js';
 import { feedNotificationCount, moderationQueue } from './feed.js';
 import { homologationQueue } from './homologation.js';
 import { squadReward } from './squads.js';
+import { incidentTodo } from './incidents.js';
 import { townTodo } from './town.js';
 import { serviceWaiting } from './war.js';
 
@@ -27,7 +28,8 @@ export type TodayKind =
   | 'esquadrao'
   | 'evento'
   | 'empresa'
-  | 'bairro';
+  | 'bairro'
+  | 'ocorrencia';
 
 export interface TodayItem {
   id: string;
@@ -96,6 +98,18 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       detail: 'Sua missão de hoje vale um dia de trabalho',
       route: '/bairro#obra',
       deadline: null,
+    });
+
+  // Ocorrência do bairro para quem é da polícia ou dos bombeiros e ainda não atendeu hoje.
+  const call = await incidentTodo(db, userId, tz, now);
+  if (call)
+    items.push({
+      id: `ocorrencia:${call.id}`,
+      kind: 'ocorrencia',
+      title: `Ocorrência: ${call.title}`,
+      detail: `Perto de: ${call.place}${call.more ? `. Mais ${call.more} aberta${call.more > 1 ? 's' : ''}` : ''}`,
+      route: `/ocorrencias#${call.id}`,
+      deadline: call.endsAt.toISOString(),
     });
 
   // Copa aberta em que a pessoa ainda não fez a prova.

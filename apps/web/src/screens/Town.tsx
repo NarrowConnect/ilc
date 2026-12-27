@@ -14,6 +14,7 @@ import {
   PackageCheck,
   ShieldCheck,
   ShoppingBasket,
+  Siren,
   Smile,
   Users,
   Vote,
@@ -87,6 +88,8 @@ interface Overview {
     maxBonusPct: number;
     maxPenaltyPct: number;
   };
+  /** Ocorrências resolvidas hoje e os pontos de Segurança que valem. */
+  calls: { solved: number; points: number; max: number };
   quizzes: { today: number; points: number; perPoint: number; max: number };
   bonusPct: number;
   phase: { level: number; name: string; next: { name: string; works: number } | null; done: number };
@@ -253,7 +256,19 @@ function Attributes({ data, go }: { data: Overview; go: () => void }) {
                           },
                         ]
                       : []),
+                    ...(a.id === 'seguranca' && data.calls.max
+                      ? [
+                          {
+                            icon: <Siren />,
+                            label: 'Ocorrências de hoje',
+                            value: `${data.calls.solved}, valem ${data.calls.points} de ${data.calls.max}`,
+                          },
+                        ]
+                      : []),
                   ],
+                  ...(a.id === 'seguranca' && data.calls.max
+                    ? { action: { label: 'Ver ocorrências', run: () => navigate('/ocorrencias') } }
+                    : {}),
                 })
               }
             >
@@ -302,7 +317,7 @@ const ABOUT: Record<string, string> = {
   saude: 'Quantos habitantes têm atendimento. As pesquisas de saúde também somam aqui.',
   comida: 'Quantos habitantes encontram comida perto de casa.',
   educacao: 'Quantos habitantes têm vaga. Os quizzes que todos terminam no dia somam pontos até meia-noite.',
-  seguranca: 'Quantos habitantes têm proteção por perto.',
+  seguranca: 'Quantos habitantes têm proteção por perto. Cada ocorrência resolvida soma até a meia-noite.',
   felicidade: 'Metade vem dos outros cinco atributos, metade do lazer.',
 };
 

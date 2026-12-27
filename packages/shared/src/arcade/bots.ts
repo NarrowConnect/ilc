@@ -28,6 +28,10 @@ import type { LinhaPublic } from './linha.js';
 import { MISTURA, misturaCheck, type MisturaPublic } from './mistura.js';
 import { PONTE, ponteCost, ponteWorst, type PontePublic } from './ponte.js';
 import { radarAnswer, type RadarPublic } from './radar.js';
+import { pistasAnswer, type PistasPublic } from './pistas.js';
+import { TRANSITO, transitoOpen, transitoStart, transitoTick, type TransitoPublic } from './transito.js';
+import { fumacaStart, fumacaTick, type FumacaPublic } from './fumaca.js';
+import { VISTORIA, type VistoriaPublic } from './vistoria.js';
 import { redeTurn, type RedePublic, type RedeSecret } from './rede.js';
 
 export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: never) => unknown[]> = {
@@ -178,6 +182,74 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
 
   radar: (p: RadarPublic, skill, r) =>
     p.contacts.map((c) => (r() < 0.3 + skill * 0.63 ? radarAnswer(p, c) : roll(r, 3))),
+
+  pistas: (p: PistasPublic, skill, r) =>
+    p.cases.map((c) => {
+      const want = pistasAnswer(p, c);
+      const can = c.cells.flatMap((k, i) => (['casa', 'sobrado', 'loja'].includes(k) ? [i] : []));
+      const out: number[] = [];
+      while (out.length < 3 && !out.includes(want)) {
+        const left = can.filter((i) => !out.includes(i));
+        out.push(r() < 0.1 + skill * 0.7 ? want : left[roll(r, left.length)]!);
+      }
+      return out;
+    }),
+
+  transito(p: TransitoPublic, skill, r) {
+    const s = transitoStart();
+    const out: [number, number][] = [];
+    let think = 0;
+    while (!s.done) {
+      if (--think <= 0) {
+        // Quem presta atenção abre a fila maior; quem se distrai gira sem olhar.
+        const rush = s.queues.findIndex((q) => q[0] !== undefined && p.cars[q[0]]![2]);
+        const long = s.queues.reduce((a, q, i) => (q.length > s.queues[a]!.length ? i : a), 0);
+        const here = s.open < 0 ? 0 : s.queues[s.open]!.length;
+        const smart = rush >= 0 ? rush : s.queues[long]!.length > here + 2 || !here ? long : s.open;
+        const go = r() < 0.1 + skill * 0.9 ? smart : roll(r, 4);
+        if (go !== s.open && s.tick < TRANSITO.ticks) {
+          out.push([s.tick, go]);
+          transitoOpen(s, go);
+        }
+        think = 5 + roll(r, 5 + Math.round((1 - skill) * 14));
+      }
+      transitoTick(p, s);
+    }
+    return out;
+  },
+
+  fumaca(p: FumacaPublic, skill, r) {
+    const s = fumacaStart();
+    const out: [number, number][] = [];
+    let think = 0;
+    while (!s.done) {
+      if (--think <= 0) {
+        const lit = s.heat.flatMap((h, i) => (h ? [i] : []));
+        if (lit.length && !(s.aim >= 0 && s.heat[s.aim])) {
+          // Primeiro o que está para passar adiante; distraído, qualquer um.
+          const top = lit.sort((a, b) => s.heat[b]! - s.heat[a]!)[0]!;
+          const go = r() < 0.1 + skill * 0.9 ? top : roll(r, s.heat.length);
+          out.push([s.tick, go]);
+          s.aim = go;
+        }
+        think = 4 + roll(r, 4 + Math.round((1 - skill) * 30));
+      }
+      fumacaTick(p, s);
+    }
+    return out;
+  },
+
+  vistoria(p: VistoriaPublic, skill, r) {
+    const out: number[] = [];
+    let hits = 0;
+    p.items.forEach((it, i) => {
+      if (hits === VISTORIA.risks) return;
+      if (r() > (it.risk ? 0.55 + skill * 0.4 : (1 - skill) * 0.45 + 0.02)) return;
+      out.push(i);
+      if (it.risk) hits++;
+    });
+    return out;
+  },
 
   fronteira: (p: FronteiraPublic, skill, r) =>
     p.travelers.map((t) => (r() < 0.5 + skill / 2 ? (fronteiraCheck(t, p.today) ? 0 : 1) : roll(r, 2))),

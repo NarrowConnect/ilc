@@ -1,3 +1,4 @@
+import { DEFAULT_INCIDENT_RULES } from './incidents.js';
 import { DEFAULT_TOWN_RULES, DEFAULT_TOWN_WORKS } from './town.js';
 import { DEFAULT_PUSH_RULES } from './push.js';
 import { DEFAULT_SQUAD_RULES } from './squads.js';
@@ -1440,6 +1441,22 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: 2,
     description: 'Duração da votação que escolhe a próxima obra do bairro, em dias',
     status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'town.incidents_open',
+    value: 1,
+    description:
+      'Ocorrências do bairro para polícia e bombeiros (1 liga, 0 desliga). Só aparecem com o bairro aberto e o prédio pronto',
+    status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'town.incidents',
+    value: DEFAULT_INCIDENT_RULES,
+    description:
+      'Ocorrências do bairro: intervalo e prazo em minutos, pontos de Segurança por chamado e teto do dia, XP de quem resolve',
+    status: 'ilustrativo',
     ref: 'doc 53',
   },
 ];

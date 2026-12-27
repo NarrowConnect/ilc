@@ -22,6 +22,7 @@ import { planRulesSchema } from './plan.js';
 import { careerSkillRulesSchema } from './career-skills.js';
 import { progressRulesSchema } from './war/skills.js';
 import { buildLevelsSchema } from './construction.js';
+import { incidentRulesSchema } from './incidents.js';
 import { townRulesSchema, townWorksSchema } from './town.js';
 import { DEFAULT_SETTINGS, type SettingDef } from './settings.js';
 
@@ -87,6 +88,8 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'survey.start_day': isDay,
   'town.attributes': bySchema(townRulesSchema),
   'town.works': bySchema(townWorksSchema),
+  'town.incidents': bySchema(incidentRulesSchema),
+  'town.incidents_open': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'town.open': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'survey.enabled': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'market.reference_prices': bySchema(perProductSchema),

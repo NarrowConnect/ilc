@@ -128,7 +128,7 @@ describe.skipIf(!baseUrl)('bairro vivo (integração)', () => {
 
   it('desligado, nada acontece e a produção não muda', async () => {
     await set('pop.size', 200_000);
-    expect(await tick(0)).toEqual({ closed: 0, opened: 0, finished: 0, polls: 0 });
+    expect(await tick(0)).toEqual({ closed: 0, opened: 0, finished: 0, polls: 0, calls: 0 });
     expect(await db.select().from(townPolls)).toEqual([]);
     expect(await townProductionPct(db, gameDate(T0, TZ))).toBe(0);
     await set('pop.size', 100_000);

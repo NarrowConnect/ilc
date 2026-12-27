@@ -31,6 +31,11 @@ import linha from '../art/jogo-linha.webp';
 import banco from '../art/jogo-banco.webp';
 import acordo from '../art/jogo-acordo.webp';
 import radar from '../art/jogo-radar.webp';
+import pistas from '../art/jogo-pistas.webp';
+import transito from '../art/jogo-transito.webp';
+import fumaca from '../art/jogo-fumaca.webp';
+import vistoria from '../art/jogo-vistoria.webp';
+import gato from '../art/jogo-gato.webp';
 import quizDiario from '../art/jogo-quiz-diario.webp';
 import quizConstitucional from '../art/jogo-quiz.webp';
 import despacho from '../art/jogo-despacho.webp';
@@ -71,6 +76,11 @@ const ART = {
   banco,
   acordo,
   radar,
+  pistas,
+  transito,
+  fumaca,
+  vistoria,
+  gato,
   quizDiario,
   quizConstitucional,
   despacho,

@@ -92,6 +92,13 @@ describe('catálogo das obras', () => {
       expect(site, w.id).toBeTruthy();
       expect(w.site.x + k.w).toBeLessThanOrEqual(site!.x + site!.w);
       expect(w.site.y + k.h).toBeLessThanOrEqual(site!.y + site!.h);
+      // A delegacia entra onde estava o posto do xerife.
+      const old = 'replaces' in w ? TOWN_WORKS.find((o) => o.id === w.replaces)! : null;
+      if (old)
+        map.splice(
+          map.findIndex((o) => o.kind === old.kind),
+          1,
+        );
       const at = { kind: w.kind, ...w.site };
       expect(placementProblem(at, map), w.id).toBeNull();
       map.push(at);
@@ -103,6 +110,8 @@ describe('catálogo das obras', () => {
     const defs = DEFAULT_SETTINGS.filter((d) => d.key.startsWith('town.'));
     expect(defs.map((d) => d.key).sort()).toEqual([
       'town.attributes',
+      'town.incidents',
+      'town.incidents_open',
       'town.open',
       'town.vote_days',
       'town.works',

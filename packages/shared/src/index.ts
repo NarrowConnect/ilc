@@ -51,3 +51,4 @@ export * from './spy-look.js';
 export * from './spy-map.js';
 export * as arcade from './arcade/index.js';
 export * from './town.js';
+export * from './incidents.js';

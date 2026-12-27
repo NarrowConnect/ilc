@@ -72,6 +72,22 @@ export const CAREERS: CareerDef[] = [
     accelerator: 'universal',
     ranks: ['Soldado', 'Cabo', 'Sargento', 'Capitão', 'General'],
   },
+  {
+    id: 'policia',
+    name: 'Polícia',
+    description:
+      'Segurança do bairro: rondas, buscas e trânsito. Não pune nem cobra ninguém. O Quiz Profissional paga acelerador universal.',
+    accelerator: 'universal',
+    ranks: ['Xerife', 'Policial', 'Investigador', 'Inspetor', 'Delegado'],
+  },
+  {
+    id: 'bombeiro',
+    name: 'Bombeiros',
+    description:
+      'Prevenção e resgate: apagar fumaça, salvar bichos e orientar empresas. O Quiz Profissional paga acelerador universal.',
+    accelerator: 'universal',
+    ranks: ['Brigadista', 'Bombeiro', 'Socorrista', 'Chefe de equipe', 'Comandante'],
+  },
 ];
 export const CAREER_IDS = CAREERS.map((c) => c.id) as [string, ...string[]];
 export const careerById = (id: string) => CAREERS.find((c) => c.id === id) ?? null;
@@ -131,7 +147,13 @@ export const LIBRARY_KIND_IDS = Object.keys(LIBRARY_KINDS) as [LibraryKind, ...L
 
 /** O que o servidor confere no banco para dar a missão como cumprida no dia. */
 export type MissionMetric =
-  'career_quiz' | 'builds_done' | 'runs_done' | 'market_trades' | 'military_services' | { activity: string };
+  | 'career_quiz'
+  | 'builds_done'
+  | 'runs_done'
+  | 'market_trades'
+  | 'military_services'
+  | 'incidents_solved'
+  | { activity: string };
 
 export interface MissionDef {
   id: string;
@@ -208,6 +230,24 @@ export const MISSIONS: MissionDef[] = [
     description: 'Conclua com sucesso um serviço no Conflito hoje.',
     route: '/conflito#servicos',
     metric: 'military_services',
+    target: 1,
+  },
+  {
+    id: 'policia.ocorrencia',
+    career: 'policia',
+    title: 'Atender uma ocorrência',
+    description: 'Resolva hoje uma ocorrência da polícia no bairro.',
+    route: '/ocorrencias',
+    metric: 'incidents_solved',
+    target: 1,
+  },
+  {
+    id: 'bombeiro.ocorrencia',
+    career: 'bombeiro',
+    title: 'Atender uma ocorrência',
+    description: 'Resolva hoje uma ocorrência dos bombeiros no bairro.',
+    route: '/ocorrencias',
+    metric: 'incidents_solved',
     target: 1,
   },
 ];

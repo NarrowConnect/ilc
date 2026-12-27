@@ -17,6 +17,10 @@ import { linha } from './linha.js';
 import { banco } from './banco.js';
 import { acordo } from './acordo.js';
 import { radar } from './radar.js';
+import { pistas } from './pistas.js';
+import { transito } from './transito.js';
+import { fumaca } from './fumaca.js';
+import { vistoria } from './vistoria.js';
 
 export * from './base.js';
 export * from './baloes.js';
@@ -37,6 +41,10 @@ export * from './linha.js';
 export * from './banco.js';
 export * from './acordo.js';
 export * from './radar.js';
+export * from './pistas.js';
+export * from './transito.js';
+export * from './fumaca.js';
+export * from './vistoria.js';
 
 /** Os seis jogos do doc 41, na ordem de entrega. */
 export const ARCADE_GAMES = [fronteira, obras, feira, baloes, corrida, carga] as unknown as ArcadeGame[];
@@ -55,6 +63,10 @@ export const CAREER_GAMES = [
   banco,
   acordo,
   radar,
+  pistas,
+  transito,
+  fumaca,
+  vistoria,
 ] as unknown as ArcadeGame[];
 export const ALL_ARCADE = [...ARCADE_GAMES, ...CAREER_GAMES];
 
@@ -70,7 +82,11 @@ export type CareerGameId =
   | 'linha'
   | 'banco'
   | 'acordo'
-  | 'radar';
+  | 'radar'
+  | 'pistas'
+  | 'transito'
+  | 'fumaca'
+  | 'vistoria';
 export type ArcadeId = 'fronteira' | 'obras' | 'feira' | 'baloes' | 'corrida' | 'carga' | CareerGameId;
 export const arcadeGame = (id: string) => ALL_ARCADE.find((g) => g.id === id);
 /** Folga do prazo no servidor para contagem, pausa e rede lenta. */

@@ -52,6 +52,7 @@ import {
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { ministryAccountId } from './budget.js';
 import { grantXp } from './careers.js';
+import { incidentPointsOn, incidentTick, mapIncidents } from './incidents.js';
 import { companyConfig, latestPopulation, lockCompany, moveStock, ownCompany, stockOf } from './companies.js';
 import { DomainError } from './errors.js';
 import { balanceOf, systemAccountId, transfer, type Tx } from './ledger.js';
@@ -136,12 +137,22 @@ async function townNow(db: Conn, rules: TownRules, day: string) {
   const population = await latestPopulation(db, await getNumber(db, 'pop.size'));
   const served = await servedNow(db);
   const quizzes = await quizzesOn(db, day);
+  const calls = await incidentPointsOn(db, day);
   const points = {
+    seguranca: calls.points,
     saude: await techEffect(db, 'health_index_pts'),
     educacao: quizPoints(quizzes, rules),
   };
   const attributes = townAttributes({ population, served, points }, rules);
-  return { population, served, points, quizzes, attributes, bonusPct: townBonusPct(attributes, rules) };
+  return {
+    population,
+    served,
+    points,
+    quizzes,
+    calls,
+    attributes,
+    bonusPct: townBonusPct(attributes, rules),
+  };
 }
 
 /** Quanto o bairro soma ou tira da produção de um ciclo que comece agora. Zero com o bairro desligado. */
@@ -215,9 +226,21 @@ async function candidates(tx: Conn, cfg: TownConfig): Promise<TownWorkDef[]> {
     ),
   );
   const served = await servedNow(tx);
+  const done = new Set(
+    (await tx.select({ work: townWorks.work }).from(townWorks).where(eq(townWorks.status, 'concluida'))).map(
+      (r) => r.work,
+    ),
+  );
+  const { level } = townPhase(done.size, cfg.rules);
   // A ordem do catálogo desempata: o `sort` do JavaScript é estável.
   return (TOWN_WORKS as readonly TownWorkDef[])
-    .filter((w) => !made.has(w.id) && cfg.specs[w.id]?.open)
+    .filter(
+      (w) =>
+        !made.has(w.id) &&
+        cfg.specs[w.id]?.open &&
+        level >= (w.phase ?? 1) &&
+        (!w.replaces || done.has(w.replaces)),
+    )
     .sort((a, b) => (served[a.service] ?? 0) - (served[b.service] ?? 0));
 }
 
@@ -326,6 +349,17 @@ async function openWork(tx: Tx, w: WorkRow, cfg: TownConfig, now: Date): Promise
       refType: 'town_work',
       refId: w.id,
     });
+  // O prédio novo entra no lugar do antigo, que sai do mapa; o que ele atende continua valendo.
+  if (def.replaces) {
+    const [old] = await tx
+      .select()
+      .from(townWorks)
+      .where(and(eq(townWorks.work, def.replaces), eq(townWorks.status, 'concluida')));
+    if (old?.worldObjectId) {
+      await tx.update(townWorks).set({ worldObjectId: null }).where(eq(townWorks.id, old.id));
+      await tx.delete(worldObjects).where(eq(worldObjects.id, old.worldObjectId));
+    }
+  }
   const worldObjectId = await placeBuilding(tx, def);
   await tx
     .update(townWorks)
@@ -583,7 +617,7 @@ export async function giveWorkDay(db: Db, userId: string, workId: string, tz: st
 export async function townTick(db: Db, opts: { tz: string; now?: Date }) {
   const now = opts.now ?? new Date();
   const day = gameDate(now, opts.tz);
-  const out = { closed: 0, opened: 0, finished: 0, polls: 0 };
+  const out = { closed: 0, opened: 0, finished: 0, polls: 0, calls: 0 };
   return db.transaction(async (tx) => {
     const cfg = await townConfig(tx);
     // Antes da troca do mapa não há lugar guardado para as obras (doc 53, etapa 1).
@@ -605,6 +639,9 @@ export async function townTick(db: Db, opts: { tz: string; now?: Date }) {
         .onConflictDoNothing();
     }
 
+    const calls = await incidentTick(tx, now);
+    out.calls += calls.opened;
+
     const [poll] = await tx.select().from(townPolls).where(eq(townPolls.status, 'aberta')).for('update');
     if (poll && now >= poll.endsAt) {
       await closePoll(tx, poll);
@@ -622,7 +659,20 @@ export async function townTick(db: Db, opts: { tz: string; now?: Date }) {
       .select()
       .from(townWorks)
       .where(and(inArray(townWorks.status, ['em_obra', 'concluida']), isNull(townWorks.worldObjectId)));
+    // O posto do xerife não volta enquanto a delegacia ocupa o lugar dele.
+    const up = new Set(
+      (
+        await tx
+          .select({ work: townWorks.work })
+          .from(townWorks)
+          .where(inArray(townWorks.status, ['em_obra', 'concluida']))
+      ).map((r) => r.work),
+    );
+    const taken = new Set(
+      (TOWN_WORKS as readonly TownWorkDef[]).filter((d) => up.has(d.id)).map((d) => d.replaces),
+    );
     for (const l of lost) {
+      if (taken.has(l.work)) continue;
       const id = await placeBuilding(tx, townWork(l.work)!);
       if (id) await tx.update(townWorks).set({ worldObjectId: id }).where(eq(townWorks.id, l.id));
     }
@@ -656,6 +706,8 @@ export async function mapTown(db: Db) {
   return {
     open: cfg.open,
     voting: cfg.open && poll > 0,
+    /** Chamados abertos e equipes que já saem pelas ruas (etapa 3). */
+    incidents: await mapIncidents(db),
     sewer: rows.some((r) => r.work === 'esgoto' && r.status === 'concluida'),
     works: rows
       .filter((r) => r.worldObjectId)
@@ -780,6 +832,8 @@ export async function townOverview(db: Db, userId: string, tz: string, isAdmin: 
       perPoint: cfg.rules.quizzesPerPoint,
       max: cfg.rules.maxDayPoints,
     },
+    /** Ocorrências resolvidas hoje e os pontos de Segurança que elas somam. */
+    calls: { solved: t.calls.solved, points: t.calls.points, max: t.calls.rules.maxPoints },
     bonusPct: cfg.open ? t.bonusPct : 0,
     phase: { ...townPhase(done.length, cfg.rules), done: done.length },
     poll: poll

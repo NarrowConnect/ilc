@@ -281,6 +281,7 @@ export const WORLD_KINDS = [
     h: 2,
     unique: true,
     work: true,
+    minigames: ['pistas', 'transito'],
     description: 'A primeira segurança do bairro. Obra feita pelos cidadãos.',
   },
   {
@@ -292,6 +293,28 @@ export const WORLD_KINDS = [
     unique: true,
     work: true,
     description: 'Praça com música e bancos. Obra feita pelos cidadãos.',
+  },
+  {
+    kind: 'delegacia',
+    name: 'Delegacia',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    minigames: ['pistas', 'transito'],
+    description: 'A polícia sai daqui para as ocorrências do bairro. Obra feita pelos cidadãos.',
+  },
+  {
+    kind: 'bombeiros',
+    name: 'Corpo de Bombeiros',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    minigames: ['fumaca', 'vistoria'],
+    description: 'Caminhão pronto para sair a qualquer hora. Obra feita pelos cidadãos.',
   },
 
   // Ruas e lotes

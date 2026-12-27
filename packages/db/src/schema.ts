@@ -2636,3 +2636,43 @@ export const townDays = pgTable('town_days', {
     .notNull()
     .default(sql`now()`),
 });
+
+/**
+ * Ocorrências do bairro para polícia e bombeiros (doc 53, etapa 3). Só dizem o que aconteceu e onde
+ * no mapa: não guardam jogador, casa nem empresa, porque nada disso muda.
+ */
+export const townIncidents = pgTable(
+  'town_incidents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind').notNull(),
+    career: text('career').notNull(),
+    /** Casa do mapa onde o chamado aparece e o nome do lugar para o texto. */
+    x: integer('x').notNull(),
+    y: integer('y').notNull(),
+    place: text('place').notNull(),
+    status: text('status', { enum: ['aberta', 'resolvida', 'vencida'] })
+      .notNull()
+      .default('aberta'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    solvedBy: uuid('solved_by').references(() => users.id),
+    solvedAt: timestamp('solved_at', { withTimezone: true }),
+    /** Dia de jogo em que foi resolvida: os pontos de Segurança valem só nele. */
+    solvedDay: date('solved_day'),
+  },
+  (t) => [
+    // Um chamado aberto de cada tipo por vez.
+    uniqueIndex('town_incidents_open_uq')
+      .on(t.kind)
+      .where(sql`${t.status} = 'aberta'`),
+    index('town_incidents_career_idx').on(t.career, t.createdAt),
+    index('town_incidents_day_idx').on(t.solvedDay),
+    check(
+      'town_incidents_solved',
+      sql`(${t.status} = 'resolvida') = (${t.solvedBy} is not null and ${t.solvedAt} is not null and ${t.solvedDay} is not null)`,
+    ),
+  ],
+);

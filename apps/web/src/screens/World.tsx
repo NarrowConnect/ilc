@@ -1,5 +1,6 @@
 import {
   arcade,
+  footprint,
   PLACEMENT_MESSAGES,
   placementProblem,
   WORLD_CATEGORIES,
@@ -16,6 +17,7 @@ import {
   Check,
   Clock,
   Factory,
+  Flame,
   Gamepad2,
   Hammer,
   Home as HomeIcon,
@@ -27,6 +29,7 @@ import {
   Pencil,
   Plus,
   RotateCw,
+  Siren,
   Sparkles,
   Store,
   Trash2,
@@ -37,6 +40,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { useSession } from '../session';
+import { whenAhead } from '../format';
 import { localHour } from '../world/fx';
 import { useBack } from '../router';
 import { navigate } from '../router';
@@ -80,6 +84,19 @@ interface TownMap {
   voting: boolean;
   sewer: boolean;
   works: { objectId: string; id: string; done: boolean; stage: number }[];
+  /** Polícia e bombeiros: equipes na rua e chamados abertos. */
+  incidents: { teams: { policia: boolean; bombeiro: boolean }; calls: MapCall[] };
+}
+interface MapCall {
+  id: string;
+  kind: string;
+  career: 'policia' | 'bombeiro';
+  title: string;
+  about: string;
+  x: number;
+  y: number;
+  place: string;
+  endsAt: string;
 }
 interface WorldData {
   objects: WorldObj[];
@@ -94,6 +111,9 @@ interface WorldData {
   grownAt: string | null;
   canGrow: boolean;
 }
+
+/** Prédios de onde saem a polícia e os bombeiros. */
+const TEAM_KINDS = ['posto_xerife', 'delegacia', 'bombeiros'];
 
 /** Ferramenta ativa: colocar um elemento novo ou mover um existente. */
 type Tool =
@@ -145,7 +165,13 @@ export default function World() {
     myPlots: [],
     freeLots: 0,
     waitingPlots: null,
-    town: { open: false, voting: false, sewer: false, works: [] },
+    town: {
+      open: false,
+      voting: false,
+      sewer: false,
+      works: [],
+      incidents: { teams: { policia: false, bombeiro: false }, calls: [] },
+    },
     grownAt: null,
     canGrow: false,
   });
@@ -241,6 +267,7 @@ export default function World() {
     if (!objects) return;
     const sites = land.town.works.filter((w) => !w.done);
     viewRef.current?.setTown(sites, land.town.sewer);
+    viewRef.current?.setCalls(land.town.incidents.teams, land.town.incidents.calls);
   }, [objects, land.town]);
 
   async function reload() {
@@ -256,6 +283,18 @@ export default function World() {
     [land.companies],
   );
   const workByObject = useMemo(() => new Map(land.town.works.map((w) => [w.objectId, w])), [land.town]);
+  /** Ocorrência aberta em cada elemento do mapa. */
+  const callByObject = useMemo(() => {
+    const out = new Map<string, MapCall>();
+    for (const c of land.town.incidents.calls) {
+      const o = (objects ?? []).find((q) => {
+        const { w, h } = worldKind(q.kind) ? footprint(q) : { w: 1, h: 1 };
+        return c.x >= q.x && c.x < q.x + w && c.y >= q.y && c.y < q.y + h;
+      });
+      if (o && !out.has(o.id)) out.set(o.id, c);
+    }
+    return out;
+  }, [objects, land.town]);
   const pending = land.myPlots.find((p) => !p.objectId) ?? null;
 
   // Marcas no mapa: meu terreno (pino), terrenos de outros (bandeira) e, ao escolher, lotes livres.
@@ -504,8 +543,19 @@ export default function World() {
           label: worldKind(obj.kind)?.name ?? 'Obra do bairro',
         });
     }
+    for (const [id, c] of callByObject) {
+      const obj = objects?.find((o) => o.id === id);
+      if (obj)
+        out.push({
+          obj,
+          tone: 'call',
+          icon: c.career === 'policia' ? <Siren size={17} /> : <Flame size={17} />,
+          text: c.title,
+          label: `Ocorrência: ${c.title}`,
+        });
+    }
     for (const s of spots)
-      if (s.pays || s.k.opens)
+      if ((s.pays || s.k.opens) && !callByObject.has(s.obj.id))
         out.push({
           obj: s.obj,
           tone: 'play',
@@ -514,7 +564,7 @@ export default function World() {
           label: s.obj.label || s.k.name,
         });
     return out;
-  }, [objects, myLot, myFirms, spots, plotByObject, land.town]);
+  }, [objects, myLot, myFirms, spots, plotByObject, callByObject, land.town]);
 
   useEffect(() => {
     viewRef.current?.setGrid(!!tool);
@@ -1104,32 +1154,37 @@ export default function World() {
     const canClaim = freeLot && !!pending && !moving;
     const mine = !!plot?.mine || !!company?.mine;
     const work = workByObject.get(obj.id);
-    const title = company
-      ? company.name
-      : plot
-        ? plotTitle(plot)
-        : freeLot
-          ? 'Lote livre'
-          : obj.label || k.name;
-    const sub = company
-      ? `${company.activityName}. ${company.recovering ? 'Em recuperação' : company.producing ? 'Produzindo agora' : 'Parada'}`
-      : plot
-        ? plot.building
-          ? 'Em obra'
-          : plot.level
-            ? `Nível ${plot.level}`
-            : 'Sem construção'
-        : freeLot && moving
-          ? `Lote ${obj.x},${obj.y}`
-          : freeLot && !canClaim
-            ? `Lote ${obj.x},${obj.y}, à venda pelo Estado para empresas`
-            : canClaim
-              ? `Lote ${obj.x},${obj.y}, pode ser o seu terreno`
-              : work && !work.done
-                ? 'Obra dos cidadãos em andamento'
-                : k.minigames
-                  ? k.minigames.map(gameTitle).join(' e ')
-                  : k.description;
+    const call = callByObject.get(obj.id);
+    const title = call
+      ? call.title
+      : company
+        ? company.name
+        : plot
+          ? plotTitle(plot)
+          : freeLot
+            ? 'Lote livre'
+            : obj.label || k.name;
+    const sub = call
+      ? call.about
+      : company
+        ? `${company.activityName}. ${company.recovering ? 'Em recuperação' : company.producing ? 'Produzindo agora' : 'Parada'}`
+        : plot
+          ? plot.building
+            ? 'Em obra'
+            : plot.level
+              ? `Nível ${plot.level}`
+              : 'Sem construção'
+          : freeLot && moving
+            ? `Lote ${obj.x},${obj.y}`
+            : freeLot && !canClaim
+              ? `Lote ${obj.x},${obj.y}, à venda pelo Estado para empresas`
+              : canClaim
+                ? `Lote ${obj.x},${obj.y}, pode ser o seu terreno`
+                : work && !work.done
+                  ? 'Obra dos cidadãos em andamento'
+                  : k.minigames
+                    ? k.minigames.map(gameTitle).join(' e ')
+                    : k.description;
     return (
       <>
         <div className="pop-title">{title}</div>
@@ -1173,6 +1228,23 @@ export default function World() {
               primary={!canClaim}
               about="Compra este lote do Estado e abre uma empresa nele. Nada é cobrado antes de você confirmar na próxima tela."
               onClick={() => openCompanyPage(obj.id, 'open-company')}
+            />
+          ) : null}
+          {call ? (
+            <PopAction
+              icon={call.career === 'policia' ? <Siren size={18} /> : <Flame size={18} />}
+              label="Atender"
+              primary
+              about={`${call.title}. Quem é ${call.career === 'policia' ? 'da Polícia' : 'dos Bombeiros'} atende e ganha XP. Termina ${whenAhead(call.endsAt)}.`}
+              onClick={() => navigate(`/ocorrencias#${call.id}`)}
+            />
+          ) : null}
+          {!call && TEAM_KINDS.includes(obj.kind) && land.town.open && (!work || work.done) ? (
+            <PopAction
+              icon={<Siren size={18} />}
+              label="Chamados"
+              about="As ocorrências abertas no bairro e quanto elas somam em Segurança hoje."
+              onClick={() => navigate('/ocorrencias')}
             />
           ) : null}
           {work ? (

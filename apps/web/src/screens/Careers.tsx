@@ -98,6 +98,8 @@ const CAREER_ART: Record<string, ArtId> = {
   industrial: 'fabrica',
   economista: 'tesouro',
   jurista: 'congresso',
+  policia: 'transito',
+  bombeiro: 'fumaca',
 };
 
 type Mode = 'quiz' | 'admissao' | 'promocao';

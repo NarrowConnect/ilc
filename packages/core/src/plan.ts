@@ -12,6 +12,7 @@ import {
   type JourneyStep,
   type PlanArea,
   type PlanRules,
+  MINIGAME_PASS_SCORE,
 } from '@nd/shared';
 import { and, eq, gt, gte, inArray, sql, type SQL } from 'drizzle-orm';
 import { grantAccelerator } from './accelerators.js';
@@ -78,7 +79,9 @@ function areaChecks(day: string, tz: string): Record<PlanArea, Check> {
     nacao: (u) =>
       sql`(exists (select 1 from military_services where user_id = ${u} and day = ${day}::date and status = 'sucesso')
         or exists (select 1 from snpp_participation where user_id = ${u} and ${today('created_at')})
-        or exists (select 1 from town_poll_voters where user_id = ${u} and day = ${day}::date))`,
+        or exists (select 1 from town_poll_voters where user_id = ${u} and day = ${day}::date)
+        or exists (select 1 from activity_sessions where user_id = ${u} and day = ${day}::date and status = 'completed'
+          and score >= ${MINIGAME_PASS_SCORE} and activity like 'ocorrencia.%'))`,
     convivio: (u) =>
       sql`(exists (select 1 from feed_posts where author_id = ${u} and status = 'publicado' and ${today('created_at')})
         or exists (select 1 from feed_comments where author_id = ${u} and status = 'publicado' and ${today('created_at')}))`,
@@ -121,6 +124,7 @@ const ITEM_STEP: Record<TodayKind, { icon: string; label: string }> = {
   promocao: { icon: 'coroa', label: 'Evoluir' },
   votacao: { icon: 'voto', label: 'Votar' },
   bairro: { icon: 'martelo', label: 'Participar' },
+  ocorrencia: { icon: 'escudo', label: 'Atender' },
   copa: { icon: 'trofeu', label: 'Participar' },
   evento: { icon: 'calendario', label: 'Ver evento' },
   empresa: { icon: 'fabrica', label: 'Abrir' },

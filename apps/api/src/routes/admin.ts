@@ -18,6 +18,7 @@ import {
   cancelResearch,
   createCareerQuestion,
   createLibraryItem,
+  importCareerContent,
   listCareerQuestions,
   setCareerQuestionActive,
   updateCareerQuestion,
@@ -228,6 +229,21 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
   app.put('/careers/questions/:id', async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     return updateCareerQuestion(ctx.db, req.user!.id, id, questionBody.parse(req.body));
+  });
+  // Arquivo do dono com perguntas e conteúdos: a certa vem na primeira posição, a não ser que diga outra.
+  app.post('/careers/import', async (req) => {
+    const item = questionBody.extend({ career: z.enum(CAREER_IDS), correct: z.number().int().default(0) });
+    const body = z
+      .object({
+        questions: z.array(item).max(500).default([]),
+        library: z
+          .array(item.extend({ kind: z.enum(LIBRARY_KIND_IDS), title: z.string(), body: z.string() }))
+          .max(200)
+          .default([]),
+      })
+      .refine((b) => b.questions.length + b.library.length > 0, 'O arquivo não tem perguntas nem conteúdos')
+      .parse(req.body);
+    return importCareerContent(ctx.db, req.user!.id, body);
   });
   app.get('/careers/:career/library', async (req) => {
     const { career } = z.object({ career: z.enum(CAREER_IDS) }).parse(req.params);

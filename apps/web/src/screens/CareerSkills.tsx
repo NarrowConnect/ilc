@@ -40,6 +40,18 @@ import {
   Star,
   Tag,
   Timer,
+  Flashlight,
+  RadioTower,
+  CarFront,
+  Search,
+  Fingerprint,
+  ShieldCheck,
+  Siren,
+  Droplets,
+  Truck,
+  Dumbbell,
+  LifeBuoy,
+  Cross,
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -82,6 +94,18 @@ const ICONS: Record<string, LucideIcon> = {
   livro: BookOpen,
   balanca: Scale,
   biblioteca: LibraryBig,
+  lanterna: Flashlight,
+  radio: RadioTower,
+  viatura: CarFront,
+  lupa: Search,
+  digital: Fingerprint,
+  distintivo: ShieldCheck,
+  sirene: Siren,
+  gota: Droplets,
+  caminhao: Truck,
+  halter: Dumbbell,
+  boia: LifeBuoy,
+  curativo: Cross,
 };
 const Icon = ({ id }: { id: string }) => {
   const I = ICONS[id] ?? Star;

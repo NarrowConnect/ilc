@@ -83,7 +83,7 @@ apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activ
 apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), fechamento diário com ILE (cne.close_days), população (pop.daily), avisos no celular (push.tick), obras do bairro (town.tick), backup
 apps/rooms       Serviço de salas do jogo dos espiões (WebSocket, salas na memória, uma réplica; doc 39)
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
-  src/screens    Telas (Feed, Stories, Composer, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Town, Resources, Login, Onboarding)
+  src/screens    Telas (Feed, Incidents, Stories, Composer, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Town, Resources, Login, Onboarding)
   src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
   src/spy        Jogo dos espiões: conexão, ronda 3D na horizontal (Match.tsx, arquivo-scene.ts) e painel de teste; aparência (look3d.ts) (doc 39)
   src/conflict   Mapa de guerra 3D (war-scene.ts), peças (soldier.ts, pieces.ts), desafios (ChallengeGame.tsx) e, em services/, as cenas dos 20 serviços e a ajuda (doc 49)
@@ -218,7 +218,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - IPI mensal sobre imóveis, primeira residência isenta, sem confisco (doc 15, seção 4);
   - obras do terreno que consomem tábua e aço das empresas do dono (doc 14, seção 11);
   - pesquisa (Fase 6, fatia A): árvore, projetos, PP passivo (job `research.tick`), aceleradores e efeitos nas empresas, aba Ciência em Governo (doc 20);
-  - carreiras e XP (Fase 4c): 6 carreiras (a militar é a do Conflito), admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção, tela `/carreiras` (doc 21);
+  - carreiras e XP (Fase 4c): 8 carreiras (a militar é a do Conflito), admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção, tela `/carreiras` (doc 21);
   - Copa de Inteligência (`/copa`, job `copa.tick`), projetos nacionais (`/projetos`) e conteúdo das carreiras (`/admin/carreiras`) (docs 31 e 32);
   - SNPP (Fase 4d): ciclos de votação em duas etapas, voto secreto e fila de pesquisas, aba Votação em Governo (doc 23);
   - justiça cívica (Fase 4b, 1ª fatia): ILC, SARC com três advertências e SRR com recursos e reabilitação, tela `/justica` (doc 24);
@@ -231,7 +231,8 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - medalhas (`/medalhas`), publicadas no Feed e no perfil público com permissão (doc 34, seção 9);
   - esquadrões (`/esquadrao`), com meta semanal de dias completos (doc 34, seção 10);
   - Infiltrados (doc 39, completo): salas abertas ou com chave, 8 tarefas sorteadas, sabotagens, dossiê, aparência, moderação e prédio no Mundo (`WorldKind.opens`); o equilíbrio se mede com `pnpm --filter @nd/rooms sim`;
-  - bairro vivo (doc 53, etapa 2; job `town.tick`, tela `/bairro`): seis atributos que somam ou tiram produção, votação da próxima obra e sete obras coletivas; nasce desligado (`town.open`);
+  - bairro vivo (doc 53, etapa 2; job `town.tick`, tela `/bairro`): seis atributos que somam ou tiram produção, votação da próxima obra e nove obras coletivas; nasce desligado (`town.open`);
+  - polícia e bombeiros (doc 53, etapa 3; tela `/ocorrencias`): duas carreiras, quatro jogos e ocorrências que rendem XP e Segurança, nunca Đ, e nunca agem sobre outro jogador; as perguntas das provas entram por `POST /admin/careers/import`;
   - recursos do dia (`/recursos`, doc 14, seção 17): cota diária garantida por cidadão no Mercado Nacional (`market.citizen_daily_quota`);
   - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; questionário a cada dois dias de uso e painel `/admin/alpha`. Sem função nova antes do fim da avaliação;
 - **Aguardando o dono:**

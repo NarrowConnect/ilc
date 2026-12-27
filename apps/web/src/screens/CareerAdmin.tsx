@@ -1,5 +1,5 @@
 import { CAREERS, LIBRARY_KINDS, type LibraryKind } from '@nd/shared';
-import { Pencil, Plus } from 'lucide-react';
+import { FileUp, Pencil, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { TopBar } from '../shell';
@@ -91,6 +91,29 @@ export function CareerAdmin() {
       fail(e);
     }
   };
+  /** Arquivo com perguntas e conteúdos de uma ou mais carreiras; o que já existe não entra de novo. */
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const body = JSON.parse(await file.text()) as Record<string, unknown>;
+      const r = await api<{ questions: number; library: number; repeated: number }>('/admin/careers/import', {
+        body,
+      });
+      toast(
+        r.questions + r.library
+          ? `Entraram ${r.questions} perguntas e ${r.library} conteúdos`
+          : 'Tudo deste arquivo já estava no jogo',
+        'ok',
+      );
+      load();
+    } catch (e) {
+      if (e instanceof SyntaxError) toast('Este arquivo não é de perguntas do jogo', 'danger');
+      else fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
   const set = (patch: Partial<Content>) => setEditing((e) => e && { ...e, v: { ...e.v, ...patch } });
   const active = items?.filter((i) => i.active).length ?? 0;
 
@@ -126,6 +149,19 @@ export function CareerAdmin() {
         <Button block onClick={() => setEditing({ id: null, v: blank(tab) })}>
           <Plus size={16} /> {tab === 'questions' ? 'Nova pergunta' : 'Novo conteúdo'}
         </Button>
+        <label className="btn btn-secondary btn-block" aria-disabled={busy}>
+          <FileUp size={16} /> Importar arquivo
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="sr-only"
+            disabled={busy}
+            onChange={(e) => {
+              void importFile(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </label>
         {!items ? <Spinner /> : null}
         {items?.map((it) => (
           <Card key={it.id} className={it.active ? '' : 'mga-off'}>

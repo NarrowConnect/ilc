@@ -26,6 +26,10 @@ import { Linha } from './Linha';
 import { Banco } from './Banco';
 import { Acordo } from './Acordo';
 import { Radar } from './Radar';
+import { Pistas } from './Pistas';
+import { Transito } from './Transito';
+import { Fumaca } from './Fumaca';
+import { Vistoria } from './Vistoria';
 import { ShellContext, useShell, type GameProps } from './shell-context';
 import { useAmbient } from '../sound';
 import './arcade.css';
@@ -49,6 +53,10 @@ const GAMES: Record<string, ComponentType<GameProps<never>>> = {
   banco: Banco,
   acordo: Acordo,
   radar: Radar,
+  pistas: Pistas,
+  transito: Transito,
+  fumaca: Fumaca,
+  vistoria: Vistoria,
 };
 
 /** Casca dos novos mini jogos (doc 42): contagem, relógio, pausa, som, giro da tela e fim. */

@@ -167,9 +167,9 @@ try {
   await boss.schedule(QUEUES.town, '*/5 * * * *', null, { tz: env.TZ_GAME });
   await boss.work(QUEUES.town, async () => {
     const r = await townTick(db, { tz: env.TZ_GAME });
-    if (r.closed || r.opened || r.finished || r.polls)
+    if (r.closed || r.opened || r.finished || r.polls || r.calls)
       console.log(
-        `[bairro] votações abertas ${r.polls} e encerradas ${r.closed}, obras abertas ${r.opened} e prontas ${r.finished}`,
+        `[bairro] votações abertas ${r.polls} e encerradas ${r.closed}, obras abertas ${r.opened} e prontas ${r.finished}, ocorrências ${r.calls}`,
       );
   });
 

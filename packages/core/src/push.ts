@@ -48,6 +48,7 @@ import {
 import { promotionNews } from './careers.js';
 import { eventNews } from './events.js';
 import { getSettings } from './settings.js';
+import { dropClosedIncidentPush, incidentNews } from './incidents.js';
 import { townNews } from './town.js';
 
 /**
@@ -384,6 +385,8 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
 
   for (const n of await townNews(db, since, now)) out.push({ ...n, topic: 'bairro', userId: null });
 
+  for (const n of await incidentNews(db, since, now)) out.push({ ...n, topic: 'ocorrencias' });
+
   for (const n of await promotionNews(db, since, now)) out.push({ ...n, topic: 'carreira' });
 
   const [copa] = await db.select().from(copaEditions).where(eq(copaEditions.status, 'aberta'));
@@ -494,6 +497,7 @@ export async function deliverPush(db: Db, senders: PushSenders, tz: string, now 
         lte(pushOutbox.at, new Date(now.getTime() - rules.maxAgeHours * HOUR)),
       ),
     );
+  await dropClosedIncidentPush(db, now);
   const hour = Number(
     new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(now),
   );

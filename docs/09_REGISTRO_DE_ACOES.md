@@ -1452,6 +1452,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega, com o bairro desligado.
 - **Pendente:** deploy, trocar o mapa, dar verba à Infraestrutura e abrir o bairro. Os recursos do dia valem assim que o deploy terminar. Falta medir num celular de verdade.
 
+---
+
+## 27/12/2026 — Bairro que cresce, etapa 3: polícia e bombeiros
+
+- **Pedido do dono:** seguir para a próxima etapa.
+- **Programado:** duas carreiras com cinco patentes, habilidades e dois jogos cada; delegacia e Corpo de Bombeiros como obras do bairro; seis tipos de ocorrência, com viatura e caminhão andando no mapa; tela Ocorrências, avisos e som. Migration `0054`. Detalhes no [doc 53](53_ETAPAS_DO_BAIRRO.md).
+- **Escolhas (o dono pode mudar):** atender não paga Đ, só XP e Segurança; o bairro ganha até 10 pontos por dia; ocorrência vencida não prejudica ninguém; nada age sobre outro jogador.
+- **Perguntas das provas:** ficam fora do repositório público, em arquivo entregue ao dono, com importação pela tela da administração.
+- **Conferido:** testes, tipos, lint e formatação; os quatro jogos e um chamado inteiro jogados no navegador.
+- **Pendente:** autorização para a `main`, deploy e importar o arquivo. Falta medir num celular de verdade.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

@@ -19,6 +19,8 @@ export const SOUNDS = {
     note(880, 0.34, 0.32, 'square', 0.045, 620);
   },
   // Tarefas e jogos: curtos e baixos, porque se repetem muito.
+  /** Duas notas que se alternam, baixinho: a ambulância está chegando. */
+  sirene: ({ note }) => [0, 1, 2, 3].forEach((i) => note(i % 2 ? 622 : 784, i * 0.2, 0.22, 'sine', 0.07)),
   tecla: ({ note }) => note(740, 0, 0.07, 'square', 0.07),
   certo: ({ note }) => [784, 1047].forEach((f, i) => note(f, i * 0.07, 0.16, 'sine', 0.12)),
   erro: ({ note }) => note(190, 0, 0.2, 'square', 0.11, 130),

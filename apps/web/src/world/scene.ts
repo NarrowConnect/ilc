@@ -2,7 +2,7 @@ import { footprint, WORLD_SIZE, worldKind, type WorldPlacement } from '@nd/share
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { daylight, fxUniforms, hash2, localHour, QualityMeter, withFx } from './fx';
-import { WorldLife } from './life';
+import { WorldLife, type LifeCall, type LifeTeams } from './life';
 import { C, modelGeometry, plotHouseHeight, plotHouseKind, siteKind } from './models';
 
 export interface WorldObj extends WorldPlacement {
@@ -267,6 +267,12 @@ export class WorldView {
       sewer,
       (x, y) => this.occupancy.has(`${x},${y}`),
     );
+    this.invalidate();
+  }
+
+  /** Polícia e bombeiros na rua e os chamados a que eles vão (doc 53, etapa 3). */
+  setCalls(teams: LifeTeams, calls: LifeCall[]) {
+    this.life.setCalls(teams, calls);
     this.invalidate();
   }
 

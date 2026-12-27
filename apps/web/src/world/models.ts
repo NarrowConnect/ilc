@@ -1036,6 +1036,90 @@ function coreto() {
   return placa(m.cone(0.62, 0.4, C.roofRed, 1, 0.76, 1, 8).ball(0.06, C.gold, 1, 1.2, 1), 1, 1.82);
 }
 
+/** Delegacia branca e azul, com a estrela, a antena e a vaga da viatura. */
+function delegacia() {
+  const m = new Mb()
+    .box(2.9, 0.05, 1.9, C.sidewalk, 1.5, 0, 1)
+    .box(2.1, 1, 0.95, C.wallBlue, 1.3, 0.05, 0.7)
+    .windows(1.3, 0.7, 2.1, 0.95, 0.12, 2, 0.45)
+    .box(2.16, 0.14, 1.01, C.navy, 1.3, 1.05, 0.7)
+    .box(2.12, 0.07, 0.97, C.navy, 1.3, 0.5, 0.7)
+    .box(0.75, 1.3, 0.3, C.navy, 1.3, 0.05, 1.18)
+    .box(0.42, 0.42, 0.04, C.glass, 1.3, 0.05, 1.34);
+  estrela(m, 0.23, C.gold, 1.3, 0.98, 1.33);
+  m.cyl(0.02, 0.03, 0.7, C.metal, 2.1, 1.19, 0.5, 6)
+    .ball(0.05, C.red, 2.1, 1.92, 0.5)
+    .box(0.5, 0.02, 1.1, C.asphalt, 2.62, 0.05, 0.75);
+  return placa(m.flag(0.2, 1.7, 0.05, 1.4).tree(2.7, 1.7, 0.7), 2, 1.75);
+}
+
+/** Corpo de Bombeiros: três portões, a torre com o sino dourado e o pátio de saída. */
+function bombeiros() {
+  const m = new Mb()
+    .box(2.9, 0.05, 1.9, C.sidewalk, 1.5, 0, 1)
+    .box(2, 0.85, 1, C.red, 1.15, 0.05, 0.7)
+    .box(2.08, 0.09, 1.08, C.white, 1.15, 0.9, 0.7);
+  for (const x of [0.5, 1.15, 1.8])
+    m.box(0.52, 0.56, 0.03, C.dark, x, 0.05, 1.205)
+      .box(0.58, 0.05, 0.05, C.white, x, 0.61, 1.21)
+      .box(0.52, 0.12, 0.04, C.stoneDark, x, 0.49, 1.21);
+  m.box(0.56, 1.95, 0.6, C.roofRed, 2.45, 0.05, 0.6)
+    .box(0.64, 0.09, 0.68, C.white, 2.45, 2, 0.6)
+    .windows(2.45, 0.6, 0.56, 0.6, 0.2, 4, 0.42)
+    .ball(0.1, C.gold, 2.45, 2.2, 0.6, 1)
+    .box(1.9, 0.015, 0.6, C.asphalt, 1.15, 0.05, 1.55);
+  return placa(m.flag(0.12, 1.75, 0.05, 1.3), 2.45, 1.75);
+}
+
+// ───────────────────────────── Equipes na rua — doc 53, etapa 3 ─────────────────────────────
+
+/** Rodas dos dois lados, para o carro que anda para +Z. */
+const wheels = (m: Mb, zs: number[], r: number, x: number) => {
+  for (const z of zs)
+    for (const s of [-x, x])
+      m.add(new THREE.CylinderGeometry(r, r, 0.04, 12).rotateZ(Math.PI / 2), C.dark, s, r, z);
+  return m;
+};
+/** Viatura branca e azul, com a barra de luzes. */
+export const patrolCar = () =>
+  wheels(
+    new Mb()
+      .box(0.19, 0.09, 0.42, C.white, 0, 0.06, 0)
+      .box(0.195, 0.035, 0.43, C.navy, 0, 0.08, 0)
+      .box(0.17, 0.09, 0.22, C.glassDark, 0, 0.15, -0.02)
+      .box(0.17, 0.015, 0.22, C.white, 0, 0.24, -0.02)
+      .add(new THREE.BoxGeometry(0.07, 0.035, 0.05), C.red, 0.045, 0.2725, -0.02, 0, { glow: 1.6 })
+      .add(new THREE.BoxGeometry(0.07, 0.035, 0.05), '#3b7ff0', -0.045, 0.2725, -0.02, 0, { glow: 1.6 }),
+    [-0.13, 0.14],
+    0.05,
+    0.085,
+  ).build();
+/** Caminhão dos bombeiros, com a escada em cima. */
+export const fireTruck = () => {
+  const m = new Mb()
+    .box(0.26, 0.22, 0.62, C.red, 0, 0.1, -0.08)
+    .box(0.26, 0.26, 0.2, C.red, 0, 0.1, 0.33)
+    .box(0.2, 0.1, 0.03, C.glass, 0, 0.23, 0.435)
+    .box(0.27, 0.1, 0.1, C.glass, 0, 0.23, 0.35)
+    .box(0.27, 0.04, 0.63, C.white, 0, 0.17, -0.08)
+    .add(new THREE.BoxGeometry(0.18, 0.04, 0.06), '#3b7ff0', 0, 0.38, 0.33, 0, { glow: 1.6 });
+  for (const x of [-0.06, 0.06]) m.box(0.02, 0.025, 0.7, C.metal, x, 0.37, -0.06);
+  for (let i = 0; i < 7; i++) m.box(0.12, 0.02, 0.02, C.metal, 0, 0.37, -0.36 + i * 0.1);
+  return wheels(m, [-0.27, 0.3], 0.07, 0.13).build();
+};
+/** Quem atende a pé: farda e chapéu da equipe. */
+export const responder = (career: 'policia' | 'bombeiro') => {
+  const police = career === 'policia';
+  const m = new Mb()
+    .box(0.05, 0.07, 0.035, police ? C.navy : '#5a3a26', 0, 0, 0)
+    .cyl(0.03, 0.038, 0.075, police ? '#4f7fc4' : C.red, 0, 0.065, 0, 8)
+    .ball(0.032, '#c98d62', 0, 0.17, 0, 1)
+    .cyl(0.034, 0.036, 0.022, police ? C.navy : C.gold, 0, 0.18, 0, 10)
+    .cyl(0.05, 0.05, 0.008, police ? C.navy : C.gold, 0, 0.176, 0.008, 10);
+  if (!police) m.box(0.08, 0.012, 0.045, C.gold, 0, 0.1, 0);
+  return m.build();
+};
+
 /** Obras do bairro: altura e tamanho no mapa, para o canteiro caber no prédio que vem. */
 const TOWN: Record<string, { build: () => Mb; w: number; d: number; h: number }> = {
   caixa_dagua: { build: caixaDagua, w: 2, d: 2, h: 1.5 },
@@ -1045,6 +1129,8 @@ const TOWN: Record<string, { build: () => Mb; w: number; d: number; h: number }>
   creche: { build: creche, w: 3, d: 2, h: 0.6 },
   posto_xerife: { build: postoXerife, w: 3, d: 2, h: 0.65 },
   coreto: { build: coreto, w: 2, d: 2, h: 0.75 },
+  delegacia: { build: delegacia, w: 3, d: 2, h: 1.05 },
+  bombeiros: { build: bombeiros, w: 3, d: 2, h: 0.95 },
 };
 
 /** Canteiro em três passos: fundação, estrutura e o prédio quase pronto entre andaimes. */

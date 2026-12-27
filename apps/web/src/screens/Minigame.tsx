@@ -127,6 +127,10 @@ export const MINIGAME_ART: Record<AnyGame, ArtId> = {
   banco: 'banco',
   acordo: 'acordo',
   radar: 'radar',
+  pistas: 'pistas',
+  transito: 'transito',
+  fumaca: 'fumaca',
+  vistoria: 'vistoria',
 };
 
 const RULES: Record<AnyGame, string[]> = {

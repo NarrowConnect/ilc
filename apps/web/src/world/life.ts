@@ -1,7 +1,7 @@
 import { footprint, WORLD_SIZE, worldKind, type WorldPlacement } from '@nd/shared';
 import * as THREE from 'three';
 import { hash2, lightPool, type FxUniforms, type Quality } from './fx';
-import { C, craneArm, craneTower, Mb } from './models';
+import { C, craneArm, craneTower, fireTruck, Mb, patrolCar, responder } from './models';
 
 /** N, L, S, O: mesma ordem dos bits da rua (`roadGeometry`). */
 const DIRS = [
@@ -59,6 +59,30 @@ function toWorld(o: WorldPlacement, [px, py, pz]: [number, number, number]) {
   return v.add(new THREE.Vector3(o.x, 0, o.y));
 }
 
+export type LifeTeam = 'policia' | 'bombeiro';
+export type LifeTeams = Record<LifeTeam, boolean>;
+/** Chamado aberto: a equipe vai até a rua mais perto dele. */
+export interface LifeCall {
+  career: LifeTeam;
+  kind: string;
+  x: number;
+  y: number;
+}
+/** Uma viatura, um caminhão ou alguém a pé da equipe. */
+interface Unit {
+  career: LifeTeam;
+  car: boolean;
+  w: Walker;
+  body: THREE.Mesh;
+  /** Luz que pisca enquanto a equipe vai a um chamado. */
+  light: THREE.Mesh | null;
+  /** Passos de cada trecho de rua até o destino; sem chamado, a equipe faz a ronda. */
+  way: Map<string, number> | null;
+  goal: LifeCall | null;
+}
+/** Prédio de onde cada equipe sai. */
+const HOME: Record<LifeTeam, string[]> = { policia: ['delegacia', 'posto_xerife'], bombeiro: ['bombeiros'] };
+
 export interface LifePlot {
   x: number;
   y: number;
@@ -101,6 +125,15 @@ export class WorldLife {
   private bigCranes = new THREE.Group();
   private decor: THREE.Mesh | null = null;
   private confetti: { mesh: THREE.InstancedMesh; at: THREE.Vector3; start: number } | null = null;
+  private teams: LifeTeams = { policia: false, bombeiro: false };
+  private calls: LifeCall[] = [];
+  private units: Unit[] = [];
+  private homes = new Map<LifeTeam, { x: number; y: number }>();
+  private shapes: Record<string, THREE.BufferGeometry> = {};
+  private red = new THREE.MeshBasicMaterial({ color: '#ff4a3d' });
+  private blue = new THREE.MeshBasicMaterial({ color: '#4f8dff' });
+  /** Fumaça escura do chamado dos bombeiros. */
+  private alarm: THREE.InstancedMesh | null = null;
   private quality: Quality = 2;
   private tower = craneTower();
   private arm = craneArm();
@@ -157,7 +190,7 @@ export class WorldLife {
     const flat = (color: string, opacity: number, blending: THREE.Blending = THREE.NormalBlending) =>
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending, depthWrite: false });
     const disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
-    this.shades = inst(disc, MAX_CARS + MAX_PEOPLE, flat('#12202e', 0.28));
+    this.shades = inst(disc, MAX_CARS + MAX_PEOPLE + 6, flat('#12202e', 0.28));
     // Facho dos faróis: um triângulo no asfalto, só à noite.
     const cone = new THREE.BufferGeometry();
     cone.setAttribute(
@@ -227,9 +260,179 @@ export class WorldLife {
         ),
       );
     }
+    this.homes.clear();
+    for (const t of ['policia', 'bombeiro'] as const) {
+      const o = HOME[t].map((k) => list.find((q) => q.kind === k)).find(Boolean);
+      if (o) this.homes.set(t, { x: o.x + 1, y: o.y + 1 });
+    }
     this.populate();
     this.buildFixed();
     this.buildDecor(occupied);
+  }
+
+  // ───────────── Polícia e bombeiros ─────────────
+
+  setCalls(teams: LifeTeams, calls: LifeCall[]) {
+    const key = JSON.stringify([teams, calls.map((c) => [c.career, c.x, c.y])]);
+    if (key === JSON.stringify([this.teams, this.calls.map((c) => [c.career, c.x, c.y])])) return;
+    this.teams = teams;
+    this.calls = calls;
+    this.buildUnits();
+    this.place(0);
+  }
+
+  /** Rua mais perto de um ponto do mapa. */
+  private nearestRoad(x: number, y: number): [number, number] | null {
+    let best: [number, number] | null = null;
+    let d = Infinity;
+    for (const k of this.roads.keys()) {
+      const [a, b] = k.split(',').map(Number) as [number, number];
+      const n = (a - x) ** 2 + (b - y) ** 2;
+      if (n < d) [d, best] = [n, [a, b]];
+    }
+    return best;
+  }
+  /** Quantos trechos faltam, de cada rua, até o ponto. */
+  private wayTo(x: number, y: number) {
+    const from = this.nearestRoad(x, y);
+    const way = new Map<string, number>();
+    if (!from) return way;
+    way.set(key(...from), 0);
+    const next = [from];
+    for (let i = 0; i < next.length; i++) {
+      const [a, b] = next[i]!;
+      const n = way.get(key(a, b))! + 1;
+      for (const d of this.exits(a, b)) {
+        const c: [number, number] = [a + DIRS[d]![0], b + DIRS[d]![1]];
+        if (way.has(key(...c))) continue;
+        way.set(key(...c), n);
+        next.push(c);
+      }
+    }
+    return way;
+  }
+
+  private buildUnits() {
+    const old = this.units;
+    for (const u of old) {
+      this.group.remove(u.body);
+      u.light?.geometry.dispose();
+    }
+    this.units = [];
+    if (this.alarm) {
+      this.group.remove(this.alarm);
+      this.alarm.geometry.dispose();
+      (this.alarm.material as THREE.Material).dispose();
+      this.alarm.dispose();
+      this.alarm = null;
+    }
+    const smoky = this.calls.find((c) => c.kind === 'fumaca');
+    if (smoky) {
+      this.alarm = new THREE.InstancedMesh(
+        new THREE.IcosahedronGeometry(0.15, 0),
+        new THREE.MeshLambertMaterial({
+          color: '#4a4f5c',
+          transparent: true,
+          opacity: 0.66,
+          flatShading: true,
+        }),
+        PUFFS + 3,
+      );
+      this.alarm.frustumCulled = false;
+      this.alarm.userData.at = new THREE.Vector3(smoky.x + 0.5, 0.75, smoky.y + 0.4);
+      this.group.add(this.alarm);
+    }
+    if (!this.roads.size) return;
+    const shape = (id: string, make: () => THREE.BufferGeometry) => (this.shapes[id] ??= make());
+    for (const career of ['policia', 'bombeiro'] as const) {
+      if (!this.teams[career]) continue;
+      // Uma equipe por carreira atende o chamado que termina primeiro.
+      const goal = this.calls.find((c) => c.career === career) ?? null;
+      const home = this.homes.get(career);
+      const start = this.nearestRoad(home?.x ?? WORLD_SIZE / 2, home?.y ?? WORLD_SIZE / 2)!;
+      const way = goal ? this.wayTo(goal.x, goal.y) : null;
+      const walkers = career === 'policia' && this.quality === 2 ? 3 : 1;
+      for (let i = 0; i <= walkers; i++) {
+        const car = i === 0;
+        const was = old.find((u) => u.career === career && u.car === car && !u.goal && !goal);
+        const w: Walker = was?.w ?? {
+          x: start[0],
+          y: start[1],
+          dir: 0,
+          next: 0,
+          t: 0.4,
+          speed: car ? 1.05 : 0.2,
+          side: car ? 0.17 : i % 2 ? 0.43 : -0.43,
+          phase: i * 2,
+        };
+        if (was) old.splice(old.indexOf(was), 1);
+        else {
+          w.dir = this.exits(w.x, w.y)[0]!;
+          w.next = this.choose(w);
+        }
+        const police = career === 'policia';
+        const body = new THREE.Mesh(
+          car
+            ? shape(career, police ? patrolCar : fireTruck)
+            : shape(`${career}-pe`, () => responder(career)),
+          this.material,
+        );
+        let light: THREE.Mesh | null = null;
+        if (car) {
+          light = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.07), this.blue);
+          light.position.set(0, police ? 0.275 : 0.4, police ? -0.02 : 0.33);
+          body.add(light);
+        }
+        body.scale.setScalar(car ? (police ? 1.12 : 0.86) : 1.42);
+        this.group.add(body);
+        // Quem está a pé perto do chamado já está lá; os outros seguem na ronda.
+        const go = car || i === 1 ? way : null;
+        const unit: Unit = { career, car, w, body, light, way: go, goal: go ? goal : null };
+        if (go && (!car || !this.quality)) this.arrive(unit);
+        else if (go) w.next = this.toward(w, go);
+        this.units.push(unit);
+      }
+    }
+  }
+  /** Já no lugar do chamado, na beira da rua. */
+  private arrive(u: Unit) {
+    const at = this.nearestRoad(u.goal!.x, u.goal!.y)!;
+    const [dx, dz] = [u.goal!.x - at[0], u.goal!.y - at[1]];
+    u.w.x = at[0];
+    u.w.y = at[1];
+    u.w.t = u.car ? 0.5 : 0.8;
+    const out = this.exits(u.w.x, u.w.y);
+    u.w.dir = u.w.next = out[0]!;
+    // Do lado da rua em que fica o chamado.
+    const [ex, ez] = DIRS[u.w.dir]!;
+    u.w.side = (-ez * dx + ex * dz >= 0 ? 1 : -1) * (u.car ? 0.3 : 0.43);
+  }
+  /** Direção que mais aproxima do destino. */
+  private toward(w: Walker, way: Map<string, number>) {
+    const far = (d: number) => way.get(key(w.x + DIRS[d]![0], w.y + DIRS[d]![1])) ?? Infinity;
+    return this.exits(w.x, w.y).reduce((a, b) => (far(b) < far(a) ? b : a));
+  }
+  private there = (u: Unit) => !!u.way && u.way.get(key(u.w.x, u.w.y)) === 0;
+
+  private driveUnits(dt: number) {
+    for (const u of this.units) {
+      if (this.there(u)) {
+        if (u.car) {
+          u.w.t = Math.min(0.5, u.w.t + dt * u.w.speed);
+          u.w.side += (0.32 - Math.abs(u.w.side)) * Math.sign(u.w.side) * Math.min(1, dt * 3);
+        }
+        continue;
+      }
+      const w = u.w;
+      w.t += dt * w.speed;
+      if (w.t < 1) continue;
+      const [dx, dy] = DIRS[w.next]!;
+      w.x += dx;
+      w.y += dy;
+      w.dir = w.next;
+      w.t = Math.min(w.t - 1, 0.5);
+      w.next = this.there(u) ? w.dir : u.way ? this.toward(w, u.way) : this.choose(w);
+    }
   }
 
   setPlots(plots: LifePlot[]) {
@@ -261,8 +464,9 @@ export class WorldLife {
   private populate() {
     const cells = [...this.roads.keys()];
     const share = this.quality === 2 ? 1 : this.quality === 1 ? 0.5 : 0.4;
-    const nCars = Math.min(MAX_CARS, Math.floor((cells.length / 5) * share));
-    const nPeople = Math.min(MAX_PEOPLE, Math.floor((cells.length / 2) * share));
+    // As equipes entram na conta: o mapa nunca passa do limite de carros e de gente.
+    const nCars = Math.min(MAX_CARS - 2, Math.floor((cells.length / 5) * share));
+    const nPeople = Math.min(MAX_PEOPLE - 4, Math.floor((cells.length / 2) * share));
     const make = (i: number, k: number, people: boolean): Walker => {
       const [x, y] = cells[Math.floor(hash2(i, k) * cells.length)]!.split(',').map(Number) as [
         number,
@@ -292,6 +496,7 @@ export class WorldLife {
     });
     for (const m of [this.carBody, this.shirts, this.heads])
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    this.buildUnits();
     this.place(0);
   }
 
@@ -518,6 +723,7 @@ export class WorldLife {
     if (this.quality) {
       this.drive(this.cars, dt, true);
       this.drive(this.people, dt, false);
+      this.driveUnits(dt);
       this.place(now);
       for (const c of [...this.cranes.children, ...this.bigCranes.children])
         if (c.userData.phase !== undefined)
@@ -597,6 +803,38 @@ export class WorldLife {
       put(this.shirts, i, 0.062 + hop, yaw, 1.3, 1.3, 1.3);
       put(this.heads, i, 0.062 + hop, yaw, 1.3, 1.3, 1.3);
     });
+    this.units.forEach((u) => {
+      const yaw = this.at(u.w, this.pos);
+      const still = this.there(u);
+      const hop = u.car || still ? 0 : Math.abs(Math.sin(now * 7 + u.w.phase)) * 0.014;
+      u.body.position.set(this.pos.x, (u.car ? 0.03 : 0.062) + hop, this.pos.z);
+      u.body.rotation.y =
+        still && !u.car && u.goal
+          ? Math.atan2(u.goal.x + 0.5 - this.pos.x, u.goal.y + 0.5 - this.pos.z)
+          : yaw;
+      // Pisca devagar, só indo a um chamado: chama a atenção sem ofuscar.
+      if (u.light) u.light.material = u.goal && Math.floor(now * 2.5) % 2 ? this.red : this.blue;
+      const police = u.career === 'policia';
+      put(
+        this.shades,
+        shade++,
+        u.car ? 0.036 : 0.064,
+        yaw,
+        u.car ? (police ? 0.13 : 0.17) : 0.05,
+        u.car ? (police ? 0.27 : 0.42) : 0.05,
+      );
+    });
+    if (this.alarm) {
+      const from = this.alarm.userData.at as THREE.Vector3;
+      const n = PUFFS + 3;
+      for (let k = 0; k < n; k++) {
+        const u = (now * 0.16 + k / n) % 1;
+        this.pos.set(from.x + u * 0.3 + Math.sin(u * 6 + k) * 0.05, from.y + u * 1.9, from.z + u * 0.08);
+        const s = (0.5 + u * 1.9) * (u > 0.85 ? (1 - u) / 0.15 : 1);
+        this.alarm.setMatrixAt(k, this.m4.compose(this.pos, this.q.identity(), this.size.setScalar(s)));
+      }
+      this.alarm.instanceMatrix.needsUpdate = true;
+    }
     const done = (m: THREE.InstancedMesh, n: number) => {
       m.count = n;
       m.instanceMatrix.needsUpdate = true;
@@ -677,6 +915,12 @@ export class WorldLife {
       m.geometry.dispose();
       m.dispose();
     }
+    this.calls = [];
+    this.teams = { policia: false, bombeiro: false };
+    this.buildUnits();
+    for (const g of Object.values(this.shapes)) g.dispose();
+    this.red.dispose();
+    this.blue.dispose();
     this.decor?.geometry.dispose();
     this.tower.dispose();
     this.arm.dispose();

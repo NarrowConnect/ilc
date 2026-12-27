@@ -34,8 +34,11 @@ export interface ArcadeGame<Pub = unknown, Secret = unknown> {
   landscape?: boolean;
   minSeconds: number;
   maxSeconds: number;
-  /** Monta a partida. `secret` nunca sai do servidor antes do fim. */
-  setup(rand: Rand, level: ArcadeLevel): { pub: Pub; secret: Secret };
+  /**
+   * Monta a partida. `secret` nunca sai do servidor antes do fim. `theme` escolhe a história da
+   * partida quando ela vem de uma ocorrência do bairro (doc 53); sem ele, a história é sorteada.
+   */
+  setup(rand: Rand, level: ArcadeLevel, theme?: string): { pub: Pub; secret: Secret };
   /** Refaz a partida a partir dos toques. Lança BadPlay se algum não for possível. */
   replay(pub: Pub, secret: Secret, moves: unknown): ArcadeOutcome;
 }

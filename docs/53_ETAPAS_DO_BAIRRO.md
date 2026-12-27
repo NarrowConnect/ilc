@@ -7,7 +7,7 @@
 | 0 | Modo de manutenção (conversa própria) | – | – | Não | Na `main` ([doc 51](51_MANUTENCAO.md)) |
 | 1 | Mapa novo e mudança grátis | – | `0052` | Não | Na `main` (falta o dono implantar e trocar o mapa) |
 | 2 | Bairro vivo | 1 | `0053` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
-| 3 | Polícia e bombeiros | 2 | Sim | Não | A fazer |
+| 3 | Polícia e bombeiros | 2 | `0054` | Não | Pronta na branch (falta o pedido do dono para a `main`) |
 | 4 | Pesquisas no mapa e aviões | 1 | Sim | Não | A fazer |
 | 5 | Empresa que cresce | – | Sim | Sim | A fazer |
 | 6 | Porto e trem | 2 e 5 | Sim | Sim | A fazer |
@@ -109,12 +109,52 @@ Rodada em 27/12/2026 com `pnpm sim` (`--town 1` contra `--town 0`). Arquivos em 
 3. Distribuir o orçamento, para a Infraestrutura ter verba.
 4. Em **Nosso bairro, Administrar**, tocar em **Abrir o bairro**.
 
-## Etapa 3: polícia e bombeiros
+## Etapa 3: polícia e bombeiros (pronta na branch)
 
-- Duas carreiras em `CAREERS`, com admissão, quiz, exames, Biblioteca, habilidades e dois jogos cada. As perguntas dos exames nunca vão para o repositório público.
-- **Tabela:** `town_incidents` (tipo, lugar, prazo, situação, quem atendeu). Atendimento no motor de atividades, com teto de XP.
-- Delegacia no lugar do posto do xerife e Corpo de Bombeiros, com viatura, caminhão e ambulância andando até a ocorrência.
-- Testes que garantem: ocorrência nunca altera casa, empresa, produção nem saldo; polícia não tem ação sobre outro jogador.
+![Os quatro jogos](assets/bairro-etapa3/jogos.jpg)
+
+![Ocorrências e a Segurança do bairro](assets/bairro-etapa3/ocorrencias.jpg)
+
+![No mapa: caminhão, bombeiros, chamados e a delegacia à noite](assets/bairro-etapa3/mapa.jpg)
+
+Só aparece com o bairro aberto (`town.open`) e com a delegacia ou o Corpo de Bombeiros pronto. O interruptor próprio é `town.incidents_open`.
+
+### Como funciona
+
+| Parte | Regra |
+| --- | --- |
+| Obras novas | Delegacia (900 tábuas, 600 kg de aço, 4 dias, Đ25.000), no lugar do posto do xerife, e Corpo de Bombeiros (900, 700, 4 dias, Đ25.000). Liberadas no nível Bairro |
+| Polícia | Xerife, Policial, Investigador, Inspetor e Delegado. Jogos: Siga as Pistas e Trânsito Livre |
+| Bombeiros | Brigadista, Bombeiro, Socorrista, Chefe de equipe e Comandante. Jogos: Água na Fumaça e Vistoria Segura |
+| Ocorrências | Ronda, bicicleta perdida e trânsito parado (polícia); fumaça, gato na árvore e vistoria (bombeiros). Uma por carreira a cada 60 minutos, uma aberta por tipo |
+| Atender | Só quem está na carreira. É uma partida do jogo daquele chamado; nota 60 ou mais resolve |
+| O que rende | Até 25 XP de trabalho, dentro do teto do dia, e 1 ponto de Segurança para o bairro, até 10 por dia. Não paga Đ. Quem já tinha começado quando outro resolveu também recebe o XP, mas o ponto é um só |
+| Prazo | De 80 minutos a 5 horas. Vencida, a ocorrência some sem consequência |
+
+**Garantias, cobertas por teste:** ocorrência não altera casa, empresa, produção nem saldo; não há prisão, multa nem ação sobre outro jogador; o nome de quem atendeu não aparece para os outros.
+
+### Onde está
+
+- **Regras puras:** `shared/incidents.ts`, `shared/careers.ts` e `shared/arcade/{pistas,transito,fumaca,vistoria}.ts`. **Domínio:** `core/incidents.ts`. Quem abre e vence os chamados é o `town.tick`.
+- **Tabela (`0054`):** `town_incidents`. A partida usa o motor de atividades, com o código `ocorrencia.<tipo>`.
+- **Telas:** `/ocorrencias` (`Incidents.tsx`), balões e popup no Mundo, Segurança em Nosso bairro e item em Para você hoje. Assunto novo nos avisos: "Ocorrências".
+- **Mapa:** viatura e caminhão seguem pela rua até o chamado, com um policial ou bombeiro ao lado (`world/life.ts`). É só cenário: não depende de quem atende.
+- **Rotas:** `GET /town/incidents` (cidadão) e `POST /admin/careers/import` (admin).
+
+### Perguntas das provas
+
+As perguntas dos exames e os textos da Biblioteca **não estão no repositório**, que é público. O dono recebe um arquivo e o importa em **Conteúdo das carreiras, Importar arquivo**. Importar de novo não repete o que já existe. Sem o arquivo, ninguém consegue entrar nas duas carreiras.
+
+### Pôr no ar
+
+1. Deploy de `ilc-api`, `ilc-worker` e `ilc`. Sem APK novo.
+2. Importar o arquivo das perguntas.
+3. Com o bairro aberto, as duas obras entram na votação quando o bairro chega ao nível Bairro.
+
+### O que falta conferir
+
+- Celular de verdade: as partidas e o mapa foram vistos só no navegador, em 390 de largura.
+- O ritmo de uma ocorrência por hora é ilustrativo. Com muita gente nas duas carreiras, pode ficar pouco.
 
 ## Etapa 4: pesquisas no mapa e aviões
 

@@ -1278,3 +1278,154 @@
     padding: 6px 10px 7px;
   }
 }
+
+/* ── Polícia e bombeiros (doc 53, etapa 3) ── */
+.arc-spot,
+.tr-road,
+.fu-win {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  transform: translate(-50%, -50%);
+  touch-action: manipulation;
+}
+.arc-spot {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+.arc-spot.ok,
+.arc-spot.bad {
+  width: 46px;
+  height: 46px;
+  border: 3px solid #fff;
+  background: rgba(35, 121, 78, 0.94);
+  animation: fr-in 0.2s ease-out;
+}
+.arc-spot.bad {
+  background: rgba(185, 52, 59, 0.94);
+}
+.arc-pistas .arc-spot {
+  width: min(15cqw, 62px);
+  height: min(15cqw, 62px);
+}
+.pi-card {
+  min-height: 176px;
+}
+.pi-card ol {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pista;
+}
+.pi-card li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.2;
+  counter-increment: pista;
+}
+.pi-card li::before {
+  content: counter(pista);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1b2230;
+  font-size: 13px;
+  font-weight: 800;
+}
+.pi-card .no {
+  color: #ffb0a6;
+}
+.pi-card .no::before {
+  background: #b9343b;
+  color: #fff;
+}
+.vi-card {
+  min-height: 92px;
+}
+.tr-road {
+  width: 66px;
+  height: 66px;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: rgba(11, 16, 24, 0.86);
+}
+.tr-road b {
+  position: absolute;
+  right: -9px;
+  bottom: -7px;
+  min-width: 27px;
+  height: 27px;
+  border-radius: 14px;
+  background: #fff;
+  color: #1b2230;
+  font-size: 15px;
+  line-height: 27px;
+  text-align: center;
+}
+.tr-road.on {
+  background: #23794e;
+}
+.tr-road.full b {
+  background: var(--gold);
+}
+.tr-road.rush {
+  background: #b9343b;
+  animation: tr-rush 0.5s ease-in-out infinite alternate;
+}
+.tr-road.on.rush {
+  background: #23794e;
+}
+@keyframes tr-rush {
+  to {
+    border-color: #7db2ff;
+  }
+}
+.fu-win {
+  width: 22cqw;
+  max-width: 96px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.fu-win.on {
+  box-shadow: 0 0 0 3px #bfe9fb;
+}
+.fu-win span {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 5px;
+  height: 9px;
+  border-radius: 5px;
+  background: rgba(11, 16, 24, 0.8);
+  overflow: hidden;
+}
+.fu-win i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #ffb03c;
+}
+.fu-win.hot i {
+  background: #ff5b4a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-road.rush {
+    animation: none;
+  }
+}

@@ -30,6 +30,7 @@ import type { ActivityDefinition, ActivityRegistry, Rng } from './activities.js'
 import { careerSkillRules, careerSkillsOf, perksOf } from './career-skills.js';
 import { DomainError } from './errors.js';
 import { RESEARCH_ACTIVITY_CODE } from './research-activity.js';
+import { answered, incidentBlocked } from './incidents.js';
 import type { Tx } from './ledger.js';
 import { grantReward, lockUserRewards } from './rewards.js';
 import { getNumber, getSettings } from './settings.js';
@@ -1097,6 +1098,65 @@ export async function updateLibraryItem(
   });
 }
 
+/**
+ * Importa perguntas e conteúdos de um arquivo do dono, porque as provas nunca vão para o repositório
+ * público. Tudo ou nada: um item errado cancela o arquivo e diz qual é. Repetir o envio não duplica.
+ */
+export async function importCareerContent(
+  db: Db,
+  actorId: string,
+  input: {
+    questions: {
+      career: string;
+      question: string;
+      options: string[];
+      correct: number;
+      explanation: string;
+    }[];
+    library: LibraryInput[];
+  },
+) {
+  const check = <T, R>(list: T[], what: string, fn: (v: T) => R) =>
+    list.map((v, i) => {
+      try {
+        return fn(v);
+      } catch (e) {
+        if (e instanceof DomainError)
+          throw new DomainError(e.code, `${what} ${i + 1}: ${e.message}`, e.status);
+        throw e;
+      }
+    });
+  const questions = check(input.questions, 'Pergunta', (q) => ({
+    career: requireCareer(q.career).id,
+    ...checkQuestion(q),
+  }));
+  const library = check(input.library, 'Conteúdo', checkLibrary);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('career-import'))`);
+    const key = (career: string, text: string) => `${career}|${text.trim().toLowerCase()}`;
+    const have = new Set([
+      ...(
+        await tx.select({ c: careerQuestions.career, t: careerQuestions.question }).from(careerQuestions)
+      ).map((r) => key(r.c, r.t)),
+      ...(await tx.select({ c: libraryItems.career, t: libraryItems.title }).from(libraryItems)).map(
+        (r) => `lib:${key(r.c, r.t)}`,
+      ),
+    ]);
+    const fresh = (k: string) => !have.has(k) && !!have.add(k);
+    const q = questions.filter((x) => fresh(key(x.career, x.question)));
+    const l = library.filter((x) => fresh(`lib:${key(x.career, x.title)}`));
+    if (q.length) await tx.insert(careerQuestions).values(q);
+    if (l.length) await tx.insert(libraryItems).values(l);
+    const out = {
+      questions: q.length,
+      library: l.length,
+      repeated: questions.length + library.length - q.length - l.length,
+    };
+    await audit(tx, actorId, 'career.content_imported', 'importacao', null, out);
+    return out;
+  });
+}
+
 // ───────────── Missões profissionais ─────────────
 
 async function missionProgress(
@@ -1123,6 +1183,7 @@ async function missionProgress(
     return one(sql`select count(*) as n from production_runs r join companies c on c.id = r.company_id
       where c.owner_user_id = ${userId} and r.status = 'concluida'
         and to_char(r.completed_at at time zone ${tz}, 'YYYY-MM-DD') = ${day}`);
+  if (metric === 'incidents_solved') return answered(db, userId, m.career, day);
   if (metric === 'military_services')
     return one(sql`select count(*) as n from military_services
       where user_id = ${userId} and status = 'sucesso' and day = ${day}::date`);
@@ -1160,6 +1221,7 @@ async function missionBlocked(db: Conn, userId: string, m: (typeof MISSIONS)[num
       where owner_user_id = ${userId} and status <> 'encerrada' limit 1`))
       ? null
       : 'Você precisa ter uma empresa. Abra a sua num lote do Estado, no Mundo.';
+  if (metric === 'incidents_solved') return incidentBlocked(db, m.career);
   if (metric === 'builds_done') {
     const top = ((await getSettings(db, ['cnp.build_levels']))['cnp.build_levels'] as { level: number }[])
       .map((l) => l.level)

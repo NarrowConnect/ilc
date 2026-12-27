@@ -2,6 +2,7 @@ import { activitySessions, careerMembers, users, xpEvents, type Db } from '@nd/d
 import { arcade, careerById, MINIGAME_PASS_SCORE } from '@nd/shared';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry } from './activities.js';
+import { perksOf } from './career-skills.js';
 import { grantXp } from './careers.js';
 import { DomainError } from './errors.js';
 import { getNumber } from './settings.js';
@@ -16,7 +17,7 @@ export interface ArcadePublic {
   level: arcade.ArcadeLevel;
   board: unknown;
 }
-interface ArcadeSecret {
+export interface ArcadeSecret {
   board: unknown;
   key: unknown;
 }
@@ -64,6 +65,32 @@ export async function careerGameDone(db: Conn, userId: string, id: string, day: 
   return !!e;
 }
 
+/** Monta a partida no nível da pessoa. As ocorrências do bairro usam os mesmos jogos (doc 53). */
+export async function arcadeBoard(
+  db: Db,
+  userId: string,
+  g: arcade.ArcadeGame,
+  rng: arcade.Rand,
+  theme?: string,
+): Promise<{ public: ArcadePublic; secret: ArcadeSecret }> {
+  const level = await arcadeLevel(db, userId, g.id);
+  const { pub, secret } = g.setup(rng, level, theme);
+  return { public: { level, board: pub }, secret: { board: pub, key: secret } };
+}
+
+/** Refaz a partida a partir dos toques enviados e dá a nota. */
+export function arcadeGrade(g: arcade.ArcadeGame, secret: ArcadeSecret, submission: unknown) {
+  const moves = (submission as { moves?: unknown } | null)?.moves;
+  try {
+    const o = g.replay(secret.board, secret.key, moves);
+    return { score: o.score, playMs: o.playMs, feedback: { ...o.summary, review: o.review } };
+  } catch (e) {
+    if (e instanceof arcade.BadPlay)
+      throw new DomainError('BAD_SUBMISSION', 'Resposta da partida em formato inválido', 400);
+    throw e;
+  }
+}
+
 function arcadeActivity(g: arcade.ArcadeGame): ActivityDefinition<ArcadePublic, ArcadeSecret> {
   return {
     code: arcadeCode(g.id),
@@ -76,11 +103,12 @@ function arcadeActivity(g: arcade.ArcadeGame): ActivityDefinition<ArcadePublic, 
           rewardCents: () => 0,
           async onFinish(tx, info) {
             if (!info.passed) return;
+            const { gameXpPct } = await perksOf(tx, info.userId);
             await grantXp(tx, {
               userId: info.userId,
               career: g.career!,
               source: 'trabalho',
-              xp: await getNumber(tx, 'xp.career_game'),
+              xp: Math.round((await getNumber(tx, 'xp.career_game')) * (1 + gameXpPct / 100)),
               day: info.day,
               key: xpKey(g.id, info.userId, info.day),
               description: `Jogo da carreira: ${g.title}`,
@@ -103,21 +131,9 @@ function arcadeActivity(g: arcade.ArcadeGame): ActivityDefinition<ArcadePublic, 
           `Este jogo é de quem está na carreira ${careerById(g.career)!.name}`,
           403,
         );
-      const level = await arcadeLevel(db, userId, g.id);
-      const { pub, secret } = g.setup(rng, level);
-      return { public: { level, board: pub }, secret: { board: pub, key: secret } };
+      return arcadeBoard(db, userId, g, rng);
     },
-    grade(secret, submission) {
-      const moves = (submission as { moves?: unknown } | null)?.moves;
-      try {
-        const o = g.replay(secret.board, secret.key, moves);
-        return { score: o.score, playMs: o.playMs, feedback: { ...o.summary, review: o.review } };
-      } catch (e) {
-        if (e instanceof arcade.BadPlay)
-          throw new DomainError('BAD_SUBMISSION', 'Resposta da partida em formato inválido', 400);
-        throw e;
-      }
-    },
+    grade: (secret, submission) => arcadeGrade(g, secret, submission),
   };
 }
 

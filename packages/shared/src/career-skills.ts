@@ -16,6 +16,8 @@ export const CAREER_EFFECTS = {
   upgradePct: (v: number) => `Subir suas empresas de nível custa ${v}% menos`,
   lotPct: (v: number) => `Lotes para as suas empresas custam ${v}% menos`,
   studyXpPct: (v: number) => `+${v}% de XP no Quiz Profissional e na Biblioteca, em qualquer carreira`,
+  callXpPct: (v: number) => `+${v}% de XP nas ocorrências do bairro`,
+  gameXpPct: (v: number) => `+${v}% de XP nos jogos das suas carreiras`,
 } as const;
 export type CareerEffect = keyof typeof CAREER_EFFECTS;
 export const CAREER_EFFECT_IDS = Object.keys(CAREER_EFFECTS) as CareerEffect[];
@@ -139,6 +141,50 @@ export const CAREER_BRANCHES: Branch[] = [
       ['jurisprudencia', 'Jurisprudência', 'biblioteca'],
     ],
   },
+  {
+    id: 'patrulha',
+    career: 'policia',
+    name: 'Patrulha',
+    effect: 'callXpPct',
+    steps: [
+      ['ronda', 'Ronda', 'lanterna'],
+      ['radio', 'Rádio', 'radio'],
+      ['viatura', 'Viatura', 'viatura'],
+    ],
+  },
+  {
+    id: 'investigacao',
+    career: 'policia',
+    name: 'Investigação',
+    effect: 'studyXpPct',
+    steps: [
+      ['pista', 'Pista', 'lupa'],
+      ['pericia', 'Perícia', 'digital'],
+      ['caso', 'Caso resolvido', 'distintivo'],
+    ],
+  },
+  {
+    id: 'prontidao',
+    career: 'bombeiro',
+    name: 'Prontidão',
+    effect: 'callXpPct',
+    steps: [
+      ['sirene', 'Sirene', 'sirene'],
+      ['mangueira', 'Mangueira', 'gota'],
+      ['caminhao', 'Caminhão', 'caminhao'],
+    ],
+  },
+  {
+    id: 'treino',
+    career: 'bombeiro',
+    name: 'Treino',
+    effect: 'gameXpPct',
+    steps: [
+      ['fisico', 'Preparo', 'halter'],
+      ['resgate', 'Resgate', 'boia'],
+      ['heroi', 'Socorro', 'curativo'],
+    ],
+  },
 ];
 
 export interface CareerSkill {
@@ -188,6 +234,8 @@ export const DEFAULT_CAREER_SKILLS: CareerSkillRules = {
     upgradePct: [4, 4, 7],
     lotPct: [5, 5, 10],
     studyXpPct: [5, 5, 10],
+    callXpPct: [5, 5, 10],
+    gameXpPct: [5, 5, 10],
   },
 };
 

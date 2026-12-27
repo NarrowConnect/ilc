@@ -47,7 +47,7 @@ describe('novos mini jogos: regras (doc 41)', () => {
   it('cada jogo abre num prédio que existe no Mundo', () => {
     const kinds = new Set(WORLD_KINDS.map((k) => k.kind));
     for (const g of ALL_ARCADE) expect(kinds.has(g.building), g.id).toBe(true);
-    expect(new Set(ALL_ARCADE.map((g) => g.id)).size).toBe(18);
+    expect(new Set(ALL_ARCADE.map((g) => g.id)).size).toBe(22);
   });
 
   for (const g of ALL_ARCADE) {
@@ -96,7 +96,7 @@ describe('novos mini jogos: regras (doc 41)', () => {
   it('dois jogos por carreira', () => {
     const per = new Map<string, number>();
     for (const g of ALL_ARCADE) if (g.career) per.set(g.career, (per.get(g.career) ?? 0) + 1);
-    expect([...per.values()]).toEqual([2, 2, 2, 2, 2, 2]);
+    expect([...per.values()]).toEqual([2, 2, 2, 2, 2, 2, 2, 2]);
   });
 
   it('Mistura Certa: conta cor repetida uma vez só', () => {

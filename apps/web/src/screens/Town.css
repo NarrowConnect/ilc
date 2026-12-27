@@ -117,3 +117,58 @@
   font-size: 1rem;
   font-weight: 700;
 }
+
+/* Ocorrências (doc 53, etapa 3) */
+.oc-pic {
+  position: relative;
+}
+.oc-pic img {
+  display: block;
+  width: 100%;
+  border-radius: var(--r);
+  object-fit: cover;
+}
+.oc-pic .pill-over {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgb(10 14 22 / 0.82);
+  color: #fff;
+  font-weight: 700;
+}
+.oc-list {
+  display: grid;
+  gap: 8px;
+}
+.oc-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--surface-2);
+}
+.oc-left {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.oc-join p {
+  margin: 0 0 10px;
+}
+.oc-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+}

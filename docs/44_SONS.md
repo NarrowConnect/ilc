@@ -42,6 +42,7 @@ Em Perfil, seção **Som**: sons do aplicativo (chave geral), som ambiente, hino
 | `apps/web/src/sound/sound.test.ts` | Confere limites de volume, duração e se todo jogo tem fundo                            |
 
 - **Tela nova já nasce com som de toque.** Peça com som próprio leva `data-som="proprio"`.
+- **Trânsito Livre** toca uma sirene curta quando a ambulância aparece (`sirene`).
 - **Aviso (`toast`) já tem som** conforme o tom: certo, erro ou informação.
 - **Jogo novo** precisa de uma linha em `GAME_SCENES`; serviço militar novo, em `SERVICE_SCENES`.
 

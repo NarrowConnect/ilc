@@ -37,6 +37,11 @@ export const PUSH_TOPICS = [
     title: 'Obras do bairro',
     about: 'Quando abre a votação de uma obra, ela começa ou fica pronta, e quando um atributo está caindo.',
   },
+  {
+    id: 'ocorrencias',
+    title: 'Ocorrências',
+    about: 'Para policiais e bombeiros: quando o bairro chama.',
+  },
   { id: 'votacao', title: 'Votação aberta', about: 'Quando uma etapa da votação popular começa.' },
   {
     id: 'eventos',

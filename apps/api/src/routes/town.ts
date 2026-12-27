@@ -1,4 +1,11 @@
-import { cancelTownWork, giveMaterial, giveWorkDay, townOverview, voteTown } from '@nd/core';
+import {
+  incidentsOverview,
+  cancelTownWork,
+  giveMaterial,
+  giveWorkDay,
+  townOverview,
+  voteTown,
+} from '@nd/core';
 import { TOWN_MATERIALS, TOWN_WORK_IDS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -13,6 +20,7 @@ export async function townRoutes(app: FastifyInstance, ctx: DomainContext & { gu
   app.get('/town', citizen, async (req) =>
     townOverview(ctx.db, req.user!.id, ctx.tz, req.user!.roles.includes('admin')),
   );
+  app.get('/town/incidents', citizen, async (req) => incidentsOverview(ctx.db, req.user!.id, ctx.tz));
   app.post('/town/polls/:id/vote', citizen, async (req) => {
     const { work } = z.object({ work: z.enum(TOWN_WORK_IDS) }).parse(req.body);
     return voteTown(ctx.db, req.user!.id, idOf(req), work, ctx.tz);

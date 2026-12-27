@@ -35,6 +35,7 @@ import { PublicProfile } from './screens/PublicProfile';
 const World = lazy(() => import('./screens/World'));
 const Town = lazy(() => import('./screens/Town'));
 const Resources = lazy(() => import('./screens/Resources'));
+const Incidents = lazy(() => import('./screens/Incidents'));
 const Conflict = lazy(() => import('./screens/Conflict'));
 import { useSession } from './session';
 import { listenPushTaps, syncPush } from './push';
@@ -155,6 +156,19 @@ function Screens({ path, tries }: { path: string; tries: number }) {
             }
           >
             <Resources />
+          </Suspense>
+        );
+        break;
+      case '/ocorrencias':
+        screen = (
+          <Suspense
+            fallback={
+              <main className="center-page">
+                <Spinner quiet />
+              </main>
+            }
+          >
+            <Incidents />
           </Suspense>
         );
         break;

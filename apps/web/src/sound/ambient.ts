@@ -250,6 +250,10 @@ export const GAME_SCENES: Record<arcade.ArcadeId, SceneId> = {
   banco: 'reparticao',
   acordo: 'sala',
   radar: 'radar',
+  pistas: 'cidadeDia',
+  transito: 'rua',
+  fumaca: 'agua',
+  vistoria: 'fabrica',
 };
 export const cityScene = (hour: number): SceneId => (hour >= 6 && hour < 18.5 ? 'cidadeDia' : 'cidadeNoite');
 /** Com batalha no mapa, ouve-se a artilharia; sem ela, o tempo da temporada. */

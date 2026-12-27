@@ -71,7 +71,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
         messenger: mail.m,
         google,
         googleClientId: 'client-id',
-        adminEmails: ['chefe@nd.dev', 'conteudo@nd.dev', 'agenda@nd.dev'],
+        adminEmails: ['chefe@nd.dev', 'conteudo@nd.dev', 'agenda@nd.dev', 'provas@nd.dev'],
         tz: 'America/Sao_Paulo',
         secureCookies: false,
         r2: null,
@@ -464,6 +464,10 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
         'banco',
         'acordo',
         'radar',
+        'pistas',
+        'transito',
+        'fumaca',
+        'vistoria',
       ].map((id) => [id, true]),
     ]);
     expect((await post('/api/v1/admin/minigames/bank', {}, u.token)).statusCode).toBe(403);
@@ -718,6 +722,31 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await post(`/api/v1/town/works/${id}/work`, {}, u.token)).statusCode).toBe(404);
     expect((await post(`/api/v1/admin/town/works/${id}/cancel`, {}, u.token)).statusCode).toBe(403);
     expect((await post(`/api/v1/admin/town/works/${id}/cancel`, {}, admin.token)).statusCode).toBe(404);
+  });
+
+  it('ocorrências: cidadão vê a lista; importar perguntas é só da administração e não repete', async () => {
+    const u = await loginEmail('ronda@nd.dev');
+    await post('/api/v1/me/onboarding', { ...citizen, nickname: 'ronda_um' }, u.token);
+    const admin = await loginEmail('provas@nd.dev');
+    expect((await get('/api/v1/town/incidents')).statusCode).toBe(401);
+    expect((await get('/api/v1/town/incidents', u.token)).json()).toMatchObject({ open: false, items: [] });
+    const q = {
+      career: 'policia',
+      question: 'Pergunta de teste?',
+      options: ['a', 'b', 'c', 'd'],
+      explanation: 'Explicação do teste.',
+    };
+    const file = { questions: [q] };
+    expect((await post('/api/v1/admin/careers/import', file, u.token)).statusCode).toBe(403);
+    expect((await post('/api/v1/admin/careers/import', {}, admin.token)).statusCode).toBe(400);
+    expect(
+      (await post('/api/v1/admin/careers/import', { questions: [{ ...q, career: 'pirata' }] }, admin.token))
+        .statusCode,
+    ).toBe(400);
+    const first = await post('/api/v1/admin/careers/import', file, admin.token);
+    expect(first.json()).toMatchObject({ questions: 1, library: 0 });
+    const again = await post('/api/v1/admin/careers/import', file, admin.token);
+    expect(again.json()).toMatchObject({ questions: 0, library: 0 });
   });
 
   it('manutenção: fecha para os jogadores, a administração entra, e fica na auditoria', async () => {

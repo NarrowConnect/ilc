@@ -6,7 +6,7 @@ Dois jogos para cada carreira, liberados ao entrar nela. São as duas levas do p
 
 ![As seis telas da segunda leva](assets/jogos-de-carreira/telas-2.jpg)
 
-## 1. Os doze jogos
+## 1. Os jogos
 
 | Carreira | Jogo (código) | O que se faz | Tempo | Prédio |
 | --- | --- | --- | --- | --- |
@@ -22,6 +22,10 @@ Dois jogos para cada carreira, liberados ao entrar nela. São as duas levas do p
 | Economista | Mesa do Banco (`banco`) | Em 8 rodadas, manter inflação de 2% a 5% e emprego acima de 93% | 165 s | Banco Central |
 | Jurista | Acordo na Mesa (`acordo`) | Achar, em 6 propostas, a saída que os dois vizinhos aceitam | 150 s | Tribunal |
 | Militar | Vigia do Radar (`radar`) | Identificar 10 contatos por senha, rota e velocidade | 60 s | Academia |
+| Polícia | Siga as Pistas (`pistas`) | Cruzar três pistas e tocar no lugar certo do mapa, em 3 casos | 75 s | Delegacia |
+| Polícia | Trânsito Livre (`transito`) | Abrir e fechar as quatro ruas do cruzamento e dar passagem à ambulância | 60 s | Delegacia |
+| Bombeiros | Água na Fumaça (`fumaca`) | Molhar as janelas com fumaça antes que ela se espalhe | 65 s | Corpo de Bombeiros |
+| Bombeiros | Vistoria Segura (`vistoria`) | Achar os quatro riscos da cena, sem tocar no que está certo | 60 s | Corpo de Bombeiros |
 
 O que muda com o nível:
 

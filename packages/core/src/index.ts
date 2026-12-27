@@ -40,6 +40,7 @@ export * from './feed.js';
 export * from './copa.js';
 export * from './projects.js';
 export * from './town.js';
+export * from './incidents.js';
 export * from './war.js';
 export * from './push.js';
 export * from './spy.js';
