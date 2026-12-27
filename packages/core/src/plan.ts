@@ -153,7 +153,20 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
   ]);
   const claimed = new Set(claims.map((c) => c.key));
   const steps = JOURNEY.map((s) => ({ ...s, done: journeyDone[s.id] }));
-  const areas = PLAN_AREAS.map((a) => ({ ...a, done: areasDone[a.id] }));
+  const military = careers.some((c) => c.career === 'militar');
+  const voting = items.some((i) => i.kind === 'votacao');
+  /** O que falta para a área abrir, e onde se resolve. Área já feita nunca aparece fechada. */
+  const areaNow = (id: PlanArea): { route?: string; locked: string | null } => {
+    if (areasDone[id]) return { locked: null };
+    if (id === 'trabalho' && !careers.length)
+      return { locked: 'As missões abrem quando você entra numa carreira, com uma prova curta.' };
+    if (id === 'nacao' && !military)
+      return voting
+        ? { route: '/governo#votacao', locked: null }
+        : { route: '/carreiras', locked: 'Abre com o alistamento militar, ou quando houver votação aberta.' };
+    return { locked: null };
+  };
+  const areas = PLAN_AREAS.map((a) => ({ ...a, ...areaNow(a.id), done: areasDone[a.id] }));
   const done = areas.filter((a) => a.done).length;
   const daily = {
     areas,
@@ -188,7 +201,7 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
     return {
       icon: s.icon,
       title: s.title,
-      detail: `Primeiros passos: ${i + 1} de ${steps.length}`,
+      detail: s.description,
       label: 'Ir',
       route: s.route,
     };
@@ -198,7 +211,7 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
     const can: Record<PlanArea, boolean> = {
       economia: journeyDone.terreno,
       trabalho: careers.length > 0,
-      nacao: careers.some((c) => c.career === 'militar'),
+      nacao: military,
       estudo: true,
       jogo: true,
       convivio: true,
@@ -258,7 +271,7 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
       icon: 'casa',
       title: 'Sua obra ficou pronta',
       detail: `Seu terreno chegou ao nível ${b.level}.`,
-      route: '/mundo',
+      route: '/mundo#terreno',
     })),
     ...careers
       .filter((m) => m.rank > 0 && m.rankSince > recent)

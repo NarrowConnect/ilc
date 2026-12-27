@@ -210,7 +210,7 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
       key: `obra:${b.id}`,
       title: 'Obra concluída',
       body: `Seu terreno chegou ao nível ${b.toLevel}.`,
-      route: '/mundo',
+      route: '/mundo#terreno',
       at: b.completedAt!,
     });
 
@@ -232,7 +232,7 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
       key: `ciclo:${run.id}`,
       title: `${company}: produção pronta`,
       body: `${PRODUCTS[run.outputProduct].name} no estoque. Já dá para vender e começar outro ciclo.`,
-      route: '/mundo',
+      route: `/mundo#empresa/${run.companyId}/producao`,
       at: run.completedAt!,
     });
 
@@ -248,7 +248,7 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
       key: `insumo:${c.id}:${c.autoWaitingSince!.getTime()}`,
       title: `${c.name}: falta insumo`,
       body: 'A equipe quer começar outro ciclo e o depósito está sem insumo.',
-      route: '/mundo',
+      route: `/mundo#empresa/${c.id}/mercado`,
       at: c.autoWaitingSince!,
     });
 
@@ -282,7 +282,7 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
       body: all
         ? `Seu anúncio de ${sale ? 'venda' : 'compra'} foi atendido por inteiro.`
         : `Parte do seu anúncio de ${sale ? 'venda' : 'compra'} foi atendida. O resto continua aberto.`,
-      route: '/mundo',
+      route: `/mundo#empresa/${o.companyId}/mercado`,
       at: when,
     });
   }
@@ -307,7 +307,7 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
         o.side === 'venda'
           ? 'O prazo terminou. O que não vendeu voltou para o estoque.'
           : 'O prazo terminou. O dinheiro reservado voltou para o caixa livre.',
-      route: '/mundo',
+      route: `/mundo#empresa/${o.companyId}/mercado`,
       at: o.expiresAt!,
     });
 

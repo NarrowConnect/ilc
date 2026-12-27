@@ -48,3 +48,11 @@ describe('rede e interface (doc 45)', () => {
     expect(await refreshSession()).toBe('lost');
   });
 });
+
+describe('fim da sessão', () => {
+  it('servidor ocupado ou fora do ar não tira ninguém da conta', async () => {
+    const { sessionEnded } = await import('./api');
+    expect([401, 403].map(sessionEnded)).toEqual([true, true]);
+    expect([0, 429, 500, 503].map(sessionEnded)).toEqual([false, false, false, false]);
+  });
+});

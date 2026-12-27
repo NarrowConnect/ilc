@@ -39,6 +39,7 @@ import { screenRetry } from './net';
 import { LoadFail, Spinner } from './ui';
 import { Crash } from './ui/Crash';
 import { Wins } from './Wins';
+import { PlanNewsWatch } from './PlanNews';
 import { listenTouches } from './sound';
 
 export function App() {
@@ -188,6 +189,7 @@ export function App() {
         <Fragment key={tries}>{screen}</Fragment>
       </Crash>
       <Wins path={path} />
+      <PlanNewsWatch />
       <BottomNav path={path} />
     </>
   );

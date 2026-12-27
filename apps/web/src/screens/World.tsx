@@ -13,10 +13,13 @@ import {
 import {
   ChevronLeft,
   Check,
+  Clock,
+  Factory,
   Gamepad2,
   Hammer,
   Home as HomeIcon,
   Info,
+  Map as MapIcon,
   MapPin,
   Minus,
   Move,
@@ -35,14 +38,17 @@ import { localHour } from '../world/fx';
 import { useBack } from '../router';
 import { navigate } from '../router';
 import { TopBar } from '../shell';
-import { Button, Card, Field, Spinner, Tabs, useToast } from '../ui';
+import { Button, Card, Field, Sheet, Spinner, Tabs, useToast } from '../ui';
 import { Act, useExplain, useHold, type HintInfo } from '../ui/Hint';
 import { kindThumbs } from '../world/thumbs';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
-import { CompanyPanel, OpenCompany, type MapCompany } from './Company';
+import { CompanyPanel, OpenCompany, type CompanyTab, type MapCompany } from './Company';
+import { Prize, worthToday } from './Games';
 import { MinigamePage, rewardSummary, type AnyGame, type MinigameInfo } from './Minigame';
-import { Art, GameThumb, type ArtId } from '../ui/Art';
+import { Art, GameThumb, Thumb, type ArtId } from '../ui/Art';
 import { PlotBuild } from './PlotBuild';
+import { MapTags, type MapTag } from '../world/MapTags';
+import { readTarget } from '../world/target';
 import { cityScene, play as playSound, softly, useAmbient } from '../sound';
 import './World.css';
 
@@ -85,7 +91,7 @@ type Page =
   | { type: 'detail'; id: string; tab: 'info' | 'edit' }
   | { type: 'build'; cell: Cell | null }
   | { type: 'game'; id: AnyGame }
-  | { type: 'company'; objectId: string }
+  | { type: 'company'; objectId: string; tab?: CompanyTab }
   | { type: 'open-company'; objectId: string }
   | null;
 
@@ -127,6 +133,9 @@ export default function World() {
   /** Mini jogos dos prédios (Escola, Ministério, Museu), como o servidor descreve. */
   const [games, setGames] = useState<Partial<Record<AnyGame, MinigameInfo>>>({});
   const [, setFrame] = useState(0);
+  /** Lista de lugares do bairro. */
+  const [places, setPlaces] = useState(false);
+  const tagsFrame = useRef<(() => void) | null>(null);
   // Voltar sai do modo de colocar, mover ou escolher lote antes de sair do mapa.
   useBack(!!tool, () => endTool());
   useBack(choosing, () => setChoosing(false));
@@ -180,7 +189,10 @@ export default function World() {
     const view = new WorldView(canvas, {
       onTap: (c) => onTapRef.current(c),
       // Cada quadro desenhado reposiciona o popup (acompanha arraste, zoom e giro).
-      onFrame: () => setFrame((n) => n + 1),
+      onFrame: () => {
+        tagsFrame.current?.();
+        setFrame((n) => n + 1);
+      },
     });
     viewRef.current = view;
     // Só no desenvolvimento, para as conferências de tela.
@@ -215,7 +227,6 @@ export default function World() {
     [land.companies],
   );
   const pending = land.myPlots.find((p) => !p.objectId) ?? null;
-  const myPlaced = land.myPlots.filter((p) => p.objectId);
 
   // Marcas no mapa: meu terreno (pino), terrenos de outros (bandeira) e, ao escolher, lotes livres.
   useEffect(() => {
@@ -282,8 +293,13 @@ export default function World() {
       await reload();
       setChoosing(false);
       setPop(null);
-      if (r.x !== null && r.y !== null) viewRef.current?.focus({ x: r.x, y: r.y }, 1.6);
-      toast(`Seu terreno ${r.cnp} agora fica no lote ${r.x},${r.y}`, 'ok');
+      // A câmera vai até ele e o popup já oferece a primeira obra.
+      const lot = objectsRef.current.find((o) => o.id === r.objectId);
+      if (lot) {
+        visit(lot);
+        viewRef.current?.celebrate(lot, 0.9);
+      }
+      playSound('certo');
     } catch (e) {
       fail(e);
       if (e instanceof ApiError && (e.code === 'LOT_TAKEN' || e.code === 'NO_FREE_LOTS')) void reload();
@@ -302,10 +318,101 @@ export default function World() {
     viewRef.current?.focus({ x: Math.round(cx), y: Math.round(cy) }, 0.75);
   }
 
-  function goToMyPlot() {
-    const p = myPlaced[0];
-    if (p?.x != null && p.y != null) viewRef.current?.focus({ x: p.x, y: p.y }, 1.6);
+  /** Leva a câmera ao lugar e abre as ações dele. */
+  function visit(o: WorldObj) {
+    setPlaces(false);
+    viewRef.current?.focus(o, 1.6);
+    setPop({ type: 'object', obj: o });
   }
+
+  const myLot = useMemo(
+    () => (objects ?? []).find((o) => plotByObject.get(o.id)?.mine) ?? null,
+    [objects, plotByObject],
+  );
+  const myFirms = useMemo(() => (land.companies ?? []).filter((c) => c.mine), [land.companies]);
+
+  // Endereço direto (doc 50): /mundo#terreno, #empresa/<id>/<aba> e #produzir abrem o lugar certo.
+  const openTarget = useRef<() => void>(() => {});
+  openTarget.current = () => {
+    const t = readTarget(location.hash);
+    if (!t || !objects) return;
+    // Lido uma vez: voltar ou atualizar não abre de novo.
+    history.replaceState(history.state, '', location.pathname);
+    const firm =
+      t.to === 'terreno' ? undefined : (myFirms.find((c) => c.companyId === t.companyId) ?? myFirms[0]);
+    const at = objects.find((o) => o.id === firm?.objectId) ?? (t.to === 'empresa' ? null : myLot);
+    if (at) viewRef.current?.focus(at, 1.6);
+    // O popup aberto mandaria na seleção da tela completa.
+    setPop(null);
+    if (firm) setPage({ type: 'company', objectId: firm.objectId, tab: t.tab });
+    else if (t.to === 'empresa') setPlaces(true);
+    else if (myLot) setPage({ type: 'detail', id: myLot.id, tab: 'info' });
+  };
+  useEffect(() => openTarget.current(), [objects === null]);
+  useEffect(() => {
+    const on = () => openTarget.current();
+    window.addEventListener('popstate', on);
+    return () => window.removeEventListener('popstate', on);
+  }, []);
+
+  /** Prédios em que há o que fazer, na ordem do que ainda paga hoje. */
+  const spots = useMemo(() => {
+    const seen = new Set<string>();
+    return (objects ?? [])
+      .flatMap((obj) => {
+        const k = worldKind(obj.kind);
+        if (!k || (!k.minigames && !k.opens) || seen.has(obj.kind)) return [];
+        const open = (k.minigames ?? [])
+          .map((id) => games[id as AnyGame])
+          .filter((g): g is MinigameInfo => !!g && g.ready && !g.locked);
+        if (!k.opens && !open.length) return [];
+        // Prédio repetido (Fábrica, Praça) entra uma vez na lista e no mapa.
+        seen.add(obj.kind);
+        return [{ obj, k, open, pays: open.find(worthToday) ?? null }];
+      })
+      .sort((a, b) => Number(!!b.pays) - Number(!!a.pays));
+  }, [objects, games]);
+
+  /** Balões do mapa: o que é meu e onde dá para jogar. */
+  const tags = useMemo(() => {
+    const out: MapTag[] = [];
+    const plot = myLot ? plotByObject.get(myLot.id) : null;
+    if (myLot && plot)
+      out.push({
+        obj: myLot,
+        tone: plot.building || plot.level ? 'mine' : 'call',
+        icon: plot.building ? (
+          <Clock size={17} />
+        ) : plot.level ? (
+          <HomeIcon size={17} />
+        ) : (
+          <Hammer size={17} />
+        ),
+        text: plot.building ? 'Em obra' : plot.level ? null : 'Construir',
+        label: 'Meu terreno',
+      });
+    for (const c of myFirms) {
+      const obj = objects?.find((o) => o.id === c.objectId);
+      if (obj)
+        out.push({
+          obj,
+          tone: c.producing ? 'mine' : 'call',
+          icon: c.producing ? <Clock size={17} /> : <Factory size={17} />,
+          text: c.producing ? null : 'Parada',
+          label: c.name,
+        });
+    }
+    for (const s of spots)
+      if (s.pays || s.k.opens)
+        out.push({
+          obj: s.obj,
+          tone: 'play',
+          icon: <Gamepad2 size={17} />,
+          text: s.pays ? <Prize g={s.pays} /> : null,
+          label: s.obj.label || s.k.name,
+        });
+    return out;
+  }, [objects, myLot, myFirms, spots, plotByObject]);
 
   useEffect(() => {
     viewRef.current?.setGrid(!!tool);
@@ -464,6 +571,13 @@ export default function World() {
     }
   }
 
+  const freeLot = useMemo(
+    () =>
+      (objects ?? []).find(
+        (o) => o.kind === 'lote' && !plotByObject.has(o.id) && !companyByObject.has(o.id),
+      ) ?? null,
+    [objects, plotByObject, companyByObject],
+  );
   const toolKind = tool ? worldKind(tool.mode === 'place' ? tool.kind : tool.obj.kind) : null;
 
   // Âncora do popup na tela.
@@ -495,9 +609,9 @@ export default function World() {
         }
         right={
           <>
-            {!tool && myPlaced.length ? (
-              <button className="iconbtn" aria-label="Ir para meu terreno" onClick={goToMyPlot}>
-                <HomeIcon size={18} />
+            {!tool && !choosing && objects?.length ? (
+              <button className="iconbtn" aria-label="Lugares do bairro" onClick={() => setPlaces(true)}>
+                <MapIcon size={20} />
               </button>
             ) : null}
             <button
@@ -528,6 +642,18 @@ export default function World() {
 
       <div className="world under-bar">
         <canvas ref={canvasRef} className="world-canvas" aria-label="Mapa do mundo" />
+        {tool || choosing || page ? null : (
+          <MapTags
+            tags={tags}
+            hide={pop?.type === 'object' ? pop.obj.id : null}
+            view={viewRef}
+            frame={tagsFrame}
+            onOpen={(o) => {
+              softly('aba');
+              setPop({ type: 'object', obj: o });
+            }}
+          />
+        )}
         <div className="world-zoom">
           <button className="iconbtn" aria-label="Aproximar" onClick={() => viewRef.current?.zoomBy(1.25)}>
             <Plus size={18} />
@@ -587,7 +713,7 @@ export default function World() {
                   </Button>
                 ) : (
                   <Button variant="secondary" style={{ flex: 1 }} onClick={startChoosing}>
-                    Escolher no mapa
+                    Eu escolho
                   </Button>
                 )}
                 <Button
@@ -656,6 +782,62 @@ export default function World() {
         ) : null}
       </div>
 
+      <Sheet open={places} onClose={() => setPlaces(false)} title="Lugares do bairro">
+        <div className="list">
+          {myLot ? (
+            <Place
+              pic={<Thumb id="casas" size={52} />}
+              title="Meu terreno"
+              text={
+                plotByObject.get(myLot.id)?.building
+                  ? 'Em obra'
+                  : plotByObject.get(myLot.id)?.level
+                    ? `Nível ${plotByObject.get(myLot.id)!.level}`
+                    : 'Vazio. Comece a sua casa'
+              }
+              onClick={() => visit(myLot)}
+            />
+          ) : null}
+          {myFirms.map((c) => {
+            const o = objects?.find((x) => x.id === c.objectId);
+            return o ? (
+              <Place
+                key={c.companyId}
+                pic={<Thumb id="fabrica" size={52} />}
+                title={c.name}
+                text={`${c.activityName}. ${c.recovering ? 'Em recuperação' : c.producing ? 'Produzindo agora' : 'Parada'}`}
+                onClick={() => visit(o)}
+              />
+            ) : null;
+          })}
+          {!myFirms.length && !pending && freeLot ? (
+            <Place
+              pic={<Thumb id="fabrica" size={52} />}
+              title="Abrir uma empresa"
+              text="Veja um lote livre. Nada é cobrado agora"
+              onClick={() => visit(freeLot)}
+            />
+          ) : null}
+        </div>
+        {spots.length ? (
+          <>
+            <h3 className="sec">Prédios para visitar</h3>
+            <div className="list">
+              {spots.map(({ obj, k, open, pays }) => (
+                <Place
+                  key={obj.id}
+                  pic={<GameThumb id={pays?.id ?? open[0]?.id ?? 'infiltrados'} size={52} />}
+                  title={obj.label || k.name}
+                  text={k.opens ? 'Infiltrados, em grupo' : open.map((g) => g.title).join(', ')}
+                  prize={pays ? <Prize g={pays} /> : null}
+                  onClick={() => visit(obj)}
+                />
+              ))}
+            </div>
+          </>
+        ) : null}
+      </Sheet>
+
       {page?.type === 'detail' && selected ? (
         <DetailPage
           obj={selected}
@@ -684,7 +866,11 @@ export default function World() {
           subtitle={`${companyByObject.get(page.objectId)!.activityName}, ${companyByObject.get(page.objectId)!.cne}`}
           onClose={() => setPage(null)}
         >
-          <CompanyPanel map={companyByObject.get(page.objectId)!} onChanged={() => void reload()} />
+          <CompanyPanel
+            map={companyByObject.get(page.objectId)!}
+            start={page.tab}
+            onChanged={() => void reload()}
+          />
         </PageShell>
       ) : null}
 
@@ -863,6 +1049,34 @@ export default function World() {
       </>
     );
   }
+}
+
+/** Linha da lista de lugares: tocar leva a câmera até lá. */
+function Place({
+  pic,
+  title,
+  text,
+  prize,
+  onClick,
+}: {
+  pic: ReactNode;
+  title: string;
+  text: string;
+  prize?: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button className="it" onClick={onClick}>
+      {pic}
+      <span className="grow">
+        <span className="h">{title}</span>
+        <span className="sm" style={{ display: 'block' }}>
+          {text}
+        </span>
+      </span>
+      {prize ? <span className="place-prize num">{prize}</span> : null}
+    </button>
+  );
 }
 
 // ───────────────────────────── Popup ─────────────────────────────
@@ -1118,30 +1332,33 @@ function DetailPage({
               </div>
             </Card>
           ) : null}
-          <Card className="list">
-            <div className="it">
-              <div className="grow sm">Posição</div>
-              <span className="num">
-                Lote {obj.x},{obj.y}
-              </span>
-            </div>
-            <div className="it">
-              <div className="grow sm">Tamanho</div>
-              <span className="num">
-                {k.w}×{k.h} lotes
-              </span>
-            </div>
-            <div className="it">
-              <div className="grow sm">Orientação</div>
-              <span>{ORIENTATION[obj.rot]}</span>
-            </div>
-            {k.unique ? (
+          {/* Medidas do mapa: só servem a quem o monta. */}
+          {isAdmin ? (
+            <Card className="list">
               <div className="it">
-                <div className="grow sm">Exclusividade</div>
-                <span>Único no mapa</span>
+                <div className="grow sm">Posição</div>
+                <span className="num">
+                  Lote {obj.x},{obj.y}
+                </span>
               </div>
-            ) : null}
-          </Card>
+              <div className="it">
+                <div className="grow sm">Tamanho</div>
+                <span className="num">
+                  {k.w}×{k.h} lotes
+                </span>
+              </div>
+              <div className="it">
+                <div className="grow sm">Orientação</div>
+                <span>{ORIENTATION[obj.rot]}</span>
+              </div>
+              {k.unique ? (
+                <div className="it">
+                  <div className="grow sm">Exclusividade</div>
+                  <span>Único no mapa</span>
+                </div>
+              ) : null}
+            </Card>
+          ) : null}
         </>
       ) : (
         <>

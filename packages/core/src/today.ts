@@ -186,7 +186,7 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
         kind: 'empresa',
         title: `${c.name}: falta insumo`,
         detail: 'A equipe quer começar outro ciclo sozinha',
-        route: '/mundo',
+        route: `/mundo#empresa/${c.id}/mercado`,
         deadline: null,
       });
     if (c.ready)
@@ -195,7 +195,7 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
         kind: 'empresa',
         title: `${c.name}: ${c.ready === 1 ? 'um funcionário pode' : `${c.ready} funcionários podem`} treinar`,
         detail: 'Escolha uma habilidade na aba Equipe',
-        route: '/mundo',
+        route: `/mundo#empresa/${c.id}/equipe`,
         deadline: null,
       });
   }

@@ -1377,6 +1377,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Revisão da experiência do jogador
+
+- **Pedido do dono:** revisar a UX do jogo inteiro, para ficar mais intuitivo e divertido, e autorização para já programar as melhorias de tela.
+- **Feito:** [doc 50](50_REVISAO_DE_UX.md). Aviso na hora quando uma tarefa conta, atalhos que abrem o lugar certo, balões e lista de lugares no Mundo, começo guiado, prova de carreira explicada, telas vazias com saída e textos internos trocados.
+- **Defeitos corrigidos:** números parados na aba Cidadão, saída da conta quando o servidor está ocupado, abas do menu apagadas e aviso de erro atrás da janela.
+- **Sem** migration, parâmetro novo, mudança de economia ou APK novo.
+- **Pendente:** autorização do dono para enviar à `main`; conferir num celular de verdade; a decisão sobre o dinheiro do começo (doc 50, seção 5).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

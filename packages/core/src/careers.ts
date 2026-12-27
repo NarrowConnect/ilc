@@ -268,6 +268,9 @@ async function checkRetry(
     );
 }
 
+/** Tempo total da prova de admissão e do exame de promoção. */
+const EXAM_SECONDS = 300;
+
 function examActivity(
   career: CareerDef,
   kind: 'quiz' | 'admissao' | 'promocao',
@@ -286,7 +289,7 @@ function examActivity(
     source: 'quiz',
     passScore: 0,
     minSeconds: isQuiz ? 8 : 15,
-    maxSeconds: rounds * perRound,
+    maxSeconds: isQuiz ? rounds * perRound : EXAM_SECONDS,
     dailyLimitSetting: isQuiz ? 'limits.career_quiz_per_day' : undefined,
     async start(rng, { db, userId, now }) {
       const m = await memberOf(db, userId, career.id);
@@ -692,7 +695,24 @@ export async function careersOverview(db: Db, userId: string, tz: string, now = 
       admission: adm ? { score: adm.score, passed: adm.passed, at: adm.createdAt.toISOString() } : null,
     });
   }
-  return { rules, skillRules, skills, items };
+  const cfg = await getSettings(db, [
+    'careers.exam_questions',
+    'careers.admission_pass_pct',
+    'careers.exam_retry_hours',
+  ]);
+  return {
+    rules,
+    skillRules,
+    skills,
+    items,
+    /** O que a tela conta antes da prova: tamanho, nota mínima, prazo e espera para tentar de novo. */
+    exam: {
+      questions: cfg['careers.exam_questions'] as number,
+      admissionPct: cfg['careers.admission_pass_pct'] as number,
+      retryHours: cfg['careers.exam_retry_hours'] as number,
+      seconds: EXAM_SECONDS,
+    },
+  };
 }
 
 /** O que ainda falta para subir, em palavras curtas, fora o tempo. */

@@ -325,3 +325,80 @@
   bottom: auto;
   top: calc(70px + var(--safe-top));
 }
+
+/* Balões do mapa e lista de lugares (doc 50) */
+.map-tags {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.map-tags button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: end center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0 6px;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+}
+.map-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(4, 8, 15, 0.45);
+}
+.map-tag::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.map-tag b {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.map-tag.call {
+  background: var(--gold);
+  color: var(--ink);
+  animation: tag-call 2.4s ease-in-out infinite;
+}
+@keyframes tag-call {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-tag.call {
+    animation: none;
+  }
+}
+.place-prize {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 14px;
+  font-weight: 700;
+}

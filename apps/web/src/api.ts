@@ -1,4 +1,4 @@
-import { loadFailed, noteWrite } from './net';
+import { loadFailed, movesPlan, noteWrite, planMoved } from './net';
 
 /** Cliente da API: access token só em memória; a sessão é restaurada pelo cookie httpOnly de refresh. */
 export class ApiError extends Error {
@@ -38,6 +38,9 @@ async function parse(res: Response) {
   return body;
 }
 
+/** Só estas respostas dizem que a conta saiu. Servidor ocupado (429) ou fora do ar não tira ninguém. */
+export const sessionEnded = (status: number) => status === 401 || status === 403;
+
 /** Troca o refresh token (cookie) por um novo access token. Chamadas simultâneas compartilham a mesma troca. */
 export function refreshSession(): Promise<Refresh> {
   refreshing ??= fetch('/api/v1/auth/refresh', {
@@ -46,7 +49,7 @@ export function refreshSession(): Promise<Refresh> {
     headers: { 'X-ND-Client': 'web' },
   })
     .then(async (r) => {
-      if (!r.ok) return r.status >= 500 ? ('offline' as const) : ('lost' as const);
+      if (!r.ok) return sessionEnded(r.status) ? ('lost' as const) : ('offline' as const);
       const b = await r.json();
       accessToken = b.accessToken;
       return 'ok' as const;
@@ -71,8 +74,10 @@ const OFFLINE = 'Sem conexão com o servidor. Confira a internet e tente de novo
 export function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
   const writes = !!opts.body || !!opts.form || (!!opts.method && opts.method !== 'GET');
   const p = send<T>(path, opts);
-  if (writes) noteWrite(p);
-  else p.catch(loadFailed.emit);
+  if (writes) {
+    noteWrite(p);
+    if (movesPlan(path)) p.then(planMoved.emit, () => {});
+  } else p.catch(loadFailed.emit);
   return p;
 }
 
@@ -152,9 +157,9 @@ export interface Me {
   };
   indicators: {
     ilc: { score: number; cls?: 'A' | 'B' | 'C' | 'D' | 'E'; label?: string };
-    icf: { score: number | null; provisional: boolean };
+    icf: { score: number };
     pmc: number;
-    xp: number | null;
+    xp: number;
   };
 }
 export interface Wallet {

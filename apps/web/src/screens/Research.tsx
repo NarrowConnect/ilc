@@ -1,14 +1,15 @@
-import { EFFECT_KINDS, RESEARCH_AREAS, type AcceleratorKind, type ResearchArea } from '@nd/shared';
+import { RESEARCH_AREAS, type EffectKind, type AcceleratorKind, type ResearchArea } from '@nd/shared';
 import { FlaskConical, Lock, X, Zap } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money, when } from '../format';
 import { Thumb } from '../ui/Art';
+import { effectText, techAbout } from './research-text';
 import { Act, useExplain } from '../ui/Hint';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, useToast } from '../ui';
 
 interface Effect {
-  kind: keyof typeof EFFECT_KINDS;
+  kind: EffectKind;
   target: string;
   value: number;
 }
@@ -153,10 +154,8 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
                     <div className="h">
                       {t.name} <Pill tone={STATE[t.state].tone}>{STATE[t.state].label}</Pill>
                     </div>
-                    <div className="sm">{t.description}</div>
-                    <div className="sm">
-                      {t.effects.map((e) => `${EFFECT_KINDS[e.kind]} ${e.value}`).join(', ')}
-                    </div>
+                    <div className="sm">{techAbout(t.description)}</div>
+                    <div className="sm">{effectText(t.effects)}</div>
                     {t.prereqs.length > 0 && t.state === 'bloqueada' ? (
                       <div className="sm">Exige: {t.prereqs.map((p) => names.get(p) ?? p).join(', ')}</div>
                     ) : null}

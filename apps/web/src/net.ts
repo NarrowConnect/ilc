@@ -30,3 +30,10 @@ function signal() {
 export const loadFailed = signal();
 /** Pedido para montar a tela de novo, do zero. */
 export const screenRetry = signal();
+/** Algo que pode contar no plano do dia foi gravado. */
+export const planMoved = signal();
+/** Gravações que podem cumprir uma área do plano, um primeiro passo ou uma missão. Curtir e ler não entram. */
+export const movesPlan = (path: string) =>
+  /^\/(sessions\/[^/]+\/finish|research\/sessions\/[^/]+\/finish|world\/plots\/claim|builds$|companies|missions\/|library\/|projects\/[^/]+\/contribute|careers\/|war\/services|snpp\/cycles\/[^/]+\/vote|feed\/posts$|feed\/posts\/[^/]+\/comments)/.test(
+    path,
+  );

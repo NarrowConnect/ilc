@@ -59,6 +59,7 @@ export function Feed({
   following = false,
   version = 0,
   onNewStory,
+  onNewPost,
   tabs,
   grid = false,
 }: {
@@ -66,6 +67,7 @@ export function Feed({
   following?: boolean;
   version?: number;
   onNewStory?: () => void;
+  onNewPost?: () => void;
   tabs?: ReactNode;
   /** Perfil: começa como mural de fotos, com a lista a um toque. */
   grid?: boolean;
@@ -176,6 +178,11 @@ export function Feed({
               ? 'As publicações de quem você segue aparecem aqui. Toque no nome de alguém para seguir.'
               : 'Ainda não há publicações. Seja a primeira pessoa a postar.'}
           </div>
+          {!following && onNewPost ? (
+            <Button variant="secondary" onClick={onNewPost}>
+              Criar publicação
+            </Button>
+          ) : null}
         </div>
       ) : (
         <>

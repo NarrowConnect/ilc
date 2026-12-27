@@ -1,0 +1,17 @@
+import { SEED_TECHS } from '@nd/shared';
+import { describe, expect, it } from 'vitest';
+import { effectText, techAbout } from './research-text';
+
+describe('textos da pesquisa', () => {
+  it('nenhuma tecnologia mostra nota interna ao jogador', () => {
+    for (const t of SEED_TECHS) {
+      const shown = `${techAbout(t.description)} ${effectText(t.effects)}`;
+      expect(shown, t.id).not.toMatch(/reservad|abstrat|Fase \d/i);
+      expect(techAbout(t.description), t.id).toMatch(/\S.*\.$/);
+    }
+  });
+  it('diz o efeito em frase', () => {
+    expect(effectText([{ kind: 'research_speed_pct', value: 3 }])).toBe('Pesquisas 3% mais rápidas');
+    expect(effectText([{ kind: 'unlock_item', value: 1 }])).toBe('Abre novidades numa próxima fase do jogo');
+  });
+});

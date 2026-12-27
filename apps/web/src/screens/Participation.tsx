@@ -92,7 +92,11 @@ export function Participation({ isAdmin }: { isAdmin: boolean }) {
         <span className="grow">Uma pessoa, um voto secreto.</span>
         <Info size={18} color="var(--muted)" />
       </button>
-      {cycles.length === 0 && <div className="empty">Nenhuma votação foi aberta ainda.</div>}
+      {cycles.length === 0 && (
+        <div className="empty">
+          Nenhuma votação aberta agora. Quando abrir uma, o menu Governo mostra um número e o Início avisa.
+        </div>
+      )}
       {cycles.map((c) => (
         <CycleCard key={c.id} cycle={c} isAdmin={isAdmin} act={act} />
       ))}

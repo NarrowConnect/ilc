@@ -89,9 +89,9 @@ export function Onboarding() {
     }
   }
 
-  async function enter() {
+  async function enter(to: string) {
     await reload();
-    navigate('/', true);
+    navigate(to, true);
   }
 
   return (
@@ -259,8 +259,11 @@ export function Onboarding() {
               {money(issued.openingCents)}
             </span>
           </div>
-          <Button block onClick={enter}>
-            Entrar na nação
+          <Button block onClick={() => enter('/mundo')}>
+            Escolher onde fica meu terreno
+          </Button>
+          <Button block variant="ghost" onClick={() => enter('/')}>
+            Conhecer o app primeiro
           </Button>
         </>
       )}

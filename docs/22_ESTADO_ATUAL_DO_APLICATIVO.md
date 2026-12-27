@@ -146,6 +146,8 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 - Agenda em Governo, com inscrição e vagas.
 - A administração convoca pelo grupo do WhatsApp e avisa os inscritos no celular.
 
+**Revisão da experiência (doc 50):** aviso na hora quando uma tarefa conta, balões e lista de lugares no Mundo, atalhos que abrem o lugar certo e provas de carreira explicadas.
+
 ### Avisos no celular (doc 36)
 
 - Firebase no APK e avisos do navegador no PWA, inclusive no iPhone. A pessoa escolhe os assuntos, entre eles a promoção na carreira.

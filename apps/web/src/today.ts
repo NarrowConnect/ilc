@@ -28,6 +28,10 @@ interface PlanItem {
   description: string;
   route: string;
   done: boolean;
+  /** Áreas do dia: o que fazer, em poucas palavras. */
+  short?: string;
+  /** Áreas do dia: por que ainda não dá para fazer. */
+  locked?: string | null;
 }
 /** Plano do dia, primeiros passos e próximo passo (doc 34). */
 export interface PlanData {
@@ -46,6 +50,12 @@ export interface TodayData {
 let data: TodayData | null = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
+
+/** Outra conta neste aparelho começa sem o retrato da anterior. */
+export function resetToday() {
+  data = null;
+  emit();
+}
 
 export async function refreshToday() {
   try {
