@@ -16,6 +16,7 @@ export * from './companies.js';
 export * from './staff.js';
 export * from './sales.js';
 export * from './worth.js';
+export * from './trade.js';
 export * from './budget.js';
 export * from './snee.js';
 export * from './research.js';

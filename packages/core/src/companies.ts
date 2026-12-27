@@ -1016,6 +1016,17 @@ export async function tradeWithMarket(
           full,
           Math.max(buyTotal(reference, input.qty), withCut(full, (await perksOf(tx, userId)).supplyPct)),
         );
+    // O dinheiro prometido nas ordens de compra a outros jogadores não paga o Mercado Nacional.
+    if (!sell) {
+      const committed = await committedBuys(tx, c.id);
+      const free = (await balanceOf(tx, c.accountId)) - committed;
+      if (committed > 0 && total > free)
+        throw new DomainError(
+          'CASH_RESERVED',
+          `Đ ${(committed / 100).toFixed(2).replace('.', ',')} do caixa estão reservados nas suas ofertas de compra. Livre agora: Đ ${(Math.max(0, free) / 100).toFixed(2).replace('.', ',')}. Cancele uma oferta para usar o restante.`,
+          409,
+        );
+    }
     const fund = await systemAccountId(tx, 'npc_fund');
     if (sell && total > (await balanceOf(tx, fund)))
       throw new DomainError(

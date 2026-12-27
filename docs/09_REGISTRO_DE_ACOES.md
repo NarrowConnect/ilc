@@ -1318,6 +1318,21 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Compra e venda entre jogadores
+
+**Pedido do dono:** "otimize a parte de mecanica de compra e venda entre os players". Lido como melhorar a mecânica e a tela, sem mudar regra da economia. Feito na branch `claude/project-thread-y5l394`.
+
+- **Defeito confirmado por teste e corrigido:** uma ordem de compra sem dinheiro no caixa fazia falhar a venda de qualquer pessoa que casasse com ela.
+- **Tela nova "Negociar com cidadãos":** ofertas para tocar, preço sugerido, prévia do que acontece na hora, comparação com o país e andamento dos anúncios ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 14).
+- **Sem migration, sem parâmetro novo e sem Đ novo.** Por isso não houve simulação de economia.
+- **Conferido:** testes e telas no navegador em 384 e 320 px, com compra e venda de verdade.
+
+**Enviado à `main`** em 27/12/2026, com autorização do dono para esta entrega.
+
+**Pendente:** o dono reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, e responder às três decisões do doc 14, seção 14. Não precisa de APK novo.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

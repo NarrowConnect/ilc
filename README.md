@@ -109,6 +109,7 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 5 (funcionários):** contratar funcionários NPC, bônus de produção e folha paga no fechamento diário ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (falência):** empresa sem caixa para a folha entra em recuperação e, vencido o prazo, é encerrada com o lote devolvido ao Estado, sem punição ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (mercado entre jogadores):** livro de ofertas com preço limite, casamento automático, IC retido e faixa regulada ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
+- **Negociar com cidadãos:** ofertas para tocar, preço sugerido e prévia da troca ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Empresas, melhorias da fase 1:** painel "Vale a pena?", metas com medalhas e ordens canceladas na falência ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (população):** a população virtual cresce por dia (4 dias = 1 ano), limita os empregos e move a demanda do Mercado ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).
 - **Fase 5 (setores):** madeireira, serraria, mineradora e siderúrgica, com tábua e aço para as obras ([detalhes](docs/14_EMPRESAS_E_MERCADO.md)).

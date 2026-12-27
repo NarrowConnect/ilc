@@ -201,7 +201,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - funcionários NPC das empresas, com +60% de produção por 20% do lucro com a equipe completa, níveis por treino e habilidades Automático, Produção e Rapidez (docs 14 e 46);
   - falência e recuperação das empresas, com ordens canceladas, liquidação e lote devolvido (doc 14, seção 6); quem mexe em ordens trava os produtos antes da empresa;
   - painel "Vale a pena?" e metas da empresa (doc 14, seção 13); medida de medalha nunca pode cair;
-  - mercado entre jogadores: ordens com preço limite, casamento, IC e faixa regulada (doc 14, seção 7);
+  - mercado entre jogadores: ordens com preço limite, casamento, IC e faixa regulada (doc 14, seção 7); tela "Negociar com cidadãos" (`Trade.tsx`), com a prévia em `shared/trade.ts` (doc 14, seção 14);
   - oferta do Mercado Nacional que recua conforme os jogadores produzem (doc 14, seção 8);
   - população virtual que cresce por dia e limita os empregos (doc 14, seção 9);
   - 2ª leva de setores: madeireira, serraria, mineradora e siderúrgica (doc 14, seção 10);

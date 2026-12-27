@@ -1,4 +1,4 @@
-import { companies, marketOrders, marketReferences, marketTrades, type Db } from '@nd/db';
+import { accountBalances, companies, marketOrders, marketReferences, marketTrades, type Db } from '@nd/db';
 import {
   PRODUCT_IDS,
   priceBand,
@@ -9,7 +9,7 @@ import {
   type ProductId,
 } from '@nd/shared';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, gte, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 import {
   baseReferences,
   closeOrder,
@@ -133,12 +133,32 @@ const view = (o: typeof marketOrders.$inferSelect): OrderView => ({
   createdAt: o.createdAt.toISOString(),
 });
 
+/** Ordens lidas por vez no casamento: a maioria das negociações usa uma ou duas. */
+const MATCH_BATCH = 20;
+
+/** Caixa de quem deixou a compra na fila, com as duas contas travadas na mesma ordem de `transfer`. */
+async function buyerCash(tx: Tx, buyerAccount: string, sellerAccount: string): Promise<number> {
+  const rows = await tx
+    .select({ id: accountBalances.accountId, cents: accountBalances.balanceCents })
+    .from(accountBalances)
+    .where(inArray(accountBalances.accountId, [buyerAccount, sellerAccount]))
+    .orderBy(asc(accountBalances.accountId))
+    .for('update');
+  return rows.find((x) => x.id === buyerAccount)?.cents ?? 0;
+}
+
 export async function placeOrder(
   db: Db,
   userId: string,
   input: OrderInput,
   opts: Opts,
-): Promise<{ order: OrderView; filledQty: number }> {
+): Promise<{
+  order: OrderView;
+  filledQty: number;
+  /** Valor do que foi negociado na hora, e o IC dele (retido do vendedor). */
+  totalCents: number;
+  taxCents: number;
+}> {
   const { side, product, qty, limitPriceCents } = input;
   if (!PRODUCT_IDS.includes(product)) throw new DomainError('BAD_PRODUCT', 'Produto inválido', 400);
   if (!Number.isInteger(qty) || qty <= 0) throw new DomainError('BAD_QTY', 'Quantidade inválida', 400);
@@ -204,55 +224,71 @@ export async function placeOrder(
 
     // Casa com o outro lado: melhor preço, depois a mais antiga. Nunca com o próprio dono.
     const buy = side === 'compra';
-    const resting = await tx
-      .select({ o: marketOrders, owner: companies.ownerUserId })
-      .from(marketOrders)
-      .innerJoin(companies, eq(companies.id, marketOrders.companyId))
-      .where(
-        and(
-          eq(marketOrders.product, product),
-          eq(marketOrders.side, buy ? 'venda' : 'compra'),
-          eq(marketOrders.status, 'aberta'),
-          ne(companies.status, 'encerrada'),
-          ne(companies.ownerUserId, userId),
-          buy
-            ? sql`${marketOrders.limitPriceCents} <= ${limitPriceCents}`
-            : sql`${marketOrders.limitPriceCents} >= ${limitPriceCents}`,
-        ),
-      )
-      .orderBy(
-        buy ? asc(marketOrders.limitPriceCents) : desc(marketOrders.limitPriceCents),
-        asc(marketOrders.createdAt),
-      )
-      .for('update', { of: marketOrders });
     let left = qty;
-    for (const { o } of resting) {
-      if (left <= 0) break;
-      const take = Math.min(left, o.qtyLeft);
-      const price = o.limitPriceCents;
-      const buyer = buy ? order : o;
-      const seller = buy ? o : order;
-      await executeTrade(tx, {
-        product,
-        qty: take,
-        price,
-        buyOrder: buyer,
-        sellOrder: seller,
-        icBps: cfg.icBps,
-        day: today,
-      });
-      left -= take;
-      await tx
-        .update(marketOrders)
-        .set({ qtyLeft: o.qtyLeft - take, status: o.qtyLeft - take === 0 ? 'executada' : 'aberta' })
-        .where(eq(marketOrders.id, o.id));
+    let totalCents = 0;
+    let taxCents = 0;
+    while (left > 0) {
+      // Quem casa por inteiro, ou é fechada por falta de caixa, sai da busca: cada volta traz ordens novas.
+      const resting = await tx
+        .select({ o: marketOrders, account: companies.accountId })
+        .from(marketOrders)
+        .innerJoin(companies, eq(companies.id, marketOrders.companyId))
+        .where(
+          and(
+            eq(marketOrders.product, product),
+            eq(marketOrders.side, buy ? 'venda' : 'compra'),
+            eq(marketOrders.status, 'aberta'),
+            ne(companies.status, 'encerrada'),
+            ne(companies.ownerUserId, userId),
+            buy
+              ? sql`${marketOrders.limitPriceCents} <= ${limitPriceCents}`
+              : sql`${marketOrders.limitPriceCents} >= ${limitPriceCents}`,
+          ),
+        )
+        .orderBy(
+          buy ? asc(marketOrders.limitPriceCents) : desc(marketOrders.limitPriceCents),
+          asc(marketOrders.createdAt),
+        )
+        .limit(MATCH_BATCH)
+        .for('update', { of: marketOrders });
+      for (const { o, account } of resting) {
+        if (left <= 0) break;
+        const price = o.limitPriceCents;
+        const wanted = Math.min(left, o.qtyLeft);
+        // Salário e imposto podem ter gastado o caixa de quem deixou a compra na fila. A ordem leva o
+        // que ainda consegue pagar e sai: sem isso, ela impediria todo mundo de vender.
+        const take = buy
+          ? wanted
+          : Math.min(wanted, Math.floor((await buyerCash(tx, account, c.accountId)) / price));
+        if (take > 0) {
+          const t = await executeTrade(tx, {
+            product,
+            qty: take,
+            price,
+            buyOrder: buy ? order : o,
+            sellOrder: buy ? o : order,
+            icBps: cfg.icBps,
+            day: today,
+          });
+          left -= take;
+          totalCents += t.total;
+          taxCents += t.tax;
+          const [rest] = await tx
+            .update(marketOrders)
+            .set({ qtyLeft: o.qtyLeft - take, status: o.qtyLeft === take ? 'executada' : 'aberta' })
+            .where(eq(marketOrders.id, o.id))
+            .returning();
+          if (take < wanted) await closeOrder(tx, rest!);
+        } else await closeOrder(tx, o);
+      }
+      if (resting.length < MATCH_BATCH) break;
     }
     const [fresh] = await tx
       .update(marketOrders)
       .set({ qtyLeft: left, status: left === 0 ? 'executada' : 'aberta' })
       .where(eq(marketOrders.id, order.id))
       .returning();
-    return { order: view(fresh!), filledQty: qty - left };
+    return { order: view(fresh!), filledQty: qty - left, totalCents, taxCents };
   });
 }
 
@@ -319,6 +355,7 @@ async function executeTrade(
     sellOrderId: t.sellOrder.id,
     ledgerEntryId: paid.entryId,
   });
+  return { total, tax };
 }
 
 /**
@@ -361,9 +398,13 @@ export async function cancelOrder(db: Db, userId: string, orderId: string): Prom
   });
 }
 
-export interface BookLevel {
+export interface Offer {
   priceCents: number;
   qty: number;
+}
+export interface BookLevel extends Offer {
+  /** Parte desta quantidade que é da própria pessoa: não casa com as ordens dela. */
+  mine: number;
 }
 export interface BookView {
   product: ProductId;
@@ -380,13 +421,16 @@ export interface BookView {
   last: { priceCents: number; qty: number; at: string }[];
 }
 
-export async function marketBook(db: Db, product: ProductId): Promise<BookView> {
+export async function marketBook(db: Db, product: ProductId, userId?: string): Promise<BookView> {
   const cfg = await companyConfig(db);
   const levels = async (side: 'venda' | 'compra') => {
     const rows = await db
       .select({
         price: marketOrders.limitPriceCents,
         qty: sql<number>`sum(${marketOrders.qtyLeft})::int`,
+        mine: userId
+          ? sql<number>`coalesce(sum(${marketOrders.qtyLeft}) filter (where ${companies.ownerUserId} = ${userId}), 0)::int`
+          : sql<number>`0`,
       })
       .from(marketOrders)
       .innerJoin(companies, eq(companies.id, marketOrders.companyId))
@@ -401,7 +445,7 @@ export async function marketBook(db: Db, product: ProductId): Promise<BookView> 
       .groupBy(marketOrders.limitPriceCents)
       .orderBy(side === 'venda' ? asc(marketOrders.limitPriceCents) : desc(marketOrders.limitPriceCents))
       .limit(10);
-    return rows.map((r) => ({ priceCents: r.price, qty: r.qty }));
+    return rows.map((r) => ({ priceCents: r.price, qty: r.qty, mine: r.mine }));
   };
   const last = await db
     .select()
@@ -422,6 +466,31 @@ export async function marketBook(db: Db, product: ProductId): Promise<BookView> 
     bids: await levels('compra'),
     last: last.map((t) => ({ priceCents: t.unitPriceCents, qty: t.qty, at: t.createdAt.toISOString() })),
   };
+}
+
+export type BestOffers = Partial<Record<ProductId, { ask?: Offer; bid?: Offer }>>;
+
+/** Melhor venda e melhor compra de cada produto, sem contar as da própria pessoa. */
+export async function bestOffers(db: Db, userId: string): Promise<BestOffers> {
+  const rows = await db.execute<{
+    product: ProductId;
+    side: 'venda' | 'compra';
+    price: number;
+    qty: number;
+  }>(sql`
+    select distinct on (o.product, o.side) o.product, o.side, o.limit_price_cents as price, sum(o.qty_left)::int as qty
+    from market_orders o join companies c on c.id = o.company_id
+    where o.status = 'aberta' and c.status <> 'encerrada' and c.owner_user_id <> ${userId}
+    group by o.product, o.side, o.limit_price_cents
+    order by o.product, o.side,
+      case when o.side = 'venda' then o.limit_price_cents else -o.limit_price_cents end`);
+  const best: BestOffers = {};
+  for (const r of rows.rows)
+    best[r.product] = {
+      ...best[r.product],
+      [r.side === 'venda' ? 'ask' : 'bid']: { priceCents: r.price, qty: r.qty },
+    };
+  return best;
 }
 
 export async function myOrders(db: Db | Tx, companyId: string): Promise<OrderView[]> {
