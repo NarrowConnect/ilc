@@ -1,12 +1,16 @@
 import {
   claimLot,
+  growthState,
+  growWorld,
   listWorld,
   loadStarterWorld,
   lotStats,
   mapCompanies,
   mapPlots,
+  moveLot,
   myPlots,
   placeObject,
+  previewGrowth,
   removeObject,
   updateObject,
 } from '@nd/core';
@@ -29,6 +33,8 @@ export async function worldRoutes(app: FastifyInstance, ctx: DomainContext & { g
   app.get('/world', { preHandler: ctx.guards.citizen }, async (req) => {
     const me = req.user!;
     const stats = await lotStats(ctx.db);
+    const growth = await growthState(ctx.db);
+    const isAdmin = me.roles.includes('admin');
     return {
       size: WORLD_SIZE,
       objects: await listWorld(ctx.db),
@@ -39,7 +45,9 @@ export async function worldRoutes(app: FastifyInstance, ctx: DomainContext & { g
       myPlots: await myPlots(ctx.db, me.id),
       freeLots: stats.freeLots,
       // Quantos terrenos esperam lote: só a administração vê.
-      waitingPlots: me.roles.includes('admin') ? stats.waitingPlots : null,
+      waitingPlots: isAdmin ? stats.waitingPlots : null,
+      grownAt: growth.grownAt,
+      canGrow: isAdmin && growth.canGrow,
     };
   });
 
@@ -47,6 +55,12 @@ export async function worldRoutes(app: FastifyInstance, ctx: DomainContext & { g
   app.post('/world/plots/claim', { preHandler: ctx.guards.citizen }, async (req) => {
     const { objectId } = z.object({ objectId: z.uuid().nullable().default(null) }).parse(req.body ?? {});
     return claimLot(ctx.db, req.user!.id, objectId);
+  });
+
+  /** O dono muda o terreno ou a empresa para um lote livre: uma vez grátis. */
+  app.post('/world/plots/move', { preHandler: ctx.guards.citizen }, async (req) => {
+    const { cnp, objectId } = z.object({ cnp: z.string().max(20), objectId: z.uuid() }).parse(req.body);
+    return moveLot(ctx.db, req.user!.id, cnp, objectId);
   });
 
   const admin = { preHandler: ctx.guards.admin };
@@ -77,6 +91,10 @@ export async function worldRoutes(app: FastifyInstance, ctx: DomainContext & { g
     await removeObject(ctx.db, req.user!.id, id);
     return { ok: true };
   });
+
+  /** Conferência da troca do mapa: diz o que fica, o que muda de lugar e o que entra. */
+  app.get('/admin/world/growth', admin, async () => previewGrowth(ctx.db));
+  app.post('/admin/world/growth', admin, async (req) => growWorld(ctx.db, req.user!.id));
 
   app.post('/admin/world/template', admin, async (req) => {
     const { replace } = z.object({ replace: z.boolean().default(false) }).parse(req.body ?? {});

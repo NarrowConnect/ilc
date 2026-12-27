@@ -27,6 +27,11 @@ export const PUSH_TOPICS = [
     title: 'Seus anúncios no Mercado',
     about: 'Quando um cidadão negocia com o seu anúncio ou o prazo dele termina.',
   },
+  {
+    id: 'terreno',
+    title: 'Seu terreno',
+    about: 'Quando o mapa do bairro muda ou o seu terreno troca de lugar.',
+  },
   { id: 'votacao', title: 'Votação aberta', about: 'Quando uma etapa da votação popular começa.' },
   {
     id: 'eventos',

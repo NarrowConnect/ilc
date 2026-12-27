@@ -91,6 +91,8 @@ export class WorldLife {
   private lampSpots: THREE.Vector3[] = [];
   /** Postes da calçada; em `y`, para que lado da rua ele se inclina. */
   private streetLamps: THREE.Vector3[] = [];
+  /** Hidrantes: um no meio de cada lado de quadra. */
+  private hydrants: THREE.Vector3[] = [];
   private cranes = new THREE.Group();
   private decor: THREE.Mesh | null = null;
   private confetti: { mesh: THREE.InstancedMesh; at: THREE.Vector3; start: number } | null = null;
@@ -184,8 +186,17 @@ export class WorldLife {
     this.lampSpots = list.flatMap((o) => (o.kind === 'poste' ? [toWorld(o, [0.66, 0.045, 0.5])] : []));
     // Postes pequenos na calçada das retas, um lado de cada vez.
     this.streetLamps = [];
+    this.hydrants = [];
     for (const [k, mask] of this.roads) {
       const [x, y] = k.split(',').map(Number) as [number, number];
+      const along = mask === 5 ? y : mask === 10 ? x : -1;
+      if (along % 10 === 5)
+        for (const s of [0.4, -0.4])
+          this.hydrants.push(
+            mask === 5
+              ? new THREE.Vector3(x + 0.5 + s, 0, y + 0.3)
+              : new THREE.Vector3(x + 0.3, 0, y + 0.5 + s),
+          );
       if ((mask !== 5 && mask !== 10) || (x + y) % 4) continue;
       const side = (x + y) % 8 ? 0.42 : -0.42;
       this.streetLamps.push(
@@ -352,6 +363,10 @@ export class WorldLife {
     }
     const m = new Mb();
     let any = this.streetLamps.length > 0;
+    for (const h of this.hydrants)
+      m.cyl(0.03, 0.036, 0.11, C.red, h.x, 0.05, h.z, 7)
+        .ball(0.034, C.gold, h.x, 0.165, h.z)
+        .box(0.1, 0.03, 0.03, C.gold, h.x, 0.11, h.z);
     for (const l of this.streetLamps) {
       const alongZ = this.roads.get(key(Math.floor(l.x), Math.floor(l.z))) === 5;
       const inward = -Math.sign(l.y) * 0.07;

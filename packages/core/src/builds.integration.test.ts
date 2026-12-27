@@ -98,7 +98,7 @@ describe.skipIf(!baseUrl)('aceleradores e obras no terreno (integração)', () =
     });
     expect(await codeOf(startBuild(db, u, state!.plotId, T0))).toBe('PLOT_NOT_PLACED');
 
-    const lote = await placeObject(db, admin, { kind: 'lote', x: 3, y: 3 });
+    const lote = await placeObject(db, admin, { kind: 'lote', x: 3, y: 23 });
     await claimLot(db, u, lote.id);
     const b = await startBuild(db, u, state!.plotId, T0);
     expect(b).toMatchObject({ toLevel: 1, baseSeconds: 6 * H, parcelsRoom: 5, status: 'em_obra' });
@@ -152,7 +152,7 @@ describe.skipIf(!baseUrl)('aceleradores e obras no terreno (integração)', () =
 
   it('materiais: a obra consome o estoque das empresas do dono (F5-8)', async () => {
     const u = await citizen();
-    const lote = await placeObject(db, admin, { kind: 'lote', x: 6, y: 3 });
+    const lote = await placeObject(db, admin, { kind: 'lote', x: 6, y: 23 });
     await claimLot(db, u, lote.id);
     const [state] = await myBuilds(db, u, T0);
     await startBuild(db, u, state!.plotId, T0);
@@ -175,7 +175,7 @@ describe.skipIf(!baseUrl)('aceleradores e obras no terreno (integração)', () =
         idempotencyKey: 'fund-f58',
       }),
     );
-    const lote2 = await placeObject(db, admin, { kind: 'lote', x: 7, y: 3 });
+    const lote2 = await placeObject(db, admin, { kind: 'lote', x: 7, y: 23 });
     const co = await openCompany(db, u, { name: 'Serraria Teste', activity: 'serraria', objectId: lote2.id });
     await db.insert(stockEntries).values({
       companyId: co.id,
@@ -197,7 +197,7 @@ describe.skipIf(!baseUrl)('aceleradores e obras no terreno (integração)', () =
 
   it('acelerador que passa do fim conclui a obra na hora; o inventário é somente inserção', async () => {
     const u = await citizen();
-    const lote = await placeObject(db, admin, { kind: 'lote', x: 4, y: 3 });
+    const lote = await placeObject(db, admin, { kind: 'lote', x: 4, y: 23 });
     await claimLot(db, u, lote.id);
     const [state] = await myBuilds(db, u, T0);
     const b = await startBuild(db, u, state!.plotId, T0);

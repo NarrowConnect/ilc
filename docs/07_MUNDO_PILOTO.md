@@ -17,7 +17,7 @@ O **Mundo é o jogo principal** da Nação Digital. Os mini jogos vão ficar den
 
 ## Prédios característicos
 
-O mapa é uma grade de **40×40 lotes**. Cada elemento tem um tamanho em lotes e pode girar.
+O mapa é uma grade de **50×50 lotes** (eram 40×40 até 27/12/2026; a troca está no [doc 53](53_ETAPAS_DO_BAIRRO.md)). Cada elemento tem um tamanho em lotes e pode girar.
 
 | Categoria | Elementos |
 |---|---|
@@ -76,7 +76,7 @@ Cada cidadão recebe um terreno no CNP ao se cadastrar. O terreno nasce **reserv
 
 | Pergunta | Decisão |
 |---|---|
-| Como o terreno ganha lugar? | **O cidadão escolhe no mapa.** Há também o botão "Escolher por mim", que pega o lote livre mais perto do centro. Depois de escolhido, o lugar não muda sozinho. |
+| Como o terreno ganha lugar? | **O cidadão escolhe no mapa.** Há também o botão "Escolher por mim", que pega o lote livre mais perto do centro. Depois de escolhido, o dono pode mudar uma vez de graça (doc 53). |
 | E quando os lotes livres acabam? | O terreno continua reservado e o cidadão vê "Aguardando lote". **O admin abre novos lotes** pelo editor (Construir → Ruas e lotes); a tela Construir mostra quantos estão esperando. A expansão automática fica para a Fase 5. |
 | O que os outros veem? | Só dados públicos: CNP, finalidade e nível. O nome do dono só aparece se ele ligar **"Meu nome no terreno do Mundo"** no Perfil. Essa opção nasce desligada. |
 

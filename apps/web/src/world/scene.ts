@@ -19,6 +19,8 @@ export interface Cell {
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2);
 const CHUNK = 8;
 const VIEW_SIZE = 20;
+/** Afastado ao máximo, o mapa inteiro cabe na tela. */
+const MIN_ZOOM = 0.36;
 
 /**
  * Cena do Mundo: 3D de verdade, filmado por câmera ortográfica no ângulo isométrico (visual 2.5D).
@@ -442,7 +444,7 @@ export class WorldView {
   }
 
   zoomBy(f: number) {
-    this.zoom = THREE.MathUtils.clamp(this.zoom * f, 0.45, 4);
+    this.zoom = THREE.MathUtils.clamp(this.zoom * f, MIN_ZOOM, 4);
     this.invalidate();
   }
 
@@ -583,7 +585,7 @@ export class WorldView {
       const [a, b] = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
       this.zoom = THREE.MathUtils.clamp(
         (this.pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / this.pinch.dist,
-        0.45,
+        MIN_ZOOM,
         4,
       );
       this.invalidate();

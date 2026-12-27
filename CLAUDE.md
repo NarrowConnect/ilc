@@ -70,6 +70,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | PDFs de origem                                            | `docs/referencias/` (compilação, reformulação, sistema militar, quizzes) |
 | Protótipo de telas (19 telas)                             | `docs/prototipo/`                                                        |
 | Bairro que cresce: obras, porto, trem e aeroporto (plano) | `docs/52_PLANO_BAIRRO_QUE_CRESCE.md`                                     |
+| Bairro que cresce: etapas, situação e troca do mapa       | `docs/53_ETAPAS_DO_BAIRRO.md`                                            |
 
 **Precedência das fontes** quando houver conflito: a decisão mais recente do dono vale mais que o registro (`09`), que vale mais que o roadmap (`03`), que vale mais que os PDFs. Veja também a seção 0 do `02`.
 
@@ -123,7 +124,7 @@ pnpm dev                             # api :3000, web :5173, worker
 3. **Os parâmetros econômicos ficam em `settings`**, cada um com o status `aprovado`, `ilustrativo` ou `pendente`. Nunca deixe número de economia fixo no código. Trocar a tabela de preços com o jogo em uso pede também `market.prices_since` e o cancelamento das ordens fora da faixa, como em `applyPricePlan` (doc 46, seção 7).
 4. **Teto diário de recompensas** é garantido com advisory lock por usuário.
 5. **Toda edição de admin vai para a auditoria**, com o antes e o depois.
-6. **O Mundo** usa a trava 727002 nas edições e na escolha de lote. Um lote tem no máximo um terreno (índice único). Lote com dono não pode ser removido. As regras de posicionamento ficam em `packages/shared/src/world.ts` e são as mesmas no cliente e no servidor.
+6. **O Mundo** usa a trava 727002 nas edições e na escolha de lote. Um lote tem no máximo um terreno (índice único). Lote com dono não pode ser removido. Lugar de obra futura fica em `RESERVED_SITES` e não recebe lote (doc 53). As regras de posicionamento ficam em `packages/shared/src/world.ts` e são as mesmas no cliente e no servidor.
 7. **Erros de domínio** usam `DomainError(code, message, status)`. As mensagens para o usuário são em português.
 8. **Cidadania:** idade mínima de 18 anos. O telefone é opcional: com telefone, o OTP vai por WhatsApp (WAHA); sem telefone, vai por e-mail (Resend).
 9. **Privacidade:** campos novos nascem privados. Nunca registre OTP nem token em log ou resposta.

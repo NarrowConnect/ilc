@@ -3,8 +3,8 @@
  * Usado pelo servidor (validação) e pelo app (desenho e editor), para os dois concordarem sempre.
  */
 
-/** Lado do mapa em lotes (grade quadrada). */
-export const WORLD_SIZE = 40;
+/** Lado do mapa em lotes (grade quadrada). Até 27/12/2026 eram 40; o mapa cresceu para leste e sul. */
+export const WORLD_SIZE = 50;
 
 export type WorldCategory = 'instituicao' | 'moradia' | 'economia' | 'lazer' | 'infra' | 'natureza';
 
@@ -285,7 +285,33 @@ export function cellsOf(p: WorldPlacement): [number, number][] {
   return out;
 }
 
-export type PlacementProblem = 'UNKNOWN_KIND' | 'OUT_OF_BOUNDS' | 'OVERLAP' | 'UNIQUE_TAKEN' | 'BAD_ROTATION';
+/** Lugares guardados para as obras do bairro (doc 52): nenhum terreno de cidadão pode nascer neles. */
+export const RESERVED_SITES: readonly { name: string; x: number; y: number; w: number; h: number }[] = [
+  { name: 'Estádio', x: 2, y: 2, w: 4, h: 3 },
+  { name: 'Teatro', x: 2, y: 6, w: 3, h: 2 },
+  { name: 'Observatório', x: 7, y: 7, w: 2, h: 2 },
+  { name: 'Creche', x: 21, y: 2, w: 3, h: 2 },
+  { name: 'Escola técnica', x: 26, y: 2, w: 3, h: 2 },
+  { name: 'Universidade', x: 22, y: 6, w: 3, h: 2 },
+  { name: 'Energia solar', x: 31, y: 2, w: 5, h: 2 },
+  { name: 'Estufas', x: 31, y: 6, w: 5, h: 2 },
+  { name: 'Água e esgoto', x: 41, y: 1, w: 9, h: 9 },
+  { name: 'Caixa d’água', x: 31, y: 12, w: 2, h: 2 },
+  { name: 'Posto de saúde', x: 34, y: 12, w: 3, h: 2 },
+  { name: 'Feira', x: 31, y: 16, w: 3, h: 2 },
+  { name: 'Coreto', x: 36, y: 16, w: 2, h: 2 },
+  { name: 'Estação e porto', x: 41, y: 11, w: 9, h: 29 },
+  { name: 'Delegacia', x: 21, y: 32, w: 3, h: 2 },
+  { name: 'Bombeiros', x: 25, y: 32, w: 3, h: 2 },
+  { name: 'Quartel', x: 32, y: 32, w: 5, h: 4 },
+  { name: 'Aeroporto', x: 1, y: 41, w: 29, h: 9 },
+  { name: 'Turbinas', x: 41, y: 41, w: 9, h: 9 },
+];
+export const reservedSite = (x: number, y: number) =>
+  RESERVED_SITES.find((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h);
+
+export type PlacementProblem =
+  'UNKNOWN_KIND' | 'OUT_OF_BOUNDS' | 'OVERLAP' | 'UNIQUE_TAKEN' | 'BAD_ROTATION' | 'RESERVED';
 
 /**
  * Confere se um elemento cabe no mapa. `others` são os já colocados (sem o próprio, ao mover).
@@ -305,6 +331,7 @@ export function placementProblem(
   const taken = new Set<string>();
   for (const o of others) for (const [cx, cy] of cellsOf(o)) taken.add(`${cx},${cy}`);
   for (const [cx, cy] of cellsOf(p)) if (taken.has(`${cx},${cy}`)) return 'OVERLAP';
+  if (p.kind === 'lote' && reservedSite(p.x, p.y)) return 'RESERVED';
   return null;
 }
 
@@ -314,4 +341,5 @@ export const PLACEMENT_MESSAGES: Record<PlacementProblem, string> = {
   OVERLAP: 'Já existe algo nesse lugar',
   UNIQUE_TAKEN: 'Só pode existir um desse no mapa',
   BAD_ROTATION: 'Rotação inválida',
+  RESERVED: 'Lugar guardado para uma obra do bairro',
 };

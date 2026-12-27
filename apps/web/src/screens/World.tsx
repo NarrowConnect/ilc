@@ -29,6 +29,7 @@ import {
   Sparkles,
   Store,
   Trash2,
+  Truck,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -38,8 +39,8 @@ import { localHour } from '../world/fx';
 import { useBack } from '../router';
 import { navigate } from '../router';
 import { TopBar } from '../shell';
-import { Button, Card, Field, Sheet, Spinner, Tabs, useToast } from '../ui';
-import { Act, useExplain, useHold, type HintInfo } from '../ui/Hint';
+import { Button, Card, Field, LoadFail, Sheet, Spinner, Tabs, useToast } from '../ui';
+import { Act, ConfirmButton, useExplain, useHold, type HintInfo } from '../ui/Hint';
 import { kindThumbs } from '../world/thumbs';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
 import { CompanyPanel, OpenCompany, type CompanyTab, type MapCompany } from './Company';
@@ -68,6 +69,9 @@ interface MyPlot {
   objectId: string | null;
   x: number | null;
   y: number | null;
+  freeMoves: number;
+  /** A troca do mapa levou este terreno para a Recepção. */
+  relocatedAt: string | null;
 }
 interface WorldData {
   objects: WorldObj[];
@@ -76,6 +80,9 @@ interface WorldData {
   myPlots: MyPlot[];
   freeLots: number;
   waitingPlots: number | null;
+  /** Quando o mapa cresceu; `canGrow`: a troca espera pela administração. */
+  grownAt: string | null;
+  canGrow: boolean;
 }
 
 /** Ferramenta ativa: colocar um elemento novo ou mover um existente. */
@@ -93,6 +100,7 @@ type Page =
   | { type: 'game'; id: AnyGame }
   | { type: 'company'; objectId: string; tab?: CompanyTab }
   | { type: 'open-company'; objectId: string }
+  | { type: 'growth' }
   | null;
 
 /** Por que o jogo do prédio não abre agora; null = abre. */
@@ -127,9 +135,14 @@ export default function World() {
     myPlots: [],
     freeLots: 0,
     waitingPlots: null,
+    grownAt: null,
+    canGrow: false,
   });
   /** Escolhendo o lote do terreno: os lotes livres ficam verdes. */
   const [choosing, setChoosing] = useState(false);
+  /** Mudando de lugar um terreno ou empresa que já está no mapa. */
+  const [moving, setMoving] = useState<{ cnp: string; name: string } | null>(null);
+  const [news, setNews] = useState(false);
   /** Mini jogos dos prédios (Escola, Ministério, Museu), como o servidor descreve. */
   const [games, setGames] = useState<Partial<Record<AnyGame, MinigameInfo>>>({});
   const [, setFrame] = useState(0);
@@ -138,7 +151,7 @@ export default function World() {
   const tagsFrame = useRef<(() => void) | null>(null);
   // Voltar sai do modo de colocar, mover ou escolher lote antes de sair do mapa.
   useBack(!!tool, () => endTool());
-  useBack(choosing, () => setChoosing(false));
+  useBack(choosing, () => stopChoosing());
   const objectsRef = useRef<WorldObj[]>([]);
   objectsRef.current = objects ?? [];
 
@@ -291,7 +304,7 @@ export default function World() {
     try {
       const r = await api<MyPlot>('/world/plots/claim', { body: { objectId } });
       await reload();
-      setChoosing(false);
+      stopChoosing();
       setPop(null);
       // A câmera vai até ele e o popup já oferece a primeira obra.
       const lot = objectsRef.current.find((o) => o.id === r.objectId);
@@ -308,14 +321,61 @@ export default function World() {
     }
   }
 
+  function stopChoosing() {
+    setChoosing(false);
+    setMoving(null);
+  }
+
+  /** Muda o terreno ou a empresa para o lote tocado. */
+  async function relocate(objectId: string) {
+    if (!moving) return;
+    setBusy(true);
+    try {
+      await api('/world/plots/move', { body: { cnp: moving.cnp, objectId } });
+      await reload();
+      stopChoosing();
+      setPop(null);
+      const lot = objectsRef.current.find((o) => o.id === objectId);
+      if (lot) {
+        viewRef.current?.focus(lot, 1.6);
+        viewRef.current?.celebrate(lot, 0.9);
+      }
+      playSound('certo');
+      toast('Mudança feita. Tudo veio junto.', 'ok');
+    } catch (e) {
+      fail(e);
+      if (e instanceof ApiError && e.code === 'LOT_TAKEN') void reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startMoving(objectId: string, name: string) {
+    const mine = land.myPlots.find((p) => p.objectId === objectId);
+    if (!mine) return;
+    setPage(null);
+    setPop(null);
+    setMoving({ cnp: mine.cnp, name });
+    startChoosing();
+  }
+
+  /** Por que não dá para mudar de lugar agora; nulo = dá. */
+  function moveBlock(objectId: string) {
+    const mine = land.myPlots.find((p) => p.objectId === objectId);
+    if (!mine?.freeMoves) return 'A mudança grátis deste lugar já foi usada.';
+    return land.freeLots ? null : 'Não há lotes livres no mapa agora.';
+  }
+
   /** Modo de escolha: afasta a câmera e centraliza nos lotes livres. */
   function startChoosing() {
     setChoosing(true);
-    const free = (objects ?? []).filter((o) => o.kind === 'lote' && !plotByObject.has(o.id));
+    const free = (objects ?? []).filter(
+      (o) => o.kind === 'lote' && !plotByObject.has(o.id) && !companyByObject.has(o.id),
+    );
     if (!free.length) return;
     const cx = free.reduce((a, o) => a + o.x, 0) / free.length;
     const cy = free.reduce((a, o) => a + o.y, 0) / free.length;
-    viewRef.current?.focus({ x: Math.round(cx), y: Math.round(cy) }, 0.75);
+    viewRef.current?.focus({ x: Math.round(cx), y: Math.round(cy) }, 0.6);
   }
 
   /** Leva a câmera ao lugar e abre as ações dele. */
@@ -330,6 +390,20 @@ export default function World() {
     [objects, plotByObject],
   );
   const myFirms = useMemo(() => (land.companies ?? []).filter((c) => c.mine), [land.companies]);
+
+  // O mapa cresceu desde a última visita: conta uma vez o que aconteceu com o lugar de cada um.
+  useEffect(() => {
+    if (!land.grownAt || !land.myPlots.some((p) => p.objectId)) return;
+    try {
+      if (localStorage.getItem('nd_bairro') === land.grownAt) return;
+      localStorage.setItem('nd_bairro', land.grownAt);
+    } catch {
+      // Sem armazenamento, não há como saber se já foi visto: não insiste.
+      return;
+    }
+    setNews(true);
+  }, [land.grownAt, land.myPlots]);
+  const relocated = land.myPlots.some((p) => p.objectId && p.relocatedAt);
 
   // Endereço direto (doc 50): /mundo#terreno, #empresa/<id>/<aba> e #produzir abrem o lugar certo.
   const openTarget = useRef<() => void>(() => {});
@@ -604,7 +678,9 @@ export default function World() {
                 ? 'Construindo, toque nos lotes'
                 : 'Construindo, toque no mapa'
             : choosing
-              ? 'Toque num lote verde'
+              ? moving
+                ? `Mudando ${moving.name}`
+                : 'Toque num lote verde'
               : undefined
         }
         right={
@@ -687,7 +763,21 @@ export default function World() {
           </div>
         ) : null}
 
-        {objects?.length && pending && !tool && !pop ? (
+        {moving && !pop ? (
+          <div className="world-banner" role="status">
+            <div className="row">
+              <div className="grow">
+                <div className="pop-title">Escolha um lote verde</div>
+                <div className="sm">Tudo vai junto. Nada para e nada é cobrado.</div>
+              </div>
+              <Button variant="secondary" onClick={stopChoosing}>
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {objects?.length && pending && !moving && !tool && !pop ? (
           <div className="world-banner" role="status">
             <div className="row">
               <div className="grow">
@@ -708,7 +798,7 @@ export default function World() {
             {land.freeLots > 0 ? (
               <div className="row" style={{ marginTop: 10 }}>
                 {choosing ? (
-                  <Button variant="secondary" style={{ flex: 1 }} onClick={() => setChoosing(false)}>
+                  <Button variant="secondary" style={{ flex: 1 }} onClick={stopChoosing}>
                     Depois
                   </Button>
                 ) : (
@@ -782,6 +872,29 @@ export default function World() {
         ) : null}
       </div>
 
+      <Sheet open={news} onClose={() => setNews(false)} title="O bairro cresceu">
+        <p style={{ margin: 0 }}>
+          O mapa agora tem 25 quadras.{' '}
+          {relocated
+            ? 'Onde você estava vai entrar uma obra do bairro. Seu lugar foi para a quadra da Recepção, com tudo o que tinha.'
+            : 'Seu lugar continua onde estava, com tudo o que tinha.'}
+        </p>
+        <p className="muted">
+          Se quiser, mude para outro lote livre. A primeira mudança é grátis e não tem prazo.
+        </p>
+        <Button
+          block
+          onClick={() => {
+            setNews(false);
+            const at = land.myPlots.find((p) => p.objectId && (!relocated || p.relocatedAt));
+            const lot = objects?.find((o) => o.id === at?.objectId);
+            if (lot) visit(lot);
+          }}
+        >
+          Ver meu lugar
+        </Button>
+      </Sheet>
+
       <Sheet open={places} onClose={() => setPlaces(false)} title="Lugares do bairro">
         <div className="list">
           {myLot ? (
@@ -853,6 +966,10 @@ export default function World() {
           onPlay={(id) => play(id)}
           games={(worldKind(selected.kind)?.minigames ?? []).map((id) => games[id as AnyGame] ?? null)}
           onPlotChanged={() => void reload()}
+          relocate={{
+            blocked: moveBlock(selected.id),
+            run: () => startMoving(selected.id, 'seu terreno'),
+          }}
         />
       ) : null}
 
@@ -887,6 +1004,17 @@ export default function World() {
         </PageShell>
       ) : null}
 
+      {page?.type === 'growth' ? (
+        <GrowthPage
+          onClose={() => setPage(null)}
+          onDone={() => {
+            setPage(null);
+            void reload();
+            viewRef.current?.focus({ x: 25, y: 25 }, 0.45);
+          }}
+        />
+      ) : null}
+
       {page?.type === 'build' ? (
         <BuildPage
           cell={page.cell}
@@ -894,6 +1022,7 @@ export default function World() {
           onClose={() => setPage(null)}
           onPick={(k) => pick(k, page.cell)}
           onTemplate={loadTemplate}
+          onGrow={land.canGrow ? () => setPage({ type: 'growth' }) : null}
           objects={objects ?? []}
           freeLots={land.freeLots}
           waitingPlots={land.waitingPlots}
@@ -928,7 +1057,8 @@ export default function World() {
     const plot = obj.kind === 'lote' ? plotByObject.get(obj.id) : undefined;
     const company = obj.kind === 'lote' ? companyByObject.get(obj.id) : undefined;
     const freeLot = obj.kind === 'lote' && !plot && !company;
-    const canClaim = freeLot && !!pending;
+    const canClaim = freeLot && !!pending && !moving;
+    const mine = !!plot?.mine || !!company?.mine;
     const title = company
       ? company.name
       : plot
@@ -944,13 +1074,15 @@ export default function World() {
           : plot.level
             ? `Nível ${plot.level}`
             : 'Sem construção'
-        : freeLot && !canClaim
-          ? `Lote ${obj.x},${obj.y}, à venda pelo Estado para empresas`
-          : canClaim
-            ? `Lote ${obj.x},${obj.y}, pode ser o seu terreno`
-            : k.minigames
-              ? k.minigames.map(gameTitle).join(' e ')
-              : k.description;
+        : freeLot && moving
+          ? `Lote ${obj.x},${obj.y}`
+          : freeLot && !canClaim
+            ? `Lote ${obj.x},${obj.y}, à venda pelo Estado para empresas`
+            : canClaim
+              ? `Lote ${obj.x},${obj.y}, pode ser o seu terreno`
+              : k.minigames
+                ? k.minigames.map(gameTitle).join(' e ')
+                : k.description;
     return (
       <>
         <div className="pop-title">{title}</div>
@@ -967,6 +1099,17 @@ export default function World() {
               onClick={() => claim(obj.id)}
             />
           ) : null}
+          {freeLot && moving ? (
+            <PopAction
+              icon={<MapPin size={18} />}
+              label="Mudar para cá"
+              primary
+              disabled={busy}
+              about={`Este lote passa a ser o endereço de ${moving.name}. Casa, obra, produção e estoque vão junto. Esta é a mudança grátis: só há uma.`}
+              confirm="Mudar para cá"
+              onClick={() => relocate(obj.id)}
+            />
+          ) : null}
           {company ? (
             <PopAction
               icon={<Store size={18} />}
@@ -976,7 +1119,7 @@ export default function World() {
               onClick={() => openCompanyPage(obj.id, 'company')}
             />
           ) : null}
-          {freeLot ? (
+          {freeLot && !moving ? (
             <PopAction
               icon={<Store size={18} />}
               label="Abrir empresa"
@@ -1031,6 +1174,15 @@ export default function World() {
                   : 'Veja o próximo nível da sua casa: preço, tempo e materiais.'
               }
               onClick={() => open('info')}
+            />
+          ) : null}
+          {mine && !moving ? (
+            <PopAction
+              icon={<Truck size={18} />}
+              label="Mudar"
+              about="Leva este lugar para outro lote livre, com tudo o que há nele. A primeira mudança é grátis."
+              blocked={moveBlock(obj.id)}
+              onClick={() => startMoving(obj.id, company?.name ?? 'seu terreno')}
             />
           ) : null}
           {isAdmin ? (
@@ -1227,6 +1379,7 @@ function DetailPage({
   onPlay,
   games,
   onPlotChanged,
+  relocate,
 }: {
   obj: WorldObj;
   plot: MapPlot | null;
@@ -1241,6 +1394,7 @@ function DetailPage({
   onPlay: (id: AnyGame) => void;
   games: (MinigameInfo | null)[];
   onPlotChanged: () => void;
+  relocate: { blocked: string | null; run: () => void };
 }) {
   const k = worldKind(obj.kind)!;
   const [label, setLabel] = useState(obj.label ?? '');
@@ -1305,6 +1459,18 @@ function DetailPage({
                 mapLevel={plot.level}
                 onChanged={onPlotChanged}
               />
+              <ConfirmButton
+                variant="secondary"
+                info={{
+                  icon: <Truck />,
+                  title: 'Mudar de lugar',
+                  text: 'Leva o terreno para outro lote livre, com casa e obra. A primeira mudança é grátis.',
+                  blocked: relocate.blocked,
+                  action: { label: 'Escolher o lote', run: relocate.run },
+                }}
+              >
+                Mudar de lugar
+              </ConfirmButton>
               <p className="sm" style={{ margin: 0 }}>
                 Para mostrar seu nome a quem visitar o terreno, ative em Perfil.
               </p>
@@ -1434,12 +1600,94 @@ function DetailPage({
   );
 }
 
+interface Growth {
+  plots: number;
+  companies: number;
+  moved: number;
+  runs: number;
+  builds: number;
+  newLots: number;
+  removed: number;
+  added: number;
+}
+
+/** Conferência da troca do mapa: mostra o que fica, o que muda e o que entra antes de confirmar. */
+function GrowthPage({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const [g, setG] = useState<Growth | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => {
+    setError(null);
+    api<Growth>('/admin/world/growth')
+      .then(setG)
+      .catch((e: unknown) =>
+        setError(e instanceof ApiError ? e.message : 'Não foi possível conferir o mapa'),
+      );
+  }, []);
+  useEffect(load, [load]);
+
+  async function grow() {
+    try {
+      await api('/admin/world/growth', { method: 'POST', body: {} });
+      toast('Mapa novo no ar. Nada dos jogadores foi perdido.', 'ok');
+      onDone();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível trocar o mapa', 'danger');
+    }
+  }
+
+  const row = (label: string, value: number) => (
+    <div className="it" key={label}>
+      <div className="grow sm">{label}</div>
+      <span className="num">{value}</span>
+    </div>
+  );
+  return (
+    <PageShell title="Mapa novo" subtitle="50 × 50 lotes, 25 quadras" onClose={onClose}>
+      {error ? <LoadFail text={error} retry={load} /> : !g ? <Spinner /> : null}
+      {g ? (
+        <>
+          <p style={{ margin: 0 }}>
+            Terrenos, empresas, obras e produções continuam como estão. Só muda de lugar quem está onde vai
+            entrar uma obra do bairro.
+          </p>
+          <h3 className="sec">O que fica</h3>
+          <Card className="list">
+            {row('Terrenos de cidadãos', g.plots)}
+            {row('Empresas', g.companies)}
+            {row('Produções em andamento', g.runs)}
+            {row('Obras em andamento', g.builds)}
+          </Card>
+          <h3 className="sec">O que muda</h3>
+          <Card className="list">
+            {row('Vão para a Recepção', g.moved)}
+            {row('Lotes livres novos', g.newLots)}
+            {row('Ruas, lotes e árvores que entram', g.added)}
+            {row('Árvores e lotes vazios que saem', g.removed)}
+          </Card>
+          <ConfirmButton
+            info={{
+              icon: <MapIcon />,
+              title: 'Trocar o mapa agora?',
+              text: 'A troca é feita de uma vez. Se algo dos jogadores não bater na conferência, nada muda. Depois de feita, não há botão para desfazer.',
+              action: { label: 'Trocar o mapa', run: grow },
+            }}
+          >
+            Trocar o mapa
+          </ConfirmButton>
+        </>
+      ) : null}
+    </PageShell>
+  );
+}
+
 function BuildPage({
   cell,
   busy,
   onClose,
   onPick,
   onTemplate,
+  onGrow,
   objects,
   freeLots,
   waitingPlots,
@@ -1449,6 +1697,7 @@ function BuildPage({
   onClose: () => void;
   onPick: (kind: string) => void;
   onTemplate: () => void;
+  onGrow: (() => void) | null;
   objects: readonly WorldObj[];
   freeLots: number;
   waitingPlots: number | null;
@@ -1485,6 +1734,15 @@ function BuildPage({
           </span>
         </div>
       </Card>
+      {onGrow ? (
+        <Card>
+          <div className="h">O mapa novo está pronto</div>
+          <div className="sm">Passa de 40 × 40 para 50 × 50 lotes, sem tirar nada de ninguém.</div>
+          <Button block style={{ marginTop: 12 }} onClick={onGrow}>
+            Conferir a troca
+          </Button>
+        </Card>
+      ) : null}
       <div className="world-cats" role="tablist">
         {WORLD_CATEGORIES.map((c) => (
           <button key={c.id} role="tab" aria-selected={c.id === category} onClick={() => setCategory(c.id)}>

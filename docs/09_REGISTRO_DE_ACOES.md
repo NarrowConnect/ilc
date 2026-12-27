@@ -1408,6 +1408,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Bairro que cresce, etapa 1: mapa novo
+
+- **Decisão do dono:** plano aprovado, com as 14 decisões. O modo de manutenção sai antes, em conversa própria. As etapas são entregues uma a uma (doc 53).
+- **Programado:** mapa de 50 × 50, troca que mantém terrenos, empresas, obras e produções, e uma mudança grátis por terreno e por empresa. Migration `0052`.
+- **Diferença do plano:** a troca não refaz o que o admin montou; só tira árvores no caminho e lotes vazios em lugar guardado.
+- **Corrigido junto:** lote de empresa encerrada aparecia como terreno esperando lugar.
+- **Pendente:** autorização para enviar à `main`, deploy e a troca pelo botão em Construir. Falta medir num celular de verdade.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

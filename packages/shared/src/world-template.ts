@@ -1,4 +1,15 @@
-import { placementProblem, WORLD_SIZE, type WorldPlacement } from './world.js';
+import {
+  cellsOf,
+  placementProblem,
+  reservedSite,
+  WORLD_SIZE,
+  worldKind,
+  type WorldPlacement,
+} from './world.js';
+
+/** Quadras de terrenos novas, pelo primeiro lote: moradia, recepção de quem mudou e empresas. */
+const RECEPTION = [11, 31] as const;
+const LOT_BLOCKS = [[1, 31], RECEPTION, [31, 21]] as const;
 
 /**
  * Bairro inicial do piloto. O admin carrega este modelo e ajusta à vontade no editor.
@@ -82,8 +93,22 @@ export function starterWorld(): WorldPlacement[] {
   // Lotes livres para os primeiros cidadãos (1–9 × 21–29)
   for (let x = 1; x <= 9; x += 2) for (let y = 21; y <= 29; y += 2) put('lote', x, y);
 
-  // Ruas: grade a cada 10 lotes, com postes nos cruzamentos.
-  for (const r of [10, 20, 30]) {
+  // Quadras novas de terrenos: 25 lotes em cada, com árvores entre eles.
+  for (const [bx, by] of LOT_BLOCKS) {
+    for (let x = 0; x < 9; x += 2) for (let y = 0; y < 9; y += 2) put('lote', bx + x, by + y);
+    for (const [x, y] of [
+      [1, 1],
+      [7, 1],
+      [3, 3],
+      [5, 5],
+      [1, 7],
+      [7, 7],
+    ] as const)
+      put('arvore', bx + x, by + y);
+  }
+
+  // Ruas: grade a cada 10 lotes.
+  for (const r of [10, 20, 30, 40]) {
     for (let i = 0; i < WORLD_SIZE; i++) {
       put('rua', i, r);
       put('rua', r, i);
@@ -107,7 +132,78 @@ export function starterWorld(): WorldPlacement[] {
       const blockX = Math.floor(x / 10);
       const blockY = Math.floor(y / 10);
       const themed = (blockX === 1 || blockX === 2 || blockX === 0) && (blockY === 1 || blockY === 2);
-      if (!themed && (x * 13 + y * 7) % 11 === 0) put((x * y) % 2 ? 'pinheiro' : 'arvore', x, y);
+      const lots = LOT_BLOCKS.some(([bx, by]) => x >= bx && x < bx + 9 && y >= by && y < by + 9);
+      if (!themed && !lots && (x * 13 + y * 7) % 11 === 0) put((x * y) % 2 ? 'pinheiro' : 'arvore', x, y);
     }
   return out;
 }
+
+/** Lado do mapa antes de crescer. */
+const OLD_SIZE = 40;
+
+export interface GrowthObject extends WorldPlacement {
+  id: string;
+  /** Lote com terreno de cidadão ou de empresa. */
+  owned: boolean;
+}
+export interface GrowthPlan {
+  /** Árvores da borda antiga e o que está no caminho das ruas e dos lotes novos. Nunca um lote com dono. */
+  remove: string[];
+  /** Lotes com dono que estão onde entra uma obra: vão para a Recepção, com o mesmo id. */
+  move: { id: string; x: number; y: number }[];
+  add: WorldPlacement[];
+}
+
+/**
+ * Como o mapa de hoje vira o de 50 × 50 sem perder nada (doc 52, seção 7). O que o admin montou fica:
+ * só saem árvores no caminho e lotes vazios em lugar guardado. Nulo: a Recepção não tem lugar para todos.
+ */
+export function planGrowth(current: readonly GrowthObject[]): GrowthPlan | null {
+  const cell = (x: number, y: number) => `${x},${y}`;
+  const next = starterWorld().filter(
+    (p) => p.x >= OLD_SIZE || p.y >= OLD_SIZE || (p.kind === 'lote' && inLotBlock(p)),
+  );
+  const roads = new Set(next.filter((p) => p.kind === 'rua').map((p) => cell(p.x, p.y)));
+  const wanted = new Set(next.filter((p) => p.kind !== 'arvore').map((p) => cell(p.x, p.y)));
+
+  const remove: string[] = [];
+  const homeless: GrowthObject[] = [];
+  const taken = new Set<string>();
+  const unique = new Set<string>();
+  for (const o of current) {
+    const cells = cellsOf(o).map(([x, y]) => cell(x, y));
+    const blocked = !!reservedSite(o.x, o.y) || cells.some((c) => roads.has(c));
+    const tree = o.kind === 'arvore' || o.kind === 'pinheiro';
+    if (o.kind === 'lote' && blocked) {
+      if (o.owned) homeless.push(o);
+      else remove.push(o.id);
+      continue;
+    }
+    const oldEdge = o.x === OLD_SIZE - 1 || o.y === OLD_SIZE - 1;
+    if (tree && (oldEdge || cells.some((c) => wanted.has(c)))) {
+      remove.push(o.id);
+      continue;
+    }
+    for (const c of cells) taken.add(c);
+    if (worldKind(o.kind)?.unique) unique.add(o.kind);
+  }
+
+  const room = next.filter(
+    (p) =>
+      p.kind === 'lote' &&
+      p.x >= RECEPTION[0] &&
+      p.x < RECEPTION[0] + 9 &&
+      p.y >= RECEPTION[1] &&
+      p.y < RECEPTION[1] + 9 &&
+      !taken.has(cell(p.x, p.y)),
+  );
+  if (homeless.length > room.length) return null;
+  const move = homeless.map((o, i) => ({ id: o.id, x: room[i]!.x, y: room[i]!.y }));
+  for (const m of move) taken.add(cell(m.x, m.y));
+
+  const add = next.filter((p) => !unique.has(p.kind) && cellsOf(p).every(([x, y]) => !taken.has(cell(x, y))));
+  return { remove, move, add };
+}
+
+const inLotBlock = (p: WorldPlacement) =>
+  LOT_BLOCKS.some(([bx, by]) => p.x >= bx && p.x < bx + 9 && p.y >= by && p.y < by + 9);

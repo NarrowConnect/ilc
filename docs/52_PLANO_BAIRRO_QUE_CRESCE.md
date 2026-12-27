@@ -1,6 +1,6 @@
 # 52 — Plano: o bairro que cresce com os jogadores
 
-> **Plano de 27/12/2026, à espera do dono. Nada foi programado no jogo.** Todos os valores são propostas.
+> **Aprovado pelo dono em 27/12/2026.** O detalhe de cada etapa e a situação estão no [doc 53](53_ETAPAS_DO_BAIRRO.md).
 
 ![O bairro como Metrópole](assets/evolucao/capa.jpg)
 
@@ -82,7 +82,7 @@ São seis: Água e esgoto, Saúde, Comida, Educação, Segurança e Felicidade.
 
 **Regras da troca** (uma transação só, com a trava 727002):
 
-1. Todo lote com terreno mantém o mesmo objeto e o mesmo id; no máximo mudam `x`, `y` e `rot`. Só se apaga e se recria o que é público. Instalação de pesquisa ligada a prédio também se preserva.
+1. Todo lote com terreno mantém o mesmo objeto e o mesmo id; no máximo mudam `x`, `y` e `rot`. O que o admin montou também fica (doc 53, etapa 1). Instalação de pesquisa ligada a prédio também se preserva.
 2. O lote fica onde está. Se um prédio do mapa novo precisa do lugar, vai para o primeiro lote livre da quadra 17, a Recepção.
 3. Antes e depois, contar terrenos, casas, empresas, ciclos abertos, obras, estoque e ordens. Diferença em qualquer um desfaz a transação.
 4. Guardar a cópia do mapa anterior e registrar na auditoria o de e o para de cada lote.
@@ -150,7 +150,7 @@ Cinco assuntos novos em `PUSH_TOPICS`, com a leitura em `findNews()`:
 
 As etapas 2, 5, 6, 7 e 8 pedem simulação de 20 e 90 jogadores. Registrar a data de cada uma no doc 40, porque o teste da Alpha corre junto.
 
-## 11. À espera do dono
+## 11. Decisões aprovadas em 27/12/2026
 
 | Assunto | Recomendação |
 | --- | --- |
@@ -170,6 +170,8 @@ As etapas 2, 5, 6, 7 e 8 pedem simulação de 20 e 90 jogadores. Registrar a dat
 | Pesquisas novas | Cinco: Aviação civil, Carga aérea, Aeroporto internacional, Terminal de contêineres e Porto automático |
 
 ## 12. Gerar de novo
+
+As cenas foram feitas com o bairro inicial de 40 × 40. Depois da etapa 1, `starterWorld()` já traz o mapa maior: para refazer as fotos, use o commit anterior a ela.
 
 ```bash
 node scripts/prototipos/evolucao-3d.mjs <pasta> 1   # fotos das cenas (96 no lugar de 1: quadros do vídeo)
