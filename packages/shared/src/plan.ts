@@ -35,7 +35,7 @@ export const PLAN_AREAS: PlanDef<PlanArea>[] = [
     id: 'jogo',
     icon: 'jogo',
     title: 'Jogar',
-    description: 'Termine um Despacho, uma Memória ou uma partida de Infiltrados.',
+    description: 'Pontue em qualquer jogo aberto a todos nos prédios ou termine uma partida de Infiltrados.',
     route: '/jogos',
   },
   {
@@ -95,7 +95,8 @@ export const JOURNEY: PlanDef<JourneyStep>[] = [
     id: 'jogo',
     icon: 'jogo',
     title: 'Jogue num prédio',
-    description: 'Despacho no Ministério, Memória no Museu ou Infiltrados no Arquivo.',
+    description:
+      'Vale qualquer jogo aberto a todos nos prédios, como o Despacho no Ministério, ou Infiltrados.',
     route: '/jogos',
   },
   {
@@ -116,7 +117,7 @@ export const JOURNEY: PlanDef<JourneyStep>[] = [
     id: 'militar',
     icon: 'espadas',
     title: 'Aliste-se',
-    description: 'A carreira militar abre serviços, habilidades e o mapa de guerra.',
+    description: 'Abre serviços, habilidades e o mapa de guerra. Você continua na sua carreira atual.',
     route: '/carreiras',
   },
 ];

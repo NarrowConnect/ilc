@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchPreview, suggestedPrice } from './trade.js';
+import { matchPreview, orderDaysSchema, suggestedPrice } from './trade.js';
 
 describe('mercado entre jogadores: prévia da tela', () => {
   const asks = [
@@ -33,5 +33,10 @@ describe('mercado entre jogadores: prévia da tela', () => {
     expect(suggestedPrice('compra', book, 18)).toBe(18);
     expect(suggestedPrice('compra', book, 25)).toBe(20);
     expect(suggestedPrice('compra', book, 9)).toBe(14);
+  });
+  it('prazos do anúncio: em ordem, sem repetir e ao menos um', () => {
+    const ok = (v: unknown) => orderDaysSchema.safeParse(v).success;
+    expect(ok([1, 3, 7])).toBe(true);
+    for (const v of [[], [3, 1], [1, 1], [0], [1.5], [1, 2, 3, 4, 5]]) expect(ok(v)).toBe(false);
   });
 });

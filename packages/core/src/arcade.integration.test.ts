@@ -19,6 +19,7 @@ import {
   completeOnboarding,
   finishSession,
   missionsToday,
+  planForYou,
   setCareerStatus,
   xpTotal,
   registerMinigames,
@@ -85,6 +86,40 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
       expect(pub.level).toBe(1);
       expect(Object.keys(pub).sort()).toEqual(['board', 'level']);
       expect(JSON.stringify(pub)).not.toContain('broken');
+    }
+  });
+
+  it('os seis jogos abertos contam em Jogar; os de carreira, não', async () => {
+    const jogar = async (u: string) => {
+      const p = await planForYou(db, u, [], TZ, at(60));
+      return [
+        p.daily.areas.find((a) => a.id === 'jogo')!.done,
+        p.journey.steps.find((s) => s.id === 'jogo')!.done,
+      ];
+    };
+    const u = await citizen();
+    expect(await jogar(u)).toEqual([false, false]);
+    expect((await border(u, 0)).score).toBe(100);
+    expect(await jogar(u)).toEqual([true, true]);
+
+    for (const [id, counts] of [...ids.map((i) => [i, true]), ['dados', false]] as [string, boolean][]) {
+      const v = await citizen();
+      await db.insert(activitySessions).values({
+        userId: v,
+        activity: registry.get(arcadeCode(id)).code,
+        source: 'minigame',
+        seed: 's',
+        publicState: {},
+        secretState: {},
+        status: 'completed',
+        day: '2026-12-24',
+        startedAt: T0,
+        minFinishAt: T0,
+        deadlineAt: T0,
+        finishedAt: T0,
+        score: 80,
+      });
+      expect(await jogar(v), id).toEqual([counts, counts]);
     }
   });
 

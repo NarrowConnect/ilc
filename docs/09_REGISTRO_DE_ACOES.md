@@ -1342,7 +1342,38 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Valores:** os 14 serviços novos e os 10% da ajuda são ilustrativos, à espera do dono. Nenhum paga Đ e o teto de 80 XP por dia não mudou.
 - **Banco em uso:** a API completa sozinha a tabela `war.services` ao subir, sem mexer no que o admin editou. Sem migration e sem APK novo.
 - **Conferido:** testes, tipos, lint e formatação limpos; os cinco gestos e os três desafios jogados no navegador até o fim, em 384 e 320 px. Falta medir a cena 3D num celular de verdade.
-- **Pendente:** autorização para a `main` e a reimplantação de `ilc-api`, `ilc-worker` e `ilc`.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono para esta entrega.
+- **Pendente:** o dono reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
+## 27/12/2026 — Quizzes e jogos voltam a contar no plano, nos passos e nas medalhas
+
+**Origem:** relato de um jogador, que não conseguia concluir as tarefas. O dono pediu para validar e autorizou no cartão corrigir e enviar à `main`.
+
+- **Defeito:** as partidas são gravadas como `minigame.quiz`, `minigame.quiz_diario`, `minigame.despacho` e `minigame.memoria`, mas o plano do dia, os primeiros passos e as medalhas procuravam os nomes curtos. Quiz da Escola, Despacho e Memória nunca contavam, e ninguém fechava os sete primeiros passos.
+- **Por que os testes não viram:** eles gravavam a partida já com o nome curto. Agora há um teste que joga de verdade os quatro jogos e confere as três contagens.
+- **Correção:** `QUIZ_CODES` e `BUILDING_GAME_CODES`, em `packages/shared/src/minigames.ts`, são a única lista usada.
+- **Efeito:** os primeiros passos e as medalhas Estudante e Nota máxima reconhecem as partidas antigas. O prêmio do plano de dias passados não volta.
+- **Decisão do dono (27/12/2026):** os seis jogos novos em 3D também contam em Jogar, no plano do dia e nos primeiros passos. Os jogos de carreira continuam contando em Trabalhar, pela missão.
+- **Tela:** Carreiras e o passo "Aliste-se" dizem que entrar em outra carreira não tira a pessoa da atual.
+- **Conferido:** todas as verificações limpas; Plano do dia e Carreiras vistos em 384 e 320 px, sem rolagem lateral.
+- **Sem** migration, parâmetro novo ou APK novo. **Enviado à `main`** em 27/12/2026, com autorização do dono para esta entrega.
+
+**Pendente:** o dono reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
+## 27/12/2026 — Prazo nos anúncios do Mercado
+
+- **Decisão do dono:** fazer já o prazo dos anúncios, como exceção aos 7 dias da Alpha, e enviar à `main`.
+- **Feito:** prazo de 1, 3 ou 7 dias ou sem prazo, devolução automática do produto ou do dinheiro e o assunto novo "Seus anúncios no Mercado" nos avisos do celular ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 15).
+- **Migration `0051`** (coluna `expires_at`) e parâmetro novo `market.order_valid_days`. Sem Đ novo e sem mudança de preço ou imposto; por isso não houve simulação de economia.
+- **Conferido:** testes, com dois workers e um cancelamento ao mesmo tempo; telas em 384 e 320 px, sem rolagem lateral. O envio real do aviso depende das chaves do dono (doc 36, seção 5).
+
+**Enviado à `main`** em 27/12/2026, com autorização do dono para esta entrega.
+
+**Pendente:** o dono reimplantar `ilc-api` (aplica a migration), `ilc-worker` e `ilc`, nessa ordem. Não precisa de APK novo.
 
 ---
 

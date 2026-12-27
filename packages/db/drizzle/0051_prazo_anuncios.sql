@@ -1,0 +1,2 @@
+ALTER TABLE "market_orders" ADD COLUMN "expires_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "market_orders_expires_idx" ON "market_orders" USING btree ("expires_at") WHERE "market_orders"."expires_at" is not null and "market_orders"."status" in ('aberta', 'expirada');

@@ -2,6 +2,7 @@ import type { Db } from '@nd/db';
 import {
   achievementById,
   achievementsOf,
+  QUIZ_CODES,
   SERVICES,
   type AchievementMetric,
   type AchievementStats,
@@ -35,7 +36,7 @@ const MILITARY: Record<MedalMetric, (u: SQL) => SQL> = {
 };
 
 /** Quizzes que contam: os da Escola e o profissional. Prova de carreira não é quiz. */
-const QUIZ = sql`status = 'completed' and (activity in ('quiz', 'quiz_diario') or activity like 'carreira.quiz.%')`;
+const QUIZ = sql`status = 'completed' and (activity in ${QUIZ_CODES} or activity like 'carreira.quiz.%')`;
 
 const ALL: Record<AchievementMetric, (u: SQL) => SQL> = {
   ...MILITARY,

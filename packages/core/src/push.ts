@@ -3,6 +3,8 @@ import {
   companies,
   copaEditions,
   feedNotifications,
+  marketOrders,
+  marketTrades,
   militaryServices,
   plotBuilds,
   productionRuns,
@@ -25,7 +27,7 @@ import {
   type PushRules,
   type PushTopic,
 } from '@nd/shared';
-import { and, asc, count, desc, eq, gt, inArray, isNull, lte, ne, notInArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lte, ne, notInArray, or, sql } from 'drizzle-orm';
 import { promotionNews } from './careers.js';
 import { eventNews } from './events.js';
 import { getSettings } from './settings.js';
@@ -248,6 +250,65 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
       body: 'A equipe quer começar outro ciclo e o depósito está sem insumo.',
       route: '/mundo',
       at: c.autoWaitingSince!,
+    });
+
+  // Anúncios (doc 14, seção 15). Quem fez a negociação está com o app aberto: só avisa o dono do anúncio que
+  // esperava. A ordem que casa ao ser enviada nasce na mesma transação da troca, com a mesma hora.
+  const traded = await db
+    .select({
+      order: marketOrders,
+      owner: companies.ownerUserId,
+      at: sql<string>`max(${marketTrades.createdAt})`,
+    })
+    .from(marketTrades)
+    .innerJoin(
+      marketOrders,
+      or(eq(marketOrders.id, marketTrades.buyOrderId), eq(marketOrders.id, marketTrades.sellOrderId)),
+    )
+    .innerJoin(companies, eq(companies.id, marketOrders.companyId))
+    .where(and(gt(marketTrades.createdAt, since), ne(marketTrades.createdAt, marketOrders.createdAt)))
+    .groupBy(marketOrders.id, companies.ownerUserId);
+  for (const { order: o, owner, at } of traded) {
+    const when = new Date(at);
+    const sale = o.side === 'venda';
+    const name = PRODUCTS[o.product].name;
+    const all = o.status === 'executada';
+    out.push({
+      userId: owner,
+      topic: 'mercado',
+      // Uma troca parcial avisa no máximo uma vez por dia; vender tudo avisa sempre.
+      key: `anuncio:${o.id}:${all ? 'fim' : when.toISOString().slice(0, 10)}`,
+      title: `${name}: ${sale ? 'venda' : 'compra'} feita`,
+      body: all
+        ? `Seu anúncio de ${sale ? 'venda' : 'compra'} foi atendido por inteiro.`
+        : `Parte do seu anúncio de ${sale ? 'venda' : 'compra'} foi atendida. O resto continua aberto.`,
+      route: '/mundo',
+      at: when,
+    });
+  }
+  const expired = await db
+    .select({ order: marketOrders, owner: companies.ownerUserId })
+    .from(marketOrders)
+    .innerJoin(companies, eq(companies.id, marketOrders.companyId))
+    .where(
+      and(
+        eq(marketOrders.status, 'expirada'),
+        gt(marketOrders.expiresAt, since),
+        lte(marketOrders.expiresAt, now),
+      ),
+    );
+  for (const { order: o, owner } of expired)
+    out.push({
+      userId: owner,
+      topic: 'mercado',
+      key: `anuncio:${o.id}:venceu`,
+      title: `${PRODUCTS[o.product].name}: anúncio encerrado`,
+      body:
+        o.side === 'venda'
+          ? 'O prazo terminou. O que não vendeu voltou para o estoque.'
+          : 'O prazo terminou. O dinheiro reservado voltou para o caixa livre.',
+      route: '/mundo',
+      at: o.expiresAt!,
     });
 
   const cycles = await db

@@ -1,17 +1,21 @@
 import { acceleratorEntries, careerMembers, plotBuilds, userDays, type Db } from '@nd/db';
 import {
+  arcade,
+  BUILDING_GAME_CODES,
   CAREER_SKILLS,
   careerSkillProblem,
   CAREERS,
   JOURNEY,
   PLAN_AREAS,
   planRulesSchema,
+  QUIZ_CODES,
   type JourneyStep,
   type PlanArea,
   type PlanRules,
 } from '@nd/shared';
 import { and, eq, gt, gte, inArray, sql, type SQL } from 'drizzle-orm';
 import { grantAccelerator } from './accelerators.js';
+import { arcadeCode } from './arcade.js';
 import { careerSkillRules, careerSkillsOf } from './career-skills.js';
 import { xpTotal } from './careers.js';
 import { DomainError } from './errors.js';
@@ -30,14 +34,17 @@ type Conn = Db | Tx;
  */
 type Check = (user: SQL) => SQL;
 
+/** Jogos dos prédios abertos a todos. Os de carreira contam em Trabalhar, pela missão (doc 43). */
+const GAME_CODES = [...BUILDING_GAME_CODES, ...arcade.ARCADE_GAMES.map((g) => arcadeCode(g.id))];
+
 const JOURNEY_CHECK: Record<JourneyStep, Check> = {
   terreno: (u) =>
     sql`exists (select 1 from plots where owner_user_id = ${u} and purpose = 'residencial' and world_object_id is not null)`,
   quiz: (u) =>
-    sql`exists (select 1 from activity_sessions where user_id = ${u} and status = 'completed' and activity in ('quiz', 'quiz_diario'))`,
+    sql`exists (select 1 from activity_sessions where user_id = ${u} and status = 'completed' and activity in ${QUIZ_CODES})`,
   obra: (u) => sql`exists (select 1 from plot_builds where user_id = ${u})`,
   jogo: (u) =>
-    sql`(exists (select 1 from activity_sessions where user_id = ${u} and status = 'completed' and activity in ('despacho', 'memoria'))
+    sql`(exists (select 1 from activity_sessions where user_id = ${u} and status = 'completed' and activity in ${GAME_CODES})
       or exists (select 1 from spy_players where user_id = ${u} and ${SPY_COUNTS}))`,
   feed: (u) =>
     sql`(exists (select 1 from feed_posts where author_id = ${u} and status = 'publicado')
@@ -51,11 +58,11 @@ function areaChecks(day: string, tz: string): Record<PlanArea, Check> {
   return {
     estudo: (u) =>
       sql`(exists (select 1 from activity_sessions where user_id = ${u} and day = ${day}::date and status = 'completed'
-          and score > 0 and (activity in ('quiz', 'quiz_diario') or activity like 'carreira.quiz.%'))
+          and score > 0 and (activity in ${QUIZ_CODES} or activity like 'carreira.quiz.%'))
         or exists (select 1 from library_progress where user_id = ${u} and ${today('completed_at')}))`,
     jogo: (u) =>
       sql`(exists (select 1 from activity_sessions where user_id = ${u} and day = ${day}::date and status = 'completed'
-          and score > 0 and activity in ('despacho', 'memoria'))
+          and score > 0 and activity in ${GAME_CODES})
         or exists (select 1 from spy_players where user_id = ${u} and day = ${day}::date and ${SPY_COUNTS}))`,
     economia: (u) =>
       sql`(exists (select 1 from plot_builds where user_id = ${u} and ${today('started_at')})

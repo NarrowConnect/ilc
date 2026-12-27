@@ -1,4 +1,13 @@
+import { z } from 'zod';
+
 /** Mercado entre jogadores (doc 14, seção 7): contas da tela antes de enviar. Quem decide é o servidor. */
+
+/** Prazos oferecidos para um anúncio, em dias, do menor para o maior. */
+export const orderDaysSchema = z
+  .array(z.number({ error: 'Valor inválido' }).int('Use números inteiros').min(1).max(90))
+  .min(1, 'Informe ao menos um prazo')
+  .max(4, 'No máximo quatro prazos')
+  .refine((d) => d.every((x, i) => !i || x > d[i - 1]!), 'Coloque os prazos em ordem, sem repetir');
 
 /** Ofertas de um mesmo preço. `mine` é a parte da própria pessoa, que nunca casa com as ordens dela. */
 export interface OfferLevel {

@@ -37,6 +37,7 @@ import {
   perCategoryNumbers,
   sellTotal,
   autoRunsOn,
+  orderDaysSchema,
   crewEffects,
   nextTraining,
   STAFF_SKILL_NAMES,
@@ -124,6 +125,7 @@ export interface CompanyConfig {
   categories: Record<ProductId, ProductCategory>;
   bandsPct: PerCategory;
   maxOpenOrders: number;
+  orderValidDays: number[];
   refWindowTrades: number;
   maxStaffByLevel: number[];
   teamBonusPct: number;
@@ -210,6 +212,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'tax.period_days',
     'payroll.margin_pct',
     'market.max_open_orders',
+    'market.order_valid_days',
     'market.ref_window_trades',
     'cne.max_staff_by_level',
     'cne.team_bonus_pct',
@@ -278,6 +281,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     ) as Record<ProductId, ProductCategory>,
     bandsPct: parsed(perCategoryNumbers(100), s['market.price_bands_pct'], 'market.price_bands_pct'),
     maxOpenOrders: s['market.max_open_orders'] as number,
+    orderValidDays: parsed(orderDaysSchema, s['market.order_valid_days'], 'market.order_valid_days'),
     refWindowTrades: s['market.ref_window_trades'] as number,
     maxStaffByLevel: parsed(staffByLevelSchema, s['cne.max_staff_by_level'], 'cne.max_staff_by_level'),
     teamBonusPct: s['cne.team_bonus_pct'] as number,
@@ -350,7 +354,11 @@ export async function lockProduct(tx: Tx, product: string) {
 }
 
 /** Fecha uma ordem aberta e devolve ao estoque o que ela guardava. Quem chama já tem as travas. */
-export async function closeOrder(tx: Tx, o: typeof marketOrders.$inferSelect) {
+export async function closeOrder(
+  tx: Tx,
+  o: typeof marketOrders.$inferSelect,
+  status: 'cancelada' | 'expirada' = 'cancelada',
+) {
   if (o.side === 'venda' && o.qtyLeft > 0)
     await moveStock(tx, {
       companyId: o.companyId,
@@ -361,11 +369,7 @@ export async function closeOrder(tx: Tx, o: typeof marketOrders.$inferSelect) {
       refType: 'market_order',
       refId: o.id,
     });
-  const [fresh] = await tx
-    .update(marketOrders)
-    .set({ status: 'cancelada' })
-    .where(eq(marketOrders.id, o.id))
-    .returning();
+  const [fresh] = await tx.update(marketOrders).set({ status }).where(eq(marketOrders.id, o.id)).returning();
   return fresh!;
 }
 

@@ -17,7 +17,7 @@ import {
   seedDefaults,
   users,
 } from '@nd/db';
-import { ACHIEVEMENTS, CAREER_SKILLS } from '@nd/shared';
+import { ACHIEVEMENTS, CAREER_SKILLS, MINIGAMES } from '@nd/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -93,7 +93,7 @@ describe.skipIf(!baseUrl)('medalhas (integração)', () => {
   it('contas novas não têm medalha; o histórico conta e o de outra pessoa não', async () => {
     const [a, b] = [await citizen(), await citizen()];
     expect(await earned(a)).toEqual([]);
-    await quiz(a, 'quiz', 100);
+    await quiz(a, MINIGAMES.quiz.code, 100);
     // Exame não é quiz.
     await quiz(b, 'carreira.promocao.jurista', 100);
     await db
@@ -249,7 +249,7 @@ describe.skipIf(!baseUrl)('medalhas (integração)', () => {
     const u = await citizen();
     expect(await codeOf(shareMedal(db, u, 'nota_maxima'))).toBe('MEDAL_NOT_EARNED');
     expect(await codeOf(shareMedal(db, u, 'inventada'))).toBe('MEDAL_NOT_FOUND');
-    await quiz(u, 'quiz_diario', 100);
+    await quiz(u, MINIGAMES.quiz_diario.code, 100);
     const r = await Promise.all([
       codeOf(shareMedal(db, u, 'nota_maxima')),
       codeOf(shareMedal(db, u, 'nota_maxima')),

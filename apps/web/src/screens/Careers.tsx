@@ -209,8 +209,12 @@ export function Careers() {
     <>
       <TopBar title="Carreiras" back />
       <main className="page">
-        {data && !data.items.some((c) => c.member) ? (
-          <p className="sm">Escolha uma carreira e faça a prova. É opcional, e XP não se compra.</p>
+        {data ? (
+          <p className="sm">
+            {data.items.some((c) => c.member)
+              ? 'Dá para ter mais de uma carreira. Entrar em outra não tira você da atual.'
+              : 'Escolha uma carreira e faça a prova. É opcional, e XP não se compra.'}
+          </p>
         ) : null}
         {!data ? (
           <Spinner />
@@ -393,7 +397,7 @@ export function Careers() {
                           ? {
                               icon: <DoorOpen />,
                               title: `Entrar em ${c.name}`,
-                              text: 'Você começa na primeira patente. Dá para pedir licença quando quiser.',
+                              text: 'Você começa na primeira patente e continua nas carreiras que já tem. Dá para pedir licença quando quiser.',
                               rows: [{ icon: <Medal />, label: 'Primeira patente', value: c.ranks[0] }],
                               action: {
                                 label: 'Entrar',

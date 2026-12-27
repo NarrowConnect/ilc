@@ -17,6 +17,7 @@ import {
   warTick,
   civicRehabilitate,
   completeDueRuns,
+  expireOrders,
   startAutoRuns,
   expireStaleSessions,
   gameDate,
@@ -42,6 +43,7 @@ export const QUEUES = {
   population: 'pop.daily',
   ipi: 'tax.monthly_ipi',
   market: 'market.references',
+  orders: 'market.expire_orders',
   careers: 'careers.vacancies',
   snapshot: 'econ.snapshot',
   research: 'research.tick',
@@ -200,6 +202,14 @@ try {
     if (n > 0) console.log(`[mercado] ${n} referência(s) de preço atualizada(s)`);
     const freed = await releaseFromReserve(db, { tz: env.TZ_GAME });
     if (freed > 0) console.log(`[bcd] ${freed} liberação(ões) da Reserva`);
+  });
+
+  // Anúncios vencidos (doc 14, seção 15): devolvem o produto ou o dinheiro que guardavam.
+  await boss.createQueue(QUEUES.orders);
+  await boss.schedule(QUEUES.orders, '* * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.orders, async () => {
+    const n = await expireOrders(db);
+    if (n > 0) console.log(`[mercado] ${n} anúncio(s) vencido(s) encerrado(s)`);
   });
 
   // Carreiras (doc 40, etapa 3): quem aguarda vaga é promovido, por ordem de habilitação, quando ela abre.

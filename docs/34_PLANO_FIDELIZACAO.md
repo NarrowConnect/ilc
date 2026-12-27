@@ -85,6 +85,8 @@ Perguntas originais:
 
 **Decisões tomadas na entrega (o dono pode mudar):** as 6 áreas e o que conta em cada uma; quiz e jogo exigem ao menos um ponto; publicação removida pela moderação não conta; os primeiros passos não têm trava por dia, para não segurar quem está animado.
 
+**Como contar partidas:** use `QUIZ_CODES` e `BUILDING_GAME_CODES` (`packages/shared/src/minigames.ts`), nunca o id curto do jogo. Até 27/12/2026 o id curto fazia os quizzes, o Despacho e a Memória não contarem. Em Jogar também contam os seis jogos abertos em 3D (`ARCADE_GAMES`); os de carreira contam em Trabalhar, pela missão.
+
 ## 8. Habilidades das carreiras civis (etapa 4)
 
 Cinco carreiras, dois ramos em cada, três degraus por ramo: 30 habilidades, cada uma com o próprio ícone. Ficam em Carreiras → Árvore.

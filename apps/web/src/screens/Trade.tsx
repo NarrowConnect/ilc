@@ -38,6 +38,7 @@ export interface OrderView {
   qty: number;
   qtyLeft: number;
   limitPriceCents: number;
+  expiresAt: string | null;
 }
 interface BookData {
   product: ProductId;
@@ -76,6 +77,8 @@ export function Trade({
   stock,
   freeCents,
   orders,
+  expired,
+  validDays,
   country,
   icBps,
   start,
@@ -90,6 +93,10 @@ export function Trade({
   stock: Record<ProductId, number>;
   freeCents: number;
   orders: OrderView[];
+  /** Vencidos há pouco: explicam por que o produto ou o dinheiro voltou. */
+  expired: OrderView[];
+  /** Prazos que o servidor aceita, em dias. */
+  validDays: number[];
   /** Quanto o Mercado Nacional paga e cobra hoje; `null` quando ele não compra ou não vende. */
   country: (p: ProductId) => { paysCents: number | null; sellsCents: number | null };
   icBps: number;
@@ -109,6 +116,8 @@ export function Trade({
   // Vazio = vale a sugestão da tela.
   const [typedQty, setTypedQty] = useState<string | null>(null);
   const [typedPrice, setTypedPrice] = useState<string | null>(null);
+  // Começa no maior prazo, para nenhum anúncio ficar esquecido; `null` é sem prazo.
+  const [days, setDays] = useState<number | null>(validDays.at(-1) ?? null);
 
   const load = useCallback(async () => {
     try {
@@ -175,18 +184,20 @@ export function Trade({
             ? `O caixa livre é ${money(freeCents)}, e esta compra pode custar até ${money(n * price)}.`
             : null;
 
+  const until = days === null ? '' : days === 1 ? ' por até 1 dia' : ` por até ${days} dias`;
+
   const send = async () => {
     setBusy(true);
     try {
       const r = await api<{ filledQty: number; totalCents: number; order: OrderView }>(
         `/companies/${companyId}/orders`,
-        { body: { side, product, qty: n, limitPriceCents: price } },
+        { body: { side, product, qty: n, limitPriceCents: price, validDays: days } },
       );
       clear();
       onDone();
       void load();
       const rest = r.order.qtyLeft
-        ? `${amount(product, r.order.qtyLeft)} ${selling ? 'à venda' : 'à espera de vendedor'} por ${money(price)}`
+        ? `${amount(product, r.order.qtyLeft)} ${selling ? 'à venda' : 'à espera de vendedor'} por ${nb(money(price))}`
         : '';
       if (selling && r.filledQty > 0) {
         await onSold(r.filledQty);
@@ -378,6 +389,23 @@ export function Trade({
                 ) : null}
               </ul>
             ) : null}
+            {!blocked && pre.restQty ? (
+              <div className="trade-days" role="group" aria-label="Prazo do anúncio">
+                <span className="field-label">Prazo do anúncio</span>
+                <div className="chips">
+                  {[...validDays, null].map((d) => (
+                    <button
+                      key={d ?? 'sem'}
+                      className={d === days ? 'on' : ''}
+                      aria-pressed={d === days}
+                      onClick={() => setDays(d)}
+                    >
+                      {d === null ? 'Sem prazo' : d === 1 ? '1 dia' : `${d} dias`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             <ConfirmButton
               disabled={busy}
               info={{
@@ -386,8 +414,8 @@ export function Trade({
                 text: !pre.restQty
                   ? undefined
                   : selling
-                    ? 'O que não vender agora fica reservado no anúncio. Você pode cancelar quando quiser.'
-                    : 'O dinheiro do que não comprar agora fica reservado no caixa. Você pode cancelar quando quiser.',
+                    ? `O que não vender agora fica reservado no anúncio${until}. Você pode cancelar quando quiser.`
+                    : `O dinheiro do que não comprar agora fica reservado no caixa${until}. Você pode cancelar quando quiser.`,
                 rows: [
                   ...(pre.nowQty
                     ? [
@@ -453,6 +481,7 @@ export function Trade({
                       value={done}
                       max={o.qty}
                     />
+                    {o.expiresAt ? <small className="sm">{leftText(o.expiresAt)}</small> : null}
                     <Act
                       className="act quiet"
                       disabled={busy}
@@ -470,6 +499,19 @@ export function Trade({
                 );
               })}
             </div>
+          </section>
+        ) : null}
+
+        {expired.length ? (
+          <section>
+            <h4 className="h">Anúncios que venceram</h4>
+            {expired.map((o) => (
+              <p className="sm" key={o.id}>
+                {o.side === 'venda'
+                  ? `${amount(o.product, o.qtyLeft)} de ${lower(o.product)} voltaram para o estoque.`
+                  : `${nb(money(o.qtyLeft * o.limitPriceCents))} da compra de ${lower(o.product)} voltaram para o caixa livre.`}
+              </p>
+            ))}
           </section>
         ) : null}
 
@@ -495,3 +537,11 @@ export function Trade({
 const sum = (list: OfferLevel[]) => list.reduce((t, o) => t + o.qty - o.mine, 0);
 /** Centavos no formato do campo: 1,30. */
 const toField = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
+/** Quanto falta para o anúncio vencer: "vence em 2 d". */
+function leftText(iso: string, now = Date.now()) {
+  const min = Math.ceil((Date.parse(iso) - now) / 60_000);
+  if (min <= 0) return 'encerrando';
+  if (min < 60) return `vence em ${min} min`;
+  const h = Math.ceil(min / 60);
+  return h <= 48 ? `vence em ${h} h` : `vence em ${Math.ceil(h / 24)} dias`;
+}

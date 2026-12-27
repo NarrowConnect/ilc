@@ -53,6 +53,12 @@ export const MINIGAMES = {
 } as const;
 
 export type MinigameId = keyof typeof MINIGAMES;
+/**
+ * Códigos gravados em cada partida (`activity_sessions.activity`). Quem conta partidas usa estas listas,
+ * nunca o id curto do jogo.
+ */
+export const QUIZ_CODES = [MINIGAMES.quiz_diario.code, MINIGAMES.quiz.code] as const;
+export const BUILDING_GAME_CODES = [MINIGAMES.despacho.code, MINIGAMES.memoria.code] as const;
 /** Nota mínima para receber a recompensa (abaixo dela a partida só conta para a renda complementar). */
 export const MINIGAME_PASS_SCORE = 60;
 

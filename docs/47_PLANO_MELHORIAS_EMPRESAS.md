@@ -1,6 +1,6 @@
 # 47 — Plano técnico: melhorias das empresas
 
-> **Situação (27/12/2026): fase 1 programada, com a correção da falência, e enviada à `main`. As fases 2 a 6 esperam a resposta do dono; nada delas foi programado.** A versão em linguagem simples, com os desenhos das telas, é o PDF [`Melhorias_das_empresas.pdf`](prototipo/Melhorias_das_empresas.pdf).
+> **Situação (27/12/2026): fase 1 programada, com a correção da falência, e enviada à `main`. Da fase 2, a validade das ordens também foi feita. O resto das fases 2 a 6 espera a resposta do dono.** A versão em linguagem simples, com os desenhos das telas, é o PDF [`Melhorias_das_empresas.pdf`](prototipo/Melhorias_das_empresas.pdf).
 >
 > Nomes de tabelas, colunas, chaves e rotas **novas** são propostas. As que já existem estão citadas com o arquivo. Todo valor novo entra em `settings` como `ilustrativo`.
 
@@ -84,6 +84,8 @@ Detalhe em [doc 14](14_EMPRESAS_E_MERCADO.md), seções 6 e 13. **Decisões toma
 ## 4. Fase 2
 
 ### 4.1 Ordens com validade e histórico (melhoria 6)
+
+> **Validade e avisos feitos em 27/12/2026** ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 15). Falta o histórico de preços por dia.
 
 **Banco:** `market_orders.expires_at` (nula = até vender ou cancelar) e o estado `expirada`. Índice parcial em `expires_at` para ordens abertas.
 
