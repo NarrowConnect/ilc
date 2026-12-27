@@ -1306,7 +1306,9 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Sem migration, sem parâmetro novo e sem Đ novo.** Por isso não houve simulação de economia.
 - **Conferido:** testes e telas no navegador em 384 e 320 px, com compra e venda de verdade.
 
-**Pendente:** autorização do dono para a `main` e as três decisões do doc 14, seção 14. Depois da `main`: reimplantar `ilc-api`, `ilc-worker` e `ilc`. Não precisa de APK novo.
+**Enviado à `main`** em 27/12/2026, com autorização do dono para esta entrega.
+
+**Pendente:** o dono reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, e responder às três decisões do doc 14, seção 14. Não precisa de APK novo.
 
 ---
 
