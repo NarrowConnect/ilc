@@ -1461,7 +1461,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Escolhas (o dono pode mudar):** atender não paga Đ, só XP e Segurança; o bairro ganha até 10 pontos por dia; ocorrência vencida não prejudica ninguém; nada age sobre outro jogador.
 - **Perguntas das provas:** ficam fora do repositório público, em arquivo entregue ao dono, com importação pela tela da administração.
 - **Conferido:** testes, tipos, lint e formatação; os quatro jogos e um chamado inteiro jogados no navegador.
-- **Pendente:** autorização para a `main`, deploy e importar o arquivo. Falta medir num celular de verdade.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
+- **Pendente:** deploy e importar o arquivo das provas. Falta medir num celular de verdade.
 
 ## Próximos passos (em ordem)
 

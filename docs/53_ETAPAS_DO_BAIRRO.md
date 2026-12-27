@@ -7,7 +7,7 @@
 | 0 | Modo de manutenção (conversa própria) | – | – | Não | Na `main` ([doc 51](51_MANUTENCAO.md)) |
 | 1 | Mapa novo e mudança grátis | – | `0052` | Não | Na `main` (falta o dono implantar e trocar o mapa) |
 | 2 | Bairro vivo | 1 | `0053` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
-| 3 | Polícia e bombeiros | 2 | `0054` | Não | Pronta na branch (falta o pedido do dono para a `main`) |
+| 3 | Polícia e bombeiros | 2 | `0054` | Não | Na `main` (falta o dono implantar e importar as provas) |
 | 4 | Pesquisas no mapa e aviões | 1 | Sim | Não | A fazer |
 | 5 | Empresa que cresce | – | Sim | Sim | A fazer |
 | 6 | Porto e trem | 2 e 5 | Sim | Sim | A fazer |
@@ -109,7 +109,7 @@ Rodada em 27/12/2026 com `pnpm sim` (`--town 1` contra `--town 0`). Arquivos em 
 3. Distribuir o orçamento, para a Infraestrutura ter verba.
 4. Em **Nosso bairro, Administrar**, tocar em **Abrir o bairro**.
 
-## Etapa 3: polícia e bombeiros (pronta na branch)
+## Etapa 3: polícia e bombeiros (na `main`)
 
 ![Os quatro jogos](assets/bairro-etapa3/jogos.jpg)
 
