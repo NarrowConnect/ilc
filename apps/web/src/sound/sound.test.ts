@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cityScene, GAME_SCENES, SCENES, warScene } from './ambient';
+import { SERVICE_IDS } from '@nd/shared';
+import { cityScene, GAME_SCENES, SCENES, SERVICE_SCENES, warScene } from './ambient';
 import { SOUNDS } from './effects';
 import { readPrefs, type Pen } from './engine';
 
@@ -61,7 +62,8 @@ describe('som do aplicativo (doc 44)', () => {
       }
   });
   it('cada mini jogo tem um fundo que toca', () => {
-    for (const [id, scene] of Object.entries(GAME_SCENES))
+    expect(Object.keys(SERVICE_SCENES).sort()).toEqual([...SERVICE_IDS].sort());
+    for (const [id, scene] of Object.entries({ ...GAME_SCENES, ...SERVICE_SCENES }))
       expect(SCENES[scene].layers.length, id).toBeGreaterThan(0);
   });
   it('a cidade muda com a hora, e a guerra com o clima e as batalhas', () => {

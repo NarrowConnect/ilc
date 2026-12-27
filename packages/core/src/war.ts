@@ -11,8 +11,20 @@ import {
 } from '@nd/db';
 import {
   attackOf,
+  buildConvoyRound,
+  buildMessageRounds,
   buildRouteRound,
+  buildTouch,
   careerById,
+  CHALLENGE_NAME,
+  CHALLENGE_OF,
+  CHALLENGE_SECONDS,
+  CONVOY_ACTIVITY,
+  CONVOY_CARGO,
+  CONVOY_ROUNDS,
+  CONVOY_SECONDS,
+  convoyRight,
+  type ConvoyRound,
   declareWar,
   defenseOf,
   divisionSpecsSchema,
@@ -52,6 +64,17 @@ import {
   type WarEvent,
   type WarState,
   medalsOf,
+  MESSAGE_ACTIVITY,
+  MESSAGE_SECONDS,
+  type MessageRound,
+  TOUCH_ACTIVITY,
+  TOUCH_PASS,
+  TOUCH_ROUNDS,
+  TOUCH_SECONDS,
+  TOUCHES,
+  touchRight,
+  touchXp,
+  type Gesture,
   progressRulesSchema,
   serviceTerms,
   SKILL_MESSAGES,
@@ -63,13 +86,13 @@ import {
 } from '@nd/shared';
 import { randomBytes, randomInt } from 'node:crypto';
 import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
-import { FINISH_GRACE_MS, rngFromSeed, type ActivityDefinition } from './activities.js';
+import { FINISH_GRACE_MS, rngFromSeed, type ActivityDefinition, type Rng } from './activities.js';
 import { careerPromotion, grantXp, xpTotal } from './careers.js';
 import { militaryStats } from './achievements.js';
 import { latestPopulation } from './companies.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
-import { getSettings } from './settings.js';
+import { getNumber, getSettings } from './settings.js';
 import { gameDate } from './time.js';
 
 /**
@@ -365,7 +388,8 @@ export async function warOrder(db: Db, userId: string, isAdmin: boolean, order: 
 
 type Run = typeof militaryServices.$inferSelect;
 const OPEN = ['andamento', 'rota'] as const;
-const ROUTE_MS = ROUTE_ROUNDS * ROUTE_SECONDS * 1000;
+/** Os três desafios cabem no mesmo prazo. */
+const CHALLENGE_MS = CHALLENGE_SECONDS * 1000;
 
 async function payTable(db: Conn) {
   return servicesSchema.parse((await getSettings(db, ['war.services']))['war.services']);
@@ -417,7 +441,7 @@ async function careerView(
   tz: string,
   now: Date,
 ) {
-  const [pay, run, until, rules, xp, days, weekly, stats, promotion] = await Promise.all([
+  const [pay, run, until, rules, xp, days, weekly, stats, promotion, touchPct] = await Promise.all([
     payTable(db),
     openRun(db, userId),
     hospital(db, userId, now),
@@ -427,6 +451,7 @@ async function careerView(
     weeklyServices(db, gameDate(now, tz)),
     militaryStats(db, userId),
     careerPromotion(db, userId, CAREER, now),
+    getNumber(db, 'war.touch_xp_pct'),
   ]);
   const streak = streakOf(days, gameDate(now, tz));
   return {
@@ -437,6 +462,7 @@ async function careerView(
         locked: rank === null || rank < s.minRank,
       })),
       hospitalUntil: until?.toISOString() ?? null,
+      touchPct,
       current: run
         ? {
             id: run.id,
@@ -444,6 +470,9 @@ async function careerView(
             status: run.status,
             endsAt: run.endsAt.toISOString(),
             routeStarted: !!run.routeAt,
+            startedAt: run.startedAt.toISOString(),
+            touch: run.terms.touch ?? null,
+            xp: run.terms.xp,
           }
         : null,
     },
@@ -555,7 +584,7 @@ async function fail(tx: Tx, run: Run, at: Date) {
   return until;
 }
 
-/** Fim do tempo: o serviço suave conclui; o de risco passa pelo sorteio e abre o desafio de rota. */
+/** Fim do tempo: o serviço suave conclui; o de risco passa pelo sorteio e abre o desafio final. */
 export async function finishService(db: Db, userId: string, tz: string, now = new Date()) {
   return db.transaction(async (tx) => {
     const [run] = await tx
@@ -574,7 +603,7 @@ export async function finishService(db: Db, userId: string, tz: string, now = ne
   });
 }
 
-/** Desafio de rota abandonado conta como falha: sem isso, bastaria recarregar até vir um fácil. */
+/** Desafio final abandonado conta como falha: sem isso, bastaria recarregar até vir um fácil. */
 async function expireRoutes(db: Db, now: Date, userId?: string) {
   await db.transaction(async (tx) => {
     const late = await tx
@@ -583,73 +612,193 @@ async function expireRoutes(db: Db, now: Date, userId?: string) {
       .where(
         and(
           eq(militaryServices.status, 'rota'),
-          lt(militaryServices.routeAt, new Date(now.getTime() - ROUTE_MS - FINISH_GRACE_MS)),
+          lt(militaryServices.routeAt, new Date(now.getTime() - CHALLENGE_MS - FINISH_GRACE_MS)),
           userId ? eq(militaryServices.userId, userId) : undefined,
         ),
       )
       .for('update', { skipLocked: true });
-    for (const r of late) await fail(tx, r, new Date(r.routeAt!.getTime() + ROUTE_MS));
+    for (const r of late) await fail(tx, r, new Date(r.routeAt!.getTime() + CHALLENGE_MS));
   });
 }
 
-interface RoutePublic {
+interface ChallengePublic<R> {
   secondsPerRound: number;
-  rounds: RouteRound[];
+  rounds: R[];
+}
+interface ChallengeSecret<R> {
+  best: number[];
+  rounds: R[];
 }
 
-/** Desafio de rota: escolher, entre três, o caminho de menor risco. Fecha o serviço de risco. */
-export const routeActivity: ActivityDefinition<RoutePublic, { best: number[] }> = {
+/** Desafio final de um serviço de risco: uma resposta por rodada, uma chance só. */
+function challenge<R>(o: {
+  code: string;
+  title: string;
+  seconds: number;
+  build: (rng: Rng) => { round: R; best: number }[];
+  /** Respostas possíveis: do menor ao maior número. */
+  range: [number, number];
+  right: (round: R, best: number, answer: number) => boolean;
+}): ActivityDefinition<ChallengePublic<R>, ChallengeSecret<R>> {
+  const services = Object.keys(CHALLENGE_OF).filter((id) => CHALLENGE_OF[id] === o.code);
+  return {
+    code: o.code,
+    title: o.title,
+    source: 'mission',
+    passScore: 60,
+    minSeconds: 5,
+    maxSeconds: CHALLENGE_SECONDS,
+    async start(rng, { db, userId, now }) {
+      const r = await db
+        .update(militaryServices)
+        .set({ routeAt: now })
+        .where(
+          and(
+            eq(militaryServices.userId, userId),
+            eq(militaryServices.status, 'rota'),
+            inArray(militaryServices.service, services),
+            sql`${militaryServices.routeAt} is null`,
+          ),
+        )
+        .returning({ id: militaryServices.id });
+      if (!r.length) throw new DomainError('NO_ROUTE', 'Nenhum desafio esperando por você', 409);
+      const built = o.build(rng);
+      const rounds = built.map((b) => b.round);
+      return {
+        public: { secondsPerRound: o.seconds, rounds },
+        secret: { best: built.map((b) => b.best), rounds },
+      };
+    },
+    grade(secret, submission) {
+      const list = (submission as { answers?: unknown } | null)?.answers;
+      const [min, max] = o.range;
+      if (
+        !Array.isArray(list) ||
+        list.length !== secret.best.length ||
+        !list.every((v) => v === null || (Number.isInteger(v) && v >= min && v <= max))
+      )
+        throw new DomainError('BAD_SUBMISSION', 'Resposta inválida', 400);
+      const feedback = secret.best.map((b, i) => {
+        const chosen = list[i] as number | null;
+        // Partida aberta antes desta versão não guardou as rodadas.
+        const round = secret.rounds?.[i];
+        return {
+          chosen,
+          correct: b,
+          right: chosen !== null && (round ? o.right(round, b, chosen) : chosen === b),
+        };
+      });
+      const hits = feedback.filter((f) => f.right).length;
+      return { score: Math.round((hits / feedback.length) * 100), feedback, hits };
+    },
+    rewardCents: () => 0,
+    async onFinish(tx, info) {
+      const [run] = await tx
+        .select()
+        .from(militaryServices)
+        .where(
+          and(
+            eq(militaryServices.userId, info.userId),
+            eq(militaryServices.status, 'rota'),
+            inArray(militaryServices.service, services),
+          ),
+        )
+        .for('update');
+      if (!run) return;
+      if (info.passed) await succeed(tx, run, info.day, info.now);
+      else await fail(tx, run, info.now);
+    },
+  };
+}
+
+/** Escolher, entre três, o caminho de menor risco. */
+export const routeActivity = challenge<RouteRound>({
   code: ROUTE_ACTIVITY,
   title: 'Desafio de rota',
+  seconds: ROUTE_SECONDS,
+  build: (rng) => Array.from({ length: ROUTE_ROUNDS }, () => buildRouteRound(rng)),
+  range: [0, 2],
+  right: (_, best, answer) => answer === best,
+});
+/** Encher o caminhão com a carga de maior valor que o peso permite. */
+export const convoyActivity = challenge<ConvoyRound>({
+  code: CONVOY_ACTIVITY,
+  title: 'Carga do comboio',
+  seconds: CONVOY_SECONDS,
+  build: (rng) => Array.from({ length: CONVOY_ROUNDS }, () => buildConvoyRound(rng)),
+  range: [0, (1 << CONVOY_CARGO.length) - 1],
+  right: convoyRight,
+});
+/** Girar o disco até a palavra aparecer. */
+export const messageActivity = challenge<MessageRound>({
+  code: MESSAGE_ACTIVITY,
+  title: 'Mensagem cifrada',
+  seconds: MESSAGE_SECONDS,
+  build: (rng) => buildMessageRounds(rng).map(({ round, shift }) => ({ round, best: shift })),
+  range: [0, 25],
+  right: (_, best, answer) => answer === best,
+});
+
+/** Ajuda na cena (doc 49): uma vez por serviço, enquanto ele corre. Só soma XP, nunca tira. */
+export const touchActivity: ActivityDefinition<
+  { service: string; gesture: Gesture; targets: number[] },
+  { service: string; gesture: Gesture; targets: number[] }
+> = {
+  code: TOUCH_ACTIVITY,
+  title: 'Ajuda no serviço',
   source: 'mission',
-  passScore: 60,
-  minSeconds: 5,
-  maxSeconds: ROUTE_ROUNDS * ROUTE_SECONDS,
-  async start(rng, { db, userId, now }) {
-    const r = await db
+  passScore: TOUCH_PASS,
+  minSeconds: 1,
+  maxSeconds: TOUCH_ROUNDS * TOUCH_SECONDS + 10,
+  async start(rng, { db, userId }) {
+    const [r] = await db
       .update(militaryServices)
-      .set({ routeAt: now })
+      .set({ terms: sql`${militaryServices.terms} || '{"touch":"feito"}'::jsonb` })
       .where(
         and(
           eq(militaryServices.userId, userId),
-          eq(militaryServices.status, 'rota'),
-          sql`${militaryServices.routeAt} is null`,
+          eq(militaryServices.status, 'andamento'),
+          sql`${militaryServices.terms}->>'touch' is null`,
         ),
       )
-      .returning({ id: militaryServices.id });
-    if (!r.length) throw new DomainError('NO_ROUTE', 'Nenhum desafio de rota esperando por você', 409);
-    const built = Array.from({ length: ROUTE_ROUNDS }, () => buildRouteRound(rng));
-    return {
-      public: { secondsPerRound: ROUTE_SECONDS, rounds: built.map((b) => b.round) },
-      secret: { best: built.map((b) => b.best) },
-    };
+      .returning({ service: militaryServices.service });
+    if (!r) throw new DomainError('NO_TOUCH', 'A ajuda deste serviço já foi usada', 409);
+    const gesture = TOUCHES[r.service]!.gesture;
+    const game = { service: r.service, gesture, targets: buildTouch(gesture, rng) };
+    return { public: game, secret: game };
   },
   grade(secret, submission) {
     const list = (submission as { answers?: unknown } | null)?.answers;
     if (
       !Array.isArray(list) ||
-      list.length !== secret.best.length ||
-      !list.every((v) => v === null || (Number.isInteger(v) && v >= 0 && v <= 2))
+      list.length !== secret.targets.length ||
+      !list.every((v) => v === null || (typeof v === 'number' && v >= 0 && v <= 100))
     )
       throw new DomainError('BAD_SUBMISSION', 'Resposta inválida', 400);
-    const feedback = secret.best.map((b, i) => ({
-      chosen: list[i] as number | null,
-      correct: b,
-      right: list[i] === b,
-    }));
-    const hits = feedback.filter((f) => f.right).length;
+    const feedback = secret.targets.map((t, i) => touchRight(secret.gesture, t, list[i] as number | null));
+    const hits = feedback.filter(Boolean).length;
     return { score: Math.round((hits / feedback.length) * 100), feedback, hits };
   },
   rewardCents: () => 0,
   async onFinish(tx, info) {
+    if (!info.passed) return;
     const [run] = await tx
       .select()
       .from(militaryServices)
-      .where(and(eq(militaryServices.userId, info.userId), eq(militaryServices.status, 'rota')))
+      .where(
+        and(
+          eq(militaryServices.userId, info.userId),
+          inArray(militaryServices.status, [...OPEN]),
+          sql`${militaryServices.terms}->>'touch' = 'feito'`,
+        ),
+      )
       .for('update');
     if (!run) return;
-    if (info.passed) await succeed(tx, run, info.day, info.now);
-    else await fail(tx, run, info.now);
+    const pct = await getNumber(tx, 'war.touch_xp_pct');
+    await tx
+      .update(militaryServices)
+      .set({ terms: { ...run.terms, xp: touchXp(run.terms.xp, pct), touch: 'acertou' } })
+      .where(eq(militaryServices.id, run.id));
   },
 };
 
@@ -657,5 +806,9 @@ export const routeActivity: ActivityDefinition<RoutePublic, { best: number[] }> 
 export async function serviceWaiting(db: Conn, userId: string, now: Date) {
   const r = await openRun(db, userId);
   if (!r || r.routeAt || now < r.endsAt) return null;
-  return { id: r.id, name: serviceById(r.service)!.name, route: r.status === 'rota' };
+  return {
+    id: r.id,
+    name: serviceById(r.service)!.name,
+    route: r.status === 'rota' ? CHALLENGE_NAME[CHALLENGE_OF[r.service]!]! : null,
+  };
 }

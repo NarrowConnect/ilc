@@ -35,6 +35,7 @@ export * from './war/engine.js';
 export * from './war/skills.js';
 export * from './war/situations.js';
 export * from './war/challenges.js';
+export * from './war/touch.js';
 export * from './war/season.js';
 export * from './plot-style.js';
 export * from './checkin.js';

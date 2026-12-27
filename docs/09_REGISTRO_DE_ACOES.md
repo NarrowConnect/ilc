@@ -1333,6 +1333,19 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Vinte serviços militares animados
+
+- **Decisão do dono:** fazer já os serviços animados, sem esperar os 7 dias da Alpha (muda a escolha feita horas antes).
+- **Serviços:** quatro por patente, 20 no total, cada um com a própria cena 3D feita com o soldado do jogo. O General, que não ganhava nenhum, passa a ter quatro.
+- **Ajuda na cena:** três jogadas curtas, uma vez por serviço; acertar soma 10% de XP, errar não tira nada.
+- **Desafio final:** os serviços de risco agora variam entre rota, mensagem cifrada e carga do comboio.
+- **Valores:** os 14 serviços novos e os 10% da ajuda são ilustrativos, à espera do dono. Nenhum paga Đ e o teto de 80 XP por dia não mudou.
+- **Banco em uso:** a API completa sozinha a tabela `war.services` ao subir, sem mexer no que o admin editou. Sem migration e sem APK novo.
+- **Conferido:** testes, tipos, lint e formatação limpos; os cinco gestos e os três desafios jogados no navegador até o fim, em 384 e 320 px. Falta medir a cena 3D num celular de verdade.
+- **Pendente:** autorização para a `main` e a reimplantação de `ilc-api`, `ilc-worker` e `ilc`.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

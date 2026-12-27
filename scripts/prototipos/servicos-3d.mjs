@@ -40,7 +40,7 @@ try {
   const trabalha = async () => {
     for (let c = fila.shift(); c; c = fila.shift()) {
       const p = await b.newPage({
-        viewport: n > 1 ? { width: 640, height: 360 } : { width: 640, height: 360 },
+        viewport: { width: 640, height: 360 },
         deviceScaleFactor: n > 1 ? 1 : 2,
       });
       p.on('pageerror', (e) => console.log(c, 'ERRO', e.message));
@@ -52,7 +52,7 @@ try {
         const j = await p.evaluate(
           ([i, n]) => {
             if (n > 1) globalThis.desenha(i / n);
-            return document.getElementById('c').toDataURL('image/jpeg', 0.92);
+            return document.querySelector('#palco canvas').toDataURL('image/jpeg', 0.92);
           },
           [i, n],
         );

@@ -13,7 +13,11 @@ import {
   DEFAULT_PROGRESS,
   DEFAULT_SERVICES,
   DEFAULT_WAR_RULES,
+  CONVOY_ACTIVITY,
+  MESSAGE_ACTIVITY,
   ROUTE_ACTIVITY,
+  SERVICES,
+  TOUCH_ACTIVITY,
   type WarState,
 } from '@nd/shared';
 import { eq, sql } from 'drizzle-orm';
@@ -174,6 +178,86 @@ describe.skipIf(!baseUrl)('Conflito e carreira militar (integração)', () => {
     await warTick(db, at(11 * H + 5 * MIN));
     const rows = await db.select().from(militaryServices).where(eq(militaryServices.userId, u));
     expect(rows.map((r) => r.status).sort()).toEqual(['falha', 'falha', 'falha', 'sucesso']);
+  });
+
+  it('banco com a tabela antiga: os serviços novos entram com o padrão e o que o admin mudou fica', async () => {
+    const six = ['mantimentos', 'manutencao', 'guarda', 'patrulha', 'trincheira', 'resgate'];
+    const old = Object.fromEntries(six.map((id) => [id, { ...DEFAULT_SERVICES[id]!, xp: 7 }]));
+    await db.update(settings).set({ value: old }).where(eq(settings.key, 'war.services'));
+    const general = await citizen(4);
+    const items = async () => (await warOverview(db, general, false, TZ, T0)).services.items;
+    const check = async () => {
+      const list = await items();
+      expect(list).toHaveLength(20);
+      expect(list.every((i) => !i.locked)).toBe(true);
+      expect(list.find((i) => i.id === 'guarda')!.xp).toBe(7);
+      expect(list.find((i) => i.id === 'cozinha')!.xp).toBe(21);
+    };
+    await check();
+    await seedDefaults(db);
+    const [row] = await db.select().from(settings).where(eq(settings.key, 'war.services'));
+    expect(Object.keys(row!.value as object)).toHaveLength(20);
+    await check();
+  });
+
+  it('ajuda na cena: uma vez por serviço, soma XP ao acertar e não tira nada ao errar', async () => {
+    await chance(100);
+    const t = at(300 * H);
+    const help = async (hit: boolean) => {
+      const u = await citizen(0);
+      expect(await codeOf(startSession(db, registry, u, TOUCH_ACTIVITY, { tz: TZ, now: t }))).toBe(
+        'NO_TOUCH',
+      );
+      await startService(db, u, 'mantimentos', TZ, t);
+      const s = await startSession(db, registry, u, TOUCH_ACTIVITY, { tz: TZ, now: t });
+      expect(await codeOf(startSession(db, registry, u, TOUCH_ACTIVITY, { tz: TZ, now: t }))).toBe(
+        'NO_TOUCH',
+      );
+      const targets = (s.public as { targets: number[] }).targets;
+      const answers = targets.map((x) => (hit ? x : 0));
+      await finishSession(db, registry, u, s.sessionId, { answers }, { now: new Date(t.getTime() + 9000) });
+      const r = await finishService(db, u, TZ, new Date(t.getTime() + 20 * MIN));
+      return 'xp' in r ? r.xp : null;
+    };
+    expect(await help(true)).toBe(11);
+    expect(await help(false)).toBe(10);
+  });
+
+  it('cada serviço de risco abre só o próprio desafio, conferido no servidor', async () => {
+    const sure = Object.fromEntries(
+      SERVICES.map((s) => [s.id, { ...DEFAULT_SERVICES[s.id]!, chancePct: 100 }]),
+    );
+    await db.update(settings).set({ value: sure }).where(eq(settings.key, 'war.services'));
+    for (const [service, code] of [
+      ['reconhecimento', MESSAGE_ACTIVITY],
+      ['ajuda', CONVOY_ACTIVITY],
+    ] as const) {
+      const u = await citizen(4);
+      const t = at(320 * H);
+      await startService(db, u, service, TZ, t);
+      const end = new Date(t.getTime() + 60 * MIN);
+      expect((await finishService(db, u, TZ, end)).result).toBe('rota');
+      expect(await codeOf(startSession(db, registry, u, ROUTE_ACTIVITY, { tz: TZ, now: end }))).toBe(
+        'NO_ROUTE',
+      );
+      const s = await startSession(db, registry, u, code, { tz: TZ, now: end });
+      expect(JSON.stringify(s.public)).not.toContain('best');
+      const [row] = await db.select().from(activitySessions).where(eq(activitySessions.id, s.sessionId));
+      const best = (row!.secretState as { best: number[] }).best;
+      const answers = best.map((b, i) => (i === 0 ? null : b));
+      const r = await finishSession(
+        db,
+        registry,
+        u,
+        s.sessionId,
+        { answers },
+        { now: new Date(end.getTime() + 60_000) },
+      );
+      expect(r).toMatchObject({ passed: true, score: 75 });
+      const [run] = await db.select().from(militaryServices).where(eq(militaryServices.userId, u));
+      expect(run).toMatchObject({ status: 'sucesso', xpGranted: DEFAULT_SERVICES[service]!.xp });
+    }
+    await chance(100);
   });
 
   it('comando e visão crescem com a patente; o que está fora do alcance não sai do servidor', async () => {

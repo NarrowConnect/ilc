@@ -262,6 +262,30 @@ export const warScene = (theme: string | undefined, battles: number): SceneId =>
           ? 'guerraSeca'
           : 'guerra';
 
+/** Fundo de cada serviço militar (doc 49). */
+export const SERVICE_SCENES: Record<string, SceneId> = {
+  mantimentos: 'campo',
+  manutencao: 'fabrica',
+  acampamento: 'obra',
+  cozinha: 'feira',
+  guarda: 'cidadeNoite',
+  patrulha: 'campo',
+  radio: 'radar',
+  socorros: 'campo',
+  trincheira: 'batalha',
+  recrutas: 'guerra',
+  ponte: 'agua',
+  reconhecimento: 'campo',
+  resgate: 'rua',
+  mapa: 'sala',
+  fortificacao: 'obra',
+  civis: 'rua',
+  revista: 'guerra',
+  cerimonia: 'praca',
+  exercicio: 'fabrica',
+  ajuda: 'campo',
+};
+
 /** Liga uma cena num canal. `fill` agenda o que acontece até tantos segundos à frente. */
 export function startScene(b: Bus, id: SceneId) {
   const scene: Scene = SCENES[id];

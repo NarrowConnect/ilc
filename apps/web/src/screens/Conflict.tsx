@@ -1,4 +1,7 @@
 import {
+  CHALLENGE_GOAL,
+  CHALLENGE_NAME,
+  CHALLENGE_OF,
   DIVISION_KINDS,
   DIVISION_NAME,
   HOME_NATION,
@@ -34,6 +37,7 @@ import {
   Footprints,
   Gauge,
   Hammer,
+  Hand,
   Handshake,
   HeartPulse,
   Info,
@@ -68,19 +72,23 @@ import { Art, Thumb } from '../ui/Art';
 import { api, ApiError } from '../api';
 import { Celebration, Evolution, nextStep, RANKS, type Done } from '../conflict/Evolution';
 import { KIND_ABOUT, KIND_ICON, SERVICE_ICON, SUPPORT_ICON } from '../conflict/icons';
-import { RouteGame } from '../conflict/RouteGame';
+import { ChallengeGame } from '../conflict/ChallengeGame';
+import { ServiceScene, servicePhoto } from '../conflict/services/ServiceScene';
+import type { ServiceStage } from '../conflict/services/scenes';
+import { Touch } from '../conflict/services/Touch';
+import '../conflict/services/services.css';
 import type { War, WarDivision } from '../conflict/types';
 import { WarView } from '../conflict/war-scene';
 import { when } from '../format';
 import { navigate, useBack } from '../router';
 import { TopBar } from '../shell';
 import { refreshToday } from '../today';
-import { Button, Card, Spinner, Tabs, useToast } from '../ui';
+import { Button, Card, ProgressBar, Spinner, Tabs, useToast } from '../ui';
 import { Act, Stat, useExplain, useHold, type HintInfo } from '../ui/Hint';
 import { NextStep } from '../ui/NextStep';
 import { markWin } from '../Wins';
 import { PageShell, PopAction, Popover } from './World';
-import { play, softly, useAmbient, warScene } from '../sound';
+import { play, SERVICE_SCENES, softly, useAmbient, warScene } from '../sound';
 import './Conflict.css';
 
 type HqTab = 'servicos' | 'evolucao' | 'comando' | 'nacoes' | 'diario';
@@ -114,7 +122,7 @@ const HQ_TABS: { id: HqTab; label: string; about: string; Icon: LucideIcon }[] =
 type Page =
   | { type: 'hq'; tab: HqTab }
   | { type: 'province'; id: string; tab: 'info' | 'tropas' }
-  | { type: 'route' }
+  | { type: 'challenge'; code: string }
   | null;
 
 const REL: Record<string, { label: string; tone: 'ok' | 'warn' | 'danger' | 'info' }> = {
@@ -129,6 +137,8 @@ const STATUS: Record<WarDivision['status'], string> = {
   marchando: 'Em marcha',
   combate: 'Em combate',
 };
+
+const challengeName = (service: string) => CHALLENGE_NAME[CHALLENGE_OF[service]!]!.toLowerCase();
 
 /** Tempo que falta, curto: "2 h 05 min", "4 min", "agora". */
 function left(ms: number) {
@@ -261,7 +271,7 @@ export default function Conflict() {
       const r = await api<{ result: 'sucesso' | 'falha' | 'rota' }>('/war/services/finish', { body: {} });
       void refreshToday();
       if (r.result === 'falha') toast('O serviço falhou. Você foi para o hospital', 'danger');
-      else if (r.result === 'rota') toast('Caminho aberto. Falta o desafio de rota', 'info');
+      else if (r.result === 'rota') toast(`Quase lá. Falta: ${challengeName(service)}`, 'info');
       else {
         const after = await load();
         if (after) setDone({ before, after, service });
@@ -270,7 +280,7 @@ export default function Conflict() {
   };
   const openRoute = () => {
     beforeRoute.current = war;
-    setPage({ type: 'route' });
+    setPage({ type: 'challenge', code: CHALLENGE_OF[war!.services.current!.service]! });
   };
   const promote = () => {
     const before = war;
@@ -510,7 +520,7 @@ export default function Conflict() {
             ))}
           </div>
           {page.tab === 'servicos' ? (
-            <Services {...ctx} start={start} finish={finish} onRoute={openRoute} />
+            <Services {...ctx} start={start} finish={finish} onRoute={openRoute} reload={load} />
           ) : null}
           {page.tab === 'evolucao' ? (
             <Evolution
@@ -525,9 +535,13 @@ export default function Conflict() {
           {page.tab === 'diario' ? <Diary {...ctx} /> : null}
         </PageShell>
       ) : null}
-      {page?.type === 'route' ? (
-        <PageShell title="Desafio de rota" onClose={() => setPage({ type: 'hq', tab: 'servicos' })}>
-          <RouteGame
+      {page?.type === 'challenge' ? (
+        <PageShell
+          title={CHALLENGE_NAME[page.code]!}
+          onClose={() => setPage({ type: 'hq', tab: 'servicos' })}
+        >
+          <ChallengeGame
+            code={page.code}
             onDone={(passed) => {
               setPage({ type: 'hq', tab: 'servicos' });
               void refreshToday();
@@ -947,7 +961,7 @@ function serviceInfo(war: War, id: string, start: (service: string) => unknown):
     icon: <I />,
     title: s.name,
     text: s.risk
-      ? `${s.description} No fim há um sorteio e o desafio de rota. Se falhar, você fica um tempo no hospital, sem perder XP nem Đ.`
+      ? `${s.description} No fim há um sorteio e um desafio: ${challengeName(id)}. Se falhar, você fica um tempo no hospital, sem perder XP nem Đ.`
       : `${s.description} Pode fechar o app enquanto o tempo corre.`,
     rows: [
       { icon: <Clock />, label: 'Duração', value: left(s.minutes * 60_000) },
@@ -982,7 +996,13 @@ function Services({
   start,
   finish,
   onRoute,
-}: Ctx & { start: (service: string) => unknown; finish: () => void; onRoute: () => void }) {
+  reload,
+}: Ctx & {
+  start: (service: string) => unknown;
+  finish: () => void;
+  onRoute: () => void;
+  reload: () => Promise<War | null>;
+}) {
   const { items, current, hospitalUntil } = war.services;
   if (!war.me.soldier)
     return (
@@ -993,10 +1013,26 @@ function Services({
         </Button>
       </Card>
     );
-  const wait = current ? Date.parse(current.endsAt) - now : 0;
+  const me = war.me.rank ?? 0;
+  // A patente da pessoa primeiro, depois as que já passou e, no fim, as que ainda vêm.
+  const groups = RANKS.map((_, rank) => ({ rank, list: items.filter((s) => s.minRank === rank) })).sort(
+    (a, b) => (a.rank > me ? 100 + a.rank : -a.rank) - (b.rank > me ? 100 + b.rank : -b.rank),
+  );
   return (
     <>
-      <Art id="tropa" bleed height={170} />
+      {current ? (
+        <CurrentService
+          key={current.id}
+          war={war}
+          now={now}
+          busy={busy}
+          finish={finish}
+          onRoute={onRoute}
+          reload={reload}
+        />
+      ) : (
+        <Art id="tropa" bleed height={170} />
+      )}
       <div className="list">
         <button className="it" onClick={() => navigate('/jogos#campo')}>
           <Thumb id="campo" />
@@ -1029,66 +1065,128 @@ function Services({
           </div>
         </Card>
       ) : null}
-      {current ? (
-        <Card title={serviceById(current.service)!.name}>
-          {current.status === 'rota' ? (
-            <>
-              <p className="sm">
-                {current.routeStarted
-                  ? 'Desafio de rota em andamento. Se foi interrompido, conta como falha quando o tempo acabar.'
-                  : 'Falta o desafio de rota: 3 acertos em 5. É uma chance só; sair no meio conta como falha.'}
-              </p>
-              {!current.routeStarted ? (
-                <Button block style={{ marginTop: 10 }} onClick={onRoute}>
-                  <Route size={16} /> Começar o desafio
-                </Button>
-              ) : null}
-            </>
-          ) : wait > 0 ? (
-            <div className="war-line">
-              <Clock size={20} color="var(--gold)" />
-              <p className="sm">
-                Termina em <b>{left(wait)}</b>. Pode fechar o app.
-              </p>
-            </div>
-          ) : (
-            <Button block disabled={busy} onClick={finish}>
-              <Check size={16} /> Concluir
-            </Button>
-          )}
-        </Card>
-      ) : null}
-      {items.map((s) => {
-        const info = serviceInfo(war, s.id, start);
-        return (
-          <Act key={s.id} info={info} className={`war-service ${s.locked ? 'locked' : ''}`} disabled={busy}>
-            <span className={`war-kind ${s.risk ? 'risk' : ''}`}>{info.icon}</span>
-            <span className="grow">
-              <b>{s.name}</b>
-              <span className="war-inline">
-                {s.locked ? (
-                  <>
-                    <Lock size={14} /> {RANKS[s.minRank]}
-                  </>
-                ) : (
-                  <>
+      {groups.map(({ rank, list }) => (
+        <section key={rank} className="sv-group">
+          <h2 className="h">
+            {RANKS[rank]}
+            {rank > me ? <Lock size={15} aria-label="Bloqueado" /> : null}
+          </h2>
+          {list.map((s) => {
+            const info = serviceInfo(war, s.id, start);
+            return (
+              <Act
+                key={s.id}
+                info={info}
+                className={`war-service ${s.locked ? 'locked' : ''}`}
+                disabled={busy}
+              >
+                <img className="sv-photo" src={servicePhoto(s.id)} alt="" loading="lazy" />
+                <span className="grow">
+                  <b>{s.name}</b>
+                  <span className="war-inline">
                     <Clock size={14} /> {left(s.minutes * 60_000)}
                     <Star size={14} /> {s.xp}
                     <Package size={14} /> {s.material.toLocaleString('pt-BR')}
                     {s.risk ? (
-                      <>
+                      <span className="sv-risk">
                         <Dices size={14} /> {s.chancePct}%
-                      </>
+                      </span>
                     ) : null}
-                  </>
-                )}
-              </span>
-            </span>
-            <ChevronRight size={20} />
-          </Act>
-        );
-      })}
+                  </span>
+                </span>
+              </Act>
+            );
+          })}
+        </section>
+      ))}
     </>
+  );
+}
+
+/** O serviço em curso: a cena, o relógio, a ajuda e o que fazer no fim. */
+function CurrentService({
+  war,
+  now,
+  busy,
+  finish,
+  onRoute,
+  reload,
+}: {
+  war: War;
+  now: number;
+  busy: boolean;
+  finish: () => void;
+  onRoute: () => void;
+  reload: () => Promise<War | null>;
+}) {
+  const toast = useToast();
+  const stage = useRef<ServiceStage | null>(null);
+  const [helping, setHelping] = useState(false);
+  const current = war.services.current!;
+  useAmbient(SERVICE_SCENES[current.service] ?? null);
+  const pct = war.services.touchPct;
+  const end = Date.parse(current.endsAt);
+  const begun = Date.parse(current.startedAt);
+  const wait = end - now;
+  const code = CHALLENGE_OF[current.service];
+  const helped = (passed: boolean) => {
+    void reload().then((w) => {
+      setHelping(false);
+      const xp = w?.services.current?.xp;
+      if (passed) {
+        play('conquista');
+        toast(xp ? `Boa! Este serviço agora vale ${xp} XP` : 'Boa! Você ajudou', 'ok');
+      } else toast('Desta vez não deu. O serviço segue normal', 'info');
+    });
+  };
+  return (
+    <section className="sv-now">
+      <ServiceScene id={current.service} stage={stage} />
+      <div className="sv-now-head">
+        <h2 className="h">{serviceById(current.service)!.name}</h2>
+        <span className="war-inline">
+          <Star size={15} /> {current.xp}
+        </span>
+      </div>
+      {helping ? (
+        <Touch onHit={() => stage.current?.boost()} onDone={helped} />
+      ) : current.status === 'rota' ? (
+        <>
+          <p className="sm">
+            {current.routeStarted
+              ? 'Desafio em andamento. Se foi interrompido, conta como falha quando o tempo acabar.'
+              : `Falta o desafio: ${challengeName(current.service)}, ${CHALLENGE_GOAL[code!]}. É uma chance só; sair no meio conta como falha.`}
+          </p>
+          {!current.routeStarted ? (
+            <Button block onClick={onRoute}>
+              <Route size={16} /> Começar o desafio
+            </Button>
+          ) : null}
+        </>
+      ) : wait > 0 ? (
+        <>
+          <ProgressBar
+            value={Math.max(0, now - begun)}
+            max={end - begun}
+            label="Pode fechar o app"
+            right={left(wait)}
+          />
+          {current.touch === 'acertou' ? (
+            <p className="war-inline sv-ok">
+              <Check size={16} /> Você ajudou: mais XP neste serviço
+            </p>
+          ) : !current.touch && pct > 0 ? (
+            <Button block onClick={() => setHelping(true)}>
+              <Hand size={16} /> Ajudar: +{pct}% de XP
+            </Button>
+          ) : null}
+        </>
+      ) : (
+        <Button block disabled={busy} onClick={finish}>
+          <Check size={16} /> Concluir
+        </Button>
+      )}
+    </section>
   );
 }
 

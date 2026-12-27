@@ -13,18 +13,18 @@ Entregue em 22/12/2026. O guia de design é o [doc 08](08_DEFESA_SISTEMA_MILITAR
 - **Quatro tipos de divisão**, dois apoios por divisão, veterania, integridade e organização.
 - **Bots** no comando das outras nações, com as mesmas funções de ordem dos jogadores.
 - **Carreira militar** (6ª carreira do doc 21): Soldado, Cabo, Sargento, Capitão e General.
-- **Serviços militares**, suaves e de risco, com desafio de rota e hospital.
+- **Serviços militares**, 20, suaves e de risco, com cena animada, ajuda, desafio final e hospital.
 
 ## 2. O que cada patente abre
 
 | Patente  | Serviços novos                       | Comando                                        | Visão a partir da capital |
 | -------- | ------------------------------------ | ---------------------------------------------- | ------------------------- |
 | Civil    | –                                    | –                                              | 1 fronteira               |
-| Soldado  | Mantimentos, Manutenção              | –                                              | 1 fronteira               |
-| Cabo     | Guarda da base, Patrulha (risco)     | –                                              | 2 fronteiras              |
-| Sargento | Apoio em trincheiras (risco)         | 1 divisão                                      | 3 fronteiras              |
-| Capitão  | Resgate de comboio (risco)           | 3 divisões; forma divisões e fortifica         | 5 fronteiras              |
-| General  | –                                    | 6 divisões                                     | mapa inteiro              |
+| Soldado  | Mantimentos, Manutenção, Acampamento, Cozinha           | –                                              | 1 fronteira               |
+| Cabo     | Guarda da base, Patrulha (risco), Rádio, Primeiros socorros    | –                                              | 2 fronteiras              |
+| Sargento | Trincheiras (risco), Recrutas, Ponte, Reconhecimento (risco)       | 1 divisão                                      | 3 fronteiras              |
+| Capitão  | Resgate (risco), Mesa de operações, Defesas, Evacuação (risco)         | 3 divisões; forma divisões e fortifica         | 5 fronteiras              |
+| General  | Revista, Cerimônia, Exercício, Socorro à população (risco)                                  | 6 divisões                                     | mapa inteiro              |
 
 - A promoção segue o doc 21: XP, tempo na patente (em dias e horas), missões, exame e vaga. Pronta, vira contador no menu e abre `/conflito#evolucao`.
 - Dono da província, batalha em curso e diário são públicos. **Tropas e defesa fora do alcance não saem do servidor.** Quem comanda também vê em volta da própria divisão.
@@ -51,16 +51,33 @@ Ordens: assumir e entregar comando, marchar (ou atacar), recuar, formar divisão
 
 ## 4. Serviços militares
 
-| Serviço              | Duração | XP  | Material | Sorteio | Hospital |
-| -------------------- | ------- | --- | -------- | ------- | -------- |
-| Mantimentos          | 20 min  | 10  | 4        | –       | –        |
-| Manutenção           | 45 min  | 18  | 8        | –       | –        |
-| Guarda da base       | 2 h     | 30  | 10       | –       | –        |
-| Patrulha             | 30 min  | 30  | 8        | 85%     | 2 h      |
-| Apoio em trincheiras | 45 min  | 45  | 14       | 75%     | 4 h      |
-| Resgate de comboio   | 1 h     | 60  | 20       | 65%     | 6 h      |
+Quatro por patente ([doc 49](49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md)). Os da patente anterior continuam abertos.
 
-- **De risco:** no fim do tempo o servidor sorteia. Passou, abre o **desafio de rota**: 5 mapas, 20 s cada, escolher a rota de menor risco; 3 acertos bastam. É uma chance só, e abandonar conta como falha.
+| Patente | Serviço | Duração | XP | Material | Sorteio | Hospital |
+|---|---|---|---|---|---|---|
+| Soldado | Transporte de mantimentos | 20 min | 10 | 4 | – | – |
+| Soldado | Manutenção de equipamentos | 45 min | 18 | 8 | – | – |
+| Soldado | Montar acampamento | 30 min | 13 | 6 | – | – |
+| Soldado | Cozinha de campanha | 60 min | 21 | 9 | – | – |
+| Cabo | Guarda da base | 120 min | 30 | 10 | – | – |
+| Cabo | Patrulha de fronteira | 30 min | 30 | 8 | 85% | 2 h |
+| Cabo | Posto de rádio | 45 min | 18 | 8 | – | – |
+| Cabo | Primeiros socorros | 60 min | 21 | 9 | – | – |
+| Sargento | Apoio em trincheiras | 45 min | 45 | 14 | 75% | 4 h |
+| Sargento | Instrução de recrutas | 60 min | 21 | 9 | – | – |
+| Sargento | Ponte de campanha | 90 min | 26 | 12 | – | – |
+| Sargento | Reconhecimento | 40 min | 38 | 10 | 80% | 3 h |
+| Capitão | Resgate de comboio | 60 min | 60 | 20 | 65% | 6 h |
+| Capitão | Mesa de operações | 60 min | 21 | 10 | – | – |
+| Capitão | Reforço das defesas | 90 min | 26 | 14 | – | – |
+| Capitão | Evacuação de civis | 50 min | 50 | 16 | 70% | 5 h |
+| General | Revista das tropas | 45 min | 18 | 8 | – | – |
+| General | Cerimônia da bandeira | 60 min | 21 | 10 | – | – |
+| General | Exercício nacional | 120 min | 30 | 14 | – | – |
+| General | Socorro à população | 60 min | 60 | 20 | 65% | 6 h |
+
+- **Cena:** enquanto o tempo corre, a pessoa vê o soldado no serviço. A **ajuda**, uma vez por serviço, soma 10% de XP a quem acerta.
+- **De risco:** no fim do tempo o servidor sorteia. Passou, abre o desafio do serviço, com 100 s no total: **rota** (3 acertos em 5), **mensagem cifrada** ou **carga do comboio** (3 em 4). É uma chance só, e abandonar conta como falha.
 - **Falhar leva ao hospital e só isso:** nunca tira Đ nem XP (decisão do dono, 18/12/2026). A internação impede novos serviços, não o comando.
 - **Não paga Đ.** Dá XP militar (teto de 80 por dia) e material bélico para a nação.
 

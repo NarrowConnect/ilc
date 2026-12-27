@@ -23,7 +23,7 @@ const orderSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('tregua'), nation }),
 ]);
 
-/** Conflito (doc 33). O desafio de rota usa o motor de atividades (`/activities/militar.rota/sessions`). */
+/** Conflito (doc 33). Os desafios e a ajuda na cena usam o motor de atividades (`/activities`). */
 export async function warRoutes(app: FastifyInstance, ctx: DomainContext & { guards: AuthGuards }) {
   const citizen = { preHandler: ctx.guards.citizen };
   const admin = (req: { user?: { roles: string[] } | null }) => !!req.user?.roles.includes('admin');

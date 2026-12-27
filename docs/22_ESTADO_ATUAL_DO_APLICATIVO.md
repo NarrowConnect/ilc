@@ -132,7 +132,7 @@ O Início é o Feed: cidadãos publicam texto e imagem, curtem, comentam e denun
 
 **Medalhas (doc 34, seção 9):** 36 medalhas em cinco áreas, que a pessoa pode mostrar no Feed e no perfil.
 
-**Conflito (doc 33):** mapa de guerra 3D (com as miniaturas do modelo do dono) com 27 províncias e 6 nações, combate em ciclos, bots, comando de divisões por patente, carreira militar, serviços com desafio de rota, árvore de habilidades com ícones, sequência, medalhas e operação da semana.
+**Conflito (doc 33):** mapa de guerra 3D (com as miniaturas do modelo do dono) com 27 províncias e 6 nações, combate em ciclos, bots, comando de divisões por patente, carreira militar, 20 serviços com cena animada (quatro por patente), ajuda na cena e três desafios finais, árvore de habilidades com ícones, sequência, medalhas e operação da semana.
 
 Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (indicadores e atalhos); bloco "Para você hoje" e contadores no menu.
 
