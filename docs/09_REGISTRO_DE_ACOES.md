@@ -1314,7 +1314,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Aviso ao poder evoluir:** contador no menu, "Para você hoje" e o assunto novo "Promoção na carreira" nos avisos do celular, que também conta quando o tempo é cumprido e quando a vaga da fila sai.
 - **Correção:** o PDF dizia que o jogo não avisava. O próximo passo do Início já mostrava a promoção pronta; faltava o resto.
 - **Conferido:** testes, tipos, lint e formatação limpos; telas vistas em 384 e 320 px, sem rolagem lateral. A lista de assuntos não foi vista na tela (o navegador de teste bloqueia avisos) e o envio real depende das chaves do dono.
-- **Sem** migration, parâmetro novo ou APK novo. **Pendente:** autorização para a `main` e a reimplantação de `ilc-api`, `ilc-worker` e `ilc`.
+- **Sem** migration, parâmetro novo ou APK novo. **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega. **Pendente:** ele reimplantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
 
 ---
 
