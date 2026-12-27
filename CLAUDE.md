@@ -54,6 +54,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Microinterações e sensação de conquista                | `docs/45_MICROINTERACOES.md`                                             |
 | Preços, equipe, níveis e habilidades dos funcionários  | `docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md`                                 |
 | Melhorias das empresas: plano por fases (proposta)     | `docs/47_PLANO_MELHORIAS_EMPRESAS.md`                                    |
+| **Guia de continuidade (conversa nova começa aqui)**   | `docs/48_GUIA_DE_CONTINUIDADE.md`                                        |
 | Menu, aba Cidadão e "Para você hoje"                   | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)           | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                        | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -87,6 +88,7 @@ packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, ativi
 packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
 scripts/modelos  Gera as miniaturas 3D a partir do .blend do dono (Python com bpy, doc 30)
 scripts/prototipos  Cenas e PDF dos mini jogos propostos (doc 41); fora do aplicativo
+scripts/dev      Verificações juntas e ambiente local para olhar as telas (doc 48, seção 7)
 scripts/sim      Simulador de economia offline (`pnpm sim`, doc 19)
 packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo, mini jogos e banco inicial
   src/arcade     Regras dos seis novos mini jogos, as mesmas na tela e no servidor (`core/arcade.ts`) (doc 42)

@@ -47,6 +47,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/45_MICROINTERACOES.md`](docs/45_MICROINTERACOES.md)                         | Review de microinterações, fim de partida e sensação de conquista                                   |
 | [`docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md`](docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md) | Preços, equipe, níveis e habilidades dos funcionários                                               |
 | [`docs/47_PLANO_MELHORIAS_EMPRESAS.md`](docs/47_PLANO_MELHORIAS_EMPRESAS.md)       | Melhorias das empresas: plano técnico por fases (proposta)                                          |
+| [`docs/48_GUIA_DE_CONTINUIDADE.md`](docs/48_GUIA_DE_CONTINUIDADE.md)               | Guia para uma conversa nova continuar o trabalho                                                    |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                     | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                 | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                           | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

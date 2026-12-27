@@ -1271,6 +1271,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Guia de continuidade e scripts do ambiente local
+
+- **Pedido do dono:** um `.md` detalhado do contexto, porque a conversa vai virar um projeto.
+- **Feito:** [`docs/48_GUIA_DE_CONTINUIDADE.md`](48_GUIA_DE_CONTINUIDADE.md), com situação, decisões em vigor, o que espera o dono, próximos trabalhos, armadilhas e publicação. Os scripts que só existiam na sessão foram para `scripts/dev` (verificar, subir e entrar).
+- **Esclarecido com o dono:** os 20% do lucro são da equipe completa, somando todos.
+- **Pendente:** a regra de branches para o projeto novo (doc 48, seção 10).
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
