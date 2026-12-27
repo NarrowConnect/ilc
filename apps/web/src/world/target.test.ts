@@ -8,6 +8,10 @@ describe('atalhos do Mundo', () => {
     expect(readTarget('#empresa')).toEqual({ to: 'empresa' });
     expect(readTarget('#empresa/abc/equipe')).toEqual({ to: 'empresa', companyId: 'abc', tab: 'equipe' });
   });
+  it('lê a pesquisa', () => {
+    expect(readTarget('#pesquisa/irrigacao')).toEqual({ to: 'pesquisa', tech: 'irrigacao' });
+    expect(readTarget('#pesquisa')).toBeNull();
+  });
   it('ignora o que não conhece', () => {
     expect(readTarget('')).toBeNull();
     expect(readTarget('#outro')).toBeNull();

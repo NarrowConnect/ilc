@@ -2,7 +2,9 @@ import type { CompanyTab } from '../screens/Company';
 
 /** Para onde um atalho do Mundo leva (doc 50). `produzir`: a empresa, ou o terreno de quem não tem empresa. */
 export interface Target {
-  to: 'terreno' | 'empresa' | 'produzir';
+  to: 'terreno' | 'empresa' | 'produzir' | 'pesquisa';
+  /** Pesquisa cuja peça a câmera procura (doc 53, etapa 4). */
+  tech?: string;
   companyId?: string;
   tab?: CompanyTab;
 }
@@ -17,6 +19,7 @@ const TABS: readonly string[] = [
 export function readTarget(hash: string): Target | null {
   const [to, companyId, tab] = hash.replace(/^#/, '').split('/');
   if (to === 'terreno' || to === 'produzir') return { to };
+  if (to === 'pesquisa') return companyId ? { to, tech: companyId } : null;
   if (to !== 'empresa') return null;
   return {
     to,

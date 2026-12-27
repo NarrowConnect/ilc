@@ -2637,6 +2637,23 @@ export const townDays = pgTable('town_days', {
     .default(sql`now()`),
 });
 
+/** Recados da administração nas faixas dos aviões (doc 53, etapa 4). Encerrar não apaga. */
+export const townBanners = pgTable(
+  'town_banners',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    text: text('text').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [index('town_banners_ends_idx').on(t.endsAt)],
+);
+
 /**
  * Ocorrências do bairro para polícia e bombeiros (doc 53, etapa 3). Só dizem o que aconteceu e onde
  * no mapa: não guardam jogador, casa nem empresa, porque nada disso muda.

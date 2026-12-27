@@ -1,8 +1,15 @@
-import { RESEARCH_AREAS, type EffectKind, type AcceleratorKind, type ResearchArea } from '@nd/shared';
-import { FlaskConical, Lock, X, Zap } from 'lucide-react';
+import {
+  RESEARCH_AREAS,
+  techProp,
+  type EffectKind,
+  type AcceleratorKind,
+  type ResearchArea,
+} from '@nd/shared';
+import { FlaskConical, Lock, MapPin, X, Zap } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money, when } from '../format';
+import { navigate } from '../router';
 import { Thumb } from '../ui/Art';
 import { effectText, techAbout } from './research-text';
 import { Act, useExplain } from '../ui/Hint';
@@ -57,6 +64,8 @@ const STATE: Record<Tech['state'], { label: string; tone: 'ok' | 'gold' | 'info'
   disponivel: { label: 'Disponível', tone: 'warn' },
   bloqueada: { label: 'Bloqueada', tone: 'muted' },
 };
+
+const onMap = (text: string) => text[0]!.toLowerCase() + text.slice(1);
 
 /** Pesquisa e Desenvolvimento: árvore, projetos e aceleradores. Doc 20. */
 export function Research({ isAdmin }: { isAdmin: boolean }) {
@@ -156,6 +165,18 @@ export function Research({ isAdmin }: { isAdmin: boolean }) {
                     </div>
                     <div className="sm">{techAbout(t.description)}</div>
                     <div className="sm">{effectText(t.effects)}</div>
+                    {techProp(t.id) ? (
+                      <div className="sm">No bairro: {onMap(techProp(t.id)!.text)}</div>
+                    ) : null}
+                    {techProp(t.id) && t.state === 'desbloqueada' ? (
+                      <Button
+                        variant="secondary"
+                        style={{ marginTop: 8 }}
+                        onClick={() => navigate(`/mundo#pesquisa/${t.id}`)}
+                      >
+                        <MapPin size={16} /> Ver no mapa
+                      </Button>
+                    ) : null}
                     {t.prereqs.length > 0 && t.state === 'bloqueada' ? (
                       <div className="sm">Exige: {t.prereqs.map((p) => names.get(p) ?? p).join(', ')}</div>
                     ) : null}

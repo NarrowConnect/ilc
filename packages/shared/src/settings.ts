@@ -1444,6 +1444,13 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 53',
   },
   {
+    key: 'town.plane_minutes',
+    value: 5,
+    description: 'Minutos entre um avião com faixa e outro no Mundo (0 desliga os aviões)',
+    status: 'ilustrativo',
+    ref: 'doc 53',
+  },
+  {
     key: 'town.incidents_open',
     value: 1,
     description:

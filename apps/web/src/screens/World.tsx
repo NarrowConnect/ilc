@@ -3,6 +3,8 @@ import {
   footprint,
   PLACEMENT_MESSAGES,
   placementProblem,
+  techProp,
+  techSpots,
   WORLD_CATEGORIES,
   WORLD_KINDS,
   worldKind,
@@ -18,6 +20,7 @@ import {
   Clock,
   Factory,
   Flame,
+  FlaskConical,
   Gamepad2,
   Hammer,
   Home as HomeIcon,
@@ -56,6 +59,7 @@ import { Art, GameThumb, Thumb, type ArtId } from '../ui/Art';
 import { PlotBuild } from './PlotBuild';
 import { MapTags, type MapTag } from '../world/MapTags';
 import { readTarget } from '../world/target';
+import type { PlaneMessage } from '../world/plane';
 import { cityScene, play as playSound, softly, useAmbient } from '../sound';
 import './World.css';
 
@@ -107,9 +111,20 @@ interface WorldData {
   waitingPlots: number | null;
   /** Bairro vivo (doc 53): obras no mapa, votação aberta e tampas da rede de esgoto. */
   town: TownMap;
+  /** Peças das pesquisas e faixas dos aviões (doc 53, etapa 4). */
+  techs: MapTech[];
+  planes: { minutes: number; messages: PlaneMessage[] };
   /** Quando o mapa cresceu; `canGrow`: a troca espera pela administração. */
   grownAt: string | null;
   canGrow: boolean;
+}
+
+/** Pesquisa com peça no bairro: pronta, ou ainda em andamento. */
+interface MapTech {
+  id: string;
+  name: string;
+  area: string;
+  done: boolean;
 }
 
 /** Prédios de onde saem a polícia e os bombeiros. */
@@ -121,7 +136,11 @@ type Tool =
 
 /** Popup de ações básicas, ancorado no ponto do mapa. */
 type Pop =
-  { type: 'object'; obj: WorldObj } | { type: 'empty'; cell: Cell } | { type: 'confirm'; cell: Cell } | null;
+  | { type: 'object'; obj: WorldObj }
+  | { type: 'empty'; cell: Cell }
+  | { type: 'confirm'; cell: Cell }
+  | { type: 'tech'; id: string }
+  | null;
 
 /** Tela completa (abre a partir do popup). */
 type Page =
@@ -172,6 +191,8 @@ export default function World() {
       works: [],
       incidents: { teams: { policia: false, bombeiro: false }, calls: [] },
     },
+    techs: [],
+    planes: { minutes: 0, messages: [] },
     grownAt: null,
     canGrow: false,
   });
@@ -226,6 +247,12 @@ export default function World() {
       }
       return;
     }
+    const tech = viewRef.current?.techAt(cell);
+    if (tech) {
+      softly('aba');
+      setPop({ type: 'tech', id: tech });
+      return;
+    }
     const obj = viewRef.current?.objectAt(cell) ?? null;
     if (obj) softly('aba');
     if (obj) setPop({ type: 'object', obj });
@@ -233,11 +260,21 @@ export default function World() {
     else setPop(null);
   };
 
+  const onPlaneRef = useRef<(m: PlaneMessage) => void>(() => {});
+  onPlaneRef.current = (m) => {
+    softly('aba');
+    const t = m.route?.startsWith('/mundo#') ? readTarget(m.route.slice(6)) : null;
+    if (t?.tech) visitTech(t.tech);
+    else if (m.route) navigate(m.route);
+    else toast(m.text);
+  };
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const view = new WorldView(canvas, {
       onTap: (c) => onTapRef.current(c),
+      onPlane: (m) => onPlaneRef.current(m),
       // Cada quadro desenhado reposiciona o popup (acompanha arraste, zoom e giro).
       onFrame: () => {
         tagsFrame.current?.();
@@ -269,6 +306,22 @@ export default function World() {
     viewRef.current?.setTown(sites, land.town.sewer);
     viewRef.current?.setCalls(land.town.incidents.teams, land.town.incidents.calls);
   }, [objects, land.town]);
+
+  // Peças das pesquisas: o lugar sai da mesma conta em todos os aparelhos.
+  const techs = useMemo(() => {
+    const spots = new Map(techSpots(objects ?? []).map((s) => [s.id, s]));
+    return land.techs.flatMap((t) => {
+      const spot = spots.get(t.id);
+      return spot ? [{ ...t, ...spot }] : [];
+    });
+  }, [objects, land.techs]);
+  useEffect(() => {
+    if (objects)
+      viewRef.current?.setTechs(techs.map(({ id, x, y, w, h, done }) => ({ id, x, y, w, h, done })));
+  }, [objects, techs]);
+  useEffect(() => {
+    viewRef.current?.setPlanes(land.planes.minutes, land.planes.messages);
+  }, [land.planes]);
 
   async function reload() {
     const { objects: list, ...rest } = await api<WorldData>('/world');
@@ -441,6 +494,15 @@ export default function World() {
     setPop({ type: 'object', obj: o });
   }
 
+  /** Leva a câmera à peça de uma pesquisa e abre a explicação. */
+  function visitTech(id: string) {
+    const t = techs.find((x) => x.id === id);
+    if (!t) return;
+    setPlaces(false);
+    viewRef.current?.focus({ x: t.x + (t.w - 1) / 2, y: t.y + (t.h - 1) / 2 }, 1.9);
+    setPop({ type: 'tech', id });
+  }
+
   const myLot = useMemo(
     () => (objects ?? []).find((o) => plotByObject.get(o.id)?.mine) ?? null,
     [objects, plotByObject],
@@ -468,6 +530,10 @@ export default function World() {
     if (!t || !objects) return;
     // Lido uma vez: voltar ou atualizar não abre de novo.
     history.replaceState(history.state, '', location.pathname);
+    if (t.to === 'pesquisa') {
+      if (t.tech) visitTech(t.tech);
+      return;
+    }
     const firm =
       t.to === 'terreno' ? undefined : (myFirms.find((c) => c.companyId === t.companyId) ?? myFirms[0]);
     const at = objects.find((o) => o.id === firm?.objectId) ?? (t.to === 'empresa' ? null : myLot);
@@ -573,12 +639,18 @@ export default function World() {
   useEffect(() => {
     viewRef.current?.setPaused(!!page);
   }, [page]);
+  // Nenhum avião começa a passar por cima de um popup, de uma folha ou de uma ferramenta.
+  const quiet = !!(pop || page || tool || choosing || places || news);
+  useEffect(() => {
+    viewRef.current?.setQuiet(quiet);
+  }, [quiet]);
 
   const selectedId = pop?.type === 'object' ? pop.obj.id : page?.type === 'detail' ? page.id : null;
   const selected = useMemo(
     () => (objects ?? []).find((o) => o.id === selectedId) ?? null,
     [objects, selectedId],
   );
+  const tech = pop?.type === 'tech' ? (techs.find((t) => t.id === pop.id) ?? null) : null;
   useEffect(() => {
     viewRef.current?.setSelection(selected);
   }, [selected]);
@@ -740,7 +812,9 @@ export default function World() {
         ? { kind: 'lote', x: pop.cell.x, y: pop.cell.y, rot: 0 }
         : pop?.type === 'confirm' && preview
           ? preview.p
-          : null;
+          : tech
+            ? { kind: 'lote', x: tech.x + (tech.w - 1) / 2, y: tech.y + (tech.h - 1) / 2, rot: 0 }
+            : null;
   const at = anchor && viewRef.current ? viewRef.current.screenPoint(anchor) : null;
 
   return (
@@ -899,6 +973,29 @@ export default function World() {
         {pop && at ? (
           <Popover x={at.x} y={at.y} onClose={() => (pop.type === 'confirm' ? endTool() : setPop(null))}>
             {pop.type === 'object' ? objectPop(selected ?? pop.obj) : null}
+            {tech ? (
+              <>
+                <div className="pop-title">{tech.name}</div>
+                <div className="pop-sub">
+                  {tech.done ? techProp(tech.id)!.text : 'Pesquisa em andamento. A peça aparece aqui no fim.'}
+                </div>
+                <div className="pop-actions">
+                  <PopAction
+                    icon={<FlaskConical size={18} />}
+                    label="Ver pesquisas"
+                    primary
+                    onClick={() => navigate('/governo#ciencia')}
+                  />
+                  {isAdmin ? (
+                    <PopAction
+                      icon={<Hammer size={18} />}
+                      label="Construir"
+                      onClick={() => setPage({ type: 'build', cell: { x: tech.x, y: tech.y } })}
+                    />
+                  ) : null}
+                </div>
+              </>
+            ) : null}
             {pop.type === 'empty' ? (
               <>
                 <div className="pop-title">Área livre</div>
@@ -989,6 +1086,18 @@ export default function World() {
                       : 'Atributos e obras prontas'
               }
               onClick={() => navigate(land.town.voting ? '/bairro#votacao' : '/bairro')}
+            />
+          ) : null}
+          {techs.length ? (
+            <Place
+              pic={<Thumb id="ciencia" size={52} />}
+              title="Pesquisas no bairro"
+              text={
+                techs.some((t) => t.done)
+                  ? `${techs.filter((t) => t.done).length} no mapa. Veja a mais nova`
+                  : 'A primeira está em andamento'
+              }
+              onClick={() => visitTech((techs.filter((t) => t.done).at(-1) ?? techs[0]!).id)}
             />
           ) : null}
           {myLot ? (

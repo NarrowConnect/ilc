@@ -84,7 +84,7 @@ apps/worker      pg-boss: renda diária, expiração de sessões de atividade, c
 apps/rooms       Serviço de salas do jogo dos espiões (WebSocket, salas na memória, uma réplica; doc 39)
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
   src/screens    Telas (Feed, Incidents, Stories, Composer, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Town, Resources, Login, Onboarding)
-  src/world      three.js: models.ts (modelos em código) e scene.ts (WorldView)
+  src/world      three.js: models.ts (modelos em código), scene.ts (WorldView), tech-models.ts e techs.ts (peças das pesquisas) e plane.ts (avião com faixa)
   src/spy        Jogo dos espiões: conexão, ronda 3D na horizontal (Match.tsx, arquivo-scene.ts) e painel de teste; aparência (look3d.ts) (doc 39)
   src/conflict   Mapa de guerra 3D (war-scene.ts), peças (soldier.ts, pieces.ts), desafios (ChallengeGame.tsx) e, em services/, as cenas dos 20 serviços e a ajuda (doc 49)
   src/arcade     Telas dos novos mini jogos: casca (Shell.tsx), peças 3D (kit.ts) e um arquivo por jogo (doc 42)
@@ -146,7 +146,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Som** (doc 44): botões, abas e avisos já soam sozinhos. Momento importante chama `play()`, tela viva usa `useAmbient()`, e jogo novo entra em `GAME_SCENES`. Nunca toque áudio fora de `src/sound`. A única gravação é o hino (doc 54). Pergunta nova no Quiz Constitucional precisa estar em `constitution-text.ts`.
 - **Microinterações** (doc 45): `Button` e `Spinner` já mostram trabalho e falha sozinhos; falha nunca vira lista vazia. Fim de jogo usa `FinaleView`, `celebrate()` só para conquista de verdade e vibração só por `buzz()`.
 - **Manutenção** (doc 51): rota nova já nasce fechada durante a manutenção. A tela é a de `src/maintenance.ts`; partida ao vivo usa `holdMaintenance()`.
-- **Tarefa que conta avisa na hora** (doc 50): gravação nova que cumpra uma área do plano entra em `movesPlan`, em `net.ts`. Atalho para o Mundo leva ao lugar certo: `/mundo#terreno`, `/mundo#produzir` ou `/mundo#empresa/<id>/<aba>`.
+- **Tarefa que conta avisa na hora** (doc 50): gravação nova que cumpra uma área do plano entra em `movesPlan`, em `net.ts`. Atalho para o Mundo leva ao lugar certo: `/mundo#terreno`, `/mundo#produzir`, `/mundo#empresa/<id>/<aba>` ou `/mundo#pesquisa/<id>`.
 - **Tela vazia** diz o que vai aparecer ali e, quando der, tem um botão. Nota interna do catálogo nunca chega ao jogador.
 - **Janela alta** (`Sheet` com `tall`): o conteúdo rola; use `.talk` para rolar só a lista e `.sheet-foot` para prender o botão principal acima da barra do celular.
 - Tema escuro, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.
@@ -233,6 +233,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Infiltrados (doc 39, completo): salas abertas ou com chave, 8 tarefas sorteadas, sabotagens, dossiê, aparência, moderação e prédio no Mundo (`WorldKind.opens`); o equilíbrio se mede com `pnpm --filter @nd/rooms sim`;
   - bairro vivo (doc 53, etapa 2; job `town.tick`, tela `/bairro`): seis atributos que somam ou tiram produção, votação da próxima obra e nove obras coletivas; nasce desligado (`town.open`);
   - polícia e bombeiros (doc 53, etapa 3; tela `/ocorrencias`): duas carreiras, quatro jogos e ocorrências que rendem XP e Segurança, nunca Đ, e nunca agem sobre outro jogador; as perguntas das provas entram por `POST /admin/careers/import`;
+  - pesquisas no mapa e aviões (doc 53, etapa 4): pesquisa nova em `SEED_TECHS` precisa de peça em `TECH_PROPS`; a peça é enfeite calculado no aparelho, nunca linha do mapa; o avião leva fatos do jogo e recados do admin, nunca texto de jogador;
   - recursos do dia (`/recursos`, doc 14, seção 17): cota diária garantida por cidadão no Mercado Nacional (`market.citizen_daily_quota`);
   - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; questionário a cada dois dias de uso e painel `/admin/alpha`. Sem função nova antes do fim da avaliação;
 - **Aguardando o dono:**

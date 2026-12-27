@@ -113,6 +113,7 @@ describe('catálogo das obras', () => {
       'town.incidents',
       'town.incidents_open',
       'town.open',
+      'town.plane_minutes',
       'town.vote_days',
       'town.works',
     ]);

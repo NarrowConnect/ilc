@@ -1,4 +1,4 @@
-import { PRODUCTS, TOWN_MATERIALS, type TownMaterial, type TownWorkSpec } from '@nd/shared';
+import { BANNER, PRODUCTS, TOWN_MATERIALS, type TownMaterial, type TownWorkSpec } from '@nd/shared';
 import {
   ArrowDown,
   ArrowUp,
@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
-import { ago, money, whenAhead } from '../format';
+import { ago, money, when, whenAhead } from '../format';
 import { navigate } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
@@ -788,6 +788,7 @@ function Admin({
         <span className="sm">Verba da Infraestrutura</span>
         <b>{money(admin.ministryCents)}</b>
       </div>
+      <Banners />
       {data.work ? (
         <ConfirmButton
           variant="danger"
@@ -837,5 +838,108 @@ function Admin({
         </p>
       </section>
     </>
+  );
+}
+
+interface BannerRow {
+  id: string;
+  text: string;
+  endsAt: string;
+}
+const HOURS = [
+  { value: 6, label: '6 horas' },
+  { value: 24, label: '1 dia' },
+  { value: 72, label: '3 dias' },
+  { value: 168, label: '7 dias' },
+];
+
+/** Recados que os aviões levam numa faixa sobre o Mundo (doc 53, etapa 4). */
+function Banners() {
+  const toast = useToast();
+  const [items, setItems] = useState<BannerRow[] | null>(null);
+  const [text, setText] = useState('');
+  const [hours, setHours] = useState(24);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+    try {
+      setItems((await api<{ items: BannerRow[] }>('/admin/town/banners')).items);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+  useEffect(() => void load(), [load]);
+  const run = async (path: string, body: unknown, ok: string) => {
+    try {
+      await api(path, { body });
+      toast(ok, 'ok');
+      await load();
+      return true;
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível salvar', 'danger');
+      return false;
+    }
+  };
+  const clean = text.trim();
+  return (
+    <section>
+      <h3 className="sec">Recados nos aviões</h3>
+      <p className="sm" style={{ margin: '0 0 8px' }}>
+        O avião passa com a faixa sobre o Mundo, para todos os jogadores.
+      </p>
+      {failed ? <LoadFail retry={load} /> : null}
+      {items?.length ? (
+        <div className="list">
+          {items.map((b) => (
+            <div className="it" key={b.id}>
+              <div className="grow">
+                <div className="h">{b.text}</div>
+                <div className="sm">No ar até {when(b.endsAt)}</div>
+              </div>
+              <Button
+                variant="secondary"
+                onClick={() => run(`/admin/town/banners/${b.id}/end`, {}, 'Recado fora do ar')}
+              >
+                Tirar
+              </Button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {items && items.length < BANNER.maxOpen ? (
+        <>
+          <Field label="Recado novo">
+            <input
+              className="input"
+              value={text}
+              maxLength={BANNER.maxText}
+              placeholder="Copa hoje às 20h"
+              onChange={(e) => setText(e.target.value)}
+            />
+            <span className="sm">
+              {clean.length} de {BANNER.maxText} letras
+            </span>
+          </Field>
+          <Field label="Tempo no ar">
+            <select className="input" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+              {HOURS.map((h) => (
+                <option key={h.value} value={h.value}>
+                  {h.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Button
+            block
+            disabled={clean.length < BANNER.minText}
+            onClick={async () => {
+              if (await run('/admin/town/banners', { text: clean, hours }, 'Recado no ar')) setText('');
+            }}
+          >
+            Colocar no ar
+          </Button>
+        </>
+      ) : null}
+    </section>
   );
 }

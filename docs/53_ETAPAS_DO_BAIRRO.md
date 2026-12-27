@@ -8,7 +8,7 @@
 | 1 | Mapa novo e mudança grátis | – | `0052` | Não | Na `main` (falta o dono implantar e trocar o mapa) |
 | 2 | Bairro vivo | 1 | `0053` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
 | 3 | Polícia e bombeiros | 2 | `0054` | Não | Na `main` (falta o dono implantar e importar as provas) |
-| 4 | Pesquisas no mapa e aviões | 1 | Sim | Não | A fazer |
+| 4 | Pesquisas no mapa e aviões | 1 | `0055` | Não | Programada e testada na branch (falta o dono autorizar a `main`) |
 | 5 | Empresa que cresce | – | Sim | Sim | A fazer |
 | 6 | Porto e trem | 2 e 5 | Sim | Sim | A fazer |
 | 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | Sim | Sim | A fazer |
@@ -158,9 +158,51 @@ As perguntas dos exames e os textos da Biblioteca **não estão no repositório*
 
 ## Etapa 4: pesquisas no mapa e aviões
 
-- `shared/tech-props.ts`: cada uma das 37 tecnologias com peça, lugar e texto. O mapa lê `unlocked_technologies`.
-- **Tabela:** `town_banners` (texto, período, quem criou) para as faixas do admin, com auditoria. Avisos do jogo saem de fatos já gravados.
-- Um avião por vez, no máximo a cada 5 minutos; nada no modo economia nem com movimento reduzido.
+| Campo | Indústria | Tocar na peça | Placa de pesquisa em andamento | Avião com faixa | Recados do admin |
+| --- | --- | --- | --- | --- | --- |
+| ![Campo](assets/bairro-etapa4/campo.jpg) | ![Indústria](assets/bairro-etapa4/industria.jpg) | ![Peça](assets/bairro-etapa4/peca.jpg) | ![Placa](assets/bairro-etapa4/placa.jpg) | ![Avião](assets/bairro-etapa4/aviao.jpg) | ![Recados](assets/bairro-etapa4/recados.jpg) |
+
+### Como funciona
+
+| Parte | Regra |
+| --- | --- |
+| Peças | Cada uma das 37 pesquisas tem uma peça. Pronta, ela aparece no bairro; em andamento, há uma placa no lugar. O efeito da pesquisa não muda |
+| Quando vale | Assim que o deploy terminar, mesmo com o bairro vivo desligado. As pesquisas já concluídas aparecem na hora |
+| Lugar | Calculado no aparelho: o preferido ou, se estiver ocupado, o livre mais perto. Desvia de tudo o que existe e dos lugares de obra futura. Sem espaço, a peça não aparece |
+| O que não é | A peça não é objeto do mapa: não ocupa lote, não impede construção e não se move no Construir. Se alguém construir ali, ela muda de lugar. Árvore e flor debaixo dela só deixam de ser desenhadas |
+| Tocar | Popup com o nome, o que a peça mostra e **Ver pesquisas**. Em Governo, Ciência, cada pesquisa diz o que mudou no bairro e tem **Ver no mapa** |
+| Sem lugar fixo | Rodovias modernas põe canteiro nas ruas; Cidades inteligentes põe semáforo nos cruzamentos; Satélites e Estação orbital passam no céu à noite |
+| Avião | Um por vez. O primeiro sai 20 segundos depois de abrir o Mundo e os outros a cada `town.plane_minutes` (5, `ilustrativo`; 0 desliga). Tocar nele leva ao assunto |
+| O que ele diz | Recados do admin e pesquisa concluída nas últimas 24 horas. Com o bairro aberto, também votação, obra em andamento e obra pronta nas últimas 24 horas. Nunca leva texto de jogador |
+| Quando não passa | Com janela, ferramenta ou tela aberta, no modo economia e com movimento reduzido |
+| Recado | Em Nosso bairro, Administrar: de 3 a 40 letras, de 1 hora a 7 dias, até três no ar. Fica na auditoria |
+| Aviso no celular | Assunto **Pesquisas no bairro**, uma vez por pesquisa concluída (doc 36) |
+
+### Onde está
+
+- **Regras:** `packages/shared/src/tech-props.ts` (peça, lugar e texto) e `planes.ts` (limites do recado). Pesquisa nova em `SEED_TECHS` precisa de uma peça: o teste cobra.
+- **Servidor:** `packages/core/src/planes.ts`. Tabela `town_banners`, migration `0055`.
+- **Mapa:** em `apps/web/src/world`, `tech-parts.ts` (peças básicas), `tech-models.ts` (os 37 modelos), `techs.ts` (desenho e toque) e `plane.ts` (avião).
+
+| Rota | Quem | O que faz |
+| --- | --- | --- |
+| `GET /world` | cidadão | Passa a trazer `techs` e `planes` |
+| `GET /admin/town/banners` | admin | Recados no ar |
+| `POST /admin/town/banners` | admin | Cria com `{ text, hours }` |
+| `POST /admin/town/banners/:id/end` | admin | Tira do ar antes da hora |
+
+### Peso
+
+Com 36 peças e uma placa no mapa, o quadro passa de 164 mil para 189 mil triângulos e de 22 para 26 chamadas de desenho.
+
+### Pôr no ar
+
+1. Deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem. Não precisa de APK novo.
+2. Nada para ligar. Para calar os aviões, ponha 0 em `town.plane_minutes`, na Configuração.
+
+### O que falta conferir
+
+- Medir num celular de verdade.
 
 ## Etapa 5: empresa que cresce
 

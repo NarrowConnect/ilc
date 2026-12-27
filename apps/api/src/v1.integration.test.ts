@@ -749,6 +749,25 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect(again.json()).toMatchObject({ questions: 0, library: 0 });
   });
 
+  it('aviões: recado só da administração, com limite, e aparece no Mundo de todos', async () => {
+    const u = await loginEmail('piloto@nd.dev');
+    await post('/api/v1/me/onboarding', { ...citizen, nickname: 'piloto_um' }, u.token);
+    const admin = await loginEmail('provas@nd.dev');
+    const url = '/api/v1/admin/town/banners';
+    expect((await post(url, { text: 'Oi, nação', hours: 6 }, u.token)).statusCode).toBe(403);
+    expect((await post(url, { text: 'a'.repeat(41), hours: 6 }, admin.token)).json().code).toBe(
+      'BANNER_TEXT',
+    );
+    expect((await post(url, { text: 'Oi, nação', hours: 0 }, admin.token)).statusCode).toBe(400);
+    const made = await post(url, { text: '  Oi,   nação ', hours: 6 }, admin.token);
+    expect(made.json()).toMatchObject({ text: 'Oi, nação' });
+    const seen = (await get('/api/v1/world', u.token)).json();
+    expect(seen.techs).toEqual([]);
+    expect(seen.planes).toMatchObject({ minutes: 5, messages: [{ text: 'Oi, nação', route: null }] });
+    expect((await post(`${url}/${made.json().id}/end`, {}, admin.token)).json()).toEqual({ ended: true });
+    expect((await get('/api/v1/world', u.token)).json().planes.messages).toEqual([]);
+  });
+
   it('manutenção: fecha para os jogadores, a administração entra, e fica na auditoria', async () => {
     const u = await loginEmail('parado@nd.dev');
     const admin = await loginEmail('conteudo@nd.dev');

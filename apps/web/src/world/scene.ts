@@ -1,9 +1,11 @@
-import { footprint, WORLD_SIZE, worldKind, type WorldPlacement } from '@nd/shared';
+import { cellsOf, footprint, SOFT_KINDS, WORLD_SIZE, worldKind, type WorldPlacement } from '@nd/shared';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { daylight, fxUniforms, hash2, localHour, QualityMeter, withFx } from './fx';
 import { WorldLife, type LifeCall, type LifeTeams } from './life';
 import { C, modelGeometry, plotHouseHeight, plotHouseKind, siteKind } from './models';
+import { Banner, type PlaneMessage } from './plane';
+import { WorldTechs, type TechMark } from './techs';
 
 export interface WorldObj extends WorldPlacement {
   id: string;
@@ -60,6 +62,10 @@ export class WorldView {
     this.invalidate();
   });
   private life = new WorldLife(this.material, this.fx);
+  private techs = new WorldTechs(this.material);
+  private plane = new Banner(this.material);
+  /** Popup, ferramenta ou escolha de lote: nenhum avião começa a passar. */
+  private quiet = false;
   private paused = false;
   private lastFrame = 0;
   private lastLight = 0;
@@ -88,7 +94,12 @@ export class WorldView {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    private opts: { onTap: (cell: Cell | null) => void; onFrame?: () => void },
+    private opts: {
+      onTap: (cell: Cell | null) => void;
+      onFrame?: () => void;
+      /** Tocou na faixa de um avião. */
+      onPlane?: (m: PlaneMessage) => void;
+    },
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -136,7 +147,7 @@ export class WorldView {
     rock.position.set(WORLD_SIZE / 2, -2.4, WORLD_SIZE / 2);
     island.add(top, base, rock);
     this.ground = top;
-    this.scene.add(island, this.lawn(), this.life.group);
+    this.scene.add(island, this.lawn(), this.life.group, this.techs.group, this.plane.group);
     this.life.setQuality(this.meter.level);
     this.applyLight();
 
@@ -248,8 +259,52 @@ export class WorldView {
       if (o.kind === 'rua') this.roads.add(`${o.x},${o.y}`);
     }
     for (const k of dirty) this.rebuildChunk(k);
-    if (dirty.size) this.life.setMap(list, (x, y) => this.occupancy.has(`${x},${y}`));
+    if (dirty.size) this.life.setMap(list, this.busy);
     this.invalidate();
+  }
+
+  /** Casa com elemento do mapa ou com a peça de uma pesquisa: sem matinho por baixo. */
+  private busy = (x: number, y: number) => this.occupancy.has(`${x},${y}`) || !!this.techs.at(x, y);
+
+  /** Peças das pesquisas (doc 53, etapa 4). O verde solto por baixo delas some do desenho. */
+  setTechs(marks: TechMark[]) {
+    const key = JSON.stringify(marks);
+    if (key === this.techKey) return;
+    this.techKey = key;
+    const mask = new Map<string, number>();
+    const step = [
+      [0, -1],
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+    ] as const;
+    for (const k of this.roads) {
+      const [x, y] = k.split(',').map(Number) as [number, number];
+      mask.set(
+        k,
+        step.reduce((a, [dx, dy], i) => a | (this.roads.has(`${x + dx},${y + dy}`) ? 1 << i : 0), 0),
+      );
+    }
+    this.techs.set(marks, mask);
+    for (const k of new Set([...this.objects.values()].map((o) => this.chunkKey(o.x, o.y))))
+      this.rebuildChunk(k);
+    this.life.setMap([...this.objects.values()], this.busy);
+    this.invalidate();
+  }
+  private techKey = '[]';
+  techAt(cell: Cell): string | null {
+    return this.techs.at(cell.x, cell.y);
+  }
+
+  /** Faixas que os aviões mostram e o intervalo entre eles. */
+  setPlanes(minutes: number, messages: PlaneMessage[]) {
+    this.plane.set(minutes, messages);
+  }
+  launchPlane() {
+    this.plane.launch();
+  }
+  setQuiet(on: boolean) {
+    this.quiet = on;
   }
 
   /** Obras do bairro em andamento (por elemento) e se as ruas já têm tampas de esgoto (doc 53). */
@@ -265,7 +320,7 @@ export class WorldView {
     this.life.setTown(
       ids.flatMap((id) => (next.has(id) && this.objects.get(id) ? [this.objects.get(id)!] : [])),
       sewer,
-      (x, y) => this.occupancy.has(`${x},${y}`),
+      this.busy,
     );
     this.invalidate();
   }
@@ -316,7 +371,11 @@ export class WorldView {
     }
     const parts: THREE.BufferGeometry[] = [];
     for (const o of this.objects.values())
-      if (this.chunkKey(o.x, o.y) === key) parts.push(this.placedGeometry(o));
+      if (
+        this.chunkKey(o.x, o.y) === key &&
+        !(SOFT_KINDS.includes(o.kind) && cellsOf(o).some(([x, y]) => this.techs.at(x, y)))
+      )
+        parts.push(this.placedGeometry(o));
     if (parts.length === 0) return;
     const geo = mergeGeometries(parts, false);
     for (const p of parts) p.dispose();
@@ -536,7 +595,13 @@ export class WorldView {
       const dt = Math.min(0.2, (time - this.lastFrame) / 1000);
       this.lastFrame = time;
       this.fx.uTime.value = time / 1000;
-      this.life.update(performance.now() / 1000, dt);
+      const now = performance.now() / 1000;
+      this.life.update(now, dt);
+      // No modo economia só cai o confete: peças paradas e nenhum avião.
+      if (this.meter.level > 0) {
+        this.techs.update(now, this.fx.uNight.value, this.target);
+        this.plane.update(now, dt, this.camera, this.target, !this.quiet);
+      }
     }
     const moved = this.needsRender;
     this.needsRender = false;
@@ -582,7 +647,10 @@ export class WorldView {
   pick(x: number, y: number): Cell | null {
     this.updateCamera();
     this.raycaster.setFromCamera(this.ndc(x, y), this.camera);
-    const hits = this.raycaster.intersectObjects([...this.chunks.values(), this.ground], false);
+    const hits = this.raycaster.intersectObjects(
+      [...this.chunks.values(), ...(this.techs.still ? [this.techs.still] : []), this.ground],
+      false,
+    );
     const hit = hits[0];
     if (!hit) return null;
     const p = hit.point.clone();
@@ -634,7 +702,13 @@ export class WorldView {
     const wasTap = this.drag && !this.drag.moved && this.pointers.size === 1;
     this.pointers.delete(e.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
-    if (wasTap) this.opts.onTap(this.pick(e.clientX, e.clientY));
+    if (wasTap) {
+      this.updateCamera();
+      this.raycaster.setFromCamera(this.ndc(e.clientX, e.clientY), this.camera);
+      const said = this.quiet ? null : this.plane.hit(this.raycaster);
+      if (said) this.opts.onPlane?.(said);
+      else this.opts.onTap(this.pick(e.clientX, e.clientY));
+    }
     if (this.pointers.size === 0) this.drag = null;
   };
 
@@ -653,6 +727,8 @@ export class WorldView {
     this.canvas.removeEventListener('wheel', this.onWheel);
     for (const m of this.chunks.values()) m.geometry.dispose();
     this.life.dispose();
+    this.techs.dispose();
+    this.plane.dispose();
     this.renderer.dispose();
   }
 }

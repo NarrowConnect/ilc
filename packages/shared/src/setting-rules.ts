@@ -90,6 +90,10 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'town.works': bySchema(townWorksSchema),
   'town.incidents': bySchema(incidentRulesSchema),
   'town.incidents_open': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
+  'town.plane_minutes': (v) =>
+    v === 0 || (Number.isInteger(v) && (v as number) >= 2 && (v as number) <= 60)
+      ? null
+      : 'Use de 2 a 60 minutos, ou 0 para desligar',
   'town.open': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'survey.enabled': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'market.reference_prices': bySchema(perProductSchema),

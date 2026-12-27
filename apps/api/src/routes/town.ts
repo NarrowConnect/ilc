@@ -1,12 +1,15 @@
 import {
   incidentsOverview,
   cancelTownWork,
+  createBanner,
+  endBanner,
+  openBanners,
   giveMaterial,
   giveWorkDay,
   townOverview,
   voteTown,
 } from '@nd/core';
-import { TOWN_MATERIALS, TOWN_WORK_IDS } from '@nd/shared';
+import { BANNER, TOWN_MATERIALS, TOWN_WORK_IDS } from '@nd/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
@@ -42,4 +45,18 @@ export async function townRoutes(app: FastifyInstance, ctx: DomainContext & { gu
   app.post('/admin/town/works/:id/cancel', { preHandler: ctx.guards.admin }, async (req) =>
     cancelTownWork(ctx.db, req.user!.id, idOf(req)),
   );
+
+  // Recados nas faixas dos aviões (etapa 4).
+  const admin = { preHandler: ctx.guards.admin };
+  app.get('/admin/town/banners', admin, async () => ({ items: await openBanners(ctx.db) }));
+  app.post('/admin/town/banners', admin, async (req) => {
+    const body = z
+      .object({
+        text: z.string().max(200),
+        hours: z.number().int().min(BANNER.minHours).max(BANNER.maxHours),
+      })
+      .parse(req.body);
+    return createBanner(ctx.db, req.user!.id, body);
+  });
+  app.post('/admin/town/banners/:id/end', admin, async (req) => endBanner(ctx.db, req.user!.id, idOf(req)));
 }

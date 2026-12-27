@@ -37,7 +37,7 @@ Plano completo: `docs/16_PLANO_FASES_5_E_6.md`. Esta é a fatia A (núcleo + ace
 
 ## 3. Tela
 
-Governo → aba **Ciência**: índice de saúde, vagas, PP/h, aceleradores, árvore por área com estado, barra de PP e botão Acelerar; admin inicia/cancela pesquisas e gerencia instalações. Captura: `docs/assets/pesquisa/ciencia.png`.
+Governo → aba **Ciência**: índice de saúde, vagas, PP/h, aceleradores, árvore por área com estado, barra de PP e botão Acelerar; admin inicia/cancela pesquisas e gerencia instalações. Captura: `docs/assets/pesquisa/ciencia.png`. Cada pesquisa tem uma peça no Mundo, com o botão **Ver no mapa** (doc 53, etapa 4).
 
 ## 4. Pendente
 

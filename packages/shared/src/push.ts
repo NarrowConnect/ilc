@@ -42,6 +42,11 @@ export const PUSH_TOPICS = [
     title: 'Ocorrências',
     about: 'Para policiais e bombeiros: quando o bairro chama.',
   },
+  {
+    id: 'pesquisas',
+    title: 'Pesquisas no bairro',
+    about: 'Quando uma pesquisa do país termina e muda o mapa.',
+  },
   { id: 'votacao', title: 'Votação aberta', about: 'Quando uma etapa da votação popular começa.' },
   {
     id: 'eventos',

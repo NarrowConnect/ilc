@@ -121,5 +121,5 @@ pnpm install && pnpm -r build && pnpm test
 - **Layout refinado (2.2.0):** aplicado em todas as telas ([detalhes](docs/35_LAYOUT_REFINADO.md)).
 - **Avisos no celular (2.3.0):** código pronto, esperando as chaves ([detalhes](docs/36_AVISOS_NO_CELULAR.md)).
 - **Eventos da Democracia:** de volta, em Governo ([detalhes](docs/37_EVENTOS_DA_DEMOCRACIA.md)).
-- **Bairro que cresce:** mapa maior, obras coletivas, e polícia e bombeiros atendendo ocorrências ([detalhes](docs/53_ETAPAS_DO_BAIRRO.md)).
+- **Bairro que cresce:** mapa maior, obras coletivas, polícia e bombeiros atendendo ocorrências, e pesquisas que aparecem no mapa ([detalhes](docs/53_ETAPAS_DO_BAIRRO.md)).
 - Próximo: login com Google no APK e o resto da Fase 5. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).
