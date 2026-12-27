@@ -146,9 +146,11 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 - Agenda em Governo, com inscrição e vagas.
 - A administração convoca pelo grupo do WhatsApp e avisa os inscritos no celular.
 
-**Constituição e hino (doc 51):** resumo da Constituição por assunto em Governo, e o hino na entrada, em Governo e na promoção.
+**Constituição e hino (doc 54):** resumo da Constituição por assunto em Governo, e o hino na entrada, em Governo e na promoção.
 
 **Revisão da experiência (doc 50):** aviso na hora quando uma tarefa conta, balões e lista de lugares no Mundo, atalhos que abrem o lugar certo e provas de carreira explicadas.
+
+**Manutenção (doc 51):** o admin fecha e reabre o jogo durante um deploy; os jogadores veem uma tela que volta sozinha.
 
 ### Avisos no celular (doc 36)
 

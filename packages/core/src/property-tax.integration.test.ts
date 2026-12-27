@@ -83,7 +83,7 @@ describe.skipIf(!baseUrl)('IPI por período de 30 dias (integração)', () => {
   it('primeira residência isenta; lote de empresa paga; idempotente', async () => {
     const u = await citizen();
     await move(u, 2000_00, true, 'ipi-f1');
-    const lote = await placeObject(db, admin, { kind: 'lote', x: 2, y: 2 });
+    const lote = await placeObject(db, admin, { kind: 'lote', x: 2, y: 22 });
     await openCompany(db, u, { name: 'Fazenda IPI', activity: 'fazenda', objectId: lote.id });
 
     // A casa inicial (primeira residência) não gera imposto, nem em nível alto.

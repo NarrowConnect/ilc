@@ -5,7 +5,7 @@ import { Button, Card, Sheet } from '../ui';
 import { Thumb } from '../ui/Art';
 import { CONSTITUTION } from './constitution-text';
 
-/** Governo → Constituição: ler por assunto o que o Quiz Constitucional pergunta (doc 51). */
+/** Governo → Constituição: ler por assunto o que o Quiz Constitucional pergunta (doc 54). */
 export function Constitution() {
   const [at, setAt] = useState<number | null>(null);
   const text = useRef<HTMLDivElement>(null);

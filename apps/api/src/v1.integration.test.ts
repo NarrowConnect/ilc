@@ -1,6 +1,7 @@
 import { ActivityRegistry, bootstrapState, DomainError, registerMinigames } from '@nd/core';
-import { createDb, otpCodes, prepareTestDatabase, seedDefaults, xpEvents } from '@nd/db';
+import { auditLog, createDb, otpCodes, prepareTestDatabase, seedDefaults, xpEvents } from '@nd/db';
 import { PRODUCT_IDS } from '@nd/shared';
+import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
@@ -545,7 +546,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     const del = (url: string, token: string) =>
       app.inject({ method: 'DELETE', url, headers: { authorization: `Bearer ${token}` } });
 
-    expect((await get('/api/v1/world', u.token)).json()).toMatchObject({ size: 40, objects: [] });
+    expect((await get('/api/v1/world', u.token)).json()).toMatchObject({ size: 50, objects: [] });
     expect(
       (await post('/api/v1/admin/world/objects', { kind: 'casa', x: 1, y: 1 }, u.token)).statusCode,
     ).toBe(403);
@@ -561,7 +562,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
       (await post('/api/v1/admin/world/objects', { kind: 'casa', x: 2, y: 1 }, admin.token)).json().code,
     ).toBe('OVERLAP');
     expect(
-      (await post('/api/v1/admin/world/objects', { kind: 'casa', x: 40, y: 1 }, admin.token)).statusCode,
+      (await post('/api/v1/admin/world/objects', { kind: 'casa', x: 50, y: 1 }, admin.token)).statusCode,
     ).toBe(400);
     expect(
       (await post('/api/v1/admin/world/objects', { kind: 'ovni', x: 5, y: 5 }, admin.token)).statusCode,
@@ -604,6 +605,18 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await post('/api/v1/admin/world/template', { replace: true }, admin.token)).json().code).toBe(
       'WORLD_HAS_OWNERS',
     );
+
+    // Mudar de lugar: uma vez grátis. A troca do mapa é só do admin, e aqui o bairro novo já foi carregado.
+    const lot = after.objects.find(
+      (o: { id: string; kind: string }) => o.kind === 'lote' && o.id !== claim.json().objectId,
+    );
+    const move = () =>
+      post('/api/v1/world/plots/move', { cnp: after.myPlots[0].cnp, objectId: lot.id }, u.token);
+    expect((await move()).json()).toEqual({ objectId: lot.id });
+    expect((await move()).json().code).toBe('NO_MOVES');
+    expect((await get('/api/v1/admin/world/growth', u.token)).statusCode).toBe(403);
+    expect((await post('/api/v1/admin/world/growth', {}, u.token)).statusCode).toBe(403);
+    expect((await get('/api/v1/admin/world/growth', admin.token)).json().code).toBe('WORLD_ALREADY_GROWN');
   });
 
   it('eventos: só a administração cria, convoca e vê nomes; o cidadão se inscreve', async () => {
@@ -682,6 +695,42 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     const no = { decision: 'procedente', note: 'Sem motivo' };
     expect((await post(`/api/v1/admin/spy/reports/${id}/decide`, no, u.token)).statusCode).toBe(403);
     expect((await post(`/api/v1/admin/spy/reports/${id}/decide`, no, admin.token)).statusCode).toBe(404);
+  });
+
+  it('manutenção: fecha para os jogadores, a administração entra, e fica na auditoria', async () => {
+    const u = await loginEmail('parado@nd.dev');
+    const admin = await loginEmail('conteudo@nd.dev');
+    const put = (payload: object, token: string) =>
+      app.inject({
+        method: 'PUT',
+        url: '/api/v1/admin/maintenance',
+        payload,
+        headers: { authorization: `Bearer ${token}` },
+      });
+    expect((await put({ on: true, message: '' }, u.token)).statusCode).toBe(403);
+    expect((await put({ on: true, message: 'Voltamos às 15h' }, admin.token)).statusCode).toBe(200);
+    try {
+      const closed = await get('/api/v1/me', u.token);
+      expect(closed.statusCode).toBe(503);
+      expect(closed.json()).toMatchObject({ code: 'MAINTENANCE', details: { message: 'Voltamos às 15h' } });
+      expect((await get('/api/v1/me')).statusCode).toBe(503);
+      expect((await get('/api/v1/me', admin.token)).statusCode).toBe(200);
+      // Token vencido ou inválido: 401, para o app renovar a sessão do admin.
+      expect((await get('/api/v1/me', 'invalido')).statusCode).toBe(401);
+      // Aberto para todos: saber que está fechado, a configuração pública e entrar na conta.
+      expect((await get('/api/v1/maintenance')).json()).toMatchObject({
+        on: true,
+        message: 'Voltamos às 15h',
+      });
+      expect((await get('/api/v1/config')).statusCode).toBe(200);
+      expect((await post('/api/v1/auth/otp/request', { identifier: 'xx1' })).statusCode).toBe(400);
+      expect((await get('/api/health')).statusCode).toBe(200);
+    } finally {
+      expect((await put({ on: false, message: '' }, admin.token)).statusCode).toBe(200);
+    }
+    expect((await get('/api/v1/me', u.token)).statusCode).toBe(200);
+    const log = await db.select().from(auditLog).where(eq(auditLog.action, 'maintenance.updated'));
+    expect(log.map((l) => (l.newData as { on: boolean }).on)).toEqual([true, false]);
   });
 
   it('sem token: 401 no formato padrão', async () => {

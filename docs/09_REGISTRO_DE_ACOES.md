@@ -1390,11 +1390,54 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 ## 27/12/2026 — Constituição para ler e hino no jogo
 
 - **Pedidos do dono:** ler a Constituição na aba Governo, para saber sobre o quiz; o hino enviado por ele na entrada e em Governo; 15 segundos dele na promoção.
-- **Feito:** [doc 51](51_CONSTITUICAO_E_HINO.md). Aba Constituição com oito assuntos, que cobrem as 42 perguntas do banco; hino com chave própria no Perfil e botão nas telas.
+- **Feito:** [doc 54](54_CONSTITUICAO_E_HINO.md). Aba Constituição com oito assuntos, que cobrem as 42 perguntas do banco; hino com chave própria no Perfil e botão nas telas.
 - **Decisão:** o texto é um resumo do que já foi aprovado, porque o oficial, de 104 artigos, não está nos arquivos do projeto.
-- **Pendente:** o dono enviar o texto oficial; ouvir num celular; autorização para a `main`.
+- **Enviada à `main`** com autorização do dono (27/12/2026).
+- **Pendente:** o dono enviar o texto oficial; ouvir num celular.
+
+## 27/12/2026 — Plano do bairro que cresce com os jogadores
+
+- **Pedido do dono:** plano em PDF com protótipo para obras em conjunto com atributos (água, saúde, comida e felicidade), cadeias de produção, porto, exportações com prazo, aeroporto, aviões com avisos, trem e pesquisas visíveis no bairro. Ele pediu perguntas antes do PDF e imagens para cada ideia.
+- **Decisões do dono (cartões):** votação dos jogadores; ajuda com material e trabalho; atributo baixo também reduz a produção; ampliar a própria empresa; fundo próprio para exportações; programar tudo assim que aprovar, sem esperar os 7 dias da Alpha.
+- **Feito:** [doc 52](52_PLANO_BAIRRO_QUE_CRESCE.md) e [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), com cenas 3D e 11 telas. **Nada foi programado no jogo.**
+- **Pendente:** as decisões do doc 52, seção 11.
+
+**Segunda versão, no mesmo dia.** O dono pediu educação, xerife que sobe para a polícia, bombeiros, esgoto e saneamento, quartel, mapa maior e troca do bairro sem descartar terreno, empresa ou produção.
+
+- **Feito:** PDF com 31 páginas, 17 imagens 3D novas e cinco telas novas. O plano passou de 12 para 20 obras e de quatro para seis atributos.
+- **Leitura do pedido:** o mapa real tem 40×40 lotes, não 12×12. A proporção de 12 para 15 leva a 50×50.
+- **Achado:** `loadStarterWorld` hoje recusa a troca com terrenos ocupados. A trava só sai junto com a troca segura (doc 52, seção 7).
+- O plano era o doc 50 e virou o 52, porque a revisão da experiência ficou com o 50 e outra entrega usa o 51. **Nada foi programado no jogo.**
+
+**Terceira versão, no mesmo dia.** O dono pediu os avisos novos, o que anda no mapa e as pesquisas de hoje demonstradas no mapa.
+
+- **Feito:** PDF com 37 páginas, um desenho para cada uma das 37 pesquisas, doze tipos de veículos e pessoas, cinco assuntos de aviso e um vídeo do movimento.
+- **Achado:** no Mundo de hoje, carros e pessoas são só cenário, sem ligação com o jogo.
+- **Porto e aeroporto evoluem por pesquisa**, a pedido do dono: três níveis cada, com cinco pesquisas novas. PDF com 38 páginas.
+- **APK:** nenhuma etapa do plano pede APK novo. Os avisos no celular seguem dependendo das chaves do doc 36, seção 5.
 
 ---
+
+## 27/12/2026 — Manutenção do jogo durante o deploy
+
+- **Pedido do dono:** colocar o jogo em manutenção enquanto faz o deploy, antes do plano do bairro (exceção aos 7 dias da Alpha).
+- **Feito:** [doc 51](51_MANUTENCAO.md). Botão do admin com recado opcional, bloqueio no servidor para quem não é da administração, tela que volta sozinha e a mesma tela quando a API está fora do ar.
+- **Escolhas (o dono pode mudar):** o worker continua rodando; só os avisos no celular esperam a reabertura. O jogo não reabre sozinho.
+- **Achado:** se o worker estiver parado à 00:00, a renda daquele dia não sai sozinha. Já era assim; por enquanto, evitar deploy em cima da meia-noite.
+- **Conferido:** testes, tipos, lint e formatação; telas em 384 e 320 px, com o jogo fechando, a API caindo e voltando. O deploy de verdade no Easypanel não foi testado.
+- **Sem** migration, parâmetro novo ou APK novo.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
+- **Pendente:** o dono implantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem. A tela só ajuda a partir do deploy seguinte.
+
+---
+
+## 27/12/2026 — Bairro que cresce, etapa 1: mapa novo
+
+- **Decisão do dono:** plano aprovado, com as 14 decisões. O modo de manutenção sai antes, em conversa própria. As etapas são entregues uma a uma (doc 53).
+- **Programado:** mapa de 50 × 50, troca que mantém terrenos, empresas, obras e produções, e uma mudança grátis por terreno e por empresa. Migration `0052`.
+- **Diferença do plano:** a troca não refaz o que o admin montou; só tira árvores no caminho e lotes vazios em lugar guardado.
+- **Corrigido junto:** lote de empresa encerrada aparecia como terreno esperando lugar.
+- **Pendente:** autorização para enviar à `main`, deploy e a troca pelo botão em Construir. Falta medir num celular de verdade.
 
 ## Próximos passos (em ordem)
 

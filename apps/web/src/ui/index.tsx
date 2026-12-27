@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import { useBack } from '../router';
-import { loadFailed, screenRetry, writeStartedBy } from '../net';
+import { loadFailed, screenRetry, serverBack, writeStartedBy } from '../net';
 import { buzz, softly } from '../sound';
 import './ui.css';
 import './feed.css';
@@ -464,14 +464,11 @@ export function LoadFail({
 export function Spinner({ quiet, retry }: { quiet?: boolean; retry?: () => void }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => (quiet ? undefined : loadFailed.on(() => setFailed(true))), [quiet]);
-  if (failed)
-    return (
-      <LoadFail
-        retry={() => {
-          setFailed(false);
-          (retry ?? screenRetry.emit)();
-        }}
-      />
-    );
+  const again = () => {
+    setFailed(false);
+    (retry ?? screenRetry.emit)();
+  };
+  useEffect(() => (failed ? serverBack.on(again) : undefined));
+  if (failed) return <LoadFail retry={again} />;
   return <div className="spinner" role="status" aria-label="Carregando" />;
 }

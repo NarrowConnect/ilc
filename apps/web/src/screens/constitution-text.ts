@@ -1,5 +1,5 @@
 /**
- * O que se lê na aba Constituição, em Governo (doc 51). Resumo por assunto, tirado só do que o projeto já
+ * O que se lê na aba Constituição, em Governo (doc 54). Resumo por assunto, tirado só do que o projeto já
  * aprovou (doc 01): artigo só aparece quando a fonte o cita. Cobre tudo o que o Quiz Constitucional
  * pergunta, e o teste confere. O texto oficial, de 104 artigos, entra aqui quando o dono enviar.
  */

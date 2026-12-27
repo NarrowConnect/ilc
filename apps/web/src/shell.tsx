@@ -24,6 +24,7 @@ import {
   UserRound,
   VenetianMask,
   Wallet,
+  Wrench,
   CalendarDays,
 } from 'lucide-react';
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
@@ -189,6 +190,12 @@ const MORE_ADMIN = [
     label: 'Infiltrados',
     about: 'Partidas, equilíbrio, links de teste e relatos.',
     Icon: Bug,
+  },
+  {
+    path: '/admin/manutencao',
+    label: 'Manutenção do jogo',
+    about: 'Fecha o jogo para os jogadores enquanto você publica uma versão.',
+    Icon: Wrench,
   },
   {
     path: '/admin/config',

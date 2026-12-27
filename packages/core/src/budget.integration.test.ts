@@ -71,7 +71,7 @@ describe.skipIf(!baseUrl)('orçamento público (integração)', () => {
         idempotencyKey: 'fund-orc',
       }),
     );
-    const lote = await placeObject(db, a1, { kind: 'lote', x: 8, y: 8 });
+    const lote = await placeObject(db, a1, { kind: 'lote', x: 8, y: 28 });
     const co = await openCompany(db, u!.id, { name: 'Obras Ltda', activity: 'fazenda', objectId: lote.id });
     companyId = co.id;
     companyAccount = (await db.select().from(companies).where(eq(companies.id, co.id)))[0]!.accountId;

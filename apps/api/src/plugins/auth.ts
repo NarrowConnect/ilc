@@ -23,6 +23,8 @@ export function authGuards(ctx: DomainContext) {
     return req.user;
   }
   return {
+    /** Quem está pedindo, sem exigir cadastro nem papel. */
+    identify: requireUser,
     authenticate: async (req: FastifyRequest, _reply: FastifyReply) => {
       await requireUser(req);
     },

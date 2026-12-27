@@ -1,6 +1,6 @@
 # 44 — Sons do aplicativo
 
-Som de fundo, das telas, dos momentos e dos toques, pedido do dono em 24/12/2026. Tudo é feito na hora pelo próprio aparelho, sem arquivo de áudio. A exceção é o hino, enviado pelo dono ([doc 51](51_CONSTITUICAO_E_HINO.md)).
+Som de fundo, das telas, dos momentos e dos toques, pedido do dono em 24/12/2026. Tudo é feito na hora pelo próprio aparelho, sem arquivo de áudio. A exceção é o hino, enviado pelo dono ([doc 54](54_CONSTITUICAO_E_HINO.md)).
 
 ## 1. O que toca
 

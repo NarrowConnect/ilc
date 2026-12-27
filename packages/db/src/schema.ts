@@ -328,6 +328,10 @@ export const plots = pgTable('plots', {
     .unique()
     .references((): AnyPgColumn => worldObjects.id, { onDelete: 'restrict' }),
   placedAt: timestamp('placed_at', { withTimezone: true }),
+  /** Mudanças de lugar grátis que ainda restam (doc 52, seção 7). */
+  freeMoves: integer('free_moves').notNull().default(1),
+  /** Quando a troca do mapa levou o terreno para a Recepção; o dono é avisado. */
+  relocatedAt: timestamp('relocated_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .default(sql`now()`),
@@ -434,6 +438,19 @@ export const rewardGrants = pgTable(
  * Elementos do mapa (prédios, ruas, lotes, natureza) numa grade de lotes.
  * Só admins editam no piloto; cada mudança vai para a auditoria.
  */
+/** Trocas do mapa inteiro. `snapshot` é a cópia do mapa anterior. */
+export const worldVersions = pgTable('world_versions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  /** modelo: bairro inicial carregado; troca: o mapa cresceu com os terrenos no lugar. */
+  kind: text('kind', { enum: ['modelo', 'troca'] }).notNull(),
+  snapshot: jsonb('snapshot').notNull(),
+  report: jsonb('report').notNull(),
+  createdBy: uuid('created_by').references(() => users.id),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
 export const worldObjects = pgTable(
   'world_objects',
   {

@@ -14,6 +14,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  Wrench,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, type Wallet as WalletT } from '../api';
@@ -145,6 +146,7 @@ export function Citizen() {
               <Row to="/moderacao" Icon={Flag} label="Moderação" n={pend('moderacao')} />
               <Row to="/admin/carreiras" Icon={BookOpen} label="Conteúdo das carreiras" />
               <Row to="/admin/economia" Icon={BarChart3} label="Painel de economia" />
+              <Row to="/admin/manutencao" Icon={Wrench} label="Manutenção do jogo" />
               <Row to="/admin/config" Icon={SlidersHorizontal} label="Configuração" />
             </div>
           </>

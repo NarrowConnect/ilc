@@ -2753,7 +2753,7 @@ button.trait {
   color: var(--muted);
 }
 
-/* Texto para ler com calma: Constituição (doc 51) */
+/* Texto para ler com calma: Constituição (doc 54) */
 .law {
   display: grid;
   gap: 18px;
@@ -2772,4 +2772,75 @@ button.trait {
   gap: 8px;
   margin: 0;
   padding-left: 18px;
+}
+
+/* Manutenção (doc 51): acima de tudo, inclusive janelas e avisos */
+.upkeep {
+  position: fixed;
+  inset: 0;
+  z-index: 97;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: calc(20px + var(--safe-top)) var(--gutter) calc(20px + var(--safe-bottom));
+  background: var(--bg);
+  text-align: center;
+}
+.upkeep-box {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 340px;
+  margin: auto;
+}
+.upkeep-box img {
+  border-radius: 50%;
+}
+.upkeep-box p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.upkeep-bar {
+  position: relative;
+  width: 120px;
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+.upkeep-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 60% 0 0;
+  border-radius: 2px;
+  background: var(--text);
+  animation: upkeep-bar 1.6s ease-in-out infinite alternate;
+}
+@keyframes upkeep-bar {
+  to {
+    transform: translateX(150%);
+  }
+}
+.upkeep-strip {
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + var(--safe-bottom));
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 20px;
+  transform: translateX(-50%);
+  background: var(--warn);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
 }

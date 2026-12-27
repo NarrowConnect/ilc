@@ -7,6 +7,7 @@ import {
   marketTrades,
   militaryServices,
   plotBuilds,
+  plots,
   productionRuns,
   profiles,
   pushDevices,
@@ -15,6 +16,7 @@ import {
   snppCycles,
   users,
   warState,
+  worldVersions,
   type Db,
 } from '@nd/db';
 import {
@@ -27,7 +29,22 @@ import {
   type PushRules,
   type PushTopic,
 } from '@nd/shared';
-import { and, asc, count, desc, eq, gt, inArray, isNull, lte, ne, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { promotionNews } from './careers.js';
 import { eventNews } from './events.js';
 import { getSettings } from './settings.js';
@@ -213,6 +230,35 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
       route: '/mundo#terreno',
       at: b.completedAt!,
     });
+
+  // O mapa cresceu (doc 52): um aviso por dono, com o que aconteceu com o lugar dele.
+  const [grown] = await db
+    .select()
+    .from(worldVersions)
+    .where(and(eq(worldVersions.kind, 'troca'), gt(worldVersions.createdAt, since)));
+  if (grown) {
+    const owners = await db
+      .select({
+        userId: plots.ownerUserId,
+        moved: sql<boolean>`bool_or(${plots.relocatedAt} is not null)`,
+      })
+      .from(plots)
+      .where(isNotNull(plots.worldObjectId))
+      .groupBy(plots.ownerUserId);
+    for (const o of owners)
+      if (o.userId)
+        out.push({
+          userId: o.userId,
+          topic: 'terreno',
+          key: `bairro:${grown.id}`,
+          title: 'O bairro cresceu',
+          body: o.moved
+            ? 'Seu terreno foi para a quadra da Recepção, com tudo o que tinha. Você pode mudar de graça.'
+            : 'Seu terreno continua no mesmo lugar. Se quiser, mude uma vez de graça.',
+          route: '/mundo#terreno',
+          at: grown.createdAt,
+        });
+  }
 
   const runs = await db
     .select({ run: productionRuns, owner: companies.ownerUserId, company: companies.name })
