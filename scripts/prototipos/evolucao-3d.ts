@@ -891,6 +891,381 @@ for (const [nome, [monta, v]] of Object.entries(pecas))
     look([v * 1.5, v * 1.75 + alvo, v * 2.4], [nome === 'porto' ? 1.3 : 0, alvo, 0], 18.5);
   };
 
+/** Uma peça para cada pesquisa de hoje (`SEED_TECHS`): o que aparece no bairro quando ela termina. */
+const vila = (x: number, z: number, n = 4) => {
+  for (let i = 0; i < n; i++) kind(['casa', 'sobrado', 'casa', 'casa_grande'][i % 4]!, x + i * 1.3, z);
+};
+const estrada = (z: number) => {
+  for (let x = -9; x < 9; x++) kind('rua', x, z, 0, 10);
+};
+const turma = (l: [number, number][], s = 0.24) =>
+  l.forEach(([x, z], i) => gente(x, z, [C.red, C.gold, C.roofBlue, C.pink, C.roofTeal][i % 5]!, 0.3, s));
+const PEQ: Record<string, [() => void, number]> = {
+  mecanizacao_agricola: [
+    J([E.campo(3.6), 0, 0], [E.trator(), 0.5, 0.35, 0.1, 1.9], [E.trator(C.red), -0.9, -0.45, 0, 1.9]),
+    2.3,
+  ],
+  irrigacao: [J([E.campo(3.6), 0, 0], [E.irriga(), 0, 0.1, 0, 1.15]), 2.3],
+  agricultura_precisao: [
+    () => {
+      J([E.campo(3.6), 0, 0])();
+      [
+        [-0.9, 1.1, 0],
+        [0.5, 0.85, 0.5],
+        [1.1, 1.3, -0.5],
+      ].forEach(([x, y, z]) => g0(E.drone(), x!, z!, { y, s: 1.3 }));
+    },
+    2.5,
+  ],
+  manejo_florestal: [
+    () => {
+      for (let i = 0; i < 15; i++)
+        g0(
+          new Mb().pine(0, 0, 0.8 + (i % 3) * 0.35).build(),
+          -1.6 + (i % 5) * 0.8,
+          -0.9 + Math.floor(i / 5) * 0.85,
+        );
+    },
+    2.4,
+  ],
+  educacao_basica: [
+    () => {
+      J([M('escola'), 0, -0.5], [E.onibus(), 0.9, 1.35, 0, 1.3])();
+      turma([
+        [-1.3, 1.1],
+        [-0.8, 1.25],
+        [-0.3, 1.05],
+        [0.1, 1.3],
+      ]);
+    },
+    2.8,
+  ],
+  formacao_tecnica: [J([E.tecnica(), 0, 0], [E.trator(C.orange), 1.2, 1.3, 0.3, 1.3]), 2.8],
+  universidades_avancadas: [J([M('universidade'), -0.9, 0.2], [E.predio(1.5, C.wallYellow), 1.7, -0.2]), 3.3],
+  pos_graduacao: [
+    J(
+      [M('universidade'), -1.1, 0.3],
+      [E.predio(2.7, C.wallBlue), 1.5, -0.3, 0, 0.9],
+      [E.observatorio(), 2.9, 0.6, 0, 0.6],
+    ),
+    4,
+  ],
+  rede_eletrica: [
+    () => {
+      estrada(-0.1);
+      vila(-2.4, -1.4);
+      for (let i = 0; i < 4; i++) kind('poste', -2.5 + i * 1.4, 0.9);
+    },
+    2.5,
+  ],
+  energia_renovavel: [
+    J([E.solar(), -0.9, 0.4], [E.turbina(0.2), 0.7, -0.4, 0, 0.8], [E.turbina(0.9), 1.6, 0.2, 0, 0.65]),
+    3,
+  ],
+  hidreletrica: [J([E.represa(), 0, 0]), 2.8],
+  rede_inteligente: [
+    () => {
+      estrada(0.2);
+      J(
+        [E.predio(1.5, C.wallBlue), -1.4, -1],
+        [E.predio(1, C.wallGreen), 0.7, -1],
+        [E.painel(), 2, -0.5, 0, 0.9],
+      )();
+      for (let i = 0; i < 3; i++) kind('poste', -2 + i * 1.6, 1.15);
+    },
+    3,
+  ],
+  automacao_industrial: [
+    J([M('moinho'), -1.5, -0.2, 0, 1.2], [E.esteira(1.7), 0, 0.2], [M('padaria'), 1.5, -0.1, 0, 1.2]),
+    2.3,
+  ],
+  logistica_industrial: [
+    () => {
+      estrada(0.2);
+      J(
+        [M('fabrica'), -0.7, -1.1],
+        [E.caminhao(), 0.9, 0.86, 0, 1.5],
+        [E.caminhao(C.red, C.metal), -0.9, 0.5, Math.PI, 1.5],
+      )();
+    },
+    2.8,
+  ],
+  metalurgia_avancada: [J([M('siderurgica'), -0.8, 0, 0, 1.3], [E.forno(), 0.8, 0.1, 0, 1.1]), 2.2],
+  industria_integrada: [
+    J([M('fabrica'), -1.7, 0], [E.passarela(1.7), 0.1, 0.1], [E.maquinas(), 1.6, 0.1, 0, 1.4]),
+    2.9,
+  ],
+  rodovias_modernas: [
+    () => {
+      estrada(-0.9);
+      estrada(0.2);
+      g0(new Mb().box(20, 0.09, 0.14, C.leafDark, 0, 0, 0).build(), 0, 0.15);
+      [
+        [-1.6, -0.55, C.red],
+        [0.4, -0.2, C.white],
+        [1.6, -0.55, C.gold],
+        [-0.6, 0.55, C.roofTeal],
+        [1.1, 0.9, C.roofBlue],
+      ].forEach(([x, z, c]) => g0(E.carro(c as string), x as number, z as number, { s: 1.4 }));
+    },
+    2.3,
+  ],
+  ferrovias_modernas: [
+    J([E.estacao(), 0, -0.9], ...trilhos(9), [E.trem(['trigo', C.roofTeal]), 0.2, 0.9]),
+    3.7,
+  ],
+  portos_modernos: [pecas.porto![0], 5.2],
+  cidades_inteligentes: [
+    () => {
+      estrada(0.2);
+      J(
+        [E.semaforo(), -1, 1.35, 0, 1.1],
+        [E.painel(), 0.8, -0.5, 0, 1.2],
+        [E.carro(C.gold), 1.4, 0.9, 0, 1.4],
+      )();
+      vila(-2.6, -1.3, 2);
+    },
+    2.4,
+  ],
+  saneamento: [J([E.trataEsgoto(), 0, 0]), 2.9],
+  vacinacao_em_massa: [
+    () => {
+      J(
+        [E.tenda(), -1, -0.2, 0, 1.3],
+        [E.tenda('#cfeedd'), 0.4, -0.2, 0, 1.3],
+        [E.ambulancia(), 1.8, 0.5, 0.3, 1.5],
+      )();
+      turma([
+        [-1.3, 0.8],
+        [-0.8, 0.9],
+        [-0.2, 0.85],
+        [0.3, 0.95],
+        [0.8, 0.9],
+      ]);
+    },
+    2.4,
+  ],
+  medicina_avancada: [
+    () => {
+      J([E.saude(true), 0, 0])();
+      g0(E.helicoptero(), 0.95, 0.05, { y: 1.12, s: 0.8 });
+      g0(E.ambulancia(), 0.9, 1.35, { s: 1.4 });
+    },
+    3.2,
+  ],
+  biotecnologia: [J([E.estufa(), -1, 0], [M('laboratorio'), 1.2, -0.1]), 2.8],
+  computacao_basica: [J([M('escola'), -0.4, -0.3], [E.painel(), 1.6, 0.9, 0.2, 1]), 2.7],
+  redes_de_dados: [
+    J([E.predio(1.4, C.cream), -0.8, 0], [E.antena(), 0.9, 0.2, 0, 0.95], [E.antena(), 1.8, -0.3, 0, 0.7]),
+    3,
+  ],
+  inteligencia_artificial: [J([E.dados(), 0, 0, 0, 1.2]), 1.9],
+  criptografia: [J([M('banco_central'), -0.6, -0.2], [E.cofre(), 1.3, 0.6, 0.2, 1.1]), 2.5],
+  comunicacoes_seguras: [J([E.quartel(), -0.7, 0, 0, 0.8], [E.antena(), 2.1, 0.3, 0, 1.2]), 3.7],
+  doutrina_defesa: [
+    () => {
+      J([E.quartel(), 0, 0])();
+      for (let i = 0; i < 8; i++)
+        guarda(-0.85 + (i % 4) * 0.55, 0.15 + Math.floor(i / 4) * 0.5, '#6f8455', '#55683f', 0, 0.2);
+    },
+    3,
+  ],
+  logistica_militar: [
+    () => {
+      estrada(-0.4);
+      J(
+        [E.jipe(), 1.7, 0.3, 0, 1.9],
+        [E.caminhao('#6f8455', '#55683f'), 0.3, 0.3, 0, 1.6],
+        [E.caminhao('#6f8455', '#55683f'), -1.4, 0.3, 0, 1.6],
+      )();
+    },
+    2.1,
+  ],
+  ciberdefesa: [
+    J(
+      [E.dados(), -0.4, 0],
+      [E.painel(), 1.3, 0.3, -0.1, 1],
+      [new Mb().flag(0, 0, 0, 1.4).build(), -1.6, 0.4],
+    ),
+    2.5,
+  ],
+  inteligencia_estrategica: [J([E.radar(), 0, 0, 0.5]), 3.1],
+  astronomia: [J([E.observatorio(), 0, 0]), 2.3],
+  satelites: [
+    () => {
+      J([E.parabolica(), -0.6, 0.1, 0.3, 1.1])();
+      g0(E.satelite(), 1, -0.3, { y: 1.35, r: 0.5, s: 1.1 });
+    },
+    2.5,
+  ],
+  lancadores_orbitais: [J([E.foguete(), 0, 0]), 3.1],
+  estacao_orbital: [() => {}, 2.4],
+};
+for (const [nome, [monta, v]] of Object.entries(PEQ))
+  cenas[`pq-${nome}`] = () => {
+    if (nome === 'estacao_orbital') {
+      // A que passa no céu, à noite.
+      sky('#0a1430', '#24407a');
+      light([3, 5, 4], 5);
+      for (let i = 0; i < 60; i++)
+        put(
+          ball(0.02 + (i % 3) * 0.012, '#fff'),
+          ((i * 37) % 120) / 10 - 6,
+          ((i * 53) % 70) / 10 - 3,
+          -4,
+        ).castShadow = false;
+      const o = solo(E.orbital(), 0, 0, 0);
+      o.rotation.set(0.75, 0.5, 0.2);
+      look([0, 0.6, 7], [0, 0, 0], 20);
+      return;
+    }
+    dia();
+    light([v * 0.9, v * 2, v * 1.4], v * 2.2);
+    chao(-40, -40, nome === 'portos_modernos' ? 1.6 : 40, 40);
+    monta();
+    fecha();
+    const alvo = v * 0.17;
+    look([v * 1.5, v * 1.75 + alvo, v * 2.4], [nome === 'portos_modernos' ? 1.3 : 0, alvo, 0], 18.5);
+  };
+
+/** Quem anda no mapa, em pé de igualdade com as peças: uma foto por tipo. */
+const ANDA: Record<string, [() => void, number]> = {
+  viatura: [J([E.viatura(), 0, 0]), 0.42],
+  autobomba: [J([E.autobomba(), 0, 0]), 0.72],
+  ambulancia: [J([E.ambulancia(), 0, 0]), 0.62],
+  onibus: [J([E.onibus(), 0, 0]), 0.75],
+  caminhao: [J([E.caminhao(), 0, 0]), 0.72],
+  lixo: [J([E.lixo(), 0, 0]), 0.68],
+  jipe: [J([E.jipe(), 0, 0]), 0.5],
+  drone: [() => g0(E.drone(), 0, 0, { y: 0.28 }), 0.6],
+  policial: [
+    () =>
+      [-0.18, 0.18].forEach((x, i) =>
+        guarda(x, 0, C.navy, '#1b2a4a', 0.4 - i * 0.5, 0.26, i ? [0, -2.7] : undefined),
+      ),
+    0.6,
+  ],
+  bombeiro: [() => [-0.18, 0.18].forEach((x, i) => guarda(x, 0, C.orange, C.red, 0.4 - i * 0.5, 0.26)), 0.6],
+  crianca: [
+    () =>
+      turma(
+        [
+          [-0.32, 0],
+          [0, 0.1],
+          [0.32, -0.02],
+        ],
+        0.2,
+      ),
+    0.6,
+  ],
+  tropa: [
+    () => [-0.4, -0.13, 0.14, 0.41].forEach((x) => guarda(x, 0, '#6f8455', '#55683f', 0.2, 0.24)),
+    0.68,
+  ],
+};
+for (const [nome, [monta, v]] of Object.entries(ANDA))
+  cenas[`a-${nome}`] = () => {
+    dia();
+    light([v * 0.9, v * 2, v * 1.4], v * 2.2);
+    chao(-40, -40, 40, 40);
+    g0(
+      new Mb().box(60, 0.02, 1.1, C.asphalt, 0, 0, 0).box(60, 0.025, 0.03, C.line, 0, 0, 0.42).build(),
+      0,
+      0,
+    );
+    monta();
+    fecha();
+    look([v * 1.7, v * 1.35, v * 2.6], [0, v * 0.32, 0], 24);
+  };
+
+/** O bairro em movimento: cada veículo segue a sua rota. */
+cenas.movimento = () => {
+  dia();
+  light([10, 14, 12], 15, [4, 0, 2]);
+  chao(-40, -40, 60, 50);
+  const via = new Set<string>();
+  for (let i = -16; i < 26; i++) via.add(`${i},4`).add(`4,${i}`);
+  for (const c of via) {
+    const [x, z] = c.split(',').map(Number) as [number, number];
+    const t = (a: number, b: number) => via.has(`${a},${b}`);
+    kind('rua', x, z, 0, +t(x, z - 1) | (+t(x + 1, z) * 2) | (+t(x, z + 1) * 4) | (+t(x - 1, z) * 8));
+  }
+  g0(E.delegacia(), 5.6, 1.9);
+  g0(E.bombeiros(), 9, 1.9);
+  g0(E.creche(), 0.5, 1.9);
+  g0(E.saude(true), -3.2, 1.9);
+  kind('escola', 5.6, 5.4);
+  kind('padaria', 9.4, 5.6);
+  kind('mercado', 11, 5.5);
+  ['casa', 'sobrado', 'casa_grande', 'casa', 'sobrado'].forEach(
+    (k, i) => (kind(k, 2.7 - i * 1.3, 5.6), kind(k, 2.7 - i * 1.3, 7.4)),
+  );
+  ['sobrado', 'casa', 'casa_grande', 'casa'].forEach(
+    (k, i) => (kind(k, 5.5 + i * 1.4, -0.4), kind(k, 2.4 - i * 1.5, -0.4)),
+  );
+  for (let i = 0; i < 16; i++) g0(new Mb().tree(0, 0, 1.3).build(), -7 + i * 1.5, i % 2 ? 9.2 : -1.8);
+  for (let x = -18; x < 28; x++) g0(E.trilho(true), x, 10.2);
+  fecha();
+  const v = (geo: THREE.BufferGeometry, s: number) => {
+    const m = solo(geo);
+    m.scale.setScalar(s);
+    return m;
+  };
+  // [veículo, eixo, faixa, sentido, começo, quanto anda]
+  const frota: [THREE.Object3D, 'x' | 'z', number, 1 | -1, number, number][] = [
+    [v(E.viatura(), 1.5), 'x', 4.7, 1, 1.2, 9],
+    [v(E.autobomba(), 1.4), 'x', 4.7, 1, -1.6, 9],
+    [v(E.ambulancia(), 1.35), 'x', 4.3, -1, 11, 8],
+    [v(E.onibus(), 1.3), 'x', 4.3, -1, 6.6, 6],
+    [v(E.caminhao(), 1.3), 'z', 4.3, 1, -1.5, 5],
+    [v(E.lixo(), 1.3), 'z', 4.7, -1, 9.6, 5],
+    [v(E.carro(C.gold), 1.35), 'x', 4.7, 1, 6.2, 9],
+    [v(E.jipe(), 1.4), 'x', 4.3, -1, 14, 8],
+  ];
+  const trem = v(E.trem(['trigo', C.roofTeal, 'tabua', C.orange]), 1);
+  const passos = [
+    [C.navy, '#1b2a4a', 6.2],
+    [C.navy, '#1b2a4a', 6.7],
+    [C.orange, C.red, 9.6],
+    [C.orange, C.red, 10.2],
+  ].map(([r, h, x]) => {
+    const p = person({
+      skin: '#c98d5f',
+      hair: '#33241c',
+      shirt: r as string,
+      pants: '#33415c',
+      hat: h as string,
+    });
+    p.scale.setScalar(0.25);
+    put(p, x as number, 0.04, 3.93).rotation.y = Math.PI / 2;
+    return [p, x as number] as const;
+  });
+  const fila = [0, 1, 2, 3, 4].map((i) =>
+    gente(0.6 + i * 0.45, 5.1, [C.red, C.gold, C.roofBlue, C.pink, C.roofTeal][i]!, Math.PI / 2, 0.18),
+  );
+  const a = put(faixa('DELEGACIA PRONTA', '#1f5fbf', 6), 0, 3.1, 2.2);
+  a.scale.setScalar(0.72);
+  anda = (u) => {
+    for (const [o, eixo, f, s, c, l] of frota) {
+      const p = c + s * u * l;
+      if (eixo === 'x') o.position.set(p, 0.03, f);
+      else o.position.set(f, 0.03, p);
+      o.rotation.y = eixo === 'x' ? (s > 0 ? 0 : Math.PI) : s > 0 ? -Math.PI / 2 : Math.PI / 2;
+    }
+    trem.position.set(-3 + u * 12, 0, 10.7);
+    passos.forEach(([p, x], i) => {
+      p.position.x = x + u * 1.2;
+      p.position.y = 0.04 + Math.abs(Math.sin(u * 28 + i)) * 0.025;
+    });
+    fila.forEach((p, i) => {
+      p.position.x = 0.6 + i * 0.45 + u * 1.4;
+      p.position.y = 0.04 + Math.abs(Math.sin(u * 30 + i)) * 0.03;
+    });
+    a.position.x = 4 + u * 7;
+  };
+  look([15.5, 11.5, 22], [4.6, 0.7, 4.1], 24);
+};
+
 await document.fonts.load("800 40px 'Archivo Variable'");
 cenas[cena]!();
 const desenha = (u: number) => {

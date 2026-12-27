@@ -1399,6 +1399,12 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Achado:** `loadStarterWorld` hoje recusa a troca com terrenos ocupados. A trava só sai junto com a troca segura (doc 52, seção 7).
 - O plano era o doc 50 e virou o 52, porque a revisão da experiência ficou com o 50 e outra entrega usa o 51. **Nada foi programado no jogo.**
 
+**Terceira versão, no mesmo dia.** O dono pediu os avisos novos, o que anda no mapa e as pesquisas de hoje demonstradas no mapa.
+
+- **Feito:** PDF com 37 páginas, um desenho para cada uma das 37 pesquisas, doze tipos de veículos e pessoas, cinco assuntos de aviso e um vídeo do movimento.
+- **Achado:** no Mundo de hoje, carros e pessoas são só cenário, sem ligação com o jogo.
+- **APK:** nenhuma etapa do plano pede APK novo. Os avisos no celular seguem dependendo das chaves do doc 36, seção 5.
+
 ---
 
 ## Próximos passos (em ordem)

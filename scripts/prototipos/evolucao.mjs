@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const aqui = import.meta.dirname;
 const [out, ...only] = process.argv.slice(2);
 const telas =
-  'bairro votacao obra ampliar configurar porto navio trem aeroporto mundo pesquisa trocar mudar policia ocorrencia escola'.split(
+  'bairro votacao obra ampliar configurar porto navio trem aeroporto mundo pesquisa trocar mudar policia ocorrencia escola peca bloqueio avisos'.split(
     ' ',
   );
 const web = path.join(aqui, '../../apps/web');

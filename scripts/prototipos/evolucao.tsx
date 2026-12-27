@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   Clock,
   Droplets,
+  Bell,
   Building2,
   Flame,
   GraduationCap,
@@ -622,6 +623,77 @@ const telas: Record<string, () => ReactNode> = {
         <Button>Votar</Button>
       </div>
     </div>
+  ),
+  peca: () => (
+    <div className="mapa">
+      <img src={src('pesquisa-depois')} alt="" style={{ objectPosition: '30% 50%' }} />
+      <div className="balao">
+        <Linha
+          i={
+            <Ic>
+              <FlaskConical />
+            </Ic>
+          }
+          t="Energia renovável"
+          s="Pesquisa terminada em 20/12"
+          d={<Pill tone="ok">Pronta</Pill>}
+        />
+        <p>Trouxe os painéis solares e as turbinas para o bairro.</p>
+        <Button block>Ver a pesquisa</Button>
+      </div>
+    </div>
+  ),
+  bloqueio: () => (
+    <div className="mapa bloqueio">
+      <img src={src('mundo')} alt="" />
+      <div className="relogio-grande">
+        <b>13:20</b>
+        <span>domingo, 27 de dezembro</span>
+      </div>
+      <div className="avisos">
+        {(
+          [
+            ['Fumaça na Rua 3', 'Bombeiros: a ocorrência fica aberta até as 14h40.', 'agora'],
+            ['Navio de Valdória', 'Sai em 2 horas e compra um produto que você tem.', '12 min'],
+            ['Posto de saúde pronto', 'Seu nome está na placa. Veja no mapa.', '1 h'],
+            ['Irrigação terminou', 'As fazendas do bairro mudaram.', '3 h'],
+          ] as const
+        ).map(([t, x, h]) => (
+          <div key={t}>
+            <small>
+              <Bell size={13} /> Nação Digital <i>{h}</i>
+            </small>
+            <b>{t}</b>
+            <span>{x}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  ),
+  avisos: () => (
+    <Tela t="Avisos no celular" sub="Escolha os assuntos">
+      <h3>Novos com o bairro</h3>
+      <Card>
+        {(
+          [
+            ['Obras do bairro', 'Obra pronta, fase nova e material que falta', true],
+            ['Ocorrências', 'Só para polícia e bombeiros', true],
+            ['Porto, trem e aeroporto', 'Quando compram o que você tem', true],
+            ['Seu terreno', 'Mudança de lugar e bairro novo', true],
+            ['Pesquisas no bairro', 'O que terminou e mudou o mapa', false],
+          ] as const
+        ).map(([t, x, on]) => (
+          <Linha key={t} t={t} s={x} d={<span className={`chave ${on ? 'on' : ''}`} />} />
+        ))}
+      </Card>
+      <h3>Continuam como hoje</h3>
+      <Card>
+        {['Obras e produção', 'Promoção na carreira', 'Votação aberta'].map((t) => (
+          <Linha key={t} t={t} d={<span className="chave on" />} />
+        ))}
+      </Card>
+      <p className="obs">Silêncio das 22h às 8h e no máximo 8 avisos por dia, somando todos.</p>
+    </Tela>
   ),
   pesquisa: () => (
     <Tela t="Irrigação" sub="Pesquisa · Agricultura" pe={<Button block>Ajudar nesta pesquisa</Button>}>

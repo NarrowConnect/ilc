@@ -4,7 +4,7 @@
 
 ![O bairro como Metrópole](assets/evolucao/capa.jpg)
 
-- **Para o dono:** [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), 31 páginas (segunda versão, com educação, polícia, bombeiros, quartel, esgoto, mapa maior e troca segura).
+- **Para o dono:** [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), 37 páginas (terceira versão, com avisos novos, movimento no mapa e o desenho das 37 pesquisas).
 - **Textos e valores:** `scripts/prototipos/textos-evolucao.mjs`, fonte única do PDF.
 
 ## 1. Decisões do dono (cartões de 27/12/2026)
@@ -19,6 +19,8 @@
 | Quando programar | Tudo assim que ele aprovar, sem esperar os 7 dias da Alpha |
 
 **Segundo pedido (27/12/2026):** incluir educação, xerife que sobe para a polícia com prédio próprio, bombeiros com prédio próprio, esgoto e saneamento, quartel, mapa maior ("12×12 para 15×15", com o padrão dos itens necessários) e troca do bairro sem descartar terreno, empresa ou produção.
+
+**Terceiro pedido (27/12/2026):** incluir os avisos novos, o que anda no mapa e as pesquisas de hoje demonstradas no mapa.
 
 ## 2. Como está hoje
 
@@ -102,6 +104,38 @@ São seis: Água e esgoto, Saúde, Comida, Educação, Segurança e Felicidade.
 - **Aviões:** um por vez, no máximo a cada 5 minutos. Avisos do jogo e do admin, com auditoria; nunca texto de jogador. Param com movimento reduzido e no modo economia.
 - **Pesquisas:** cada tecnologia ganha uma peça no mapa, lida de `unlocked_technologies`. As de Defesa mudam só a aparência.
 
+### Peças das pesquisas
+
+Cada uma das 37 tem o seu desenho (`PEQ`, em `evolucao-3d.ts`) e o seu texto (`pesquisas`, no arquivo de textos), com o mesmo id de `SEED_TECHS`. Durante a pesquisa, uma placa marca o lugar. Tocar na peça abre o balão com a pesquisa. Os efeitos de hoje não mudam.
+
+### O que anda no mapa
+
+![Cruzamento com viatura, bombeiros, ambulância, ônibus, trem e avião](assets/evolucao/movimento.jpg)
+
+- Hoje `WorldLife` só desenha cenário: até 34 carros e 84 pessoas, sem nada do servidor. Os carros e pessoas comuns continuam assim.
+- Entram doze tipos (`andando`, no arquivo de textos), além de trem, navios e aviões. Os novos dependem de um resumo que a API do Mundo passa a mandar: ocorrências abertas, produções terminadas há pouco, obras prontas e horários. O caminho é calculado no aparelho; a posição nunca vem do servidor.
+- Tudo cabe nos limites de hoje, em instâncias, um desenho por tipo. O modo economia e o movimento reduzido mostram menos.
+- Viatura, caminhão dos bombeiros, trem e avião são tocáveis e abrem a tela do assunto.
+- Privacidade: caminhão de carga não mostra nome de dono nem quantidade.
+
+### Avisos
+
+Cinco assuntos novos em `PUSH_TOPICS`, com a leitura em `findNews()`:
+
+| Assunto | Quando | Para quem |
+| --- | --- | --- |
+| Obras do bairro | Falta material que a pessoa produz, obra pronta, fase nova, atributo perto de cair | Todos |
+| Ocorrências | Ocorrência aberta da carreira | Só polícia e bombeiros ativos |
+| Porto, trem e aeroporto | Navio ou voo que compra o que a pessoa tem, navio a 2 horas de sair, trem que não levou | Quem tem o produto |
+| Seu terreno | Bairro trocado, terreno na Recepção, mudança grátis | Donos |
+| Pesquisas no bairro | Pesquisa terminada | Todos |
+
+- Valem as regras do doc 36: silêncio das 22h às 8h, 8 por dia somando tudo, resumo a partir de 3, sem saldo nem texto de outra pessoa.
+- A validade do aviso passa a ser a menor entre `maxAgeHours` e o prazo do assunto, para ninguém receber um voo que já saiu.
+- "Votação aberta", "Obras e produção" e "Promoção na carreira" passam a cobrir a votação da obra, a ampliação da empresa e as duas carreiras novas.
+- O envio no celular depende das chaves do dono (doc 36, seção 5). Dentro do jogo, os avisos saem por avião, balão no mapa, "Para você hoje" e contador do menu.
+- Cada etapa entrega os seus próprios avisos e o seu próprio movimento; não há etapa separada para eles.
+
 ## 10. Etapas
 
 1. Mapa novo: 50×50, quadra padrão, troca segura e mudança grátis.
@@ -130,6 +164,8 @@ As etapas 2, 5, 6, 7 e 8 pedem simulação de 20 e 90 jogadores. Registrar a dat
 | Preço para fora | Porto +25%, avião +40% |
 | Fundo das exportações | Đ100 mil, até Đ2 mil por dia |
 | Preço das ampliações | Đ2.500 e Đ4.500 |
+| Avisos no celular | Cinco assuntos novos, mesmo limite de 8 por dia |
+| Movimento no mapa | Cada veículo novo mostra algo que aconteceu no jogo |
 | Pesquisa nova | Aviação civil |
 
 ## 12. Gerar de novo

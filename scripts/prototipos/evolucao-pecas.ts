@@ -549,15 +549,15 @@ export function xerife() {
   return m.flag(1.78, 0.3, 0.05, 1.3).tree(0.2, 0.3, 0.7).build();
 }
 export function viatura(cor: string = C.white, faixa: string = C.navy) {
-  return new Mb()
+  const m = new Mb()
     .box(0.42, 0.09, 0.19, cor, 0, 0.06, 0)
     .box(0.43, 0.035, 0.195, faixa, 0, 0.08, 0)
     .box(0.22, 0.09, 0.17, C.glassDark, -0.02, 0.15, 0)
     .box(0.22, 0.015, 0.17, cor, -0.02, 0.24, 0)
     .box(0.05, 0.035, 0.07, C.red, -0.02, 0.255, 0.045)
     .box(0.05, 0.035, 0.07, '#3b7ff0', -0.02, 0.255, -0.045)
-    .box(0.34, 0.05, 0.2, C.dark, 0, 0.03, 0)
-    .build();
+    .box(0.3, 0.03, 0.17, C.dark, 0, 0.04, 0);
+  return rodas(m, [-0.13, 0.14], 0.05, 0.085).build();
 }
 /** Caminhão dos bombeiros, de frente para +X. */
 export function autobomba() {
@@ -703,12 +703,13 @@ export const hidrante = () =>
 export const bueiro = () =>
   new Mb().cyl(0.11, 0.11, 0.05, C.dark, 0, 0, 0, 14).cyl(0.08, 0.08, 0.055, C.metal, 0, 0, 0, 14).build();
 export const onibus = () =>
-  new Mb()
-    .box(0.8, 0.26, 0.26, C.gold, 0, 0.08, 0)
-    .box(0.72, 0.09, 0.27, C.glassDark, 0, 0.2, 0)
-    .box(0.81, 0.03, 0.27, C.dark, 0, 0.13, 0)
-    .box(0.6, 0.06, 0.28, C.dark, 0, 0.03, 0)
-    .build();
+  rodas(
+    new Mb()
+      .box(0.8, 0.26, 0.26, C.gold, 0, 0.08, 0)
+      .box(0.72, 0.09, 0.27, C.glassDark, 0, 0.2, 0)
+      .box(0.81, 0.03, 0.27, C.dark, 0, 0.13, 0),
+    [-0.25, 0.26],
+  ).build();
 /** Marcador de terreno com dono. */
 export const alfinete = (cor: string) =>
   new Mb()
@@ -716,3 +717,165 @@ export const alfinete = (cor: string) =>
     .ball(0.52, cor, 0, 1.35, 0, 2)
     .ball(0.24, C.white, 0, 1.42, 0.36, 1)
     .build();
+
+/** Rodas dos dois lados, para veículos de frente para +X. */
+function rodas(m: Mb, xs: number[], r = 0.07, z = 0.13) {
+  for (const x of xs)
+    for (const s of [-z, z])
+      m.add(new THREE.CylinderGeometry(r, r, 0.05, 12).rotateX(Math.PI / 2), C.dark, x, r, s);
+  return m;
+}
+export function caminhao(cor: string = C.roofBlue, carga: string = C.wood) {
+  const m = new Mb()
+    .box(0.22, 0.28, 0.26, cor, 0.34, 0.08, 0)
+    .box(0.03, 0.11, 0.2, C.glass, 0.45, 0.22, 0)
+    .box(0.6, 0.05, 0.27, C.dark, -0.08, 0.08, 0);
+  for (let i = 0; i < 3; i++) m.box(0.17, 0.2, 0.24, i % 2 ? C.gold : carga, -0.28 + i * 0.19, 0.13, 0);
+  return rodas(m, [-0.26, 0, 0.32]).build();
+}
+export function lixo() {
+  const m = new Mb()
+    .box(0.2, 0.27, 0.26, C.white, 0.34, 0.08, 0)
+    .box(0.03, 0.11, 0.2, C.glass, 0.44, 0.21, 0)
+    .box(0.56, 0.3, 0.27, C.leafDark, -0.05, 0.09, 0)
+    .box(0.1, 0.22, 0.24, C.dark, -0.37, 0.1, 0)
+    .box(0.57, 0.04, 0.28, C.gold, -0.05, 0.2, 0);
+  return rodas(m, [-0.25, 0.3]).build();
+}
+export function ambulancia() {
+  const m = new Mb()
+    .box(0.6, 0.27, 0.26, C.white, -0.03, 0.08, 0)
+    .box(0.16, 0.18, 0.25, C.white, 0.33, 0.08, 0)
+    .box(0.61, 0.05, 0.27, C.red, -0.03, 0.13, 0)
+    .box(0.03, 0.1, 0.2, C.glass, 0.28, 0.23, 0)
+    .box(0.1, 0.04, 0.16, C.red, 0.12, 0.35, 0);
+  m.box(0.14, 0.045, 0.275, C.red, -0.12, 0.24, 0).box(0.045, 0.14, 0.275, C.red, -0.12, 0.19, 0);
+  return rodas(m, [-0.22, 0.28]).build();
+}
+export function jipe() {
+  const m = new Mb()
+    .box(0.44, 0.1, 0.22, '#6f8455', 0, 0.09, 0)
+    .box(0.2, 0.14, 0.21, '#55683f', -0.1, 0.19, 0)
+    .box(0.03, 0.1, 0.2, C.glass, 0.05, 0.19, 0);
+  return rodas(m, [-0.14, 0.15], 0.075, 0.11).build();
+}
+export function drone() {
+  const m = new Mb().box(0.22, 0.07, 0.22, C.white, 0, 0, 0).box(0.08, 0.05, 0.08, C.dark, 0, -0.05, 0);
+  for (const x of [-0.24, 0.24])
+    for (const z of [-0.24, 0.24])
+      m.box(0.05, 0.03, 0.05, C.dark, x * 0.75, 0.02, z * 0.75).cyl(0.14, 0.14, 0.012, C.red, x, 0.06, z, 14);
+  return m
+    .box(0.4, 0.025, 0.04, C.dark, 0, 0.02, 0, 0.785)
+    .box(0.4, 0.025, 0.04, C.dark, 0, 0.02, 0, -0.785)
+    .build();
+}
+/** Represa com três quedas d'água. */
+export function represa() {
+  const m = new Mb()
+    .box(3.4, 0.62, 1.1, C.waterDeep, 0, 0, -0.9)
+    .box(3.4, 0.9, 0.3, C.stone, 0, 0, -0.2)
+    .box(3.5, 0.08, 0.42, C.stoneDark, 0, 0.9, -0.2)
+    .box(3.4, 0.05, 1.4, C.water, 0, 0, 0.65);
+  for (const x of [-0.95, 0, 0.95])
+    m.box(0.42, 0.62, 0.1, '#d9f3fb', x, 0.05, 0)
+      .ball(0.16, C.white, x - 0.1, 0.1, 0.16)
+      .ball(0.13, C.white, x + 0.13, 0.09, 0.2);
+  return m
+    .box(0.7, 0.4, 0.5, C.cream, 1.3, 0.05, 0.75)
+    .box(0.76, 0.06, 0.56, C.roofBlue, 1.3, 0.45, 0.75)
+    .build();
+}
+export function semaforo() {
+  const m = new Mb().cyl(0.03, 0.04, 1.1, C.dark, 0, 0, 0, 8).box(0.18, 0.5, 0.14, C.dark, 0, 0.95, 0);
+  [C.red, C.gold, C.leaf].forEach((c, i) => m.ball(0.055, c, 0, 1.36 - i * 0.15, 0.08, 1));
+  return m.build();
+}
+/** Painel digital de rua. */
+export function painel() {
+  const m = new Mb().box(0.1, 0.8, 0.1, C.dark, 0, 0, 0).box(1, 0.62, 0.08, C.dark, 0, 0.75, 0);
+  m.box(0.9, 0.52, 0.02, '#1f5fbf', 0, 0.8, 0.05);
+  [0.3, 0.42, 0.24, 0.36].forEach((h, i) =>
+    m.box(0.12, h, 0.02, i % 2 ? C.gold : '#5fe0c0', -0.27 + i * 0.18, 0.84, 0.065),
+  );
+  return m.build();
+}
+export function tenda(cor: string = C.white) {
+  const m = new Mb();
+  for (const x of [-0.4, 0.4]) for (const z of [-0.3, 0.3]) m.cyl(0.02, 0.02, 0.5, C.metal, x, 0, z, 6);
+  m.cyl(0.02, 0.62, 0.34, cor, 0, 0.5, 0, 4);
+  m.box(0.5, 0.2, 0.18, C.white, 0, 0, 0.1).box(0.12, 0.035, 0.02, '#2f9e5b', 0, 0.1, 0.2);
+  return m.box(0.035, 0.12, 0.02, '#2f9e5b', 0, 0.055, 0.2).build();
+}
+/** Hospital com heliponto e helicóptero no telhado. */
+export function helicoptero() {
+  return new Mb()
+    .cyl(0.62, 0.62, 0.05, C.asphalt, 0, 0, 0, 24)
+    .box(0.09, 0.012, 0.5, C.gold, -0.16, 0.05, 0)
+    .box(0.09, 0.012, 0.5, C.gold, 0.16, 0.05, 0)
+    .box(0.3, 0.012, 0.09, C.gold, 0, 0.05, 0)
+    .box(0.4, 0.22, 0.24, C.red, 0, 0.14, 0)
+    .box(0.12, 0.14, 0.2, C.glass, 0.21, 0.19, 0)
+    .box(0.45, 0.06, 0.06, C.red, -0.4, 0.26, 0)
+    .box(0.04, 0.2, 0.04, C.white, -0.6, 0.24, 0)
+    .cyl(0.02, 0.02, 0.1, C.dark, 0, 0.36, 0, 6)
+    .box(1.1, 0.015, 0.06, C.dark, 0, 0.46, 0, 0.6)
+    .box(1.1, 0.015, 0.06, C.dark, 0, 0.46, 0, 2.17)
+    .build();
+}
+export function forno() {
+  const m = new Mb().box(1.4, 0.05, 1.2, C.sidewalk, 0, 0, 0).cyl(0.3, 0.44, 1.1, C.dark, 0, 0.05, 0, 16);
+  m.cyl(0.32, 0.32, 0.08, C.orange, 0, 0.72, 0, 16).cyl(0.24, 0.24, 0.03, C.gold, 0, 1.15, 0, 16);
+  return m.box(0.2, 0.05, 0.7, C.orange, 0, 0.06, 0.5).box(0.26, 0.24, 0.1, C.orange, 0, 0.06, 0.4).build();
+}
+/** Esteira com caixas, ao longo de X. */
+export function esteira(l = 1.6) {
+  const m = new Mb().box(l, 0.06, 0.3, C.dark, 0, 0.26, 0);
+  for (let i = 0; i < 4; i++) m.box(0.05, 0.26, 0.26, C.metal, -l / 2 + 0.15 + (i * (l - 0.3)) / 3, 0, 0);
+  for (let i = 0; i < 5; i++)
+    m.box(0.17, 0.15, 0.17, i % 2 ? C.gold : C.wood, -l / 2 + 0.2 + (i * (l - 0.4)) / 4, 0.32, 0);
+  return m.build();
+}
+export function passarela(l = 1.6) {
+  const m = new Mb()
+    .box(l, 0.07, 0.3, C.metal, 0, 0.75, 0)
+    .box(l, 0.2, 0.26, C.glass, 0, 0.82, 0)
+    .box(l, 0.05, 0.32, C.roofBlue, 0, 1.02, 0);
+  for (const x of [-l / 3, l / 3]) m.box(0.08, 0.75, 0.08, C.metal, x, 0, 0);
+  return m.build();
+}
+export function parabolica() {
+  const m = new Mb().box(1.2, 0.05, 1.2, C.sidewalk, 0, 0, 0).cyl(0.07, 0.12, 0.6, C.metal, 0, 0.05, 0, 8);
+  m.add(new THREE.CylinderGeometry(0.6, 0.12, 0.24, 20).rotateX(0.7).rotateY(0.4), C.white, 0.02, 0.85, 0.06);
+  return m
+    .add(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6).rotateX(0.7).rotateY(0.4), C.red, 0.1, 1.05, 0.24)
+    .build();
+}
+export function satelite() {
+  const m = new Mb().box(0.26, 0.26, 0.3, C.gold, 0, 0, 0);
+  for (const s of [-1, 1]) {
+    m.box(0.62, 0.02, 0.28, C.roofBlue, s * 0.5, 0.12, 0);
+    for (let i = 0; i < 3; i++) m.box(0.012, 0.024, 0.28, C.white, s * (0.34 + i * 0.16), 0.12, 0);
+  }
+  return m.cone(0.13, 0.1, C.white, 0, -0.1, 0, 12).build();
+}
+export function orbital() {
+  const m = new Mb();
+  m.add(deitado(0.17, 1.3, 16), C.white, 0, 0, 0).add(
+    new THREE.CylinderGeometry(0.15, 0.15, 0.7, 14).rotateX(Math.PI / 2),
+    C.stone,
+    0.2,
+    0,
+    0.1,
+  );
+  m.box(0.05, 0.05, 2.3, C.metal, -0.35, 0, 0);
+  for (const z of [-0.95, -0.5, 0.5, 0.95]) m.box(0.85, 0.02, 0.3, C.roofBlue, -0.35, 0.02, z);
+  return m.ball(0.06, C.red, 0.68, 0.06, 0, 1).build();
+}
+/** Porta de cofre digital. */
+export function cofre() {
+  const m = new Mb().box(0.8, 0.85, 0.5, C.dark, 0, 0, 0);
+  m.add(new THREE.CylinderGeometry(0.32, 0.32, 0.07, 24).rotateX(Math.PI / 2), C.metal, 0, 0.42, 0.27);
+  m.add(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 14).rotateX(Math.PI / 2), C.gold, 0, 0.42, 0.33);
+  for (let i = 0; i < 5; i++) m.box(0.06, 0.04, 0.02, '#5fe0c0', -0.2 + i * 0.1, 0.78, 0.255);
+  return m.build();
+}

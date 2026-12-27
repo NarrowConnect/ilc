@@ -135,93 +135,143 @@ export const pesquisas = [
     'agricultura',
     'Agricultura',
     [
-      ['Mecanização agrícola', 'tratores nos campos'],
-      ['Irrigação', 'braços de água sobre o trigo'],
-      ['Agricultura de precisão', 'drones e sensores'],
-      ['Manejo florestal', 'bosque replantado em fileiras'],
+      ['mecanizacao_agricola', 'Mecanização agrícola', 'tratores nos campos'],
+      ['irrigacao', 'Irrigação', 'braços de água sobre o trigo'],
+      ['agricultura_precisao', 'Agricultura de precisão', 'drones e sensores'],
+      ['manejo_florestal', 'Manejo florestal', 'bosque replantado em fileiras'],
     ],
   ],
   [
     'educacao',
     'Educação',
     [
-      ['Educação básica', 'crianças e ônibus na escola'],
-      ['Formação técnica', 'oficina ao lado da escola'],
-      ['Universidades avançadas', 'novo bloco no campus'],
-      ['Pós-graduação', 'torre de pesquisa no campus'],
+      ['educacao_basica', 'Educação básica', 'crianças e ônibus na escola'],
+      ['formacao_tecnica', 'Formação técnica', 'oficina de cursos técnicos'],
+      ['universidades_avancadas', 'Universidades avançadas', 'novo bloco no campus'],
+      ['pos_graduacao', 'Pós-graduação', 'torre de pesquisa no campus'],
     ],
   ],
   [
     'energia',
     'Energia',
     [
-      ['Rede elétrica', 'postes e ruas iluminadas'],
-      ['Energia renovável', 'painéis solares e turbinas'],
-      ['Hidrelétricas', 'represa com queda d’água'],
-      ['Rede elétrica inteligente', 'luzes que mudam com a hora'],
+      ['rede_eletrica', 'Rede elétrica', 'postes e ruas iluminadas'],
+      ['energia_renovavel', 'Energia renovável', 'painéis solares e turbinas'],
+      ['hidreletrica', 'Hidrelétricas', 'represa com queda d’água'],
+      ['rede_inteligente', 'Rede elétrica inteligente', 'luzes que mudam com a hora'],
     ],
   ],
   [
     'industria',
     'Indústria',
     [
-      ['Automação industrial', 'esteiras no moinho e na padaria'],
-      ['Logística industrial', 'caminhões entre as empresas'],
-      ['Metalurgia avançada', 'forno novo na siderúrgica'],
-      ['Indústria integrada', 'passarelas ligando as fábricas'],
+      ['automacao_industrial', 'Automação industrial', 'esteiras entre as empresas'],
+      ['logistica_industrial', 'Logística industrial', 'caminhões entre as empresas'],
+      ['metalurgia_avancada', 'Metalurgia avançada', 'forno novo na siderúrgica'],
+      ['industria_integrada', 'Indústria integrada', 'passarelas ligando as fábricas'],
     ],
   ],
   [
     'infraestrutura',
     'Infraestrutura',
     [
-      ['Rodovias modernas', 'avenidas de quatro faixas'],
-      ['Ferrovias modernas', 'libera a obra da estação'],
-      ['Portos modernos', 'libera a obra do porto'],
-      ['Cidades inteligentes', 'semáforos e painéis nas ruas'],
+      ['rodovias_modernas', 'Rodovias modernas', 'avenidas de quatro faixas'],
+      ['ferrovias_modernas', 'Ferrovias modernas', 'libera a obra da estação'],
+      ['portos_modernos', 'Portos modernos', 'libera a obra do porto'],
+      ['cidades_inteligentes', 'Cidades inteligentes', 'semáforos e painéis nas ruas'],
     ],
   ],
   [
     'saude',
     'Saúde',
     [
-      ['Saneamento básico', 'água limpa e tampas nas ruas'],
-      ['Vacinação em massa', 'tendas de vacina na praça'],
-      ['Medicina avançada', 'heliponto no hospital'],
-      ['Biotecnologia', 'estufas do laboratório'],
+      ['saneamento', 'Saneamento básico', 'tanques de tratamento e água limpa'],
+      ['vacinacao_em_massa', 'Vacinação em massa', 'tendas de vacina na praça'],
+      ['medicina_avancada', 'Medicina avançada', 'heliponto no hospital'],
+      ['biotecnologia', 'Biotecnologia', 'estufas do laboratório'],
     ],
   ],
   [
     'computacao',
     'Computação',
     [
-      ['Computação básica', 'sala de informática na escola'],
-      ['Redes de dados', 'antenas nos prédios'],
-      ['Inteligência artificial', 'centro de dados iluminado'],
-      ['Criptografia', 'cofre digital no Banco Central'],
+      ['computacao_basica', 'Computação básica', 'painel e computadores na escola'],
+      ['redes_de_dados', 'Redes de dados', 'antenas nos prédios'],
+      ['inteligencia_artificial', 'Inteligência artificial', 'centro de dados iluminado'],
+      ['criptografia', 'Criptografia', 'cofre digital no Banco Central'],
     ],
   ],
   [
     'defesa',
     'Defesa',
     [
-      ['Comunicações seguras', 'torre de rádio no quartel'],
-      ['Doutrina de defesa', 'novo pátio no quartel'],
-      ['Logística de defesa', 'comboio de caminhões'],
-      ['Ciberdefesa', 'sala de comando acesa'],
-      ['Inteligência estratégica', 'radar girando'],
+      ['comunicacoes_seguras', 'Comunicações seguras', 'torre de rádio no quartel'],
+      ['doutrina_defesa', 'Doutrina de defesa', 'novo pátio no quartel'],
+      ['logistica_militar', 'Logística de defesa', 'comboio de caminhões'],
+      ['ciberdefesa', 'Ciberdefesa', 'sala de comando com painéis'],
+      ['inteligencia_estrategica', 'Inteligência estratégica', 'radar girando'],
     ],
   ],
   [
     'ciencia',
     'Ciência',
     [
-      ['Astronomia', 'observatório no morro'],
-      ['Satélites', 'antena parabólica e satélite no céu'],
-      ['Lançadores orbitais', 'foguete na plataforma'],
-      ['Estação orbital', 'estação que passa à noite'],
+      ['astronomia', 'Astronomia', 'observatório no morro'],
+      ['satelites', 'Satélites', 'antena parabólica e satélite no céu'],
+      ['lancadores_orbitais', 'Lançadores orbitais', 'foguete na plataforma'],
+      ['estacao_orbital', 'Estação orbital', 'estação que passa à noite'],
     ],
   ],
+];
+
+/** Quem anda no mapa: [foto, nome, quando aparece]. */
+export const andando = [
+  ['viatura', 'Viatura', 'Ronda pelo bairro e vai até a ocorrência aberta'],
+  ['policial', 'Policiais', 'Andam perto da Delegacia, da escola e do comércio'],
+  ['autobomba', 'Caminhão dos bombeiros', 'Sai do prédio deles quando há fumaça ou resgate'],
+  ['bombeiro', 'Bombeiros', 'Atendem no lugar e fazem vistoria nas empresas'],
+  ['ambulancia', 'Ambulância', 'Entre as casas e o hospital, depois que ele fica pronto'],
+  ['onibus', 'Ônibus escolar', 'Às 7h e às 17h, com a creche ou a pesquisa pronta'],
+  ['crianca', 'Crianças', 'Na porta das escolas, de dia'],
+  ['caminhao', 'Caminhão de carga', 'Sai da empresa que terminou uma produção'],
+  ['lixo', 'Coleta', 'De manhã, quando a rede de esgoto fica pronta'],
+  ['jipe', 'Jipe militar', 'Entre o quartel e a saída do bairro'],
+  ['tropa', 'Tropa', 'Marcha no pátio e quando alguém sobe de patente'],
+  ['drone', 'Drones', 'Sobre as fazendas, com Agricultura de precisão'],
+];
+
+/** Avisos novos no celular: [assunto, quando chega, para quem, toque abre]. */
+export const avisos = [
+  [
+    'Obras do bairro',
+    'Falta material que você produz. Obra pronta. O bairro mudou de fase. Um atributo vai cair de faixa.',
+    'Todos',
+    'A obra ou o bairro',
+  ],
+  [
+    'Ocorrências',
+    'Uma nova ocorrência da sua carreira está aberta.',
+    'Só polícia e bombeiros',
+    'A ocorrência no mapa',
+  ],
+  [
+    'Porto, trem e aeroporto',
+    'Chegou navio ou voo que compra o que você tem em estoque. O navio sai em 2 horas. O trem não levou a carga.',
+    'Quem tem o produto',
+    'O navio, o voo ou o trem',
+  ],
+  [
+    'Seu terreno',
+    'O bairro novo chegou, e o seu terreno mudou de lugar ou ganhou a mudança grátis.',
+    'Donos de terreno e empresa',
+    'Escolher novo lugar',
+  ],
+  ['Pesquisas no bairro', 'Uma pesquisa terminou e mudou o mapa.', 'Todos', 'O lugar no mapa'],
+];
+export const avisosDeHoje = [
+  ['Votação aberta', 'também avisa da votação da próxima obra'],
+  ['Obras e produção', 'também avisa que a ampliação da empresa ficou pronta ou parou'],
+  ['Promoção na carreira', 'também vale para polícia e bombeiros'],
 ];
 
 export const etapas = [
@@ -241,7 +291,7 @@ export const etapas = [
 
 export const decisoes = [
   ['Tamanho do mapa', 'De 40 × 40 para 50 × 50 lotes: 25 quadras no lugar de 16.'],
-  ['Terrenos na troca', 'Ficam no lugar. Só vai para a Recepção quem está onde entra um prédio novo.'],
+  ['Terrenos na troca', 'Ficam no lugar. Só sai quem está onde entra um prédio novo.'],
   ['Mudança de lugar', 'Uma grátis para cada terreno e empresa, sem prazo.'],
   ['Polícia e bombeiros', 'Duas carreiras novas, com as mesmas regras das seis de hoje.'],
   ['Ocorrências', 'Nunca estragam casa nem empresa, e a polícia nunca pune jogador.'],
@@ -251,5 +301,7 @@ export const decisoes = [
   ['Preço para fora', 'Porto paga 25% a mais que o Mercado Nacional. Avião, 40%.'],
   ['Fundo das exportações', 'Đ100 mil, com até Đ2 mil por dia.'],
   ['Preço das ampliações', 'Segunda etapa por Đ2.500 e terceira por Đ4.500.'],
+  ['Avisos no celular', 'Cinco assuntos novos, com o mesmo limite de 8 por dia.'],
+  ['Movimento no mapa', 'Cada veículo novo mostra algo que aconteceu no jogo.'],
   ['Pesquisa nova', 'Aviação civil, para liberar o aeroporto.'],
 ];

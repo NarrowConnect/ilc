@@ -16,6 +16,7 @@ const TAM = {
   obra: [1000, 420],
   empresa: [1000, 420],
   vila: [700, 340],
+  movimento: [1188, 460],
   planta: [900, 900],
   esgoto: [1188, 460],
   seguranca: [1188, 340],
@@ -26,11 +27,15 @@ const AREAS = 'agricultura educacao energia industria infraestrutura saude compu
   ' ',
 );
 const todas =
-  'capa vila obra-1 obra-2 obra-3 empresa-1 empresa-2 empresa-3 nivel-1 nivel-2 nivel-3 nivel-4 mundo porto navio trem aeroporto aviao obra empresa atributo-baixo atributo-alto pesquisa-antes pesquisa-depois troca-1 troca-2 planta quadra educacao seguranca ocorrencia quartel esgoto ' +
+  'capa vila obra-1 obra-2 obra-3 empresa-1 empresa-2 empresa-3 nivel-1 nivel-2 nivel-3 nivel-4 mundo porto navio trem aeroporto aviao obra empresa atributo-baixo atributo-alto pesquisa-antes pesquisa-depois troca-1 troca-2 planta quadra educacao seguranca ocorrencia quartel esgoto movimento ' +
   'caixa posto feira coreto tratamento hospital armazem estacao porto teatro estadio aeroporto fazenda moinho padaria madeireira serraria marcenaria mineradora siderurgica maquinas agricultura educacao energia industria infraestrutura saude computacao defesa ciencia xerife delegacia bombeiros quartel creche tecnica esgoto trataesgoto'.replace(
     /(\w+)/g,
     'p-$1',
   );
+const extras = (
+  'a-viatura a-policial a-autobomba a-bombeiro a-ambulancia a-onibus a-crianca a-caminhao a-lixo a-jipe a-tropa a-drone ' +
+  'pq-mecanizacao_agricola pq-irrigacao pq-agricultura_precisao pq-manejo_florestal pq-educacao_basica pq-formacao_tecnica pq-universidades_avancadas pq-pos_graduacao pq-rede_eletrica pq-energia_renovavel pq-hidreletrica pq-rede_inteligente pq-automacao_industrial pq-logistica_industrial pq-metalurgia_avancada pq-industria_integrada pq-rodovias_modernas pq-ferrovias_modernas pq-portos_modernos pq-cidades_inteligentes pq-saneamento pq-vacinacao_em_massa pq-medicina_avancada pq-biotecnologia pq-computacao_basica pq-redes_de_dados pq-inteligencia_artificial pq-criptografia pq-comunicacoes_seguras pq-doutrina_defesa pq-logistica_militar pq-ciberdefesa pq-inteligencia_estrategica pq-astronomia pq-satelites pq-lancadores_orbitais pq-estacao_orbital'
+).split(' ');
 const web = path.join(aqui, '../../apps/web');
 const s = spawn(path.join(web, 'node_modules/.bin/vite'), ['--config', path.join(aqui, 'vite.config.mjs')], {
   cwd: web,
@@ -42,7 +47,7 @@ try {
   const b = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
-  const fila = pedidas.length ? pedidas : todas.split(' ');
+  const fila = pedidas.length ? pedidas : [...todas.split(' '), ...extras];
   const trabalha = async () => {
     for (let c = fila.shift(); c; c = fila.shift()) {
       const [width, height] =
@@ -51,7 +56,7 @@ try {
           : (TAM[c] ??
             (AREAS.includes(c.slice(2))
               ? [480, 125]
-              : c.startsWith('p-')
+              : /^(p|pq|a)-/.test(c)
                 ? [360, 175]
                 : c.startsWith('nivel')
                   ? [900, 412]

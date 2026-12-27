@@ -5,6 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import {
+  andando,
+  avisos,
+  avisosDeHoje,
   cadeias,
   carreiras,
   decisoes,
@@ -68,15 +71,17 @@ const mapa = `<div class="planta">${img('planta', 'O mapa novo visto de cima, co
   .join('')}</div>`;
 
 const paginas = [
-  `<div class="capa">${img('capa', 'O bairro como Metrópole, com porto, trem, aeroporto e avião com faixa')}<div><h1>O bairro que cresce com os jogadores</h1><p class="sub">Segunda versão, com mapa maior, educação, polícia, bombeiros, quartel e esgoto. Nenhum jogador perde terreno, empresa ou produção. Nada disto está no jogo ainda: é um plano para você aprovar ou mudar.</p></div></div>`,
+  `<div class="capa">${img('capa', 'O bairro como Metrópole, com porto, trem, aeroporto e avião com faixa')}<div><h1>O bairro que cresce com os jogadores</h1><p class="sub">Terceira versão, com os avisos novos, quem anda no mapa e as 37 pesquisas desenhadas. Nenhum jogador perde terreno, empresa ou produção. Nada disto está no jogo ainda: é um plano para você aprovar ou mudar.</p></div></div>`,
 
-  `<h2>O que entrou nesta versão</h2><p class="sub">Os seis pedidos de hoje, com imagem e regra nas próximas páginas.</p><div class="g3 novo">${[
+  `<h2>O que entrou nesta versão</h2><p class="sub">Os pedidos de hoje, com imagem e regra nas próximas páginas.</p><div class="g3 novo oito">${[
     [
       'troca-2',
       'Mapa maior e troca segura',
       'De 16 para 25 quadras. Terrenos, empresas e produções continuam.',
     ],
     ['educacao', 'Educação', 'Creche, escola técnica e um atributo próprio.'],
+    ['movimento', 'Movimento no mapa', 'Viaturas, bombeiros, ônibus, coleta, trem e aviões.'],
+    ['pq-irrigacao', 'Pesquisas no mapa', 'As 37 de hoje, cada uma com o seu desenho.'],
     ['p-delegacia', 'Xerife e polícia', 'O xerife sobe até delegado, e o posto vira Delegacia.'],
     ['p-bombeiros', 'Bombeiros', 'Carreira e prédio próprios, com ocorrências para atender.'],
     ['p-trataesgoto', 'Esgoto e saneamento', 'Rede debaixo das ruas e estação de tratamento.'],
@@ -254,6 +259,14 @@ const paginas = [
     ],
   )}<h3>O cuidado</h3><p>É outro lugar para entrar, não outra regra: patentes, serviços, guerra e recompensas ficam iguais.</p></div><div>${img('quartel', 'Quartel com alojamentos, tropa em formação e jipes')}</div></div>`,
 
+  `<h2>O bairro se mexe</h2><p class="sub">Hoje só andam carros e pessoas de enfeite. Com o plano, cada veículo novo mostra algo que aconteceu no jogo.</p>
+  ${img('movimento', 'Cruzamento com viatura, bombeiros, ambulância, ônibus, coleta, trem e avião', 'larga anda')}
+  <div class="g3 textos"><div><h3>Dá para tocar</h3><p>A viatura e o caminhão dos bombeiros abrem a ocorrência. O trem abre a carga. O avião abre a novidade.</p></div><div><h3>Vem do jogo</h3><p>Sem ocorrência aberta, os bombeiros ficam no prédio deles. Sem produção, não sai caminhão de carga.</p></div><div><h3>Não pesa no celular</h3><p>O limite de hoje continua: até 34 veículos e 84 pessoas. No modo economia, aparecem menos.</p></div></div>`,
+
+  `<h2>Quem vai andar no mapa</h2><p class="sub">Doze tipos novos, além do trem, dos navios e dos aviões.</p><div class="linha5 l4 andando">${andando
+    .map(([f, n, t]) => `<div>${img(`a-${f}`, n)}<p><b>${n}</b><br>${t}</p></div>`)
+    .join('')}</div>`,
+
   `<h2>Do trigo à padaria, na mesma empresa</h2><p class="sub">O dono da fazenda constrói o moinho e depois a padaria, sem precisar de outro lote.</p><div class="g3 empresas">${[
     ['empresa-1', 'Fazenda', '100 kg de trigo', PAGO.trigo * 100, 'É a empresa de hoje.'],
     [
@@ -362,12 +375,63 @@ const paginas = [
   `<h2>As pesquisas mudam o bairro</h2><p class="sub">A mesma rua, antes e depois.</p><div class="g2 par"><div>${img('pesquisa-antes', 'Rua antes das pesquisas')}<p><b>Antes</b><br>Casas, um posto de saúde e a caixa d’água.</p></div><div>${img('pesquisa-depois', 'Rua depois das pesquisas')}<p><b>Depois</b><br>Turbinas, painéis solares, hospital, antena, estufas, iluminação e trem.</p></div></div>
   <p class="linhas esp">Os efeitos de hoje continuam iguais. A novidade é aparecer no mapa. Pesquisa que já terminou muda o bairro no primeiro dia.</p>`,
 
-  `<h2>O que cada pesquisa muda no mapa</h2><p class="sub">As 37 pesquisas de hoje. As de Defesa mudam só a aparência.</p><div class="pesq">${pesquisas
-    .map(
-      ([f, n, l]) =>
-        `<div>${img(`p-${f}`, n)}<div><h3>${n}</h3>${l.map(([a, b]) => `<p><b>${a}:</b> ${b}</p>`).join('')}</div></div>`,
-    )
-    .join('')}</div>`,
+  dupla(
+    'Tocar no mapa mostra a pesquisa',
+    'O jogador vê o resultado e entende de onde veio.',
+    `<h3>Durante a pesquisa</h3>${lista([
+      'A tela da pesquisa mostra como o bairro vai ficar.',
+      'No lugar onde ela vai aparecer, fica uma placa com o quanto falta.',
+    ])}<h3>Quando termina</h3>${lista([
+      'A peça aparece no mapa, e um avião passa com o nome da pesquisa.',
+      'Quem ligou o assunto recebe o aviso no celular.',
+      'Tocar na peça abre o balão com a pesquisa e o que ela faz.',
+    ])}<h3>As que já terminaram</h3><p>Entram no mapa no primeiro dia, sem ninguém precisar fazer nada.</p>`,
+    ['pesquisa', 'pesquisa em andamento'],
+    ['peca', 'balão da pesquisa no mapa'],
+  ),
+
+  ...[
+    ['As 37 pesquisas no mapa', pesquisas.slice(0, 5)],
+    ['As 37 pesquisas no mapa, continuação', pesquisas.slice(5)],
+  ].map(
+    ([t, areas]) =>
+      `<h2>${t}</h2><div class="linha5 pq">${areas
+        .flatMap(([, area, l]) =>
+          l.map(
+            ([id, n, m]) =>
+              `<div>${img(`pq-${id}`, n)}<p><span>${area}</span><br><b>${n}</b><br>${m}</p></div>`,
+          ),
+        )
+        .join('')}</div>`,
+  ),
+
+  dupla(
+    'Avisos novos no celular',
+    'Cinco assuntos, cada um com a sua chave para desligar.',
+    `${tab(
+      ['Assunto', 'Quando chega', 'Para quem'],
+      avisos.map(([a, b, c]) => [`<b>${a}</b>`, b, c]),
+      'curta avis',
+    )}`,
+    ['bloqueio', 'avisos na tela bloqueada'],
+    ['avisos', 'escolher os assuntos'],
+  ),
+
+  `<h2>As regras dos avisos</h2><p class="sub">Avisar o que importa, sem encher a tela de ninguém.</p>
+  <div class="g2 regrasav"><div><h3>No celular</h3>${lista([
+    'Vale o mesmo limite de hoje: silêncio das 22h às 8h e até 8 avisos por dia, somando tudo.',
+    'Com 3 ou mais esperando, sai um só, com o resumo.',
+    'Tocar no aviso abre o lugar certo: a obra, o navio, a ocorrência ou o terreno.',
+    'O aviso perde a validade junto com o prazo. Ninguém recebe um voo que já saiu.',
+    'Nunca mostra saldo, valor nem texto de outra pessoa.',
+  ])}</div><div><h3>Dentro do jogo</h3>${lista([
+    'Avião com faixa: votação, obra pronta, pesquisa e recado seu.',
+    'Balão no mapa: ocorrência aberta, navio no cais e obra sem material.',
+    'Para você hoje: votar, ajudar na obra, atender ocorrência e carregar o navio.',
+    'Número no menu quando há algo esperando.',
+  ])}</div></div>
+  <h3>Três assuntos de hoje passam a avisar mais</h3>${tab(['Assunto', 'O que ganha'], avisosDeHoje, 'curta')}
+  <h3>O que falta da sua parte</h3><p>Os avisos no celular só saem depois das chaves do Firebase no Easypanel. Um APK gerado sem o Firebase precisa ser gerado de novo, uma vez. É a mesma pendência de hoje, e os avisos dentro do jogo não dependem dela.</p>`,
 
   `<h2>A ordem de entrega que recomendo</h2><p class="sub">Uma etapa por vez, cada uma pronta para jogar.</p>${tab(
     ['Etapa', '', 'O que entra', 'Tamanho'],
@@ -409,7 +473,9 @@ table{width:100%;margin-top:6mm;border-collapse:collapse}td,th{padding:3.3mm 5mm
 .cores span{display:flex;align-items:center;gap:2mm}.cores i,.regras i{display:inline-block;width:4mm;height:4mm;border-radius:50%;flex:none}.regras i{margin-right:2mm}.regras{margin-top:0}.regras h3{margin-top:2mm}.troca{margin-top:5mm}.troca img{height:78mm}
 .larg{grid-template-columns:1fr 142mm}.kit{display:grid;grid-template-columns:1fr 1fr;gap:3mm 5mm;margin-top:5mm;line-height:1.3}.cena{height:62mm}.rua{height:75mm}.corte{height:88mm;object-position:100% 45%}.textos{margin-top:2mm}
 .carreiras{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:5mm}.carreiras>div{display:grid;grid-template-columns:58mm 1fr;gap:5mm;align-items:center}.carreiras img{width:100%;height:41mm;border-radius:4mm}.carreiras h3{margin:0}.carreiras ol{padding-left:6mm}
-.dec td,.dec th{padding-top:2.1mm;padding-bottom:2.1mm}.dec{margin-top:4mm}.etapas td{padding-top:2.6mm;padding-bottom:2.6mm}</style><body>${paginas
+.dec td,.dec th{padding-top:2.1mm;padding-bottom:2.1mm}.dec{margin-top:4mm}.etapas td{padding-top:2.6mm;padding-bottom:2.6mm}
+.anda{height:96mm}.andando{margin-top:5mm;gap:4mm 6mm}.andando img{object-position:50% 8%;height:26mm!important}.andando p{font-size:10.4pt!important}.pq{margin-top:4mm;gap:3mm 4.5mm}.pq img{height:22mm!important}.pq p{font-size:9pt!important;line-height:1.25!important}.pq span{font-size:8.4pt}.avis td{font-size:10.6pt;line-height:1.3;padding-right:3mm}.avis td:first-child{width:27mm}.avis td:last-child{width:24mm}.regrasav{margin-top:2mm}
+.dec td,.dec th{padding-top:1.55mm;padding-bottom:1.55mm}.dec+.esp{margin-top:3mm}.novo.oito{grid-template-columns:repeat(4,1fr)}.novo.oito img{height:44mm}</style><body>${paginas
   .map(
     (p, i) =>
       `<section>${p}<footer><span>Nação Digital · O bairro que cresce · plano de 27/12/2026</span><span>${i + 1} de ${TOTAL}</span></footer></section>`,
