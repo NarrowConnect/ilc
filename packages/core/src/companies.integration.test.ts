@@ -1,4 +1,6 @@
 import {
+  accounts,
+  auditLog,
   companies,
   companyStages,
   companyStaff,
@@ -54,6 +56,7 @@ import {
   openCompany,
   placeObject,
   reactivateStaff,
+  renameCompany,
   startAutoRuns,
   startRun,
   stockOf,
@@ -1364,5 +1367,32 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     // Rodar de novo no mesmo dia não soma outros 5%.
     await updateMarketReferences(db, { tz: TZ, now: new Date('2028-01-05T20:00:00Z') });
     expect(await cfg()).toBe(next);
+  });
+
+  it('nome: só o dono troca, com filtro de termos e registro; a conta acompanha', async () => {
+    const u = await citizen();
+    const other = await citizen();
+    const lote = await placeObject(db, admin, { kind: 'lote', x: 30, y: 5 });
+    await fund(u, 1000_00, 'rename');
+    const { id, cne } = await openCompany(db, u, {
+      name: 'Roça Velha',
+      activity: 'fazenda',
+      objectId: lote.id,
+    });
+    expect(await codeOf(renameCompany(db, other, id, 'Roubada'))).toBe('COMPANY_NOT_FOUND');
+    expect(await codeOf(renameCompany(db, u, id, ' a '))).toBe('BAD_NAME');
+    await db
+      .update(settings)
+      .set({ value: ['proibido'] })
+      .where(eq(settings.key, 'feed.blocked_words'));
+    expect(await codeOf(renameCompany(db, u, id, 'Sítio Proibido'))).toBe('CONTENT_BLOCKED');
+    expect(await renameCompany(db, u, id, '  Roça Nova Era ')).toEqual({ name: 'Roça Nova Era' });
+    const [co] = await db.select().from(companies).where(eq(companies.id, id));
+    expect(co!.name).toBe('Roça Nova Era');
+    const [acc] = await db.select().from(accounts).where(eq(accounts.id, co!.accountId));
+    expect(acc!.name).toBe(`Roça Nova Era (${cne})`);
+    const log = await db.select().from(auditLog).where(eq(auditLog.action, 'company.renamed'));
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ oldData: { name: 'Roça Velha' }, newData: { name: 'Roça Nova Era' } });
   });
 });

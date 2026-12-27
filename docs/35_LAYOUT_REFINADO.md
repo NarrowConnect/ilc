@@ -14,6 +14,7 @@ Aprovado pelo dono em 23/12/2026, a partir da [prancha no Claude Design](https:/
 5. **Uma família de letra**, a Archivo, embutida no app: larga nos títulos, estreita nos números.
 6. **Textos curtos**, sem travessão longo e sem ponto no meio da linha para separar dados.
 7. **Área de toque de 44 px** ou mais.
+8. **Botões nunca se encostam** (pedido do dono, 27/12/2026). `.page` e `.stack` separam com `gap`; dentro de `Card` e `Sheet`, a regra de `ui.css` dá 12 px entre botões largos. Não ponha margem à mão.
 
 ## 2. Base visual
 

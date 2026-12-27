@@ -91,12 +91,7 @@ export function MachinesCard({
         {missing ? 'Faltam máquinas' : 'Instalar máquinas'}
       </ConfirmButton>
       {missing ? (
-        <Button
-          block
-          variant="secondary"
-          style={{ marginTop: 12 }}
-          onClick={() => navigate('/recursos#maquinas')}
-        >
+        <Button block variant="secondary" onClick={() => navigate('/recursos#maquinas')}>
           <ShoppingBasket size={20} /> Comprar recursos do dia
         </Button>
       ) : null}

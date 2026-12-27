@@ -1,4 +1,5 @@
 import {
+  accounts,
   auditLog,
   companies,
   companyEvents,
@@ -96,6 +97,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-
 import { useAccelerator } from './accelerators.js';
 import { activeEventEffects } from './econ-events.js';
 import { DomainError } from './errors.js';
+import { assertAllowedText } from './feed.js';
 import { perksOf } from './career-skills.js';
 import { techEffect } from './research.js';
 import { townProductionPct } from './town.js';
@@ -464,13 +466,50 @@ export interface OpenCompanyInput {
 }
 
 /** Abre a empresa: compra o lote (Tesouro), põe o capital do nível I na conta da empresa e gera o CNE. */
+/** O nome aparece para todos no mapa: passa pelo mesmo filtro de termos do Feed. */
+async function checkCompanyName(db: Db, raw: string): Promise<string> {
+  const name = companyNameSchema.safeParse(raw);
+  if (!name.success) throw new DomainError('BAD_NAME', name.error.issues[0]!.message, 400);
+  await assertAllowedText(db, name.data);
+  return name.data;
+}
+
+/** Troca o nome da empresa e o da conta dela. O extrato antigo guarda o nome da época. */
+export async function renameCompany(
+  db: Db,
+  userId: string,
+  companyId: string,
+  raw: string,
+): Promise<{ name: string }> {
+  const name = await checkCompanyName(db, raw);
+  return db.transaction(async (tx) => {
+    await lockCompany(tx, companyId);
+    const c = await ownCompany(tx, userId, companyId);
+    if (c.name === name) return { name };
+    await tx.update(companies).set({ name }).where(eq(companies.id, c.id));
+    await tx
+      .update(accounts)
+      .set({ name: `${name} (${c.cne})` })
+      .where(eq(accounts.id, c.accountId));
+    await tx.insert(auditLog).values({
+      actorId: userId,
+      actorKind: 'user',
+      action: 'company.renamed',
+      entity: 'company',
+      entityId: c.id,
+      oldData: { name: c.name },
+      newData: { name },
+    });
+    return { name };
+  });
+}
+
 export async function openCompany(
   db: Db,
   userId: string,
   input: OpenCompanyInput,
 ): Promise<{ id: string; cne: string }> {
-  const name = companyNameSchema.safeParse(input.name);
-  if (!name.success) throw new DomainError('BAD_NAME', name.error.issues[0]!.message, 400);
+  const name = await checkCompanyName(db, input.name);
   if (!ACTIVITY_IDS.includes(input.activity))
     throw new DomainError('BAD_ACTIVITY', 'Atividade inválida', 400);
   const cfg = await companyConfig(db);
@@ -525,7 +564,7 @@ export async function openCompany(
       .returning({ id: plots.id });
     const accountId = await openAccount(tx, {
       kind: 'business',
-      name: `${name.data} (${cne})`,
+      name: `${name} (${cne})`,
       ownerUserId: userId,
     });
     const [co] = await tx
@@ -533,7 +572,7 @@ export async function openCompany(
       .values({
         cne,
         ownerUserId: userId,
-        name: name.data,
+        name: name,
         activity: input.activity,
         accountId,
         plotId: plot!.id,
@@ -556,7 +595,7 @@ export async function openCompany(
         to: await systemAccountId(tx, 'treasury'),
         amountCents: lotPrice,
         reason: 'lot_purchase',
-        description: `Lote para a empresa ${name.data} (${cnp})`,
+        description: `Lote para a empresa ${name} (${cnp})`,
         idempotencyKey: `cne:lot:${co!.id}`,
         refType: 'company',
         refId: co!.id,
@@ -567,7 +606,7 @@ export async function openCompany(
         to: accountId,
         amountCents: level1.costCents,
         reason: 'company_capital',
-        description: `Capital inicial: ${name.data} (${cne})`,
+        description: `Capital inicial: ${name} (${cne})`,
         idempotencyKey: `cne:capital:${co!.id}`,
         refType: 'company',
         refId: co!.id,
@@ -578,7 +617,7 @@ export async function openCompany(
       action: 'company.opened',
       entity: 'company',
       entityId: co!.id,
-      newData: { cne, cnp, name: name.data, activity: input.activity, objectId: lot.id, x: lot.x, y: lot.y },
+      newData: { cne, cnp, name: name, activity: input.activity, objectId: lot.id, x: lot.x, y: lot.y },
     });
     return { id: co!.id, cne };
   });

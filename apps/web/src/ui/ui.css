@@ -1109,6 +1109,13 @@ body {
 .field + .btn-block {
   margin-top: 12px;
 }
+/* Botão largo nunca encosta no que vem antes. `.page` e `.stack` já separam com `gap`. */
+:is(.card, .sheet) > .btn-block + .btn-block,
+:is(.card, .sheet) :is(section, div:not([class])) > .btn-block + .btn-block,
+.sheet > :is(.stack, .caption) + .btn-block,
+.card > .port-sum + .btn-block {
+  margin-top: 12px;
+}
 
 /* Fotos do jogo */
 .art {
@@ -2573,7 +2580,7 @@ button.trait {
 .trade-price {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
-  gap: 4px;
+  gap: 8px;
 }
 .trade-price .input {
   padding-inline: 4px;

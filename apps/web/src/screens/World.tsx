@@ -59,7 +59,7 @@ import { Act, ConfirmButton, useExplain, useHold, type HintInfo } from '../ui/Hi
 import { firmKind } from '../world/models';
 import { kindThumbs } from '../world/thumbs';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
-import { CompanyPanel, OpenCompany, type CompanyTab, type MapCompany } from './Company';
+import { CompanyPanel, OpenCompany, RenameSheet, type CompanyTab, type MapCompany } from './Company';
 import { Prize, worthToday } from './Games';
 import { MinigamePage, rewardSummary, type AnyGame, type MinigameInfo } from './Minigame';
 import { Art, GameThumb, Thumb, type ArtId } from '../ui/Art';
@@ -193,6 +193,7 @@ export default function World() {
   const [objects, setObjects] = useState<WorldObj[] | null>(null);
   const [pop, setPop] = useState<Pop>(null);
   const [page, setPage] = useState<Page>(null);
+  const [renaming, setRenaming] = useState(false);
   const [tool, setTool] = useState<Tool>(null);
   const [cursor, setCursor] = useState<Cell | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1229,7 +1230,20 @@ export default function World() {
           title={companyByObject.get(page.objectId)!.name}
           subtitle={`${companyByObject.get(page.objectId)!.activityName}, ${companyByObject.get(page.objectId)!.cne}`}
           onClose={() => setPage(null)}
+          right={
+            companyByObject.get(page.objectId)!.mine ? (
+              <button className="iconbtn" aria-label="Editar o nome" onClick={() => setRenaming(true)}>
+                <Pencil size={20} />
+              </button>
+            ) : null
+          }
         >
+          <RenameSheet
+            open={renaming}
+            company={companyByObject.get(page.objectId)!}
+            onClose={() => setRenaming(false)}
+            onDone={() => void reload()}
+          />
           <CompanyPanel
             map={companyByObject.get(page.objectId)!}
             start={page.tab}
@@ -1627,11 +1641,13 @@ export function PageShell({
   title,
   subtitle,
   onClose,
+  right,
   children,
 }: {
   title: string;
   subtitle?: string;
   onClose: () => void;
+  right?: ReactNode;
   children: ReactNode;
 }) {
   useBack(true, onClose);
@@ -1645,6 +1661,7 @@ export function PageShell({
           <h1 className="t">{title}</h1>
           {subtitle ? <div className="s">{subtitle}</div> : null}
         </div>
+        {right ? <div className="r">{right}</div> : null}
       </header>
       <main className="page">{children}</main>
     </div>

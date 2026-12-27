@@ -1,4 +1,4 @@
-import { auditLog, profiles, squadDays, squadMembers, squads, type Db } from '@nd/db';
+import { auditLog, profiles, squadDays, squadMembers, squads, users, type Db } from '@nd/db';
 import {
   addDays,
   SQUAD_CODE_ALPHABET,
@@ -259,11 +259,13 @@ export async function squadOverview(db: Db, userId: string, isAdmin: boolean, tz
           nickname: profiles.nickname,
           citizenNo: profiles.citizenNo,
           avatarKey: profiles.avatarKey,
+          googlePicture: users.googlePicture,
           days: sql<number>`(select count(*) from squad_days d where d.user_id = ${squadMembers.userId}
             and d.squad_id = ${m.squadId} and ${inWeek})::int`,
         })
         .from(squadMembers)
         .innerJoin(profiles, eq(profiles.userId, squadMembers.userId))
+        .innerJoin(users, eq(users.id, squadMembers.userId))
         .where(eq(squadMembers.squadId, m.squadId))
         .orderBy(asc(squadMembers.joinedAt), asc(squadMembers.userId)),
       db.execute<{ n: number }>(
@@ -277,9 +279,9 @@ export async function squadOverview(db: Db, userId: string, isAdmin: boolean, tz
       code: s!.code,
       leading: s!.leaderId === userId,
       days: total.rows[0]!.n,
-      members: members.map(({ avatarKey, ...p }) => ({
+      members: members.map(({ avatarKey, googlePicture, ...p }) => ({
         ...p,
-        hasAvatar: !!avatarKey,
+        hasAvatar: !!(avatarKey || googlePicture),
         leader: p.userId === s!.leaderId,
         me: p.userId === userId,
       })),

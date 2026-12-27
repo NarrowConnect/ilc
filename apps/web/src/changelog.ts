@@ -57,6 +57,13 @@ export const NEWS: readonly NewsItem[] = [
     route: '/mundo#empresa',
   },
   {
+    id: 'nome-da-empresa',
+    art: 'fabrica',
+    title: 'Troque o nome da empresa',
+    text: 'Abra a sua empresa e toque no lápis, ao lado do nome.',
+    route: '/mundo#empresa',
+  },
+  {
     id: 'enfeites',
     art: 'praca',
     title: 'Enfeites para o terreno',

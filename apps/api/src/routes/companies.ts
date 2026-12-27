@@ -22,6 +22,7 @@ import {
   openCompany,
   perksOf,
   reactivateStaff,
+  renameCompany,
   swapStaffSkill,
   trainStaff,
   startRun,
@@ -94,6 +95,12 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
       })
       .parse(req.body ?? {});
     return openCompany(ctx.db, req.user!.id, body);
+  });
+
+  app.patch('/companies/:id', limited, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const { name } = z.object({ name: z.string().max(80) }).parse(req.body ?? {});
+    return renameCompany(ctx.db, req.user!.id, id, name);
   });
 
   app.post('/companies/:id/runs', limited, async (req) => {

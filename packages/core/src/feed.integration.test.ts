@@ -265,6 +265,11 @@ describe.skipIf(!baseUrl)('Feed dos cidadãos (integração)', () => {
     const r = await publicProfile(db, ids.ana!, ids.ana!);
     expect(r).toMatchObject({ nickname: 'ana', citizenNo: 'DG-F1' });
     expect(r.posts).toBeGreaterThanOrEqual(5);
+    expect(r.hasAvatar).toBe(false);
+    // Foto que veio da conta Google também conta, como no Feed.
+    await db.update(users).set({ googlePicture: 'https://foto.exemplo/a.png' }).where(eq(users.id, ids.ana!));
+    expect((await publicProfile(db, ids.caio!, ids.ana!)).hasAvatar).toBe(true);
+    await db.update(users).set({ googlePicture: null }).where(eq(users.id, ids.ana!));
     await expect(publicProfile(db, ids.ana!, '00000000-0000-4000-8000-000000000000')).rejects.toMatchObject({
       status: 404,
     });

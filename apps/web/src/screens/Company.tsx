@@ -54,7 +54,7 @@ import {
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { dayText, money, unitPrice } from '../format';
-import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
+import { Button, Card, Field, Pill, ProgressBar, Sheet, Spinner, Tabs, useToast } from '../ui';
 import { navigate } from '../router';
 import { Thumb } from '../ui/Art';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
@@ -566,6 +566,49 @@ export function CompanyPanel({
       />
       <GoalsSheet open={open === 'goals'} goals={goals} onClose={() => setOpen(null)} />
     </>
+  );
+}
+
+/** Troca o nome que aparece no mapa. De graça, e quantas vezes o dono quiser. */
+export function RenameSheet({
+  open,
+  company,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  company: MapCompany;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const toast = useToast();
+  const [name, setName] = useState(company.name);
+  useEffect(() => {
+    if (open) setName(company.name);
+  }, [open]);
+  const clean = name.trim();
+  const save = async () => {
+    try {
+      await api(`/companies/${company.companyId}`, { method: 'PATCH', body: { name: clean } });
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Não foi possível trocar o nome', 'danger');
+      throw e;
+    }
+    toast('Nome trocado');
+    onDone();
+    onClose();
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title="Nome da empresa">
+      <div className="stack">
+        <Field label="Todos veem este nome no mapa">
+          <input className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Button block disabled={clean.length < 3 || clean === company.name} onClick={save}>
+          Salvar o nome
+        </Button>
+      </div>
+    </Sheet>
   );
 }
 

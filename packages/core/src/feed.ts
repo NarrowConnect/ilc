@@ -64,7 +64,7 @@ async function requireProfile(db: Db, userId: string) {
 export async function assertAllowedText(db: Db, text: string) {
   const list = (await getSettings(db, ['feed.blocked_words']))['feed.blocked_words'];
   if (hasBlockedTerm(text, list))
-    throw new DomainError('CONTENT_BLOCKED', 'O texto contém um termo que não é permitido no Feed', 422);
+    throw new DomainError('CONTENT_BLOCKED', 'O texto contém um termo que não é permitido no jogo', 422);
 }
 
 /** Acha as pessoas citadas com @. Vale o apelido mais longo que existir, sem diferença de maiúsculas. */
@@ -1062,8 +1062,13 @@ export async function setFollow(db: Db, userId: string, targetId: string, follow
 
 /** Perfil público mínimo: apelido, número de cidadão quantas publicações e seguidores. O resto segue a privacidade do perfil. */
 export async function publicProfile(db: Db, viewerId: string, userId: string) {
-  const [p] = await db.select().from(profiles).where(eq(profiles.userId, userId));
-  if (!p) throw new DomainError('NOT_FOUND', 'Cidadão não encontrado', 404);
+  const [row] = await db
+    .select({ p: profiles, googlePicture: users.googlePicture })
+    .from(profiles)
+    .innerJoin(users, eq(users.id, profiles.userId))
+    .where(eq(profiles.userId, userId));
+  if (!row) throw new DomainError('NOT_FOUND', 'Cidadão não encontrado', 404);
+  const { p, googlePicture } = row;
   const [{ n } = { n: 0 }] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(feedPosts)
@@ -1085,7 +1090,7 @@ export async function publicProfile(db: Db, viewerId: string, userId: string) {
     userId,
     nickname: p.nickname,
     citizenNo: p.citizenNo,
-    hasAvatar: !!p.avatarKey,
+    hasAvatar: !!(p.avatarKey || googlePicture),
     posts: n,
     since: p.createdAt.toISOString(),
     /** Só com a permissão da pessoa (Perfil → privacidade); ela mesma sempre vê. */

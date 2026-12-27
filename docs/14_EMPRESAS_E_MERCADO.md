@@ -366,3 +366,9 @@ O Mercado entre jogadores ganhou outra tela e uma correção no casamento. **Nen
 - **Máquinas instaladas** encurtam em 10% os ciclos que começam nos 7 dias seguintes (`companies.machines_until`).
 - **Móveis** também viram enfeites do terreno em `/enfeites`.
 - Valores, regras e simulação no [doc 53](53_ETAPAS_DO_BAIRRO.md), etapa 8.
+
+## 21. Trocar o nome (27/12/2026)
+
+- **Tela:** lápis ao lado do nome, na tela da empresa. Só o dono dela vê.
+- **Regra:** de 3 a 40 letras, sem custo e sem limite de trocas. O nome passa pelo mesmo filtro de termos do Feed, também ao abrir a empresa.
+- **Técnico:** `PATCH /companies/:id` e `renameCompany`. Muda `companies.name` e o nome da conta, e registra `company.renamed` na auditoria com o antes e o depois. O extrato antigo guarda o nome da época.
