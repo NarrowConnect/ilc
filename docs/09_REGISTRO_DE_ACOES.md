@@ -1496,7 +1496,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Escolhas (o dono pode mudar):** nasce desligado; o navio paga 25% acima do Mercado Nacional; cada pessoa embarca até um quarto da carga; caixa inicial de Đ 100 mil da Reserva e limite de Đ 2 mil por dia; os preços dos enfeites são ilustrativos.
 - **Simulado** 90 dias com 40 participantes: 74 navios, Đ 103 mil vendidos e inflação zero. O caixa do porto encolhe e dura perto de cinco meses se ninguém comprar mais enfeites.
 - **Conferido:** testes, tipos, lint e formatação; mapa de dia e de noite, embarque, trem, enfeites e votação vistos no navegador, também em tela de 320 px.
-- **Pendente:** pedido do dono para enviar à `main`. Depois, deploy, construir o porto e abrir o comércio. Falta medir num celular de verdade.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
+- **Pendente:** deploy, construir o porto e abrir o comércio. Falta medir num celular de verdade.
 
 ## Próximos passos (em ordem)
 

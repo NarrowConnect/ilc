@@ -10,7 +10,7 @@
 | 3 | Polícia e bombeiros | 2 | `0054` | Não | Na `main` (falta o dono implantar e importar as provas) |
 | 4 | Pesquisas no mapa e aviões | 1 | `0055` | Não | Na `main` (falta o dono implantar) |
 | 5 | Empresa que cresce | – | `0056` | Feita | Na `main` (falta o dono implantar) |
-| 6 | Porto e trem | 2 e 5 | `0057` | Feita | Pronta na branch, desligada (falta o pedido de envio) |
+| 6 | Porto e trem | 2 e 5 | `0057` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
 | 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | Sim | Sim | A fazer |
 | 8 | Móveis e máquinas | 5 | Sim | Sim | A fazer |
 
@@ -278,7 +278,7 @@ Com 36 peças e uma placa no mapa, o quadro passa de 164 mil para 189 mil triân
 - Medir num celular de verdade.
 - **Pão especial**, do plano, fica para quando houver quem o compre (etapas 6 ou 8). Marcenaria e máquinas são da etapa 8.
 
-## Etapa 6: porto e trem (pronta, desligada)
+## Etapa 6: porto e trem (na `main`, desligada)
 
 | Porto | Mapa | Noite | Carregar | Trem | Enfeites |
 | --- | --- | --- | --- | --- | --- |
