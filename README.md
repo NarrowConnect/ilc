@@ -49,6 +49,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/47_PLANO_MELHORIAS_EMPRESAS.md`](docs/47_PLANO_MELHORIAS_EMPRESAS.md)                   | Melhorias das empresas: plano por fases (fase 1 programada)                                         |
 | [`docs/48_GUIA_DE_CONTINUIDADE.md`](docs/48_GUIA_DE_CONTINUIDADE.md)                           | Guia para uma conversa nova continuar o trabalho                                                    |
 | [`docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`](docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md) | Miniaturas do bairro e aviso de promoção (feitos); serviços militares animados (plano)              |
+| [`docs/50_PLANO_BAIRRO_QUE_CRESCE.md`](docs/50_PLANO_BAIRRO_QUE_CRESCE.md)                     | Bairro que cresce: obras, cadeias, porto, trem e aeroporto (plano)                                  |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                                       | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

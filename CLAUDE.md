@@ -56,6 +56,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Melhorias das empresas: plano e fase 1 programada           | `docs/47_PLANO_MELHORIAS_EMPRESAS.md`                                    |
 | **Guia de continuidade (conversa nova começa aqui)**        | `docs/48_GUIA_DE_CONTINUIDADE.md`                                        |
 | Miniaturas do bairro, promoção e serviços militares (plano) | `docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`                           |
+| Bairro que cresce: obras, porto, trem e aeroporto (plano)   | `docs/50_PLANO_BAIRRO_QUE_CRESCE.md`                                     |
 | Menu, aba Cidadão e "Para você hoje"                        | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)                | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                             | `docs/24_JUSTICA_CIVICA.md`                                              |

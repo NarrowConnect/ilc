@@ -1363,6 +1363,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Plano do bairro que cresce com os jogadores
+
+- **Pedido do dono:** plano em PDF com protótipo para obras em conjunto com atributos (água, saúde, comida e felicidade), cadeias de produção, porto, exportações com prazo, aeroporto, aviões com avisos, trem e pesquisas visíveis no bairro. Ele pediu perguntas antes do PDF e imagens para cada ideia.
+- **Decisões do dono (cartões):** votação dos jogadores; ajuda com material e trabalho; atributo baixo também reduz a produção; ampliar a própria empresa; fundo próprio para exportações; programar tudo assim que aprovar, sem esperar os 7 dias da Alpha.
+- **Feito:** [doc 50](50_PLANO_BAIRRO_QUE_CRESCE.md) e [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), com cenas 3D e 11 telas. **Nada foi programado no jogo.**
+- **Pendente:** as oito decisões do doc 50, seção 9.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

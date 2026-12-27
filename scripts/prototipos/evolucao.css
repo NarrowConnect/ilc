@@ -1,0 +1,175 @@
+.foto {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.foto .selo {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: rgb(8 12 20 / 82%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 680;
+}
+.mini {
+  flex: none;
+  width: 74px;
+  height: 58px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.attr {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+.attr .ic {
+  grid-row: span 2;
+}
+.attr b {
+  font-size: 16px;
+}
+.attr .n {
+  font-size: 19px;
+  font-weight: 780;
+}
+.trilha {
+  grid-column: 2 / 4;
+  position: relative;
+  height: 9px;
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+.trilha i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 9px;
+}
+.trilha em {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--text);
+  opacity: 0.55;
+}
+.voto {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: var(--surface);
+}
+.voto.on {
+  border-color: var(--text);
+}
+.voto .mini {
+  width: 104px;
+  height: 80px;
+}
+.voto small + small {
+  margin-top: 2px;
+}
+.voto strong {
+  font-size: 19px;
+}
+.relogio {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-weight: 720;
+}
+.relogio svg {
+  width: 16px;
+}
+.etapa {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+.etapa.off {
+  outline: 1.5px dashed var(--line);
+  background: transparent;
+}
+.etapa .mini {
+  width: 88px;
+  height: 68px;
+}
+.seta {
+  height: 20px;
+  margin: -7px 0 -7px 44px;
+  border-left: 3px solid var(--gold);
+}
+.mapa {
+  position: relative;
+  height: 844px;
+  overflow: hidden;
+  color: #fff;
+}
+.mapa > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.faixa-topo {
+  position: absolute;
+  inset: 16px 12px auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 11px 8px;
+  border-radius: 18px;
+  background: rgb(8 12 20 / 84%);
+}
+.faixa-topo span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 760;
+}
+.faixa-topo svg {
+  width: 20px;
+}
+.toque {
+  position: absolute;
+  inset: auto 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: rgb(8 12 20 / 92%);
+}
+.toque small {
+  display: block;
+  margin-top: 2px;
+  color: #b7c1d0;
+  font-size: 14px;
+}
+.toque .btn,
+.toque button {
+  flex: none;
+}
