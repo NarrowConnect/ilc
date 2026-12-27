@@ -154,7 +154,11 @@ export default function Conflict() {
   /** Divisão esperando o destino da marcha. */
   const [moving, setMoving] = useState<string | null>(null);
   const [page, setPage] = useState<Page>(
-    location.hash === '#servicos' ? { type: 'hq', tab: 'servicos' } : null,
+    location.hash === '#servicos'
+      ? { type: 'hq', tab: 'servicos' }
+      : location.hash === '#evolucao'
+        ? { type: 'hq', tab: 'evolucao' }
+        : null,
   );
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);

@@ -8,6 +8,7 @@ export interface TodayItem {
     | 'votacao'
     | 'defesa'
     | 'missao'
+    | 'promocao'
     | 'homologacao'
     | 'moderacao'
     | 'copa'

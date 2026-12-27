@@ -36,7 +36,8 @@ import { useBack } from '../router';
 import { navigate } from '../router';
 import { TopBar } from '../shell';
 import { Button, Card, Field, Spinner, Tabs, useToast } from '../ui';
-import { useExplain, useHold, type HintInfo } from '../ui/Hint';
+import { Act, useExplain, useHold, type HintInfo } from '../ui/Hint';
+import { kindThumbs } from '../world/thumbs';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
 import { CompanyPanel, OpenCompany, type MapCompany } from './Company';
 import { MinigamePage, rewardSummary, type AnyGame, type MinigameInfo } from './Minigame';
@@ -707,6 +708,7 @@ export default function World() {
           onClose={() => setPage(null)}
           onPick={(k) => pick(k, page.cell)}
           onTemplate={loadTemplate}
+          objects={objects ?? []}
           freeLots={land.freeLots}
           waitingPlots={land.waitingPlots}
         />
@@ -1221,6 +1223,7 @@ function BuildPage({
   onClose,
   onPick,
   onTemplate,
+  objects,
   freeLots,
   waitingPlots,
 }: {
@@ -1229,10 +1232,26 @@ function BuildPage({
   onClose: () => void;
   onPick: (kind: string) => void;
   onTemplate: () => void;
+  objects: readonly WorldObj[];
   freeLots: number;
   waitingPlots: number | null;
 }) {
   const [category, setCategory] = useState<WorldCategory>('instituicao');
+  const kinds = useMemo(() => WORLD_KINDS.filter((k) => k.category === category), [category]);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  // Depois de a tela aparecer: a primeira foto de cada categoria leva um instante.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const made = kindThumbs(kinds.map((k) => k.kind));
+      setThumbs((old) => ({ ...old, ...made }));
+    }, 30);
+    return () => clearTimeout(t);
+  }, [kinds]);
+  const counts = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const o of objects) n.set(o.kind, (n.get(o.kind) ?? 0) + 1);
+    return n;
+  }, [objects]);
   return (
     <PageShell
       title="Construir"
@@ -1257,17 +1276,39 @@ function BuildPage({
         ))}
       </div>
       <div className="world-grid">
-        {WORLD_KINDS.filter((k) => k.category === category).map((k) => (
-          <button key={k.kind} onClick={() => onPick(k.kind)}>
-            <span className="nm">{k.name}</span>
-            <span className="ds">{k.description}</span>
-            <span className="sz">
-              {k.w}×{k.h}
-              {'minigames' in k ? ', mini jogo' : ''}
-              {'unique' in k ? ', único' : ''}
-            </span>
-          </button>
-        ))}
+        {kinds.map((k) => {
+          const n = counts.get(k.kind) ?? 0;
+          const taken = 'unique' in k && n > 0;
+          const info: HintInfo = {
+            icon: <Hammer />,
+            title: k.name,
+            text: k.description,
+            rows: [
+              { icon: <MapPin />, label: 'No bairro', value: n },
+              { icon: <Move />, label: 'Tamanho', value: `${k.w}×${k.h} lotes` },
+            ],
+            blocked: taken ? 'Só pode existir um, e ele já está no bairro.' : null,
+            action: { label: 'Escolher', run: () => onPick(k.kind) },
+          };
+          return (
+            <Act key={k.kind} direct info={info} className="world-kind">
+              <span className="ph">
+                {thumbs[k.kind] ? <img src={thumbs[k.kind]} alt="" /> : null}
+                <span className={`qt ${n ? '' : 'zero'}`}>{n}</span>
+              </span>
+              <span className="nm">{k.name}</span>
+              <span className="sz">
+                {taken
+                  ? 'Único, já está no bairro'
+                  : k.kind === 'lote' && n
+                    ? `${n - freeLots} em uso, ${freeLots} livre${freeLots === 1 ? '' : 's'}`
+                    : n
+                      ? `${n} no bairro`
+                      : 'Ainda não tem'}
+              </span>
+            </Act>
+          );
+        })}
       </div>
       <Button variant="ghost" block disabled={busy} onClick={onTemplate}>
         Carregar bairro inicial

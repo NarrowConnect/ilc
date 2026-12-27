@@ -10,7 +10,7 @@ Entrega de 2026-12-20. Motivo: o dono sentiu que havia informação demais difí
 | --- | --- | --- |
 | Início | `/`, `/jogos` | Feed dos cidadãos, "Para você hoje", comunicados oficiais e stories (sem saldo: ele fica no Cidadão) |
 | Mundo | `/mundo` | mapa 3D |
-| Conflito | `/conflito` | mapa de guerra, comando e serviços militares ([doc 33](33_CONFLITO.md)); contador quando um serviço espera a conclusão |
+| Conflito | `/conflito` | mapa de guerra, comando e serviços militares ([doc 33](33_CONFLITO.md)); contador quando um serviço espera a conclusão ou a promoção militar está pronta |
 | Governo | `/governo` | transparência, despesas, ciência, votação |
 | Cidadão | `/cidadao`, `/carteira`, `/perfil`, `/carreiras`, `/justica`, `/homologacao`, `/admin/*` | saldo, indicadores ILC/ICF/PMC/XP, atalhos |
 | Mais | (folha) | Carteira, Jogos, Carreiras, Justiça, Perfil e, para admin, Homologação, Painel de economia, Configuração |
@@ -24,9 +24,10 @@ O Perfil perdeu as seções Carreira e Administração (agora na aba Cidadão e 
 - `votacao`: ciclo SNPP aberto em que a pessoa ainda não votou na etapa atual (`/governo#votacao`);
 - `defesa`: caso cívico aberto com prazo de defesa vigente (`/justica`);
 - `missao`: missão pronta e não resgatada de carreira ativa (`/carreiras`);
+- `promocao`: já dá para evoluir de patente (`/carreiras`, ou `/conflito#evolucao` na militar);
 - `homologacao`: só admin, quantidade na fila (`/homologacao`).
 
-Contadores: Governo = votações; Cidadão = defesas + missões + homologações. O app atualiza a cada 60 s e ao trocar de tela (`apps/web/src/today.ts`). Sem parâmetro novo de economia.
+Contadores: Governo = votações; Cidadão = defesas + missões + promoções civis + homologações. O app atualiza a cada 60 s e ao trocar de tela (`apps/web/src/today.ts`). Sem parâmetro novo de economia.
 
 ## 3. Visão do Início (decisão do dono, 2026-12-20)
 

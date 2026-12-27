@@ -6,6 +6,8 @@ import {
   libraryItems,
   libraryProgress,
   missionClaims,
+  pushDevices,
+  pushOutbox,
   xpEvents,
   type Db,
 } from '@nd/db';
@@ -17,12 +19,13 @@ import {
   MISSIONS,
   careerById,
   rankRulesSchema,
+  rankTimeLeft,
   readingSeconds,
   type CareerDef,
   type RankRules,
   type XpSource,
 } from '@nd/shared';
-import { and, asc, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry, Rng } from './activities.js';
 import { careerSkillRules, careerSkillsOf, perksOf } from './career-skills.js';
 import { DomainError } from './errors.js';
@@ -402,7 +405,10 @@ export async function setCareerStatus(
 export interface PromotionCheck {
   nextRank: number | null;
   xp: { have: number; need: number; ok: boolean };
-  days: { have: number; need: number; ok: boolean };
+  /** `since`: chegada à patente; `readyAt`: quando o tempo mínimo termina (ISO). */
+  days: { have: number; need: number; ok: boolean; since: string | null; readyAt: string | null };
+  /** Entrada na carreira (ISO). */
+  joinedAt: string | null;
   missions: { have: number; need: number; ok: boolean };
   exam: { ok: boolean; needPct: number; lastScore: number | null };
   /** `ahead`: quantas pessoas habilitadas esperam a vaga antes desta. */
@@ -422,7 +428,13 @@ async function promotionCheck(
 ): Promise<PromotionCheck> {
   const m = await memberOf(db, userId, career.id);
   const empty = { have: 0, need: 0, ok: false };
-  const none = { nextRank: null, xp: empty, days: empty, missions: empty };
+  const none = {
+    nextRank: null,
+    xp: empty,
+    days: { ...empty, since: m?.rankSince.toISOString() ?? null, readyAt: null },
+    missions: empty,
+    joinedAt: m?.joinedAt.toISOString() ?? null,
+  };
   if (!m || m.status !== 'ativo' || m.rank >= career.ranks.length - 1)
     return {
       ...none,
@@ -496,7 +508,14 @@ async function promotionCheck(
   const out: PromotionCheck = {
     nextRank: next,
     xp: { have: xp, need: rules.xp[next]!, ok: xp >= rules.xp[next]! },
-    days: { have: days, need: rules.minDays[next]!, ok: days >= rules.minDays[next]! },
+    days: {
+      have: days,
+      need: rules.minDays[next]!,
+      ok: days >= rules.minDays[next]!,
+      since: m.rankSince.toISOString(),
+      readyAt: new Date(m.rankSince.getTime() + rules.minDays[next]! * D).toISOString(),
+    },
+    joinedAt: m.joinedAt.toISOString(),
     missions: { have: missionsDone, need: rules.missions[next]!, ok: missionsDone >= rules.missions[next]! },
     exam: { ok: !!pass, needPct: pct, lastScore: pass?.score ?? null },
     vacancy: { ok: slots === 0 || takenN + ahead < slots, taken: takenN, slots, ahead },
@@ -601,7 +620,7 @@ export async function promoteCareer(db: Db, userId: string, careerId: string, no
     if (!chk.days.ok)
       throw new DomainError(
         'PROMO_TIME',
-        `Faltam ${chk.days.need - chk.days.have} dia(s) na patente atual`,
+        `Falta tempo na patente atual: ${rankTimeLeft(Date.parse(chk.days.readyAt!) - now.getTime())}`,
         409,
       );
     if (!chk.exam.ok)
@@ -674,6 +693,110 @@ export async function careersOverview(db: Db, userId: string, tz: string, now = 
     });
   }
   return { rules, skillRules, skills, items };
+}
+
+/** O que ainda falta para subir, em palavras curtas, fora o tempo. */
+function promotionGaps(p: PromotionCheck): string[] {
+  const xp = p.xp.need - p.xp.have;
+  const missions = p.missions.need - p.missions.have;
+  return [
+    p.xp.ok ? null : `${xp} XP`,
+    p.missions.ok ? null : missions === 1 ? '1 missão' : `${missions} missões`,
+    p.exam.ok ? null : 'o exame de promoção',
+  ].filter((x): x is string => x !== null);
+}
+
+export const careerRoute = (career: string) => (career === 'militar' ? '/conflito#evolucao' : '/carreiras');
+
+/**
+ * Avisos de promoção para o celular (doc 36), só de quem tem aparelho: já pode evoluir, o tempo de
+ * patente terminou, ou a vaga abriu e a promoção saiu sozinha. Só leitura; a chave impede repetir.
+ */
+export async function promotionNews(db: Db, since: Date, now: Date) {
+  const rules = await rankRules(db);
+  const hasDevice = sql`exists (select 1 from ${pushDevices} where ${pushDevices.userId} = ${careerMembers.userId})`;
+  // Fato mais recente que conta para a promoção, para não reavaliar quem está parado.
+  const last = (t: string, col = 'created_at') =>
+    sql.raw(
+      `(select max(${col}) from ${t} x where x.user_id = career_members.user_id and x.career = career_members.career)`,
+    );
+  const members = await db
+    .select({
+      m: careerMembers,
+      last: sql<
+        string | null
+      >`greatest(${last('career_exam_attempts')}, ${last('xp_events')}, ${last('mission_claims')})`,
+    })
+    .from(careerMembers)
+    .where(and(eq(careerMembers.status, 'ativo'), isNull(careerMembers.qualifiedAt), hasDevice));
+  const out: { userId: string; key: string; title: string; body: string; route: string; at: Date }[] = [];
+  for (const { m, last } of members) {
+    const career = careerById(m.career);
+    if (!career || m.rank >= career.ranks.length - 1) continue;
+    const readyAt = new Date(m.rankSince.getTime() + rules.minDays[m.rank + 1]! * D);
+    if (readyAt > now) continue;
+    const lastAt = last ? new Date(last) : readyAt;
+    const at = lastAt > readyAt && lastAt <= now ? lastAt : readyAt;
+    if (at <= since) continue;
+    const key = `promocao:${m.id}:${m.rank + 1}`;
+    const [told] = await db
+      .select({ id: pushOutbox.id })
+      .from(pushOutbox)
+      .where(and(eq(pushOutbox.userId, m.userId), eq(pushOutbox.key, `${key}:pronta`)));
+    if (told) continue;
+    const p = await promotionCheck(db, m.userId, career, now);
+    const name = career.ranks[m.rank + 1]!;
+    const base = { userId: m.userId, route: careerRoute(m.career) };
+    if (p.eligible)
+      out.push({
+        ...base,
+        key: `${key}:pronta`,
+        title: `Você já pode evoluir para ${name}`,
+        body: 'Tudo cumprido. Toque para receber a nova patente.',
+        at,
+      });
+    else if (p.waiting)
+      out.push({
+        ...base,
+        route: '/carreiras',
+        key: `${key}:pronta`,
+        title: `Tudo cumprido para ${name}`,
+        body: 'Não há vaga agora. Entre na fila e a promoção sai sozinha.',
+        at,
+      });
+    else if (readyAt > since && rules.minDays[m.rank + 1]! > 0)
+      out.push({
+        ...base,
+        key: `${key}:tempo`,
+        title: 'Tempo de patente cumprido',
+        body: `Para chegar a ${name} ainda falta: ${promotionGaps(p).join(', ')}.`,
+        at: readyAt,
+      });
+  }
+
+  const promoted = await db
+    .select({ m: careerMembers })
+    .from(careerMembers)
+    .where(
+      and(
+        eq(careerMembers.status, 'ativo'),
+        gt(careerMembers.rankSince, since),
+        hasDevice,
+        sql`exists (select 1 from ${auditLog} where ${auditLog.action} = 'career.promoted' and ${auditLog.entity} = 'career'
+          and ${auditLog.entityId} = ${careerMembers.career} and ${auditLog.newData}->>'userId' = ${careerMembers.userId}::text
+          and (${auditLog.newData}->>'rank')::int = ${careerMembers.rank} and ${auditLog.newData}->>'fromQueue' = 'true')`,
+      ),
+    );
+  for (const { m } of promoted)
+    out.push({
+      userId: m.userId,
+      key: `promocao:${m.id}:${m.rank}:vaga`,
+      title: `Abriu a vaga: agora você é ${careerById(m.career)!.ranks[m.rank]!}`,
+      body: 'Sua vez na fila chegou. Veja o que a nova patente abre.',
+      route: careerRoute(m.career),
+      at: m.rankSince,
+    });
+  return out;
 }
 
 // ───────────── Administração do banco de perguntas ─────────────

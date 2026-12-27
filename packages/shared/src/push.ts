@@ -17,6 +17,11 @@ export const PUSH_TOPICS = [
     title: 'Obras e produção',
     about: 'Quando a obra ou o ciclo da empresa termina, ou falta insumo para a equipe.',
   },
+  {
+    id: 'carreira',
+    title: 'Promoção na carreira',
+    about: 'Quando você já pode evoluir, o tempo de patente termina ou sua vaga abre.',
+  },
   { id: 'votacao', title: 'Votação aberta', about: 'Quando uma etapa da votação popular começa.' },
   {
     id: 'eventos',

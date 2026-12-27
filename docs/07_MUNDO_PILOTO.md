@@ -48,7 +48,7 @@ Toda ação acontece em dois níveis:
 2. **Tela completa.** As opções do popup abrem uma tela cheia com abas, onde entram as funções maiores e as que vierem depois:
    - **Informações:** descrição, mini jogo do prédio, posição, tamanho, orientação.
    - **Editar (admin):** renomear (ex.: "Ministério da Economia"), mover, girar e remover (com confirmação).
-   - **Construir (admin):** catálogo por categoria. Aberto a partir de um lote livre, o prédio escolhido já aparece em prévia naquele lote.
+   - **Construir (admin):** catálogo por categoria, com a foto de cada elemento (tirada do próprio modelo) e quantos já existem no bairro; prédio único já colocado fica apagado (doc 49, seção 3). Aberto a partir de um lote livre, o prédio escolhido já aparece em prévia naquele lote.
 
 ## Editor (só admins)
 

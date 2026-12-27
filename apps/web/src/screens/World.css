@@ -112,10 +112,48 @@
   background: none;
 }
 
-.world-grid .ds {
-  font-size: 14px;
+.world-grid .world-kind {
+  gap: 2px;
+  overflow: hidden;
+  padding: 0 0 12px;
+}
+.world-kind .nm,
+.world-kind .sz {
+  padding: 0 12px;
+}
+.world-kind .nm {
+  margin-top: 8px;
+}
+.world-kind .ph {
+  position: relative;
+  display: block;
+  aspect-ratio: 320 / 220;
+  background: linear-gradient(#26415c, #3b5f5a);
+}
+.world-kind .ph img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.world-kind.blocked .ph img {
+  opacity: 0.45;
+}
+.world-kind .qt {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 30px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 15px;
+  font-weight: 760;
+  text-align: center;
+}
+.world-kind .qt.zero {
+  background: var(--over);
   color: var(--muted);
-  line-height: 1.35;
 }
 
 /* Popup de ações básicas, ancorado no mapa */

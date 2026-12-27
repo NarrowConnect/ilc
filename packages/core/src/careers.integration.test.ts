@@ -17,6 +17,7 @@ import {
   acceleratorBalance,
   ActivityRegistry,
   bootstrapState,
+  careerPromotion,
   careersOverview,
   claimMission,
   libraryComplete,
@@ -30,10 +31,13 @@ import {
   fillCareerVacancies,
   joinCareer,
   promoteCareer,
+  promotionNews,
   registerMinigames,
+  savePushDevice,
   setCareerQuestionActive,
   setCareerStatus,
   startSession,
+  todayForYou,
 } from './index.js';
 
 const baseUrl = process.env.TEST_DATABASE_URL;
@@ -188,13 +192,41 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
     await play(u, quiz, true, t01);
     await claimMission(db, u, 'industrial.quiz', TZ, t01);
     expect(await codeOf(promoteCareer(db, u, 'industrial', T0))).toBe('PROMO_TIME');
+    // O servidor diz a hora exata em que o tempo termina.
+    expect((await careerPromotion(db, u, 'industrial', t01)).days).toMatchObject({
+      have: 1,
+      need: 3,
+      ok: false,
+      readyAt: new Date(T0.getTime() + 3 * D).toISOString(),
+    });
+    // Tempo cumprido, exame não: o aviso diz o que falta e o "Para você hoje" ainda não chama.
+    await savePushDevice(db, u, { platform: 'app', token: `aparelho-carreira-${u}` });
+    const t3 = new Date(T0.getTime() + 3 * D);
+    const news = async (at: Date) =>
+      (await promotionNews(db, new Date(at.getTime() - H), at)).filter((n) => n.userId === u);
+    const today = async (at: Date) =>
+      (await todayForYou(db, u, false, TZ, at)).items.filter((i) => i.kind === 'promocao');
+    expect(await news(new Date(t3.getTime() - 1))).toEqual([]);
+    expect(await news(t3)).toMatchObject([
+      { title: 'Tempo de patente cumprido', body: 'Para chegar a Técnico ainda falta: o exame de promoção.' },
+    ]);
+    expect(await today(t3)).toEqual([]);
     const t1 = new Date(T0.getTime() + 4 * D);
     expect(await codeOf(promoteCareer(db, u, 'industrial', t1))).toBe('PROMO_EXAM');
     expect((await play(u, promo, false, t1)).score).toBe(0);
     expect(await codeOf(promoteCareer(db, u, 'industrial', t1))).toBe('PROMO_EXAM');
     const t2 = new Date(t1.getTime() + 13 * H);
     await play(u, promo, true, t2);
+    // A prova termina alguns segundos depois de começar.
+    expect(await news(new Date(t2.getTime() + 5 * 60_000))).toMatchObject([
+      { title: 'Você já pode evoluir para Técnico', route: '/carreiras' },
+    ]);
+    expect(await today(t2)).toMatchObject([{ route: '/carreiras' }]);
+    expect((await todayForYou(db, u, false, TZ, t2)).badges.cidadao).toBe(1);
     expect(await promoteCareer(db, u, 'industrial', t2)).toMatchObject({ rank: 1, name: 'Técnico' });
+    // Promovido pela própria mão: nada a avisar.
+    expect(await news(t2)).toEqual([]);
+    expect(await today(t2)).toEqual([]);
     expect(await codeOf(promoteCareer(db, u, 'industrial', t2))).toBe('PROMO_XP');
 
     await setCareerStatus(db, u, 'industrial', 'licenca', t2);
@@ -227,7 +259,17 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
       await play(u, CAREER_ACTIVITY.promocao('economista'), true, T0);
     }
     expect(await promoteCareer(db, a, 'economista', T0)).toMatchObject({ rank: 1 });
+    await savePushDevice(db, b, { platform: 'app', token: `aparelho-carreira-${b}` });
+    const news = async () =>
+      (await promotionNews(db, new Date(T0.getTime() - H), T0)).filter((n) => n.userId === b);
+    const calls = async () =>
+      (await todayForYou(db, b, false, TZ, T0)).items.filter((i) => i.kind === 'promocao').length;
+    expect(await news()).toMatchObject([{ title: 'Tudo cumprido para Economista' }]);
+    expect(await calls()).toBe(1);
     expect(await codeOf(promoteCareer(db, b, 'economista', T0))).toBe('PROMO_VACANCY');
+    // Na fila não há o que fazer: ninguém é chamado à toa.
+    expect(await news()).toEqual([]);
+    expect(await calls()).toBe(0);
     const [m] = await db.select().from(careerMembers).where(eq(careerMembers.userId, b));
     expect(m!.rank).toBe(0);
     // Esperar não custa nada: o XP e a aprovação ficam, e a vaga nova vai para quem está na fila.
@@ -242,6 +284,7 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
     expect(await fillCareerVacancies(db, T0)).toBe(1);
     const [up] = await db.select().from(careerMembers).where(eq(careerMembers.userId, b));
     expect(up).toMatchObject({ rank: 1, qualifiedAt: null });
+    expect(await news()).toMatchObject([{ title: 'Abriu a vaga: agora você é Economista' }]);
   });
 
   it('Biblioteca: XP uma vez por conteúdo, só pela conclusão, com tempo mínimo e teto diário', async () => {

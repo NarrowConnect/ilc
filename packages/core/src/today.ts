@@ -1,7 +1,7 @@
 import { careerMembers, civicCases, snppCycles, snppParticipation, spyAbuse, type Db } from '@nd/db';
-import { eventWhen } from '@nd/shared';
+import { careerById, eventWhen } from '@nd/shared';
 import { and, eq, gt, inArray } from 'drizzle-orm';
-import { missionsToday } from './careers.js';
+import { careerPromotion, careerRoute, missionsToday } from './careers.js';
 import { companyTodo } from './companies.js';
 import { openCopaFor } from './copa.js';
 import { eventsSoonFor } from './events.js';
@@ -18,6 +18,7 @@ export type TodayKind =
   | 'votacao'
   | 'defesa'
   | 'missao'
+  | 'promocao'
   | 'homologacao'
   | 'moderacao'
   | 'copa'
@@ -107,6 +108,7 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       deadline: k.deadline.toISOString(),
     });
 
+  let warPromotion = 0;
   // Missões profissionais prontas para resgatar.
   const careers = await db
     .select({ career: careerMembers.career })
@@ -124,6 +126,23 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
           route: '/carreiras',
           deadline: null,
         });
+    // Promoção pronta. Quem já está na fila não tem o que fazer: a vaga sai sozinha.
+    const p = await careerPromotion(db, userId, career, now);
+    if (p.eligible || (p.waiting && !p.queued)) {
+      const item: TodayItem = {
+        id: `promocao:${career}:${p.nextRank}`,
+        kind: 'promocao',
+        title: `Você já pode evoluir para ${careerById(career)!.ranks[p.nextRank!]}`,
+        detail: p.eligible
+          ? 'Tudo cumprido. Receba a nova patente'
+          : 'Tudo cumprido, sem vaga agora. Entre na fila',
+        // A fila fica em Carreiras, também para o militar.
+        route: p.eligible ? careerRoute(career) : '/carreiras',
+        deadline: null,
+      };
+      items.push(item);
+      if (item.route.startsWith('/conflito')) warPromotion = 1;
+    }
   }
 
   // Serviço militar que terminou e espera a conclusão ou o desafio de rota.
@@ -218,8 +237,8 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
     /** Contadores do menu de baixo, por aba. Início não tem: ele mostra a lista inteira. */
     badges: {
       governo: count('votacao'),
-      conflito: count('servico'),
-      cidadao: count('defesa', 'missao', 'esquadrao', 'homologacao', 'moderacao'),
+      conflito: count('servico') + warPromotion,
+      cidadao: count('defesa', 'missao', 'promocao', 'esquadrao', 'homologacao', 'moderacao') - warPromotion,
     },
   };
 }

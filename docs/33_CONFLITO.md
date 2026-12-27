@@ -26,7 +26,7 @@ Entregue em 22/12/2026. O guia de design é o [doc 08](08_DEFESA_SISTEMA_MILITAR
 | Capitão  | Resgate de comboio (risco)           | 3 divisões; forma divisões e fortifica         | 5 fronteiras              |
 | General  | –                                    | 6 divisões                                     | mapa inteiro              |
 
-- A promoção segue o doc 21: XP, dias na patente, missões, exame e vaga.
+- A promoção segue o doc 21: XP, tempo na patente (em dias e horas), missões, exame e vaga. Pronta, vira contador no menu e abre `/conflito#evolucao`.
 - Dono da província, batalha em curso e diário são públicos. **Tropas e defesa fora do alcance não saem do servidor.** Quem comanda também vê em volta da própria divisão.
 - **Guerra e trégua são do Alto Comando** (hoje, os admins), como manda o art. 41. Essas decisões vão para a auditoria.
 

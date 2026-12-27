@@ -1306,6 +1306,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Bairro com miniaturas, horas na patente e aviso de promoção
+
+- **Decisão do dono (cartão):** programar já as etapas 1 e 2 do [doc 49](49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md), como exceção aos 7 dias da Alpha. Os 20 serviços animados ficam para depois do teste.
+- **Construir:** foto de cada elemento, tirada do modelo do mapa, e quantos já existem no bairro. Prédio único já colocado aparece apagado, com o motivo.
+- **Carreiras e Quartel:** o tempo que falta aparece em dias e horas, com a hora em que libera.
+- **Aviso ao poder evoluir:** contador no menu, "Para você hoje" e o assunto novo "Promoção na carreira" nos avisos do celular, que também conta quando o tempo é cumprido e quando a vaga da fila sai.
+- **Correção:** o PDF dizia que o jogo não avisava. O próximo passo do Início já mostrava a promoção pronta; faltava o resto.
+- **Conferido:** testes, tipos, lint e formatação limpos; telas vistas em 384 e 320 px, sem rolagem lateral. A lista de assuntos não foi vista na tela (o navegador de teste bloqueia avisos) e o envio real depende das chaves do dono.
+- **Sem** migration, parâmetro novo ou APK novo. **Pendente:** autorização para a `main` e a reimplantação de `ilc-api`, `ilc-worker` e `ilc`.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

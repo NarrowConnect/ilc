@@ -1,6 +1,8 @@
 # 49 — Plano: miniaturas no bairro, serviços militares animados e aviso de promoção
 
-> **Só plano, em 27/12/2026. Nada foi programado no jogo.** O dono pediu o plano e o protótipo em PDF. O código começa depois da aprovação dele.
+> **27/12/2026: etapas 1 e 2 programadas** (bairro, horas e aviso), por escolha do dono. As etapas 3 e 4 (serviços animados, toque e desafios) esperam o fim dos 7 dias de teste da Alpha.
+
+![Construir, Carreiras, Evolução e Início](assets/bairro/telas.jpg)
 
 - **Para o dono:** [`Bairro_e_servicos_militares.pdf`](prototipo/Bairro_e_servicos_militares.pdf), 12 páginas.
 - **Textos e valores propostos:** `scripts/prototipos/textos-servicos.mjs` (fonte única do PDF e das telas).
@@ -11,30 +13,30 @@
 2. Quatro serviços diferentes por patente, com animação própria e mais interação.
 3. Horas que faltam na carreira e na patente, não só dias, e aviso ao poder evoluir.
 
-## 2. Como está hoje
+## 2. Como estava antes
 
 | Parte               | Situação                                                                                                  |
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
 | Tela Construir      | `BuildPage`, em `World.tsx`: só texto. O prédio único que já existe só é recusado ao colocar               |
 | Serviços            | 6 em `SERVICES` (`war/rules.ts`): Soldado 2, Cabo 2, Sargento 1, Capitão 1, General 0. Sem cena            |
 | Tempo na patente    | `promotionCheck` devolve dias inteiros, arredondados para baixo                                            |
-| Aviso de promoção   | Não existe. Quem sai da fila é promovido por `fillVacancies` sem ficar sabendo                             |
+| Aviso de promoção | O próximo passo do Início e o cartão do Conflito já mostravam a promoção pronta (o PDF dizia que não havia aviso: estava errado). Faltavam o aviso no celular, o contador no menu, o aviso de tempo cumprido e o de quem é promovido pela fila |
 | Regras sem uso      | `war/challenges.ts` (carga e mensagem) e `war/situations.ts` (decisão no meio) estão escritas e servem aqui |
 
-## 3. Etapa 1: bairro
+## 3. Etapa 1: bairro (programada)
 
-- A foto sai de `modelGeometry(kind)`, o mesmo modelo do mapa, com um desenhista próprio, uma vez, ao abrir a tela. Não há arquivo de imagem para manter. No protótipo, 12 prédios levaram cerca de 0,25 s sem placa de vídeo; falta medir num celular.
-- A contagem usa os objetos que a tela do Mundo já tem. Sem rota nova e sem migration.
-- Prédio `unique` já colocado: apagado, com o motivo. O servidor continua recusando.
-- Lote: com dono e livres, a partir de `freeLots` e dos terrenos do mapa.
-- Descarte o desenhista ao fechar: o celular limita quantas cenas 3D ficam abertas.
+- **Foto:** `apps/web/src/world/thumbs.ts` fotografa `modelGeometry(kind)`, o mesmo modelo do mapa. Mudou o modelo, muda a foto. Tira as fotos por categoria, guarda enquanto o app está aberto e solta a placa de vídeo em seguida, porque o celular limita quantas cenas 3D ficam abertas. Sem 3D, a tela segue só com os nomes.
+- **Contagem:** vem dos objetos que a tela do Mundo já tem. Sem rota nova e sem migration.
+- **Prédio único já colocado:** apagado, com o motivo ao tocar. O servidor continua recusando.
+- **Lote:** em uso e livres.
+- **Falta medir** o tempo das fotos num celular.
 
-## 4. Etapa 2: horas e aviso
+## 4. Etapa 2: horas e aviso (programada)
 
-- `promotionCheck` passa a devolver `readyAt` (`rankSince` + `minDays`). A tela conta a partir dele; o servidor continua decidindo. Um formatador só, em `packages/shared`: dias e horas; no último dia, horas e minutos.
-- Vale em `Careers.tsx` e `Evolution.tsx`, para as seis carreiras. Mostra também o tempo desde `joinedAt`.
-- **No jogo:** item `promocao` em `todayForYou` e no contador (Conflito para a militar, Cidadão para as civis).
-- **No celular:** assunto `carreira` em `PUSH_TOPICS` e em `findNews()`, com três casos: tudo cumprido, só o tempo cumprido (diz o que falta) e promovido pela fila. Chave única por pessoa, carreira, patente e caso. Precisa das chaves do doc 36, seção 5.
+- `promotionCheck` devolve `readyAt` e `joinedAt`. A tela só conta; quem decide é o servidor. O texto sai de `rankTimeLeft` (`packages/shared/src/careers.ts`): dias e horas e, no último dia, horas e minutos.
+- `RankClock` (`apps/web/src/ui`) aparece em Carreiras e no Quartel, nas seis carreiras: barra, quanto falta, quando libera e há quanto tempo a pessoa está na carreira.
+- **No jogo:** item `promocao` em `todayForYou`, no próximo passo e no contador do menu (Conflito para a militar, Cidadão para as civis). O da militar abre `/conflito#evolucao`.
+- **No celular:** assunto `carreira`, por `promotionNews`, uma vez por pessoa, patente e caso: pode evoluir; só o tempo cumprido, dizendo o que falta; promovido pela fila. Precisa das chaves do doc 36, seção 5.
 
 ## 5. Etapa 3: os vinte serviços
 
@@ -83,12 +85,12 @@
 
 | Assunto                       | Recomendação                                                                  |
 | ----------------------------- | ----------------------------------------------------------------------------- |
-| Quando começar                | Etapas 1 e 2 agora; 3 e 4 depois dos 7 dias de teste da Alpha                  |
+| Quando começar | **Decidido em 27/12/2026:** etapas 1 e 2 agora; 3 e 4 depois dos 7 dias de teste da Alpha |
 | Uma animação por serviço (20) ou por patente (5) | Por serviço                                                |
 | Serviços da patente anterior  | Continuam abertos                                                             |
 | Valores dos 14 novos          | Os da seção 5                                                                 |
 | Toque na cena                 | Opcional, +10% de XP, sem punição                                             |
-| Horas que faltam              | Nas seis carreiras                                                            |
+| Horas que faltam | Nas seis carreiras (feito) |
 
 ## 8. Gerar de novo
 

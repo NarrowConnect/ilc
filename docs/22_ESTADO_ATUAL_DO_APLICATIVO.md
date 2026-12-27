@@ -36,7 +36,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 ### 3.3 Mundo 3D (doc 07)
 - Bairro piloto 40×40 lotes em isométrico (three.js), estilo cartoon flat, **30 tipos de elemento com modelos feitos em código**: instituições (Palácio, Congresso, Ministério, Escola, Museu, Banco Central, Tribunal, Academia, Diário Oficial, **Universidade e Laboratório**, Arquivo Nacional), casas, comércio, fábrica, praças, lagos, árvores, ruas que se conectam sozinhas.
 - Giro de 90°, zoom por botões, pinça e roda; padrão **popup → tela completa**.
-- **Editor para admins:** colocar, mover, girar, renomear e remover, pincéis, bairro inicial carregável, tudo auditado (trava 727002).
+- **Editor para admins:** colocar, mover, girar, renomear e remover, pincéis, bairro inicial carregável, tudo auditado (trava 727002). O catálogo mostra a foto de cada elemento e quantos já existem no bairro.
 - **Terrenos dos cidadãos** no mapa, com o nome opcional e a casa conforme o nível.
 
 ### 3.4 Mini jogos e quizzes (docs 10, 12, 42)
@@ -148,7 +148,7 @@ Menu Início · Mundo · Conflito · Governo · Cidadão · Mais; aba Cidadão (
 
 ### Avisos no celular (doc 36)
 
-- Firebase no APK e avisos do navegador no PWA, inclusive no iPhone. A pessoa escolhe os assuntos.
+- Firebase no APK e avisos do navegador no PWA, inclusive no iPhone. A pessoa escolhe os assuntos, entre eles a promoção na carreira.
 - Desligados até o dono cadastrar as chaves no worker e no GitHub.
 - O admin exporta as configurações em arquivo.
 

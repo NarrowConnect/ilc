@@ -48,3 +48,19 @@ export const unitPrice = (cents: number) =>
   `Đ ${(cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}`;
 /** Dia de jogo (AAAA-MM-DD) como 24/12/2026. */
 export const dayText = (day: string) => day.split('-').reverse().join('/');
+
+/** Momento futuro, curto: "hoje, às 18:40", "amanhã, às 9:05", "segunda, às 18:40" ou "12/01, às 18:40". */
+export function whenAhead(iso: string, now = Date.now()) {
+  const d = new Date(iso);
+  const day = (t: number) => new Date(t).toLocaleDateString('pt-BR', { timeZone: TZ });
+  const hm = d.toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+  const name =
+    day(+d) === day(now)
+      ? 'hoje'
+      : day(+d) === day(now + 86_400_000)
+        ? 'amanhã'
+        : +d - now < 6 * 86_400_000
+          ? d.toLocaleDateString('pt-BR', { timeZone: TZ, weekday: 'long' }).replace('-feira', '')
+          : d.toLocaleDateString('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit' });
+  return `${name}, às ${hm}`;
+}

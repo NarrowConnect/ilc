@@ -188,6 +188,8 @@
 **Entregas**
 - [x] **Mundo piloto em 3D isométrico (2.5D)** com three.js, estilo cartoon flat, modelos feitos em código (arte original): bairro de 40×40 lotes, prédios característicos por instituição, ruas que se conectam sozinhas, giro de 90° e zoom.
 - [x] **Editor do mundo para admins:** colocar, mover, girar, renomear e remover elementos; pincel para ruas, árvores e lotes; bairro inicial carregável; tudo na auditoria. Detalhes: [`07_MUNDO_PILOTO.md`](07_MUNDO_PILOTO.md).
+- [x] **Fotos e contagem no Construir, horas na patente e aviso de promoção** (27/12/2026, [doc 49](49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md)).
+- [ ] **Quatro serviços militares animados por patente** (doc 49, etapas 3 e 4): depois dos 7 dias da Alpha.
 - [x] **Lotes do mapa ligados aos terrenos (CNP).** O cidadão escolhe o lote ou deixa o sistema escolher. Lote com dono fica protegido contra remoção. Ao visitar, os outros veem só dados públicos, e o nome do dono aparece só se ele permitir. Detalhes no doc 07.
 - [ ] **CNP:** titularidade única, construção por níveis (casa simples Đ500…), melhorias que consomem recursos.
   - [x] **Construção por níveis com duração real** (18/12/2026): Casa simples, média e grande, com custo para o Tesouro, obra em tempo real, aceleradores, andaime e casa no mapa ([doc 13](13_OBRAS_E_ACELERADORES.md)). Valores ilustrativos, editáveis pelo admin (decisão de 18/12/2026).

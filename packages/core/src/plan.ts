@@ -13,7 +13,7 @@ import {
 import { and, eq, gt, gte, inArray, sql, type SQL } from 'drizzle-orm';
 import { grantAccelerator } from './accelerators.js';
 import { careerSkillRules, careerSkillsOf } from './career-skills.js';
-import { careerPromotion, xpTotal } from './careers.js';
+import { xpTotal } from './careers.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
 import { SPY_COUNTS } from './spy.js';
@@ -108,6 +108,7 @@ const ITEM_STEP: Record<TodayKind, { icon: string; label: string }> = {
   defesa: { icon: 'balanca', label: 'Defender' },
   servico: { icon: 'escudo', label: 'Concluir' },
   missao: { icon: 'capacete', label: 'Resgatar' },
+  promocao: { icon: 'coroa', label: 'Evoluir' },
   votacao: { icon: 'voto', label: 'Votar' },
   copa: { icon: 'trofeu', label: 'Participar' },
   evento: { icon: 'calendario', label: 'Ver evento' },
@@ -161,10 +162,6 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
     claimed: claimed.has(journeyKey(userId)),
   };
 
-  const promotions = await Promise.all(
-    careers.map(async (m) => ({ m, p: await careerPromotion(db, userId, m.career, now) })),
-  );
-  const ready = promotions.find((x) => x.p.eligible);
   const [skillRules, skills] = await Promise.all([careerSkillRules(db), careerSkillsOf(db, userId)]);
   const xpOf = new Map(
     await Promise.all(careers.map(async (m) => [m.career, await xpTotal(db, userId, m.career)] as const)),
@@ -172,7 +169,6 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
   const learnable = CAREER_SKILLS.find(
     (s) => xpOf.has(s.career) && !careerSkillProblem(s.id, skills, xpOf.get(s.career)!, skillRules),
   );
-  const rankName = (career: string, rank: number) => CAREERS.find((c) => c.id === career)?.ranks[rank] ?? '';
 
   const fromItem = (...kinds: TodayKind[]): NextStep | null => {
     const it = kinds.flatMap((k) => items.filter((i) => i.kind === k))[0];
@@ -222,15 +218,7 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
 
   /** A ação mais útil agora: prazo, algo pronto para recolher, prêmio, e só então o que começar. */
   const next: NextStep = fromItem('defesa', 'servico', 'missao') ??
-    (ready
-      ? {
-          icon: 'coroa',
-          title: `Promoção a ${rankName(ready.m.career, ready.p.nextRank!)}`,
-          detail: 'Você cumpriu todas as exigências',
-          label: 'Promover',
-          route: ready.m.career === 'militar' ? '/conflito' : '/carreiras',
-        }
-      : null) ??
+    fromItem('promocao') ??
     (done >= rules.areasPerDay && !daily.claimed ? claimStep('Dia completo', rules.dailyUnits) : null) ??
     fromItem('esquadrao') ??
     (journey.complete && !journey.claimed
@@ -270,7 +258,7 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
       .map((m) => ({
         id: `patente:${m.career}:${m.rank}`,
         icon: 'coroa',
-        title: `Você agora é ${rankName(m.career, m.rank)}`,
+        title: `Você agora é ${CAREERS.find((c) => c.id === m.career)?.ranks[m.rank] ?? ''}`,
         detail: `Nova patente. Carreira: ${CAREERS.find((c) => c.id === m.career)?.name ?? m.career}.`,
         route: '/carreiras',
       })),

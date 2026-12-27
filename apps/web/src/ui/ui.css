@@ -2494,3 +2494,10 @@ button.trait {
 .goals-row .progress-label b {
   color: var(--text);
 }
+
+/* Tempo na patente (doc 49) */
+.rank-clock {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}

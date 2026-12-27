@@ -4,13 +4,13 @@ import { Count } from '../ui/Finale';
 import {
   ACCELERATOR_LABEL,
   careerSkillPoints,
+  rankTimeLeft,
   type AcceleratorKind,
   type CareerSkillRules,
 } from '@nd/shared';
 import {
   Award,
   BookOpen,
-  CalendarCheck,
   DoorOpen,
   Gamepad2,
   Gauge,
@@ -31,6 +31,7 @@ import { TopBar } from '../shell';
 import { refreshToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
+import { RankClock, type RankDays } from '../ui/RankClock';
 import { CareerSkills } from './CareerSkills';
 import { MinigamePage, type MinigameInfo } from './Minigame';
 import { GameThumb, Thumb, type ArtId } from '../ui/Art';
@@ -38,7 +39,8 @@ import { GameThumb, Thumb, type ArtId } from '../ui/Art';
 interface Promotion {
   nextRank: number | null;
   xp: { have: number; need: number; ok: boolean };
-  days: { have: number; need: number; ok: boolean };
+  days: RankDays;
+  joinedAt: string | null;
   missions: { have: number; need: number; ok: boolean };
   exam: { ok: boolean; needPct: number; lastScore: number | null };
   vacancy: { ok: boolean; taken: number; slots: number; ahead: number };
@@ -234,6 +236,11 @@ export function Careers() {
                       max={c.member.nextXp ?? Math.max(1, c.member.xp)}
                       label="XP"
                       right={c.member.nextXp ? `${c.member.xp} de ${c.member.nextXp}` : c.member.xp}
+                    />
+                    <RankClock
+                      days={c.member.promotion.days}
+                      joinedAt={c.member.promotion.joinedAt}
+                      onReady={load}
                     />
                     <PromotionStats p={c.member.promotion} />
                     {gamesOf(c.id).length ? (
@@ -439,13 +446,6 @@ function PromotionStats({ p }: { p: Promotion }) {
         text="Missões diárias cumpridas desde que você chegou a esta patente."
       />
       <Stat
-        icon={<CalendarCheck />}
-        label="Dias na patente"
-        value={`${p.days.have}/${p.days.need}`}
-        tone={p.days.ok ? 'ok' : undefined}
-        text="Tempo mínimo na patente atual."
-      />
-      <Stat
         icon={<GraduationCap />}
         label="Exame de promoção"
         value={p.exam.ok ? 'Feito' : `${p.exam.needPct}%`}
@@ -505,7 +505,7 @@ function PromoteButton({
   const missing = [
     p.xp.ok ? null : `${p.xp.need - p.xp.have} XP`,
     p.missions.ok ? null : `${p.missions.need - p.missions.have} missão(ões)`,
-    p.days.ok ? null : `${p.days.need - p.days.have} dia(s) na patente`,
+    p.days.ok ? null : `${rankTimeLeft(Date.parse(p.days.readyAt!) - Date.now())} na patente`,
   ].filter(Boolean);
   if (p.waiting && p.queued)
     return (

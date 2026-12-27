@@ -1,3 +1,4 @@
+import type { RankDays } from '../ui/RankClock';
 import type {
   Battle,
   Division,
@@ -70,7 +71,8 @@ export interface War {
     promotion: {
       nextRank: number | null;
       xp: { have: number; need: number; ok: boolean };
-      days: { have: number; need: number; ok: boolean };
+      days: RankDays;
+      joinedAt: string | null;
       missions: { have: number; need: number; ok: boolean };
       exam: { ok: boolean; needPct: number };
       vacancy: { ok: boolean };

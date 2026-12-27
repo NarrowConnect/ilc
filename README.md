@@ -48,7 +48,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md`](docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md)             | Preços, equipe, níveis e habilidades dos funcionários                                               |
 | [`docs/47_PLANO_MELHORIAS_EMPRESAS.md`](docs/47_PLANO_MELHORIAS_EMPRESAS.md)                   | Melhorias das empresas: plano por fases (fase 1 programada)                                         |
 | [`docs/48_GUIA_DE_CONTINUIDADE.md`](docs/48_GUIA_DE_CONTINUIDADE.md)                           | Guia para uma conversa nova continuar o trabalho                                                    |
-| [`docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`](docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md) | Plano: miniaturas do bairro, serviços militares animados e aviso de promoção                        |
+| [`docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`](docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md) | Miniaturas do bairro e aviso de promoção (feitos); serviços militares animados (plano)              |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                                       | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

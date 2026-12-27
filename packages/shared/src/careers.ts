@@ -225,3 +225,17 @@ export function readingSeconds(
     Math.ceil((words / Math.max(1, wordsPerMinute)) * 60 * (Math.max(0, factorPct) / 100)),
   );
 }
+
+/**
+ * Tempo que falta para a promoção: dias e horas; no último dia, horas e minutos.
+ * Arredonda o minuto para cima: só mostra "agora" quando o servidor já aceita.
+ */
+export function rankTimeLeft(ms: number): string {
+  if (ms <= 0) return 'agora';
+  const min = Math.ceil(ms / 60_000);
+  const h = Math.floor(min / 60);
+  if (h < 24) return h ? (min % 60 ? `${h} h ${min % 60} min` : `${h} h`) : `${min} min`;
+  const d = Math.floor(h / 24);
+  const days = `${d} dia${d === 1 ? '' : 's'}`;
+  return h % 24 ? `${days} e ${h % 24} h` : days;
+}

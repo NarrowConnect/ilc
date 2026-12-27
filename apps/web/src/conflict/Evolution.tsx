@@ -12,7 +12,6 @@ import {
 import {
   Binoculars,
   BookOpen,
-  CalendarCheck,
   Check,
   Crown,
   Flame,
@@ -34,6 +33,7 @@ import { Button, Card, ProgressBar, Sheet } from '../ui';
 import { Act, Stat } from '../ui/Hint';
 import type { Step } from '../ui/NextStep';
 import { MedalIcon as Icon } from '../ui/MedalIcon';
+import { RankClock } from '../ui/RankClock';
 import '../ui/skills.css';
 import { SERVICE_ICON } from './icons';
 import type { War } from './types';
@@ -170,6 +170,7 @@ export function Evolution({
                 label={`XP para ${RANKS[promo.nextRank]}`}
                 right={`${promo.xp.have}/${promo.xp.need}`}
               />
+              <RankClock days={promo.days} joinedAt={promo.joinedAt} />
               <div className="stats" style={{ margin: '12px 0' }}>
                 <Stat
                   icon={<Target />}
@@ -177,13 +178,6 @@ export function Evolution({
                   value={`${promo.missions.have}/${promo.missions.need}`}
                   tone={promo.missions.ok ? 'ok' : undefined}
                   text="Missões diárias da carreira, em Carreiras e XP."
-                />
-                <Stat
-                  icon={<CalendarCheck />}
-                  label="Dias na patente"
-                  value={`${promo.days.have}/${promo.days.need}`}
-                  tone={promo.days.ok ? 'ok' : undefined}
-                  text="Tempo mínimo na patente atual."
                 />
                 <Stat
                   icon={<BookOpen />}

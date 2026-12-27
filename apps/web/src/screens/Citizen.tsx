@@ -116,7 +116,15 @@ export function Citizen() {
         <DailyPanel />
 
         <div className="list">
-          <Row to="/carreiras" Icon={GraduationCap} label="Carreiras" n={pend('missao')} />
+          <Row
+            to="/carreiras"
+            Icon={GraduationCap}
+            label="Carreiras"
+            n={
+              pend('missao') +
+              (today?.items.filter((i) => i.kind === 'promocao' && i.route === '/carreiras').length ?? 0)
+            }
+          />
           <Row to="/esquadrao" Icon={Users} label="Esquadrão" n={pend('esquadrao')} />
           <Row to="/medalhas" Icon={Medal} label="Medalhas" />
           <Row to="/projetos" Icon={Hammer} label="Projetos nacionais" />
