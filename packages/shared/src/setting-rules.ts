@@ -15,6 +15,7 @@ import { rankRulesSchema } from './careers.js';
 import { perCategorySchema } from './civic.js';
 import { copaPrizesSchema } from './copa.js';
 import { gradeThresholdsSchema } from './merit.js';
+import { orderDaysSchema } from './trade.js';
 import { inflationBandsSchema } from './snee.js';
 import { divisionSpecsSchema, servicesSchema, warRulesSchema } from './war/rules.js';
 import { planRulesSchema } from './plan.js';
@@ -71,6 +72,7 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'cne.max_staff_by_level': bySchema(staffByLevelSchema),
   'jobs.reference_wages': bySchema(wagesSchema),
   'market.product_categories': bySchema(categoriesSchema),
+  'market.order_valid_days': bySchema(orderDaysSchema),
   'market.price_bands_pct': bySchema(perCategoryNumbers(100)),
   'market.npc_margins_bps': bySchema(perCategoryNumbers(10_000)),
   'bcd.initial_split_bps': bySchema(splitSchema),

@@ -3,6 +3,7 @@ import {
   bestOffers,
   cancelOrder,
   companySales,
+  expiredOrders,
   companyWorth,
   marketBook,
   myOrders,
@@ -55,6 +56,7 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
         (await myCompanies(ctx.db, req.user!.id, opts())).map(async (c) => ({
           ...c,
           orders: await myOrders(ctx.db, c.id),
+          expired: await expiredOrders(ctx.db, c.id),
         })),
       ),
       market: await marketToday(ctx.db, opts()),
@@ -72,6 +74,7 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
         population: cfg.population,
         icBps: cfg.icBps,
         ileBps: cfg.ileBps,
+        orderValidDays: cfg.orderValidDays,
       },
     };
   });
@@ -182,6 +185,7 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
         product: z.enum(PRODUCT_IDS as [ProductId, ...ProductId[]]),
         qty: z.number().int().min(1).max(1_000_000),
         limitPriceCents: z.number().int().min(1).max(100_000_00),
+        validDays: z.number().int().min(1).nullish(),
       })
       .parse(req.body ?? {});
     return placeOrder(ctx.db, req.user!.id, { companyId: id, ...body }, opts());

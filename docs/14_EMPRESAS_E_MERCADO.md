@@ -189,7 +189,7 @@ Critério de saída da Fase 5 (doc 03). **Nada punitivo:** sem advertência, sem
 - **Preço de referência:** média ponderada das últimas `market.ref_window_trades` (20) negociações; sem negócio, vale a semente `market.reference_prices`. É calculado na leitura (sem job nem tabela de preços): as negociações são só inserção (`market_trades`), então o cálculo é reproduzível. **Desvio do plano:** o doc 16 previa o job `market.price_refs`.
 - **API:** `GET /market/book/:produto`, `POST /companies/:id/orders`, `DELETE /orders/:id`; `GET /companies` traz as ordens abertas de cada empresa.
 - **Tela:** "Negociar com cidadãos", na aba Mercado (seção 14).
-- **Pendente:** ordens com validade e histórico por dia (doc 47, seção 4.1).
+- **Prazo dos anúncios:** seção 15. **Pendente:** histórico de preços por dia (doc 47, seção 4.1).
 
 ## 8. Oferta do Mercado Nacional que recua (F5-5, 19/12/2026)
 
@@ -306,6 +306,21 @@ O Mercado entre jogadores ganhou outra tela e uma correção no casamento. **Nen
 
 | Decisão | Recomendação |
 | --- | --- |
-| Prazo nos anúncios (1, 3 ou 7 dias) e aviso no celular quando vender ou vencer | Fazer primeiro (doc 47, seção 4.1) |
+| Prazo nos anúncios (1, 3 ou 7 dias) e aviso no celular quando vender ou vencer | **Aprovado e feito em 27/12/2026** (seção 15) |
 | Ao vender ou comprar do país, usar antes a oferta melhor de um cidadão, sozinho (doc 40, seção 8) | Sim, depois do prazo |
 | Limite de 25% da demanda do país por jogador (doc 40, seção 8) | Só enquanto houver outro vendedor no dia |
+
+## 15. Prazo dos anúncios (27/12/2026)
+
+![Escolha do prazo e anúncios que venceram](assets/mercado-jogadores/prazo.jpg)
+
+- **Prazo:** 1, 3 ou 7 dias (`market.order_valid_days`), ou sem prazo. `POST /companies/:id/orders` recebe `validDays`, e o servidor calcula a data (`market_orders.expires_at`, migration `0051`). Prazo fora da lista: `BAD_VALIDITY`.
+- **Ao vencer,** `expireOrders()` encerra o anúncio com o estado `expirada`: a venda devolve o que sobrou ao estoque e a compra libera o caixa. Roda a cada minuto na fila `market.expire_orders`. Rodar duas vezes ou junto com um cancelamento não devolve em dobro.
+- **Vencido não negocia nem aparece**, mesmo que o worker esteja parado.
+- **Tela:** a escolha só aparece quando sobra algo para anunciar. "Seus anúncios" mostra quanto falta, e "Anúncios que venceram" explica por três dias por que o produto ou o dinheiro voltou.
+- **Avisos no celular:** assunto novo `mercado`. Avisa o dono do anúncio que esperava, nunca quem acabou de negociar com o app aberto. Venda parcial avisa no máximo uma vez por dia; anúncio atendido por inteiro e prazo terminado, uma vez cada. Sem valores no texto.
+
+**Decisões tomadas na entrega (o dono pode mudar)**
+
+- O prazo já vem marcado em 7 dias.
+- Os anúncios abertos antes desta versão continuam sem prazo.

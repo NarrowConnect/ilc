@@ -560,6 +560,13 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 16, F5-4',
   },
   {
+    key: 'market.order_valid_days',
+    value: [1, 3, 7],
+    description: 'Prazos, em dias, que a pessoa pode escolher para um anúncio no Mercado entre jogadores',
+    status: 'aprovado',
+    ref: 'doc 14, seção 15',
+  },
+  {
     key: 'market.ref_window_trades',
     value: 20,
     description: 'Quantas negociações recentes entram no preço de referência de um produto',
