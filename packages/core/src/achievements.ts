@@ -78,7 +78,7 @@ const ALL: Record<AchievementMetric, (u: SQL) => SQL> = {
         where c.owner_user_id = ${u} and t.side = 'venda')
       + (select coalesce(sum(t.total_cents), 0) from market_trades t join companies c on c.id = t.seller_company_id
         where c.owner_user_id = ${u})
-      + (select coalesce(sum(t.total_cents), 0) from town_work_gifts t where t.user_id = ${u}))`,
+      + (select coalesce(sum(t.total_cents), 0) from outside_sales t where t.user_id = ${u}))`,
   companyLevel: (u) => sql`(select coalesce(max(level), 0) from companies where owner_user_id = ${u})`,
   // Quem já foi dispensado também conta.
   staffLevel: (u) =>

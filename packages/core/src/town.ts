@@ -14,6 +14,7 @@ import {
   townWorkDays,
   townWorkGifts,
   townWorks,
+  unlockedTechnologies,
   worldObjects,
   worldVersions,
   type Db,
@@ -233,15 +234,22 @@ async function candidates(tx: Conn, cfg: TownConfig): Promise<TownWorkDef[]> {
   );
   const { level } = townPhase(done.size, cfg.rules);
   // A ordem do catálogo desempata: o `sort` do JavaScript é estável.
-  return (TOWN_WORKS as readonly TownWorkDef[])
-    .filter(
-      (w) =>
-        !made.has(w.id) &&
-        cfg.specs[w.id]?.open &&
-        level >= (w.phase ?? 1) &&
-        (!w.replaces || done.has(w.replaces)),
-    )
-    .sort((a, b) => (served[a.service] ?? 0) - (served[b.service] ?? 0));
+  const techs = new Set(
+    (await tx.select({ id: unlockedTechnologies.technologyId }).from(unlockedTechnologies)).map((t) => t.id),
+  );
+  const ready = (TOWN_WORKS as readonly TownWorkDef[]).filter(
+    (w) =>
+      !made.has(w.id) &&
+      cfg.specs[w.id]?.open &&
+      level >= (w.phase ?? 1) &&
+      (!w.replaces || done.has(w.replaces)) &&
+      (!w.tech || techs.has(w.tech)),
+  );
+  const need = (w: TownWorkDef) => served[w.service!] ?? 0;
+  const care = ready.filter((w) => w.service).sort((a, b) => need(a) - need(b));
+  // Porto e estação não atendem habitantes: um deles ocupa sempre a terceira vaga da votação.
+  const opens = ready.filter((w) => !w.service);
+  return [...care.slice(0, opens.length ? 2 : 3), ...opens.slice(0, 1)];
 }
 
 async function closePoll(tx: Tx, poll: typeof townPolls.$inferSelect) {
@@ -678,7 +686,7 @@ export async function townTick(db: Db, opts: { tz: string; now?: Date }) {
     }
 
     if (!(await runningWork(tx)) && !(await tx.$count(townPolls, eq(townPolls.status, 'aberta')))) {
-      const next = (await candidates(tx, cfg)).slice(0, 3);
+      const next = await candidates(tx, cfg);
       if (next.length === 1) await tx.insert(townWorks).values({ work: next[0]!.id, createdAt: now });
       else if (next.length) {
         await tx.insert(townPolls).values({
@@ -772,6 +780,7 @@ export async function townOverview(db: Db, userId: string, tz: string, isAdmin: 
     : false;
   /** Pontos que uma obra soma hoje no atributo dela. */
   const gain = (def: TownWorkDef, people: number) => {
+    if (!def.service) return { attribute: null, points: 0 };
     const id = SERVICE_ATTRIBUTE[def.service];
     const served = { ...t.served, [def.service]: (t.served[def.service] ?? 0) + people };
     const after = townAttributes({ population: t.population, served, points: t.points }, cfg.rules);
@@ -786,6 +795,7 @@ export async function townOverview(db: Db, userId: string, tz: string, isAdmin: 
       name: def.name,
       kind: def.kind,
       days: spec?.days ?? 0,
+      brings: def.brings ?? null,
       ...gain(def, spec?.people ?? 0),
     };
   };

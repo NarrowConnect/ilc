@@ -22,11 +22,21 @@ export class WorldTechs {
   /** Malha parada, para o toque acertar o telhado das peças. */
   still: THREE.Mesh | null = null;
   private cells = new Map<string, string>();
-  private movers: { o: THREE.Mesh; at: THREE.Vector3; move: TechMover['move'] }[] = [];
+  private movers: { id: string; o: THREE.Mesh; at: THREE.Vector3; move: TechMover['move'] }[] = [];
   private sky: THREE.Mesh[] = [];
   private done = new Set<string>();
 
   constructor(private material: THREE.Material) {}
+
+  /** Pesquisa cujas partes que se mexem ficam escondidas: outra peça do mapa ocupa o lugar delas. */
+  private hidden: string | null = null;
+  hideMovers(id: string | null) {
+    this.hidden = id;
+    this.applyHidden();
+  }
+  private applyHidden() {
+    for (const m of this.movers) m.o.visible = m.id !== this.hidden;
+  }
 
   at(x: number, y: number) {
     return this.cells.get(`${x},${y}`) ?? null;
@@ -50,7 +60,12 @@ export class WorldTechs {
         const o = new THREE.Mesh(v.geo, this.material);
         o.castShadow = true;
         this.group.add(o);
-        this.movers.push({ o, at: new THREE.Vector3(m.x + v.at[0], v.at[1], m.y + v.at[2]), move: v.move });
+        this.movers.push({
+          id: m.id,
+          o,
+          at: new THREE.Vector3(m.x + v.at[0], v.at[1], m.y + v.at[2]),
+          move: v.move,
+        });
       }
     }
     const street = this.streets(roads);
@@ -65,6 +80,7 @@ export class WorldTechs {
     }
     if (this.done.has('satelites')) this.addSky(satelite(), 1.5);
     if (this.done.has('estacao_orbital')) this.addSky(orbital(), 1.7);
+    this.applyHidden();
     this.update(0, 0);
   }
 

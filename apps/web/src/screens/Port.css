@@ -1,0 +1,76 @@
+/* Porto (doc 53, etapa 6): navios, trem e enfeites de fora. */
+.port-pic {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r);
+  background: linear-gradient(#a9dcf2, #cdeaf4);
+}
+.port-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.port-pic .pill-over {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgb(10 14 22 / 0.82);
+  color: #fff;
+  font-weight: 700;
+}
+.port-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.port-mini {
+  width: 76px;
+  height: 60px;
+}
+.port-when {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.port-stay {
+  flex: none;
+}
+.port-sum {
+  padding: 6px 0;
+}
+.port-sum b {
+  white-space: nowrap;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.port-sum .gold {
+  color: var(--gold);
+}
+.port-item {
+  display: grid;
+  gap: 12px;
+}
+.port-mark {
+  flex: none;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+}
+.port-mark.on {
+  background: var(--text);
+  color: var(--bg);
+}

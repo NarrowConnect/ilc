@@ -8,9 +8,10 @@ import {
   unlockedTechnologies,
   type Db,
 } from '@nd/db';
-import { BANNER, bannerText, techProp, townWork } from '@nd/shared';
+import { BANNER, bannerText, techProp, townWork, countryById } from '@nd/shared';
 import { and, asc, desc, eq, gt, gte, inArray, sql } from 'drizzle-orm';
 import { DomainError } from './errors.js';
+import { mapPort } from './port.js';
 import type { Tx } from './ledger.js';
 import { getSettings } from './settings.js';
 
@@ -94,6 +95,12 @@ export async function planeFeed(db: Db, now = new Date()) {
     else if (w.closedAt && w.closedAt >= since)
       out.push({ id: `pronta:${w.id}`, text: bannerText(`Obra pronta: ${name}`), route: '/bairro' });
   }
+  for (const s of (await mapPort(db)).ships)
+    out.push({
+      id: `navio:${s.id}`,
+      text: bannerText(`Navio ${countryById(s.country)?.of ?? 'de fora'} no cais`),
+      route: '/porto',
+    });
   return { minutes, messages: out };
 }
 

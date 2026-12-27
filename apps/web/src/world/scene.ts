@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { daylight, fxUniforms, hash2, localHour, QualityMeter, withFx } from './fx';
 import { WorldLife, type LifeCall, type LifeTeams } from './life';
+import { WorldHarbor, type MapPort } from './harbor';
 import { C, modelGeometry, plotHouseHeight, plotHouseKind, siteKind } from './models';
 import { Banner, type PlaneMessage } from './plane';
 import { WorldTechs, type TechMark } from './techs';
@@ -43,6 +44,8 @@ export interface LotMark {
   company?: string;
   /** A empresa está produzindo agora: sai fumaça da chaminé. */
   producing?: boolean;
+  /** Enfeite de fora, no canto do lote (doc 53, etapa 6). */
+  ornament?: string;
 }
 
 export class WorldView {
@@ -63,6 +66,7 @@ export class WorldView {
   });
   private life = new WorldLife(this.material, this.fx);
   private techs = new WorldTechs(this.material);
+  private harbor = new WorldHarbor(this.material);
   private plane = new Banner(this.material);
   /** Popup, ferramenta ou escolha de lote: nenhum avião começa a passar. */
   private quiet = false;
@@ -147,7 +151,14 @@ export class WorldView {
     rock.position.set(WORLD_SIZE / 2, -2.4, WORLD_SIZE / 2);
     island.add(top, base, rock);
     this.ground = top;
-    this.scene.add(island, this.lawn(), this.life.group, this.techs.group, this.plane.group);
+    this.scene.add(
+      island,
+      this.lawn(),
+      this.life.group,
+      this.techs.group,
+      this.harbor.group,
+      this.plane.group,
+    );
     this.life.setQuality(this.meter.level);
     this.applyLight();
 
@@ -325,6 +336,14 @@ export class WorldView {
     this.invalidate();
   }
 
+  /** Mar, navios e trem. O mar aparece desde a obra do porto. */
+  setPort(port: MapPort) {
+    const site = [...this.objects.values()].find((o) => o.kind === 'porto') ?? null;
+    if (!this.harbor.set(site, port)) return;
+    this.techs.hideMovers(this.harbor.running ? 'ferrovias_modernas' : null);
+    this.invalidate();
+  }
+
   /** Polícia e bombeiros na rua e os chamados a que eles vão (doc 53, etapa 3). */
   setCalls(teams: LifeTeams, calls: LifeCall[]) {
     this.life.setCalls(teams, calls);
@@ -464,6 +483,13 @@ export class WorldView {
           mesh.receiveShadow = true;
           g.add(mesh);
         }
+        if (m.ornament) {
+          const mesh = new THREE.Mesh(modelGeometry(`enfeite:${m.ornament}`), this.material);
+          mesh.position.set(m.x + 0.82, 0.05, m.y + 0.82);
+          mesh.userData.shared = true;
+          mesh.castShadow = true;
+          g.add(mesh);
+        }
         const lift = m.company ? 0.8 : plotHouseHeight(m.level ?? 0, !!m.building);
         if (m.tone === 'free') {
           g.add(this.footprintMesh(cell, '#43d17a', 0.6));
@@ -600,6 +626,7 @@ export class WorldView {
       // No modo economia só cai o confete: peças paradas e nenhum avião.
       if (this.meter.level > 0) {
         this.techs.update(now, this.fx.uNight.value, this.target);
+        this.harbor.update(now);
         this.plane.update(now, dt, this.camera, this.target, !this.quiet);
       }
     }
@@ -648,11 +675,17 @@ export class WorldView {
     this.updateCamera();
     this.raycaster.setFromCamera(this.ndc(x, y), this.camera);
     const hits = this.raycaster.intersectObjects(
-      [...this.chunks.values(), ...(this.techs.still ? [this.techs.still] : []), this.ground],
+      [
+        ...this.harbor.ships,
+        ...this.chunks.values(),
+        ...(this.techs.still ? [this.techs.still] : []),
+        this.ground,
+      ],
       false,
     );
     const hit = hits[0];
     if (!hit) return null;
+    if (this.harbor.ships.includes(hit.object as THREE.Mesh)) return this.harbor.door;
     const p = hit.point.clone();
     if (hit.face && hit.object !== this.ground) p.addScaledVector(hit.face.normal, -0.02);
     const cell = { x: Math.floor(p.x), y: Math.floor(p.z) };
@@ -728,6 +761,7 @@ export class WorldView {
     for (const m of this.chunks.values()) m.geometry.dispose();
     this.life.dispose();
     this.techs.dispose();
+    this.harbor.dispose();
     this.plane.dispose();
     this.renderer.dispose();
   }

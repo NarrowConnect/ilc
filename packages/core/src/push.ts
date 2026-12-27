@@ -52,6 +52,7 @@ import { eventNews } from './events.js';
 import { getSettings } from './settings.js';
 import { dropClosedIncidentPush, incidentNews } from './incidents.js';
 import { techNews } from './planes.js';
+import { dropGoneShipPush, portNews } from './port.js';
 import { townNews } from './town.js';
 
 /**
@@ -416,6 +417,7 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
     out.push({ ...n, topic: 'eventos', route: '/governo#eventos' });
 
   for (const n of await townNews(db, since, now)) out.push({ ...n, topic: 'bairro', userId: null });
+  for (const n of await portNews(db, since, now)) out.push({ ...n, topic: 'transporte' });
   for (const n of await techNews(db, since, now)) out.push({ ...n, topic: 'pesquisas', userId: null });
 
   for (const n of await incidentNews(db, since, now)) out.push({ ...n, topic: 'ocorrencias' });
@@ -531,6 +533,7 @@ export async function deliverPush(db: Db, senders: PushSenders, tz: string, now 
       ),
     );
   await dropClosedIncidentPush(db, now);
+  await dropGoneShipPush(db, now);
   const hour = Number(
     new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(now),
   );

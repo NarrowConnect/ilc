@@ -11,6 +11,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  pgView,
   primaryKey,
   text,
   timestamp,
@@ -192,6 +193,8 @@ export const ACCOUNT_KINDS = [
   'bcd_issuance',
   // Fundo de operação do Mercado Nacional (doc 40, etapa 2)
   'npc_fund',
+  // Comércio com outros países (doc 53, etapa 6)
+  'trade_fund',
 ] as const;
 export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 
@@ -260,6 +263,9 @@ export const LEDGER_REASONS = [
   'copa_prize',
   // Distribuição e liberação da Reserva do BCD (doc 40, etapa 2)
   'bcd_allocation',
+  // Porto e enfeites de fora (doc 53, etapa 6)
+  'export_sale',
+  'import_purchase',
 ] as const;
 export type LedgerReason = (typeof LEDGER_REASONS)[number];
 
@@ -672,7 +678,7 @@ export const stockEntries = pgTable(
     product: text('product', { enum: PRODUCT_VALUES }).notNull(),
     qty: integer('qty').notNull(),
     reason: text('reason', {
-      enum: ['producao', 'insumo', 'venda', 'compra', 'ajuste', 'reserva', 'obra'],
+      enum: ['producao', 'insumo', 'venda', 'compra', 'ajuste', 'reserva', 'obra', 'exportacao'],
     }).notNull(),
     refType: text('ref_type'),
     refId: text('ref_id'),
@@ -2729,3 +2735,146 @@ export const townIncidents = pgTable(
     ),
   ],
 );
+
+// ───────────── Porto e trem (doc 53, etapa 6) ─────────────
+
+/** Navios: anunciados na fila, no cais comprando um produto, ou já de partida. */
+export const tradeShips = pgTable(
+  'trade_ships',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Ordem da fila. */
+    seq: integer('seq').notNull().unique(),
+    country: text('country').notNull(),
+    product: text('product', { enum: PRODUCT_VALUES }).notNull(),
+    days: integer('days').notNull(),
+    status: text('status', { enum: ['previsto', 'cais', 'partiu'] })
+      .notNull()
+      .default('previsto'),
+    /** Carga, preço por unidade (milésimos de centavo) e valor ficam fixos quando ele encosta. */
+    qty: integer('qty').notNull().default(0),
+    loaded: integer('loaded').notNull().default(0),
+    priceMilli: bigint('price_milli', { mode: 'number' }).notNull().default(0),
+    totalCents: bigint('total_cents', { mode: 'number' }).notNull().default(0),
+    paidCents: bigint('paid_cents', { mode: 'number' }).notNull().default(0),
+    dockedDay: date('docked_day'),
+    dockedAt: timestamp('docked_at', { withTimezone: true }),
+    leavesAt: timestamp('leaves_at', { withTimezone: true }),
+    leftAt: timestamp('left_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('trade_ships_status_idx').on(t.status, t.seq),
+    index('trade_ships_day_idx').on(t.dockedDay),
+    check('trade_ships_loaded', sql`${t.loaded} between 0 and ${t.qty}`),
+    check('trade_ships_paid', sql`${t.paidCents} between 0 and ${t.totalCents}`),
+  ],
+);
+
+/** Embarques pagos na hora pelo fundo de comércio. Só inserção. */
+export const exportLoads = pgTable(
+  'export_loads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    shipId: uuid('ship_id')
+      .notNull()
+      .references(() => tradeShips.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    product: text('product', { enum: PRODUCT_VALUES }).notNull(),
+    qty: integer('qty').notNull(),
+    totalCents: bigint('total_cents', { mode: 'number' }).notNull(),
+    taxCents: bigint('tax_cents', { mode: 'number' }).notNull(),
+    via: text('via', { enum: ['mao', 'trem'] }).notNull(),
+    day: date('day').notNull(),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index('export_loads_ship_idx').on(t.shipId, t.userId),
+    index('export_loads_company_day_idx').on(t.companyId, t.day),
+    check('export_loads_qty', sql`${t.qty} > 0`),
+  ],
+);
+
+/** Viagens que cada empresa marcou no trem e o mínimo que fica no depósito. */
+export const trainPlans = pgTable('train_plans', {
+  companyId: uuid('company_id')
+    .primaryKey()
+    .references(() => companies.id),
+  hours: jsonb('hours').$type<number[]>().notNull(),
+  keepQty: integer('keep_qty').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+});
+
+/** O que o trem fez em cada viagem marcada: uma linha por empresa, dia e hora. */
+export const trainTrips = pgTable(
+  'train_trips',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    day: date('day').notNull(),
+    hour: integer('hour').notNull(),
+    result: text('result', { enum: ['levou', 'sem_navio', 'sem_estoque', 'cheio'] }).notNull(),
+    shipId: uuid('ship_id').references(() => tradeShips.id),
+    product: text('product', { enum: PRODUCT_VALUES }),
+    qty: integer('qty').notNull().default(0),
+    netCents: bigint('net_cents', { mode: 'number' }).notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [uniqueIndex('train_trips_uq').on(t.companyId, t.day, t.hour)],
+);
+
+/** Enfeites comprados de fora. Cada cidadão tem um de cada; um terreno mostra um por vez. */
+export const importedItems = pgTable(
+  'imported_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    item: text('item').notNull(),
+    priceCents: integer('price_cents').notNull(),
+    plotId: uuid('plot_id').references(() => plots.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('imported_items_user_uq').on(t.userId, t.item),
+    uniqueIndex('imported_items_plot_uq')
+      .on(t.plotId)
+      .where(sql`${t.plotId} is not null`),
+  ],
+);
+
+/** Vendas fora do Mercado: material das obras do bairro e carga dos navios. Contam como receita da empresa. */
+export const outsideSales = pgView('outside_sales', {
+  id: uuid('id').notNull(),
+  buyer: text('buyer', { enum: ['obra', 'navio'] }).notNull(),
+  userId: uuid('user_id').notNull(),
+  companyId: uuid('company_id').notNull(),
+  product: text('product').notNull(),
+  qty: integer('qty').notNull(),
+  totalCents: bigint('total_cents', { mode: 'number' }).notNull(),
+  taxCents: bigint('tax_cents', { mode: 'number' }).notNull(),
+  day: date('day').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+}).as(sql`
+  select id, 'obra' as buyer, user_id, company_id, product, qty, total_cents, tax_cents, day, created_at from town_work_gifts
+  union all
+  select id, 'navio' as buyer, user_id, company_id, product, qty, total_cents, tax_cents, day, created_at from export_loads`);

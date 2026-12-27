@@ -9,6 +9,7 @@ import { feedNotificationCount, moderationQueue } from './feed.js';
 import { homologationQueue } from './homologation.js';
 import { squadReward } from './squads.js';
 import { incidentTodo } from './incidents.js';
+import { portTodo } from './port.js';
 import { townTodo } from './town.js';
 import { serviceWaiting } from './war.js';
 
@@ -29,6 +30,7 @@ export type TodayKind =
   | 'evento'
   | 'empresa'
   | 'bairro'
+  | 'navio'
   | 'ocorrencia';
 
 export interface TodayItem {
@@ -98,6 +100,18 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       detail: 'Sua missão de hoje vale um dia de trabalho',
       route: '/bairro#obra',
       deadline: null,
+    });
+
+  // Navio no cais que compra o que a pessoa tem no depósito (doc 53, etapa 6).
+  const ship = await portTodo(db, userId, now);
+  if (ship)
+    items.push({
+      id: `navio:${ship.id}`,
+      kind: 'navio',
+      title: `Navio ${ship.country} compra ${ship.product}`,
+      detail: 'Você tem no depósito, e ele paga mais que o Mercado Nacional',
+      route: '/porto',
+      deadline: ship.leavesAt.toISOString(),
     });
 
   // Ocorrência do bairro para quem é da polícia ou dos bombeiros e ainda não atendeu hoje.

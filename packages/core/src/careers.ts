@@ -1187,12 +1187,12 @@ async function missionProgress(
   if (metric === 'military_services')
     return one(sql`select count(*) as n from military_services
       where user_id = ${userId} and status = 'sucesso' and day = ${day}::date`);
-  // Vale entregar material à obra do bairro, negociar com a população virtual ou com outro jogador, comprando ou vendendo. Entre duas
+  // Vale entregar material à obra do bairro, carregar um navio, negociar com a população virtual ou com outro jogador, comprando ou vendendo. Entre duas
   // empresas da mesma pessoa não conta.
   return one(sql`select
       (select count(*) from npc_market_trades t join companies c on c.id = t.company_id
         where c.owner_user_id = ${userId} and t.day = ${day}::date)
-      + (select count(*) from town_work_gifts t where t.user_id = ${userId} and t.day = ${day}::date)
+      + (select count(*) from outside_sales t where t.user_id = ${userId} and t.day = ${day}::date)
       + (select count(*) from market_trades t
         join companies b on b.id = t.buyer_company_id join companies s on s.id = t.seller_company_id
         where t.day = ${day}::date and b.owner_user_id <> s.owner_user_id

@@ -18,12 +18,21 @@ import {
   townPollVoters,
   townVotes,
   townWorkGifts,
+  researchProjects,
   townWorks,
+  unlockedTechnologies,
   users,
   worldObjects,
   xpEvents,
 } from '@nd/db';
-import { DEFAULT_TOWN_RULES, reservedSite, sellTotal, taxOn } from '@nd/shared';
+import {
+  DEFAULT_TOWN_RULES,
+  DEFAULT_TOWN_WORKS,
+  TOWN_WORKS,
+  reservedSite,
+  sellTotal,
+  taxOn,
+} from '@nd/shared';
 import { eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -390,5 +399,36 @@ describe.skipIf(!baseUrl)('bairro vivo (integração)', () => {
     await tick(24);
     expect((await see(ana, 24)).work).toMatchObject({ name: 'Praça com coreto' });
     expect(DEFAULT_TOWN_RULES.phases[0]).toBe(7);
+  });
+
+  it('com a pesquisa pronta, o porto ocupa sempre a terceira vaga da votação', async () => {
+    await db.update(settings).set({ value: DEFAULT_TOWN_WORKS }).where(eq(settings.key, 'town.works'));
+    await db.update(townPolls).set({ status: 'encerrada' });
+    await db.update(townWorks).set({ status: 'cancelada' });
+    for (const w of TOWN_WORKS.slice(0, 9))
+      await db.insert(townWorks).values({ work: w.id, status: 'concluida', closedAt: at(25) });
+    await tick(26);
+    const before = (await see(ana, 26)).poll!;
+    expect(before.options).toHaveLength(3);
+    expect(before.options.every((o) => o.attribute && !o.brings)).toBe(true);
+    await db.update(townPolls).set({ status: 'encerrada' });
+    const technologyId = 'portos_modernos';
+    const [p] = await db
+      .insert(researchProjects)
+      .values({
+        technologyId,
+        status: 'concluido',
+        costCents: 1,
+        ppGoal: 1,
+        baseSeconds: 1,
+        fundedAt: at(26),
+      })
+      .returning();
+    await db.insert(unlockedTechnologies).values({ technologyId, projectId: p!.id });
+    await tick(27);
+    const options = (await see(ana, 27)).poll!.options;
+    expect(options.slice(0, 2).map((o) => o.id)).toEqual(before.options.slice(0, 2).map((o) => o.id));
+    expect(options[2]).toMatchObject({ id: 'porto', attribute: null, points: 0 });
+    expect(options[2]!.brings).toMatch(/outros países/);
   });
 });

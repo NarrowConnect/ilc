@@ -8,7 +8,7 @@ Etapa 7 do plano de fidelização (doc 34). **Decisão do dono em 23/12/2026:** 
 
 - **Perfil → Avisos no celular**, ou "Receber no celular" no sino do Início.
 - **Ligar avisos** pede a permissão do aparelho. Nada é pedido sem esse toque.
-- Assuntos, cada um com sua chave: serviço militar, batalha na sua divisão, promoção na carreira (doc 49, seção 4), obras e produção, seus anúncios no Mercado (doc 14, seção 15), votação, eventos, Feed, Copa e Justiça cívica, seu terreno, obras do bairro, ocorrências e pesquisas no bairro (doc 53).
+- Assuntos, cada um com sua chave: serviço militar, batalha na sua divisão, promoção na carreira (doc 49, seção 4), obras e produção, seus anúncios no Mercado (doc 14, seção 15), votação, eventos, Feed, Copa e Justiça cívica, seu terreno, obras do bairro, ocorrências, porto e trem, e pesquisas no bairro (doc 53).
 - **Enviar um teste** chega em até 1 minuto.
 - Tocar no aviso abre a tela certa.
 - **iPhone:** só funciona pelo ícone na Tela de Início, com iOS 16.4 ou mais novo (regra da Apple). A tela mostra os passos.

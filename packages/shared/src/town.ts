@@ -36,9 +36,13 @@ export interface TownWorkDef {
   name: string;
   /** Prédio que a obra põe no Mundo. */
   kind: string;
-  service: TownService;
+  /** Sem serviço: não atende habitantes, abre algo novo (`brings`). */
+  service?: TownService;
+  brings?: string;
+  /** Pesquisa que precisa estar pronta antes de a obra entrar em votação. */
+  tech?: string;
   /** Quem passa a ser atendido, para o texto "Água para mais 30 mil". */
-  serves: string;
+  serves?: string;
   /** Lugar guardado no mapa (`RESERVED_SITES`). */
   site: { x: number; y: number; rot: number };
   /** Fase do bairro (1 a 4) que libera a obra. Sem ela, a primeira. */
@@ -124,6 +128,69 @@ export const TOWN_WORKS = [
     site: { x: 25, y: 32, rot: 0 },
     phase: 2,
   },
+  {
+    id: 'tratamento',
+    name: 'Tratamento de água',
+    kind: 'tratamento_agua',
+    service: 'agua',
+    serves: 'Água',
+    site: { x: 45, y: 5, rot: 0 },
+    phase: 2,
+  },
+  {
+    id: 'trataesgoto',
+    name: 'Tratamento de esgoto',
+    kind: 'tratamento_esgoto',
+    service: 'esgoto',
+    serves: 'Esgoto',
+    site: { x: 45, y: 7, rot: 0 },
+    phase: 2,
+  },
+  {
+    id: 'hospital',
+    name: 'Hospital',
+    kind: 'hospital',
+    service: 'saude',
+    serves: 'Saúde',
+    site: { x: 31, y: 14, rot: 0 },
+    phase: 2,
+  },
+  {
+    id: 'tecnica',
+    name: 'Escola técnica',
+    kind: 'escola_tecnica',
+    service: 'educacao',
+    serves: 'Educação',
+    site: { x: 26, y: 2, rot: 0 },
+    phase: 2,
+  },
+  {
+    id: 'armazem',
+    name: 'Armazém de alimentos',
+    kind: 'armazem',
+    service: 'comida',
+    serves: 'Comida',
+    site: { x: 41, y: 12, rot: 0 },
+    phase: 2,
+  },
+  {
+    id: 'estacao',
+    name: 'Estação de trem',
+    kind: 'estacao',
+    brings: 'O trem leva a sua carga ao porto sozinho',
+    site: { x: 45, y: 12, rot: 0 },
+    phase: 2,
+    tech: 'ferrovias_modernas',
+  },
+  {
+    id: 'porto',
+    name: 'Porto',
+    kind: 'porto',
+    brings: 'Vende para outros países',
+    site: { x: 46, y: 21, rot: 0 },
+    phase: 2,
+    tech: 'portos_modernos',
+  },
 ] as const satisfies readonly TownWorkDef[];
 export type TownWorkId = (typeof TOWN_WORKS)[number]['id'];
 export const TOWN_WORK_IDS = TOWN_WORKS.map((w) => w.id) as [TownWorkId, ...TownWorkId[]];
@@ -158,6 +225,13 @@ export const DEFAULT_TOWN_WORKS: Record<TownWorkId, TownWorkSpec> = {
   coreto: { open: true, tabua: 500, aco: 100, days: 2, people: 30_000 },
   delegacia: { open: true, tabua: 900, aco: 600, days: 4, people: 25_000 },
   bombeiros: { open: true, tabua: 900, aco: 700, days: 4, people: 25_000 },
+  tratamento: { open: true, tabua: 900, aco: 700, days: 6, people: 50_000 },
+  trataesgoto: { open: true, tabua: 900, aco: 800, days: 5, people: 50_000 },
+  hospital: { open: true, tabua: 1200, aco: 900, days: 7, people: 50_000 },
+  tecnica: { open: true, tabua: 1200, aco: 600, days: 5, people: 50_000 },
+  armazem: { open: true, tabua: 1500, aco: 500, days: 5, people: 50_000 },
+  estacao: { open: true, tabua: 1500, aco: 1800, days: 8, people: 0 },
+  porto: { open: true, tabua: 2000, aco: 2000, days: 10, people: 0 },
 };
 
 const points = z.number().int().min(0).max(100);

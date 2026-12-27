@@ -7,6 +7,7 @@
  *
  *   TEST_DATABASE_URL=postgres://nd:nd@localhost:5432/nd_test pnpm sim --days 30 --bots 200
  *
+ * Porto e trem (doc 53, etapa 6): `--port 1` começa com os dois prontos e o comércio aberto;
  * Bairro vivo (doc 53): `--town 1` abre o bairro, com votação, material e dias de trabalho dos bots;
  * `--mills 1` garante uma serraria e uma siderúrgica entre os bots, com ou sem o bairro; `--mills 2` tira
  * todas. `--quota 1` faz os bots comprarem tábua e aço dos recursos do dia para a obra.
@@ -57,6 +58,11 @@ import {
   startAutoRuns,
   startRun,
   trainStaff,
+  buyImport,
+  portTick,
+  loadShip,
+  setTrain,
+  trainTick,
   townOverview,
   townTick,
   tradeWithMarket,
@@ -73,11 +79,12 @@ import {
   settings,
   townPolls,
   townWorks,
+  tradeShips,
   users,
   worldVersions,
 } from '@nd/db';
 import { eq } from 'drizzle-orm';
-import { ACTIVITY_IDS, reservedSite, type ActivityId, type ProductId } from '@nd/shared';
+import { ACTIVITY_IDS, IMPORTS, reservedSite, type ActivityId, type ProductId } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -101,7 +108,9 @@ const TOWN = arg('town', 0) === 1;
 const MILLS = arg('mills', 0);
 const QUOTA = arg('quota', 0) === 1;
 const EXPAND = arg('expand', 0) === 1;
-const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}${EXPAND ? '-ampliada' : ''}`;
+/** `--port 1`: porto e estação já prontos, com o comércio de fora aberto (doc 53, etapa 6). */
+const PORT = arg('port', 0) === 1;
+const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}${EXPAND ? '-ampliada' : ''}${PORT ? '-porto' : ''}`;
 const OUT = resolve(process.env.INIT_CWD ?? process.cwd(), argStr('out', 'docs/assets/simulacao'));
 
 /** Gerador pseudoaleatório determinístico (mulberry32). */
@@ -134,7 +143,7 @@ if (!base) {
 
 const url = await prepareTestDatabase(
   base,
-  `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${MILLS}${Number(QUOTA)}${Number(EXPAND)}`,
+  `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${MILLS}${Number(QUOTA)}${Number(EXPAND)}${Number(PORT)}`,
 );
 const { db, pool } = createDb(url);
 
@@ -254,6 +263,30 @@ if (TOWN) {
     await db.insert(careerMembers).values({ userId: b.id, career: 'engenheiro', rank: 0 });
 }
 
+if (PORT) {
+  await db.update(settings).set({ value: 1 }).where(eq(settings.key, 'trade.open'));
+  for (const work of ['porto', 'estacao'])
+    await db.insert(townWorks).values({
+      work,
+      status: 'concluida',
+      closedAt: t0,
+    });
+}
+
+// ── Porto: carrega à mão metade das vezes, deixa o trem com o resto e compra enfeites ──
+async function botPort(b: Bot, companyId: string, stock: Partial<Record<ProductId, number>>, now: Date) {
+  if (!PORT) return;
+  if (rand() < 0.5)
+    for (const s of await db.select().from(tradeShips).where(eq(tradeShips.status, 'cais'))) {
+      const qty = Math.min(stock[s.product] ?? 0, Math.floor(s.qty / 4), s.qty - s.loaded);
+      if (qty > 0)
+        await safe(() => loadShip(db, b.id, s.id, { companyId, qty, key: randomUUID() }, { tz: TZ, now }));
+    }
+  if (rand() < 0.05) await safe(() => setTrain(db, b.id, { companyId, hours: [8, 14, 20], keepQty: 0 }, now));
+  if (rand() < 0.01)
+    await safe(() => buyImport(db, b.id, IMPORTS[Math.floor(rand() * IMPORTS.length)]!.id, now));
+}
+
 // ── Bairro vivo: vota, dá o dia de trabalho e metade do estoque que a obra pede ──
 async function botTown(b: Bot, now: Date, date: string) {
   if (!TOWN || b.profile === 'ocioso') return;
@@ -365,6 +398,7 @@ async function botStep(b: Bot, now: Date) {
   } else if (view.balanceCents > (EXPAND && view.expansion.options.length ? 5000_00 : 3000_00)) {
     await safe(() => moveCompanyMoney(db, b.id, view.id, 'retirar', 500_00, opts));
   }
+  await botPort(b, view.id, view.stock, now);
   // Vende o que produziu. Com a etapa seguinte pronta, guarda insumo para dois ciclos dela e vende a sobra.
   for (const st of view.stages.filter((x) => x.status === 'pronta')) {
     const out = st.recipe.output.product as ProductId;
@@ -418,6 +452,12 @@ async function botStep(b: Bot, now: Date) {
   }
 }
 
+async function trade(now: Date) {
+  if (!PORT) return;
+  await portTick(db, { tz: TZ, now });
+  await trainTick(db, { tz: TZ, now });
+}
+
 // ── Métricas ──
 interface Row {
   day: number;
@@ -452,6 +492,11 @@ interface Row {
   townPaidCents: number;
   stages: number;
   breadSold: number;
+  tradeFundCents: number;
+  ships: number;
+  exportedCents: number;
+  byTrain: number;
+  importsCents: number;
 }
 const rows: Row[] = [];
 const violations: string[] = [];
@@ -520,6 +565,13 @@ async function metrics(day: number, now: Date): Promise<Row> {
     townDone: town?.finished.length ?? 0,
     townPaidCents: await q(sql`select coalesce(sum(total_cents),0) as v from town_work_gifts`),
     stages: await q(sql`select count(*) as v from company_stages where status = 'pronta'`),
+    tradeFundCents: await account('trade_fund'),
+    ships: await q(sql`select count(*) as v from trade_ships where status <> 'previsto'`),
+    exportedCents: await q(sql`select coalesce(sum(total_cents),0) as v from export_loads`),
+    byTrain: await q(sql`select coalesce(sum(total_cents),0) as v from export_loads where via = 'trem'`),
+    importsCents: await q(
+      sql`select coalesce(sum(amount_cents),0) as v from ledger_entries where reason = 'import_purchase' and amount_cents > 0`,
+    ),
     breadSold: await q(
       sql`select coalesce(sum(qty),0) as v from npc_market_trades where product = 'pao' and side = 'venda' and day = ${date}`,
     ),
@@ -548,6 +600,7 @@ for (let d = 0; d < DAYS; d++) {
     await completeDueRuns(db, now);
     await researchTick(db, now);
     if (TOWN) await townTick(db, { tz: TZ, now });
+    await trade(now);
     if (s === 0) await researchAdmin(date, now, d);
     for (const b of bots) {
       await botStep(b, now);
@@ -561,6 +614,7 @@ for (let d = 0; d < DAYS; d++) {
       const t = new Date(now.getTime() + h * 3_600_000);
       await completeDueRuns(db, t);
       if (TOWN) await townTick(db, { tz: TZ, now: t });
+      await trade(t);
       await startAutoRuns(db, { tz: TZ, now: t });
     }
   }

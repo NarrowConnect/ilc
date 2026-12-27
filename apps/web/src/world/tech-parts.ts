@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { C, Mb } from './models';
+import { C, Mb } from './mb';
 
 /** Peças soltas usadas pelas pesquisas no mapa (`tech-models.ts`): prédios pequenos, máquinas e veículos. */
 

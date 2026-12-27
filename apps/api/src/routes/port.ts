@@ -1,0 +1,41 @@
+import { buyImport, loadShip, placeImport, portOverview, setTrain } from '@nd/core';
+import { IMPORT_IDS, TRAIN_KEEP_OPTIONS } from '@nd/shared';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { DomainContext } from '../context.js';
+import type { AuthGuards } from '../plugins/auth.js';
+
+/** Porto, trem e enfeites de fora (doc 53, etapa 6). O preço é sempre o do servidor. */
+export async function portRoutes(app: FastifyInstance, ctx: DomainContext & { guards: AuthGuards }) {
+  const citizen = { preHandler: ctx.guards.citizen };
+  const limited = { ...citizen, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
+  const itemOf = (req: { params: unknown }) => z.object({ item: z.enum(IMPORT_IDS) }).parse(req.params).item;
+
+  app.get('/port', citizen, async (req) => portOverview(ctx.db, req.user!.id, { tz: ctx.tz }));
+
+  app.post('/port/ships/:id/load', limited, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const body = z
+      .object({ companyId: z.uuid(), qty: z.number().int().min(1).max(1_000_000), key: z.uuid() })
+      .parse(req.body);
+    return loadShip(ctx.db, req.user!.id, id, body, { tz: ctx.tz });
+  });
+
+  app.post('/port/train', limited, async (req) => {
+    const body = z
+      .object({
+        companyId: z.uuid(),
+        hours: z.array(z.number().int().min(0).max(23)).max(6),
+        keepQty: z.union(TRAIN_KEEP_OPTIONS.map((n) => z.literal(n))),
+      })
+      .parse(req.body);
+    return setTrain(ctx.db, req.user!.id, body);
+  });
+
+  app.post('/port/imports/:item/buy', limited, async (req) => buyImport(ctx.db, req.user!.id, itemOf(req)));
+
+  app.post('/port/imports/:item/place', limited, async (req) => {
+    const { plotId } = z.object({ plotId: z.uuid().nullable() }).parse(req.body);
+    return placeImport(ctx.db, req.user!.id, itemOf(req), plotId);
+  });
+}

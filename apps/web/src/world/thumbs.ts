@@ -4,6 +4,8 @@ import { modelGeometry } from './models';
 /** Foto de cada elemento, tirada do modelo do mapa: se o modelo mudar, a foto muda junto (doc 49). */
 const W = 320;
 const H = 220;
+/** Cena do porto e do trem: foto larga, que enche o quadro. */
+const SCENE = { w: 780, h: 440, zoom: 1.45 };
 const cache = new Map<string, string>();
 
 /**
@@ -40,6 +42,11 @@ function shoot(kinds: string[]) {
     const tan = Math.tan((cam.fov * Math.PI) / 360) * 0.86;
     const v = new THREE.Vector3();
     for (const k of kinds) {
+      const wide = k.startsWith('cena:');
+      r.setSize(wide ? SCENE.w : W, wide ? SCENE.h : H, false);
+      cam.aspect = wide ? SCENE.w / SCENE.h : W / H;
+      cam.zoom = wide ? SCENE.zoom : 1;
+      cam.updateProjectionMatrix();
       // Rua reta, com vizinhas dos dois lados.
       const g = modelGeometry(k, 5);
       g.computeBoundingBox();

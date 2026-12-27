@@ -10,7 +10,7 @@
 | 3 | Polícia e bombeiros | 2 | `0054` | Não | Na `main` (falta o dono implantar e importar as provas) |
 | 4 | Pesquisas no mapa e aviões | 1 | `0055` | Não | Na `main` (falta o dono implantar) |
 | 5 | Empresa que cresce | – | `0056` | Feita | Na `main` (falta o dono implantar) |
-| 6 | Porto e trem | 2 e 5 | Sim | Sim | A fazer |
+| 6 | Porto e trem | 2 e 5 | `0057` | Feita | Pronta na branch, desligada (falta o pedido de envio) |
 | 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | Sim | Sim | A fazer |
 | 8 | Móveis e máquinas | 5 | Sim | Sim | A fazer |
 
@@ -278,13 +278,72 @@ Com 36 peças e uma placa no mapa, o quadro passa de 164 mil para 189 mil triân
 - Medir num celular de verdade.
 - **Pão especial**, do plano, fica para quando houver quem o compre (etapas 6 ou 8). Marcenaria e máquinas são da etapa 8.
 
-## Etapa 6: porto e trem
+## Etapa 6: porto e trem (pronta, desligada)
 
-- As sete obras de Cidade que faltam, menos as da etapa 3.
-- **Contas e tabelas:** conta `trade_fund`, `export_orders`, `export_loads` e `train_trips`. A abertura do fundo sai da Reserva, com lançamento próprio.
-- **Settings:** `trade.open`, `trade.daily_limit_cents`, `trade.ship` e `trade.train`.
-- **Jobs:** `trade.tick` abre e fecha navios; `train.run` às 8h, 14h e 20h.
-- Importações entram junto, porque são a única reposição do fundo.
+| Porto | Mapa | Noite | Carregar | Trem | Enfeites |
+| --- | --- | --- | --- | --- | --- |
+| ![Porto](assets/bairro-etapa6/tela-porto.jpg) | ![Mapa](assets/bairro-etapa6/mapa-porto.jpg) | ![Noite](assets/bairro-etapa6/mapa-noite.jpg) | ![Carregar](assets/bairro-etapa6/tela-navio.jpg) | ![Trem](assets/bairro-etapa6/tela-trem.jpg) | ![Enfeites](assets/bairro-etapa6/tela-enfeites.jpg) |
+
+### Obras novas
+
+Sete obras da fase Cidade (sete obras prontas ou mais): tratamento de água, tratamento de esgoto, hospital, escola técnica, armazém de alimentos, estação de trem e porto. A estação pede a pesquisa Ferrovias modernas e o porto pede Portos modernos. As duas não somam atributo: abrem algo novo (`brings`). Com a pesquisa pronta, uma delas ocupa sempre a terceira vaga da votação, para não ficar para o fim.
+
+### Regras
+
+| Parte | Regra |
+| --- | --- |
+| Caixa do porto | Conta `trade_fund`. A Reserva põe Đ 100 mil uma vez só, quando o porto está pronto e o comércio é aberto. Depois, só as compras de enfeites repõem |
+| Limite | O porto encomenda até Đ 2 mil por dia. Navio só encosta se couber pelo menos metade de uma carga no limite e no caixa |
+| Navio | Um por vez, com carga de cerca de Đ 1.600. Fica de 1 a 3 dias, ou sai quando enche. Preço e quantidade ficam travados quando ele encosta |
+| Produto | Só o que alguma empresa ativa faz. Os dois próximos navios aparecem na fila |
+| Preço | 25% acima do que o Mercado Nacional paga na hora. Comprar do Mercado para embarcar nunca dá lucro (há teste) |
+| Parte de cada um | Até um quarto da carga por pessoa, somando as empresas dela |
+| Pagamento | Na hora do embarque, com IC. Conta na receita, no ILE, no PIB, nas medalhas, no plano do dia e nas missões |
+| Trem | Sai às 8h, 14h e 20h, com até 200 unidades por empresa. Leva sozinho o que um navio no cais compra. Nunca toca no que está guardado para a próxima etapa nem no mínimo pedido pelo dono (nada, 100 ou 300) |
+| Enfeites | Oito, de Đ 150 a Đ 2.500, pagos pela carteira. Um de cada por cidadão e um à mostra por terreno, com troca livre |
+
+### Onde está
+
+| Parte | Arquivo |
+| --- | --- |
+| Regras puras | `packages/shared/src/port.ts` |
+| Domínio | `packages/core/src/port.ts` (`portTick`, `loadShip`, `trainTick`, `buyImport`) |
+| Banco | Migration `0057`: `trade_ships`, `export_loads`, `train_plans`, `train_trips`, `imported_items` e a visão `outside_sales`, que junta as vendas para obras e navios. `export_loads` e `train_trips` não aceitam edição nem exclusão |
+| Settings | `trade.open`, `trade.fund_cents`, `trade.daily_limit_cents`, `trade.ship`, `trade.train` e `trade.imports` |
+| Job | `trade.tick`, a cada 5 minutos: navios e, na hora marcada, o trem |
+| Rotas | `GET /port`, `POST /port/ships/:id/load`, `POST /port/train`, `POST /port/imports/:item/buy` e `/place` |
+| Telas | `Port.tsx` (`/porto`, `#trem` e `#enfeites`), aberta pelo prédio, pelo navio, pelos avisos e por "Para você hoje" |
+| Mapa | `world/harbor.ts` (mar, navios e trem), `harbor-models.ts` (peças) e `mb.ts` (cores e montador, separados de `models.ts`). O mar aparece desde a obra do porto |
+| Aviso no celular | Assunto novo "Porto e trem": navio que compra o que a pessoa tem, última chamada e trem que saiu sem carga |
+
+### Simulação
+
+90 dias, 40 participantes e 28 empresas que ampliam, com e sem porto (`--port 1`). Nenhuma regra do dinheiro foi quebrada. Arquivos em `docs/assets/simulacao/bairro/`.
+
+| No fim | Sem porto | Com porto |
+| --- | --- | --- |
+| Navios que encostaram | 0 | 74 |
+| Vendido a outros países | 0 | Đ 103.192 (30% pelo trem) |
+| Enfeites comprados | 0 | Đ 40.750 |
+| Caixa do porto | – | Đ 37.558 |
+| Inflação | 0 | 0 |
+
+**O que pede atenção:**
+
+- **O caixa do porto encolhe.** Saem cerca de Đ 1.150 e voltam cerca de Đ 450 por dia. Nesse ritmo ele dura perto de cinco meses. Quando acaba, nenhum navio encosta até entrar dinheiro de enfeites: ninguém perde nada.
+- **O porto vende pouco perto do que o país produz.** É um extra para quem joga todo dia, não a saída para toda a sobra de pão. O limite por dia é o botão para isso.
+- Nos simulados, a compra de enfeites é um palpite. Só gente de verdade mostra o ritmo.
+
+### Pôr no ar
+
+1. Deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada (doc 51). Não precisa de APK novo.
+2. O bairro escolhe e constrói o porto e a estação, como qualquer obra.
+3. Com o porto pronto, abra a tela Porto e toque em **Abrir o comércio**.
+
+### O que falta conferir
+
+- Medir num celular de verdade.
+- O segundo lugar no cais e os níveis do porto são da etapa 7. O pão especial e os móveis, da etapa 8.
 
 ## Etapa 7: quartel, aeroporto e níveis
 

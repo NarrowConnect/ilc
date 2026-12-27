@@ -32,7 +32,9 @@ import {
   Pencil,
   Plus,
   RotateCw,
+  Ship,
   Siren,
+  TrainFront,
   Sparkles,
   Store,
   Trash2,
@@ -60,6 +62,7 @@ import { Art, GameThumb, Thumb, type ArtId } from '../ui/Art';
 import { PlotBuild } from './PlotBuild';
 import { MapTags, type MapTag } from '../world/MapTags';
 import { readTarget } from '../world/target';
+import type { MapPort } from '../world/harbor';
 import type { PlaneMessage } from '../world/plane';
 import { cityScene, play as playSound, softly, useAmbient } from '../sound';
 import './World.css';
@@ -115,6 +118,8 @@ interface WorldData {
   /** Peças das pesquisas e faixas dos aviões (doc 53, etapa 4). */
   techs: MapTech[];
   planes: { minutes: number; messages: PlaneMessage[] };
+  /** Porto, trem e enfeites de fora (doc 53, etapa 6). */
+  port: MapPort;
   /** Quando o mapa cresceu; `canGrow`: a troca espera pela administração. */
   grownAt: string | null;
   canGrow: boolean;
@@ -194,6 +199,7 @@ export default function World() {
     },
     techs: [],
     planes: { minutes: 0, messages: [] },
+    port: { open: false, train: false, ships: [], ornaments: [] },
     grownAt: null,
     canGrow: false,
   });
@@ -321,6 +327,9 @@ export default function World() {
       viewRef.current?.setTechs(techs.map(({ id, x, y, w, h, done }) => ({ id, x, y, w, h, done })));
   }, [objects, techs]);
   useEffect(() => {
+    if (objects) viewRef.current?.setPort(land.port);
+  }, [objects, land.port, techs]);
+  useEffect(() => {
     viewRef.current?.setPlanes(land.planes.minutes, land.planes.messages);
   }, [land.planes]);
 
@@ -354,6 +363,7 @@ export default function World() {
   // Marcas no mapa: meu terreno (pino), terrenos de outros (bandeira) e, ao escolher, lotes livres.
   useEffect(() => {
     const marks: LotMark[] = [];
+    const ornaments = new Map(land.port.ornaments.map((o) => [o.objectId, o.item]));
     for (const o of objects ?? []) {
       if (o.kind !== 'lote') continue;
       const plot = plotByObject.get(o.id);
@@ -366,6 +376,7 @@ export default function World() {
           company: firmKind(company.stages),
           building: !!company.building,
           producing: company.producing,
+          ornament: ornaments.get(o.id),
         });
       else if (plot)
         marks.push({
@@ -374,11 +385,12 @@ export default function World() {
           tone: plot.mine ? 'mine' : 'owned',
           level: plot.level,
           building: plot.building,
+          ornament: ornaments.get(o.id),
         });
       else if (choosing) marks.push({ x: o.x, y: o.y, tone: 'free' });
     }
     viewRef.current?.setMarks(marks);
-  }, [objects, plotByObject, companyByObject, choosing]);
+  }, [objects, plotByObject, companyByObject, choosing, land.port.ornaments]);
 
   // Obra minha que terminou desde a última visita: a câmera vai até ela e cai papel picado, uma vez só.
   useEffect(() => {
@@ -1393,6 +1405,15 @@ export default function World() {
               label="Recursos"
               about="Compre a sua cota diária de tábua, aço e outros recursos."
               onClick={() => navigate('/recursos')}
+            />
+          ) : null}
+          {k.page && (!work || work.done) ? (
+            <PopAction
+              icon={obj.kind === 'estacao' ? <TrainFront size={18} /> : <Ship size={18} />}
+              label={k.page.label}
+              primary
+              about={k.page.about}
+              onClick={() => navigate(k.page!.route)}
             />
           ) : null}
           {k.opens ? (

@@ -1,4 +1,5 @@
 import { DEFAULT_INCIDENT_RULES } from './incidents.js';
+import { DEFAULT_IMPORT_PRICES, DEFAULT_SHIP_RULES, DEFAULT_TRAIN_RULES } from './port.js';
 import { DEFAULT_TOWN_RULES, DEFAULT_TOWN_WORKS } from './town.js';
 import { DEFAULT_PUSH_RULES } from './push.js';
 import { DEFAULT_SQUAD_RULES } from './squads.js';
@@ -1481,6 +1482,53 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     value: DEFAULT_INCIDENT_RULES,
     description:
       'Ocorrências do bairro: intervalo e prazo em minutos, pontos de Segurança por chamado e teto do dia, XP de quem resolve',
+    status: 'ilustrativo',
+    ref: 'doc 53',
+  },
+  // Porto e trem (doc 53, etapa 6)
+  {
+    key: 'trade.open',
+    value: 0,
+    description:
+      'Comércio com outros países: navios, trem e enfeites (1 liga, 0 desliga). Ao ligar com o porto pronto, a Reserva abre o fundo de comércio uma única vez',
+    status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'trade.fund_cents',
+    value: 100_000_00,
+    unit: 'money',
+    description: 'Abertura do fundo de comércio exterior, tirada da Reserva uma única vez',
+    status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'trade.daily_limit_cents',
+    value: 2000_00,
+    unit: 'money',
+    description: 'Valor máximo das cargas que o porto abre por dia',
+    status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'trade.ship',
+    value: DEFAULT_SHIP_RULES,
+    description:
+      'Navios: quanto pagam acima do Mercado Nacional, valor da carga em centavos, prazo em dias, parte de cada pessoa e navios no cais',
+    status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'trade.train',
+    value: DEFAULT_TRAIN_RULES,
+    description: 'Trem de carga: horas de saída e unidades por empresa em cada viagem',
+    status: 'aprovado',
+    ref: 'doc 53',
+  },
+  {
+    key: 'trade.imports',
+    value: DEFAULT_IMPORT_PRICES,
+    description: 'Preço em centavos de cada enfeite de fora. O dinheiro vai para o fundo de comércio',
     status: 'ilustrativo',
     ref: 'doc 53',
   },

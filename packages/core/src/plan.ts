@@ -71,7 +71,7 @@ function areaChecks(day: string, tz: string): Record<PlanArea, Check> {
           where c.owner_user_id = ${u} and ${today('r.started_at')})
         or exists (select 1 from market_orders o join companies c on c.id = o.company_id
           where c.owner_user_id = ${u} and ${today('o.created_at')})
-        or exists (select 1 from town_work_gifts where user_id = ${u} and day = ${day}::date))`,
+        or exists (select 1 from outside_sales where user_id = ${u} and day = ${day}::date))`,
     trabalho: (u) =>
       sql`(exists (select 1 from mission_claims where user_id = ${u} and day = ${day}::date)
         or exists (select 1 from project_contributions where user_id = ${u} and day = ${day}::date)
@@ -124,6 +124,7 @@ const ITEM_STEP: Record<TodayKind, { icon: string; label: string }> = {
   promocao: { icon: 'coroa', label: 'Evoluir' },
   votacao: { icon: 'voto', label: 'Votar' },
   bairro: { icon: 'martelo', label: 'Participar' },
+  navio: { icon: 'fabrica', label: 'Embarcar' },
   ocorrencia: { icon: 'escudo', label: 'Atender' },
   copa: { icon: 'trofeu', label: 'Participar' },
   evento: { icon: 'calendario', label: 'Ver evento' },

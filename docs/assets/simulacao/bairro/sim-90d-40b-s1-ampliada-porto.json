@@ -1,0 +1,53 @@
+{
+  "days": 90,
+  "bots": 40,
+  "seed": 1,
+  "seconds": 441,
+  "final": {
+    "day": 89,
+    "date": "2027-03-26",
+    "companies": 28,
+    "recovering": 0,
+    "closed": 0,
+    "employed": 76,
+    "population": 154597,
+    "circulationCents": 137661285,
+    "treasuryCents": 80486515,
+    "reserveCents": 720000000,
+    "npcFundCents": 6766392,
+    "issuedCents": 1000000000,
+    "taxCents": 14600115,
+    "salaryCents": 28215141,
+    "basketCents": 2230,
+    "inflationBps": 0,
+    "band": "estavel",
+    "gdpCents": 2339503,
+    "ledgerOk": true,
+    "techsUnlocked": 12,
+    "researchProjects": 12,
+    "ppActive": 1180,
+    "ppPassive": 1218,
+    "healthIndex": 56,
+    "researchSpentCents": 2670000,
+    "researchRewardCents": 333600,
+    "townPct": 0,
+    "townValues": "",
+    "townDone": 0,
+    "townPaidCents": 0,
+    "stages": 65,
+    "tradeFundCents": 3755808,
+    "ships": 74,
+    "exportedCents": 10319192,
+    "byTrain": 3119238,
+    "importsCents": 4075000,
+    "breadSold": 10980
+  },
+  "inflationBps": {
+    "min": 0,
+    "max": 0
+  },
+  "bandsSeen": [
+    "estavel"
+  ],
+  "violations": []
+}

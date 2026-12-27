@@ -724,6 +724,27 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await post(`/api/v1/admin/town/works/${id}/cancel`, {}, admin.token)).statusCode).toBe(404);
   });
 
+  it('porto: o cidadão vê tudo; fechado, ninguém embarca nem compra; o valor nunca vem do aparelho', async () => {
+    const u = await loginEmail('marujo@nd.dev');
+    await post('/api/v1/me/onboarding', { ...citizen, nickname: 'marujo_um' }, u.token);
+    expect((await get('/api/v1/port')).statusCode).toBe(401);
+    const seen = (await get('/api/v1/port', u.token)).json();
+    expect(seen).toMatchObject({ open: false, port: null, station: null, ships: [], waiting: null });
+    expect(seen.imports).toHaveLength(8);
+    expect((await get('/api/v1/world', u.token)).json().port).toMatchObject({ open: false, ships: [] });
+    const id = '00000000-0000-4000-8000-000000000000';
+    const box = { companyId: id, qty: 10, key: id };
+    expect((await post(`/api/v1/port/ships/${id}/load`, box, u.token)).statusCode).toBe(404);
+    for (const bad of [{ qty: 0 }, { qty: 1.5 }, { key: 'x' }])
+      expect((await post(`/api/v1/port/ships/${id}/load`, { ...box, ...bad }, u.token)).statusCode).toBe(400);
+    const plan = { companyId: id, hours: [8], keepQty: 100 };
+    expect((await post('/api/v1/port/train', plan, u.token)).statusCode).toBeGreaterThanOrEqual(404);
+    expect((await post('/api/v1/port/train', { ...plan, keepQty: 7 }, u.token)).statusCode).toBe(400);
+    const buy = await post('/api/v1/port/imports/gnomo/buy', { priceCents: 1 }, u.token);
+    expect(buy.json()).toMatchObject({ code: 'PORT_CLOSED' });
+    expect((await post('/api/v1/port/imports/dragao/buy', {}, u.token)).statusCode).toBe(400);
+  });
+
   it('ocorrências: cidadão vê a lista; importar perguntas é só da administração e não repete', async () => {
     const u = await loginEmail('ronda@nd.dev');
     await post('/api/v1/me/onboarding', { ...citizen, nickname: 'ronda_um' }, u.token);

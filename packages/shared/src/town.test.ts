@@ -87,7 +87,6 @@ describe('catálogo das obras', () => {
     for (const w of TOWN_WORKS) {
       const k = worldKind(w.kind)!;
       expect(k, w.kind).toBeTruthy();
-      expect(k.w).toBeLessThanOrEqual(3);
       const site = reservedSite(w.site.x, w.site.y);
       expect(site, w.id).toBeTruthy();
       expect(w.site.x + k.w).toBeLessThanOrEqual(site!.x + site!.w);

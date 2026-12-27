@@ -33,6 +33,8 @@ const REASON: Record<string, string> = {
   company_expansion: 'Ampliação de empresas',
   staff_training: 'Treino de funcionários',
   market_sale: 'Compras do Mercado Nacional',
+  export_sale: 'Cargas vendidas a outros países',
+  import_purchase: 'Enfeites de fora',
   market_purchase: 'Insumos vendidos pelo Mercado',
   budget_allocation: 'Dotação aos ministérios',
   public_expense: 'Despesas públicas',

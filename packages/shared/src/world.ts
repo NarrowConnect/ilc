@@ -29,6 +29,8 @@ export interface WorldKind {
   minigames?: string[];
   /** Tela do app que o prédio abre pelo botão Jogar (o Arquivo abre os Infiltrados). */
   opens?: string;
+  /** Tela do app deste lugar, quando não é um jogo. */
+  page?: { route: string; label: string; about: string };
   /** Só pode existir um no mapa (ex.: Palácio do Governo). */
   unique?: boolean;
   /** Nasce de uma obra do bairro (doc 53): não entra na lista de elementos do admin. */
@@ -316,6 +318,82 @@ export const WORLD_KINDS = [
     minigames: ['fumaca', 'vistoria'],
     description: 'Caminhão pronto para sair a qualquer hora. Obra feita pelos cidadãos.',
   },
+  {
+    kind: 'tratamento_agua',
+    name: 'Tratamento de água',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Obra coletiva do bairro. Limpa a água de mais 50 mil habitantes.',
+  },
+  {
+    kind: 'tratamento_esgoto',
+    name: 'Tratamento de esgoto',
+    category: 'instituicao',
+    w: 4,
+    h: 3,
+    unique: true,
+    work: true,
+    description: 'Obra coletiva do bairro. Trata o esgoto antes de ele voltar ao rio.',
+  },
+  {
+    kind: 'hospital',
+    name: 'Hospital',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Obra coletiva do bairro. Atende o dia inteiro, com ambulância na porta.',
+  },
+  {
+    kind: 'escola_tecnica',
+    name: 'Escola técnica',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Obra coletiva do bairro. Ensina uma profissão a quem mora aqui.',
+  },
+  {
+    kind: 'armazem',
+    name: 'Armazém de alimentos',
+    category: 'economia',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    description: 'Obra coletiva do bairro. Guarda comida para mais gente.',
+  },
+  {
+    kind: 'estacao',
+    name: 'Estação de trem',
+    category: 'economia',
+    w: 2,
+    h: 7,
+    unique: true,
+    work: true,
+    page: { route: '/porto#trem', label: 'Trem', about: 'Marque as viagens que levam a sua carga ao porto.' },
+    description: 'Obra coletiva do bairro. O trem leva a sua carga ao porto.',
+  },
+  {
+    kind: 'porto',
+    name: 'Porto',
+    category: 'economia',
+    w: 4,
+    h: 9,
+    unique: true,
+    work: true,
+    page: {
+      route: '/porto',
+      label: 'Porto',
+      about: 'Navios de outros países, o que eles compram e os enfeites de fora.',
+    },
+    description: 'Obra coletiva do bairro. Navios de outros países compram o que as empresas fazem.',
+  },
 
   // Ruas e lotes
   {
@@ -396,6 +474,7 @@ export const RESERVED_SITES: readonly { name: string; x: number; y: number; w: n
   { name: 'Caixa d’água', x: 31, y: 12, w: 2, h: 2 },
   { name: 'Posto de saúde', x: 34, y: 12, w: 3, h: 2 },
   { name: 'Feira', x: 31, y: 16, w: 3, h: 2 },
+  { name: 'Hospital', x: 31, y: 14, w: 3, h: 2 },
   { name: 'Coreto', x: 36, y: 16, w: 2, h: 2 },
   { name: 'Estação e porto', x: 41, y: 11, w: 9, h: 29 },
   { name: 'Delegacia', x: 21, y: 32, w: 3, h: 2 },

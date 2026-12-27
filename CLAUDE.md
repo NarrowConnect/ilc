@@ -80,11 +80,11 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 
 ```
 apps/api         Fastify 5 + zod 4. Rotas em src/routes (auth, me, wallet, activities+minigames, world, builds+accelerators, companies+market, admin, config, health)
-apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), fechamento diário com ILE (cne.close_days), população (pop.daily), avisos no celular (push.tick), obras do bairro (town.tick), backup
+apps/worker      pg-boss: renda diária, expiração de sessões de atividade, conclusão de obras (cnp.complete_builds) e de ciclos das empresas (cne.complete_runs), fechamento diário com ILE (cne.close_days), população (pop.daily), avisos no celular (push.tick), obras do bairro (town.tick), navios e trem (trade.tick), backup
 apps/rooms       Serviço de salas do jogo dos espiões (WebSocket, salas na memória, uma réplica; doc 39)
 apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/android)
-  src/screens    Telas (Feed, Incidents, Stories, Composer, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Town, Resources, Login, Onboarding)
-  src/world      three.js: models.ts (modelos em código), scene.ts (WorldView), tech-models.ts e techs.ts (peças das pesquisas) e plane.ts (avião com faixa)
+  src/screens    Telas (Feed, Incidents, Stories, Composer, Moderation, Citizen, Conflict, DailyPanel, Home, Wallet, World, PlotBuild, Company, Minigame, Games, MinigameAdmin, Settings, Profile, Economy, Town, Port, Resources, Login, Onboarding)
+  src/world      three.js: models.ts (modelos em código), scene.ts (WorldView), tech-models.ts e techs.ts (peças das pesquisas) plane.ts (avião com faixa), harbor.ts (mar, navios e trem) e mb.ts (cores e montador)
   src/spy        Jogo dos espiões: conexão, ronda 3D na horizontal (Match.tsx, arquivo-scene.ts) e painel de teste; aparência (look3d.ts) (doc 39)
   src/conflict   Mapa de guerra 3D (war-scene.ts), peças (soldier.ts, pieces.ts), desafios (ChallengeGame.tsx) e, em services/, as cenas dos 20 serviços e a ajuda (doc 49)
   src/arcade     Telas dos novos mini jogos: casca (Shell.tsx), peças 3D (kit.ts) e um arquivo por jogo (doc 42)
@@ -235,6 +235,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - polícia e bombeiros (doc 53, etapa 3; tela `/ocorrencias`): duas carreiras, quatro jogos e ocorrências que rendem XP e Segurança, nunca Đ, e nunca agem sobre outro jogador; as perguntas das provas entram por `POST /admin/careers/import`;
   - pesquisas no mapa e aviões (doc 53, etapa 4): pesquisa nova em `SEED_TECHS` precisa de peça em `TECH_PROPS`; a peça é enfeite calculado no aparelho, nunca linha do mapa; o avião leva fatos do jogo e recados do admin, nunca texto de jogador;
   - empresa que cresce (doc 53, etapa 5): até três etapas da mesma cadeia num lote, em `company_stages`; código que pergunta o que a empresa faz lê as etapas, nunca só `companies.activity`;
+  - porto e trem (doc 53, etapa 6; job `trade.tick`, tela `/porto`): navios compram das empresas com um caixa próprio e limite por dia, o trem leva a carga e enfeites de fora repõem o caixa; nasce desligado (`trade.open`); quem soma venda para obra ou navio lê `outside_sales`;
   - recursos do dia (`/recursos`, doc 14, seção 17): cota diária garantida por cidadão no Mercado Nacional (`market.citizen_daily_quota`);
   - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; questionário a cada dois dias de uso e painel `/admin/alpha`. Sem função nova antes do fim da avaliação;
 - **Aguardando o dono:**

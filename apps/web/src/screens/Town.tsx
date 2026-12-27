@@ -50,7 +50,9 @@ interface WorkCard {
   name: string;
   kind: string;
   days: number;
-  attribute: string;
+  /** Nulo na obra que abre algo novo; `brings` diz o quê. */
+  attribute: string | null;
+  brings: string | null;
   points: number;
 }
 interface Helper {
@@ -366,7 +368,7 @@ function Poll({ poll, reload }: { poll: NonNullable<Overview['poll']>; reload: (
               <span className="h">{o.name}</span>
               <br />
               <span className="sm">
-                {o.attribute}: +{o.points} pontos
+                {o.attribute ? `${o.attribute}: +${o.points} pontos` : o.brings}
                 <br />
                 {daysText(o.days)} ou mais
               </span>
@@ -487,7 +489,7 @@ function Site({
       <div>
         <h2 className="title">{w.name}</h2>
         <p className="sm" style={{ margin: '4px 0 0' }}>
-          {w.attribute}: +{w.points} pontos quando ficar pronta
+          {w.attribute ? `${w.attribute}: +${w.points} pontos quando ficar pronta` : w.brings}
         </p>
       </div>
       <div className="stack" style={{ gap: 16 }}>

@@ -47,6 +47,7 @@ const store = {
 const BUYER: Record<Sale['buyer'], { name: string; to: string }> = {
   mercado: { name: 'Mercado Nacional', to: 'o Mercado Nacional' },
   cidadao: { name: 'Outro cidadão', to: 'outro cidadão' },
+  navio: { name: 'Navio de fora', to: 'um navio' },
   obra: { name: 'Obra do bairro', to: 'a obra do bairro' },
 };
 const NEAR = 30;
@@ -254,16 +255,20 @@ function Receipt({
                   : 'A população do país, pelo Mercado Nacional. Ela já comprou tudo o que precisava hoje e volta amanhã.'
                 : s.buyer === 'obra'
                   ? 'O governo, para uma obra do bairro. A verba é do Ministério da Infraestrutura.'
-                  : 'Um cidadão, pela sua ordem no Mercado entre jogadores.'}
+                  : s.buyer === 'navio'
+                    ? 'Um navio de outro país, no porto.'
+                    : 'Um cidadão, pela sua ordem no Mercado entre jogadores.'}
             </Step>
             <Step icon={<Coins />} title={`${unitPrice(s.unitCents)} por ${unit}`}>
               {s.buyer === 'cidadao'
                 ? 'O preço foi combinado entre as duas ordens.'
                 : s.buyer === 'obra'
                   ? 'É o preço de compra do Mercado Nacional no dia em que a obra abriu.'
-                  : extra > 0
-                    ? `Entre cidadãos, o valor de referência é ${unitPrice(s.referenceCents!)}. O Mercado paga menos porque compra na hora. A outro cidadão, esta venda poderia render cerca de ${money(extra)} a mais, se alguém quiser comprar.`
-                    : 'O Mercado paga um pouco menos que os cidadãos porque compra na hora, sem espera.'}
+                  : s.buyer === 'navio'
+                    ? 'É o preço que o navio trouxe ao encostar, acima do que o Mercado Nacional paga.'
+                    : extra > 0
+                      ? `Entre cidadãos, o valor de referência é ${unitPrice(s.referenceCents!)}. O Mercado paga menos porque compra na hora. A outro cidadão, esta venda poderia render cerca de ${money(extra)} a mais, se alguém quiser comprar.`
+                      : 'O Mercado paga um pouco menos que os cidadãos porque compra na hora, sem espera.'}
             </Step>
             <Step icon={<Landmark />} title={`${money(s.taxCents)} de imposto`}>
               Sai sozinho da venda e vai para o Tesouro, que paga as contas do país.

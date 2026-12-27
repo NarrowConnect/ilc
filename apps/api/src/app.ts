@@ -16,6 +16,7 @@ import { buildRoutes } from './routes/builds.js';
 import { companyRoutes } from './routes/companies.js';
 import { careerRoutes } from './routes/careers.js';
 import { copaRoutes } from './routes/copa.js';
+import { portRoutes } from './routes/port.js';
 import { townRoutes } from './routes/town.js';
 import { spyTestRoutes } from './routes/spy-tests.js';
 import { spyRoutes } from './routes/spy.js';
@@ -76,6 +77,7 @@ export async function buildApp(deps: AppDeps) {
         await v1.register(careerRoutes, ctx);
         await v1.register(copaRoutes, ctx);
         await v1.register(townRoutes, ctx);
+        await v1.register(portRoutes, ctx);
         await v1.register(warRoutes, ctx);
         await v1.register(squadRoutes, ctx);
         await v1.register(adminRoutes, { ...ctx, prefix: '/admin' });

@@ -7,10 +7,12 @@ export * from './quality';
  * janelas acesas à noite e sombra de nuvens. Tudo na placa de vídeo, sem malha nem desenho a mais.
  *
  * O atributo `fx` de cada vértice diz o que ele faz. x: 0 parado, 0 a 1 balança com o vento,
- * `FLAG + n` tremula, `WATER` ondula. y: quanto acende à noite.
+ * `FLAG + n` tremula, `WATER` e `SEA` ondulam. y: quanto acende à noite.
  */
 export const FLAG = 10;
 export const WATER = 20;
+/** Água grande: cristas compridas e espaçadas, no lugar dos brilhos miúdos do tanque. */
+export const SEA = 30;
 
 export interface FxUniforms {
   uTime: { value: number };
@@ -61,7 +63,11 @@ if (uClouds > 0.0) {
   float c = sin(p.x * 1.7 + sin(p.y * 1.3)) + sin(p.y * 2.1 + sin(p.x * 0.9) * 1.4) + 0.5 * sin((p.x + p.y) * 3.1);
   diffuseColor.rgb *= 1.0 - uClouds * smoothstep(0.75, 1.7, c);
 }
-if (vFx.x > 19.0) {
+if (vFx.x > 29.0) {
+  float r = sin(vWorld.z * 1.5 + sin(vWorld.x * 1.1 + uTime * 0.25) * 1.3 + uTime * 0.35)
+    * sin(vWorld.x * 3.1 + sin(vWorld.z * 0.8) * 1.6 - uTime * 0.5);
+  diffuseColor.rgb += smoothstep(0.9, 0.99, r) * 0.2;
+} else if (vFx.x > 19.0) {
   float r = sin(vWorld.x * 7.0 + uTime * 1.6) * sin(vWorld.z * 8.0 - uTime * 1.2);
   diffuseColor.rgb += smoothstep(0.62, 0.95, r) * 0.3;
 }`;

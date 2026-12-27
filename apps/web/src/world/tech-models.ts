@@ -340,18 +340,22 @@ const BUILD: Record<string, () => TechModel> = {
   ferrovias_modernas: () => {
     const s = S();
     for (let i = 0; i < 8; i++) s.put(P.trilho(false), 1.3, i + 0.5, { y: 0 });
-    return s
-      .draw((m) => {
-        m.box(0.5, 0.14, 3.4, C.sidewalk, 0.5, 0, 4).box(0.05, 0.015, 3.4, C.gold, 0.72, 0.14, 4);
-        for (const z of [2.7, 4, 5.3]) m.box(0.04, 0.5, 0.04, C.dark, 0.4, 0.14, z);
-        m.box(0.42, 0.05, 3.1, C.roofTeal, 0.48, 0.64, 4);
-        for (const z of [0.12, 7.88]) m.box(0.5, 0.26, 0.1, C.red, 1.3, 0.05, z);
-      })
-      .move(centered(P.trem(['trigo', C.roofTeal])).rotateY(-Math.PI / 2), [1.3, 0.03, 2.35], (o, t) => {
-        const u = swing(t, 30);
-        o.position.z += 3.3 * (u * u * (3 - 2 * u));
-      })
-      .done();
+    return (
+      s
+        .draw((m) => {
+          m.box(0.5, 0.14, 3.4, C.sidewalk, 0.5, 0, 4).box(0.05, 0.015, 3.4, C.gold, 0.72, 0.14, 4);
+          for (const z of [2.7, 4, 5.3]) m.box(0.04, 0.5, 0.04, C.dark, 0.4, 0.14, z);
+          m.box(0.42, 0.05, 3.1, C.roofTeal, 0.48, 0.64, 4);
+          m.box(0.5, 0.26, 0.1, C.red, 1.3, 0.05, 0.12);
+        })
+        .move(centered(P.trem(['trigo', C.roofTeal])).rotateY(-Math.PI / 2), [1.3, 0.03, 2.35], (o, t) => {
+          const u = swing(t, 30);
+          o.position.z += 3.3 * (u * u * (3 - 2 * u));
+        })
+        // Fim da linha. Some junto com o trem pequeno quando os trilhos seguem até o porto (`harbor.ts`).
+        .move(new Mb().box(0.5, 0.26, 0.1, C.red, 0, 0, 0).build(), [1.3, 0.05, 7.88], () => undefined)
+        .done()
+    );
   },
   portos_modernos: () =>
     S()

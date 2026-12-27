@@ -6,7 +6,7 @@ import {
   econEvents,
   econSnapshots,
   marketTrades,
-  townWorkGifts,
+  outsideSales,
   npcMarketTrades,
   type Db,
 } from '@nd/db';
@@ -89,9 +89,9 @@ export async function economySnapshot(db: Db, opts: { tz: string; now?: Date }):
     .from(marketTrades)
     .where(eq(marketTrades.day, yesterday));
   const [works] = await db
-    .select({ t: sql<number>`coalesce(sum(${townWorkGifts.totalCents}), 0)::bigint` })
-    .from(townWorkGifts)
-    .where(eq(townWorkGifts.day, yesterday));
+    .select({ t: sql<number>`coalesce(sum(${outsideSales.totalCents}), 0)::bigint` })
+    .from(outsideSales)
+    .where(eq(outsideSales.day, yesterday));
   const [active] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(companies)

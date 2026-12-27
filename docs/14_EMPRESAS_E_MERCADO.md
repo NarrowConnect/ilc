@@ -350,3 +350,8 @@ O Mercado entre jogadores ganhou outra tela e uma correção no casamento. **Nen
 - **Atividade principal:** `companies.activity` continua sendo a primeira. Código novo que pergunta "o que esta empresa faz" lê `company_stages`, nunca só `companies.activity`.
 - **Guardado:** `company_stages.reserved_qty` é a parte do depósito separada para a etapa seguinte. É só uma sugestão de venda, não prende o estoque.
 - **Custo do insumo próprio:** o que a empresa mesma produziu não entra como compra no lucro da venda.
+
+## 19. Porto: vender para outros países (27/12/2026)
+
+- Com o porto pronto e o comércio aberto, navios compram o que as empresas fazem, 25% acima do que o Mercado Nacional paga. O trem leva a carga sozinho nas horas marcadas. A venda paga IC e entra na receita do dia como as outras. Regras e simulação no [doc 53](53_ETAPAS_DO_BAIRRO.md), etapa 6.
+- Quem soma vendas fora do Mercado e das ordens lê a visão `outside_sales`, que junta obras do bairro e navios.

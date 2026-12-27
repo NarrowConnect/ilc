@@ -15,7 +15,7 @@ import {
   productionRuns,
   rewardGrants,
   stockEntries,
-  townWorkGifts,
+  outsideSales,
   worldObjects,
   type Db,
 } from '@nd/db';
@@ -352,7 +352,7 @@ export async function moveStock(
     companyId: string;
     product: ProductId;
     qty: number;
-    reason: 'producao' | 'insumo' | 'venda' | 'compra' | 'reserva' | 'obra';
+    reason: 'producao' | 'insumo' | 'venda' | 'compra' | 'reserva' | 'obra' | 'exportacao';
     key: string;
     refType?: string;
     refId?: string;
@@ -2002,7 +2002,7 @@ export interface StatementView {
 
 /** Vendas, IC e insumos da empresa entre dois dias (inclusive), a partir das operações com o Mercado. */
 async function tradeFigures(db: Conn, companyId: string, from: string | null, to: string) {
-  const span = (day: typeof npcMarketTrades.day | typeof marketTrades.day | typeof townWorkGifts.day) =>
+  const span = (day: typeof npcMarketTrades.day | typeof marketTrades.day | typeof outsideSales.day) =>
     from ? sql`${day} between ${from}::date and ${to}::date` : sql`${day} <= ${to}::date`;
   const [r] = await db
     .select({
@@ -2025,14 +2025,14 @@ async function tradeFigures(db: Conn, companyId: string, from: string | null, to
         sql`(${marketTrades.sellerCompanyId} = ${companyId} or ${marketTrades.buyerCompanyId} = ${companyId})`,
       ),
     );
-  // Material pago pelo governo nas obras do bairro (doc 53) também é venda.
+  // Material pago nas obras do bairro e carga dos navios (doc 53) também são venda.
   const [g] = await db
     .select({
-      revenue: sql<number>`coalesce(sum(${townWorkGifts.totalCents}), 0)::bigint`,
-      tax: sql<number>`coalesce(sum(${townWorkGifts.taxCents}), 0)::bigint`,
+      revenue: sql<number>`coalesce(sum(${outsideSales.totalCents}), 0)::bigint`,
+      tax: sql<number>`coalesce(sum(${outsideSales.taxCents}), 0)::bigint`,
     })
-    .from(townWorkGifts)
-    .where(and(eq(townWorkGifts.companyId, companyId), span(townWorkGifts.day)));
+    .from(outsideSales)
+    .where(and(eq(outsideSales.companyId, companyId), span(outsideSales.day)));
   return {
     revenueCents: Number(r?.revenue ?? 0) + Number(m?.revenue ?? 0) + Number(g?.revenue ?? 0),
     salesTaxCents: Number(r?.tax ?? 0) + Number(m?.tax ?? 0) + Number(g?.tax ?? 0),
@@ -2071,7 +2071,7 @@ async function dailyMargins(db: Conn, companyId: string, from: string | null, to
       union all
       select day, -total_cents from market_trades where buyer_company_id = ${companyId}
       union all
-      select day, total_cents - tax_cents from town_work_gifts where company_id = ${companyId}
+      select day, total_cents - tax_cents from outside_sales where company_id = ${companyId}
     ) x
     where day <= ${to}::date and (${from}::date is null or day >= ${from}::date)
     group by day order by day`);
@@ -2213,7 +2213,7 @@ export async function closeCompanyDays(db: Db, opts: { tz: string; now?: Date })
       union
       select t.seller_company_id as company_id, t.day::text as day from market_trades t where t.day < ${today}::date
       union
-      select t.company_id, t.day::text as day from town_work_gifts t where t.day < ${today}::date
+      select t.company_id, t.day::text as day from outside_sales t where t.day < ${today}::date
       union
       select s.company_id, d::date::text as day from company_staff s,
         generate_series(s.hired_day, least(coalesce(s.ended_day - 1, ${today}::date - 1), ${today}::date - 1), interval '1 day') d

@@ -38,6 +38,11 @@ export const PUSH_TOPICS = [
     about: 'Quando abre a votação de uma obra, ela começa ou fica pronta, e quando um atributo está caindo.',
   },
   {
+    id: 'transporte',
+    title: 'Porto e trem',
+    about: 'Quando um navio compra o que você tem no depósito, está de saída, ou o trem sai sem a sua carga.',
+  },
+  {
     id: 'ocorrencias',
     title: 'Ocorrências',
     about: 'Para policiais e bombeiros: quando o bairro chama.',

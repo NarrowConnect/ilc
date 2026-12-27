@@ -14,7 +14,9 @@ import {
   researchTick,
   closeDueCycles,
   copaTick,
+  portTick,
   townTick,
+  trainTick,
   warTick,
   civicRehabilitate,
   completeDueRuns,
@@ -46,6 +48,7 @@ export const QUEUES = {
   population: 'pop.daily',
   ipi: 'tax.monthly_ipi',
   town: 'town.tick',
+  trade: 'trade.tick',
   market: 'market.references',
   orders: 'market.expire_orders',
   careers: 'careers.vacancies',
@@ -174,6 +177,16 @@ try {
       console.log(
         `[bairro] votações abertas ${r.polls} e encerradas ${r.closed}, obras abertas ${r.opened} e prontas ${r.finished}, ocorrências ${r.calls}`,
       );
+  });
+
+  // Porto e trem (doc 53, etapa 6): navio que chega ou sai e a última viagem do trem.
+  await boss.createQueue(QUEUES.trade);
+  await boss.schedule(QUEUES.trade, '*/5 * * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.trade, async () => {
+    const r = await portTick(db, { tz: env.TZ_GAME });
+    const t = await trainTick(db, { tz: env.TZ_GAME });
+    if (r.docked || r.left || t)
+      console.log(`[porto] navios que chegaram ${r.docked} e saíram ${r.left}, empresas no trem ${t}`);
   });
 
   // Copa (doc 31): apura a edição vencida e abre a próxima quando chega o intervalo.
