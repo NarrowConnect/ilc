@@ -39,6 +39,8 @@ Plano completo: `docs/16_PLANO_FASES_5_E_6.md`. Esta é a fatia A (núcleo + ace
 
 Governo → aba **Ciência**: índice de saúde, vagas, PP/h, aceleradores, árvore por área com estado, barra de PP e botão Acelerar; admin inicia/cancela pesquisas e gerencia instalações. Captura: `docs/assets/pesquisa/ciencia.png`. Cada pesquisa tem uma peça no Mundo, com o botão **Ver no mapa** (doc 53, etapa 4).
 
+**Refeita em 27/12/2026**, a pedido do dono, que a achou perdida. A lista única passava de 9 mil pixels de altura com 42 pesquisas; agora são perto de 1.600. A ordem é: números do país, votação (doc 23, seção 7), o que está em andamento com a Análise de Dados, e todas as pesquisas em três filtros (Próximas, Bloqueadas, Prontas). Bloqueadas e Prontas abrem por área. Cada linha diz o que muda; tocar abre a janela com o resto e as ações. A lista de vagas foi para a explicação do número "Vagas livres".
+
 ## 4. Pendente
 
 - Dono: rodar a distribuição de orçamento (o ministério de C&T precisa de saldo) e aprovar os valores `ilustrativo` de `research.*`.

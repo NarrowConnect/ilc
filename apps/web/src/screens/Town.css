@@ -251,3 +251,25 @@
 .city .neg {
   color: var(--danger);
 }
+
+/* Votação aberta: chamada por cima do mapa, ao lado do índice da cidade. */
+.vote-chip {
+  position: absolute;
+  top: calc(66px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.city + .vote-chip {
+  left: calc(130px + var(--safe-left));
+}

@@ -28,7 +28,7 @@ import { ministryAccountId } from './budget.js';
 import { grantWorkXp } from './careers.js';
 import { perksOf } from './career-skills.js';
 import { DomainError } from './errors.js';
-import { systemAccountId, transfer, type Tx } from './ledger.js';
+import { balanceOf, systemAccountId, transfer, type Tx } from './ledger.js';
 import { getNumber, getSettings } from './settings.js';
 
 /**
@@ -185,6 +185,10 @@ const audit = (
   });
 
 /** Inicia e financia uma pesquisa. O Đ sai da conta do Ministério de C&T para o Tesouro. */
+/** Quanto o Ministério de Ciência e Tecnologia tem agora. */
+export const ministryBalance = async (db: Conn) =>
+  balanceOf(db, await ministryAccountId(db, RESEARCH_MINISTRY));
+
 export async function startResearch(db: Db, actorId: string, techId: string, now = new Date()) {
   return db.transaction(async (tx) => {
     await lockQueue(tx);

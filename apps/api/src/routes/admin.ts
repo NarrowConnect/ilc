@@ -13,6 +13,7 @@ import {
   createCycle,
   executeQueue,
   openCycle,
+  openResearchVote,
   removeProposal,
   setAnalysis,
   cancelResearch,
@@ -437,6 +438,17 @@ export async function adminRoutes(app: FastifyInstance, ctx: DomainContext & { g
       .parse(req.body);
     return createCycle(ctx.db, req.user!.id, body);
   });
+  /** Leva pesquisas a voto num passo só (doc 23, seção 7). */
+  app.post('/snpp/research-vote', async (req) => {
+    const body = z
+      .object({
+        techIds: z.array(z.string().max(60)).min(2).max(10),
+        title: z.string().trim().max(120).optional(),
+      })
+      .parse(req.body);
+    return openResearchVote(ctx.db, req.user!.id, body);
+  });
+
   app.post('/snpp/cycles/:id/proposals', async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     const body = z

@@ -1,12 +1,13 @@
-import { careerMembers, civicCases, snppCycles, snppParticipation, spyAbuse, type Db } from '@nd/db';
+import { careerMembers, civicCases, spyAbuse, type Db } from '@nd/db';
 import { careerById, eventWhen } from '@nd/shared';
-import { and, eq, gt, inArray } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import { careerPromotion, careerRoute, missionsToday } from './careers.js';
 import { companyTodo } from './companies.js';
 import { openCopaFor } from './copa.js';
 import { eventsSoonFor } from './events.js';
 import { feedNotificationCount, moderationQueue } from './feed.js';
 import { homologationQueue } from './homologation.js';
+import { openVotes } from './snpp.js';
 import { squadReward } from './squads.js';
 import { incidentTodo } from './incidents.js';
 import { portTodo } from './port.js';
@@ -49,36 +50,21 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
   const items: TodayItem[] = [];
 
   // Votações abertas em que a pessoa ainda não votou na etapa em andamento.
-  const cycles = await db
-    .select()
-    .from(snppCycles)
-    .where(inArray(snppCycles.status, ['etapa1', 'etapa2']));
-  const voted = cycles.length
-    ? await db
-        .select({ cycleId: snppParticipation.cycleId, stage: snppParticipation.stage })
-        .from(snppParticipation)
-        .where(
-          and(
-            eq(snppParticipation.userId, userId),
-            inArray(
-              snppParticipation.cycleId,
-              cycles.map((c) => c.id),
-            ),
-          ),
-        )
-    : [];
-  for (const c of cycles) {
-    const stage = c.status === 'etapa1' ? 1 : 2;
-    const ends = stage === 1 ? c.stage1EndsAt : c.stage2EndsAt;
-    if (!ends || now >= ends) continue;
-    if (voted.some((v) => v.cycleId === c.id && v.stage === stage)) continue;
+  for (const v of await openVotes(db, now)) {
+    if (v.voters.has(userId)) continue;
+    const n = v.voters.size;
     items.push({
-      id: `snpp:${c.id}:${stage}`,
+      id: `snpp:${v.id}:${v.stage}`,
       kind: 'votacao',
-      title: `Votação aberta: ${c.title}`,
-      detail: stage === 1 ? 'Etapa 1: aprovar ou rejeitar' : 'Etapa 2: ordenar as prioridades',
+      title: v.title,
+      detail:
+        n === 0
+          ? 'Seja a primeira pessoa a votar'
+          : n === 1
+            ? '1 cidadão já votou'
+            : `${n} cidadãos já votaram`,
       route: '/governo#votacao',
-      deadline: ends.toISOString(),
+      deadline: v.endsAt.toISOString(),
     });
   }
 

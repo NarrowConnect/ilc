@@ -15,6 +15,7 @@ import {
   pushOutbox,
   pushPrefs,
   snppCycles,
+  snppProposals,
   users,
   warState,
   worldVersions,
@@ -38,6 +39,7 @@ import {
   desc,
   eq,
   gt,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -53,6 +55,7 @@ import { getSettings } from './settings.js';
 import { dropClosedIncidentPush, incidentNews } from './incidents.js';
 import { techNews } from './planes.js';
 import { dropGoneShipPush, portNews } from './port.js';
+import { openVotes } from './snpp.js';
 import { townNews } from './town.js';
 
 /**
@@ -411,6 +414,44 @@ async function findNews(db: Db, since: Date, now: Date): Promise<Found[]> {
         route: '/governo#votacao',
         at,
       });
+  }
+
+  // Último dia da etapa: só para quem ainda não votou.
+  for (const v of await openVotes(db, now)) {
+    const at = new Date(v.endsAt.getTime() - DAY);
+    if (v.days < 2 || !recent(at)) continue;
+    const devices = await db.selectDistinct({ id: pushDevices.userId }).from(pushDevices);
+    for (const { id } of devices)
+      if (!v.voters.has(id))
+        out.push({
+          userId: id,
+          topic: 'votacao',
+          key: `votacao:${v.id}:${v.stage}:fim`,
+          title: 'Falta o seu voto',
+          body: `${v.title} Termina em menos de um dia.`,
+          route: '/governo#votacao',
+          at,
+        });
+  }
+  const closed = await db
+    .select()
+    .from(snppCycles)
+    .where(and(eq(snppCycles.status, 'encerrado'), gte(snppCycles.closedAt, since)));
+  for (const c of closed) {
+    if (!c.closedAt || !recent(c.closedAt)) continue;
+    const [first] = await db
+      .select({ title: snppProposals.title })
+      .from(snppProposals)
+      .where(and(eq(snppProposals.cycleId, c.id), eq(snppProposals.priorityRank, 1)));
+    out.push({
+      userId: null,
+      topic: 'votacao',
+      key: `votacao:${c.id}:resultado`,
+      title: 'Saiu o resultado da votação',
+      body: first ? `Os cidadãos escolheram: ${first.title}.` : `${c.title} Nenhuma proposta foi aprovada.`,
+      route: '/governo#votacao',
+      at: c.closedAt,
+    });
   }
 
   for (const n of await eventNews(db, since, now))

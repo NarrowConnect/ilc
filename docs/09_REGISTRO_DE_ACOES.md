@@ -1555,6 +1555,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Votação que todos veem e tela de pesquisa
+
+- **Pedidos do dono:** melhorar a votação para todos verem e participarem da escolha das pesquisas; arrumar a tela de pesquisa, que ele achou perdida.
+- **Votação:** o admin leva pesquisas a voto num passo só; o botão Votar aparece no Início e no mapa; os aviões anunciam; o celular avisa no último dia quem não votou e conta o resultado ([doc 23](23_SNPP_PARTICIPACAO_POPULAR.md), seção 7).
+- **Tela de pesquisa:** votação e andamento primeiro, o resto em três filtros e os detalhes a um toque ([doc 20](20_PESQUISA.md), seção 3).
+- **Corrigido junto:** encerrar etapa e cancelar votação agora pedem confirmação; a cédula não vem mais marcada em Branco; começar uma pesquisa sem votação pede confirmação.
+- **Sem** migration, parâmetro novo, APK novo ou mudança nas regras do voto. **Pendente:** autorização para a `main`; o dono decidir se a votação abre e começa a mais votada sozinha.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

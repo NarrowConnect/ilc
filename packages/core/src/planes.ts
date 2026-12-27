@@ -14,6 +14,7 @@ import { DomainError } from './errors.js';
 import { mapPort } from './port.js';
 import type { Tx } from './ledger.js';
 import { getSettings } from './settings.js';
+import { openVotes } from './snpp.js';
 
 /**
  * Pesquisas no mapa e aviões com faixa (doc 53, etapa 4). Só leitura do que já aconteceu no jogo, mais os
@@ -81,6 +82,12 @@ export async function planeFeed(db: Db, now = new Date()) {
       id: `pesquisa:${t.id}`,
       text: bannerText(`Pesquisa pronta: ${t.name}`),
       route: techProp(t.id) ? WHERE(t.id) : '/governo#ciencia',
+    });
+  for (const v of await openVotes(db, now))
+    out.push({
+      id: `snpp:${v.id}:${v.stage}`,
+      text: v.research ? 'Vote na próxima pesquisa' : 'Votação aberta: participe',
+      route: '/governo#votacao',
     });
   if (s['town.open'] !== 1) return { minutes, messages: out };
   const [poll] = await db

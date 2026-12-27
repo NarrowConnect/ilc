@@ -56,6 +56,8 @@ import { navigate } from '../router';
 import { TopBar } from '../shell';
 import { Button, Card, Field, LoadFail, Sheet, Spinner, Tabs, useToast } from '../ui';
 import { Act, ConfirmButton, useExplain, useHold, type HintInfo } from '../ui/Hint';
+import { VoteChip, voteOf } from '../ui/VoteCall';
+import { useToday } from '../today';
 import { firmKind } from '../world/models';
 import { kindThumbs } from '../world/thumbs';
 import { WorldView, type Cell, type LotMark, type WorldObj } from '../world/scene';
@@ -192,6 +194,7 @@ const PAGE_ICON: Record<string, ReactNode> = {
 export default function World() {
   const { me } = useSession();
   const isAdmin = me?.user.roles.includes('admin') ?? false;
+  const vote = voteOf(useToday('/mundo'));
   const toast = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<WorldView | null>(null);
@@ -936,6 +939,7 @@ export default function World() {
         {land.town.city && objects?.length && !tool && !choosing && !page ? (
           <CityPanel city={land.town.city} />
         ) : null}
+        {vote && objects?.length && !tool && !choosing && !page ? <VoteChip item={vote} /> : null}
         <div className="world-zoom">
           <button className="iconbtn" aria-label="Aproximar" onClick={() => viewRef.current?.zoomBy(1.25)}>
             <Plus size={18} />

@@ -5,6 +5,7 @@ import {
   researchProjects,
   seedDefaults,
   settings,
+  snppCycles,
   townBanners,
   townPolls,
   unlockedTechnologies,
@@ -13,7 +14,15 @@ import {
 } from '@nd/db';
 import { and, eq, like } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bootstrapState, createBanner, endBanner, mapTechs, planeFeed, techNews } from './index.js';
+import {
+  bootstrapState,
+  createBanner,
+  createCycle,
+  endBanner,
+  mapTechs,
+  planeFeed,
+  techNews,
+} from './index.js';
 
 const url = process.env.TEST_DATABASE_URL;
 const NOW = new Date('2027-03-10T15:00:00Z');
@@ -72,6 +81,13 @@ describe.skipIf(!url)('pesquisas no mapa e aviões (integração)', () => {
       '/mundo#pesquisa/astronomia',
       '/bairro#votacao',
     ]);
+    const { id } = await createCycle(c.db, admin, { title: 'Qual pesquisa agora?' });
+    await c.db
+      .update(snppCycles)
+      .set({ status: 'etapa1', stage1EndsAt: ago(-5) })
+      .where(eq(snppCycles.id, id));
+    expect((await planeFeed(c.db, NOW)).messages.map((m) => m.route)).toContain('/governo#votacao');
+    await c.db.update(snppCycles).set({ status: 'cancelado' }).where(eq(snppCycles.id, id));
     await set('town.plane_minutes', 0);
     expect(await planeFeed(c.db, NOW)).toEqual({ minutes: 0, messages: [] });
     await set('town.plane_minutes', 5);

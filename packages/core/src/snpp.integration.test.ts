@@ -23,6 +23,8 @@ import {
   distributeBudget,
   executeQueue,
   openCycle,
+  openResearchVote,
+  openVotes,
   removeProposal,
   setAnalysis,
   snppOverview,
@@ -249,5 +251,34 @@ describe.skipIf(!baseUrl)('SNPP, participação popular (integração)', () => {
     await closeStageNow(db, admin, c.id, T0);
     expect((await executeQueue(db, admin, c.id, T0)).started).toBe(1);
     await db.update(settings).set({ value: 0 }).where(eq(settings.key, 'snpp.require_vote_civil'));
+  });
+
+  it('pesquisas a voto num passo só: abre tudo ou nada, uma por vez, e conta só a participação', async () => {
+    const T = new Date(T0.getTime() + 60 * DAY);
+    for (const v of await openVotes(db, T0)) await cancelCycle(db, admin, v.id, T0);
+    const civil = (await db.select().from(technologies).where(eq(technologies.regime, 'civil'))).filter(
+      (t) => !techs.includes(t.id),
+    );
+    const [a, b, blocked] = civil.map((t) => t.id) as [string, string, string];
+    for (const id of [a, b]) await updateTech(db, admin, id, { prereqs: [] });
+    await updateTech(db, admin, blocked, { prereqs: [a] });
+    const vote = (techIds: string[]) => openResearchVote(db, admin, { techIds }, T);
+    const before = await db.$count(snppProposals);
+
+    expect(await codeOf(vote([a, a]))).toBe('CYCLE_EMPTY');
+    expect(await codeOf(vote([a, blocked]))).toBe('PREREQ_MISSING');
+    expect(await db.$count(snppProposals)).toBe(before); // nada pela metade
+
+    const tries = await Promise.all([codeOf(vote([a, b])), codeOf(vote([a, b]))]);
+    expect(tries.sort()).toEqual(['VOTE_RUNNING', 'ok']);
+    const [open] = await openVotes(db, T);
+    expect(open).toMatchObject({ stage: 1, options: 2, research: true });
+    expect(open!.voters.size).toBe(0);
+    const cyc = (await snppOverview(db, voters[0]!, false)).cycles.find((c) => c.id === open!.id)!;
+    expect(cyc.proposals.map((p) => p.technologyId).sort()).toEqual([a, b].sort());
+    expect(cyc.proposals.every((p) => p.budgetAnalysis.length > 10 && p.result === null)).toBe(true);
+    await voteStage1(db, voters[0]!, open!.id, {}, T);
+    expect((await openVotes(db, T))[0]!.voters.has(voters[0]!)).toBe(true);
+    expect(await openVotes(db, new Date(T.getTime() + 30 * DAY))).toEqual([]);
   });
 });

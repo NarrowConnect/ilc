@@ -54,6 +54,7 @@ import { Sheet } from '../ui';
 import { SurveyInvite } from './Survey';
 import { PlanIcon } from '../planIcons';
 import { NextStep } from '../ui/NextStep';
+import { VoteCall, voteOf } from '../ui/VoteCall';
 
 /** O editor só é baixado quando alguém vai criar. */
 const Composer = lazy(() => import('./Composer').then((m) => ({ default: m.Composer })));
@@ -68,6 +69,10 @@ export function Home() {
   const [bell, setBell] = useState(false);
   const [menu, setMenu] = useState(false);
   const [today, setToday] = useState(false);
+  // A votação tem o próprio cartão: o próximo passo não repete a mesma chamada.
+  const vote = voteOf(agenda);
+  const voteIsNext = !!vote && agenda?.plan.next.title === vote.title;
+  const journeyOver = !!agenda?.plan.journey.claimed;
   const extra = pending.length + Math.min(news?.length ?? 0, 3);
   const [compose, setCompose] = useState<'post' | 'story' | null>(null);
   const [version, setVersion] = useState(0);
@@ -125,13 +130,17 @@ export function Home() {
           onNewPost={() => setCompose('post')}
           tabs={
             <>
+              {vote && (journeyOver || !voteIsNext) ? <VoteCall item={vote} /> : null}
               {agenda && !agenda.plan.journey.claimed ? (
                 <FirstSteps plan={agenda.plan} extra={extra} onMore={() => setToday(true)} />
               ) : agenda ? (
                 <div className="home-today">
-                  <button className="go" onClick={() => navigate(agenda.plan.next.route)}>
-                    <PlanIcon id={agenda.plan.next.icon} size={20} />
-                    <span>{agenda.plan.next.title}</span>
+                  <button
+                    className="go"
+                    onClick={() => (voteIsNext ? setToday(true) : navigate(agenda.plan.next.route))}
+                  >
+                    <PlanIcon id={voteIsNext ? 'lista' : agenda.plan.next.icon} size={20} />
+                    <span>{voteIsNext ? 'Seu plano de hoje' : agenda.plan.next.title}</span>
                   </button>
                   <button
                     className="dots"

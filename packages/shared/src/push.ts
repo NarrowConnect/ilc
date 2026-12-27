@@ -53,7 +53,11 @@ export const PUSH_TOPICS = [
     title: 'Pesquisas no bairro',
     about: 'Quando uma pesquisa do país termina e muda o mapa.',
   },
-  { id: 'votacao', title: 'Votação aberta', about: 'Quando uma etapa da votação popular começa.' },
+  {
+    id: 'votacao',
+    title: 'Votação popular',
+    about: 'Quando uma etapa começa, no último dia sem o seu voto e no resultado.',
+  },
   {
     id: 'eventos',
     title: 'Eventos da Democracia',

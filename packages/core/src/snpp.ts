@@ -1,5 +1,6 @@
 import {
   auditLog,
+  profiles,
   snppBallots,
   snppCycles,
   snppParticipation,
@@ -7,12 +8,13 @@ import {
   technologies,
   unlockedTechnologies,
   researchProjects,
+  users,
   type Db,
 } from '@nd/db';
 import { SNPP_CHOICES, snppReserved, type SnppChoice } from '@nd/shared';
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { DomainError } from './errors.js';
-import { startResearch } from './research.js';
+import { ministryBalance, startResearch, unlockedIds } from './research.js';
 import type { Tx } from './ledger.js';
 import { getNumber } from './settings.js';
 
@@ -223,6 +225,75 @@ export async function openCycle(db: Db, actorId: string, cycleId: string, now = 
     await tx.update(snppProposals).set({ status: 'votacao' }).where(eq(snppProposals.cycleId, cycleId));
     await audit(tx, actorId, 'snpp.cycle_opened', cycleId, { status: 'rascunho' }, { stage1EndsAt: ends });
     return { id: cycleId, stage1EndsAt: ends };
+  });
+}
+
+/**
+ * Leva pesquisas a voto num passo só: cria o ciclo, escreve as três análises com os dados do próprio jogo e
+ * abre a etapa 1. Ou abre tudo, ou não muda nada. Só entra pesquisa civil que já pode começar.
+ */
+export async function openResearchVote(
+  db: Db,
+  actorId: string,
+  input: { techIds: string[]; title?: string },
+  now = new Date(),
+) {
+  const ids = [...new Set(input.techIds)];
+  if (ids.length < 2)
+    throw new DomainError('CYCLE_EMPTY', 'Escolha ao menos duas pesquisas para os cidadãos compararem', 422);
+  return db.transaction(async (tx) => {
+    // Dois administradores ao mesmo tempo não abrem duas votações de pesquisa.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('snpp-research-vote'))`);
+    const [running] = await tx
+      .select({ id: snppCycles.id })
+      .from(snppCycles)
+      .innerJoin(snppProposals, eq(snppProposals.cycleId, snppCycles.id))
+      .where(and(inArray(snppCycles.status, ['etapa1', 'etapa2']), isNotNull(snppProposals.technologyId)))
+      .limit(1);
+    if (running)
+      throw new DomainError(
+        'VOTE_RUNNING',
+        'Já há uma votação de pesquisas aberta. Espere ela terminar.',
+        409,
+      );
+    const rows = await tx.select().from(technologies).where(inArray(technologies.id, ids));
+    const done = await unlockedIds(tx);
+    const names = new Map(
+      (await tx.select({ id: technologies.id, name: technologies.name }).from(technologies)).map((t) => [
+        t.id,
+        t.name,
+      ]),
+    );
+    const balance = await ministryBalance(tx);
+    // Transação dentro de transação vira ponto de retorno: um erro aqui desfaz o ciclo inteiro.
+    const inner = tx as unknown as Db;
+    const { id } = await createCycle(inner, actorId, {
+      title: input.title?.trim() || 'Qual pesquisa o país faz agora?',
+    });
+    for (const techId of ids) {
+      const t = rows.find((r) => r.id === techId);
+      if (!t) throw new DomainError('TECH_NOT_FOUND', 'Tecnologia não encontrada', 404);
+      if (!t.active || t.prereqs.some((x) => !done.has(x)))
+        throw new DomainError('PREREQ_MISSING', `${t.name} ainda não pode começar`, 422);
+      await addProposal(inner, actorId, id, {
+        title: t.name,
+        summary: t.description,
+        category: 'pesquisa',
+        technologyId: t.id,
+        estCostCents: t.costCents,
+        techAnalysis: `Precisa de ${t.ppGoal} pontos de pesquisa. ${
+          t.prereqs.length
+            ? `O país já domina o que ela exige: ${t.prereqs.map((x) => names.get(x) ?? x).join(', ')}.`
+            : 'Não exige nenhuma pesquisa antes.'
+        }`,
+        legalAnalysis: 'Pesquisa civil: pode ser decidida pelo voto dos cidadãos.',
+        budgetAnalysis:
+          balance >= t.costCents
+            ? 'O Ministério de Ciência e Tecnologia tem saldo para ela hoje.'
+            : 'O Ministério de Ciência e Tecnologia ainda precisa receber verba para ela.',
+      });
+    }
+    return openCycle(inner, actorId, id, now);
   });
 }
 
@@ -459,6 +530,62 @@ export async function executeQueue(db: Db, actorId: string, cycleId: string, now
 
 // ───────────── Leitura ─────────────
 
+/** Votações que aceitam voto agora, com a participação (nunca o sentido dos votos). */
+export async function openVotes(db: Conn, now = new Date()) {
+  const cycles = await db
+    .select()
+    .from(snppCycles)
+    .where(
+      or(
+        and(eq(snppCycles.status, 'etapa1'), gt(snppCycles.stage1EndsAt, now)),
+        and(eq(snppCycles.status, 'etapa2'), gt(snppCycles.stage2EndsAt, now)),
+      ),
+    )
+    .orderBy(asc(snppCycles.createdAt));
+  if (!cycles.length) return [];
+  const ids = cycles.map((c) => c.id);
+  const voters = await db
+    .select({
+      cycleId: snppParticipation.cycleId,
+      stage: snppParticipation.stage,
+      userId: snppParticipation.userId,
+    })
+    .from(snppParticipation)
+    .where(inArray(snppParticipation.cycleId, ids));
+  const props = await db
+    .select({
+      cycleId: snppProposals.cycleId,
+      status: snppProposals.status,
+      technologyId: snppProposals.technologyId,
+    })
+    .from(snppProposals)
+    .where(inArray(snppProposals.cycleId, ids));
+  return cycles.map((c) => {
+    const stage = c.status === 'etapa1' ? 1 : 2;
+    // Na etapa 2 só as aprovadas seguem na cédula.
+    const ballot = props.filter((p) => p.cycleId === c.id && (stage === 1 || p.status === 'aprovado'));
+    return {
+      id: c.id,
+      title: c.title,
+      stage,
+      endsAt: (stage === 1 ? c.stage1EndsAt : c.stage2EndsAt)!,
+      days: stage === 1 ? c.stage1Days : c.stage2Days,
+      options: ballot.length,
+      research: ballot.some((p) => p.technologyId),
+      voters: new Set(voters.filter((v) => v.cycleId === c.id && v.stage === stage).map((v) => v.userId)),
+    };
+  });
+}
+
+/** Cidadãos com cadastro completo: a base da participação. */
+const citizensCount = async (db: Conn) =>
+  (
+    await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(profiles)
+      .innerJoin(users, and(eq(users.id, profiles.userId), eq(users.status, 'active')))
+  )[0]?.n ?? 0;
+
 export async function snppOverview(db: Db, userId: string, isAdmin: boolean) {
   const cycles = await db
     .select()
@@ -466,10 +593,11 @@ export async function snppOverview(db: Db, userId: string, isAdmin: boolean) {
     .where(isAdmin ? undefined : ne(snppCycles.status, 'rascunho'))
     .orderBy(desc(snppCycles.createdAt))
     .limit(20);
-  if (cycles.length === 0) return { cycles: [] };
+  const citizens = await citizensCount(db);
+  if (cycles.length === 0) return { citizens, cycles: [] };
   const ids = cycles.map((c) => c.id);
   const props = await db
-    .select({ p: snppProposals, techName: technologies.name })
+    .select({ p: snppProposals, techName: technologies.name, effects: technologies.effects })
     .from(snppProposals)
     .leftJoin(technologies, eq(technologies.id, snppProposals.technologyId))
     .where(inArray(snppProposals.cycleId, ids))
@@ -488,6 +616,7 @@ export async function snppOverview(db: Db, userId: string, isAdmin: boolean) {
     .where(inArray(snppParticipation.cycleId, ids))
     .groupBy(snppParticipation.cycleId, snppParticipation.stage);
   return {
+    citizens,
     cycles: cycles.map((c) => {
       const cp = props.filter((x) => x.p.cycleId === c.id);
       const stage1Done = c.status !== 'rascunho' && c.status !== 'etapa1';
@@ -507,7 +636,7 @@ export async function snppOverview(db: Db, userId: string, isAdmin: boolean) {
         votedStage2: mine.some((m) => m.cycleId === c.id && m.stage === 2),
         turnout1: turnout.find((t) => t.cycleId === c.id && t.stage === 1)?.n ?? 0,
         turnout2: turnout.find((t) => t.cycleId === c.id && t.stage === 2)?.n ?? 0,
-        proposals: cp.map(({ p, techName }) => {
+        proposals: cp.map(({ p, techName, effects }) => {
           const valid = (p.votesYes ?? 0) + (p.votesNo ?? 0);
           return {
             id: p.id,
@@ -516,6 +645,7 @@ export async function snppOverview(db: Db, userId: string, isAdmin: boolean) {
             category: p.category,
             technologyId: p.technologyId,
             technologyName: techName,
+            effects: effects ?? [],
             estCostCents: p.estCostCents,
             techAnalysis: p.techAnalysis,
             legalAnalysis: p.legalAnalysis,

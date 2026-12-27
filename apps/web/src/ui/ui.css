@@ -2871,3 +2871,34 @@ button.trait {
 .news-list .sm {
   display: block;
 }
+
+/* Grupo que abre ao toque: o nome e a contagem ficam; a lista só aparece quando pedida. */
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.fold[open] > summary::after {
+  transform: rotate(-135deg);
+}
+.fold > .list {
+  padding-left: 12px;
+}

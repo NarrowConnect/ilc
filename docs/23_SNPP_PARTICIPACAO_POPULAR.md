@@ -49,5 +49,26 @@ Capturas: `docs/assets/snpp/` (votação da etapa 1, voto registrado, resultado 
 - Propostas não ligadas a pesquisa (obras e políticas) só registram a vontade popular; falta o "órgão executor" acompanhar o cronograma (justificativa de mudança de prazo, art. 41).
 - Elegibilidade do eleitor: hoje todo cidadão com cadastro completo vota. Falta decidir se exige tempo mínimo de cidadania.
 - Tela do admin para editar o texto de uma proposta já criada (hoje só a análise; para mudar o resto, remover e recriar no rascunho).
-- Notificação de "votação aberta" (depende do Feed, Fase 3).
 - Indicação ao SRMC dos maiores contribuintes de uma tecnologia (F6-9, 2ª parte; depende da homologação, 4a).
+
+## 7. Votação que todos veem (27/12/2026)
+
+**Levar pesquisas a voto num passo só.** Na aba Ciência, o admin marca de 2 a 5 pesquisas civis que já podem começar e toca em abrir. `openResearchVote` cria o ciclo, escreve as três análises com dados do jogo (pontos, exigências, custo e saldo do ministério) e abre a etapa 1. Ou abre tudo, ou não muda nada. Só há uma votação de pesquisas por vez (`VOTE_RUNNING`). Rota: `POST /admin/snpp/research-vote`. O caminho antigo, proposta por proposta, continua para outros assuntos.
+
+**Onde a votação aparece** (tudo lê `openVotes`):
+
+| Lugar | O que mostra | Some quando |
+| --- | --- | --- |
+| Início | cartão com o botão Votar, quantos já votaram e o prazo (`VoteCall`) | a pessoa vota |
+| Mundo | botão Votar ao lado do índice da cidade (`VoteChip`) | a pessoa vota |
+| Aviões do bairro | "Vote na próxima pesquisa" | a etapa termina |
+| Aba Ciência | cartão da votação e a marca "Em votação" nas pesquisas | a votação termina |
+| Celular | abertura de cada etapa; último dia, só para quem não votou; resultado | não se aplica |
+
+O cartão do Início e o botão do mapa servem também à votação da próxima obra (doc 53).
+
+**Na cédula:** cada pesquisa diz o que o país ganha e quanto custa. Nada vem marcado, e o botão só abre depois de uma escolha. A barra mostra quantos cidadãos votaram, nunca em quê.
+
+**Depois:** a aba Ciência mostra "Os cidadãos escolheram: …" enquanto a mais votada não começa.
+
+**O que não mudou:** voto secreto, um por pessoa, duas etapas, sem recompensa. Abrir a votação e começar a pesquisa escolhida seguem com o admin; fazer isso sozinho é decisão do dono.

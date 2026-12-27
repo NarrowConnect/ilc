@@ -221,7 +221,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - pesquisa (Fase 6, fatia A): árvore, projetos, PP passivo (job `research.tick`), aceleradores e efeitos nas empresas, aba Ciência em Governo (doc 20);
   - carreiras e XP (Fase 4c): 8 carreiras (a militar é a do Conflito), admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção, tela `/carreiras` (doc 21);
   - Copa de Inteligência (`/copa`, job `copa.tick`), projetos nacionais (`/projetos`) e conteúdo das carreiras (`/admin/carreiras`) (docs 31 e 32);
-  - SNPP (Fase 4d): ciclos de votação em duas etapas, voto secreto e fila de pesquisas, aba Votação em Governo (doc 23);
+  - SNPP (Fase 4d): ciclos de votação em duas etapas, voto secreto e fila de pesquisas, aba Votação em Governo; pesquisas vão a voto num passo só pela aba Ciência, e quem mostra votação aberta lê `openVotes` (doc 23, seção 7);
   - justiça cívica (Fase 4b, 1ª fatia): ILC, SARC com três advertências e SRR com recursos e reabilitação, tela `/justica` (doc 24);
   - Homologação (Fase 4a): fila única `/homologacao` (doc 25);
   - SIFT e SRMC (Fase 4b completa): ICF fiscal e PMC por indicação homologada, graus e certificados (doc 26);

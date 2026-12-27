@@ -7,6 +7,7 @@ import {
   pushDevices,
   pushOutbox,
   seedDefaults,
+  snppCycles,
   users,
 } from '@nd/db';
 import { and, eq } from 'drizzle-orm';
@@ -14,6 +15,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   addProposal,
   bootstrapState,
+  closeDueCycles,
   collectPush,
   createCycle,
   deliverPush,
@@ -23,6 +25,7 @@ import {
   removePushDevice,
   savePushDevice,
   setPushTopics,
+  voteStage1,
   type PushMessage,
   type PushResult,
 } from './index.js';
@@ -199,5 +202,22 @@ describe.skipIf(!baseUrl)('avisos no celular (integração)', () => {
       .from(pushOutbox)
       .where(and(eq(pushOutbox.topic, 'votacao')));
     expect(new Set(rows.map((r) => r.userId))).toEqual(new Set([ana, bia]));
+
+    // Último dia: só quem falta votar. No fim, o resultado vai para todos.
+    const keys = async (suffix: string) =>
+      (await db.select().from(pushOutbox).where(eq(pushOutbox.topic, 'votacao')))
+        .filter((r) => r.key.endsWith(suffix))
+        .map((r) => r.userId)
+        .sort();
+    const [c] = await db.select().from(snppCycles).where(eq(snppCycles.id, id));
+    const late = new Date(c!.stage1EndsAt!.getTime() - 20 * 3_600_000);
+    await voteStage1(db, ana, id, {}, noon);
+    await collectPush(db, late);
+    await collectPush(db, late);
+    expect(await keys(':fim')).toEqual([bia]);
+    const over = new Date(c!.stage1EndsAt!.getTime() + 60_000);
+    await closeDueCycles(db, over);
+    await collectPush(db, over);
+    expect(await keys(':resultado')).toEqual([ana, bia].sort());
   });
 });

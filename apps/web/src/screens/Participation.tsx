@@ -1,20 +1,23 @@
-import { SNPP_CATEGORIES } from '@nd/shared';
-import { ArrowDown, ArrowUp, Check, Lock, Vote, Info } from 'lucide-react';
+import { SNPP_CATEGORIES, type EffectKind } from '@nd/shared';
+import { ArrowDown, ArrowUp, Check, Info, Lock, Vote, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
-import { money, when } from '../format';
+import { money, whenAhead } from '../format';
+import { refreshToday } from '../today';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, useToast } from '../ui';
 import { Art } from '../ui/Art';
-import { useExplain } from '../ui/Hint';
+import { ConfirmButton, useExplain } from '../ui/Hint';
+import { effectText, techAbout } from './research-text';
 
 type Choice = 'sim' | 'nao' | 'branco';
-interface Proposal {
+export interface Proposal {
   id: string;
   title: string;
   summary: string;
   category: string;
   technologyId: string | null;
   technologyName: string | null;
+  effects: { kind: EffectKind; target: string; value: number }[];
   estCostCents: number;
   techAnalysis: string;
   legalAnalysis: string;
@@ -23,7 +26,7 @@ interface Proposal {
   result: { yes: number; no: number; blank: number; yesPct: number } | null;
   priority: { rank: number; points: number; sharePct: number } | null;
 }
-interface Cycle {
+export interface Cycle {
   id: string;
   title: string;
   status: 'rascunho' | 'etapa1' | 'etapa2' | 'encerrado' | 'cancelado';
@@ -39,8 +42,8 @@ interface Cycle {
 
 const STATUS: Record<Cycle['status'], { label: string; tone: 'ok' | 'gold' | 'info' | 'muted' | 'warn' }> = {
   rascunho: { label: 'Rascunho', tone: 'muted' },
-  etapa1: { label: 'Etapa 1, aprovar', tone: 'gold' },
-  etapa2: { label: 'Etapa 2, priorizar', tone: 'info' },
+  etapa1: { label: '1ª etapa: aprovar', tone: 'gold' },
+  etapa2: { label: '2ª etapa: pôr em ordem', tone: 'info' },
   encerrado: { label: 'Encerrado', tone: 'ok' },
   cancelado: { label: 'Cancelado', tone: 'muted' },
 };
@@ -51,24 +54,43 @@ const PSTATUS: Record<Proposal['status'], string> = {
   rejeitado: 'Rejeitada',
   executado: 'Em execução',
 };
+const pct = (n: number) => `${n.toLocaleString('pt-BR')}%`;
 const catLabel = (id: string) => SNPP_CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
 /** Participação popular (SNPP, doc 23): votar em duas etapas, ver resultados e a fila de execução. */
 export function Participation({ isAdmin }: { isAdmin: boolean }) {
   const toast = useToast();
   const explain = useExplain();
-  const [cycles, setCycles] = useState<Cycle[] | null>(null);
+  const [data, setData] = useState<{ citizens: number; cycles: Cycle[] } | null>(null);
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
-    api<{ cycles: Cycle[] }>('/snpp').then((r) => setCycles(r.cycles));
+    setFailed(false);
+    api<{ citizens: number; cycles: Cycle[] }>('/snpp')
+      .then(setData)
+      .catch(() => setFailed(true));
   }, []);
   useEffect(load, [load]);
-  if (!cycles) return <Spinner />;
+  if (!data)
+    return failed ? (
+      <div className="empty">
+        Não deu para carregar as votações.{' '}
+        <Button variant="secondary" onClick={load}>
+          Tentar de novo
+        </Button>
+      </div>
+    ) : (
+      <Spinner />
+    );
+  const open = data.cycles.filter((c) => c.status === 'etapa1' || c.status === 'etapa2');
+  const drafts = data.cycles.filter((c) => c.status === 'rascunho');
+  const past = data.cycles.filter((c) => c.status === 'encerrado' || c.status === 'cancelado');
 
   const act = async (fn: () => Promise<unknown>, ok?: string) => {
     try {
       await fn();
       if (ok) toast(ok, 'ok');
       load();
+      void refreshToday();
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
     }
@@ -92,14 +114,26 @@ export function Participation({ isAdmin }: { isAdmin: boolean }) {
         <span className="grow">Uma pessoa, um voto secreto.</span>
         <Info size={18} color="var(--muted)" />
       </button>
-      {cycles.length === 0 && (
+      {open.length === 0 && (
         <div className="empty">
-          Nenhuma votação aberta agora. Quando abrir uma, o menu Governo mostra um número e o Início avisa.
+          Nenhuma votação aberta agora. Quando abrir uma, o Início e o mapa mostram o botão Votar.
         </div>
       )}
-      {cycles.map((c) => (
-        <CycleCard key={c.id} cycle={c} isAdmin={isAdmin} act={act} />
+      {[...open, ...drafts, ...past.slice(0, 1)].map((c) => (
+        <CycleCard key={c.id} cycle={c} citizens={data.citizens} isAdmin={isAdmin} act={act} />
       ))}
+      {past.length > 1 && (
+        <details className="fold">
+          <summary>
+            <span className="grow">Votações anteriores</span> {past.length - 1}
+          </summary>
+          <div className="stack">
+            {past.slice(1).map((c) => (
+              <CycleCard key={c.id} cycle={c} citizens={data.citizens} isAdmin={isAdmin} act={act} />
+            ))}
+          </div>
+        </details>
+      )}
       {isAdmin && <NewCycle act={act} />}
     </>
   );
@@ -107,7 +141,34 @@ export function Participation({ isAdmin }: { isAdmin: boolean }) {
 
 type Act = (fn: () => Promise<unknown>, ok?: string) => Promise<void>;
 
-function CycleCard({ cycle: c, isAdmin, act }: { cycle: Cycle; isAdmin: boolean; act: Act }) {
+/** Quantos já votaram, sem dizer em quê. */
+export function Turnout({ cycle: c, citizens }: { cycle: Cycle; citizens: number }) {
+  const first = c.status === 'etapa1';
+  const n = first ? c.turnout1 : c.turnout2;
+  const ends = first ? c.stage1EndsAt : c.stage2EndsAt;
+  return (
+    <div>
+      <ProgressBar
+        value={Math.min(n, citizens)}
+        max={Math.max(1, citizens)}
+        label={`${n} de ${Math.max(n, citizens)} ${citizens === 1 ? 'cidadão votou' : 'cidadãos votaram'}`}
+      />
+      {ends ? <div className="sm">Termina {whenAhead(ends)}.</div> : null}
+    </div>
+  );
+}
+
+function CycleCard({
+  cycle: c,
+  citizens,
+  isAdmin,
+  act,
+}: {
+  cycle: Cycle;
+  citizens: number;
+  isAdmin: boolean;
+  act: Act;
+}) {
   const st = STATUS[c.status];
   return (
     <Card
@@ -117,16 +178,7 @@ function CycleCard({ cycle: c, isAdmin, act }: { cycle: Cycle; isAdmin: boolean;
         </span>
       }
     >
-      {c.status === 'etapa1' && c.stage1EndsAt && (
-        <p className="sm">
-          Prazo: {when(c.stage1EndsAt)}, {c.turnout1} voto(s) até agora (o resultado só sai no fim).
-        </p>
-      )}
-      {c.status === 'etapa2' && c.stage2EndsAt && (
-        <p className="sm">
-          Prazo: {when(c.stage2EndsAt)}, {c.turnout2} voto(s) até agora.
-        </p>
-      )}
+      {(c.status === 'etapa1' || c.status === 'etapa2') && <Turnout cycle={c} citizens={citizens} />}
       {c.status === 'etapa1' && <Stage1 cycle={c} act={act} />}
       {c.status === 'etapa2' && <Stage2 cycle={c} act={act} />}
       {(c.status === 'encerrado' || c.status === 'rascunho' || c.status === 'cancelado') && (
@@ -134,7 +186,7 @@ function CycleCard({ cycle: c, isAdmin, act }: { cycle: Cycle; isAdmin: boolean;
       )}
       {c.status === 'encerrado' && c.queue.length > 0 && (
         <>
-          <div className="sec">Fila de execução (ordem de prioridade)</div>
+          <div className="sec">Ordem escolhida</div>
           {c.queue.map((q) => (
             <div className="between" key={q.id} style={{ margin: '6px 0' }}>
               <span>
@@ -146,13 +198,27 @@ function CycleCard({ cycle: c, isAdmin, act }: { cycle: Cycle; isAdmin: boolean;
             </div>
           ))}
           <p className="sm">
-            Quando há pesquisa na proposta, o admin inicia a fila e as pesquisas entram no Ministério de
-            Ciência e Tecnologia nessa ordem.
+            As pesquisas começam nessa ordem, conforme a verba do Ministério de Ciência e Tecnologia.
           </p>
         </>
       )}
       {isAdmin && <CycleAdmin cycle={c} act={act} />}
     </Card>
+  );
+}
+
+/** O que a proposta é e, sendo pesquisa, o que o país ganha com ela. */
+function About({ p }: { p: Proposal }) {
+  return (
+    <>
+      <div className="sm">
+        {p.technologyId ? 'Pesquisa' : catLabel(p.category)}
+        {p.technologyName && p.technologyName !== p.title ? `: ${p.technologyName}` : ''}
+        {p.estCostCents > 0 ? `, custa ${money(p.estCostCents)}` : ''}
+      </div>
+      {p.summary && <p className="sm">{techAbout(p.summary)}</p>}
+      {p.technologyId ? <div>{effectText(p.effects, p.technologyId)}</div> : null}
+    </>
   );
 }
 
@@ -180,24 +246,23 @@ function ProposalList({ cycle: c, isAdmin, act }: { cycle: Cycle; isAdmin: boole
   return (
     <>
       {c.proposals.map((p) => (
-        <div key={p.id} style={{ margin: '10px 0' }}>
+        <div key={p.id} style={{ margin: '20px 0' }}>
           <div className="between">
             <div className="h">{p.title}</div>
             <Pill tone={p.status === 'rejeitado' ? 'muted' : p.status === 'analise' ? 'warn' : 'ok'}>
               {PSTATUS[p.status]}
             </Pill>
           </div>
-          <div className="sm">
-            {catLabel(p.category)}
-            {p.technologyName ? `, pesquisa: ${p.technologyName}` : ''}
-          </div>
-          {p.summary && <p className="sm">{p.summary}</p>}
+          <About p={p} />
           {p.result && (
             <>
-              <ProgressBar value={p.result.yesPct} max={100} />
+              <div style={{ marginTop: 8 }}>
+                <ProgressBar value={p.result.yesPct} max={100} />
+              </div>
               <div className="sm">
-                {p.result.yesPct}% a favor, {p.result.yes} sim, {p.result.no} não, {p.result.blank} em branco
-                {p.priority ? `, prioridade ${p.priority.rank}ª (${p.priority.sharePct}%)` : ''}
+                {pct(p.result.yesPct)} a favor, {p.result.yes} sim, {p.result.no} não, {p.result.blank} em
+                branco
+                {p.priority ? `, prioridade ${p.priority.rank}ª (${pct(p.priority.sharePct)})` : ''}
               </div>
             </>
           )}
@@ -226,20 +291,16 @@ function Stage1({ cycle: c, act }: { cycle: Cycle; act: Act }) {
   return (
     <>
       {c.proposals.map((p) => (
-        <div key={p.id} style={{ margin: '10px 0' }}>
+        <div key={p.id} style={{ margin: '20px 0' }}>
           <div className="h">{p.title}</div>
-          <div className="sm">
-            {catLabel(p.category)}
-            {p.technologyName ? `, pesquisa: ${p.technologyName}` : ''}
-          </div>
-          {p.summary && <p className="sm">{p.summary}</p>}
+          <About p={p} />
           <Analysis p={p} />
           <div className="row" style={{ gap: 6 }}>
             {opts.map(([v, label]) => (
               <button
                 key={v}
-                className={`chip grow ${(choices[p.id] ?? 'branco') === v ? 'on' : ''}`}
-                aria-pressed={(choices[p.id] ?? 'branco') === v}
+                className={`chip grow ${choices[p.id] === v ? 'on' : ''}`}
+                aria-pressed={choices[p.id] === v}
                 onClick={() => setChoices({ ...choices, [p.id]: v })}
               >
                 {label}
@@ -248,9 +309,10 @@ function Stage1({ cycle: c, act }: { cycle: Cycle; act: Act }) {
           </div>
         </div>
       ))}
-      <p className="sm">Quem não escolhe fica em branco. Branco não conta para aprovar nem para rejeitar.</p>
+      <p className="sm">Proposta sem escolha fica em branco, que não conta para aprovar nem para rejeitar.</p>
       <Button
         block
+        disabled={!Object.keys(choices).length}
         onClick={() =>
           act(
             () => api(`/snpp/cycles/${c.id}/vote1`, { method: 'POST', body: { choices } }),
@@ -290,12 +352,12 @@ function Stage2({ cycle: c, act }: { cycle: Cycle; act: Act }) {
       {order.map((id, i) => {
         const p = byId.get(id)!;
         return (
-          <div className="between" key={id} style={{ margin: '6px 0' }}>
-            <span>
+          <div className="row" key={id} style={{ margin: '8px 0', gap: 8 }}>
+            <span className="grow">
               <b>{i + 1}ª</b>, {p.title}
-              <span className="sm"> ({p.result?.yesPct}% a favor)</span>
+              <span className="sm"> ({pct(p.result?.yesPct ?? 0)} a favor)</span>
             </span>
-            <span className="row" style={{ gap: 4 }}>
+            <span className="row" style={{ gap: 8, flex: 'none' }}>
               <Button variant="ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Subir">
                 <ArrowUp size={16} />
               </Button>
@@ -393,9 +455,9 @@ function CycleAdmin({ cycle: c, act }: { cycle: Cycle; act: Act }) {
       );
   }, [c.status]);
   return (
-    <div style={{ marginTop: 12 }}>
+    <div className="stack" style={{ marginTop: 12 }}>
       <div className="sec">
-        <Lock size={13} /> Administração do ciclo
+        <Lock size={13} /> Administração
       </div>
       {c.status === 'rascunho' && (
         <>
@@ -455,14 +517,24 @@ function CycleAdmin({ cycle: c, act }: { cycle: Cycle; act: Act }) {
         </>
       )}
       {(c.status === 'etapa1' || c.status === 'etapa2') && (
-        <Button
+        <ConfirmButton
           variant="ghost"
-          onClick={() =>
-            act(() => api(`/admin/snpp/cycles/${c.id}/close-stage`, { method: 'POST' }), 'Etapa encerrada')
-          }
+          info={{
+            icon: <Vote />,
+            title: 'Encerrar etapa agora',
+            text: 'Quem ainda não votou perde a vez nesta etapa. Os votos já dados são contados.',
+            action: {
+              label: 'Encerrar etapa',
+              run: () =>
+                act(
+                  () => api(`/admin/snpp/cycles/${c.id}/close-stage`, { method: 'POST' }),
+                  'Etapa encerrada',
+                ),
+            },
+          }}
         >
           Encerrar etapa agora
-        </Button>
+        </ConfirmButton>
       )}
       {c.status === 'encerrado' && c.queue.some((q) => q.status === 'aprovado') && (
         <Button
@@ -470,18 +542,26 @@ function CycleAdmin({ cycle: c, act }: { cycle: Cycle; act: Act }) {
             act(() => api(`/admin/snpp/cycles/${c.id}/execute`, { method: 'POST' }), 'Fila iniciada')
           }
         >
-          Iniciar a fila de pesquisas
+          Começar na ordem escolhida
         </Button>
       )}
       {c.status !== 'encerrado' && c.status !== 'cancelado' && (
-        <Button
+        <ConfirmButton
           variant="ghost"
-          onClick={() =>
-            act(() => api(`/admin/snpp/cycles/${c.id}/cancel`, { method: 'POST' }), 'Ciclo cancelado')
-          }
+          info={{
+            icon: <X />,
+            title: 'Cancelar votação',
+            text: 'A votação acaba sem resultado e os votos já dados não contam.',
+            action: {
+              label: 'Cancelar de vez',
+              danger: true,
+              run: () =>
+                act(() => api(`/admin/snpp/cycles/${c.id}/cancel`, { method: 'POST' }), 'Votação cancelada'),
+            },
+          }}
         >
-          Cancelar ciclo
-        </Button>
+          Cancelar votação
+        </ConfirmButton>
       )}
     </div>
   );
@@ -490,7 +570,8 @@ function CycleAdmin({ cycle: c, act }: { cycle: Cycle; act: Act }) {
 function NewCycle({ act }: { act: Act }) {
   const [title, setTitle] = useState('');
   return (
-    <Card title="Novo ciclo de votação (admin)">
+    <Card title="Nova votação de outro assunto (admin)">
+      <p className="sm">Para levar pesquisas a voto, use o botão da aba Ciência: ele monta tudo sozinho.</p>
       <Field label="Título">
         <input className="input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
       </Field>

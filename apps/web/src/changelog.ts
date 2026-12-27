@@ -113,6 +113,13 @@ export const NEWS: readonly NewsItem[] = [
     text: 'Leia a Constituição antes do quiz e ouça o hino da nação.',
     route: '/governo#constituicao',
   },
+  {
+    id: 'voto-das-pesquisas',
+    art: 'ciencia',
+    title: 'Vote na próxima pesquisa',
+    text: 'O botão Votar aparece no Início e no mapa. A tela de pesquisa ficou mais simples.',
+    route: '/governo#ciencia',
+  },
 ];
 
 /** O que já se pode usar. */
