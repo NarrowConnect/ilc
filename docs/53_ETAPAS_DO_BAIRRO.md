@@ -8,7 +8,7 @@
 | 1 | Mapa novo e mudança grátis | – | `0052` | Não | Na `main` (falta o dono implantar e trocar o mapa) |
 | 2 | Bairro vivo | 1 | `0053` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
 | 3 | Polícia e bombeiros | 2 | `0054` | Não | Na `main` (falta o dono implantar e importar as provas) |
-| 4 | Pesquisas no mapa e aviões | 1 | `0055` | Não | Programada e testada na branch (falta o dono autorizar a `main`) |
+| 4 | Pesquisas no mapa e aviões | 1 | `0055` | Não | Na `main` (falta o dono implantar) |
 | 5 | Empresa que cresce | – | Sim | Sim | A fazer |
 | 6 | Porto e trem | 2 e 5 | Sim | Sim | A fazer |
 | 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | Sim | Sim | A fazer |
@@ -156,7 +156,7 @@ As perguntas dos exames e os textos da Biblioteca **não estão no repositório*
 - Celular de verdade: as partidas e o mapa foram vistos só no navegador, em 390 de largura.
 - O ritmo de uma ocorrência por hora é ilustrativo. Com muita gente nas duas carreiras, pode ficar pouco.
 
-## Etapa 4: pesquisas no mapa e aviões
+## Etapa 4: pesquisas no mapa e aviões (na `main`)
 
 | Campo | Indústria | Tocar na peça | Placa de pesquisa em andamento | Avião com faixa | Recados do admin |
 | --- | --- | --- | --- | --- | --- |

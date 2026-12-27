@@ -1472,7 +1472,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Programado:** uma peça no mapa para cada uma das 37 pesquisas, com popup e atalho nos dois sentidos com a Ciência; placa na pesquisa em andamento; avião com faixa que leva notícias do jogo e recados do admin; aviso no celular quando uma pesquisa termina. Migration `0055`. Detalhes no [doc 53](53_ETAPAS_DO_BAIRRO.md).
 - **Escolhas (o dono pode mudar):** as peças são enfeite e não ocupam lote; valem já no deploy, sem depender do bairro aberto; o avião passa a cada 5 minutos e nunca leva texto de jogador; até três recados no ar.
 - **Conferido:** testes, tipos, lint e formatação; peças, popup, placa, faixa, noite e recados vistos no navegador.
-- **Pendente:** autorização para a `main` e deploy. Falta medir num celular de verdade.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
+- **Pendente:** deploy. Falta medir num celular de verdade.
 
 ## Próximos passos (em ordem)
 
