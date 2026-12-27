@@ -1551,7 +1551,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Pedido do dono:** um painel no Mundo com o índice geral da cidade, que abre e mostra a porcentagem dos outros, e a descrição dos bônus nas construções e evoluções.
 - **Feito:** painel à esquerda do mapa, o que cada obra, nível e pesquisa soma, e o bônus da empresa aberto em partes ([doc 53](53_ETAPAS_DO_BAIRRO.md), última seção). O geral é a média dos seis índices.
 - **Conferido:** testes, tipos, lint e formatação; painel, balões, porto e empresa vistos no navegador, o painel também a 320 px e com índices baixos.
-- **Sem** migration, parâmetro novo, APK novo ou mudança de valor. **Pendente:** autorização para a `main` e deploy de `ilc-api`, `ilc-worker` e `ilc`.
+- **Sem** migration, parâmetro novo, APK novo ou mudança de valor. **Enviado à `main`** em 27/12/2026, com autorização do dono. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`.
 
 ---
 
@@ -1561,7 +1561,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Votação:** o admin leva pesquisas a voto num passo só; o botão Votar aparece no Início e no mapa; os aviões anunciam; o celular avisa no último dia quem não votou e conta o resultado ([doc 23](23_SNPP_PARTICIPACAO_POPULAR.md), seção 7).
 - **Tela de pesquisa:** votação e andamento primeiro, o resto em três filtros e os detalhes a um toque ([doc 20](20_PESQUISA.md), seção 3).
 - **Corrigido junto:** encerrar etapa e cancelar votação agora pedem confirmação; a cédula não vem mais marcada em Branco; começar uma pesquisa sem votação pede confirmação.
-- **Sem** migration, parâmetro novo, APK novo ou mudança nas regras do voto. **Pendente:** autorização para a `main`; o dono decidir se a votação abre e começa a mais votada sozinha.
+- **Sem** migration, parâmetro novo, APK novo ou mudança nas regras do voto. **Enviado à `main`** em 27/12/2026, com autorização do dono. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`; o dono decidir se a votação abre e começa a mais votada sozinha.
 
 ---
 
