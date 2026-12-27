@@ -6,11 +6,12 @@ import {
   type BuildLevel,
   type ProductId,
 } from '@nd/shared';
-import { Clock, Coins, Gauge, Hammer, Layers, Package } from 'lucide-react';
+import { Clock, Coins, Gauge, Hammer, Layers, Package, ShoppingBasket } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { money } from '../format';
 import { Button, Card, ProgressBar, Spinner, useToast } from '../ui';
+import { navigate } from '../router';
 import { Thumb } from '../ui/Art';
 import { ConfirmButton, Stat, useExplain } from '../ui/Hint';
 
@@ -300,6 +301,11 @@ export function PlotBuild({
           >
             {short.length ? 'Faltam materiais' : 'Começar obra'}
           </ConfirmButton>
+          {short.length ? (
+            <Button block variant="secondary" onClick={() => navigate(`/recursos#${short[0]!.id}`)}>
+              <ShoppingBasket size={20} /> Comprar recursos do dia
+            </Button>
+          ) : null}
         </Card>
       ) : (
         <div className="sm">Seu terreno está no nível máximo por enquanto.</div>

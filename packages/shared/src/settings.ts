@@ -590,6 +590,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 14',
   },
   {
+    key: 'market.citizen_daily_quota',
+    value: { trigo: 50, farinha: 40, pao: 0, madeira: 50, tabua: 20, minerio: 50, aco: 10 },
+    description:
+      'Recursos do dia: quanto cada cidadão sempre pode comprar do Mercado Nacional por dia, mesmo quando a oferta nacional acaba',
+    status: 'ilustrativo',
+    ref: 'doc 14, seção 17',
+  },
+  {
     key: 'market.npc_supply_decay_per_1000',
     value: 500,
     description:

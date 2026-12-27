@@ -6,7 +6,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 0 | Modo de manutenção (conversa própria) | – | – | Não | Na `main` ([doc 51](51_MANUTENCAO.md)) |
 | 1 | Mapa novo e mudança grátis | – | `0052` | Não | Na `main` (falta o dono implantar e trocar o mapa) |
-| 2 | Bairro vivo | 1 | `0053` | Feita | **Programada** |
+| 2 | Bairro vivo | 1 | `0053` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
 | 3 | Polícia e bombeiros | 2 | Sim | Não | A fazer |
 | 4 | Pesquisas no mapa e aviões | 1 | Sim | Não | A fazer |
 | 5 | Empresa que cresce | – | Sim | Sim | A fazer |
@@ -41,7 +41,7 @@
 
 **Para pôr no ar:** backup recente, ligar a manutenção (doc 51), deploy de `ilc-api`, `ilc-worker` e `ilc`, conferir e trocar em Mundo, Construir, **Conferir a troca**, e reabrir o jogo. Até a troca, o mapa de hoje aparece com um gramado vazio ao lado.
 
-## Etapa 2: bairro vivo (programada)
+## Etapa 2: bairro vivo (na `main`)
 
 ![Telas](assets/bairro-vivo/telas.jpg)
 
@@ -61,6 +61,7 @@ Nasce **desligado** (`town.open` em 0): sem votação, sem obra e sem efeito na 
 | Verba | A obra vencedora espera até o Ministério da Infraestrutura ter o dinheiro. Ao abrir, a verba fica separada na conta `town:works`, com o preço travado; o que sobra volta |
 | Tamanho | O pedido vale para 20 jogadores ativos na semana e acompanha o número real, de 0,25 a 10 vezes. Fica fixo quando a obra abre |
 | Material | Sai do depósito da empresa e o governo paga pelo preço de compra do Mercado Nacional, com IC. Conta como venda no demonstrativo, no ILE, nas metas e nas medalhas |
+| Sem usina | Cada cidadão compra até 20 tábuas e 10 kg de aço por dia nos recursos do dia (doc 14, seção 17) |
 | Trabalho | Uma missão de carreira cumprida vale um dia, na obra **ou** num projeto nacional |
 | Fim | Só depois do prazo mínimo. O prédio aparece no mapa. Quem deu um dia ou 20 unidades recebe 50 XP de carreira, e o nome entra na placa se a pessoa permite o nome no terreno |
 | Fase | Vila, Bairro (7 obras), Cidade (16) e Metrópole (20). Nunca volta |
@@ -98,6 +99,7 @@ Rodada em 27/12/2026 com `pnpm sim` (`--town 1` contra `--town 0`). Arquivos em 
 - **O ritmo é de uma obra a cada cinco dias com 20 jogadores.** Com 90, cai para uma a cada dez, porque o pedido cresce e as serrarias e siderúrgicas não dão conta. Se incomodar, reduza `tabua` e `aco` em `town.works`.
 - **A população cresce e o bônus se desfaz:** depois da sétima obra, no dia 32, os atributos saem da faixa alta em cerca de 20 dias. Pela mesma curva, sem obra nova cairiam abaixo de 40 perto do dia 145. As etapas 3, 6 e 7 trazem as obras seguintes.
 - **Se ninguém ajudar em obra nenhuma,** os atributos caem abaixo de 40 perto do dia 50, e a produção perde os 18%. É a decisão do dono de o atributo baixo tirar produção.
+- **Sem serraria e sem siderúrgica entre os jogadores,** nenhuma obra termina. Com os recursos do dia (doc 14, seção 17), as mesmas 20 pessoas terminam 3 obras em 20 dias, o mesmo ritmo de quem tem usinas.
 - Os participantes simulados não respondem quizzes. O bônus diário de Educação e o interesse das pessoas em votar e ajudar só aparecem com gente de verdade.
 
 ### Pôr no ar

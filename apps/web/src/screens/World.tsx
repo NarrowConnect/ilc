@@ -32,6 +32,7 @@ import {
   Trash2,
   Truck,
   X,
+  ShoppingBasket,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
@@ -1201,6 +1202,14 @@ export default function World() {
               about="Abre o mini jogo deste prédio. As regras e o prêmio aparecem antes de começar."
               blocked={shut(games[k.minigames[0] as AnyGame])}
               onClick={() => play(k.minigames![0] as AnyGame)}
+            />
+          ) : null}
+          {obj.kind === 'mercado' ? (
+            <PopAction
+              icon={<ShoppingBasket size={18} />}
+              label="Recursos"
+              about="Compre a sua cota diária de tábua, aço e outros recursos."
+              onClick={() => navigate('/recursos')}
             />
           ) : null}
           {k.opens ? (

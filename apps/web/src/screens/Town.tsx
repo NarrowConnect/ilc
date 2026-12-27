@@ -13,6 +13,7 @@ import {
   MapPin,
   PackageCheck,
   ShieldCheck,
+  ShoppingBasket,
   Smile,
   Users,
   Vote,
@@ -453,6 +454,7 @@ function Site({
       return 'Seu dia de trabalho entrou na obra';
     });
 
+  const want: TownMaterial = w.needs.tabua > w.done.tabua ? 'tabua' : 'aco';
   const rows: [string, number, number, string][] = [
     [PRODUCTS.tabua.name, w.done.tabua, w.needs.tabua, ''],
     [PRODUCTS.aco.name, w.done.aco, w.needs.aco, ' kg'],
@@ -570,16 +572,13 @@ function Site({
               )}
             </>
           ) : (
-            <div className="list">
-              <button className="it" onClick={() => navigate('/mundo#produzir')}>
-                <Factory size={22} color="var(--muted)" />
-                <span className="grow">
-                  Nenhuma empresa sua tem tábua nem aço. A serraria faz tábua e a siderúrgica faz aço.
-                </span>
-                <ChevronRight size={18} color="var(--muted)" />
-              </button>
-            </div>
+            <p className="sm" style={{ margin: 0 }}>
+              Nenhuma empresa sua tem tábua nem aço. A serraria faz tábua e a siderúrgica faz aço.
+            </p>
           )}
+          <Button block variant="secondary" onClick={() => navigate(`/recursos#${want}`)}>
+            <ShoppingBasket size={20} /> Comprar recursos do dia
+          </Button>
         </section>
       ) : null}
 

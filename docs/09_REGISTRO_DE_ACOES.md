@@ -1447,8 +1447,10 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Programado:** seis atributos que somam ou tiram produção das empresas, votação da próxima obra, sete obras coletivas com material das empresas e dias de trabalho, prédios e canteiro no mapa, tela Nosso bairro e avisos. Migration `0053`. Detalhes no [doc 53](53_ETAPAS_DO_BAIRRO.md).
 - **Escolhas (o dono pode mudar):** nasce desligado; o pedido da obra acompanha os jogadores ativos; o dia de trabalho vai para a obra ou para um projeto nacional; empate ou nenhum voto dá a primeira da lista; prédio de obra não se remove.
 - **Simulado** com 20 e 90 participantes; resultado no doc 53.
-- **Achado:** o Mercado Nacional não vende tábua nem aço. Sem uma serraria e uma siderúrgica entre os jogadores, a obra não termina.
-- **Pendente:** autorização para enviar à `main`, deploy e abrir o bairro. Falta medir num celular de verdade.
+- **Achado:** o Mercado Nacional não vendia tábua nem aço. Sem uma serraria e uma siderúrgica entre os jogadores, a obra não terminava.
+- **Decisão do dono:** criar uma compra diária de recursos, em pequena quantidade, além da venda entre jogadores. Programada como **recursos do dia** ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 17) e simulada: sem usinas, as obras passam a terminar.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega, com o bairro desligado.
+- **Pendente:** deploy, trocar o mapa, dar verba à Infraestrutura e abrir o bairro. Os recursos do dia valem assim que o deploy terminar. Falta medir num celular de verdade.
 
 ## Próximos passos (em ordem)
 

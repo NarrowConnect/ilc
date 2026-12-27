@@ -10,11 +10,9 @@ import {
   type Recipe,
   type StaffRules,
   autoText,
-  buyTotal,
   crewEffects,
   sellTotal,
   taxOn,
-  withCut,
 } from '@nd/shared';
 import {
   Building2,
@@ -44,17 +42,21 @@ import {
   Users,
   Wheat,
   Zap,
+  ShoppingBasket,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { dayText, money, unitPrice } from '../format';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, Tabs, useToast } from '../ui';
+import { navigate } from '../router';
 import { Thumb, type ArtId } from '../ui/Art';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
 import { buzz, play } from '../sound';
 import { Count } from '../ui/Finale';
 import { StaffRow, StaffSheet, TeamProgress, useDaysGained, type StaffMember } from './Staff';
 import { awayRuns } from './staff-rules';
+import './Town.css';
+import { nationSells, supplyTotal } from './market-price';
 import { SalesCard, SaleSheet, useSales, type SaleContext } from './Sales';
 import { mergeSales, type Sale } from './sales-rules';
 import { GoalsSheet, useGoals } from './Goals';
@@ -162,6 +164,7 @@ interface MarketProduct {
   demandLeft: number;
   supply: number;
   supplyLeft: number;
+  quota: number;
 }
 interface CompaniesData {
   companies: CompanyView[];
@@ -1064,7 +1067,7 @@ function Market({
                   : `Nada para vender ainda. Inicie uma produção: o país paga ${unitPrice(m.priceCents)} por ${p.unit}.`}
               </p>
             ) : null}
-            {isInput && m.supply > 0 ? (
+            {isInput && (m.supply > 0 || m.quota > 0) ? (
               <div id="comprar-insumo" style={stock > 0 ? { marginTop: 18 } : undefined}>
                 <p className="sm" style={{ margin: 0 }}>
                   Comprar para produzir: {unitPrice(m.supplyPriceCents)} por {p.unit}. O Mercado ainda vende{' '}
@@ -1126,6 +1129,16 @@ function Market({
           </Card>
         );
       })}
+      <button className="town-opt" onClick={() => navigate('/recursos')}>
+        <ShoppingBasket size={24} color="var(--muted)" />
+        <span className="grow">
+          <span className="h">Recursos do dia</span>
+          <span className="sm" style={{ display: 'block' }}>
+            Compre um pouco de tábua, aço e outros recursos, todo dia
+          </span>
+        </span>
+        <ChevronRight size={18} color="var(--muted)" />
+      </button>
       <SalesCard
         data={sales.data}
         failed={sales.failed}
@@ -1366,19 +1379,10 @@ function Team({ c, onDone }: { c: CompanyView; onDone: () => void }) {
   );
 }
 
-/** Custo do insumo com o desconto do economista (a mesma conta do servidor). */
-const supplyTotal = (qty: number, m: MarketProduct, cutPct: number) =>
-  Math.min(
-    buyTotal(m.supplyPriceCents, qty),
-    Math.max(buyTotal(m.referenceCents, qty), withCut(buyTotal(m.supplyPriceCents, qty), cutPct)),
-  );
 /** Número com no máximo uma casa: 7,5 ou 30. */
 const num1 = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 /** Parte do lucro que vai para `n` funcionários, em %. */
 const share = (n: number, pct: number, slots: number) => num1(slots ? (pct * n) / slots : 0);
-/** Preço por unidade que o Mercado Nacional cobra desta pessoa, com o desconto dela. */
-const nationSells = (m: MarketProduct, cutPct: number) =>
-  Math.min(m.supplyPriceCents, Math.max(m.referenceCents, (m.supplyPriceCents * (100 - cutPct)) / 100));
 const gross = (qty: number, m: MarketProduct) => sellTotal(m.priceCents, qty);
 const pct = (bps: number) => `${(bps / 100).toLocaleString('pt-BR')}%`;
 /** Caixa livre: o saldo menos o ILE reservado do período aberto. */

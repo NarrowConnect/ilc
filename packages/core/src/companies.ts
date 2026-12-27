@@ -107,6 +107,8 @@ export interface CompanyConfig {
   prices: PerProduct;
   demandPer1000: PerProduct;
   supplyPerDay: PerProduct;
+  /** Quanto cada cidadão sempre pode comprar por dia, mesmo sem oferta nacional. */
+  citizenQuota: PerProduct;
   supplyDecayPer1000: number;
   supplyFloorPct: number;
   /** Margens do Mercado Nacional por categoria: quanto compra abaixo e quanto vende acima da referência. */
@@ -200,6 +202,7 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
     'market.prices_since',
     'market.npc_demand_per_1000',
     'market.npc_supply_per_day',
+    'market.citizen_daily_quota',
     'market.npc_margins_bps',
     'market.npc_supply_decay_per_1000',
     'market.npc_supply_floor_pct',
@@ -259,6 +262,11 @@ export async function companyConfig(db: Conn): Promise<CompanyConfig> {
       perProductSchema,
       s['market.npc_supply_per_day'],
       'market.npc_supply_per_day',
+    ) as PerProduct,
+    citizenQuota: parsed(
+      perProductSchema,
+      s['market.citizen_daily_quota'],
+      'market.citizen_daily_quota',
     ) as PerProduct,
     buyMarginsBps: margins,
     supplyMarginsBps: {
@@ -889,7 +897,11 @@ export interface MarketProductView {
   supply: number;
   /** Oferta base, antes do recuo causado pela produção dos jogadores. */
   supplyBase: number;
+  /** O que ainda dá para comprar hoje. Com o cidadão informado, nunca menos que a cota dele. */
   supplyLeft: number;
+  /** Recursos do dia: a cota do cidadão e o que falta dela. */
+  quota: number;
+  quotaLeft: number;
 }
 
 /** Produção dos jogadores nos 7 dias de jogo antes de hoje, por produto (base do recuo da oferta NPC). */
@@ -940,8 +952,28 @@ async function tradedToday(
   return r?.q ?? 0;
 }
 
+/** Quanto um cidadão já comprou do Mercado Nacional hoje, somando todas as empresas dele. */
+async function boughtByCitizen(db: Conn, day: string, product: ProductId, userId: string): Promise<number> {
+  const [r] = await db
+    .select({ q: sql<number>`coalesce(sum(${npcMarketTrades.qty}), 0)::int` })
+    .from(npcMarketTrades)
+    .innerJoin(companies, eq(companies.id, npcMarketTrades.companyId))
+    .where(
+      and(
+        eq(npcMarketTrades.day, day),
+        eq(npcMarketTrades.product, product),
+        eq(npcMarketTrades.side, 'compra'),
+        eq(companies.ownerUserId, userId),
+      ),
+    );
+  return r?.q ?? 0;
+}
+
 /** Preços e quanto o Mercado Nacional ainda compra e vende hoje, por produto. */
-export async function marketToday(db: Conn, opts: { tz: string; now?: Date }): Promise<MarketProductView[]> {
+export async function marketToday(
+  db: Conn,
+  opts: { tz: string; now?: Date; userId?: string },
+): Promise<MarketProductView[]> {
   const cfg = await companyConfig(db);
   const day = gameDate(opts.now ?? new Date(), opts.tz);
   const supplyToday = await npcSupplyToday(db, cfg, day, opts.tz);
@@ -949,6 +981,10 @@ export async function marketToday(db: Conn, opts: { tz: string; now?: Date }): P
     PRODUCT_IDS.map(async (p) => {
       const demand = dailyDemand(cfg.population, cfg.demandPer1000[p]);
       const supply = supplyToday[p];
+      const quota = cfg.citizenQuota[p];
+      const quotaLeft = opts.userId
+        ? Math.max(0, quota - (await boughtByCitizen(db, day, p, opts.userId)))
+        : 0;
       return {
         product: p,
         referenceCents: cfg.prices[p],
@@ -958,7 +994,9 @@ export async function marketToday(db: Conn, opts: { tz: string; now?: Date }): P
         demandLeft: Math.max(0, demand - (await tradedToday(db, day, p, 'venda'))),
         supply,
         supplyBase: cfg.supplyPerDay[p],
-        supplyLeft: Math.max(0, supply - (await tradedToday(db, day, p, 'compra'))),
+        supplyLeft: Math.max(quotaLeft, supply - (await tradedToday(db, day, p, 'compra'))),
+        quota,
+        quotaLeft,
       };
     }),
   );
@@ -998,13 +1036,18 @@ export async function tradeWithMarket(
     const cap = sell
       ? dailyDemand(cfg.population, cfg.demandPer1000[input.product])
       : (await npcSupplyToday(tx, cfg, day, opts.tz))[input.product];
-    const left = Math.max(0, cap - (await tradedToday(tx, day, input.product, input.side)));
+    // Recursos do dia: a cota do cidadão vale mesmo sem oferta nacional. A trava acima é por produto,
+    // então compras ao mesmo tempo em duas empresas da mesma pessoa não passam da cota.
+    const own = sell
+      ? 0
+      : cfg.citizenQuota[input.product] - (await boughtByCitizen(tx, day, input.product, userId));
+    const left = Math.max(0, own, cap - (await tradedToday(tx, day, input.product, input.side)));
     if (left <= 0)
       throw new DomainError(
         sell ? 'MARKET_NO_DEMAND' : 'MARKET_NO_SUPPLY',
         sell
           ? 'O Mercado Nacional já comprou tudo o que precisava deste produto hoje.'
-          : 'O Mercado Nacional não tem mais este produto para vender hoje.',
+          : 'Você já comprou a sua cota deste produto hoje. Amanhã tem mais.',
         409,
       );
     if (input.qty > left)

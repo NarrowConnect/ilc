@@ -59,7 +59,7 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
           expired: await expiredOrders(ctx.db, c.id),
         })),
       ),
-      market: await marketToday(ctx.db, opts()),
+      market: await marketToday(ctx.db, { ...opts(), userId: req.user!.id }),
       /** Melhor oferta de outros cidadãos por produto, para comparar com o Mercado Nacional. */
       offers: await bestOffers(ctx.db, req.user!.id),
       accelerators: await acceleratorBalance(ctx.db, req.user!.id),
@@ -196,5 +196,7 @@ export async function companyRoutes(app: FastifyInstance, ctx: DomainContext & {
     return cancelOrder(ctx.db, req.user!.id, id);
   });
 
-  app.get('/market', citizen, async () => ({ products: await marketToday(ctx.db, opts()) }));
+  app.get('/market', citizen, async (req) => ({
+    products: await marketToday(ctx.db, { ...opts(), userId: req.user!.id }),
+  }));
 }

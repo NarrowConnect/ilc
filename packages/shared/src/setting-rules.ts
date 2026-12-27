@@ -92,6 +92,7 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'market.reference_prices': bySchema(perProductSchema),
   'market.npc_demand_per_1000': bySchema(perProductSchema),
   'market.npc_supply_per_day': bySchema(perProductSchema),
+  'market.citizen_daily_quota': bySchema(perProductSchema),
 };
 
 /** Mínimos que, se violados, quebram uma regra do jogo (ex.: dividir por zero). */

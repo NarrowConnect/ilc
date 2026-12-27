@@ -329,3 +329,15 @@ O Mercado entre jogadores ganhou outra tela e uma correção no casamento. **Nen
 
 - Com o bairro aberto (`town.open`), os seis atributos somam até 12% ou tiram até 18% da produção de todas as empresas. O valor vale para o ciclo que começa e aparece na tela da empresa.
 - Entregar tábua ou aço a uma obra é uma venda ao governo, pelo preço de compra do Mercado Nacional e com IC. Não gasta a cota de demanda do Mercado. Detalhes no [doc 53](53_ETAPAS_DO_BAIRRO.md).
+
+## 17. Recursos do dia (27/12/2026)
+
+![Recursos do dia](assets/bairro-vivo/recursos.jpg)
+
+- **Pedido do dono:** um mercado em que o jogador compre uma pequena quantidade de recursos todo dia, além da venda entre jogadores. Assim uma obra do bairro ou da casa não para por falta de serraria ou siderúrgica.
+- **Cota por cidadão** em `market.citizen_daily_quota` (ilustrativo): 50 kg de trigo, madeira e minério, 40 kg de farinha, 20 tábuas e 10 kg de aço. Pão fica em zero. Volta à meia-noite, não acumula e soma todas as empresas da pessoa.
+- **A cota é um mínimo garantido:** vale mesmo quando a oferta nacional do dia acabou ou é zero, como na tábua e no aço. Compra de insumo feita na tela da empresa também conta nela.
+- **Preço:** o de venda do Mercado Nacional, acima da referência. O outro jogador continua podendo vender mais barato, e revender ao país ou à obra não dá lucro.
+- **Onde fica:** sai do caixa e vai para o depósito de uma empresa do cidadão. Quem não tem empresa precisa abrir uma.
+- **Telas:** `/recursos` (`Resources.tsx`), aberta pelo Mercado Nacional no Mundo, pela aba Mercado da empresa, pela obra do bairro e pela obra da casa. `/recursos#tabua` abre no produto que falta.
+- **Sem** migration nem rota nova: é a mesma compra (`tradeWithMarket`), com a trava por produto.

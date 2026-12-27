@@ -1271,6 +1271,41 @@ describe.skipIf(!baseUrl)('empresas e Mercado Nacional (integração)', () => {
     expect(all.filter((x) => x === 'TOO_MANY_ORDERS')).toHaveLength(2);
   });
 
+  it('recursos do dia: cota por cidadão mesmo sem oferta nacional, em todas as empresas dele, até a meia-noite', async () => {
+    const day = (d: number) => ({ tz: TZ, now: new Date(Date.UTC(2027, 5, d, 15)) });
+    const [u, other] = [await citizen(), await citizen()];
+    const firms: string[] = [];
+    for (const [i, owner] of [u, u, other].entries()) {
+      await fund(owner, 1000_00, `cota${i}`);
+      const lot = await placeObject(db, admin, { kind: 'lote', x: 2 + i, y: 37 });
+      await db.update(settings).set({ value: 2 }).where(eq(settings.key, 'cne.max_per_citizen'));
+      firms.push(
+        (await openCompany(db, owner, { name: `Cota ${i}`, activity: 'moinho', objectId: lot.id })).id,
+      );
+    }
+    const buy = (who: string, firm: number, qty: number, d = 1, product: 'tabua' | 'pao' = 'tabua') =>
+      codeOf(tradeWithMarket(db, who, { companyId: firms[firm]!, product, qty, side: 'compra' }, day(d)));
+    const left = async (who?: string, d = 1) =>
+      (await marketToday(db, { ...day(d), userId: who })).find((m) => m.product === 'tabua')!;
+
+    // O país não vende tábua; cada cidadão tem 20 por dia.
+    expect(await left()).toMatchObject({ supply: 0, supplyLeft: 0, quota: 20, quotaLeft: 0 });
+    expect(await left(u)).toMatchObject({ supplyLeft: 20, quotaLeft: 20 });
+    expect(await buy(u, 0, 21)).toBe('MARKET_QUOTA');
+    // Oito pedidos de 5 ao mesmo tempo, em duas empresas da mesma pessoa: só cabem 4.
+    const all = await Promise.all(Array.from({ length: 8 }, (_, i) => buy(u, i % 2, 5)));
+    expect(all.filter((x) => x === 'ok')).toHaveLength(4);
+    expect(await buy(u, 0, 1)).toBe('MARKET_NO_SUPPLY');
+    expect((await left(u)).quotaLeft).toBe(0);
+    // A cota é de cada um, e volta no dia seguinte. Produto com cota zero segue sem venda.
+    expect(await buy(other, 2, 20)).toBe('ok');
+    expect(await buy(u, 1, 20, 2)).toBe('ok');
+    expect(await buy(u, 0, 1, 2, 'pao')).toBe('MARKET_NO_SUPPLY');
+    expect((await stockOf(db, firms[0]!)).tabua + (await stockOf(db, firms[1]!)).tabua).toBe(40);
+    expect((await checkLedger(db)).ok).toBe(true);
+    await db.update(settings).set({ value: 1 }).where(eq(settings.key, 'cne.max_per_citizen'));
+  });
+
   it('referência: últimas 20 negociações válidas, no máximo 5% por dia e sem combinação entre duas empresas', async () => {
     const [a, b, c2, d] = await db.select().from(companies).limit(4);
     const [real] = await db.select().from(marketTrades).limit(1);

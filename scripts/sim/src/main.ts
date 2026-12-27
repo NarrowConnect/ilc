@@ -8,7 +8,8 @@
  *   TEST_DATABASE_URL=postgres://nd:nd@localhost:5432/nd_test pnpm sim --days 30 --bots 200
  *
  * Bairro vivo (doc 53): `--town 1` abre o bairro, com votação, material e dias de trabalho dos bots;
- * `--mills 1` garante uma serraria e uma siderúrgica entre os bots, com ou sem o bairro.
+ * `--mills 1` garante uma serraria e uma siderúrgica entre os bots, com ou sem o bairro; `--mills 2` tira
+ * todas. `--quota 1` faz os bots comprarem tábua e aço dos recursos do dia para a obra.
  *
  * Verificações diárias (o script sai com código 1 se alguma falhar):
  *   - o ledger fecha (`checkLedger`) e nenhum Đ nasce fora do BCD;
@@ -95,8 +96,9 @@ const DAYS = arg('days', 30);
 const BOTS = arg('bots', 200);
 const SEED = arg('seed', 1);
 const TOWN = arg('town', 0) === 1;
-const MILLS = arg('mills', 0) === 1;
-const TAG = `${TOWN ? '-bairro' : ''}${MILLS ? '-usinas' : ''}`;
+const MILLS = arg('mills', 0);
+const QUOTA = arg('quota', 0) === 1;
+const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}`;
 const OUT = resolve(process.env.INIT_CWD ?? process.cwd(), argStr('out', 'docs/assets/simulacao'));
 
 /** Gerador pseudoaleatório determinístico (mulberry32). */
@@ -127,7 +129,10 @@ if (!base) {
   process.exit(2);
 }
 
-const url = await prepareTestDatabase(base, `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${Number(MILLS)}`);
+const url = await prepareTestDatabase(
+  base,
+  `sim_${DAYS}_${BOTS}_${SEED}_${Number(TOWN)}${MILLS}${Number(QUOTA)}`,
+);
 const { db, pool } = createDb(url);
 
 const dayStart = (d: number, t0: Date) => new Date(t0.getTime() + d * 86_400_000);
@@ -231,7 +236,9 @@ for (let i = 0; i < BOTS; i++) {
   bots.push({ id: u!.id, profile, activity, companyId: null, lot: lots[i]! });
 }
 
-if (MILLS) {
+if (MILLS === 2)
+  for (const b of bots) if (b.activity === 'serraria' || b.activity === 'siderurgica') b.activity = 'fazenda';
+if (MILLS === 1) {
   const makers = bots.filter((b) => b.profile !== 'ocioso');
   makers[0]!.activity = 'serraria';
   makers[1]!.activity = 'siderurgica';
@@ -252,6 +259,22 @@ async function botTown(b: Bot, now: Date, date: string) {
     const pick = poll.options[Math.floor(rand() * poll.options.length)]!;
     await safe(() => voteTown(db, b.id, poll.id, pick, TZ, now));
   }
+  if (QUOTA && b.companyId)
+    for (const [product, qty] of [
+      ['tabua', 20],
+      ['aco', 10],
+    ] as const) {
+      const [w] = await db.select().from(townWorks).where(eq(townWorks.status, 'em_obra'));
+      if (!w) break;
+      const need = product === 'tabua' ? w.needTabua - w.doneTabua : w.needAco - w.doneAco;
+      const n = Math.min(qty, need);
+      const input = { companyId: b.companyId, product, qty: n };
+      if (
+        n > 0 &&
+        (await safe(() => tradeWithMarket(db, b.id, { ...input, side: 'compra' }, { tz: TZ, now })))
+      )
+        await safe(() => giveMaterial(db, b.id, w.id, { ...input, key: randomUUID() }, { tz: TZ, now }));
+    }
   const [work] = await db.select().from(townWorks).where(eq(townWorks.status, 'em_obra'));
   if (!work || rand() > (b.profile === 'ativo' ? 0.8 : 0.4)) return;
   await db.insert(missionClaims).values({
