@@ -1403,6 +1403,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 - **Feito:** PDF com 37 páginas, um desenho para cada uma das 37 pesquisas, doze tipos de veículos e pessoas, cinco assuntos de aviso e um vídeo do movimento.
 - **Achado:** no Mundo de hoje, carros e pessoas são só cenário, sem ligação com o jogo.
+- **Porto e aeroporto evoluem por pesquisa**, a pedido do dono: três níveis cada, com cinco pesquisas novas. PDF com 38 páginas.
 - **APK:** nenhuma etapa do plano pede APK novo. Os avisos no celular seguem dependendo das chaves do doc 36, seção 5.
 
 ---

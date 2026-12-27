@@ -1266,6 +1266,74 @@ cenas.movimento = () => {
   look([15.5, 11.5, 22], [4.6, 0.7, 4.1], 24);
 };
 
+/** Três níveis do porto e do aeroporto, cada um aberto por uma pesquisa. */
+for (const n of [1, 2, 3]) {
+  cenas[`porto-${n}`] = () => {
+    dia();
+    light([14, 20, 12], 17, [0, 0, 0]);
+    mar();
+    chao(-60, -40, 2, 40);
+    g0(
+      new Mb()
+        .box(7, 0.06, 6 + n * 6, C.stoneDark, 0, 0, 0)
+        .box(0.2, 0.12, 6 + n * 6, C.gold, 3.4, 0, 0)
+        .build(),
+      -1.6,
+      0,
+    );
+    const cais = [[0], [-4.6, 4.6], [-8, 0, 8]][n - 1]!;
+    cais.forEach((z, i) => {
+      g0(E.patio(2, n === 1 ? 3 : 5, i + 1), -4.6, z - 2.2);
+      g0(E.guindaste(), 1.8, z - (n > 1 ? 1.6 : 0), { s: 1.15 });
+      if (n > 1) g0(E.guindaste(), 1.8, z + 1.6, { s: 1.15 });
+      g0(E.navio(n === 1 ? 0.4 : 1, ['#1f3a68', '#8a3530', '#1f7a6b'][i]!), 5.2, z, {
+        y: -0.35,
+        s: n === 1 ? 0.8 : 0.95,
+      });
+    });
+    if (n === 1) g0(E.armazem(), -8.4, -1);
+    if (n > 1) {
+      for (let z = -20; z < 20; z++) g0(E.trilho(false), -6.4, z);
+      g0(E.trem(['trigo', C.roofTeal, 'tabua', C.orange]), -5.9, 5, { r: -Math.PI / 2 });
+    }
+    if (n === 3) {
+      g0(E.torre(), -9.4, -1, { s: 1.5 });
+      g0(E.solar(), -9.6, 3);
+      g0(E.solar(), -9.6, 5.4);
+      g0(E.farol(), 9, -11, { s: 1.3 });
+    }
+    g0(E.caminhao(), -7.4, 3, { s: 1.5, r: -Math.PI / 2 });
+    for (let i = 0; i < 12; i++) g0(new Mb().tree(0, 0, 1.6).build(), -12 - (i % 3) * 1.6, -14 + i * 2.6);
+    fecha();
+    look([25, 17, 23], [-0.6, 0, 0.6], 27);
+  };
+  cenas[`aeroporto-${n}`] = () => {
+    dia();
+    light([14, 20, 14], 19, [0, 0, 0]);
+    chao(-60, -60, 60, 60);
+    const l = [15, 21, 27][n - 1]!;
+    g0(E.pista(l), -l / 2, 3.4);
+    if (n === 3) g0(E.pista(l), -l / 2, 6.6);
+    g0(new Mb().box(6 + n * 4, 0.025, 2.6, C.asphalt, 0, 0, 0).build(), 0, 1.1);
+    g0(E.terminal(), n === 3 ? -7.4 : -3, -2.2, { s: 1.1 });
+    if (n === 3) g0(E.terminal(), 0.6, -2.2, { s: 1.1 });
+    g0(E.torre(), n === 1 ? 4.6 : 8.4, -1.6, { s: 1 + n * 0.12 });
+    if (n > 1) {
+      if (n === 2) g0(E.armazem(), 4.6, -2.4, { s: 1.15 });
+      g0(E.caminhao(), 6, 0.3, { s: 1.5 });
+      g0(E.caminhao(C.red, C.metal), 4.4, 0.5, { s: 1.5 });
+    }
+    [[C.roofBlue], [C.roofBlue, C.red, C.gold], [C.roofBlue, C.red, C.gold, C.roofTeal, C.purple]][
+      n - 1
+    ]!.forEach((c, i, t) => g0(E.aviao(c), (i - (t.length - 1) / 2) * 3.3, 1.4, { y: 0.4, r: Math.PI / 2 }));
+    if (n > 1) g0(E.aviao(C.roofTeal), -5, 3.5, { y: 0.4 });
+    if (n === 3) g0(E.aviao(C.red), 4, 6.7, { y: 0.4 });
+    for (let i = 0; i < 14; i++) g0(new Mb().tree(0, 0, 1.6).build(), -14 + i * 2.1, -4.6 - (i % 2));
+    fecha();
+    look([12, 14, 27], [0, 0, 1.2], 30);
+  };
+}
+
 await document.fonts.load("800 40px 'Archivo Variable'");
 cenas[cena]!();
 const desenha = (u: number) => {

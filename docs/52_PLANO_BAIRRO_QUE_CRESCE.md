@@ -4,7 +4,7 @@
 
 ![O bairro como Metrópole](assets/evolucao/capa.jpg)
 
-- **Para o dono:** [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), 37 páginas (terceira versão, com avisos novos, movimento no mapa e o desenho das 37 pesquisas).
+- **Para o dono:** [`Bairro_que_cresce.pdf`](prototipo/Bairro_que_cresce.pdf), 38 páginas (terceira versão, com avisos novos, movimento no mapa e o desenho das 37 pesquisas).
 - **Textos e valores:** `scripts/prototipos/textos-evolucao.mjs`, fonte única do PDF.
 
 ## 1. Decisões do dono (cartões de 27/12/2026)
@@ -70,6 +70,7 @@ São seis: Água e esgoto, Saúde, Comida, Educação, Segurança e Felicidade.
 - **Importações:** enfeites de fora, pagos ao fundo. São a única reposição, então entram junto com o porto.
 - **Trem:** três viagens por dia, até 200 unidades cada, com estoque mínimo. O job usa o mesmo caminho do embarque manual.
 - Ferrovias modernas libera a estação; Portos modernos, o porto; a pesquisa nova Aviação civil, o aeroporto.
+- **Níveis II e III (pedido do dono, 27/12/2026):** cada nível pede a pesquisa e uma obra coletiva, com o mesmo material da primeira (cerca de Đ33 mil nas quatro, além das 20 obras). Porto: Terminal de contêineres (dois navios ao mesmo tempo) e Porto automático (três). Aeroporto: Carga aérea (dois voos por jogador por dia) e Aeroporto internacional (prazo de 6 a 12 horas). O limite do fundo por dia não muda com o nível. São cinco pesquisas novas em `SEED_TECHS`, com custo a definir no simulador.
 
 ## 7. Mapa novo e troca segura
 
@@ -166,7 +167,7 @@ As etapas 2, 5, 6, 7 e 8 pedem simulação de 20 e 90 jogadores. Registrar a dat
 | Preço das ampliações | Đ2.500 e Đ4.500 |
 | Avisos no celular | Cinco assuntos novos, mesmo limite de 8 por dia |
 | Movimento no mapa | Cada veículo novo mostra algo que aconteceu no jogo |
-| Pesquisa nova | Aviação civil |
+| Pesquisas novas | Cinco: Aviação civil, Carga aérea, Aeroporto internacional, Terminal de contêineres e Porto automático |
 
 ## 12. Gerar de novo
 

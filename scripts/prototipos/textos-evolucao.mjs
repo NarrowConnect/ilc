@@ -224,6 +224,32 @@ export const pesquisas = [
   ],
 ];
 
+/** Níveis do porto e do aeroporto: [foto, pesquisa que abre, o que o nível traz]. */
+export const niveisTransporte = [
+  [
+    'porto',
+    'Porto',
+    [
+      ['Portos modernos', 'já existe', 'Um navio por vez no cais.'],
+      [
+        'Terminal de contêineres',
+        'nova',
+        'Dois navios ao mesmo tempo, com produtos diferentes, e o trem dentro do porto.',
+      ],
+      ['Porto automático', 'nova', 'Três navios ao mesmo tempo, com torre de controle e energia solar.'],
+    ],
+  ],
+  [
+    'aeroporto',
+    'Aeroporto',
+    [
+      ['Aviação civil', 'nova', 'Um voo por jogador por dia, com prazo de 3 a 6 horas.'],
+      ['Carga aérea', 'nova', 'Dois voos por jogador por dia e um armazém ao lado da pista.'],
+      ['Aeroporto internacional', 'nova', 'Prazo de 6 a 12 horas, segunda pista e segundo terminal.'],
+    ],
+  ],
+];
+
 /** Quem anda no mapa: [foto, nome, quando aparece]. */
 export const andando = [
   ['viatura', 'Viatura', 'Ronda pelo bairro e vai até a ocorrência aberta'],
@@ -285,7 +311,7 @@ export const etapas = [
   ['Pesquisas e aviões', 'As 37 pesquisas mudando o mapa e os avisos no céu', 'Média'],
   ['Empresa que cresce', 'Ampliações, escolha da receita e do destino do material', 'Grande'],
   ['Porto e trem', 'As outras sete obras de Cidade, os navios, o fundo e o trem', 'Grande'],
-  ['Quartel e aeroporto', 'As quatro obras de Metrópole e os pedidos com pressa', 'Média'],
+  ['Quartel e aeroporto', 'As obras de Metrópole, os pedidos com pressa e os níveis II e III', 'Média'],
   ['Móveis e máquinas', 'As duas etapas novas das cadeias de madeira e de metal', 'Média'],
 ];
 
@@ -303,5 +329,5 @@ export const decisoes = [
   ['Preço das ampliações', 'Segunda etapa por Đ2.500 e terceira por Đ4.500.'],
   ['Avisos no celular', 'Cinco assuntos novos, com o mesmo limite de 8 por dia.'],
   ['Movimento no mapa', 'Cada veículo novo mostra algo que aconteceu no jogo.'],
-  ['Pesquisa nova', 'Aviação civil, para liberar o aeroporto.'],
+  ['Pesquisas novas', 'Cinco: três para o aeroporto e duas para os níveis II e III do porto.'],
 ];

@@ -14,6 +14,7 @@ import {
   etapas,
   kit,
   niveis,
+  niveisTransporte,
   obras,
   PAGO,
   pesquisas,
@@ -363,6 +364,19 @@ const paginas = [
     ['aeroporto', 'pedidos do aeroporto'],
   ),
 
+  `<h2>Porto e aeroporto evoluem com pesquisa</h2><p class="sub">Cada nível pede a pesquisa e depois uma obra dos jogadores. O mapa muda a cada um.</p>${niveisTransporte
+    .map(
+      ([f, nome, l]) =>
+        `<div class="g3 nivt">${l
+          .map(
+            ([p, nova, t], i) =>
+              `<div>${img(`${f}-${i + 1}`, `${nome} no nível ${i + 1}`)}<p><b>${nome} ${['I', 'II', 'III'][i]}</b> · pesquisa ${p} (${nova})<br>${t}</p></div>`,
+          )
+          .join('')}</div>`,
+    )
+    .join('')}
+  <p class="linhas">Cada obra de nível II ou III pede o mesmo material da primeira. As quatro juntas custam cerca de ${D(Math.round((2 * todas.filter((o) => ['porto', 'aeroporto'].includes(o[0])).reduce((a, o) => a + custo(o), 0)) / 1000))} mil, além das 20 obras. O limite de Đ2 mil por dia do fundo não sobe sozinho.</p>`,
+
   dupla(
     'Aviões com avisos no céu',
     'O bairro conta as novidades sem abrir nenhuma janela.',
@@ -475,7 +489,7 @@ table{width:100%;margin-top:6mm;border-collapse:collapse}td,th{padding:3.3mm 5mm
 .carreiras{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:5mm}.carreiras>div{display:grid;grid-template-columns:58mm 1fr;gap:5mm;align-items:center}.carreiras img{width:100%;height:41mm;border-radius:4mm}.carreiras h3{margin:0}.carreiras ol{padding-left:6mm}
 .dec td,.dec th{padding-top:2.1mm;padding-bottom:2.1mm}.dec{margin-top:4mm}.etapas td{padding-top:2.6mm;padding-bottom:2.6mm}
 .anda{height:96mm}.andando{margin-top:5mm;gap:4mm 6mm}.andando img{object-position:50% 8%;height:26mm!important}.andando p{font-size:10.4pt!important}.pq{margin-top:4mm;gap:3mm 4.5mm}.pq img{height:22mm!important}.pq p{font-size:9pt!important;line-height:1.25!important}.pq span{font-size:8.4pt}.avis td{font-size:10.6pt;line-height:1.3;padding-right:3mm}.avis td:first-child{width:27mm}.avis td:last-child{width:24mm}.regrasav{margin-top:2mm}
-.dec td,.dec th{padding-top:1.55mm;padding-bottom:1.55mm}.dec+.esp{margin-top:3mm}.novo.oito{grid-template-columns:repeat(4,1fr)}.novo.oito img{height:44mm}</style><body>${paginas
+.dec td,.dec th{padding-top:1.55mm;padding-bottom:1.55mm}.dec+.esp{margin-top:3mm}.novo.oito{grid-template-columns:repeat(4,1fr)}.novo.oito img{height:44mm}.nivt{gap:6mm;margin-top:4mm}.nivt img{height:47mm;margin-bottom:1.5mm}.nivt p{font-size:10.8pt;line-height:1.32}</style><body>${paginas
   .map(
     (p, i) =>
       `<section>${p}<footer><span>Nação Digital · O bairro que cresce · plano de 27/12/2026</span><span>${i + 1} de ${TOTAL}</span></footer></section>`,

@@ -27,7 +27,7 @@ const AREAS = 'agricultura educacao energia industria infraestrutura saude compu
   ' ',
 );
 const todas =
-  'capa vila obra-1 obra-2 obra-3 empresa-1 empresa-2 empresa-3 nivel-1 nivel-2 nivel-3 nivel-4 mundo porto navio trem aeroporto aviao obra empresa atributo-baixo atributo-alto pesquisa-antes pesquisa-depois troca-1 troca-2 planta quadra educacao seguranca ocorrencia quartel esgoto movimento ' +
+  'capa vila obra-1 obra-2 obra-3 empresa-1 empresa-2 empresa-3 nivel-1 nivel-2 nivel-3 nivel-4 mundo porto navio trem aeroporto aviao obra empresa atributo-baixo atributo-alto pesquisa-antes pesquisa-depois troca-1 troca-2 planta quadra educacao seguranca ocorrencia quartel esgoto movimento porto-1 porto-2 porto-3 aeroporto-1 aeroporto-2 aeroporto-3 ' +
   'caixa posto feira coreto tratamento hospital armazem estacao porto teatro estadio aeroporto fazenda moinho padaria madeireira serraria marcenaria mineradora siderurgica maquinas agricultura educacao energia industria infraestrutura saude computacao defesa ciencia xerife delegacia bombeiros quartel creche tecnica esgoto trataesgoto'.replace(
     /(\w+)/g,
     'p-$1',
