@@ -1395,7 +1395,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Achado:** se o worker estiver parado à 00:00, a renda daquele dia não sai sozinha. Já era assim; por enquanto, evitar deploy em cima da meia-noite.
 - **Conferido:** testes, tipos, lint e formatação; telas em 384 e 320 px, com o jogo fechando, a API caindo e voltando. O deploy de verdade no Easypanel não foi testado.
 - **Sem** migration, parâmetro novo ou APK novo.
-- **Pendente:** autorização do dono para enviar à `main`; depois, implantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem. A tela só ajuda a partir do deploy seguinte.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
+- **Pendente:** o dono implantar `ilc-api`, `ilc-worker` e `ilc`, nessa ordem. A tela só ajuda a partir do deploy seguinte.
 
 ---
 
