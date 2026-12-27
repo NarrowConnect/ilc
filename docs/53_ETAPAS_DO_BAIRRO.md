@@ -12,7 +12,7 @@
 | 5 | Empresa que cresce | – | `0056` | Feita | Na `main` (falta o dono implantar) |
 | 6 | Porto e trem | 2 e 5 | `0057` | Feita | Na `main`, desligada (falta o dono implantar e abrir) |
 | 7 | Quartel, aeroporto e níveis II e III | 3 e 6 | `0058` | Feita | Na `main` (falta o dono implantar; abre com o comércio do porto) |
-| 8 | Móveis, máquinas e pão especial | 5 | `0059` | Feita | Pronta na branch (falta o dono autorizar a `main`) |
+| 8 | Móveis, máquinas e pão especial | 5 | `0059` | Feita | Na `main` (falta o dono implantar) |
 
 **Regra de pronto, para todas:** testes de integração do que mexe com dinheiro ou estoque, telas vistas no navegador, valores no catálogo de `settings`, aviso novo em `PUSH_TOPICS`, documentação e data registrada no doc 40. Etapa que mexe na economia nasce com interruptor desligado, para o dono ligar.
 
@@ -416,7 +416,7 @@ As quatro primeiras são da fase Metrópole: entram na votação com 16 obras pr
 
 - Medir num celular de verdade. No modo economia do mapa, o avião some em vez de decolar.
 
-## Etapa 8: móveis, máquinas e pão especial (pronta na branch)
+## Etapa 8: móveis, máquinas e pão especial (na `main`)
 
 ![Fábrica de máquinas no mapa e mesa no terreno](assets/bairro-etapa8/mapa.jpg)
 

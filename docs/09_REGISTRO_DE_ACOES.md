@@ -1522,7 +1522,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Simulado** 90 dias com 40 participantes: inflação zero e nenhuma regra do dinheiro quebrada.
 - **Corrigido junto:** o aviso "O bairro cresceu" podia mostrar os dados do lugar errado quando o Mundo abria por um atalho; a aba Mercado repetia o ponto em "un."; o estoque agora quebra em linhas na tela pequena.
 - **Conferido:** testes, tipos, lint e formatação; prédios, receita, máquinas, enfeites, venda e recursos do dia vistos no navegador, também em tela de 320 px.
-- **Pendente:** autorização do dono para a `main` e o deploy. Falta medir num celular de verdade.
+- **Enviado à `main`** em 27/12/2026, com autorização do dono, só para esta entrega.
+- **Pendente:** deploy. Falta medir num celular de verdade.
 
 ## Próximos passos (em ordem)
 
