@@ -32,7 +32,8 @@ Capturas reais (API + Postgres + navegador): [`docs/assets/fase1/`](assets/fase1
 | OTP nunca aparece na resposta; 5 tentativas; 3 envios/hora por destino; uso único | testes de OTP |
 | Bloqueio derruba a sessão **na hora** (token_version + revogação dos refresh tokens) | teste "admin/bloqueio" |
 | Refresh rotativo; reuso de token antigo revoga a família inteira | teste "refresh" |
-| Celular sem conta: resposta igual, sem envio (não revela quem está cadastrado) | teste "número sem conta" |
+| Celular sem conta: resposta igual, sem envio (não revela quem está cadastrado); o log da API registra, sem o número | teste "número sem conta" |
+| Celular entra escrito com zero na frente, com 00 55 e com ou sem o nono dígito; o código vai para o número confirmado e só abre a conta que o recebeu | teste "entra pelo celular escrito…" |
 
 ## 3. API v1
 

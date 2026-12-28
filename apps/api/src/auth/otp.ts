@@ -1,9 +1,9 @@
 import { getSettings } from '@nd/core';
 import { otpCodes, users, type Db } from '@nd/db';
-import { and, desc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { ApiError } from '../errors.js';
-import { maskEmail, maskPhone, type Identifier } from './identifiers.js';
+import { findByPhone, maskEmail, maskPhone, phoneSpellings, type Identifier } from './identifiers.js';
 import { otpEmail, otpWhatsApp, type Channel, type Messenger } from './messenger.js';
 
 type Purpose = 'login' | 'phone_verify';
@@ -13,7 +13,8 @@ export interface OtpService {
     id: Identifier,
     opts?: { purpose?: Purpose; userId?: string },
   ): Promise<{ channel: Channel; to: string }>;
-  verify(id: Identifier, code: string, opts?: { purpose?: Purpose; userId?: string }): Promise<void>;
+  /** Devolve a conta para a qual o código foi enviado (nula no primeiro acesso por e-mail). */
+  verify(id: Identifier, code: string, opts?: { purpose?: Purpose; userId?: string }): Promise<string | null>;
 }
 
 /**
@@ -46,11 +47,16 @@ export function createOtpService(
     async request(id, opts = {}) {
       const purpose = opts.purpose ?? 'login';
       const lim = await limits();
+      // Com e sem o nono dígito é o mesmo celular: os envios contam juntos.
+      const spellings = id.kind === 'phone' ? phoneSpellings(id.value) : [id.value];
       const sent = await db
         .select({ n: sql<number>`count(*)` })
         .from(otpCodes)
         .where(
-          and(eq(otpCodes.destination, id.value), gt(otpCodes.createdAt, sql`now() - interval '1 hour'`)),
+          and(
+            inArray(otpCodes.destination, spellings),
+            gt(otpCodes.createdAt, sql`now() - interval '1 hour'`),
+          ),
         );
       if (Number(sent[0]?.n ?? 0) >= lim.perHour) {
         throw new ApiError(429, 'OTP_RATE_LIMITED', 'Muitos códigos pedidos. Tente de novo em até 1 hora.');
@@ -76,16 +82,14 @@ export function createOtpService(
           phone = u.phone;
         } else channel = 'email';
       } else {
-        const [u] = await db
-          .select()
-          .from(users)
-          .where(and(eq(users.phone, id.value), isNotNull(users.phoneVerifiedAt)));
+        const u = await findByPhone(db, id.value);
         channel = 'whatsapp';
-        phone = id.value;
         if (!u) {
-          // Não revela se o número tem conta: responde igual, sem enviar.
+          // Não revela se o número tem conta: responde igual, sem enviar. O log ajuda a achar a causa, sem o número.
+          log('Login por celular sem conta confirmada: nenhum código enviado');
           return { channel, to: maskPhone(id.value) };
         }
+        phone = u.phone;
         userId = u.id;
         email = u.email;
       }
@@ -180,6 +184,7 @@ export function createOtpService(
         .where(and(eq(otpCodes.id, row.id), isNull(otpCodes.consumedAt)))
         .returning({ id: otpCodes.id });
       if (consumed.length === 0) throw new ApiError(400, 'OTP_INVALID', 'Código já usado');
+      return row.userId;
     },
   };
 }

@@ -255,6 +255,53 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect(pl.statusCode).toBe(200);
   });
 
+  it('entra pelo celular escrito com zero, com 00 55 ou sem o nono dígito, e nos dois passos', async () => {
+    const { token } = await loginEmail('nono@x.dev');
+    await post('/api/v1/me/phone', { phone: '21 98765-4321' }, token);
+    await post(
+      '/api/v1/me/phone/verify',
+      { phone: '21 98765-4321', code: mail.inbox.get('5521987654321') },
+      token,
+    );
+    const typed = ['021 98765-4321', '0055 21 98765-4321', '(21) 8765-4321'];
+    for (const identifier of typed) {
+      await db.delete(otpCodes);
+      mail.inbox.delete('5521987654321');
+      const r = await post('/api/v1/auth/otp/request', { identifier });
+      expect(r.json(), identifier).toMatchObject({ sent: true, channel: 'whatsapp' });
+      const code = mail.inbox.get('5521987654321');
+      expect(code, identifier).toBeTruthy();
+      const v = await post('/api/v1/auth/otp/verify', { identifier, code });
+      expect(v.statusCode, identifier).toBe(200);
+      const me = await get('/api/v1/me', v.json().accessToken);
+      expect(me.json().user.email).toBe('nono@x.dev');
+    }
+  });
+
+  it('número confirmado sem o nono dígito: quem escreve com o 9 recebe o código e entra', async () => {
+    const { token } = await loginEmail('antigo@x.dev');
+    await post('/api/v1/me/phone', { phone: '31 8765-1234' }, token);
+    await post(
+      '/api/v1/me/phone/verify',
+      { phone: '31 8765-1234', code: mail.inbox.get('553187651234') },
+      token,
+    );
+    mail.inbox.delete('553187651234');
+    const identifier = '5531987651234';
+    await post('/api/v1/auth/otp/request', { identifier });
+    const code = mail.inbox.get('553187651234');
+    expect(code).toBeTruthy();
+    const v = await post('/api/v1/auth/otp/verify', { identifier, code });
+    expect(v.statusCode).toBe(200);
+    expect((await get('/api/v1/me', v.json().accessToken)).json().user.email).toBe('antigo@x.dev');
+
+    // Com e sem o 9 é o mesmo celular: os envios por hora contam juntos.
+    await post('/api/v1/auth/otp/request', { identifier: '553187651234' });
+    await post('/api/v1/auth/otp/request', { identifier });
+    const again = await post('/api/v1/auth/otp/request', { identifier: '553187651234' });
+    expect(again.json().code).toBe('OTP_RATE_LIMITED');
+  });
+
   it('número sem conta: responde igual e não envia', async () => {
     const before = mail.sent.length;
     const r = await post('/api/v1/auth/otp/request', { identifier: '11 97777-0000' });
