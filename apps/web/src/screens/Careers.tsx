@@ -4,6 +4,7 @@ import { Count } from '../ui/Finale';
 import {
   ACCELERATOR_LABEL,
   careerSkillPoints,
+  MISSIONS,
   rankTimeLeft,
   type AcceleratorKind,
   type CareerSkillRules,
@@ -29,7 +30,7 @@ import { api, ApiError } from '../api';
 import { navigate } from '../router';
 import { money } from '../format';
 import { TopBar } from '../shell';
-import { refreshToday } from '../today';
+import { refreshToday, useToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
 import { RankClock, type RankDays } from '../ui/RankClock';
@@ -117,6 +118,7 @@ export function Careers() {
   const [sub, setSub] = useState<{ career: Career; view: 'library' | 'missions' | 'skills' } | null>(null);
   const [busy, setBusy] = useState(false);
   const explain = useExplain();
+  const today = useToday();
   const [games, setGames] = useState<MinigameInfo[]>([]);
   const [game, setGame] = useState<MinigameInfo | null>(null);
   const loadGames = useCallback(
@@ -229,6 +231,9 @@ export function Careers() {
       />
     );
 
+  /** Missões prontas para resgatar: a mesma conta do número no menu. */
+  const readyMissions = (id: string) =>
+    MISSIONS.filter((m) => m.career === id && today?.items.some((i) => i.id === `missao:${m.id}`)).length;
   const freePoints = (c: Career) =>
     careerSkillPoints(c.member?.xp ?? 0, data?.skills ?? [], c.id, data!.skillRules).free;
   return (
@@ -315,7 +320,11 @@ export function Careers() {
                           action: { label: 'Abrir', run: () => setSub({ career: c, view: 'missions' }) },
                         }}
                       >
-                        <Target /> Missões
+                        <Target />
+                        <span>
+                          Missões
+                          {readyMissions(c.id) ? <b className="tile-n">{readyMissions(c.id)}</b> : null}
+                        </span>
                       </Act>
                       <Act
                         className="tile"
@@ -934,6 +943,7 @@ function Missions({
       const got = [r.xpGranted ? `+${r.xpGranted} XP` : '', r.rewardCents ? `+${money(r.rewardCents)}` : ''];
       toast(got.filter(Boolean).join(' e ') || 'Missão cumprida (tetos do dia atingidos)', 'ok');
       load();
+      void refreshToday();
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível concluir', 'danger');
     }

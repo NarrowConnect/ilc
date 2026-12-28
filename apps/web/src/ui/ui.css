@@ -621,7 +621,7 @@ textarea.input {
   gap: var(--s4);
 }
 .center-page {
-  min-height: 100%;
+  min-height: 100dvh;
   max-width: 440px;
   margin: 0 auto;
   padding: var(--s6) var(--gutter);
@@ -909,8 +909,14 @@ body {
   width: 22px;
   height: 22px;
 }
+/* No canto: ao lado do nome, o número saía do botão em tela estreita */
+.tile:has(.tile-n) {
+  position: relative;
+}
 .tile-n {
-  margin-left: 5px;
+  position: absolute;
+  top: 6px;
+  right: 6px;
   padding: 1px 6px;
   border-radius: 8px;
   background: var(--gold);

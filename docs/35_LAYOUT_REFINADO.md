@@ -43,6 +43,8 @@ Pedido do dono em 23/12/2026: o cabeçalho não pode atrapalhar a barra de notif
 
 **Validação:** simulamos uma barra de 48 px e procuramos botão ou texto visível dentro dela, com a tela parada e rolada, em cerca de 45 telas e janelas. O cadastro falhou e foi corrigido. O teste `apps/web/src/safe-area.test.ts` protege a regra. **Falta conferir num celular de verdade.**
 
+- **Cabeçalho preso:** `#root` usa `min-height`, nunca `height`. Com altura fixa, o cabeçalho some depois da primeira tela de rolagem.
+
 ## 4. Botão voltar e barra de botões
 
 Pedido do dono em 23/12/2026. Antes, nenhuma janela conhecia o botão voltar: ele trocava a tela por trás dela e, no Início, não fazia nada.

@@ -1615,6 +1615,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Avaliação nota 8 da Alpha conferida no jogo
+
+- **Pedido do dono:** validar se os comentários da avaliação de 25/12/2026 já foram corrigidos.
+- **Já corrigido antes:** contratar dá lucro, preços de venda e lucro por dia maiores ([doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md)); preço sugerido, prévia e prazo nos anúncios ([doc 14](14_EMPRESAS_E_MERCADO.md), seções 14 e 15).
+- **Corrigido agora:** o botão Missões mostra quantas recompensas esperam, e o número do menu some logo depois do resgate. O cabeçalho sumia ao rolar qualquer tela longa, e o texto passava por baixo da barra do celular: `#root` tinha altura fixa.
+- **Não corrigido:** o ritmo das carreiras segue o mesmo (no mínimo 54 dias até a última patente) e não há salário de carreira, só a missão de Đ100 por dia.
+- **Conferido:** resgate de uma missão de verdade e a tela das respostas, no navegador, em 384 px.
+- **Pendente do dono:** enviar à `main` e decidir o ritmo e o salário das carreiras.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
