@@ -8,6 +8,7 @@ import {
 import { ChevronRight, Copy, Download, Plus, Search, Trash2 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { saveSetting } from '../admin-settings';
 import { api, ApiError } from '../api';
 import { money } from '../format';
 import { exportSettings } from '../settings-export';
@@ -314,10 +315,7 @@ function Editor({ row, onDone }: { row: SettingRow; onDone: () => void }) {
     setBusy(true);
     setServerError(null);
     try {
-      await api(`/admin/settings/${encodeURIComponent(row.key)}`, {
-        method: 'PATCH',
-        body: { value: proposed.value, reason: reason.trim() },
-      });
+      await saveSetting(row.key, proposed.value, reason.trim());
       toast('Parâmetro salvo', 'ok');
       onDone();
     } catch (e) {

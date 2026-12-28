@@ -710,6 +710,22 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect(seen.statusCode).toBe(200);
     expect(seen.json()).toMatchObject({ open: false, bonusPct: 0, poll: null, admin: null });
     expect((await get('/api/v1/town', admin.token)).json().admin).not.toBeNull();
+    // Os botões de administrar gravam parâmetros: sem motivo o servidor recusa.
+    const set = (key: string, payload: object) =>
+      app.inject({
+        method: 'PATCH',
+        url: `/api/v1/admin/settings/${key}`,
+        payload,
+        headers: { authorization: `Bearer ${admin.token}` },
+      });
+    expect((await set('town.open', { value: 1 })).json().code).toBe('VALIDATION_ERROR');
+    for (const [value, reason] of [
+      [1, 'Tela do bairro: Bairro aberto'],
+      [0, 'Tela do bairro: Bairro pausado'],
+    ] as const) {
+      expect((await set('town.open', { value, reason })).statusCode).toBe(200);
+      expect((await get('/api/v1/town', u.token)).json().open).toBe(value === 1);
+    }
     const id = '00000000-0000-4000-8000-000000000000';
     const gift = { companyId: id, product: 'tabua', qty: 10, key: id };
     expect((await post(`/api/v1/town/polls/${id}/vote`, { work: 'caixa' }, u.token)).statusCode).toBe(404);

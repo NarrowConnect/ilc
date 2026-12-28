@@ -1605,6 +1605,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — "Dados inválidos" ao abrir o bairro
+
+- **Relato do dono:** tocar em Abrir o bairro respondia "Dados inválidos". Pediu também uma validação das mecânicas novas e a correção na próxima atualização.
+- **Causa:** o servidor exige um motivo em toda mudança de parâmetro (vai para a auditoria), e os botões de administrar não o enviavam. Atingia Abrir e Pausar o bairro, liberar obra para votação e Abrir e Fechar o comércio do porto. Nenhum dado foi alterado.
+- **Corrigido:** toda tela grava parâmetro por `saveSetting(key, value, reason)`, em `apps/web/src/admin-settings.ts`, onde o motivo é obrigatório. O botão registra o que fez, por exemplo "Tela do bairro: Bairro aberto".
+- **Conferido no navegador, com servidor e banco locais:** bairro (abrir, pausar, votar, entregar material, trabalhar, cancelar obra, recados), porto, trem, aeroporto, enfeites, empresa (receita, ciclo, máquinas, ampliação, cota do dia), ocorrências, votação de pesquisas, Quiz Constitucional, começo de partida da Feira, manutenção e importação das provas. As outras telas foram abertas uma a uma. Nenhum outro erro do servidor apareceu.
+- **Sem** migration, parâmetro novo ou APK novo. **Enviado à `main`** em 27/12/2026 (22h16), com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc`. Até lá, dá para ligar em Configuração, com `town.open` e `trade.open` em 1.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

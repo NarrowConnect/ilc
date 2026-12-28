@@ -128,7 +128,7 @@ pnpm dev                             # api :3000, web :5173, worker
    - As atividades usam sessão com seed e estado secreto no servidor, tempo mínimo e prazo, e são finalizadas uma vez só (`FOR UPDATE`).
 3. **Os parâmetros econômicos ficam em `settings`**, cada um com o status `aprovado`, `ilustrativo` ou `pendente`. Nunca deixe número de economia fixo no código. Trocar a tabela de preços com o jogo em uso pede também `market.prices_since` e o cancelamento das ordens fora da faixa, como em `applyPricePlan` (doc 46, seção 7).
 4. **Teto diário de recompensas** é garantido com advisory lock por usuário.
-5. **Toda edição de admin vai para a auditoria**, com o antes e o depois.
+5. **Toda edição de admin vai para a auditoria**, com o antes e o depois. Botão de admin que muda parâmetro usa `saveSetting()` (`apps/web/src/admin-settings.ts`), que obriga a dar o motivo.
 6. **O Mundo** usa a trava 727002 nas edições e na escolha de lote. Um lote tem no máximo um terreno (índice único). Lote com dono não pode ser removido. Lugar de obra futura fica em `RESERVED_SITES` e não recebe lote (doc 53). Prédio de obra coletiva tem `work: true`: só o job o coloca e ninguém o remove. Travas na ordem mapa, empresa, obra. As regras de posicionamento ficam em `packages/shared/src/world.ts` e são as mesmas no cliente e no servidor.
 7. **Erros de domínio** usam `DomainError(code, message, status)`. As mensagens para o usuário são em português.
 8. **Cidadania:** idade mínima de 18 anos. O telefone é opcional: com telefone, o OTP vai por WhatsApp (WAHA); sem telefone, vai por e-mail (Resend).
