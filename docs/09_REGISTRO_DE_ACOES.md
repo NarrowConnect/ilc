@@ -1581,7 +1581,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Relato dele:** cumpriu tudo na última jogada e viu 90%. Era a regra antiga, que guardava 10 pontos para jogadas que sobrassem. Agora cumprir tudo vale 100%.
 - **Feito:** peças especiais e combinações, cinco obstáculos, estrelas, ajudas, mapa, efeitos, sons e arte própria ([doc 55](55_FEIRA_NACIONAL.md)). O prêmio por partida e o limite do dia não mudaram; quem vence passa a receber sempre os Đ20.
 - **Conferido:** testes, tipos, lint e formatação; partida inteira jogada no navegador e aceita pelo servidor, em 384 e 320 px. A dificuldade foi medida só com jogador automático.
-- **Com** migration `0060_feira_fases`; sem parâmetro novo e sem APK novo. **Pendente:** teste em celular de verdade, autorização do dono para a `main` e deploy de `ilc-api`, `ilc-worker` e `ilc`.
+- **Com** migration `0060_feira_fases`; sem parâmetro novo e sem APK novo. **Enviado à `main`** em 28/12/2026, com autorização do dono, só esta entrega. **Pendente:** teste em celular de verdade e deploy de `ilc-api`, `ilc-worker` e `ilc`.
 
 ---
 
