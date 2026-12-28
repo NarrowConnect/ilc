@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bimotor, jatao } from './aircraft';
 import { C, Mb } from './models';
 
 export interface PlaneMessage {
@@ -38,6 +39,21 @@ function plane() {
     .build();
 }
 
+/** Quem puxa a faixa em cada nível do aeroporto. `props`: hélices [x, y, z, raio]. `gap`: até a faixa. */
+const TUGS: { build: () => THREE.BufferGeometry; props: [number, number, number, number][]; gap: number }[] =
+  [
+    { build: plane, props: [[0.84, 0, 0, 0.46]], gap: 2.3 },
+    {
+      build: () => bimotor().build(),
+      props: [
+        [0.76, 0.2, -0.68, 0.38],
+        [0.76, 0.2, 0.68, 0.38],
+      ],
+      gap: 2.9,
+    },
+    { build: () => jatao().build(), props: [], gap: 3.4 },
+  ];
+
 /**
  * Avião com faixa (doc 53, etapa 4). Voa em relação à câmera: a faixa cruza a vista de lado a lado, sempre
  * de frente e do mesmo tamanho na tela, em qualquer giro ou zoom.
@@ -45,7 +61,17 @@ function plane() {
 export class Banner {
   readonly group = new THREE.Group();
   private body: THREE.Mesh;
-  private prop: THREE.Mesh;
+  private props = new THREE.Group();
+  private propMaterial = new THREE.MeshBasicMaterial({
+    color: '#dfe8f2',
+    transparent: true,
+    opacity: 0.4,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  private tug = 0;
+  /** Nível novo no meio da travessia espera o próximo voo. */
+  private wanted = 0;
   private cloth: THREE.Mesh | null = null;
   private rope: THREE.Mesh;
   private messages: PlaneMessage[] = [];
@@ -59,24 +85,34 @@ export class Banner {
   private len = 0;
 
   constructor(material: THREE.Material) {
-    this.body = new THREE.Mesh(plane(), material);
-    this.prop = new THREE.Mesh(
-      new THREE.CircleGeometry(0.46, 16).rotateY(Math.PI / 2),
-      new THREE.MeshBasicMaterial({
-        color: '#dfe8f2',
-        transparent: true,
-        opacity: 0.4,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    );
-    this.prop.position.x = 0.84;
+    this.body = new THREE.Mesh(new THREE.BufferGeometry(), material);
     this.rope = new THREE.Mesh(
       new THREE.BoxGeometry(1, 0.03, 0.03),
       new THREE.MeshBasicMaterial({ color: '#f7f3e6' }),
     );
-    this.group.add(this.body, this.prop, this.rope);
+    this.group.add(this.body, this.props, this.rope);
     this.group.visible = false;
+    this.suit(0);
+  }
+
+  /** `level`: do aeroporto; 0 antes dele. O teco-teco segue até o nível I. */
+  setLevel(level: number) {
+    this.wanted = Math.min(Math.max(level - 1, 0), TUGS.length - 1);
+  }
+  private suit(tug: number) {
+    this.tug = tug;
+    this.body.geometry.dispose();
+    this.body.geometry = TUGS[tug]!.build();
+    this.clearProps();
+    for (const [x, y, z, r] of TUGS[tug]!.props) {
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 16).rotateY(Math.PI / 2), this.propMaterial);
+      disc.position.set(x, y, z);
+      this.props.add(disc);
+    }
+  }
+  private clearProps() {
+    for (const o of this.props.children) (o as THREE.Mesh).geometry.dispose();
+    this.props.clear();
   }
 
   set(minutes: number, messages: PlaneMessage[]) {
@@ -105,6 +141,7 @@ export class Banner {
       this.now = this.messages[this.index++ % this.messages.length]!;
       this.start = this.clock;
       this.next = this.clock + this.every;
+      if (this.tug !== this.wanted) this.suit(this.wanted);
       this.dress(this.now.text);
       this.group.visible = true;
     }
@@ -132,7 +169,8 @@ export class Banner {
     this.group.quaternion.copy(camera.quaternion);
     this.group.scale.setScalar(s);
     this.body.rotation.set(0.32 + Math.sin(t * 0.8) * 0.06, -0.12, 0);
-    this.prop.scale.setScalar(0.94 + 0.06 * Math.sin(t * 40));
+    this.props.rotation.copy(this.body.rotation);
+    for (const o of this.props.children) o.scale.setScalar(0.94 + 0.06 * Math.sin(t * 40));
     this.wave(t);
   }
 
@@ -177,7 +215,7 @@ export class Banner {
       new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false }),
     );
     // Avião na frente (à direita), corda e faixa atrás.
-    const gap = 2.3;
+    const gap = TUGS[this.tug]!.gap;
     this.cloth.position.set(-gap - w / 2, 0, 0);
     this.rope.position.set(-gap + 0.42, 0.02, 0);
     this.rope.scale.x = 0.95;
@@ -208,7 +246,9 @@ export class Banner {
   }
   dispose() {
     this.strip();
-    for (const o of [this.body, this.prop, this.rope]) o.geometry.dispose();
-    for (const o of [this.prop, this.rope]) (o.material as THREE.Material).dispose();
+    this.clearProps();
+    for (const o of [this.body, this.rope]) o.geometry.dispose();
+    this.propMaterial.dispose();
+    (this.rope.material as THREE.Material).dispose();
   }
 }

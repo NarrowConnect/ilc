@@ -1701,6 +1701,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Serviços da cidade aprovados; etapa 1 pronta
+
+- **Decisão do dono:** "pode seguir" ao plano dos serviços da cidade, com as dez recomendações.
+- **Feito:** aviões diferentes em cada nível do aeroporto, também o da faixa, e publicações automáticas do governo no Feed, com foto e "Ver no mapa" ([doc 57](57_PLANO_SERVICOS_DA_CIDADE.md), etapa 1).
+- **Onde:** `world/aircraft.ts`, `core/gov-posts.ts`, `shared/gov-posts.ts` e `art/posts` (67 fotos). Migration `0063_feed_automatico`; parâmetro `feed.auto_posts`. Sem APK novo.
+- **Pendente:** autorização para a `main`; depois, deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

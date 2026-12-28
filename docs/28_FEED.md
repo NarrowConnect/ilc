@@ -133,7 +133,11 @@ Curtida aparece na hora; a próxima leva carrega sozinha; publicação fora da t
 - `overlays` ganhou `scale`, `rot` e `font`, opcionais. Migration `0049_feed_stories_editor`: `feed_story_views` (visto, curtida e voto), `feed_posts.edited_at`, `feed_stories.bg` e `feed_stories.poll`.
 - Rotas: `PATCH /feed/posts/:id`; em `/feed/stories/:id`, `POST view`, `PUT like`, `POST vote` e `GET viewers`.
 
-### 9.5 Decisões tomadas na entrega (o dono pode mudar)
+### 9.5 Publicações automáticas do governo
+
+Pesquisa concluída, obra pronta e nível novo viram post do ministério, com foto do aplicativo e "Ver no mapa" ([doc 57](57_PLANO_SERVICOS_DA_CIDADE.md), etapa 1). `author.userId` vem vazio e `auto` traz a foto e o lugar.
+
+### 9.6 Decisões tomadas na entrega (o dono pode mudar)
 
 1. O autor vê **quem** viu o story, como no Instagram; a tela de quem vê não avisa isso.
 2. Curtir story não gera aviso no coração do Início.

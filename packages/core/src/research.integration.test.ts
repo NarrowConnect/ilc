@@ -6,6 +6,7 @@ import {
   seedDefaults,
   technologies,
   unlockedTechnologies,
+  feedPosts,
   users,
 } from '@nd/db';
 import { eq, sql } from 'drizzle-orm';
@@ -132,6 +133,10 @@ describe.skipIf(!baseUrl)('pesquisa e desenvolvimento (integração)', () => {
     expect(new Date(back.finishNotBefore!).getTime()).toBe(h(22).getTime()); // 12 h + 10 h parada
     expect((await at(21, 'educacao_basica')).state).toBe('desbloqueada');
     expect(await db.select().from(unlockedTechnologies)).toHaveLength(1);
+    const posts = await db.select().from(feedPosts);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.autoKey).toMatch(/^tech:/);
+    expect(posts[0]!.body).toMatch(/^Pesquisa concluída: /);
 
     // PP nunca vai para a carteira nem cria Đ: só o financiamento moveu dinheiro.
     expect(await balanceOf(db, await systemAccountId(db, 'treasury'))).toBe(fundsBefore);

@@ -148,7 +148,7 @@ const NIVEL: Record<number, () => void> = {
   },
   3: () => {
     vaga(N.jatao(C.navy), 8.2, N.ALTURA.grande, S);
-    vaga(N.cargueiro(C.orange, false), 12.6, N.ALTURA.grande, S);
+    vaga(N.cargueiro(C.orange), 12.6, N.ALTURA.grande, S);
     vaga(N.jatao(C.red), 17, N.ALTURA.grande, S);
     g0(N.jatao(C.roofTeal).build(), 15.2, 8, { s: S, y: 0.55 });
   },
@@ -176,7 +176,7 @@ cenas['av-teco'] = retrato(() => N.tecoteco(), N.ALTURA.teco);
 cenas['av-bimotor'] = retrato(() => N.bimotor(), N.ALTURA.bi);
 cenas['av-jato'] = retrato(() => N.jatinho(C.roofBlue), N.ALTURA.jato);
 cenas['av-jatao'] = retrato(() => N.jatao(), N.ALTURA.grande);
-cenas['av-cargueiro'] = retrato(() => N.cargueiro(C.orange, false), N.ALTURA.grande);
+cenas['av-cargueiro'] = retrato(() => N.cargueiro(C.orange), N.ALTURA.grande);
 const voo = (a: Mb, atras: number, s: number) => () => {
   sky('#5fb4e6', '#d9effa');
   light([4, 8, 6], 8);

@@ -14,11 +14,13 @@ import {
 } from '@nd/db';
 import {
   achievementById,
+  autoPostOf,
   FEED_ASPECTS,
   hasBlockedTerm,
   mentionCandidates,
   MENTIONS_MAX,
   MINISTRIES,
+  ministryTitle,
   type FeedAspect,
   type FeedMention,
   type FeedOverlay,
@@ -274,7 +276,10 @@ export interface FeedPost {
   aspect: FeedAspect;
   edited: boolean;
   createdAt: string;
+  /** Na publicação automática, `userId` vem vazio e o nome é o do ministério. */
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
+  /** Publicação automática do governo: a foto do aplicativo e o lugar no mapa. */
+  auto: { art: string; route: string } | null;
   /** Nome do ministério quando é publicação oficial. */
   ministry: string | null;
   mentions: FeedMention[];
@@ -336,8 +341,8 @@ export async function listFeed(
       googlePicture: users.googlePicture,
     })
     .from(feedPosts)
-    .innerJoin(profiles, eq(profiles.userId, feedPosts.authorId))
-    .innerJoin(users, eq(users.id, feedPosts.authorId))
+    .leftJoin(profiles, eq(profiles.userId, feedPosts.authorId))
+    .leftJoin(users, eq(users.id, feedPosts.authorId))
     .where(and(...conds))
     .orderBy(desc(feedPosts.createdAt), desc(feedPosts.id))
     .limit(limit + 1);
@@ -371,11 +376,12 @@ export async function listFeed(
     edited: !!r.p.editedAt,
     createdAt: r.p.createdAt.toISOString(),
     author: {
-      userId: r.p.authorId,
-      nickname: r.nickname,
-      citizenNo: r.citizenNo,
+      userId: r.p.authorId ?? '',
+      nickname: r.nickname ?? ministryTitle(r.p.ministry ?? ''),
+      citizenNo: r.citizenNo ?? '',
       hasAvatar: !!(r.avatarKey || r.googlePicture),
     },
+    auto: r.p.autoKey ? autoPostOf(r.p.autoKey) : null,
     ministry: r.p.ministry ? (MINISTRIES.find((m) => m.id === r.p.ministry)?.name ?? r.p.ministry) : null,
     mentions: r.p.mentions,
     overlays: r.p.overlays,
@@ -409,7 +415,7 @@ export async function toggleLike(db: Db, userId: string, postId: string) {
   if (!del.length) {
     await db.insert(feedLikes).values({ postId, userId }).onConflictDoNothing();
     liked = true;
-    if (post.authorId !== userId)
+    if (post.authorId && post.authorId !== userId)
       await db
         .insert(feedNotifications)
         .values({ userId: post.authorId, kind: 'curtida', postId, actorId: userId })
@@ -440,8 +446,8 @@ export async function addComment(db: Db, userId: string, postId: string, body: s
       .insert(feedComments)
       .values({ postId, authorId: userId, body: text, createdAt: now, mentions })
       .returning({ id: feedComments.id });
-    await notifyMentions(tx, userId, mentions, { postId }, post.authorId);
-    if (post.authorId !== userId)
+    await notifyMentions(tx, userId, mentions, { postId }, post.authorId ?? undefined);
+    if (post.authorId && post.authorId !== userId)
       await tx
         .insert(feedNotifications)
         .values({ userId: post.authorId, kind: 'comentario', postId, actorId: userId });
@@ -502,7 +508,7 @@ export async function reportContent(
   input: { targetType: 'post' | 'comment' | 'story'; targetId: string; reason: string },
 ) {
   const reason = clean(input.reason, 300, 'do motivo');
-  let authorId: string;
+  let authorId: string | null;
   if (input.targetType === 'post') authorId = (await visiblePost(db, input.targetId)).authorId;
   else if (input.targetType === 'story') {
     const [st] = await db.select().from(feedStories).where(eq(feedStories.id, input.targetId));
@@ -544,7 +550,7 @@ export async function moderationQueue(db: Db) {
   const out = [];
   for (const rs of groups.values()) {
     const first = rs[0]!;
-    let content: { body: string; authorId: string; hasImage: boolean; status: string } | null = null;
+    let content: { body: string; authorId: string | null; hasImage: boolean; status: string } | null = null;
     if (first.targetType === 'post') {
       const [p] = await db.select().from(feedPosts).where(eq(feedPosts.id, first.targetId));
       if (p) content = { body: written(p), authorId: p.authorId, hasImage: !!p.imageKey, status: p.status };
@@ -557,11 +563,13 @@ export async function moderationQueue(db: Db) {
       if (c) content = { body: c.body, authorId: c.authorId, hasImage: false, status: c.status };
     }
     if (!content) continue;
-    const [a] = await db
-      .select({ nickname: profiles.nickname, citizenNo: profiles.citizenNo, email: users.email })
-      .from(profiles)
-      .innerJoin(users, eq(users.id, profiles.userId))
-      .where(eq(profiles.userId, content.authorId));
+    const [a] = content.authorId
+      ? await db
+          .select({ nickname: profiles.nickname, citizenNo: profiles.citizenNo, email: users.email })
+          .from(profiles)
+          .innerJoin(users, eq(users.id, profiles.userId))
+          .where(eq(profiles.userId, content.authorId))
+      : [];
     out.push({
       targetType: first.targetType,
       targetId: first.targetId,
@@ -605,7 +613,7 @@ export async function decideReports(
       )
       .for('update');
     if (!open.length) throw new DomainError('NOT_FOUND', 'Nenhuma denúncia aberta para este conteúdo', 404);
-    let authorId: string;
+    let authorId: string | null;
     let body: string;
     if (input.targetType === 'post') {
       const [p] = await tx.select().from(feedPosts).where(eq(feedPosts.id, input.targetId));
@@ -661,7 +669,8 @@ export async function decideReports(
   });
 
   let caseId: string | null = null;
-  if (input.decision === 'procedente' && input.infractionTypeId) {
+  // Publicação automática não tem autor para responder.
+  if (input.decision === 'procedente' && input.infractionTypeId && decided.authorId) {
     const [u] = await db.select({ email: users.email }).from(users).where(eq(users.id, decided.authorId));
     const c = await openCase(
       db,

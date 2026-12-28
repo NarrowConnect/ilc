@@ -1,5 +1,7 @@
 import {
+  effectText,
   RESEARCH_AREAS,
+  techAbout,
   techProp,
   type EffectKind,
   type AcceleratorKind,
@@ -34,7 +36,6 @@ import { money, when } from '../format';
 import { navigate } from '../router';
 import { refreshToday } from '../today';
 import { Thumb } from '../ui/Art';
-import { effectText, techAbout } from './research-text';
 import { Act, ConfirmButton, useExplain } from '../ui/Hint';
 import { Button, Card, Field, Pill, ProgressBar, Sheet, Spinner, useToast } from '../ui';
 import { QuizPlay, type QuizSession, type Session } from './Minigame';

@@ -1,14 +1,11 @@
 import * as THREE from 'three';
+import { fleetOf } from './aircraft';
 import { C, Mb } from './mb';
 import * as P from './tech-parts';
 
 /**
- * Prédios da Metrópole e aeroporto (doc 53, etapa 7). Prédio ocupa [0, w] × [0, h]; avião nasce na origem,
- * com o nariz em +X.
+ * Prédios da Metrópole e aeroporto (doc 53, etapa 7). Prédio ocupa [0, w] × [0, h]. Os aviões estão em `aircraft.ts`.
  */
-
-const lying = (r: number, l: number, seg = 14) =>
-  new THREE.CylinderGeometry(r, r, l, seg).rotateZ(Math.PI / 2);
 
 function star(m: Mb, r: number, c: string, x: number, y: number, z: number) {
   const s = new THREE.Shape();
@@ -136,68 +133,18 @@ export function estadio() {
   return m.box(0.5, 0.28, 0.12, C.roofBlue, 2, 0.05, 2.87).box(0.36, 0.2, 0.13, C.dark, 2, 0.05, 2.875);
 }
 
-/** Avião de passageiros e carga. `color`: a faixa e a cauda, com a cor do país. */
-export function jet(color: string = C.roofBlue) {
-  const m = new Mb().add(lying(0.24, 1.9), C.white, 0, 0, 0);
-  m.add(new THREE.SphereGeometry(0.24, 14, 10).scale(1.7, 1, 1), C.white, 0.95, 0, 0);
-  m.add(new THREE.ConeGeometry(0.24, 0.8, 14).rotateZ(Math.PI / 2), C.white, -1.35, 0.03, 0);
-  m.add(lying(0.245, 0.5), color, -0.7, 0, 0).box(0.2, 0.1, 0.34, C.glassDark, 1.12, 0.06, 0);
-  for (let i = 0; i < 7; i++) m.box(0.08, 0.08, 0.485, C.window, -0.35 + i * 0.18, 0.03, 0);
-  for (const s of [-1, 1]) {
-    const wing = new THREE.Shape(
-      (
-        [
-          [0.35, 0],
-          [-0.15, 0],
-          [-0.6, 1.7],
-          [-0.35, 1.7],
-        ] as const
-      ).map(([a, b]) => new THREE.Vector2(a, b * s)),
-    );
-    m.add(
-      new THREE.ExtrudeGeometry(wing, { depth: 0.05, bevelEnabled: false }).rotateX(Math.PI / 2),
-      C.white,
-      0.05,
-      -0.08,
-      0,
-    );
-    m.add(lying(0.1, 0.36, 12), color, 0.12, -0.2, s * 0.62);
-    m.box(0.26, 0.04, 0.55, color, -1.45, 0.08, s * 0.3);
-  }
-  const tail = new THREE.Shape([
-    new THREE.Vector2(0.1, 0),
-    new THREE.Vector2(-0.4, 0),
-    new THREE.Vector2(-0.6, 0.65),
-    new THREE.Vector2(-0.35, 0.65),
-  ]);
-  m.add(new THREE.ExtrudeGeometry(tail, { depth: 0.05, bevelEnabled: false }), color, -1.2, 0.12, -0.025);
-  for (const [x, z] of [
-    [0.85, 0],
-    [-0.15, 0.2],
-    [-0.15, -0.2],
-  ] as const)
-    m.box(0.05, 0.16, 0.05, C.metal, x, -0.36, z).add(
-      new THREE.CylinderGeometry(0.07, 0.07, 0.06, 10).rotateX(Math.PI / 2),
-      C.dark,
-      x,
-      -0.36,
-      z,
-    );
-  return m;
-}
-/** Altura do centro do avião parado: as rodas encostam no chão. */
-export const JET_Y = 0.45;
-
 /** Medidas do aeroporto, em lotes: o avião parado, a pista e o pátio usam as mesmas. */
 export const AIR = {
   w: 29,
   h: 9,
   apronZ: 3.85,
   runway: [6.1, 8] as const,
-  scale: 0.72,
   /** Vagas na frente do terminal, na ordem em que enchem. */
   gates: [10.4, 13.2, 7.6, 16, 18.8, 4.8],
+  /** No nível III, afastadas para caber a asa do jato grande. */
+  wide: [12.6, 8.2, 17, 21.4, 3.8],
 };
+export const gatesOf = (level: number): readonly number[] => (level >= 3 ? AIR.wide : AIR.gates);
 
 function strip(m: Mb, x0: number, l: number, z: number, d: number) {
   m.box(l, 0.03, d, C.asphalt, x0 + l / 2, 0.02, z);
@@ -247,7 +194,7 @@ export function aeroporto(level = 1) {
   m.box(level === 1 ? 14 : 24, 0.05, 2.1, C.sidewalk, level === 1 ? 12.2 : 14.2, 0, 1.25)
     .box(level === 1 ? 14 : 24, 0.035, 2.9, C.asphalt, level === 1 ? 12.2 : 14.2, 0, AIR.apronZ)
     .box(1.6, 0.03, 1.2, C.asphalt, 12, 0, 5.5);
-  for (const g of AIR.gates.slice(0, level === 1 ? 4 : 6))
+  for (const g of gatesOf(level).slice(0, level === 1 ? 4 : 6))
     m.box(0.05, 0.006, 1.7, C.gold, g, 0.036, AIR.apronZ + 0.35).box(
       0.7,
       0.006,
@@ -333,14 +280,18 @@ export function airScene(level: number, tails: string[]) {
   if (level >= 3) strip(m, 3.4, 16.4, AIR.runway[1], 1.5);
   tower(m, 15.6, 0.95, 1 + level * 0.12);
   for (let i = 0; i < 5; i++) m.tree(17.2 + (i % 2) * 1.4, 0.5 + i * 0.8, 1.2);
-  tails.forEach((c, i) =>
+  // A foto pega o meio do pátio: no nível III, as vagas afastadas ficam em volta dele.
+  const gates = level >= 3 ? [11.6, 7.2, 16] : AIR.gates;
+  const fleet = fleetOf(level);
+  tails.slice(0, gates.length).forEach((c, i) => {
+    const { build, y, scale } = fleet[i % fleet.length]!;
     m.piece(
-      jet(c)
+      build(c)
         .build()
-        .scale(AIR.scale, AIR.scale, AIR.scale)
+        .scale(scale, scale, scale)
         .rotateY(Math.PI / 2)
-        .translate(AIR.gates[i]!, JET_Y * AIR.scale + 0.03, AIR.apronZ + 0.2),
-    ),
-  );
+        .translate(gates[i]!, y * scale + 0.03, AIR.apronZ + 0.2),
+    );
+  });
   return m;
 }

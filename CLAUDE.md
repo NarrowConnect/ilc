@@ -60,7 +60,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Constituição para ler e hino                              | `docs/54_CONSTITUICAO_E_HINO.md`                                         |
 | Feira Nacional: fases, peças, ajudas e dificuldade        | `docs/55_FEIRA_NACIONAL.md`                                              |
 | Balões da Praça e peças comuns dos mapas de fases         | `docs/56_BALOES_DA_PRACA.md`                                             |
-| Serviços da cidade: lixo, saúde, ônibus e táxi (plano)    | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
+| Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)   | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
 | Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)              | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                           | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -152,6 +152,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Manutenção** (doc 51): rota nova já nasce fechada durante a manutenção. A tela é a de `src/maintenance.ts`; partida ao vivo usa `holdMaintenance()`.
 - **Novidades** (doc 51, seção 6): entrega que o jogador percebe ganha um item em `NEWS`, em `apps/web/src/changelog.ts`. O que depende de o admin abrir leva `needs`.
 - **Tarefa que conta avisa na hora** (doc 50): gravação nova que cumpra uma área do plano entra em `movesPlan`, em `net.ts`. Atalho para o Mundo leva ao lugar certo: `/mundo#terreno`, `/mundo#produzir`, `/mundo#empresa/<id>/<aba>` ou `/mundo#pesquisa/<id>`.
+- **Publicações do governo** (doc 57): obra ou pesquisa nova precisa de ministério em `gov-posts.ts` e de foto em `art/posts`; o texto nunca cita jogador.
 - **Tela vazia** diz o que vai aparecer ali e, quando der, tem um botão. Nota interna do catálogo nunca chega ao jogador.
 - **Janela alta** (`Sheet` com `tall`): o conteúdo rola; use `.talk` para rolar só a lista e `.sheet-foot` para prender o botão principal acima da barra do celular.
 - Tema escuro, usando os tokens de `apps/web/src/tokens.css`. Ícones Lucide. Textos em português do Brasil.

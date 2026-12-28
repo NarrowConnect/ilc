@@ -6,6 +6,7 @@ import {
   prepareTestDatabase,
   profiles,
   seedDefaults,
+  townWorks,
   users,
 } from '@nd/db';
 import { eq } from 'drizzle-orm';
@@ -25,6 +26,9 @@ import {
   mentionPeople,
   markFeedNotificationsRead,
   publicProfile,
+  publishCitySummary,
+  publishGovPost,
+  removeGovPost,
   setFollow,
   removeOwnStory,
   setStoryImage,
@@ -456,5 +460,44 @@ describe.skipIf(!baseUrl)('Feed dos cidadãos (integração)', () => {
       createStory(db, ids.ana!, '', t, [], { poll: { ...poll, question: 'É proibido?' } }),
     ).rejects.toMatchObject({ code: 'CONTENT_BLOCKED' });
     await db.update(settings).set({ value: [] }).where(eq(settings.key, 'feed.blocked_words'));
+  });
+
+  it('publicação automática do governo: uma vez, sem autor, com curtida, comentário e remoção', async () => {
+    const auto = async () => (await listFeed(db, ids.ana!)).items.filter((x) => x.auto);
+    expect(await publishCitySummary(db)).toBe(false); // nada pronto ainda
+    await db.insert(townWorks).values({ work: 'posto', status: 'concluida', closedAt: new Date() });
+    expect(await publishCitySummary(db)).toBe(true);
+    expect(await publishCitySummary(db)).toBe(false);
+    const post = { key: 'work:hospital', ministry: 'saude' as const, body: 'Obra pronta: Hospital.' };
+    expect(await db.transaction((tx) => publishGovPost(tx, post))).toBe(true);
+    expect(await db.transaction((tx) => publishGovPost(tx, post))).toBe(false);
+    const [first, second] = await auto();
+    expect(first).toMatchObject({
+      auto: { art: 'work-hospital', route: '/mundo#obra/hospital' },
+      author: { userId: '', nickname: 'Ministério da Saúde' },
+      mine: false,
+    });
+    expect(second!.body).toContain('1 obra pronta: Posto de saúde.');
+    expect((await listFeed(db, ids.ana!, { following: true })).items.some((x) => x.auto)).toBe(false);
+
+    const id = first!.id;
+    expect(await toggleLike(db, ids.ana!, id)).toEqual({ liked: true, likes: 1 });
+    await addComment(db, ids.bia!, id, 'Que bom!');
+    await reportContent(db, ids.caio!, { targetType: 'post', targetId: id, reason: 'teste de denúncia' });
+    expect((await moderationQueue(db)).find((x) => x.targetId === id)).toMatchObject({ author: null });
+    await decideReports(db, ids.eli!, {
+      targetType: 'post',
+      targetId: id,
+      decision: 'improcedente',
+      note: 'está certo',
+    });
+    await expect(removeOwnPost(db, ids.ana!, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await removeGovPost(db, ids.eli!, id);
+    expect(await auto()).toHaveLength(1);
+    // Removida, não volta. Desligada, não publica.
+    expect(await db.transaction((tx) => publishGovPost(tx, post))).toBe(false);
+    await db.update(settings).set({ value: 0 }).where(eq(settings.key, 'feed.auto_posts'));
+    expect(await db.transaction((tx) => publishGovPost(tx, { ...post, key: 'work:creche' }))).toBe(false);
+    await db.update(settings).set({ value: 1 }).where(eq(settings.key, 'feed.auto_posts'));
   });
 });

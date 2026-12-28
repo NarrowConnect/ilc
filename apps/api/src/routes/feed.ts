@@ -26,6 +26,7 @@ import {
   postImageKey,
   createPost,
   removeOwnComment,
+  removeGovPost,
   removeOwnPost,
   reportContent,
   setPostImage,
@@ -240,6 +241,9 @@ export async function feedRoutes(app: FastifyInstance, ctx: DomainContext & { gu
     const b = z.object({ ministry: z.string().max(40), body: z.string() }).parse(req.body);
     return createOfficialPost(ctx.db, req.user!.id, b.ministry, b.body);
   });
+  app.delete('/admin/feed/auto/:id', { preHandler: ctx.guards.admin }, async (req) =>
+    removeGovPost(ctx.db, req.user!.id, id(req)),
+  );
   app.get('/admin/feed/reports', { preHandler: ctx.guards.admin }, async () => ({
     items: await moderationQueue(ctx.db),
   }));

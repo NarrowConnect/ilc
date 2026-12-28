@@ -10,11 +10,13 @@ import {
   type Db,
 } from '@nd/db';
 import {
+  AREA_MINISTRY,
   consumedShare,
   effectSum,
   parcelsRoom,
   reductionSeconds,
   researchSlots,
+  techPost,
   techSchema,
   validateTree,
   type AcceleratorKind,
@@ -28,6 +30,7 @@ import { ministryAccountId } from './budget.js';
 import { grantWorkXp } from './careers.js';
 import { perksOf } from './career-skills.js';
 import { DomainError } from './errors.js';
+import { publishGovPost } from './gov-posts.js';
 import { balanceOf, systemAccountId, transfer, type Tx } from './ledger.js';
 import { getNumber, getSettings } from './settings.js';
 
@@ -405,7 +408,36 @@ async function unlockIfReady(tx: Tx, p: typeof researchProjects.$inferSelect, no
     .onConflictDoNothing();
   await audit(tx, null, 'research.unlocked', p.id, null, { tech: p.technologyId });
   await nominateContributors(tx, p);
+  await announceTech(tx, p, now);
   return true;
+}
+
+/** Conta a conquista no Feed, assinada pelo ministério da área. */
+async function announceTech(tx: Tx, p: { id: string; technologyId: string }, now: Date) {
+  const tree = await allTechs(tx);
+  const t = tree.find((x) => x.id === p.technologyId);
+  if (!t) return;
+  const open = await unlockedIds(tx);
+  const next = tree.filter(
+    (x) => x.active && !open.has(x.id) && x.prereqs.includes(t.id) && x.prereqs.every((id) => open.has(id)),
+  );
+  const [h] = await tx
+    .select({ n: sql<number>`count(distinct ${researchPpEvents.userId})::int` })
+    .from(researchPpEvents)
+    .where(and(eq(researchPpEvents.projectId, p.id), eq(researchPpEvents.source, 'ativo')));
+  await publishGovPost(
+    tx,
+    {
+      key: `tech:${t.id}`,
+      ministry: AREA_MINISTRY[t.area],
+      body: techPost(
+        t,
+        h?.n ?? 0,
+        next.map((x) => x.name),
+      ),
+    },
+    now,
+  );
 }
 
 /**

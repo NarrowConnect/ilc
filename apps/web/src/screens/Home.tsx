@@ -125,6 +125,7 @@ export function Home() {
         <SurveyInvite />
         <Feed
           version={version}
+          isAdmin={!!me?.user.roles.includes('admin')}
           following={tab === 'seguindo'}
           onNewStory={() => setCompose('story')}
           onNewPost={() => setCompose('post')}

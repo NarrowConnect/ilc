@@ -1,6 +1,6 @@
 # 57 — Serviços da cidade: plano
 
-**Situação:** versão 2, de 28/12/2026, ajustada ao salário e ao ritmo novo das carreiras ([doc 21](21_CARREIRAS_E_XP.md)); à espera da aprovação do dono. Nada disto está programado. O PDF que ele recebeu é [`prototipo/Novos_servicos_da_cidade.pdf`](prototipo/Novos_servicos_da_cidade.pdf).
+**Situação:** plano **aprovado pelo dono em 28/12/2026** ("pode seguir"), com as recomendações da versão 2. As etapas vão em sequência; cada envio à `main` pede autorização. A situação de cada etapa está na seção 5. O PDF aprovado é [`prototipo/Novos_servicos_da_cidade.pdf`](prototipo/Novos_servicos_da_cidade.pdf).
 
 ## 1. O pedido e a leitura
 
@@ -45,14 +45,29 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 
 ## 5. Etapas
 
-1. Aviões por nível e posts automáticos.
-2. Fim das duas carreiras, jogos abertos e Chamados.
-3. Coleta e saúde.
-4. Ônibus e táxi.
+| Etapa | O que entra | Migration | Situação |
+| --- | --- | --- | --- |
+| 1 | Aviões por nível e posts automáticos | `0063_feed_automatico` | Pronta na branch |
+| 2 | Fim das duas carreiras, jogos abertos e Chamados | | A fazer |
+| 3 | Coleta e saúde | | A fazer |
+| 4 | Ônibus e táxi | | A fazer |
 
-## 6. Decisões que esperam o dono
+### Etapa 1: aviões por nível e posts automáticos
 
-Avião da faixa, destino do XP, salário de quem trocar, prêmio dos jogos liberados, Chamados abertos, nome da coleta, prédios e jogos novos, quando sai post, resumo do que já ficou pronto e quando começar (recomendado: já, uma etapa por vez).
+- **Aviões:** os modelos estão em `world/aircraft.ts` (`FLEET`, por nível). `Airfield` recebe o nível, e no III as vagas ficam mais afastadas (`gatesOf`). O avião da faixa (`plane.ts`) troca no voo seguinte à subida de nível. A cor continua sendo a do país do pedido. Só visual.
+- **Posts:** `publishGovPost` grava na mesma transação que conclui a pesquisa ou a obra. `feed_posts.auto_key` (`tech:<id>`, `work:<id>`, `resumo`) é único: cada assunto sai uma vez, e removido não volta. O texto vem de `shared/gov-posts.ts` e nunca cita jogador.
+- **Autor:** `author_id` fica vazio só nesses posts (a tabela obriga). Curtida e comentário funcionam e não avisam ninguém. Denúncia vai para a moderação, sem caso no SARC.
+- **Resumo:** o worker publica uma vez, ao ligar, o que já estava pronto (`publishCitySummary`).
+- **Fotos:** uma por obra e por pesquisa em `apps/web/src/art/posts`. Obra ou pesquisa nova pede a foto dela (há teste): `node scripts/prototipos/posts.mjs apps/web/src/art/posts work-<id>`.
+- **Ver no mapa:** `/mundo#obra/<id>` e `/mundo#pesquisa/<id>`.
+- **Controle do admin:** `feed.auto_posts` (1 liga, 0 desliga) e Apagar publicação no menu do post.
+
+![Posts do governo e o Ver no mapa](assets/servicos-cidade/etapa1-feed.jpg)
+![Pátio do aeroporto nos três níveis](assets/servicos-cidade/etapa1-avioes.jpg)
+
+## 6. Decisões do dono (28/12/2026)
+
+Todas como recomendado no PDF: avião da faixa muda com o nível; XP de polícia e bombeiro vai para uma carreira civil, sem prova; quem trocar mantém o salário; jogos liberados pagam como mini jogo; Chamados abertos a todos; nome Coleta Nacional; quatro prédios e oito jogos; posts de pesquisa, obra e nível, com um resumo; começar já, uma etapa por vez.
 
 ## 7. Como refazer as imagens
 

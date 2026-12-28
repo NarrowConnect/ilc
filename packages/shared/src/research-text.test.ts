@@ -1,6 +1,6 @@
-import { SEED_TECHS } from '@nd/shared';
+import { SEED_TECHS } from './research.js';
 import { describe, expect, it } from 'vitest';
-import { effectText, techAbout } from './research-text';
+import { effectText, techAbout } from './research-text.js';
 
 describe('textos da pesquisa', () => {
   it('nenhuma tecnologia mostra nota interna ao jogador', () => {

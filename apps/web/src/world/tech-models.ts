@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { jet } from './city-models';
+import { jet } from './aircraft';
 import { C, Mb } from './models';
 import * as P from './tech-parts';
 

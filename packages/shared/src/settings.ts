@@ -1392,6 +1392,14 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     status: 'ilustrativo',
     ref: 'doc 28',
   },
+  {
+    key: 'feed.auto_posts',
+    value: 1,
+    description:
+      'Publicações automáticas do governo no Feed quando uma pesquisa ou obra da cidade termina (1 liga, 0 desliga)',
+    status: 'aprovado',
+    ref: 'doc 57',
+  },
   // Copa Nacional de Inteligência (Fase 4c, doc 31)
   {
     key: 'copa.window_days',

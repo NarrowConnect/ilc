@@ -11,6 +11,8 @@ describe('atalhos do Mundo', () => {
   it('lê a pesquisa', () => {
     expect(readTarget('#pesquisa/irrigacao')).toEqual({ to: 'pesquisa', tech: 'irrigacao' });
     expect(readTarget('#pesquisa')).toBeNull();
+    expect(readTarget('#obra/posto')).toEqual({ to: 'obra', work: 'posto' });
+    expect(readTarget('#obra')).toBeNull();
   });
   it('ignora o que não conhece', () => {
     expect(readTarget('')).toBeNull();

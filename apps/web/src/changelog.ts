@@ -18,6 +18,13 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'governo-feed',
+    art: 'ministerio',
+    title: 'O governo conta no Feed',
+    text: 'Pesquisa concluída e obra pronta viram publicação, com foto e botão para ver no mapa.',
+    route: '/',
+  },
+  {
     id: 'instalar-iphone',
     art: 'cidade',
     title: 'O jogo no seu iPhone',

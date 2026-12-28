@@ -356,7 +356,9 @@ export class WorldView {
   /** Mar, navios, trem e aviões do aeroporto. O mar aparece desde a obra do porto. */
   setPort(port: MapPort) {
     const of = (kind: string) => [...this.objects.values()].find((o) => baseKind(o.kind) === kind) ?? null;
-    if (this.airfield.set(port.airLevel ? of('aeroporto') : null, port.flights)) this.invalidate();
+    if (this.airfield.set(port.airLevel ? of('aeroporto') : null, port.airLevel, port.flights))
+      this.invalidate();
+    this.plane.setLevel(port.airLevel);
     if (!this.harbor.set(of('porto'), port)) return;
     this.techs.hideMovers(this.harbor.running ? 'ferrovias_modernas' : null);
     this.invalidate();

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { AIR, jet, JET_Y } from './city-models';
+import { fleetOf, type Aircraft } from './aircraft';
+import { AIR, gatesOf } from './city-models';
 import { hullOf } from './harbor-models';
 
 export interface MapFlight {
@@ -15,17 +16,19 @@ const clamp = (u: number) => Math.max(0, Math.min(1, u));
 interface Parked {
   mesh: THREE.Mesh;
   gate: number;
+  model: Aircraft;
   /** Começo da decolagem, em segundos; null enquanto o pedido espera. −1: no próximo quadro. */
   leaving: number | null;
 }
 
 /**
  * Aviões do aeroporto (doc 53, etapa 7): um parado por pedido aberto. Quando o pedido é enviado, ou o prazo
- * acaba, o avião corre na pista e vai embora. Só cenário: a carga está na tela do Aeroporto.
+ * acaba, o avião corre na pista e vai embora. O modelo muda com o nível do aeroporto (doc 57). Só cenário: a carga está na tela do Aeroporto.
  */
 export class Airfield {
   readonly group = new THREE.Group();
   private planes = new Map<string, Parked>();
+  private level = 0;
   private at: { x: number; y: number } | null = null;
 
   constructor(private material: THREE.Material) {}
@@ -38,11 +41,12 @@ export class Airfield {
   }
 
   /** `site`: onde está o aeroporto pronto. Devolve se algo mudou. */
-  set(site: { x: number; y: number } | null, flights: MapFlight[]): boolean {
+  set(site: { x: number; y: number } | null, level: number, flights: MapFlight[]): boolean {
     let changed = false;
-    if (this.at?.x !== site?.x || this.at?.y !== site?.y) {
+    if (this.at?.x !== site?.x || this.at?.y !== site?.y || this.level !== level) {
       this.clear();
       this.at = site && { x: site.x, y: site.y };
+      this.level = level;
       changed = true;
     }
     if (!site) return changed;
@@ -58,23 +62,25 @@ export class Airfield {
     for (const f of flights) {
       if (this.planes.has(f.id)) continue;
       const used = new Set([...this.planes.values()].map((p) => p.gate));
-      const gate = AIR.gates.findIndex((_, i) => !used.has(i));
+      const gate = gatesOf(level).findIndex((_, i) => !used.has(i));
       if (gate < 0) continue;
+      const fleet = fleetOf(level);
+      const model = fleet[gate % fleet.length]!;
       const mesh = new THREE.Mesh(
-        jet(hullOf(f.country)).build().scale(AIR.scale, AIR.scale, AIR.scale),
+        model.build(hullOf(f.country)).build().scale(model.scale, model.scale, model.scale),
         this.material,
       );
       mesh.castShadow = true;
       this.group.add(mesh);
-      this.planes.set(f.id, { mesh, gate, leaving: null });
-      this.park(mesh, gate);
+      this.planes.set(f.id, { mesh, gate, model, leaving: null });
+      this.park(mesh, gate, model);
       changed = true;
     }
     return changed;
   }
 
-  private park(o: THREE.Mesh, gate: number) {
-    o.position.set(AIR.gates[gate]!, JET_Y * AIR.scale + 0.035, AIR.apronZ + 0.2);
+  private park(o: THREE.Mesh, gate: number, model: Aircraft) {
+    o.position.set(gatesOf(this.level)[gate]!, model.y * model.scale + 0.035, AIR.apronZ + 0.2);
     o.rotation.set(0, Math.PI / 2, 0);
   }
 
@@ -105,8 +111,8 @@ export class Airfield {
         continue;
       }
       const o = p.mesh;
-      const ground = JET_Y * AIR.scale + 0.05;
-      const x0 = AIR.gates[p.gate]!;
+      const ground = p.model.y * p.model.scale + 0.05;
+      const x0 = gatesOf(this.level)[p.gate]!;
       // Ré até a pista, já virando o nariz para a cabeceira, e a corrida até sair do mapa.
       const back = ease(clamp(s / 4));
       const run = clamp((s - 4.6) / (LEAVE - 4.6));

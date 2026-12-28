@@ -109,6 +109,7 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'trade.flight': bySchema(flightRulesSchema),
   'trade.train': bySchema(trainRulesSchema),
   'trade.imports': bySchema(importPricesSchema),
+  'feed.auto_posts': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'town.open': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'survey.enabled': (v) => (v === 0 || v === 1 ? null : 'Use 1 para ligar ou 0 para desligar'),
   'market.reference_prices': bySchema(perProductSchema),

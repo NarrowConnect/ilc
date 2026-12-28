@@ -118,7 +118,9 @@ export function Moderation() {
                   />
                 ) : null}
                 <div className="sm">
-                  Autor: {it.author?.nickname} ({it.author?.citizenNo})
+                  {it.author
+                    ? `Autor: ${it.author.nickname} (${it.author.citizenNo})`
+                    : 'Publicação automática do governo'}
                 </div>
                 <ul className="sm">
                   {it.reports.map((r) => (

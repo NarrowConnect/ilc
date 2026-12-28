@@ -6,6 +6,7 @@ import {
   completeDueBuilds,
   closeCompanyDays,
   populationDaily,
+  publishCitySummary,
   closeIncomeTaxPeriods,
   closePropertyTaxPeriods,
   fillCareerVacancies,
@@ -91,6 +92,7 @@ try {
   await applyAlphaConfig(db, { tz: env.TZ_GAME });
   await applyPricePlan(db);
   await applyCareerPace(db);
+  await publishCitySummary(db);
   await bootstrapState(db);
   await boss.createQueue(QUEUES.prbc, { retryLimit: 5, retryDelay: 300 });
   await boss.schedule(QUEUES.prbc, '0 0 * * *', null, { tz: env.TZ_GAME });

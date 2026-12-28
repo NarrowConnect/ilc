@@ -44,6 +44,7 @@ export * from './town.js';
 export * from './port.js';
 export * from './incidents.js';
 export * from './planes.js';
+export * from './gov-posts.js';
 export * from './war.js';
 export * from './push.js';
 export * from './spy.js';

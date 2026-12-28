@@ -1,4 +1,6 @@
-import { COMPANY_ACTIVITIES, TOWN_WORKS, type ActivityId, type EffectKind } from '@nd/shared';
+import { COMPANY_ACTIVITIES, type ActivityId } from './companies.js';
+import type { EffectKind } from './research.js';
+import { TOWN_WORKS } from './town.js';
 
 /** Efeito em frase de gente. O que o jogo ainda não usa não aparece como número solto. */
 const TEXT: Partial<Record<EffectKind, (n: number, who: string | undefined) => string>> = {

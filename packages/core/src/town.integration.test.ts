@@ -13,6 +13,7 @@ import {
   profiles,
   seedDefaults,
   settings,
+  feedPosts,
   townDays,
   townPolls,
   townPollVoters,
@@ -316,6 +317,13 @@ describe.skipIf(!baseUrl)('bairro vivo (integração)', () => {
     expect(o.attributes.find((a) => a.id === 'saude')).toMatchObject({ value: 80, band: 'alta', pct: 2 });
     expect(o.bonusPct).toBe(2);
     expect(o.finished[0]!.helpers.map((h) => h.name)).toEqual(['Ana', null]);
+    // O governo conta no Feed, uma vez, sem nome de jogador (doc 57).
+    const posts = await db.select().from(feedPosts).where(eq(feedPosts.autoKey, 'work:posto'));
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatchObject({ ministry: 'saude', authorId: null });
+    expect(posts[0]!.body).toMatch(
+      /^Obra pronta: Posto de saúde\.\nSaúde no bairro: de \d+ para 80\.\n2 cidadãos ajudaram na obra/,
+    );
     // O mapa e a tela do bairro contam a mesma história: a parte da obra dentro do índice.
     const { city, works } = await mapTown(db, TZ, at(20));
     const health = city!.attributes.find((x) => x.id === 'saude')!;

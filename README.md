@@ -56,7 +56,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/54_CONSTITUICAO_E_HINO.md`](docs/54_CONSTITUICAO_E_HINO.md)                             | Constituição para ler em Governo e hino                                                             |
 | [`docs/55_FEIRA_NACIONAL.md`](docs/55_FEIRA_NACIONAL.md)                                       | Feira Nacional: mapa de 40 fases, peças, ajudas e dificuldade                                       |
 | [`docs/56_BALOES_DA_PRACA.md`](docs/56_BALOES_DA_PRACA.md)                                     | Balões da Praça: 40 fases, fila, especiais, ajudas e o que é comum aos mapas de fases               |
-| [`docs/57_PLANO_SERVICOS_DA_CIDADE.md`](docs/57_PLANO_SERVICOS_DA_CIDADE.md)                   | Serviços da cidade: lixo, saúde, ônibus, táxi, aviões por nível e posts do governo (plano)          |
+| [`docs/57_PLANO_SERVICOS_DA_CIDADE.md`](docs/57_PLANO_SERVICOS_DA_CIDADE.md)                   | Serviços da cidade: lixo, saúde, ônibus, táxi, aviões por nível e posts do governo (etapas)        |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                                       | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

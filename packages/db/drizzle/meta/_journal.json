@@ -442,6 +442,13 @@
       "when": 1798433180000,
       "tag": "0062_feira_estrelas",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798477992319,
+      "tag": "0063_feed_automatico",
+      "breakpoints": true
     }
   ]
 }

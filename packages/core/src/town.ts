@@ -53,6 +53,9 @@ import {
   type TownWorkDef,
   type TownWorkSpec,
   type WorldPlacement,
+  WORK_MINISTRY,
+  workPost,
+  type TownWorkId,
 } from '@nd/shared';
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { ministryAccountId } from './budget.js';
@@ -60,6 +63,7 @@ import { grantXp } from './careers.js';
 import { incidentPointsOn, incidentTick, mapIncidents } from './incidents.js';
 import { companyConfig, latestPopulation, lockCompany, moveStock, ownCompany, stockOf } from './companies.js';
 import { DomainError } from './errors.js';
+import { publishGovPost } from './gov-posts.js';
 import { balanceOf, systemAccountId, transfer, type Tx } from './ledger.js';
 import { lockWorkDay, readyCareers } from './projects.js';
 import { techEffect } from './research.js';
@@ -567,6 +571,7 @@ async function finishWork(tx: Tx, w: WorkRow, cfg: TownConfig, day: string, now:
       rewarded++;
   }
   await returnBudget(tx, w);
+  const before = await townNow(tx, cfg.rules, day);
   await tx.update(townWorks).set({ status: 'concluida', closedAt: now }).where(eq(townWorks.id, w.id));
   // O prédio do nível anterior cresce no mesmo lugar.
   const def = townWork(w.work);
@@ -579,6 +584,32 @@ async function finishWork(tx: Tx, w: WorkRow, cfg: TownConfig, day: string, now:
       await tx.update(worldObjects).set({ kind: def.kind }).where(eq(worldObjects.id, base.objectId));
   }
   await audit(tx, null, 'town.work_done', w.id, { work: w.work, helpers: helpers.length, rewarded });
+
+  const after = await townNow(tx, cfg.rules, day);
+  const attribute = def?.service && SERVICE_ATTRIBUTE[def.service];
+  const up = after.attributes.find((a) => a.id === attribute);
+  const works = await tx
+    .select({ work: townWorks.work })
+    .from(townWorks)
+    .where(eq(townWorks.status, 'concluida'));
+  const done = works.filter((x) => countsForPhase(x.work)).length;
+  await publishGovPost(
+    tx,
+    {
+      key: `work:${w.work}`,
+      ministry: WORK_MINISTRY[w.work as TownWorkId] ?? 'infraestrutura',
+      body: workPost(
+        w.work,
+        helpers.length,
+        up
+          ? { name: up.name, from: before.attributes.find((a) => a.id === up.id)!.value, to: up.value }
+          : null,
+        townPhase(done, cfg.rules),
+        done,
+      ),
+    },
+    now,
+  );
 }
 
 /** O admin desiste de uma obra: a verba que sobrou volta, o material já entregue fica pago. */

@@ -1,4 +1,4 @@
-import { SNPP_CATEGORIES, type EffectKind } from '@nd/shared';
+import { effectText, SNPP_CATEGORIES, techAbout, type EffectKind } from '@nd/shared';
 import { ArrowDown, ArrowUp, Check, Info, Lock, Vote, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
@@ -7,7 +7,6 @@ import { refreshToday } from '../today';
 import { Button, Card, Field, Pill, ProgressBar, Spinner, useToast } from '../ui';
 import { Art } from '../ui/Art';
 import { ConfirmButton, useExplain } from '../ui/Hint';
-import { effectText, techAbout } from './research-text';
 
 type Choice = 'sim' | 'nao' | 'branco';
 export interface Proposal {

@@ -1730,15 +1730,16 @@ export const feedPosts = pgTable(
   'feed_posts',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    authorId: uuid('author_id')
-      .notNull()
-      .references(() => users.id),
+    /** Vazio só nas publicações automáticas do governo (`auto_key`). */
+    authorId: uuid('author_id').references(() => users.id),
     body: text('body').notNull(),
     imageKey: text('image_key'),
     /** Moldura da mídia (`FEED_ASPECTS`). A foto entra inteira, a não ser que o autor a corte. */
     aspect: text('aspect').notNull().default('1:1'),
     /** Publicação oficial: id do ministério (autor é o admin que publicou). */
     ministry: text('ministry'),
+    /** Publicação automática (doc 57): do que ela trata, uma vez só. Fica mesmo depois de removida. */
+    autoKey: text('auto_key').unique('feed_posts_auto_uq'),
     /** Conquista mostrada na publicação (id da medalha), conferida pelo servidor. */
     medal: text('medal'),
     /** Pessoas citadas com @ (id e nome como foi escrito). */
@@ -1758,6 +1759,10 @@ export const feedPosts = pgTable(
   (t) => [
     index('feed_posts_created_idx').on(t.createdAt, t.id),
     index('feed_posts_author_idx').on(t.authorId, t.createdAt),
+    check(
+      'feed_posts_author_ck',
+      sql`${t.authorId} is not null or (${t.autoKey} is not null and ${t.ministry} is not null)`,
+    ),
     // Uma publicação no ar por medalha.
     uniqueIndex('feed_posts_medal_uq')
       .on(t.authorId, t.medal)

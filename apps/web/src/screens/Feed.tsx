@@ -4,6 +4,8 @@ import {
   Flag,
   Grid3x3,
   Heart,
+  Landmark,
+  MapPin,
   MessageCircle,
   Pencil,
   Rows3,
@@ -19,6 +21,7 @@ import { Button, Field, pop, Sheet, Spinner, useToast } from '../ui';
 import { Framed } from '../ui/Media';
 import { MentionField, MentionText } from '../ui/Mention';
 import { Overlays } from '../ui/Overlays';
+import { postArt } from '../ui/post-art';
 import '../ui/skills.css';
 import { MedalIcon } from '../ui/MedalIcon';
 import { Round } from '../ui/Round';
@@ -34,6 +37,8 @@ interface Post {
   createdAt: string;
   author: { userId: string; nickname: string; citizenNo: string; hasAvatar: boolean };
   ministry: string | null;
+  /** Publicação automática do governo: a foto vem com o aplicativo (doc 57). */
+  auto?: { art: string; route: string } | null;
   medal: { id: string; name: string; icon: string; description: string } | null;
   mentions: FeedMention[];
   overlays: FeedOverlay[];
@@ -62,6 +67,7 @@ export function Feed({
   onNewPost,
   tabs,
   grid = false,
+  isAdmin = false,
 }: {
   authorId?: string;
   following?: boolean;
@@ -71,6 +77,7 @@ export function Feed({
   tabs?: ReactNode;
   /** Perfil: começa como mural de fotos, com a lista a um toque. */
   grid?: boolean;
+  isAdmin?: boolean;
 } = {}) {
   const toast = useToast();
   const [posts, setPosts] = useState<Post[] | null>(null);
@@ -155,7 +162,7 @@ export function Feed({
 
   async function remove(p: Post) {
     try {
-      await api(`/feed/posts/${p.id}`, { method: 'DELETE' });
+      await api(p.auto ? `/admin/feed/auto/${p.id}` : `/feed/posts/${p.id}`, { method: 'DELETE' });
       setPosts((cur) => cur?.filter((x) => x.id !== p.id) ?? cur);
     } catch (e) {
       toast(err(e), 'danger');
@@ -249,6 +256,7 @@ export function Feed({
       />
       <PostMenu
         post={menu}
+        isAdmin={isAdmin}
         onClose={() => setMenu(null)}
         onRemove={remove}
         onEdit={setEdit}
@@ -382,12 +390,14 @@ function Comments({
 /** Opções da publicação: o que antes eram botões soltos no cabeçalho. */
 function PostMenu({
   post,
+  isAdmin,
   onClose,
   onRemove,
   onEdit,
   onReport,
 }: {
   post: Post | null;
+  isAdmin: boolean;
   onClose: () => void;
   onRemove: (p: Post) => Promise<void>;
   onEdit: (p: Post) => void;
@@ -403,15 +413,21 @@ function PostMenu({
     <Sheet open={!!post} onClose={onClose}>
       {post ? (
         <div className="menu-list">
-          <button onClick={run(() => navigate(`/c/${post.author.userId}`))}>
-            <UserRound size={20} /> Ver perfil de {post.author.nickname}
-          </button>
+          {post.auto ? (
+            <button onClick={run(() => navigate(post.auto!.route))}>
+              <MapPin size={20} /> Ver no mapa
+            </button>
+          ) : (
+            <button onClick={run(() => navigate(`/c/${post.author.userId}`))}>
+              <UserRound size={20} /> Ver perfil de {post.author.nickname}
+            </button>
+          )}
           {post.mine && !post.ministry ? (
             <button onClick={run(() => onEdit(post))}>
               <Pencil size={20} /> Editar legenda
             </button>
           ) : null}
-          {post.mine ? (
+          {post.mine || (post.auto && isAdmin) ? (
             <button className="danger" onClick={sure ? run(() => void onRemove(post)) : () => setSure(true)}>
               <Trash2 size={20} /> {sure ? 'Toque de novo para apagar' : 'Apagar publicação'}
             </button>
@@ -531,7 +547,9 @@ function PostCard({
 }) {
   const [burst, setBurst] = useState(false);
   const [more, setMore] = useState(false);
-  const long = p.body.length > 140 || p.body.split('\n').length > 3;
+  const auto = p.auto ?? null;
+  const src = auto ? postArt(auto.art) : p.hasImage ? `/api/v1/media/feed/${p.id}` : null;
+  const long = !auto && (p.body.length > 140 || p.body.split('\n').length > 3);
   const last = useRef(0);
   function tap() {
     const now = Date.now();
@@ -545,11 +563,25 @@ function PostCard({
   return (
     <article className="ig-post" id={`post-${p.id}`}>
       <header className="ig-head">
-        <button className="ig-who" onClick={() => navigate(`/c/${p.author.userId}`)}>
-          <Round p={p.author} />
+        <button
+          className="ig-who"
+          aria-label={auto ? `${p.author.nickname}: ver no mapa` : undefined}
+          onClick={() => navigate(auto ? auto.route : `/c/${p.author.userId}`)}
+        >
+          {auto ? (
+            <span className="ig-avatar gov">
+              <Landmark size={19} />
+            </span>
+          ) : (
+            <Round p={p.author} />
+          )}
           <span>
             <span className="ig-name">{p.author.nickname}</span>
-            {p.ministry ? <span className="ig-official">Oficial, {p.ministry}</span> : null}
+            {auto ? (
+              <span className="ig-official">Oficial, publicação automática</span>
+            ) : p.ministry ? (
+              <span className="ig-official">Oficial, {p.ministry}</span>
+            ) : null}
           </span>
           <span className="ig-time">
             {ago(p.createdAt)}
@@ -561,9 +593,9 @@ function PostCard({
           <Ellipsis size={22} />
         </button>
       </header>
-      {p.hasImage ? (
+      {src ? (
         <div onClick={tap}>
-          <Framed src={`/api/v1/media/feed/${p.id}`} aspect={p.aspect}>
+          <Framed src={src} aspect={p.aspect}>
             <Overlays items={p.overlays} mentions={p.mentions} />
             {burst ? <Heart className="ig-burst" size={84} fill="currentColor" /> : null}
           </Framed>
@@ -578,7 +610,7 @@ function PostCard({
           <span className="sm">{p.medal.description}</span>
         </div>
       ) : null}
-      {p.hasImage || p.medal ? null : (
+      {src || p.medal ? null : (
         <p className="ig-text" onClick={tap}>
           <MentionText text={p.body} mentions={p.mentions} />
         </p>
@@ -600,8 +632,16 @@ function PostCard({
         <button aria-label={`Comentários: ${p.comments}`} onClick={() => onComments(p)}>
           <MessageCircle size={24} />
         </button>
+        {auto ? (
+          <>
+            <span className="grow" />
+            <button className="ig-map" onClick={() => navigate(auto.route)}>
+              <MapPin size={20} /> Ver no mapa
+            </button>
+          </>
+        ) : null}
       </div>
-      {(p.hasImage || p.medal) && p.body ? (
+      {(src || p.medal) && p.body ? (
         <>
           <p className={`ig-cap ${long && !more ? 'cut' : ''}`}>
             <b>{p.author.nickname}</b> <MentionText text={p.body} mentions={p.mentions} />

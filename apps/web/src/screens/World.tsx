@@ -6,6 +6,8 @@ import {
   placementProblem,
   techProp,
   techSpots,
+  effectText,
+  townWork,
   WORLD_CATEGORIES,
   WORLD_KINDS,
   worldKind,
@@ -66,7 +68,6 @@ import { Prize, worthToday } from './Games';
 import { MinigamePage, rewardSummary, type AnyGame, type MinigameInfo } from './Minigame';
 import { Art, GameThumb, Thumb, type ArtId } from '../ui/Art';
 import { BuildingBonus, buildingText, CityPanel, type City, type Gives } from './city-parts';
-import { effectText } from './research-text';
 import { PlotBuild } from './PlotBuild';
 import { MapTags, type MapTag } from '../world/MapTags';
 import { readTarget } from '../world/target';
@@ -575,6 +576,15 @@ export default function World() {
     history.replaceState(history.state, '', location.pathname);
     if (t.to === 'pesquisa') {
       if (t.tech) visitTech(t.tech);
+      return;
+    }
+    if (t.to === 'obra') {
+      // O prédio pode ter subido de nível ou dado lugar a outro desde a publicação: aí vale o lugar.
+      const def = townWork(t.work ?? '');
+      const spot = land.town.works.find((w) => w.id === (def?.upgrades ?? def?.id))?.objectId;
+      const built =
+        objects.find((o) => o.id === spot) ?? objects.find((o) => o.x === def?.site.x && o.y === def.site.y);
+      if (built) visit(built);
       return;
     }
     const firm =
