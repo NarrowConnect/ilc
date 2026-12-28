@@ -55,6 +55,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/51_MANUTENCAO.md`](docs/51_MANUTENCAO.md)                                               | Manutenção do jogo durante o deploy                                                                 |
 | [`docs/54_CONSTITUICAO_E_HINO.md`](docs/54_CONSTITUICAO_E_HINO.md)                             | Constituição para ler em Governo e hino                                                             |
 | [`docs/55_FEIRA_NACIONAL.md`](docs/55_FEIRA_NACIONAL.md)                                       | Feira Nacional: mapa de 40 fases, peças, ajudas e dificuldade                                       |
+| [`docs/56_PLANO_SERVICOS_DA_CIDADE.md`](docs/56_PLANO_SERVICOS_DA_CIDADE.md)                   | Serviços da cidade: lixo, saúde, ônibus, táxi, aviões por nível e posts do governo (plano)          |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                                       | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

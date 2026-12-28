@@ -1585,6 +1585,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Plano dos serviços da cidade
+
+- **Pedidos do dono:** aviões que mudam com o nível do aeroporto; polícia e bombeiros sem carreira, com os jogos abertos a todos; jogos e prédios de lixo, médico, transporte público e táxi, sem carreira nova; post automático do governo no Feed quando uma pesquisa ou um prédio fica pronto. Pediu um PDF visual para aprovar.
+- **Feito:** plano de 18 páginas, com imagens de cada ideia e dez decisões para ele marcar ([doc 56](56_PLANO_SERVICOS_DA_CIDADE.md)). Nada foi programado no jogo.
+- **Pendente:** a resposta do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
