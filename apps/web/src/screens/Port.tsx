@@ -19,6 +19,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { saveSetting } from '../admin-settings';
 import { api, ApiError } from '../api';
 import { money, unitPrice, whenAhead } from '../format';
 import { navigate } from '../router';
@@ -615,7 +616,7 @@ function Admin({ data, reload }: { data: Data; reload: () => Promise<void> }) {
   const toast = useToast();
   const set = async (value: number, ok: string) => {
     try {
-      await api('/admin/settings/trade.open', { method: 'PATCH', body: { value } });
+      await saveSetting('trade.open', value, `Tela do porto: ${ok}`);
       toast(ok, 'ok');
       await reload();
     } catch (e) {

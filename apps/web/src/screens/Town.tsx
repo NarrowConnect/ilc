@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { saveSetting } from '../admin-settings';
 import { api, ApiError } from '../api';
 import { ago, money, when, whenAhead } from '../format';
 import { navigate } from '../router';
@@ -720,10 +721,10 @@ function Admin({
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const save = async (path: string, init: { method?: string; body: unknown }, ok: string) => {
+  const save = async (send: () => Promise<unknown>, ok: string) => {
     setBusy(true);
     try {
-      await api(path, init);
+      await send();
       toast(ok, 'ok');
       await reload();
     } catch (e) {
@@ -733,7 +734,7 @@ function Admin({
     }
   };
   const setting = (key: string, value: unknown, ok: string) =>
-    save(`/admin/settings/${key}`, { method: 'PATCH', body: { value } }, ok);
+    save(() => saveSetting(key, value, `Tela do bairro: ${ok}`), ok);
   const release = (id: string, open: boolean) =>
     setting(
       'town.works',
@@ -780,7 +781,8 @@ function Admin({
             action: {
               label: 'Cancelar a obra',
               danger: true,
-              run: () => save(`/admin/town/works/${data.work!.id}/cancel`, { body: {} }, 'Obra cancelada'),
+              run: () =>
+                save(() => api(`/admin/town/works/${data.work!.id}/cancel`, { body: {} }), 'Obra cancelada'),
             },
           }}
         >
