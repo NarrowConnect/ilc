@@ -22,7 +22,7 @@ export const NEWS: readonly NewsItem[] = [
     art: 'feira',
     title: 'Feira Nacional com 40 fases',
     text: 'Peças novas que combinam, obstáculos, estrelas e ajudas para ganhar jogando.',
-    route: '/jogos',
+    route: '/jogos#feira',
   },
   {
     id: 'quiz-na-hora',

@@ -1575,7 +1575,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
-## 27/12/2026 — Feira Nacional com mapa de 40 fases
+## 28/12/2026 — Feira Nacional com mapa de 40 fases
 
 - **Pedido do dono:** aproximar a Feira do ritmo dos jogos de juntar três mais conhecidos, com perguntas a ele antes. **Escolhas dele:** 40 fases; tentar de novo à vontade; ajudas ganhas só jogando; posição entre quem a pessoa segue. Durante o trabalho pediu também combinar duas especiais iguais, carrinho de coluna e recomeçar o mapa depois da última fase, mantendo as ajudas.
 - **Relato dele:** cumpriu tudo na última jogada e viu 90%. Era a regra antiga, que guardava 10 pontos para jogadas que sobrassem. Agora cumprir tudo vale 100%.
