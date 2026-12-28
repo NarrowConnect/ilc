@@ -19,8 +19,8 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   ],
   baloes: [
     'Arraste para mirar e solte. Três da mesma cor estouram, e os que ficarem soltos caem.',
-    'A cada 6 tiros sem estourar, o teto desce.',
-    'São 30 balões. Bata a meta ou limpe o mural.',
+    'Toque num balão da fila para atirar ele agora. Escolher não gasta tiro.',
+    'Estoure 5 ou mais de uma vez para ganhar um balão especial. Com um especial no lançador, toque em outro da fila para juntar os dois.',
   ],
   corrida: [
     'Deslize para os lados para trocar de faixa, para cima para pular e para baixo para abaixar.',
@@ -113,16 +113,16 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'No fim, a tela explica por que cada um é perigoso.',
   ],
 };
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** Resumo depois da partida, com os números que o servidor contou. */
 export function arcadeSummary(id: arcade.ArcadeId, s: Record<string, number>): string {
   if (id === 'fronteira') return `${s.hits} de ${s.total} decisões certas`;
   if (id === 'obras')
     return `${s.floors} ${s.floors === 1 ? 'andar' : 'andares'}, ${s.perfects} ${s.perfects === 1 ? 'perfeito' : 'perfeitos'}`;
-  if (id === 'feira')
+  if (id === 'feira' || id === 'baloes')
     return s.won
-      ? `Fase ${s.phase} vencida em ${s.moves} ${s.moves === 1 ? 'jogada' : 'jogadas'}`
+      ? `Fase ${s.phase} vencida em ${id === 'feira' ? plural(s.moves!, 'jogada') : plural(s.shots!, 'tiro')}`
       : `Fase ${s.phase}: ${s.goals} de ${s.total} ${s.total === 1 ? 'objetivo' : 'objetivos'}`;
-  if (id === 'baloes') return `${s.popped} balões estourados em ${s.shots} tiros`;
   if (id === 'corrida') return `${s.distance} metros, ${s.deliveries} de ${s.boxes} entregas`;
   if (id === 'dados') return `${s.hits} de ${s.total} gráficos certos`;
   if (id === 'rede')

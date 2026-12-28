@@ -15,9 +15,9 @@ import {
   REWARD_SETTING,
   rewardsToday,
   startSession,
-  feiraMap,
-  feiraRanking,
-  feiraRestart,
+  phaseMap,
+  phaseRanking,
+  phaseRestart,
 } from '@nd/core';
 import {
   arcade,
@@ -161,15 +161,20 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
     return startSession(ctx.db, ctx.activities, req.user!.id, code, { tz: ctx.tz, level });
   });
 
-  /** Mapa da Feira Nacional (doc 55): fases vencidas, estrelas e ajudas. */
-  app.get('/feira', citizen, async (req) => feiraMap(ctx.db, req.user!.id));
-  app.get('/feira/phases/:phase/ranking', citizen, async (req) => {
-    const { phase } = z
-      .object({ phase: z.coerce.number().int().min(1).max(arcade.FEIRA_PHASES.length) })
+  /** Jogos com mapa (docs 55 e 56): fases vencidas, estrelas e ajudas. */
+  const gameParam = z.object({ game: z.string().min(1).max(40) });
+  app.get('/arcade/:game/map', citizen, async (req) =>
+    phaseMap(ctx.db, req.user!.id, gameParam.parse(req.params).game),
+  );
+  app.get('/arcade/:game/phases/:phase/ranking', citizen, async (req) => {
+    const { game, phase } = gameParam
+      .extend({ phase: z.coerce.number().int().min(1).max(200) })
       .parse(req.params);
-    return feiraRanking(ctx.db, req.user!.id, phase);
+    return phaseRanking(ctx.db, req.user!.id, game, phase);
   });
-  app.post('/feira/restart', limited, async (req) => feiraRestart(ctx.db, req.user!.id));
+  app.post('/arcade/:game/restart', limited, async (req) =>
+    phaseRestart(ctx.db, req.user!.id, gameParam.parse(req.params).game),
+  );
 
   app.post('/sessions/:id/finish', limited, async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);

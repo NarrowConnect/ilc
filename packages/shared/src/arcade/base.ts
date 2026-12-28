@@ -75,3 +75,25 @@ export function tuple(v: unknown, ranges: [number, number][]): number[] {
     throw new BadPlay('toque inválido');
   return v as number[];
 }
+
+/** Jogos com mapa de fases (docs 55 e 56): as mesmas ajudas, estrelas e prêmios de ajuda. */
+export type PhaseHelps = [number, number, number];
+/** O que o servidor lê do tabuleiro de um jogo com fases. */
+export interface PhasePublic {
+  phase: number;
+  /** Quantas ajudas de cada tipo a pessoa tem. */
+  helps: PhaseHelps;
+}
+/** Estrelas de uma partida vencida: 1, 2 ou 3 pelos pontos. Sem vencer, zero. */
+export const phaseStars = (p: { stars: [number, number] }, won: boolean, points: number): 0 | 1 | 2 | 3 =>
+  !won ? 0 : points >= p.stars[1] ? 3 : points >= p.stars[0] ? 2 : 1;
+/**
+ * Ajudas que a fase rende: uma na primeira vez com 3 estrelas, e uma de cada ao vencer pela primeira
+ * vez uma fase múltipla de 5. `before` são as estrelas que já tinha.
+ */
+export function phaseGift(phase: number, before: number, now: number): PhaseHelps {
+  const gift: PhaseHelps = [0, 0, 0];
+  if (now >= 3 && before < 3) gift[phase % 3]!++;
+  if (now > 0 && !before && phase % 5 === 0) gift.forEach((n, i) => (gift[i] = n + 1));
+  return gift;
+}

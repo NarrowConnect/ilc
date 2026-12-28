@@ -1585,6 +1585,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Balões da Praça com mapa de 40 fases
+
+- **Pedido do dono:** aprimorar os Balões com o que foi aprendido na Feira, deixar escolher o balão da fila e acrescentar poderes.
+- **Feito:** tocar na fila escolhe o balão sem gastar tiro; quatro balões especiais, ganhos por boas jogadas, que se juntam dois a dois; quatro obstáculos, estrelas, três ajudas, mapa, efeitos e sons ([doc 56](56_BALOES_DA_PRACA.md)).
+- **Escolhas adotadas sem perguntar, iguais às da Feira:** 40 fases, tentar à vontade, ajudas ganhas só jogando, posição entre seguidos sem prêmio, cumprir tudo vale 100% e recomeço que mantém as ajudas. Quem já jogava começa na fase 1. O dono pode mudar qualquer uma.
+- **Prêmio:** o valor por partida e o limite do dia não mudaram. Quem vence passa a receber sempre os Đ20.
+- **Peças comuns:** o mapa, o progresso e as ajudas da Feira passaram a servir a qualquer jogo com fases. O progresso já feito na Feira é mantido.
+- **Conferido:** testes, tipos, lint e formatação; partida inteira jogada no navegador e aceita pelo servidor, em 384 px, e telas e efeitos também em 320 px; Feira revista. A dificuldade foi medida só com jogador automático.
+- **Com** migration `0061_baloes_fases`; sem parâmetro novo e sem APK novo. **Enviado à `main`** em 28/12/2026, com autorização do dono, só esta entrega. **Pendente:** teste em celular de verdade e deploy de `ilc-api`, `ilc-worker` e `ilc`.
+
+---
+
 ## 28/12/2026 — "Dados inválidos" ao abrir o bairro
 
 - **Relato do dono:** tocar em Abrir o bairro respondia "Dados inválidos". Pediu também uma validação das mecânicas novas e a correção na próxima atualização.

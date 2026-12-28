@@ -926,12 +926,27 @@
   transform: translateX(-50%);
 }
 /* ── Balões da Praça ── */
+/* As margens dizem à cena onde ficam as barras do celular. */
+.ba-canvas {
+  box-sizing: border-box;
+  padding: var(--t) 0 var(--b);
+}
+.ba-canvas > canvas {
+  position: absolute;
+  inset: 0;
+}
+.arc-baloes .arc-shout {
+  top: 40cqh;
+  padding: 0 14px;
+  font-size: min(32px, 7.6cqw);
+  text-wrap: balance;
+}
 .ba-roof {
   position: absolute;
   z-index: 1;
-  bottom: calc(var(--b) + 16px);
+  bottom: calc(var(--b) + 92px);
   left: 12px;
-  max-width: 96px;
+  max-width: 100px;
   padding: 7px 12px;
   border-radius: 13px;
   background: rgba(11, 16, 24, 0.86);
@@ -941,6 +956,76 @@
 }
 .ba-roof.low {
   box-shadow: 0 0 0 2px var(--danger);
+}
+/* Os próximos balões, ao lado do lançador: tocar escolhe. */
+.ba-queue {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  bottom: calc(var(--b) + 88px);
+  display: flex;
+  gap: 6px;
+}
+.ba-queue button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: rgba(11, 16, 24, 0.86);
+}
+.ba-queue button:disabled {
+  opacity: 0.6;
+}
+.ba-queue img {
+  width: 44px;
+  animation: ba-in 0.22s ease-out;
+}
+@keyframes ba-in {
+  from {
+    transform: translateY(14px) scale(0.5);
+  }
+}
+.ba-queue .join {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.ba-queue .join svg {
+  position: absolute;
+  top: -9px;
+  right: -5px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #1a1405;
+}
+.ba-gain {
+  position: absolute;
+  z-index: 2;
+  font-size: 26px;
+  font-weight: 800;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: ba-gain 0.9s ease-out forwards;
+}
+@keyframes ba-gain {
+  from {
+    transform: translate(-50%, -20%) scale(0.6);
+  }
+  25% {
+    transform: translate(-50%, -60%) scale(1.1);
+  }
+  to {
+    transform: translate(-50%, -150%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ba-queue img {
+    animation: none;
+  }
 }
 .cg-hold {
   position: absolute;

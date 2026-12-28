@@ -1935,35 +1935,41 @@ export const feedFollows = pgTable(
   ],
 );
 
-// ───────────────────────────── Feira Nacional: mapa de fases (doc 55) ─────────────────────────────
+// ───────────────────────────── Jogos com mapa de fases (docs 55 e 56) ─────────────────────────────
 
-/** Volta no mapa e ajudas guardadas. Recomeçar o mapa sobe a volta e não mexe nas ajudas. */
-export const feiraPlayers = pgTable(
-  'feira_players',
-  {
-    userId: uuid('user_id')
-      .primaryKey()
-      .references(() => users.id),
-    round: integer('round').notNull().default(1),
-    hammer: integer('hammer').notNull().default(1),
-    extra: integer('extra').notNull().default(1),
-    shuffle: integer('shuffle').notNull().default(1),
-  },
-  (t) => [
-    check(
-      'feira_players_range',
-      sql`${t.round} >= 1 and ${t.hammer} >= 0 and ${t.extra} >= 0 and ${t.shuffle} >= 0`,
-    ),
-  ],
-);
-
-/** Melhor resultado de cada fase vencida, por volta. Só estrelas e pontos do jogo: nada aqui vale Đ. */
-export const feiraPhases = pgTable(
-  'feira_phases',
+/**
+ * Volta no mapa e ajudas guardadas, por jogo. O que cada ajuda faz é do jogo (`FEIRA_HELPS`,
+ * `BALOES_HELPS`). Recomeçar o mapa sobe a volta e não mexe nas ajudas.
+ */
+export const phasePlayers = pgTable(
+  'phase_players',
   {
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id),
+    game: text('game').notNull(),
+    round: integer('round').notNull().default(1),
+    helpA: integer('help_a').notNull().default(1),
+    helpB: integer('help_b').notNull().default(1),
+    helpC: integer('help_c').notNull().default(1),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.game] }),
+    check(
+      'phase_players_range',
+      sql`${t.round} >= 1 and ${t.helpA} >= 0 and ${t.helpB} >= 0 and ${t.helpC} >= 0`,
+    ),
+  ],
+);
+
+/** Melhor resultado de cada fase vencida, por jogo e volta. Só estrelas e pontos: nada aqui vale Đ. */
+export const phaseWins = pgTable(
+  'phase_wins',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    game: text('game').notNull(),
     round: integer('round').notNull(),
     phase: integer('phase').notNull(),
     stars: integer('stars').notNull(),
@@ -1973,8 +1979,8 @@ export const feiraPhases = pgTable(
       .default(sql`now()`),
   },
   (t) => [
-    primaryKey({ columns: [t.userId, t.round, t.phase] }),
-    check('feira_phases_stars', sql`${t.stars} between 1 and 3`),
+    primaryKey({ columns: [t.userId, t.game, t.round, t.phase] }),
+    check('phase_wins_stars', sql`${t.stars} between 1 and 3`),
   ],
 );
 

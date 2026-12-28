@@ -1,4 +1,4 @@
-/* Mapa de fases da Feira Nacional (doc 55). */
+/* Mapa de fases (docs 55 e 56). */
 .fm-top {
   display: flex;
   align-items: center;
@@ -10,6 +10,7 @@
   gap: 8px;
   margin-right: auto;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .gold {
   color: var(--gold);
@@ -53,6 +54,19 @@
 }
 .fm-place.p3 {
   background: #7a2b3a;
+}
+/* Balões da Praça: céu que vai da manhã à noite de festa. */
+.fm-map.praca .p0 {
+  background: #2d6a8f;
+}
+.fm-map.praca .p1 {
+  background: #2f6b57;
+}
+.fm-map.praca .p2 {
+  background: #8a4a3a;
+}
+.fm-map.praca .p3 {
+  background: #3d3470;
 }
 /* Toldo de feira na divisa entre um lugar e outro. */
 .fm-place::after {
@@ -106,6 +120,27 @@
 }
 .fm-stall img {
   width: 48px;
+}
+/* Nos Balões, a peça flutua ao lado do caminho, sem barraca. */
+.fm-map.praca .fm-stall {
+  background: none;
+}
+.fm-map.praca .fm-stall img {
+  width: 58px;
+}
+/* Na praça, a divisa é um varal de bandeirinhas. */
+.fm-map.praca .fm-place::after {
+  height: 26px;
+  background: repeating-linear-gradient(90deg, #e0524a 0 26px, #f1bf3b 26px 52px, #5dbb57 52px 78px);
+  -webkit-mask: conic-gradient(from -31deg at 50% 100%, #000 62deg, transparent 0) 0 0 / 26px 100%;
+  mask: conic-gradient(from -31deg at 50% 100%, #000 62deg, transparent 0) 0 0 / 26px 100%;
+  transform: scaleY(-1);
+}
+.fm-help {
+  display: grid;
+}
+.fm-help img {
+  width: 30px;
 }
 .fm-node {
   position: absolute;

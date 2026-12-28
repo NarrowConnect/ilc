@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BadPlay, seeded } from './base.js';
+import { BadPlay, phaseGift, phaseStars, seeded } from './base.js';
 import { bots } from './bots.js';
 import { FEIRA_PHASES } from './feira-phases.js';
 import {
@@ -11,13 +11,11 @@ import {
   FEIRA_PROMO,
   FEIRA_ROW,
   feiraBoard,
-  feiraGift,
   feiraHelp,
   feiraMoves,
   feiraRuns,
   feiraScore,
   feiraSpecial,
-  feiraStars,
   feiraStart,
   feiraSwap,
   type FeiraPublic,
@@ -167,11 +165,11 @@ describe('Feira Nacional: obstáculos, ajudas e fim', () => {
   });
   it('ajudas ganhas: 3 estrelas pela primeira vez e a cada cinco fases', () => {
     const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-    expect(sum(feiraGift(7, 0, 2))).toBe(0);
-    expect(sum(feiraGift(7, 2, 3))).toBe(1);
-    expect(sum(feiraGift(7, 3, 3))).toBe(0);
-    expect(feiraGift(10, 0, 1)).toEqual([1, 1, 1]);
-    expect(sum(feiraGift(10, 1, 2))).toBe(0);
+    expect(sum(phaseGift(7, 0, 2))).toBe(0);
+    expect(sum(phaseGift(7, 2, 3))).toBe(1);
+    expect(sum(phaseGift(7, 3, 3))).toBe(0);
+    expect(phaseGift(10, 0, 1)).toEqual([1, 1, 1]);
+    expect(sum(phaseGift(10, 1, 2))).toBe(0);
   });
 });
 
@@ -226,7 +224,7 @@ describe('Feira Nacional: as 40 fases', () => {
   it('perder não dá estrela, por mais pontos que faça', () => {
     const p = board();
     const s = { ...feiraStart(p), points: 9999 };
-    expect(feiraStars(p, false, 9999)).toBe(0);
+    expect(phaseStars(p, false, 9999)).toBe(0);
     expect(feiraScore(p, s)).toBeLessThan(60);
   });
 });
