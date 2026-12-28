@@ -1607,6 +1607,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Feira Nacional: primeiras fases mais fáceis
+
+- **Pedido do dono:** as pontuações exigidas nos primeiros níveis estavam altas demais.
+- **Causa:** os pontos das estrelas tinham saído de um jogador automático que calcula todas as trocas, muito melhor que uma pessoa.
+- **Feito:** pontos da 2ª e da 3ª estrela medidos de novo com uma pessoa simulada. Na fase 1, de 5.900 e 9.200 para 2.800 e 3.900. Nas fases 1 a 10 os pedidos também caíram cerca de 20%, e as fases 8 e 10 ganharam 2 jogadas. Nas outras, só os pontos baixaram ([doc 55](55_FEIRA_NACIONAL.md), seção 6).
+- **Quem já jogou** recebe as estrelas e ajudas que os pontos guardados já valem.
+- **O prêmio em Đ não mudou.** Com migration `0062_feira_estrelas`; sem parâmetro novo e sem APK novo. **Pendente:** autorização do dono para a `main` e deploy de `ilc-api`, `ilc-worker` e `ilc`.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

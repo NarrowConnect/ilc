@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BadPlay, phaseGift, phaseStars, seeded } from './base.js';
+import { BadPlay, phaseGift, phaseStars, roll, seeded, type Rand } from './base.js';
 import { bots } from './bots.js';
 import { FEIRA_PHASES } from './feira-phases.js';
 import {
@@ -11,6 +11,7 @@ import {
   FEIRA_PROMO,
   FEIRA_ROW,
   feiraBoard,
+  feiraDone,
   feiraHelp,
   feiraMoves,
   feiraRuns,
@@ -19,6 +20,7 @@ import {
   feiraStart,
   feiraSwap,
   type FeiraPublic,
+  type FeiraState,
   type FeiraStep,
 } from './feira.js';
 
@@ -204,20 +206,38 @@ describe('Feira Nacional: as 40 fases', () => {
       expect(won, `fase ${n}`).toBe(true);
     }
   }, 60_000);
-  // FEIRA_TABLE=1 pnpm exec vitest run --silent=false src/arcade/feira.test.ts
+  /** Uma pessoa não calcula tudo: olha `eye` trocas por jogada e fica com a que mais ajuda. */
+  const person = (p: FeiraPublic, eye: number, r: Rand) => {
+    let s = feiraStart(p);
+    const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+    while (!s.done) {
+      const all = feiraMoves(s);
+      const worth = (x: FeiraState) =>
+        sum(p.goals.map((g, i) => (feiraDone(p, x)[i]! / g.n) * 100)) +
+        (x.points - s.points) / 100 -
+        sum(x.dust) -
+        sum(x.crate.map((c) => Math.min(c, 3))) +
+        // Encomenda mais perto do fim da coluna.
+        sum(x.grid.map((v, i) => (v === FEIRA_PARCEL ? 2 * Math.floor(i / 8) : 0)));
+      s = Array.from({ length: eye }, () => feiraSwap(p, s, ...all[roll(r, all.length)]!).state)
+        .map((x) => ({ x, v: worth(x) }))
+        .sort((a, b) => b.v - a.v)[0]!.x;
+    }
+    return s;
+  };
+  // FEIRA_TABLE=1 pnpm exec vitest run --silent=false src/arcade/feira.test.ts -t mede
   it.runIf(process.env.FEIRA_TABLE)(
-    'mede quantos vencem cada fase',
+    'mede quantas pessoas vencem cada fase e com quantas estrelas',
     () => {
-      const wins = (n: number, skill: number) => {
-        let won = 0;
+      for (let n = 1; n <= 40; n++) {
+        const stars = [0, 0, 0, 0];
         for (let i = 1; i <= 50; i++) {
           const p = feiraBoard(seeded(i * 7919 + n), n);
-          const moves = bots.feira!(p as never, skill, seeded(i * 31 + 7), null as never);
-          won += feira.replay(p, null, moves).summary.won!;
+          const s = person(p, i % 2 ? 2 : 4, seeded(i * 31 + 7));
+          stars[phaseStars(p, s.won, s.points)]!++;
         }
-        return won * 2;
-      };
-      for (let n = 1; n <= 40; n++) console.log(n, [1, 0.5, 0].map((k) => `${wins(n, k)}%`).join(' / '));
+        console.log(n, stars.map((k) => `${k * 2}%`).join(' / '));
+      }
     },
     300_000,
   );
