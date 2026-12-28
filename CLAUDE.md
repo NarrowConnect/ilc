@@ -203,7 +203,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Fases 0, 1 e 2 (só o motor);
   - Mundo piloto **aprovado**, com editor, popup e tela completa;
   - terrenos dos cidadãos (CNP) no mapa;
-  - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`); os quizzes corrigem na hora por `instantFeedback`, nunca prova, exame ou Copa (doc 10);
+  - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`); tudo que tem formato de quiz ou prova corrige na hora por `instantFeedback`, com `useRounds` e `Verdict` na tela (doc 10);
   - seis mini jogos em 3D nos prédios (doc 42), com três níveis e o interruptor `arcade.open`; jogo novo entra em `ARCADE_GAMES` e ganha miniatura em `art/mini`, e a tela nunca tem regra própria;
   - Feira Nacional com mapa de 40 fases (doc 55): `ArcadeGame.phases` faz o `level` ser a fase; vencer vale sempre 100 e as estrelas saem dos pontos; ajudas só se ganham jogando, nunca com Đ;
   - Balões da Praça com mapa de 40 fases (doc 56): tocar na fila escolhe o balão, especiais se juntam; jogo novo com fases usa `phases.ts`, `phase-book.tsx`, `phase-ui.tsx` e `PhaseMap.tsx`, nunca cópia;

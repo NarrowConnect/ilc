@@ -1155,7 +1155,7 @@ function CurrentService({
           <p className="sm">
             {current.routeStarted
               ? 'Desafio em andamento. Se foi interrompido, conta como falha quando o tempo acabar.'
-              : `Falta o desafio: ${challengeName(current.service)}, ${CHALLENGE_GOAL[code!]}. É uma chance só; sair no meio conta como falha.`}
+              : `Falta o desafio: ${challengeName(current.service)}, ${CHALLENGE_GOAL[code!]}. É uma chance só; se sair no meio, vale o que já respondeu.`}
           </p>
           {!current.routeStarted ? (
             <Button block onClick={onRoute}>

@@ -139,6 +139,8 @@ export interface DespachoPublic {
 }
 interface DespachoSecret {
   cases: { decision: Decision; explanation: string }[];
+  /** O mesmo gabarito, com a decisão pela posição em DECISIONS. */
+  rounds: QuizSecret['rounds'];
 }
 
 export const despachoActivity: ActivityDefinition<DespachoPublic, DespachoSecret> = {
@@ -148,6 +150,12 @@ export const despachoActivity: ActivityDefinition<DespachoPublic, DespachoSecret
   passScore: MINIGAME_REWARD.despacho.passScore,
   dailyLimitSetting: 'limits.minigames_per_day',
   dailyLimitScope: 'source',
+  instantFeedback: true,
+  checkRound(secret, round, answer) {
+    if (answer !== null && !DECISIONS[answer]) throw badSubmission();
+    const r = secret.rounds[round]!;
+    return { correct: r.correct, right: answer === r.correct, explanation: r.explanation };
+  },
   minSeconds: MINIGAMES.despacho.minSeconds,
   maxSeconds: minigameSeconds('despacho'),
   async start(rng, { db }) {
@@ -157,12 +165,23 @@ export const despachoActivity: ActivityDefinition<DespachoPublic, DespachoSecret
         secondsPerRound: MINIGAMES.despacho.secondsPerRound,
         cases: items.map(({ title, request, facts, rule }) => ({ title, request, facts, rule })),
       },
-      secret: { cases: items.map(({ decision, explanation }) => ({ decision, explanation })) },
+      secret: {
+        cases: items.map(({ decision, explanation }) => ({ decision, explanation })),
+        rounds: items.map(({ decision, explanation }) => ({
+          correct: DECISIONS.indexOf(decision),
+          explanation,
+        })),
+      },
     };
   },
   grade(secret, submission) {
     const isDecision = (v: unknown): v is Decision => (DECISIONS as readonly unknown[]).includes(v);
-    const decisions = answersOf(submission, 'decisions', secret.cases.length, isDecision);
+    // `answers` traz a posição em DECISIONS; `decisions` é o formato das telas antigas.
+    const sent = (submission as { answers?: unknown } | null)?.answers;
+    const list = Array.isArray(sent)
+      ? { decisions: sent.map((v) => (v === null ? null : DECISIONS[v as number])) }
+      : submission;
+    const decisions = answersOf(list, 'decisions', secret.cases.length, isDecision);
     const feedback = secret.cases.map((c, i) => ({
       chosen: decisions[i],
       correct: c.decision,

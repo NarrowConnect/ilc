@@ -9,6 +9,7 @@ import { TopBar } from '../shell';
 import { refreshToday } from '../today';
 import { Button, Card, Sheet, Spinner, useToast } from '../ui';
 import { QuizPlay, type QuizSession } from './Minigame';
+import { waitMinimum } from './rounds';
 import './Minigame.css';
 import { Art } from '../ui/Art';
 
@@ -103,8 +104,7 @@ export function Copa() {
   const finish = async (submission: unknown) => {
     const s = session!;
     setBusy(true);
-    const wait = new Date(s.startedAt).getTime() + s.minSeconds * 1000 + 300 - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    await waitMinimum(s);
     try {
       await api(`/sessions/${s.sessionId}/finish`, { body: { submission } });
       toast('Prova entregue', 'ok');
@@ -148,7 +148,7 @@ export function Copa() {
               <div className="sm">Entregando a prova…</div>
             </Card>
           ) : (
-            <QuizPlay session={session} onDone={(s) => void finish(s)} />
+            <QuizPlay timed session={session} onDone={(s) => void finish(s)} />
           )}
         </main>
       </>
@@ -221,10 +221,13 @@ export function Copa() {
                   dificuldade é a mesma para todos.
                 </li>
                 <li>Uma prova por cidadão em cada edição. Começou, valeu.</li>
-                <li>Ganha quem acertar mais. No empate, vale o menor tempo.</li>
+                <li>
+                  Ganha quem acertar mais. No empate, vale o menor tempo, sem contar a leitura das correções.
+                </li>
+                <li>Cada resposta mostra na hora se você acertou, com a explicação.</li>
                 <li>
                   É preciso acertar pelo menos {open?.minHitsPct ?? cur?.minHitsPct ?? 50}% para receber
-                  prêmio. O gabarito aparece quando a edição termina.
+                  prêmio.
                 </li>
               </ul>
             </Card>
@@ -315,7 +318,7 @@ export function Copa() {
           <p className="sm">
             <Clock size={13} /> São até{' '}
             {Math.ceil(((data?.rounds ?? 15) * (data?.secondsPerRound ?? 20)) / 60)} minutos seguidos. Você só
-            tem uma chance nesta edição: sair no meio conta como prova não entregue.
+            tem uma chance nesta edição: se sair no meio, vale só o que já respondeu.
           </p>
           <Button block disabled={busy} onClick={() => void start()}>
             {busy ? 'Preparando…' : 'Começar'}
@@ -367,7 +370,7 @@ function Mine({ ed, rounds, onReview }: { ed: Edition; rounds: number; onReview:
       )}
       {m.eligible ? null : <div className="sm">Fora da classificação (administração).</div>}
       {m.finished && ed.status === 'aberta' ? (
-        <div className="sm">A classificação e o gabarito saem quando a edição terminar.</div>
+        <div className="sm">A classificação e a prova comentada saem quando a edição terminar.</div>
       ) : null}
       {m.hasReview ? (
         <Button variant="ghost" style={{ marginTop: 8 }} onClick={onReview}>

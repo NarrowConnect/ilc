@@ -1607,6 +1607,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Acertou ou errou na hora também em provas, Copa e desafios
+
+- **Pedido do dono:** o mesmo retorno dos quizzes em tudo que tem formato de quiz ou prova. Substitui a escolha anterior de deixar provas, exame e Copa com o resultado só no fim.
+- **Feito:** prova de ingresso, exame de promoção, Copa, Análise de Dados, Despacho e os três desafios do Conflito mostram o resultado a cada resposta; a Biblioteca ganhou o mesmo visual ([doc 10](10_MINI_JOGOS.md), Correção na hora).
+- **Regras que mudaram junto:** a prova tem 30 s por pergunta no lugar de 5 minutos no total; ver um resultado e sair gasta a tentativa; quem sai no meio da Copa ou de um desafio entrega o que respondeu; o desempate da Copa não conta a leitura.
+- **Risco registrado:** com o gabarito na hora, quem já fez a Copa pode contar respostas a quem ainda não fez ([doc 31](31_COPA_DE_INTELIGENCIA.md)).
+- **Conferido:** testes novos no servidor; as oito telas vistas no navegador, a prova e a Biblioteca a 320 px.
+- **Sem** migration, parâmetro novo, APK novo ou mudança de prêmio. **Pendente:** autorização do dono para a `main`; deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

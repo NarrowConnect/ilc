@@ -198,6 +198,8 @@ try {
   await boss.createQueue(QUEUES.copa);
   await boss.schedule(QUEUES.copa, '*/10 * * * *', null, { tz: env.TZ_GAME });
   await boss.work(QUEUES.copa, async () => {
+    // Antes de apurar, entrega as provas abandonadas no meio, com o que foi respondido.
+    await expireStaleSessions(db, activities);
     const r = await copaTick(db);
     if (r.closed || r.opened)
       console.log(`[copa] ${r.closed ? 'edição apurada' : ''}${r.opened ? ' nova edição aberta' : ''}`);
@@ -207,6 +209,8 @@ try {
   await boss.createQueue(QUEUES.war);
   await boss.schedule(QUEUES.war, '*/5 * * * *', null, { tz: env.TZ_GAME });
   await boss.work(QUEUES.war, async () => {
+    // Antes, entrega os desafios abandonados no meio, com o que foi respondido.
+    await expireStaleSessions(db, activities);
     const r = await warTick(db);
     if (r.cycles > 1) console.log(`[conflito] ${r.cycles} ciclos resolvidos`);
   });

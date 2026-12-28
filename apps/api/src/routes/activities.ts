@@ -1,6 +1,7 @@
 import {
   answerRound,
   arcadeCode,
+  leaveRound,
   arcadeLevel,
   arcadeOpen,
   careerGameDone,
@@ -41,6 +42,9 @@ import type { AuthGuards } from '../plugins/auth.js';
 export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & { guards: AuthGuards }) {
   const citizen = { preHandler: ctx.guards.citizen };
   const limited = { ...citizen, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
+
+  // Correção na hora: uma chamada por pergunta, então cabe mais que uma partida inteira por minuto.
+  const perRound = { ...citizen, config: { rateLimit: { max: 120, timeWindow: '1 minute' } } };
 
   app.get('/activities', citizen, async () => {
     const items = await Promise.all(
@@ -184,12 +188,22 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
   });
 
   /** Quiz: corrige uma pergunta na hora. Resposta nula é tempo esgotado. */
-  app.post('/sessions/:id/answer', limited, async (req) => {
+  app.post('/sessions/:id/answer', perRound, async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     const { round, answer } = z
-      .object({ round: z.number().int().min(0).max(50), answer: z.number().int().min(0).max(3).nullable() })
+      .object({
+        round: z.number().int().min(0).max(50),
+        answer: z.number().int().min(0).max(65_535).nullable(),
+      })
       .parse(req.body);
     return answerRound(ctx.db, ctx.activities, req.user!.id, id, round, answer);
+  });
+
+  /** Prova com tempo que vale (Copa): a pessoa leu a correção e seguiu. */
+  app.post('/sessions/:id/next', perRound, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { round } = z.object({ round: z.number().int().min(0).max(50) }).parse(req.body);
+    return leaveRound(ctx.db, req.user!.id, id, round);
   });
 
   /** Quiz: parar no meio. Vale o que já foi respondido. */

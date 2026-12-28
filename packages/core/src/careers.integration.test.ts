@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   acceleratorBalance,
   ActivityRegistry,
+  answerRound,
   bootstrapState,
   careerPromotion,
   careersOverview,
@@ -143,6 +144,27 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
     expect(
       await codeOf(startSession(db, registry, u, adm, { tz: TZ, now: new Date(later.getTime() + 13 * H) })),
     ).toBe('CAREER_ALREADY');
+  });
+
+  it('prova: mostra o resultado na hora, e sair depois de ver gasta a tentativa', async () => {
+    const adm = CAREER_ACTIVITY.admissao('engenheiro');
+    const at = (sec: number) => new Date(T0.getTime() + sec * 1000);
+    const begin = (u: string, sec: number) => startSession(db, registry, u, adm, { tz: TZ, now: at(sec) });
+    // Sem responder nada, dá para abrir de novo.
+    const u = await citizen();
+    await begin(u, 0);
+    const s = await begin(u, 1);
+    expect((s.public as { secondsPerRound: number }).secondsPerRound).toBe(30);
+    expect(await answerRound(db, registry, u, s.sessionId, 0, null, { now: at(20) })).toMatchObject({
+      right: false,
+      explanation: expect.any(String),
+    });
+    expect(await codeOf(begin(u, 21))).toBe('EXAM_RETRY_WAIT');
+    // Ver e sair correndo também gasta.
+    const v = await citizen();
+    const f = await begin(v, 0);
+    for (let i = 0; i < 10; i++) await answerRound(db, registry, v, f.sessionId, i, 0, { now: at(1) });
+    expect(await codeOf(begin(v, 2))).toBe('EXAM_RETRY_WAIT');
   });
 
   it('Quiz Profissional: XP por acerto com teto diário, acelerador da área e treino além do limite', async () => {
