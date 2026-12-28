@@ -6,7 +6,8 @@ export interface WahaConfig {
 
 /** Normaliza telefone brasileiro para o chatId do WhatsApp (ex.: 5511999990000@c.us). */
 export function toChatId(phone: string): string {
-  let digits = phone.replace(/\D/g, '');
+  // Zero na frente é prefixo de ligação (011…, 0055…), nunca parte do número.
+  let digits = phone.replace(/\D/g, '').replace(/^0+/, '');
   if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
   if (digits.length < 12 || digits.length > 13) throw new Error('Telefone inválido');
   return `${digits}@c.us`;

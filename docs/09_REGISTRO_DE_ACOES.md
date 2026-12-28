@@ -1672,6 +1672,33 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** PDF de 19 páginas, com uma página do que mudou ([doc 57](57_PLANO_SERVICOS_DA_CIDADE.md)). Quem era polícia ou bombeiro mantém o salário, e as quatro etapas vão em sequência. Nada foi programado.
 - **Pendente:** a resposta do dono.
 
+## 28/12/2026 — Instalar no iPhone com o mínimo de esforço
+
+- **Pedido do dono:** simplificar e automatizar a instalação para quem usa iPhone.
+- **Limite:** a Apple não deixa um site se instalar sozinho nem por um botão. Ficou automático o que vem antes e depois dos toques.
+- **Feito:** passos com desenhos para cada navegador, botão para sair de outros aplicativos para o Safari, botão fixo no login e em Mais, "Já instalei" e entrada automática no ícone para quem instala já conectado ([doc 05](05_FASE1_IDENTIDADE_CARTEIRA.md), seção 5).
+- **Defeito corrigido junto:** Safari e ícone usavam a mesma sessão, e um derrubava o outro.
+- **Conferido:** teste novo no servidor e telas no navegador simulando iPhone. **Sem** migration, parâmetro novo ou APK novo.
+- **Enviado à `main`** em 28/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api` e `ilc`, nessa ordem, e o teste num iPhone de verdade.
+
+---
+
+## 28/12/2026 — Código pelo WhatsApp ao entrar com o celular
+
+- **Relato do dono:** entrando com o e-mail, o código chega pelo WhatsApp; entrando com o celular, não chega. O WAHA, portanto, está funcionando.
+- **Falha repetida em teste:** número escrito com zero na frente, com 00 55 ou sem o nono dígito não achava a conta. A tela dizia que tinha enviado, e nada saía. Com os mesmos números do Perfil, o envio já funcionava. **Confirmado em produção pelo dono:** o Perfil dele tem o número sem o 9; escrito com o 9, nada chegava, e sem o 9 o código chegou.
+- **Feito:** o login aceita essas formas e manda o código para o número confirmado; os envios por hora contam juntos; a tela avisa que o celular precisa estar confirmado no Perfil; o log da `ilc-api` registra quando nada foi enviado, sem o número ([doc 05](05_FASE1_IDENTIDADE_CARTEIRA.md), seção 2).
+- **Sem** migration, parâmetro novo ou APK novo. **Enviado à `main`** em 28/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api` e `ilc`, nessa ordem.
+
+---
+
+## 28/12/2026 — Instalação no iPhone comparada com a do ZenSpace
+
+- **Pergunta do dono:** ter no ILC, só no iPhone, a instalação direta que o ZenSpace oferece. O Android fica como está.
+- **Achado:** o ZenSpace instala com um toque só no computador e no Android. No código dele, o iPhone também recebe um passo a passo, porque o Safari não oferece essa instalação a nenhum site.
+- **Feito:** o que o guia dele tinha a mais veio para o ILC: seta apontando para a barra do Safari, espaço para a barra que flutua no iOS 26 e o lembrete de deixar "Abrir como App da Web" ligado ([doc 05](05_FASE1_IDENTIDADE_CARTEIRA.md), seção 5). Sem migration, parâmetro novo ou APK novo.
+- **Enviado à `main`** em 28/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api` e `ilc`, nessa ordem, e o teste num iPhone de verdade.
+
 ---
 
 ## Próximos passos (em ordem)

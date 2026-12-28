@@ -1,7 +1,8 @@
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { Copy, Download, Share } from 'lucide-react';
+import { Copy, Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { IosInstallSheet } from './IosInstall';
 import { canSelfUpdate, currentBuild, openInChrome, selfUpdate } from './apk-update';
 import {
   detectPlatform,
@@ -15,6 +16,7 @@ import {
   readInstallState,
   snoozeInstall,
   snoozeUpdate,
+  takeGuideAsk,
   type ApkVersion,
   type InstallOffer,
 } from './install';
@@ -166,6 +168,11 @@ export function InstallPrompt() {
       const state = await readInstallState(apkVersion);
       if (alive) setOffer(installOffer(state));
     };
+    // Veio de outro aplicativo para instalar: o passo a passo abre na hora.
+    if (takeGuideAsk()) {
+      setOffer('ios');
+      return;
+    }
     const off = onPwaPromptChange(() => {
       refresh((n) => n + 1);
       void decide();
@@ -202,6 +209,17 @@ export function InstallPrompt() {
   const prompt = pwaPrompt();
   const update = offer === 'update';
 
+  if (offer === 'ios')
+    return (
+      <IosInstallSheet
+        open
+        onClose={later}
+        onDone={() => {
+          markInstalled();
+          setOffer(null);
+        }}
+      />
+    );
   return (
     <Sheet
       open={offer !== null}
@@ -239,15 +257,8 @@ export function InstallPrompt() {
           </Button>
         ) : null}
 
-        {offer === 'ios' ? (
-          <div className="sm">
-            No Safari, toque em <Share size={14} style={{ verticalAlign: '-2px' }} /> <b>Compartilhar</b> e
-            depois em <b>Adicionar à Tela de Início</b>.
-          </div>
-        ) : null}
-
         <Button block variant="ghost" onClick={later}>
-          {offer === 'ios' ? 'Entendi' : 'Agora não'}
+          Agora não
         </Button>
       </div>
     </Sheet>

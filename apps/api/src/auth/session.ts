@@ -6,6 +6,12 @@ import { ApiError } from '../errors.js';
 import { ACCESS_TTL_SECONDS, issueRefresh, REFRESH_TTL_DAYS } from './tokens.js';
 
 export const REFRESH_COOKIE = 'nd_rt';
+/**
+ * Sessão separada para o ícone do iPhone (doc 05, seção 5). O iPhone copia os cookies do Safari uma vez,
+ * ao instalar; com a mesma sessão nos dois lados, a segunda troca pareceria roubo e tiraria a pessoa dos dois.
+ */
+export const HANDOFF_COOKIE = 'nd_icone';
+export const HANDOFF_SECONDS = 60 * 60;
 export const REFRESH_PATH = '/api/v1/auth';
 
 type UserRow = typeof users.$inferSelect;
@@ -93,4 +99,18 @@ export function setRefreshCookie(ctx: DomainContext, reply: FastifyReply, token:
 
 export function clearRefreshCookie(reply: FastifyReply) {
   reply.clearCookie(REFRESH_COOKIE, { path: REFRESH_PATH });
+}
+
+export function setHandoffCookie(ctx: DomainContext, reply: FastifyReply, token: string) {
+  reply.setCookie(HANDOFF_COOKIE, token, {
+    httpOnly: true,
+    secure: ctx.secureCookies,
+    sameSite: 'strict',
+    path: REFRESH_PATH,
+    maxAge: HANDOFF_SECONDS,
+  });
+}
+
+export function clearHandoffCookie(reply: FastifyReply) {
+  reply.clearCookie(HANDOFF_COOKIE, { path: REFRESH_PATH });
 }

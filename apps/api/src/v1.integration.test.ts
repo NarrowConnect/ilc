@@ -255,6 +255,53 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect(pl.statusCode).toBe(200);
   });
 
+  it('entra pelo celular escrito com zero, com 00 55 ou sem o nono dígito, e nos dois passos', async () => {
+    const { token } = await loginEmail('nono@x.dev');
+    await post('/api/v1/me/phone', { phone: '21 98765-4321' }, token);
+    await post(
+      '/api/v1/me/phone/verify',
+      { phone: '21 98765-4321', code: mail.inbox.get('5521987654321') },
+      token,
+    );
+    const typed = ['021 98765-4321', '0055 21 98765-4321', '(21) 8765-4321'];
+    for (const identifier of typed) {
+      await db.delete(otpCodes);
+      mail.inbox.delete('5521987654321');
+      const r = await post('/api/v1/auth/otp/request', { identifier });
+      expect(r.json(), identifier).toMatchObject({ sent: true, channel: 'whatsapp' });
+      const code = mail.inbox.get('5521987654321');
+      expect(code, identifier).toBeTruthy();
+      const v = await post('/api/v1/auth/otp/verify', { identifier, code });
+      expect(v.statusCode, identifier).toBe(200);
+      const me = await get('/api/v1/me', v.json().accessToken);
+      expect(me.json().user.email).toBe('nono@x.dev');
+    }
+  });
+
+  it('número confirmado sem o nono dígito: quem escreve com o 9 recebe o código e entra', async () => {
+    const { token } = await loginEmail('antigo@x.dev');
+    await post('/api/v1/me/phone', { phone: '31 8765-1234' }, token);
+    await post(
+      '/api/v1/me/phone/verify',
+      { phone: '31 8765-1234', code: mail.inbox.get('553187651234') },
+      token,
+    );
+    mail.inbox.delete('553187651234');
+    const identifier = '5531987651234';
+    await post('/api/v1/auth/otp/request', { identifier });
+    const code = mail.inbox.get('553187651234');
+    expect(code).toBeTruthy();
+    const v = await post('/api/v1/auth/otp/verify', { identifier, code });
+    expect(v.statusCode).toBe(200);
+    expect((await get('/api/v1/me', v.json().accessToken)).json().user.email).toBe('antigo@x.dev');
+
+    // Com e sem o 9 é o mesmo celular: os envios por hora contam juntos.
+    await post('/api/v1/auth/otp/request', { identifier: '553187651234' });
+    await post('/api/v1/auth/otp/request', { identifier });
+    const again = await post('/api/v1/auth/otp/request', { identifier: '553187651234' });
+    expect(again.json().code).toBe('OTP_RATE_LIMITED');
+  });
+
   it('número sem conta: responde igual e não envia', async () => {
     const before = mail.sent.length;
     const r = await post('/api/v1/auth/otp/request', { identifier: '11 97777-0000' });
@@ -293,6 +340,45 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
       headers: h,
     });
     expect(dead.statusCode).toBe(401);
+  });
+
+  it('ícone do iPhone: entra com sessão própria e não derruba o Safari', async () => {
+    const s = await loginEmail('icone@x.dev');
+    const call = (url: string, cookies: Record<string, string>, client = 'web', auth = false) =>
+      app.inject({
+        method: 'POST',
+        url: `/api/v1/auth/${url}`,
+        cookies,
+        headers: { 'x-nd-client': client, ...(auth ? { authorization: `Bearer ${s.token}` } : {}) },
+      });
+    const cookie = (r: Awaited<ReturnType<typeof call>>, name: string) =>
+      r.cookies.find((c) => c.name === name)?.value;
+    expect((await call('handoff', {})).statusCode).toBe(401);
+    const icon = cookie(await call('handoff', { nd_rt: s.refresh }, 'web', true), 'nd_icone')!;
+    // O iPhone copia os dois cookies. O ícone troca o dele; o Safari segue com o seu.
+    const both = { nd_rt: s.refresh, nd_icone: icon };
+    const app1 = await call('refresh', both, 'icone');
+    expect(app1.statusCode).toBe(200);
+    expect(cookie(app1, 'nd_icone')).toBe('');
+    const safari = await call('refresh', both);
+    expect(safari.statusCode).toBe(200);
+    const app2 = await call('refresh', { nd_rt: cookie(app1, 'nd_rt')! }, 'icone');
+    expect(app2.statusCode).toBe(200);
+    // Sair do Safari não tira do ícone, e um passe já usado não abre outra sessão.
+    await call('logout', { nd_rt: cookie(safari, 'nd_rt')!, nd_icone: icon });
+    expect((await call('refresh', { nd_rt: cookie(app2, 'nd_rt')! }, 'icone')).statusCode).toBe(200);
+    // Passe que ninguém usou acaba quando a pessoa sai.
+    const s2 = await loginEmail('icone@x.dev');
+    const spare = cookie(
+      await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/handoff',
+        headers: { 'x-nd-client': 'web', authorization: `Bearer ${s2.token}` },
+      }),
+      'nd_icone',
+    )!;
+    await call('logout', { nd_rt: s2.refresh, nd_icone: spare });
+    expect((await call('refresh', { nd_icone: spare }, 'icone')).statusCode).toBe(401);
   });
 
   it('Google: cria/vincula conta e recusa token inválido', async () => {

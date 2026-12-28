@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { isNewcomer, openNews, unseenNews, type NewsItem } from './changelog';
 import { navigate } from './router';
+import { canInstallIos } from './install';
 import { useSession } from './session';
 import { useToday } from './today';
 import { Button, Sheet } from './ui';
@@ -28,6 +29,9 @@ function markSeen(items: readonly NewsItem[]) {
   }
 }
 
+/** Novidade do iPhone só para quem ainda pode instalar nele. */
+const here = (open: readonly string[]) => (canInstallIos() ? [...open, 'iphone'] : open);
+
 /** O que mostrar agora: decidido uma vez, quando a pessoa chega a uma tela calma com o jogo já de volta. */
 export function useNews(calm: boolean): [NewsItem[], () => void] {
   const { me } = useSession();
@@ -37,8 +41,8 @@ export function useNews(calm: boolean): [NewsItem[], () => void] {
     if (!calm || !open || !me) return;
     const seen = readSeen();
     if (seen === undefined) return;
-    if (isNewcomer(me.user.createdAt, seen, Date.now())) return markSeen(openNews(open));
-    const list = unseenNews(open, seen ?? []);
+    if (isNewcomer(me.user.createdAt, seen, Date.now())) return markSeen(openNews(here(open)));
+    const list = unseenNews(here(open), seen ?? []);
     if (list.length) setItems((now) => (now.length ? now : list));
   }, [calm, open, me]);
   const close = () => {
@@ -86,5 +90,5 @@ export function NewsSheet({ items, onClose }: { items: NewsItem[]; onClose: () =
 /** A lista inteira, aberta pela folha Mais. */
 export function AllNews({ open, onClose }: { open: boolean; onClose: () => void }) {
   const areas = useToday()?.open ?? [];
-  return <NewsSheet items={open ? openNews(areas) : []} onClose={onClose} />;
+  return <NewsSheet items={open ? openNews(here(areas)) : []} onClose={onClose} />;
 }

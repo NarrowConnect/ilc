@@ -32,7 +32,8 @@ Capturas reais (API + Postgres + navegador): [`docs/assets/fase1/`](assets/fase1
 | OTP nunca aparece na resposta; 5 tentativas; 3 envios/hora por destino; uso único | testes de OTP |
 | Bloqueio derruba a sessão **na hora** (token_version + revogação dos refresh tokens) | teste "admin/bloqueio" |
 | Refresh rotativo; reuso de token antigo revoga a família inteira | teste "refresh" |
-| Celular sem conta: resposta igual, sem envio (não revela quem está cadastrado) | teste "número sem conta" |
+| Celular sem conta: resposta igual, sem envio (não revela quem está cadastrado); o log da API registra, sem o número | teste "número sem conta" |
+| Celular entra escrito com zero na frente, com 00 55 e com ou sem o nono dígito; o código vai para o número confirmado e só abre a conta que o recebeu | teste "entra pelo celular escrito…" |
 
 ## 3. API v1
 
@@ -85,7 +86,15 @@ Com Đ10.000.000 no Tesouro, cabem por exemplo 1.000 cidadãos por ~950 dias de 
 - **Publicar:** Actions → *Android APK* → *Run workflow* na `main`. O workflow assina, confere a assinatura e grava `apps/web/public/downloads/nacao-digital.apk` + `version.json` na `main`. Depois, **Deploy** do serviço `web`.
 - **Instalação do app (18/12/2026, pedido do dono):** a tela de login e a tela inicial perguntam **"Quer baixar o aplicativo?"** numa folha que sobe de baixo (`InstallPrompt` em `apps/web/src/InstallBanner.tsx`; regras em `apps/web/src/install.ts`, com teste).
   - **Android:** "Baixar APK" quando `/downloads/version.json` existe e, se o Chrome oferecer, "Instalar pelo navegador" (PWA).
-  - **iPhone:** a instrução de "Adicionar à Tela de Início".
+  - **iPhone (28/12/2026):** o iPhone não deixa o site instalar por um botão, então `IosInstall.tsx` mostra o caminho mais curto do navegador em que a pessoa está (`iosWay`, com teste):
+    - Safari 26 ou mais novo: três pontinhos, Compartilhar, Adicionar à Tela de Início, Adicionar. Safari anterior e Chrome: começa em Compartilhar.
+    - Instagram, Facebook e Threads: o caminho para abrir no navegador e **Copiar endereço**. O endereço copiado (`/?instalar=1`) já abre os passos no Safari.
+    - Outras janelas e navegadores: botão **Abrir no Safari** (`x-safari-https:`), com a cópia do endereço como reserva.
+    - No Safari do iPhone, uma seta aponta para a barra de baixo, onde começam os toques. No iOS 26 a janela deixa um espaço no fim, porque a barra pode flutuar por cima da página, e o último passo lembra de deixar **Abrir como App da Web** ligado.
+    - Botão fixo **Instalar no iPhone** no login e em Mais; os mesmos passos em Avisos no celular. **Já instalei** encerra o convite, porque o Safari não conta ao site que o ícone existe.
+    - **Entrada automática:** o iPhone copia os cookies do Safari ao instalar. Com a mesma sessão nos dois lados, a segunda troca do refresh token parecia roubo e tirava a pessoa dos dois. Agora, quem abre os passos já conectado recebe um segundo cookie (`nd_icone`, httpOnly, 1 hora, uso único, `POST /auth/handoff`), que vira uma sessão própria na primeira abertura pelo ícone (`X-ND-Client: icone`). A proteção contra reuso continua igual, e sair no Safari cancela o passe que não foi usado.
+    - **A conferir num iPhone de verdade:** a cópia do cookie, o **Abrir no Safari** e os nomes dos botões. Se a cópia falhar, o app só pede para entrar.
+    - Telas: `assets/instalacao/iphone-passos.jpg`.
   - **Computador:** só quando o navegador oferece instalar o PWA.
   - **Não pergunta a quem já tem o app:** dentro do APK; aberto como PWA; quando o Chrome no Android acha o APK ou o PWA em `getInstalledRelatedApps()` (o manifest lista `com.ilc.cidadao` e o próprio PWA; o APK declara o site em `asset_statements`, nos `strings.xml`); ou quando o aparelho já abriu o app antes ou instalou o PWA (marca local).
   - **"Agora não"** guarda a escolha por 7 dias no aparelho.

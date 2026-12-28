@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Session } from '../api';
+import { IosInstallLink } from '../IosInstall';
 import { ApkLink, AppUpdatePrompt, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { wakeSound, useAmbient } from '../sound';
@@ -152,9 +153,15 @@ export function Login() {
           <form className="stack" style={{ gap: 20 }} onSubmit={verify}>
             <h2 className="title">Digite os 6 números</h2>
             <p className="muted" style={{ margin: 0 }}>
-              Enviamos {sent?.channel === 'whatsapp' ? 'pelo WhatsApp' : 'por e-mail'} para{' '}
+              {sent?.channel === 'whatsapp' ? 'Código pelo WhatsApp' : 'Enviamos por e-mail'} para{' '}
               <b style={{ color: 'var(--text)' }}>{sent?.to}</b>. Vale por 5 minutos.
             </p>
+            {sent?.channel === 'whatsapp' && !identifier.includes('@') ? (
+              <p className="sm" style={{ margin: 0 }}>
+                O código só chega se este celular estiver confirmado no seu Perfil. Se não chegar, volte e
+                entre com o e-mail.
+              </p>
+            ) : null}
             <div>
               <input
                 className="input code"
@@ -243,6 +250,7 @@ export function Login() {
           </>
         )}
         <ApkLink />
+        <IosInstallLink />
         <p className="sm" style={{ margin: 0, textAlign: 'center' }}>
           Só para maiores de {config?.minAge ?? 18} anos. Os Democratas (Đ) são moeda virtual e não valem
           dinheiro.

@@ -14,9 +14,17 @@ export interface NewsItem {
   /** Só aparece quando a administração já abriu esta parte; aberta depois, vira novidade nesse dia. */
   needs?: NewsArea;
 }
-export type NewsArea = 'mapa' | 'bairro' | 'comercio';
+export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
+  {
+    id: 'instalar-iphone',
+    art: 'cidade',
+    title: 'O jogo no seu iPhone',
+    text: 'Instalar ficou mais simples. Abra Mais e toque em Instalar no iPhone.',
+    route: '/avisos',
+    needs: 'iphone',
+  },
   {
     id: 'carreira-salario',
     art: 'escola',

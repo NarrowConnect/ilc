@@ -7,6 +7,8 @@ describe('waha', () => {
   it('normaliza telefone', () => {
     expect(toChatId('(11) 99999-0000')).toBe('5511999990000@c.us');
     expect(toChatId('+55 11 99999-0000')).toBe('5511999990000@c.us');
+    expect(toChatId('011 99999-0000')).toBe('5511999990000@c.us');
+    expect(toChatId('0055 11 99999-0000')).toBe('5511999990000@c.us');
     expect(() => toChatId('123')).toThrow();
   });
   it('envia com X-Api-Key e sessão', async () => {

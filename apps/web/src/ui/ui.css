@@ -2908,3 +2908,106 @@ button.trait {
 .fold > .list {
   padding-left: 12px;
 }
+
+/* Instalar no iPhone: passos com o desenho do que tocar (doc 05, seção 5). */
+.ios-steps {
+  display: grid;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ios-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.ios-steps .n {
+  flex: none;
+  width: 20px;
+  color: var(--muted);
+  font-size: 20px;
+  font-weight: 720;
+}
+.ios-look {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 122px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #e9ebef;
+  color: #14181f;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.ios-look svg {
+  flex: none;
+}
+.ios-look.bar {
+  padding: 0 5px 0 10px;
+  border-radius: 20px;
+}
+.ios-look .addr {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #b9bfca;
+}
+.ios-look .tap {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff;
+  color: #0a66d6;
+  box-shadow: 0 0 0 2px #0a66d6;
+}
+.ios-look.icon-look {
+  justify-content: center;
+  padding: 0;
+  background: none;
+}
+.ios-look img {
+  border-radius: 10px;
+}
+.ios-url {
+  color: var(--text);
+  user-select: all;
+}
+.ios-end {
+  display: flex;
+  gap: var(--s2);
+}
+.ios-end > * {
+  flex: 1;
+}
+/* Aponta para a barra do Safari, logo abaixo da janela. */
+.ios-point {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+}
+/* No iOS 26 a barra do Safari pode flutuar por cima do fim da página. */
+.ios-point.right {
+  justify-content: flex-end;
+  padding-bottom: 56px;
+}
+.ios-point svg {
+  animation: ios-point 1.1s ease-in-out infinite;
+}
+@keyframes ios-point {
+  50% {
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ios-point svg {
+    animation: none;
+  }
+}
