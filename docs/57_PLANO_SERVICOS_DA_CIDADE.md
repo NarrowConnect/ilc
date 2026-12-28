@@ -47,10 +47,10 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 
 | Etapa | O que entra | Migration | Situação |
 | --- | --- | --- | --- |
-| 1 | Aviões por nível e posts automáticos | `0063_feed_automatico` | Pronta na branch |
-| 2 | Fim das duas carreiras, jogos abertos e Chamados | `0064_fim_policia_bombeiros` | Pronta na branch |
-| 3 | Coleta e saúde | `0065_coleta_e_saude` | Pronta na branch |
-| 4 | Ônibus e táxi | `0066_onibus_e_taxi` | Pronta na branch |
+| 1 | Aviões por nível e posts automáticos | `0063_feed_automatico` | Na `main` em 28/12/2026 |
+| 2 | Fim das duas carreiras, jogos abertos e Chamados | `0064_fim_policia_bombeiros` | Na `main` em 28/12/2026 |
+| 3 | Coleta e saúde | `0065_coleta_e_saude` | Na `main` em 28/12/2026 |
+| 4 | Ônibus e táxi | `0066_onibus_e_taxi` | Na `main` em 28/12/2026 |
 
 ### Etapa 1: aviões por nível e posts automáticos
 

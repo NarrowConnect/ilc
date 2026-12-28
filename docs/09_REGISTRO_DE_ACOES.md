@@ -1735,6 +1735,11 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** `shared/arcade`, `shared/incidents.ts`, `shared/town.ts`, `web/src/arcade` e `world/life.ts`. Migration `0066_onibus_e_taxi`. Sem APK novo.
 - **Pendente:** autorização para a `main`; deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada; conferir os quatro lugares no mapa de produção e jogar num celular de verdade.
 
+## 2026-12-28 — Serviços da cidade na main
+
+- **Decidido (dono):** "pode subir na main por favor", para as quatro etapas do [doc 57](57_PLANO_SERVICOS_DA_CIDADE.md).
+- **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada (migrations 0063 a 0066, sem APK novo); conferir os quatro lugares no mapa de produção e jogar num celular de verdade.
+
 ---
 
 ## Próximos passos (em ordem)
