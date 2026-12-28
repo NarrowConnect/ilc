@@ -1,5 +1,5 @@
 /* global console, document, process */
-// PDF do plano de serviços da cidade (doc 56): node scripts/prototipos/pdf-cidade.mjs <pasta das imagens> <saída.pdf>
+// PDF do plano de serviços da cidade (doc 57): node scripts/prototipos/pdf-cidade.mjs <pasta das imagens> <saída.pdf>
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';

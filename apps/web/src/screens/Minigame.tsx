@@ -11,7 +11,7 @@ import { finaleOf } from '../ui/finale-rules';
 import { BEAT, Count, FinaleView } from '../ui/Finale';
 import { useExplain } from '../ui/Hint';
 import { buzz, GAME_SCENES, play, useAmbient } from '../sound';
-import { FeiraMap, feiraFinale, feiraGifts, FeiraRanking, type FeiraMapInfo } from './FeiraMap';
+import { PhaseMap, phaseFinale, phaseGifts, PhaseRanking, type PhaseMapInfo } from './PhaseMap';
 import './Minigame.css';
 
 // Os jogos em 3D só baixam quando alguém começa uma partida.
@@ -39,7 +39,7 @@ export interface MinigameInfo {
   ready: boolean;
   /** Novos mini jogos: o nível em que a pessoa está neste jogo. */
   level?: arcade.ArcadeLevel;
-  /** Jogo com mapa de fases (Feira Nacional): quantas são; `level` é a fase aberta. */
+  /** Jogo com mapa de fases (Feira e Balões): quantas são; `level` é a fase aberta. */
   phases?: number;
   /** Jogo de carreira (doc 43): de quem é, quanto XP dá e se está fechado para a pessoa. */
   career?: { id: string; name: string };
@@ -181,17 +181,17 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
       .catch(() => setToday(null));
   }, [phase.step]);
 
-  // Feira Nacional (doc 55): o mapa de fases toma o lugar das regras antes de começar.
-  const [map, setMap] = useState<FeiraMapInfo | null>(null);
+  // Jogos com mapa (docs 55 e 56): o mapa de fases toma o lugar das regras antes de começar.
+  const [map, setMap] = useState<PhaseMapInfo | null>(null);
   const [mapFailed, setMapFailed] = useState(false);
   const [pick, setPick] = useState<number | null>(null);
   const loadMap = useCallback(() => {
     if (!opened.phases) return;
     setMapFailed(false);
-    api<FeiraMapInfo>('/feira')
+    api<PhaseMapInfo>(`/arcade/${opened.id}/map`)
       .then(setMap)
       .catch(() => setMapFailed(true));
-  }, [opened.phases]);
+  }, [opened.phases, opened.id]);
   useEffect(() => {
     if (phase.step === 'intro') loadMap();
   }, [phase.step, loadMap]);
@@ -277,7 +277,8 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
       <main className="page">
         {game.phases && (phase.step === 'intro' || phase.step === 'starting') ? (
           map ? (
-            <FeiraMap
+            <PhaseMap
+              game={game.id}
               map={map}
               pick={pick}
               onPick={setPick}
@@ -779,9 +780,9 @@ function Result({
   game: MinigameInfo;
   session: Session<unknown>;
   result: Finish;
-  /** Mapa da Feira como estava antes desta partida. */
-  map: FeiraMapInfo | null;
-  /** Na Feira, abre o mapa já na fase indicada. */
+  /** Mapa de fases como estava antes desta partida. */
+  map: PhaseMapInfo | null;
+  /** Nos jogos com fases, abre o mapa já na fase indicada. */
   onAgain: (phase?: number) => void;
   onClose: () => void;
 }) {
@@ -792,9 +793,9 @@ function Result({
   const arc =
     game.level && data ? arcadeSummary(game.id as arcade.ArcadeId, data as Record<string, number>) : null;
   const played = (session.public as { level?: number }).level ?? 0;
-  const fair = game.phases && data ? (data as Record<string, number>) : null;
-  const f = fair
-    ? feiraFinale(fair, result.score, map)
+  const phased = game.phases && data ? (data as Record<string, number>) : null;
+  const f = phased
+    ? phaseFinale(game.id, phased, result.score, map)
     : finaleOf({
         score: result.score,
         passed: result.passed,
@@ -804,7 +805,7 @@ function Result({
         // Só quem jogou no próprio nível abre o próximo.
         levelUpScore: arc && played < 3 && played === game.level ? arcade.ARCADE_LEVEL_UP_SCORE : undefined,
       });
-  const gifts = fair ? feiraGifts(fair, map) : [];
+  const gifts = phased ? phaseGifts(game.id, phased, map) : [];
   const parcels = result.accelerators?.units ?? 0;
   const prizes: { to: number; show: (n: number) => string }[] = [];
   if (reward.grantedCents > 0) prizes.push({ to: reward.grantedCents, show: (n) => `+${money(n)}` });
@@ -820,11 +821,11 @@ function Result({
       <FinaleView
         f={f}
         quiet={!!game.level}
-        {...(fair ? { levelUpText: 'Próxima fase aberta' } : {})}
+        {...(phased ? { levelUpText: 'Próxima fase aberta' } : {})}
         art={<GameThumb id={game.id} />}
         score={(skip) =>
-          fair ? (
-            <Count to={fair.points!} show={(n) => n.toLocaleString('pt-BR')} skip={skip} />
+          phased ? (
+            <Count to={phased.points!} show={(n) => n.toLocaleString('pt-BR')} skip={skip} />
           ) : rounds ? (
             `${rounds.filter((r) => r.right).length} de ${rounds.length}`
           ) : (
@@ -874,16 +875,22 @@ function Result({
       ) : reward.capped ? (
         <p className="sm">O teto diário de recompensas limitou o valor desta partida.</p>
       ) : null}
-      {fair ? (
+      {phased ? (
         <>
-          <FeiraRanking phase={fair.phase!} />
+          <PhaseRanking game={game.id} phase={phased.phase!} />
           <div className="mg-decide">
             <Button variant="secondary" onClick={() => onAgain()}>
               Mapa
             </Button>
-            <Button onClick={() => onAgain(fair.won ? Math.min(game.phases!, fair.phase! + 1) : fair.phase)}>
-              {fair.won ? null : <RotateCcw size={16} />}
-              {!fair.won ? 'Tentar de novo' : fair.phase! < game.phases! ? 'Próxima fase' : 'Jogar de novo'}
+            <Button
+              onClick={() => onAgain(phased.won ? Math.min(game.phases!, phased.phase! + 1) : phased.phase)}
+            >
+              {phased.won ? null : <RotateCcw size={16} />}
+              {!phased.won
+                ? 'Tentar de novo'
+                : phased.phase! < game.phases!
+                  ? 'Próxima fase'
+                  : 'Jogar de novo'}
             </Button>
           </div>
         </>

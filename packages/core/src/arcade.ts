@@ -5,7 +5,7 @@ import type { ActivityDefinition, ActivityRegistry } from './activities.js';
 import { perksOf } from './career-skills.js';
 import { grantXp } from './careers.js';
 import { DomainError } from './errors.js';
-import { feiraOpenPhase, feiraSave, feiraStartBoard } from './feira.js';
+import { phaseBoard, phaseMap, phaseSave } from './phases.js';
 import { getNumber } from './settings.js';
 
 type Conn = Pick<Db, 'select'>;
@@ -27,8 +27,8 @@ export const arcadeCode = (id: string) => `arcade.${id}`;
 
 /** O nível abre com nota alta no anterior; sai do histórico, então o cliente não escolhe. */
 export async function arcadeLevel(db: Db, userId: string, id: string): Promise<arcade.ArcadeLevel> {
-  // Na Feira o nível é a fase aberta no mapa.
-  if (id === 'feira') return (await feiraOpenPhase(db, userId)) as arcade.ArcadeLevel;
+  // Em jogo com mapa, o nível é a fase aberta.
+  if (arcade.arcadeGame(id)?.phases) return (await phaseMap(db, userId, id)).open as arcade.ArcadeLevel;
   const [r] = await db
     .select({ top: sql<number | null>`max((${activitySessions.publicState}->>'level')::int)` })
     .from(activitySessions)
@@ -122,8 +122,8 @@ function arcadeActivity(g: arcade.ArcadeGame): ActivityDefinition<ArcadePublic, 
           // As mesmas partidas pagas dos mini jogos de hoje: jogo novo não emite Đ a mais por dia.
           dailyLimitSetting: 'limits.minigames_per_day',
           dailyLimitScope: 'source',
-          ...(g.id === 'feira'
-            ? { onFinish: (tx, info) => feiraSave(tx, info.userId, info.graded.feedback, info.now) }
+          ...(g.phases
+            ? { onFinish: (tx, info) => phaseSave(tx, info.userId, g.id, info.graded.feedback, info.now) }
             : {}),
         }),
     minSeconds: g.minSeconds,
@@ -137,8 +137,8 @@ function arcadeActivity(g: arcade.ArcadeGame): ActivityDefinition<ArcadePublic, 
           `Este jogo é de quem está na carreira ${careerById(g.career)!.name}`,
           403,
         );
-      if (g.id === 'feira') {
-        const board = await feiraStartBoard(db, userId, rng, level);
+      if (g.phases) {
+        const board = await phaseBoard(db, userId, g.id, rng, level);
         return {
           public: { level: board.phase as arcade.ArcadeLevel, board },
           secret: { board, key: null },

@@ -2,7 +2,14 @@
  * Jogadores automáticos: medem se cada nível é possível e quanto rende (`arcade.test.ts`).
  * `skill` vai de 0 (distraído) a 1 (atento). Não entram no aplicativo.
  */
-import { baloesPath, baloesShoot, baloesStart, type BaloesPublic } from './baloes.js';
+import {
+  baloesDone,
+  baloesPick,
+  baloesShoot,
+  baloesStart,
+  type BaloesPublic,
+  type BaloesState,
+} from './baloes.js';
 import type { Rand } from './base.js';
 import { roll } from './base.js';
 import { cargaStart, cargaTick, type CargaPublic } from './carga.js';
@@ -309,17 +316,40 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
 
   baloes(p: BaloesPublic, skill, r) {
     let s = baloesStart(p);
-    const out: number[] = [];
+    const out: unknown[] = [];
+    // O que ajuda a vencer: objetivos primeiro, depois mural baixo e especial ganho.
+    const value = (x: BaloesState) => {
+      const done = baloesDone(p, x);
+      const goals = p.goals.reduce((a, g, i) => a + (done[i]! / g.n) * 100, 0);
+      const powers = x.queue.filter((q) => q >= 5).length;
+      return (x.won ? 1e6 : 0) + goals + (x.popped - s.popped) * 1.2 + powers * 6 - x.rows.length * 2;
+    };
+    const tries = (from: BaloesState, step: number) => {
+      let best = { aim: 0, v: -1e9 };
+      for (let aim = -280; aim <= 280; aim += step) {
+        const v = value(baloesShoot(p, from, aim));
+        if (v > best.v) best = { aim, v };
+      }
+      return best;
+    };
     while (!s.done) {
-      let best = { aim: roll(r, 400) - 200, v: -1 };
-      if (r() < 0.25 + skill * 0.75)
-        for (let aim = -280; aim <= 280; aim += 20) {
-          const n = baloesShoot(p, s, aim);
-          const v = (n.popped - s.popped) * 10 - baloesPath(s, aim).row;
-          if (best.v < 0 ? v > -99 && (best = { aim, v: v + 100 }) : v + 100 > best.v)
-            best = { aim, v: v + 100 };
-        }
-      const aim = Math.max(-300, Math.min(300, best.aim + Math.round((r() - 0.5) * (1 - skill) * 60)));
+      let aim = roll(r, 400) - 200;
+      if (r() < 0.25 + skill * 0.75) {
+        let best = tries(s, 20);
+        // Quem presta atenção olha também os outros balões da fila.
+        if (r() < skill)
+          for (let i = 1; i < s.queue.length; i++) {
+            const n = baloesPick(p, s, i);
+            const t = tries(n, 28);
+            if (t.v <= best.v + 1) continue;
+            out.push([0, i]);
+            s = n;
+            best = t;
+            break;
+          }
+        aim = best.aim;
+      }
+      aim = Math.max(-300, Math.min(300, aim + Math.round((r() - 0.5) * (1 - skill) * 60)));
       out.push(aim);
       s = baloesShoot(p, s, aim);
     }

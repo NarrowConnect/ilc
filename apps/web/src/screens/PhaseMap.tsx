@@ -1,28 +1,25 @@
 import { arcade } from '@nd/shared';
-import { Lock, Move, Play, Plus, RotateCcw, Shuffle, Sparkles, Star } from 'lucide-react';
+import { Lock, Play, RotateCcw, Star } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, ApiError } from '../api';
-import { goalArt, goalName, hammerArt, HELP_NAMES } from '../arcade/feira-art';
+import { phaseBook } from '../arcade/phase-book';
 import { money } from '../format';
 import { Button, LoadFail, Sheet, Spinner } from '../ui';
 import type { Finale } from '../ui/finale-rules';
 import { ConfirmButton, useExplain } from '../ui/Hint';
 import { Round } from '../ui/Round';
-import './FeiraMap.css';
+import './PhaseMap.css';
 
-const { FEIRA_HELPS, FEIRA_PHASES, FEIRA_PLACES } = arcade;
-const LAST = FEIRA_PHASES.length;
-const PER_PLACE = LAST / FEIRA_PLACES.length;
 const STEP = 86;
 /** O caminho serpenteia: posição de cada fase, de 0 a 100 na largura. */
 const SWAY = [50, 72, 82, 70, 48, 27, 17, 29];
 const xOf = (n: number) => SWAY[(n - 1) % SWAY.length]!;
 
-export interface FeiraMapInfo {
+export interface PhaseMapInfo {
   open: number;
   round: number;
   phases: { phase: number; stars: number; points: number }[];
-  helps: arcade.FeiraHelps;
+  helps: arcade.PhaseHelps;
   finished: boolean;
 }
 interface Rank {
@@ -32,27 +29,6 @@ interface Rank {
   hasAvatar: boolean;
   me: boolean;
 }
-
-/** O que cada obstáculo faz, contado na primeira fase em que ele aparece. */
-const NEWS: Partial<Record<arcade.FeiraGoal['kind'] | 'net', string>> = {
-  dust: 'Junte produtos em cima da poeira para limpar o chão. A clara tem duas camadas.',
-  crate: 'Junte produtos ao lado do caixote para quebrar. Cada cinta de metal pede uma batida a mais.',
-  parcel: 'Leve a encomenda até a última casa da coluna, juntando os produtos embaixo dela.',
-  ants: 'Junte produtos ao lado das formigas. Se nenhuma sair na jogada, elas tomam mais uma casa.',
-  net: 'Produto na rede não anda. Junte outros iguais a ele para soltar.',
-};
-const obstacles = (n: number) => {
-  const map = FEIRA_PHASES[n - 1]!.map.join('');
-  return (
-    [
-      ['dust', /[dD]/],
-      ['crate', /[123]/],
-      ['parcel', /e/],
-      ['ants', /f/],
-      ['net', /n/],
-    ] as const
-  ).flatMap(([k, r]) => (r.test(map) ? [k] : []));
-};
 
 export function Stars({ n, size = 15 }: { n: number; size?: number }) {
   return (
@@ -65,15 +41,15 @@ export function Stars({ n, size = 15 }: { n: number; size?: number }) {
 }
 
 /** Posição entre a pessoa e quem ela segue. */
-export function FeiraRanking({ phase }: { phase: number }) {
+export function PhaseRanking({ game, phase }: { game: string; phase: number }) {
   const [items, setItems] = useState<Rank[] | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setFailed(false);
-    api<{ items: Rank[] }>(`/feira/phases/${phase}/ranking`)
+    api<{ items: Rank[] }>(`/arcade/${game}/phases/${phase}/ranking`)
       .then((r) => setItems(r.items))
       .catch(() => setFailed(true));
-  }, [phase]);
+  }, [game, phase]);
   useEffect(load, [load]);
   if (failed) return <LoadFail retry={load} />;
   if (!items) return <Spinner quiet />;
@@ -95,8 +71,9 @@ export function FeiraRanking({ phase }: { phase: number }) {
   );
 }
 
-/** Mapa das 40 fases da Feira Nacional (doc 55). */
-export function FeiraMap({
+/** Mapa das fases de um jogo (docs 55 e 56). */
+export function PhaseMap({
+  game,
   map,
   pick,
   onPick,
@@ -107,7 +84,8 @@ export function FeiraMap({
   onStart,
   onChange,
 }: {
-  map: FeiraMapInfo;
+  game: string;
+  map: PhaseMapInfo;
   pick: number | null;
   onPick: (n: number | null) => void;
   busy: boolean;
@@ -115,9 +93,12 @@ export function FeiraMap({
   prizeCents: number;
   paidLeft: number | null;
   onStart: (phase: number) => void;
-  onChange: (m: FeiraMapInfo) => void;
+  onChange: (m: PhaseMapInfo) => void;
 }) {
   const explain = useExplain();
+  const book = phaseBook(game);
+  const last = book.phases.length;
+  const perPlace = last / book.places.length;
   const here = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
@@ -125,23 +106,25 @@ export function FeiraMap({
   }, [map.open, map.round]);
   const won = new Map(map.phases.map((p) => [p.phase, p]));
   const total = map.phases.reduce((a, p) => a + p.stars, 0);
-  const y = (n: number) => (LAST - n) * STEP + STEP * 0.75;
-  const path = FEIRA_PHASES.map((_, i) => {
-    const n = i + 1;
-    if (n === 1) return `M${xOf(1)} ${y(1)}`;
-    const mid = (y(n) + y(n - 1)) / 2;
-    return `C${xOf(n - 1)} ${mid} ${xOf(n)} ${mid} ${xOf(n)} ${y(n)}`;
-  }).join('');
+  const y = (n: number) => (last - n) * STEP + STEP * 0.75;
+  const path = book.phases
+    .map((_, i) => {
+      const n = i + 1;
+      if (n === 1) return `M${xOf(1)} ${y(1)}`;
+      const mid = (y(n) + y(n - 1)) / 2;
+      return `C${xOf(n - 1)} ${mid} ${xOf(n)} ${mid} ${xOf(n)} ${y(n)}`;
+    })
+    .join('');
   const restart = async () => {
     setFailed(null);
     try {
-      onChange(await api<FeiraMapInfo>('/feira/restart', { body: {} }));
+      onChange(await api<PhaseMapInfo>(`/arcade/${game}/restart`, { body: {} }));
     } catch (e) {
       setFailed(e instanceof ApiError ? e.message : 'Não foi possível recomeçar');
       throw e;
     }
   };
-  const phase = pick ? FEIRA_PHASES[pick - 1]! : null;
+  const phase = pick ? book.phases[pick - 1]! : null;
   const best = pick ? won.get(pick) : undefined;
 
   return (
@@ -150,29 +133,22 @@ export function FeiraMap({
         <div>
           <Star size={20} fill="currentColor" className="gold" />
           <b>
-            {total} de {LAST * 3}
+            {total}/{last * 3}
           </b>
         </div>
-        {FEIRA_HELPS.map((h, k) => (
+        {book.helps.map((h, k) => (
           <button
-            key={h}
-            aria-label={`${HELP_NAMES[h].name}: ${map.helps[k]}`}
+            key={h.name}
+            aria-label={`${h.name}: ${map.helps[k]}`}
             onClick={() =>
               explain({
-                icon:
-                  k === 0 ? <img src={hammerArt()} alt="" width={30} /> : k === 1 ? <Plus /> : <Shuffle />,
-                title: HELP_NAMES[h].name,
-                text: `${HELP_NAMES[h].text} Você tem ${map.helps[k]}. Ganhe mais ao fazer 3 estrelas numa fase pela primeira vez e ao vencer as fases 5, 10, 15 e assim por diante. Cada ajuda vale uma vez por partida.`,
+                icon: <span className="fm-help">{h.icon}</span>,
+                title: h.name,
+                text: `${h.text} Você tem ${map.helps[k]}. Ganhe mais ao fazer 3 estrelas numa fase pela primeira vez e ao vencer as fases 5, 10, 15 e assim por diante. Cada ajuda vale uma vez por partida.`,
               })
             }
           >
-            {k === 0 ? (
-              <img src={hammerArt()} alt="" />
-            ) : k === 1 ? (
-              <Plus size={20} />
-            ) : (
-              <Shuffle size={19} />
-            )}
+            {h.icon}
             <b>{map.helps[k]}</b>
           </button>
         ))}
@@ -192,24 +168,23 @@ export function FeiraMap({
       ) : null}
       {failed ? <div className="mg-error">{failed}</div> : null}
 
-      <div className="fm-map" style={{ height: LAST * STEP + 30 }}>
-        {FEIRA_PLACES.map((name, k) => (
+      <div className={`fm-map ${book.look}`} style={{ height: last * STEP + 30 }}>
+        {book.places.map((name, k) => (
           <section
             key={name}
             className={`fm-place p${k}`}
-            style={{ top: (FEIRA_PLACES.length - 1 - k) * PER_PLACE * STEP, height: PER_PLACE * STEP }}
+            style={{ top: (book.places.length - 1 - k) * perPlace * STEP, height: perPlace * STEP }}
           >
             <h2>{name}</h2>
           </section>
         ))}
-        <svg viewBox={`0 0 100 ${LAST * STEP + 30}`} preserveAspectRatio="none" aria-hidden="true">
+        <svg viewBox={`0 0 100 ${last * STEP + 30}`} preserveAspectRatio="none" aria-hidden="true">
           <path d={path} />
         </svg>
-        {FEIRA_PHASES.map((p, i) => {
-          const img = p.goals.map(goalArt).find(Boolean);
+        {book.scene.map((img, i) => {
           const n = i + 1;
           // Perto da divisa fica o nome do lugar.
-          return img && n % 2 === 0 && n % PER_PLACE !== 2 ? (
+          return img && n % 2 === 0 && n % perPlace !== 2 ? (
             <div
               key={n}
               className="fm-stall"
@@ -220,7 +195,7 @@ export function FeiraMap({
             </div>
           ) : null;
         })}
-        {FEIRA_PHASES.map((_, i) => {
+        {book.phases.map((_, i) => {
           const n = i + 1;
           const w = won.get(n);
           const locked = n > map.open;
@@ -256,33 +231,22 @@ export function FeiraMap({
           <div className="fm-phase">
             <div className="between">
               <span className="fm-moves">
-                <Move size={19} /> {phase.moves} jogadas
+                {book.turn} {phase.turns}
               </span>
               <Stars n={best?.stars ?? 0} size={26} />
             </div>
             <ul className="fm-goals">
-              {phase.goals.map((g, i) => {
-                const img = goalArt(g);
-                return (
-                  <li key={i}>
-                    {img ? (
-                      <img src={img} alt="" />
-                    ) : g.kind === 'points' ? (
-                      <Star size={34} fill="currentColor" className="gold" />
-                    ) : (
-                      <span className="fm-dust">
-                        <Sparkles size={26} />
-                      </span>
-                    )}
-                    <b>{g.n.toLocaleString('pt-BR')}</b>
-                    <span>{goalName(g)}</span>
-                  </li>
-                );
-              })}
+              {phase.goals.map((g) => (
+                <li key={g.name}>
+                  {g.art}
+                  <b>{g.n.toLocaleString('pt-BR')}</b>
+                  <span>{g.name}</span>
+                </li>
+              ))}
             </ul>
-            {obstacles(pick).map((k) => (
-              <p key={k} className="fm-tip">
-                {NEWS[k]}
+            {phase.tips.map((t) => (
+              <p key={t} className="fm-tip">
+                {t}
               </p>
             ))}
             {best ? (
@@ -293,7 +257,7 @@ export function FeiraMap({
                   : ''}
               </p>
             ) : null}
-            <FeiraRanking key={pick} phase={pick} />
+            <PhaseRanking key={pick} game={game} phase={pick} />
             {error ? <div className="mg-error">{error}</div> : null}
             <div className="sheet-foot">
               <p className="sm">
@@ -312,21 +276,28 @@ export function FeiraMap({
   );
 }
 
-/** Fim de uma partida da Feira: as estrelas vêm dos pontos, e vencer é sempre a nota cheia. */
-export function feiraFinale(d: Record<string, number>, score: number, before: FeiraMapInfo | null): Finale {
+/** Fim de uma partida com fases: as estrelas vêm dos pontos, e vencer é sempre a nota cheia. */
+export function phaseFinale(
+  game: string,
+  d: Record<string, number>,
+  score: number,
+  before: PhaseMapInfo | null,
+): Finale {
+  const book = phaseBook(game);
+  const last = book.phases.length;
   const stars = d.stars as Finale['stars'];
   const old = before?.phases.find((p) => p.phase === d.phase);
-  const goal = FEIRA_PHASES[d.phase! - 1]!.stars[stars - 1];
+  const goal = book.phases[d.phase! - 1]!.stars[stars - 1];
   const record = stars > 0 && !!old && d.points! > old.points;
-  const levelUp = stars > 0 && !old && d.phase! < LAST;
+  const levelUp = stars > 0 && !old && d.phase! < last;
   return {
     stars,
     title: !stars
       ? score >= 40
         ? 'Foi por pouco'
         : 'Valeu o treino'
-      : d.phase === LAST && !old
-        ? 'Você venceu a Grande Feira!'
+      : d.phase === last && !old
+        ? book.champion
         : ['Conseguiu!', 'Muito bem!', 'Excelente!'][stars - 1]!,
     next:
       stars && goal
@@ -334,15 +305,15 @@ export function feiraFinale(d: Record<string, number>, score: number, before: Fe
         : null,
     record,
     levelUp,
-    party: stars === 3 || (stars > 0 && d.phase === LAST) ? 'grande' : levelUp || record ? 'pequeno' : null,
+    party: stars === 3 || (stars > 0 && d.phase === last) ? 'grande' : levelUp || record ? 'pequeno' : null,
   };
 }
 
 /** Ajudas que esta partida rendeu, em palavras. */
-export function feiraGifts(d: Record<string, number>, before: FeiraMapInfo | null): string[] {
+export function phaseGifts(game: string, d: Record<string, number>, before: PhaseMapInfo | null): string[] {
   if (!d.stars || !before) return [];
   const old = before.phases.find((p) => p.phase === d.phase)?.stars ?? 0;
   return arcade
-    .feiraGift(d.phase!, old, d.stars)
-    .flatMap((n, i) => (n ? [`+${n} ${HELP_NAMES[FEIRA_HELPS[i]!].name}`] : []));
+    .phaseGift(d.phase!, old, d.stars)
+    .flatMap((n, i) => (n ? [`+${n} ${phaseBook(game).helps[i]!.name}`] : []));
 }

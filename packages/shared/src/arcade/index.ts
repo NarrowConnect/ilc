@@ -24,6 +24,7 @@ import { vistoria } from './vistoria.js';
 
 export * from './base.js';
 export * from './baloes.js';
+export * from './baloes-phases.js';
 export * from './carga.js';
 export * from './corrida.js';
 export * from './feira.js';

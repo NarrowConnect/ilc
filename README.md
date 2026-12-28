@@ -55,7 +55,8 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/51_MANUTENCAO.md`](docs/51_MANUTENCAO.md)                                               | Manutenção do jogo durante o deploy                                                                 |
 | [`docs/54_CONSTITUICAO_E_HINO.md`](docs/54_CONSTITUICAO_E_HINO.md)                             | Constituição para ler em Governo e hino                                                             |
 | [`docs/55_FEIRA_NACIONAL.md`](docs/55_FEIRA_NACIONAL.md)                                       | Feira Nacional: mapa de 40 fases, peças, ajudas e dificuldade                                       |
-| [`docs/56_PLANO_SERVICOS_DA_CIDADE.md`](docs/56_PLANO_SERVICOS_DA_CIDADE.md)                   | Serviços da cidade: lixo, saúde, ônibus, táxi, aviões por nível e posts do governo (plano)          |
+| [`docs/56_BALOES_DA_PRACA.md`](docs/56_BALOES_DA_PRACA.md)                                     | Balões da Praça: 40 fases, fila, especiais, ajudas e o que é comum aos mapas de fases               |
+| [`docs/57_PLANO_SERVICOS_DA_CIDADE.md`](docs/57_PLANO_SERVICOS_DA_CIDADE.md)                   | Serviços da cidade: lixo, saúde, ônibus, táxi, aviões por nível e posts do governo (plano)          |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                                       | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |
@@ -124,5 +125,6 @@ pnpm install && pnpm -r build && pnpm test
 - **Avisos no celular (2.3.0):** código pronto, esperando as chaves ([detalhes](docs/36_AVISOS_NO_CELULAR.md)).
 - **Eventos da Democracia:** de volta, em Governo ([detalhes](docs/37_EVENTOS_DA_DEMOCRACIA.md)).
 - **Feira Nacional:** mapa de 40 fases, peças especiais que combinam, obstáculos, estrelas e ajudas ganhas jogando ([detalhes](docs/55_FEIRA_NACIONAL.md)).
+- **Balões da Praça:** mapa de 40 fases, escolha do balão na fila, especiais que se juntam e ajudas ([detalhes](docs/56_BALOES_DA_PRACA.md)).
 - **Bairro que cresce:** mapa maior, obras coletivas, polícia e bombeiros atendendo ocorrências, pesquisas que aparecem no mapa, porto com navios e trem de carga, aeroporto com pedidos urgentes, móveis, máquinas e pão especial nas empresas, quartel, teatro e estádio ([detalhes](docs/53_ETAPAS_DO_BAIRRO.md)).
 - Próximo: login com Google no APK e o resto da Fase 5. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).

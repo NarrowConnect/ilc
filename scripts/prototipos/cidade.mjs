@@ -1,5 +1,5 @@
 /* global Image, document, console, process */
-// Imagens do plano de serviços da cidade (doc 56): node scripts/prototipos/cidade.mjs <pasta> [cena…].
+// Imagens do plano de serviços da cidade (doc 57): node scripts/prototipos/cidade.mjs <pasta> [cena…].
 // `t-…` são telas (cidade.tsx) e precisam das fotos já gravadas na mesma pasta.
 import { spawn } from 'node:child_process';
 import path from 'node:path';

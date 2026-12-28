@@ -55,11 +55,8 @@ As peças caem passando por cima de buracos, caixotes e redes, que ficam no luga
 | --- | --- |
 | Regras, iguais na tela e no servidor | `packages/shared/src/arcade/feira.ts` |
 | As 40 fases, desenhadas em letras | `packages/shared/src/arcade/feira-phases.ts` |
-| Progresso, ajudas, posição e recomeço | `packages/core/src/feira.ts` |
-| Tabelas `feira_players` e `feira_phases` | migration `0060_feira_fases` |
-| Rotas `GET /feira`, `GET /feira/phases/:n/ranking`, `POST /feira/restart` | `apps/api/src/routes/activities.ts` |
+| Progresso, tabelas, rotas e mapa | Divididos com os Balões da Praça ([doc 56](56_BALOES_DA_PRACA.md), seção 6) |
 | Partida | `apps/web/src/arcade/Feira.tsx` |
-| Mapa, janela da fase e resultado | `apps/web/src/screens/FeiraMap.tsx` |
 | Desenho das peças | `scripts/prototipos/feira-pecas.mjs`, que grava em `apps/web/src/art/feira` |
 
 - O aparelho envia só os toques: `[casa, direção]`, ou `[casa, 2 + ajuda]`. O servidor refaz a partida, dá a nota e desconta as ajudas.
