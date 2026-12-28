@@ -23,7 +23,7 @@ import {
   type QuizItem,
 } from '@nd/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import type { ActivityDefinition, ActivityRegistry, Rng } from './activities.js';
+import type { ActivityDefinition, ActivityRegistry, QuizSecret, Rng } from './activities.js';
 import { getNumber } from './settings.js';
 import { DomainError } from './errors.js';
 import { convoyActivity, messageActivity, routeActivity, touchActivity } from './war.js';
@@ -77,9 +77,6 @@ export interface QuizPublic {
   secondsPerRound: number;
   rounds: { question: string; options: string[] }[];
 }
-interface QuizSecret {
-  rounds: { correct: number; explanation: string }[];
-}
 
 function makeQuiz(id: 'quiz' | 'quiz_diario'): ActivityDefinition<QuizPublic, QuizSecret> {
   const m = MINIGAMES[id];
@@ -89,6 +86,7 @@ function makeQuiz(id: 'quiz' | 'quiz_diario'): ActivityDefinition<QuizPublic, Qu
     title: m.title,
     source: m.source,
     passScore: rule.passScore,
+    instantFeedback: true,
     minSeconds: m.minSeconds,
     maxSeconds: minigameSeconds(id),
     dailyLimitSetting: rule.dailyLimit,

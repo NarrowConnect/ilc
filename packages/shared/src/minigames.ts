@@ -80,6 +80,8 @@ export const MINIGAME_REWARD: Record<
   despacho: { kind: 'democratas_por_nota', passScore: MINIGAME_PASS_SCORE },
   memoria: { kind: 'democratas_por_nota', passScore: MINIGAME_PASS_SCORE },
 };
+/** Tempo para ler se acertou e a explicação, entre uma pergunta e outra. Não sai do tempo de responder. */
+export const QUIZ_READ_SECONDS = 20;
 /** Prazo total da memória (as outras usam rodadas × segundos por rodada). */
 export const MEMORY_SECONDS = 90;
 

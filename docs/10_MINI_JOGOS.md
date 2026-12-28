@@ -51,6 +51,18 @@ Decisão do dono: seguir o PDF *Sistema Nacional de Quizzes* ([doc 12](12_QUIZZE
 - **Aba Jogos:** lista os três, com o prédio de cada um, "Ver no Mundo" e "Jogar".
 - **Admin:** o ícone na aba Jogos abre `/admin/jogos`, o conteúdo dos mini jogos.
 
+## Correção na hora (28/12/2026)
+
+Pedido do dono: saber se acertou ou errou antes de seguir para a próxima pergunta.
+
+- **Onde:** Quiz Diário, Quiz Constitucional e Quiz Profissional. A mesma tela (`QuizPlay`, com `reveal`) serve os três.
+- **Tela:** a certa fica verde com ✓, a errada fica vermelha com ✗, e aparecem "Você acertou!", "Você errou" ou "O tempo acabou", a explicação, o som e o botão "Próxima pergunta". O relógio da pergunta para. Sem toque, o jogo segue sozinho em 20 s (`QUIZ_READ_SECONDS`).
+- **Fora:** prova de ingresso e exame de promoção (o resultado vale nota e sai no fim), Copa (a correção só sai quando a edição fecha), Análise de Dados e Despacho.
+- **Servidor:** `POST /sessions/:id/answer` corrige uma pergunta e grava a resposta no gabarito da partida (`secretState.given`, sem migration). A primeira resposta é a que vale: nem repetir o pedido nem o envio final a trocam. Cada resposta soma o tempo de leitura ao prazo.
+- **Contra trapaça:** ver o primeiro resultado já gasta a partida que vale no dia. Quem sai no meio recebe pelo que acertou: na hora, pelo aviso "Parar o quiz?" (`POST /sessions/:id/leave`), ao abrir outra partida ou pelo worker, depois do prazo. A partida seguinte é treino.
+- **Sem conexão ou com servidor antigo:** a pergunta segue sem correção, e o resultado sai no fim, como antes.
+- Atividade nova com perguntas liga isso por `instantFeedback` em `ActivityDefinition`.
+
 ## Segurança (o servidor manda)
 
 - O gabarito fica em `activity_sessions.secret_state`. A resposta de `POST /activities/:code/sessions` não traz `correct`, `decision` nem `explanation`.

@@ -1565,7 +1565,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
-## 27/12/2026 — Feira Nacional com mapa de 40 fases
+## 28/12/2026 — Acertou ou errou na hora, nos quizzes
+
+- **Pedido do dono:** mostrar se a pessoa acertou ou errou logo após cada resposta, antes da próxima pergunta.
+- **Feito:** Quiz Diário, Constitucional e Profissional mostram a certa, a errada e a explicação na hora ([doc 10](10_MINI_JOGOS.md), Correção na hora). A prova de ingresso, o exame de promoção e a Copa seguem com o resultado no fim.
+- **Mudança de regra que veio junto:** ver o primeiro resultado já usa a partida que vale no dia. Quem para no meio recebe pelo que acertou, em vez de perder tudo. Sem isso, daria para ver o erro, sair e recomeçar até acertar tudo.
+- **Conferido:** testes novos da correção, do abandono e do recomeço; telas vistas no navegador a 384 e 320 px, com acerto, erro, tempo esgotado, parada no meio e falha do servidor.
+- **Sem** migration, parâmetro novo, APK novo ou mudança de prêmio. **Enviado à `main`** em 28/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
+## 28/12/2026 — Feira Nacional com mapa de 40 fases
 
 - **Pedido do dono:** aproximar a Feira do ritmo dos jogos de juntar três mais conhecidos, com perguntas a ele antes. **Escolhas dele:** 40 fases; tentar de novo à vontade; ajudas ganhas só jogando; posição entre quem a pessoa segue. Durante o trabalho pediu também combinar duas especiais iguais, carrinho de coluna e recomeçar o mapa depois da última fase, mantendo as ajudas.
 - **Relato dele:** cumpriu tudo na última jogada e viu 90%. Era a regra antiga, que guardava 10 pontos para jogadas que sobrassem. Agora cumprir tudo vale 100%.

@@ -1,11 +1,11 @@
-import { arcade, EMBLEMS, type MinigameId } from '@nd/shared';
-import { ArrowLeft, ChevronLeft, Check, RotateCcw, ScrollText, Trophy, X } from 'lucide-react';
+import { arcade, EMBLEMS, QUIZ_READ_SECONDS, type MinigameId } from '@nd/shared';
+import { ArrowLeft, ChevronLeft, Check, Clock, RotateCcw, ScrollText, Trophy, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { ARCADE_RULES, arcadeSummary } from '../arcade/info';
 import { navigate, useBack } from '../router';
 import { money } from '../format';
-import { Button, Card, LoadFail, Spinner, ProgressBar } from '../ui';
+import { Button, Card, glide, LoadFail, Spinner, ProgressBar } from '../ui';
 import { Art, GameThumb, type ArtId } from '../ui/Art';
 import { finaleOf } from '../ui/finale-rules';
 import { BEAT, Count, FinaleView } from '../ui/Finale';
@@ -141,10 +141,12 @@ const RULES: Record<AnyGame, string[]> = {
   quiz_diario: [
     '5 perguntas de conhecimentos gerais do mundo real: geografia, história, português, matemática, ciências e cultura.',
     '20 segundos por pergunta. Errar não desconta nada.',
+    'Você vê na hora se acertou, com a explicação.',
   ],
   quiz: [
     '5 perguntas sobre a Constituição fictícia da Democracia Gerenciada.',
     '20 segundos por pergunta. Cada acerto vale uma parcela de acelerador universal.',
+    'Você vê na hora se acertou, com a explicação.',
   ],
   despacho: [
     '5 processos chegam à sua mesa. Leia o pedido, os fatos e a norma.',
@@ -201,6 +203,7 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
       const session = await api<Session<unknown>>(`/activities/${game.code}/sessions`, {
         body: level ? { level } : {},
       });
+      answered.current = false;
       setPhase({ step: 'play', session });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Não foi possível começar a partida');
@@ -223,9 +226,31 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
     }
   }, []);
 
+  /** Já viu algum resultado: parar no meio fecha a partida com o que respondeu. */
+  const answered = useRef(false);
+  const stop = async (session: Session<unknown>) => {
+    setPhase({ step: 'sending' });
+    try {
+      const result = await api<Finish>(`/sessions/${session.sessionId}/leave`, { body: {} });
+      setPhase({ step: 'result', session, result });
+    } catch {
+      // Sem conexão ou rápido demais: o servidor fecha a partida sozinho.
+      onClose();
+    }
+  };
+
   const explain = useExplain();
   const leave = () => {
     if (phase.step !== 'play') return onClose();
+    if (answered.current && isQuiz(game.id)) {
+      const { session } = phase;
+      return explain({
+        icon: <ArrowLeft />,
+        title: 'Parar o quiz?',
+        text: 'Vale o que você já respondeu. As perguntas que faltam ficam em branco.',
+        action: { label: 'Parar', danger: true, run: () => void stop(session) },
+      });
+    }
     explain({
       icon: <ArrowLeft />,
       title: 'Sair da partida?',
@@ -278,7 +303,12 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
           />
         ) : null}
         {phase.step === 'play' && isQuiz(game.id) ? (
-          <QuizPlay session={phase.session as Session<QuizPub>} onDone={(s) => finish(phase.session, s)} />
+          <QuizPlay
+            reveal
+            session={phase.session as Session<QuizPub>}
+            onAnswered={() => (answered.current = true)}
+            onDone={(s) => finish(phase.session, s)}
+          />
         ) : null}
         {phase.step === 'play' && game.id === 'despacho' ? (
           <DespachoPlay
@@ -483,57 +513,150 @@ function Timer({
 
 export type QuizSession = Session<QuizPub>;
 
-/** Perguntas uma a uma, com tempo. Também é a prova da Copa. */
-export function QuizPlay({ session, onDone }: { session: Session<QuizPub>; onDone: (s: unknown) => void }) {
+interface RoundCheck {
+  chosen: number | null;
+  correct: number;
+  right: boolean;
+  explanation: string;
+}
+/** Corrige uma pergunta no servidor. Sem resposta em 6 s, o quiz segue e a correção fica para o fim. */
+const checkRound = (sessionId: string, round: number, answer: number | null) =>
+  Promise.race([
+    api<RoundCheck>(`/sessions/${sessionId}/answer`, { body: { round, answer } }).catch(() => null),
+    sleep(6000).then(() => null),
+  ]);
+
+/**
+ * Perguntas uma a uma, com tempo. Com `reveal`, cada resposta mostra na hora se acertou e a explicação
+ * (doc 10, Correção na hora); sem, é a prova da Copa, que só mostra a correção quando a edição fecha.
+ */
+export function QuizPlay({
+  session,
+  onDone,
+  reveal,
+  onAnswered,
+}: {
+  session: Session<QuizPub>;
+  onDone: (s: unknown) => void;
+  reveal?: boolean;
+  /** Avisa que a pessoa já viu um resultado. */
+  onAnswered?: () => void;
+}) {
   const { rounds, secondsPerRound } = session.public;
   const [i, setI] = useState(0);
   const answers = useRef<(number | null)[]>([]);
   const at = useRef(0);
-  const answer = (v: number | null, from = i) => {
-    // O tempo e o toque podem terminar juntos: cada pergunta só avança uma vez.
+  /** Pergunta já respondida: o tempo e o toque podem terminar juntos. */
+  const locked = useRef(-1);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  // Tela baixa: a correção rolou a página, e a pergunta nova precisa aparecer desde o começo.
+  const top = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (i > 0) top.current?.scrollIntoView({ block: 'end' });
+  }, [i]);
+  // A escolha fica marcada enquanto a resposta é conferida, ou por um instante antes da próxima.
+  const [picked, setPicked] = useState<number | null>(null);
+  const [check, setCheck] = useState<RoundCheck | null>(null);
+  const [frozen, setFrozen] = useState<number | null>(null);
+
+  const next = (from: number) => {
     if (at.current !== from) return;
     at.current = from + 1;
-    answers.current[i] = v;
-    if (i + 1 < rounds.length) setI(i + 1);
+    setPicked(null);
+    setCheck(null);
+    setFrozen(null);
+    if (from + 1 < rounds.length) setI(from + 1);
     else onDone({ answers: rounds.map((_, k) => answers.current[k] ?? null) });
   };
-  const left = useCountdown(secondsPerRound, i, () => answer(picked));
-  // A escolha fica marcada por um instante antes de passar à próxima.
-  const [picked, setPicked] = useState<number | null>(null);
-  const pick = (k: number) => {
-    if (picked !== null) return;
-    setPicked(k);
-    buzz(10);
-    setTimeout(() => {
-      setPicked(null);
-      answer(k);
-    }, 260);
+  const answer = async (v: number | null) => {
+    if (locked.current >= i) return;
+    locked.current = i;
+    answers.current[i] = v;
+    setPicked(v);
+    if (v !== null) buzz(10);
+    if (!reveal) {
+      if (v === null) next(i);
+      else setTimeout(() => alive.current && next(i), 260);
+      return;
+    }
+    setFrozen(v === null ? 0 : left);
+    onAnswered?.();
+    const r = await checkRound(session.sessionId, i, v);
+    if (!alive.current) return;
+    if (!r) return next(i);
+    play(r.right ? 'certo' : 'erro');
+    if (!r.right) buzz([30, 40, 30]);
+    setCheck(r);
   };
+  const left = useCountdown(secondsPerRound, i, () => void answer(null));
+  const last = i + 1 === rounds.length;
   const r = rounds[i]!;
   return (
     <>
       <Timer
-        left={left}
+        left={frozen ?? left}
         total={secondsPerRound}
         label={`Pergunta ${i + 1} de ${rounds.length}`}
         step={i}
         steps={rounds.length}
       />
-      <h2 className="mg-q">{r.question}</h2>
+      <h2 className="mg-q" ref={top}>
+        {r.question}
+      </h2>
       <div className="mg-options">
-        {r.options.map((o, k) => (
-          <button
-            key={`${i}-${k}`}
-            className={`mg-opt ${picked === k ? 'on' : ''}`}
-            aria-pressed={picked === k}
-            onClick={() => pick(k)}
-          >
-            <span className="mg-letter">{'ABCD'[k]}</span>
-            {o}
-          </button>
-        ))}
+        {r.options.map((o, k) => {
+          const mark = !check ? '' : k === check.correct ? 'right' : k === check.chosen ? 'wrong' : 'off';
+          return (
+            <button
+              key={`${i}-${k}`}
+              data-som={reveal ? 'proprio' : undefined}
+              className={`mg-opt ${picked === k ? 'on' : ''} ${mark}`}
+              aria-pressed={picked === k}
+              aria-disabled={frozen !== null || undefined}
+              onClick={() => void answer(k)}
+            >
+              <span className="mg-letter">{'ABCD'[k]}</span>
+              <span className="grow">{o}</span>
+              {mark === 'right' ? (
+                <Check size={20} aria-label="Certa" />
+              ) : mark === 'wrong' ? (
+                <X size={20} aria-label="Errada" />
+              ) : null}
+            </button>
+          );
+        })}
       </div>
+      {check ? <Verdict key={i} check={check} last={last} onNext={() => next(i)} /> : null}
     </>
+  );
+}
+
+/** Acertou ou errou, com a explicação. Segue no toque, ou sozinho quando acaba o tempo de leitura. */
+function Verdict({ check, last, onNext }: { check: RoundCheck; last: boolean; onNext: () => void }) {
+  const left = useCountdown(QUIZ_READ_SECONDS, 'ler', onNext);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'end', behavior: glide() });
+  }, []);
+  return (
+    <div className={`mg-verdict ${check.right ? 'ok' : 'bad'}`} ref={box}>
+      <div role="status">
+        <b>
+          {check.right ? <Check size={22} /> : check.chosen === null ? <Clock size={22} /> : <X size={22} />}
+          {check.right ? 'Você acertou!' : check.chosen === null ? 'O tempo acabou' : 'Você errou'}
+        </b>
+        <p>{check.explanation}</p>
+      </div>
+      <Button block onClick={onNext}>
+        {last ? 'Ver resultado' : 'Próxima pergunta'} ({Math.ceil(left)})
+      </Button>
+    </div>
   );
 }
 

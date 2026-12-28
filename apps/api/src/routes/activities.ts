@@ -1,4 +1,5 @@
 import {
+  answerRound,
   arcadeCode,
   arcadeLevel,
   arcadeOpen,
@@ -175,6 +176,21 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
     // Só a resposta é lida; qualquer outro campo (valor, nota, tempo) é ignorado.
     const { submission } = z.object({ submission: z.unknown() }).parse(req.body ?? {});
     return finishSession(ctx.db, ctx.activities, req.user!.id, id, submission);
+  });
+
+  /** Quiz: corrige uma pergunta na hora. Resposta nula é tempo esgotado. */
+  app.post('/sessions/:id/answer', limited, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { round, answer } = z
+      .object({ round: z.number().int().min(0).max(50), answer: z.number().int().min(0).max(3).nullable() })
+      .parse(req.body);
+    return answerRound(ctx.db, ctx.activities, req.user!.id, id, round, answer);
+  });
+
+  /** Quiz: parar no meio. Vale o que já foi respondido. */
+  app.post('/sessions/:id/leave', limited, async (req) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    return finishSession(ctx.db, ctx.activities, req.user!.id, id, null, { settle: true });
   });
 
   app.get('/rewards/today', citizen, async (req) =>

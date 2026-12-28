@@ -24,7 +24,7 @@ import {
   Target,
   Users,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { navigate } from '../router';
 import { money } from '../format';
@@ -34,7 +34,7 @@ import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
 import { RankClock, type RankDays } from '../ui/RankClock';
 import { CareerSkills } from './CareerSkills';
-import { MinigamePage, type MinigameInfo } from './Minigame';
+import { MinigamePage, QuizPlay, type MinigameInfo, type QuizSession } from './Minigame';
 import { GameThumb, Thumb, type ArtId } from '../ui/Art';
 
 interface Promotion {
@@ -598,23 +598,28 @@ function Exam({
   onClose: () => void;
 }) {
   const toast = useToast();
-  const [game, setGame] = useState<{ id: string; rounds: Round[]; until: number | null } | null>(null);
+  const [game, setGame] = useState<{
+    id: string;
+    rounds: Round[];
+    until: number | null;
+    session: QuizSession;
+  } | null>(null);
+  const answered = useRef(false);
+  const explain = useExplain();
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [result, setResult] = useState<Played | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<{ sessionId: string; deadlineAt?: string; public: { rounds: Round[] } }>(
-      `/activities/carreira.${mode}.${career.id}/sessions`,
-      {
-        method: 'POST',
-      },
-    )
+    api<QuizSession>(`/activities/carreira.${mode}.${career.id}/sessions`, {
+      method: 'POST',
+    })
       .then((s) =>
         setGame({
           id: s.sessionId,
           rounds: s.public.rounds,
           until: s.deadlineAt ? Date.parse(s.deadlineAt) : null,
+          session: s,
         }),
       )
       .catch((e) => {
@@ -628,11 +633,18 @@ function Exam({
     const next = [...answers, i];
     setAnswers(next);
     if (next.length < game.rounds.length) return;
+    await send('finish', { submission: { answers: next } });
+  };
+  const send = async (how: 'finish' | 'leave', body: object) => {
+    if (!game) return;
     setBusy(true);
     try {
-      const r = await api<Played>(`/sessions/${game.id}/finish`, {
-        body: { submission: { answers: next } },
-      });
+      // O servidor recusa quiz respondido rápido demais.
+      if (how === 'finish' && mode === 'quiz') {
+        const minAt = Date.parse(game.session.startedAt) + game.session.minSeconds * 1000 + 300;
+        await new Promise((ok) => setTimeout(ok, Math.max(0, minAt - Date.now())));
+      }
+      const r = await api<Played>(`/sessions/${game.id}/${how}`, { body });
       setResult(r);
       const passed = passPct === undefined ? r.score === 100 : r.score >= passPct;
       play(passed ? 'conquista' : passPct === undefined ? 'certo' : 'aviso');
@@ -646,11 +658,21 @@ function Exam({
   };
 
   const round = game && !result ? game.rounds[answers.length] : null;
+  const playing = !!game && !result && !busy && mode === 'quiz';
+  const leave = () => {
+    if (!playing || !answered.current) return onClose();
+    explain({
+      icon: <DoorOpen />,
+      title: 'Parar o quiz?',
+      text: 'Vale o que você já respondeu. As perguntas que faltam ficam em branco.',
+      action: { label: 'Parar', danger: true, run: () => void send('leave', {}) },
+    });
+  };
   return (
     <>
-      <TopBar title={MODE_LABEL[mode]} subtitle={career.name} back={onClose} />
+      <TopBar title={MODE_LABEL[mode]} subtitle={career.name} back={leave} />
       <main className="page">
-        {!game ? (
+        {!game || (mode === 'quiz' && busy) ? (
           <Spinner />
         ) : result ? (
           <Card
@@ -700,6 +722,15 @@ function Exam({
               Voltar às carreiras
             </Button>
           </Card>
+        ) : mode === 'quiz' ? (
+          <div className="stack" style={{ gap: 20 }}>
+            <QuizPlay
+              reveal
+              session={game.session}
+              onAnswered={() => (answered.current = true)}
+              onDone={(submission) => void send('finish', { submission })}
+            />
+          </div>
         ) : round ? (
           <Card>
             <ProgressBar

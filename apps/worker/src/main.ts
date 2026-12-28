@@ -23,7 +23,9 @@ import {
   completeStages,
   expireOrders,
   startAutoRuns,
+  ActivityRegistry,
   expireStaleSessions,
+  registerMinigames,
   gameDate,
   payGuaranteedIncome,
   collectPush,
@@ -98,11 +100,12 @@ try {
     if (report.stoppedReason) throw new Error(report.stoppedReason);
   });
 
-  // Partidas abandonadas: fecha as que passaram do prazo (sem pagamento).
+  // Partidas abandonadas: fecha as que passaram do prazo. Só o quiz com resultado já visto paga, pelo que foi acertado.
+  const activities = registerMinigames(new ActivityRegistry());
   await boss.createQueue(QUEUES.expireSessions);
   await boss.schedule(QUEUES.expireSessions, '*/10 * * * *', null, { tz: env.TZ_GAME });
   await boss.work(QUEUES.expireSessions, async () => {
-    const n = await expireStaleSessions(db);
+    const n = await expireStaleSessions(db, activities);
     if (n > 0) console.log(`[atividades] ${n} partidas abandonadas encerradas`);
   });
 
