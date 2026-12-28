@@ -81,8 +81,8 @@ interface Overview {
     maxBonusPct: number;
     maxPenaltyPct: number;
   };
-  /** Ocorrências resolvidas hoje e os pontos de Segurança que valem. */
-  calls: { solved: number; points: number; max: number };
+  /** Chamados resolvidos hoje em cada atributo que eles somam. */
+  calls: Partial<Record<string, { solved: number; points: number; max: number }>>;
   quizzes: { today: number; points: number; perPoint: number; max: number };
   bonusPct: number;
   phase: { level: number; name: string; next: { name: string; works: number } | null; done: number };
@@ -244,18 +244,18 @@ function Attributes({ data, go }: { data: Overview; go: () => void }) {
                           },
                         ]
                       : []),
-                    ...(a.id === 'seguranca' && data.calls.max
+                    ...(data.calls[a.id]?.max
                       ? [
                           {
                             icon: <Siren />,
-                            label: 'Ocorrências de hoje',
-                            value: `${data.calls.solved}, valem ${data.calls.points} de ${data.calls.max}`,
+                            label: 'Chamados de hoje',
+                            value: `${data.calls[a.id]!.solved}, valem ${data.calls[a.id]!.points} de ${data.calls[a.id]!.max}`,
                           },
                         ]
                       : []),
                   ]),
-                  ...(a.id === 'seguranca' && data.calls.max
-                    ? { action: { label: 'Ver ocorrências', run: () => navigate('/ocorrencias') } }
+                  ...(data.calls[a.id]?.max
+                    ? { action: { label: 'Ver chamados', run: () => navigate('/ocorrencias') } }
                     : {}),
                 })
               }

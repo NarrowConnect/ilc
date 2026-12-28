@@ -12,6 +12,7 @@ import {
   WORLD_KINDS,
   worldKind,
   MINIGAMES,
+  type CallService,
   type MinigameId,
   type WorldCategory,
   type WorldPlacement,
@@ -23,7 +24,6 @@ import {
   Check,
   Clock,
   Factory,
-  Flame,
   FlaskConical,
   Gamepad2,
   Hammer,
@@ -74,6 +74,7 @@ import { readTarget } from '../world/target';
 import type { MapPort } from '../world/harbor';
 import type { PlaneMessage } from '../world/plane';
 import { cityScene, play as playSound, softly, useAmbient } from '../sound';
+import { ServiceIcon } from './service-icon';
 import './World.css';
 
 /** Terreno (CNP) visto no mapa; o nome do dono só vem com a permissão dele. */
@@ -105,13 +106,13 @@ interface TownMap {
   works: { objectId: string; id: string; done: boolean; stage: number; gives: Gives | null }[];
   /** Prédio pronto que os cidadãos estão levando ao próximo nível. */
   upgrading: { objectId: string; id: string }[];
-  /** Polícia e bombeiros: equipes na rua e chamados abertos. */
-  incidents: { teams: { policia: boolean; bombeiro: boolean }; calls: MapCall[] };
+  /** Serviços da cidade: equipes na rua e chamados abertos. */
+  incidents: { teams: Record<CallService, boolean>; calls: MapCall[] };
 }
 interface MapCall {
   id: string;
   kind: string;
-  career: 'policia' | 'bombeiro';
+  service: CallService;
   title: string;
   about: string;
   x: number;
@@ -147,7 +148,7 @@ interface MapTech {
   effects: Parameters<typeof effectText>[0];
 }
 
-/** Prédios de onde saem a polícia e os bombeiros. */
+/** Prédios de onde saem os serviços da cidade. */
 const TEAM_KINDS = ['posto_xerife', 'delegacia', 'bombeiros'];
 
 /** Ferramenta ativa: colocar um elemento novo ou mover um existente. */
@@ -374,7 +375,7 @@ export default function World() {
     [land.companies],
   );
   const workByObject = useMemo(() => new Map(land.town.works.map((w) => [w.objectId, w])), [land.town]);
-  /** Ocorrência aberta em cada elemento do mapa. */
+  /** Chamado aberto em cada elemento do mapa. */
   const callByObject = useMemo(() => {
     const out = new Map<string, MapCall>();
     for (const c of land.town.incidents.calls) {
@@ -679,9 +680,9 @@ export default function World() {
         out.push({
           obj,
           tone: 'call',
-          icon: c.career === 'policia' ? <Siren size={17} /> : <Flame size={17} />,
+          icon: <ServiceIcon id={c.service} size={17} />,
           text: c.title,
-          label: `Ocorrência: ${c.title}`,
+          label: `Chamado: ${c.title}`,
         });
     }
     for (const s of spots)
@@ -1428,10 +1429,10 @@ export default function World() {
           ) : null}
           {call ? (
             <PopAction
-              icon={call.career === 'policia' ? <Siren size={18} /> : <Flame size={18} />}
+              icon={<ServiceIcon id={call.service} size={18} />}
               label="Atender"
               primary
-              about={`${call.title}. Quem é ${call.career === 'policia' ? 'da Polícia' : 'dos Bombeiros'} atende e ganha XP. Termina ${whenAhead(call.endsAt)}.`}
+              about={`${call.title}. Qualquer cidadão atende, e vale como partida de mini jogo. Termina ${whenAhead(call.endsAt)}.`}
               onClick={() => navigate(`/ocorrencias#${call.id}`)}
             />
           ) : null}
@@ -1439,7 +1440,7 @@ export default function World() {
             <PopAction
               icon={<Siren size={18} />}
               label="Chamados"
-              about="As ocorrências abertas no bairro e quanto elas somam em Segurança hoje."
+              about="Os pedidos abertos na cidade e quanto eles somam nos índices hoje."
               onClick={() => navigate('/ocorrencias')}
             />
           ) : null}

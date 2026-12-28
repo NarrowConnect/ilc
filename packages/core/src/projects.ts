@@ -9,7 +9,7 @@ import {
   townWorkDays,
   type Db,
 } from '@nd/db';
-import { CAREERS, careerById } from '@nd/shared';
+import { CAREERS, careerById, careerName } from '@nd/shared';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { grantXp } from './careers.js';
 import { DomainError } from './errors.js';
@@ -151,7 +151,7 @@ export async function contributeToProject(db: Db, userId: string, id: string, tz
       throw new DomainError(
         'MISSION_REQUIRED',
         p.career
-          ? `Cumpra hoje uma missão de ${careerById(p.career)?.name ?? p.career} para contribuir`
+          ? `Cumpra hoje uma missão de ${careerName(p.career)} para contribuir`
           : 'Cumpra hoje uma missão da sua carreira para contribuir',
         403,
       );
@@ -276,7 +276,7 @@ export async function projectsOverview(
       title: p.title,
       description: p.description,
       career: p.career,
-      careerName: p.career ? (careerById(p.career)?.name ?? p.career) : null,
+      careerName: p.career ? careerName(p.career) : null,
       goal: p.goal,
       done: p.done,
       status: p.status,

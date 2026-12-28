@@ -1,6 +1,6 @@
-import { accounts, careerMembers, ledgerEntries, userDays, users, type Db } from '@nd/db';
-import { careerById, salariesSchema, salaryFor, type Salaries } from '@nd/shared';
-import { and, asc, eq, exists, gt, inArray, isNotNull, sql } from 'drizzle-orm';
+import { accounts, careerChanges, careerMembers, ledgerEntries, userDays, users, type Db } from '@nd/db';
+import { careerById, ENDED_CAREERS, salariesSchema, salaryFor, type Salaries } from '@nd/shared';
+import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { DomainError } from './errors.js';
 import { systemAccountId, transfer } from './ledger.js';
 import type { PayoutReport } from './prbc.js';
@@ -9,7 +9,8 @@ import { getNumber, getSettings } from './settings.js';
 /**
  * Salário das carreiras (doc 21): Tesouro → cidadão, uma vez por dia, pela patente atual, sem precisar
  * jogar. Quem tem mais de uma carreira recebe só o maior. Licença não recebe. Fica fora do teto diário
- * de recompensas e entra no IR.
+ * de recompensas e entra no IR. Quem servia numa carreira encerrada guarda o salário daquele dia até a
+ * nova patente pagar mais (doc 57).
  */
 export async function careerSalaries(db: Db): Promise<Salaries> {
   return salariesSchema.parse((await getSettings(db, ['careers.salaries']))['careers.salaries']);
@@ -25,9 +26,17 @@ export function bestSalary(table: Salaries, members: { career: string; rank: num
   return best;
 }
 
+type Kept = Pick<typeof careerChanges.$inferSelect, 'fromCareer' | 'rank' | 'keepCents' | 'toCareer'>;
+/** O salário guardado de uma carreira encerrada. Depois da escolha, só vale com a nova carreira ativa. */
+function keptSalary(rows: Kept[], active: string[]) {
+  return rows
+    .filter((r) => r.keepCents > 0 && (!r.toCareer || active.includes(r.toCareer)))
+    .reduce<Kept | null>((a, r) => (a && a.keepCents >= r.keepCents ? a : r), null);
+}
+
 /** O que a pessoa recebe hoje e de qual carreira, para a tela de Carreiras. */
 export async function mySalary(db: Db, userId: string) {
-  const [table, idleDays, members] = await Promise.all([
+  const [table, idleDays, members, changes] = await Promise.all([
     careerSalaries(db),
     getNumber(db, 'careers.salary_idle_days'),
     db
@@ -35,8 +44,21 @@ export async function mySalary(db: Db, userId: string) {
       .from(careerMembers)
       .where(and(eq(careerMembers.userId, userId), eq(careerMembers.status, 'ativo')))
       .orderBy(asc(careerMembers.joinedAt)),
+    db.select().from(careerChanges).where(eq(careerChanges.userId, userId)),
   ]);
-  return { table, idleDays, career: bestSalary(table, members)?.career ?? null };
+  const best = bestSalary(table, members);
+  const kept = keptSalary(
+    changes,
+    members.map((m) => m.career),
+  );
+  const keeps = kept && kept.keepCents > (best?.amountCents ?? 0) ? kept : null;
+  return {
+    table,
+    idleDays,
+    career: keeps ? keeps.toCareer : (best?.career ?? null),
+    /** Salário garantido em vigor, em centavos (null: a patente atual já paga igual ou mais). */
+    keptCents: keeps?.keepCents ?? null,
+  };
 }
 
 /**
@@ -49,11 +71,25 @@ export async function payCareerSalaries(db: Db, date: string, batchSize = 500): 
   const idleDays = await getNumber(db, 'careers.salary_idle_days');
   const treasury = await systemAccountId(db, 'treasury');
   const active = (col: typeof users.id) =>
-    exists(
-      db
-        .select({ one: sql`1` })
-        .from(careerMembers)
-        .where(and(eq(careerMembers.userId, col), eq(careerMembers.status, 'ativo'))),
+    or(
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(careerMembers)
+          .where(and(eq(careerMembers.userId, col), eq(careerMembers.status, 'ativo'))),
+      ),
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(careerChanges)
+          .where(
+            and(
+              eq(careerChanges.userId, col),
+              isNull(careerChanges.toCareer),
+              gt(careerChanges.keepCents, 0),
+            ),
+          ),
+      ),
     );
   let cursor = '00000000-0000-0000-0000-000000000000';
   for (;;) {
@@ -86,25 +122,30 @@ export async function payCareerSalaries(db: Db, date: string, batchSize = 500): 
       .orderBy(users.id)
       .limit(batchSize);
     if (!batch.length) return report;
+    const ids = batch.map((b) => b.userId);
+    const changes = await db.select().from(careerChanges).where(inArray(careerChanges.userId, ids));
     const members = await db
       .select({ userId: careerMembers.userId, career: careerMembers.career, rank: careerMembers.rank })
       .from(careerMembers)
-      .where(
-        and(
-          inArray(
-            careerMembers.userId,
-            batch.map((b) => b.userId),
-          ),
-          eq(careerMembers.status, 'ativo'),
-        ),
-      )
+      .where(and(inArray(careerMembers.userId, ids), eq(careerMembers.status, 'ativo')))
       .orderBy(asc(careerMembers.joinedAt));
     for (const c of batch) {
       const key = `salario:${c.userId}:${date}`;
-      const pay = bestSalary(
-        table,
-        members.filter((m) => m.userId === c.userId),
+      const mine = members.filter((m) => m.userId === c.userId);
+      const best = bestSalary(table, mine);
+      const kept = keptSalary(
+        changes.filter((r) => r.userId === c.userId),
+        mine.map((m) => m.career),
       );
+      const pay =
+        kept && kept.keepCents > (best?.amountCents ?? 0)
+          ? {
+              career: kept.fromCareer,
+              rank: kept.rank,
+              amountCents: kept.keepCents,
+              text: `Salário mantido de ${ENDED_CAREERS.find((x) => x.id === kept.fromCareer)!.ranks[kept.rank]}`,
+            }
+          : best && { ...best, text: `Salário de ${careerById(best.career)!.ranks[best.rank]}` };
       if (!pay) continue;
       try {
         const created = await db.transaction(async (tx) => {
@@ -119,7 +160,7 @@ export async function payCareerSalaries(db: Db, date: string, batchSize = 500): 
             to: c.accountId,
             amountCents: pay.amountCents,
             reason: 'career_salary',
-            description: `Salário de ${careerById(pay.career)!.ranks[pay.rank]}`,
+            description: pay.text,
             idempotencyKey: key,
             refType: 'career_salary',
             refId: date,

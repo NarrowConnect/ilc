@@ -40,10 +40,12 @@ import { refreshToday, useToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
 import { RankClock, type RankDays } from '../ui/RankClock';
+import { CAREER_ART } from './career-art';
+import { CareerMove, type CareerChangeInfo } from './CareerMove';
 import { CareerSkills } from './CareerSkills';
 import { MinigamePage, QuizPlay, type MinigameInfo, type QuizSession } from './Minigame';
 import { waitMinimum } from './rounds';
-import { GameThumb, Thumb, type ArtId } from '../ui/Art';
+import { GameThumb, Thumb } from '../ui/Art';
 
 interface Promotion {
   nextRank: number | null;
@@ -93,12 +95,15 @@ interface Data {
   exam?: ExamInfo;
   /** A API antiga não manda. */
   salary?: SalaryInfo;
+  change?: CareerChangeInfo;
 }
 interface SalaryInfo {
   table: Salaries;
   idleDays: number;
   /** Carreira que paga esta pessoa: o maior salário entre as ativas. */
   career: string | null;
+  /** Salário guardado de uma carreira encerrada, enquanto a patente atual paga menos. */
+  keptCents?: number | null;
 }
 interface ExamInfo {
   questions: number;
@@ -106,17 +111,6 @@ interface ExamInfo {
   retryHours: number;
   seconds: number;
 }
-
-const CAREER_ART: Record<string, ArtId> = {
-  militar: 'tropa',
-  cientista: 'ciencia',
-  engenheiro: 'casas',
-  industrial: 'fabrica',
-  economista: 'tesouro',
-  jurista: 'congresso',
-  policia: 'transito',
-  bombeiro: 'fumaca',
-};
 
 type Mode = 'quiz' | 'admissao' | 'promocao';
 const MODE_LABEL: Record<Mode, string> = {
@@ -261,6 +255,20 @@ export function Careers() {
               ? 'Dá para ter mais de uma carreira. Entrar em outra não tira você da atual.'
               : 'Escolha uma carreira e faça a prova. É opcional, e XP não se compra.'}
           </p>
+        ) : null}
+        {data?.change?.served.length ? (
+          <CareerMove
+            change={data.change}
+            careers={data.items.map((c) => ({
+              id: c.id,
+              name: c.name,
+              xp: c.member?.status === 'ativo' ? c.member.xp : null,
+            }))}
+            busy={busy}
+            onMove={(id, name) =>
+              act(() => api(`/careers/${id}/move`, { method: 'POST' }), `Seu XP agora é de ${name}`)
+            }
+          />
         ) : null}
         {!data ? (
           <Spinner />
@@ -536,6 +544,7 @@ function SalaryLine({ c, pay }: { c: Career; pay: SalaryInfo }) {
   const next = salaryFor(pay.table, c.id, rank + 1);
   if (!now && !next) return null;
   const mine = pay.career === c.id;
+  const kept = mine ? pay.keptCents : null;
   return (
     <button
       className="it salary"
@@ -545,7 +554,7 @@ function SalaryLine({ c, pay }: { c: Career; pay: SalaryInfo }) {
           title: 'Salário da carreira',
           text: `Cai na carteira todo dia, logo depois da meia-noite, mesmo sem jogar.${
             pay.idleDays ? ` Pausa depois de ${pay.idleDays} dias sem abrir o jogo.` : ''
-          } Quem tem mais de uma carreira recebe só o maior salário. Conta para o Imposto de Renda.`,
+          }${kept ? ` O valor da sua carreira anterior continua até a nova patente pagar mais.` : ''} Quem tem mais de uma carreira recebe só o maior salário. Conta para o Imposto de Renda.`,
           rows: c.ranks.map((name, i) => ({
             icon: i === rank ? <Star /> : <Banknote />,
             label: name,
@@ -556,13 +565,17 @@ function SalaryLine({ c, pay }: { c: Career; pay: SalaryInfo }) {
     >
       <Banknote size={22} color="var(--muted)" />
       <span className="grow">
-        <span className="h">{mine ? `${money(now)} por dia` : 'Você recebe pela outra carreira'}</span>
+        <span className="h">
+          {mine ? `${money(kept ?? now)} por dia` : 'Você recebe pela outra carreira'}
+        </span>
         <span className="sm" style={{ display: 'block' }}>
           {!mine
             ? `Esta paga ${money(now)} por dia. Vale o maior salário`
-            : next
-              ? `Na próxima patente, ${money(next)}`
-              : 'O maior salário desta carreira'}
+            : kept
+              ? 'Salário mantido até a nova patente pagar mais'
+              : next
+                ? `Na próxima patente, ${money(next)}`
+                : 'O maior salário desta carreira'}
         </span>
       </span>
       <ChevronRight size={18} color="var(--muted)" />

@@ -351,7 +351,8 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
     for (const id of ids)
       for (const bad of [null, {}, { moves: 'x' }, { score: 100 }, { moves: [{ a: 1 }] }]) {
         const s = await startSession(db, registry, u, arcadeCode(id), { tz: TZ, now: T0 });
-        expect(await codeOf(finishSession(db, registry, u, s.sessionId, bad, { now: at(30) })), id).toBe(
+        const now = at(arcade.arcadeGame(id)!.minSeconds + 5);
+        expect(await codeOf(finishSession(db, registry, u, s.sessionId, bad, { now })), id).toBe(
           'BAD_SUBMISSION',
         );
       }

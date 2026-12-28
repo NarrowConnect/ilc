@@ -1,9 +1,9 @@
-import { arcade, incidentActivity } from '@nd/shared';
+import { CALL_SERVICES, incidentActivity, type arcade, type CallService, type TownService } from '@nd/shared';
 import { Bike, Building2, Cat, Check, Clock, Flame, Footprints, MapPin, TrafficCone } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { arcadeSummary } from '../arcade/info';
-import { ago } from '../format';
+import { ago, money } from '../format';
 import { navigate } from '../router';
 import { TopBar } from '../shell';
 import { GAME_SCENES, useAmbient } from '../sound';
@@ -16,11 +16,10 @@ import './Minigame.css';
 import './Town.css';
 const ArcadePlay = lazy(() => import('../arcade/Shell'));
 
-type Team = 'policia' | 'bombeiro';
 interface Call {
   id: string;
   kind: string;
-  career: Team;
+  service: CallService;
   title: string;
   about: string;
   game: string;
@@ -28,11 +27,13 @@ interface Call {
 }
 interface Data {
   open: boolean;
-  mine: Team[];
-  ready: Record<Team, boolean>;
-  items: (Call & { endsAt: string; mine: boolean })[];
-  xp: number;
-  today: { solved: number; points: number; maxPoints: number; perCall: number };
+  ready: Record<CallService, boolean>;
+  items: (Call & { endsAt: string })[];
+  rewardCents: number;
+  /** Partidas pagas que ainda cabem hoje, somando os mini jogos. */
+  paidLeft: number | null;
+  perCall: number;
+  today: { index: TownService; solved: number; points: number; max: number }[];
   solved: (Call & { at: string; mine: boolean })[];
 }
 interface Session {
@@ -45,6 +46,8 @@ interface Finish {
   score: number;
   passed: boolean;
   previousBest: number | null;
+  practice: boolean;
+  reward: { grantedCents: number };
   feedback?: Record<string, number>;
 }
 type Phase =
@@ -61,7 +64,13 @@ const ICONS: Record<string, typeof Flame> = {
   gato: Cat,
   vistoria: Building2,
 };
-const TEAM: Record<Team, string> = { policia: 'Polícia', bombeiro: 'Bombeiros' };
+/** Índice do bairro que cada serviço soma. */
+const INDEX: Partial<Record<TownService, string>> = {
+  seguranca: 'Segurança',
+  esgoto: 'Água e esgoto',
+  saude: 'Saúde',
+  lazer: 'Felicidade',
+};
 const artOf = (c: Call): ArtId => (c.kind === 'gato' ? 'gato' : (c.game as ArtId));
 /** Tempo que falta: "1 h 20", "40 min". */
 export function leftText(iso: string, now = Date.now()) {
@@ -71,7 +80,7 @@ export function leftText(iso: string, now = Date.now()) {
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Ocorrências do bairro (doc 53, etapa 3): o que está aberto, atender e o que já somou hoje. */
+/** Chamados da cidade (docs 53, etapa 3, e 57): o que está aberto, atender e o que já somou hoje. */
 export default function Incidents() {
   const toast = useToast();
   const [data, setData] = useState<Data | null>(null);
@@ -180,22 +189,23 @@ export default function Incidents() {
 
   const body = () => {
     if (!data) return failed ? <LoadFail retry={() => void load()} /> : <Spinner retry={() => void load()} />;
-    if (!data.open || !(data.ready.policia || data.ready.bombeiro))
+    if (!data.open || !Object.values(data.ready).some(Boolean))
       return (
         <Card>
           <h2 className="title">Ainda não há quem atenda</h2>
           <p className="muted">
-            Os chamados começam quando o Posto do Xerife ou o Corpo de Bombeiros ficar pronto. Os cidadãos
-            escolhem e constroem os dois juntos.
+            Os chamados começam quando o primeiro serviço da cidade ficar pronto, como o Posto do xerife. Os
+            cidadãos escolhem e constroem juntos.
           </p>
           <Button block onClick={() => navigate('/bairro#votacao')}>
             Ver as obras do bairro
           </Button>
         </Card>
       );
-    const items = [...data.items].sort((a, b) => Number(b.mine) - Number(a.mine));
+    const { items } = data;
     const c = items.find((i) => i.id === pick) ?? items[0] ?? null;
-    const { today } = data;
+    const solvedToday = data.today.reduce((n, t) => n + t.solved, 0);
+    const pays = data.paidLeft !== 0 && data.rewardCents > 0;
     return (
       <>
         {c ? (
@@ -207,24 +217,17 @@ export default function Incidents() {
               </span>
             </div>
             <Row call={c} text={c.about} />
-            {c.mine ? (
-              <Button block disabled={busy} onClick={() => attend(c)}>
-                Atender agora, {data.xp} XP
-              </Button>
-            ) : (
-              <div className="oc-join">
-                <p className="sm">
-                  Quem atende este chamado é {c.career === 'policia' ? 'a Polícia' : 'o Corpo de Bombeiros'}.{' '}
-                  Qualquer cidadão pode entrar nesta carreira.
-                </p>
-                <Button block variant="secondary" onClick={() => navigate('/carreiras')}>
-                  Conhecer a carreira {TEAM[c.career]}
-                </Button>
-              </div>
-            )}
+            <Button block disabled={busy} onClick={() => attend(c)}>
+              {pays ? `Atender agora, até ${money(data.rewardCents)}` : 'Atender agora'}
+            </Button>
+            <p className="sm" style={{ margin: 0 }}>
+              {pays
+                ? `Qualquer cidadão pode atender. ${data.paidLeft === 1 ? 'Resta 1 partida paga hoje' : `Restam ${data.paidLeft} partidas pagas hoje`}, somando os mini jogos.`
+                : 'As partidas pagas de hoje acabaram. Atender ainda soma pontos para a cidade.'}
+            </p>
             {items.length > 1 ? (
               <section>
-                <h3 className="sec">Outras abertas</h3>
+                <h3 className="sec">Outros abertos</h3>
                 <div className="oc-list">
                   {items
                     .filter((i) => i.id !== c.id)
@@ -237,7 +240,7 @@ export default function Incidents() {
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                       >
-                        <Row call={i} text={TEAM[i.career]} />
+                        <Row call={i} text={CALL_SERVICES[i.service].name} />
                       </button>
                     ))}
                 </div>
@@ -248,25 +251,28 @@ export default function Incidents() {
           <Card>
             <h2 className="title">Tudo calmo agora</h2>
             <p className="muted" style={{ marginBottom: 0 }}>
-              Um chamado novo aparece aqui a cada hora para cada equipe.
-              {data.mine.length ? ' Se você ligar os avisos, chega no celular.' : ''}
+              Um pedido novo aparece aqui ao longo do dia. Para receber no celular, ligue Chamados da cidade
+              em Avisos.
             </p>
           </Card>
         )}
-        <section>
-          <ProgressBar
-            value={today.points}
-            max={Math.max(1, today.maxPoints)}
-            label={`Segurança: +${today.points} ${today.points === 1 ? 'ponto' : 'pontos'} hoje`}
-            right={`${today.points} de ${today.maxPoints}`}
-          />
-          <p className="sm" style={{ margin: '8px 0 0' }}>
-            Cada ocorrência resolvida soma {today.perCall} até a meia-noite.
+        <section className="stack">
+          {data.today.map((t) => (
+            <ProgressBar
+              key={t.index}
+              value={t.points}
+              max={Math.max(1, t.max)}
+              label={`${INDEX[t.index] ?? 'Cidade'}: +${t.points} ${t.points === 1 ? 'ponto' : 'pontos'} hoje`}
+              right={`${t.points} de ${t.max}`}
+            />
+          ))}
+          <p className="sm" style={{ margin: 0 }}>
+            Cada chamado resolvido soma {data.perCall} até a meia-noite.
           </p>
         </section>
         {data.solved.length ? (
           <section>
-            <h3 className="sec">Resolvidas hoje, {today.solved}</h3>
+            <h3 className="sec">Resolvidos hoje, {solvedToday}</h3>
             <div className="list">
               {data.solved.map((s) => (
                 <div className="it" key={s.id}>
@@ -289,7 +295,7 @@ export default function Incidents() {
   };
   return (
     <>
-      <TopBar title="Ocorrências" subtitle="Segurança do bairro" back />
+      <TopBar title="Chamados" subtitle="A cidade precisa de você" back />
       <main className="page">{body()}</main>
     </>
   );
@@ -327,6 +333,7 @@ function Done({
   onAgain: () => void;
   onClose: () => void;
 }) {
+  const t = data?.today.find((x) => x.index === CALL_SERVICES[call.service].index);
   const f = finaleOf({
     score: r.score,
     passed: r.passed,
@@ -337,22 +344,27 @@ function Done({
   return (
     <>
       <FinaleView
-        f={{ ...f, title: r.passed ? 'Ocorrência resolvida' : 'Ainda não resolveu' }}
+        f={{ ...f, title: r.passed ? 'Chamado resolvido' : 'Ainda não resolveu' }}
         quiet
         art={<GameThumb id={call.kind === 'gato' ? 'gato' : call.game} />}
         score={(skip) => <Count to={r.score} show={(n) => `${n}%`} skip={skip} />}
         detail={r.feedback ? arcadeSummary(call.game as arcade.ArcadeId, r.feedback) : undefined}
-        prize={r.passed && data ? () => <b>até +{data.xp} XP</b> : null}
+        prize={r.reward.grantedCents ? () => <b>+{money(r.reward.grantedCents)}</b> : null}
       />
       {r.passed ? (
-        data ? (
-          <ProgressBar
-            value={data.today.points}
-            max={Math.max(1, data.today.maxPoints)}
-            label="Segurança do bairro hoje"
-            right={`+${data.today.points} de ${data.today.maxPoints}`}
-          />
-        ) : null
+        <>
+          {r.practice ? (
+            <p className="sm">As partidas pagas de hoje acabaram, mas o seu ponto para a cidade vale.</p>
+          ) : null}
+          {t ? (
+            <ProgressBar
+              value={t.points}
+              max={Math.max(1, t.max)}
+              label={`${INDEX[t.index] ?? 'Cidade'} do bairro hoje`}
+              right={`+${t.points} de ${t.max}`}
+            />
+          ) : null}
+        </>
       ) : (
         <p className="sm">O chamado continua aberto. Você pode tentar de novo.</p>
       )}

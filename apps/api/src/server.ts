@@ -3,6 +3,7 @@ import {
   applyAlphaConfig,
   applyCareerPace,
   applyPricePlan,
+  endCareers,
   bootstrapState,
   registerMinigames,
   seedMinigameBankIfEmpty,
@@ -38,6 +39,7 @@ try {
   const alpha = await applyAlphaConfig(db, { tz: env.TZ_GAME });
   await applyPricePlan(db);
   await applyCareerPace(db);
+  await endCareers(db);
   const boot = await bootstrapState(db);
 
   // Só um grupo recebe convocações: um número de pessoa aqui desliga o envio em vez de escrever para ela.

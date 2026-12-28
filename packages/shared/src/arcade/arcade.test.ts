@@ -98,7 +98,7 @@ describe('novos mini jogos: regras (doc 41)', () => {
   it('dois jogos por carreira', () => {
     const per = new Map<string, number>();
     for (const g of ALL_ARCADE) if (g.career) per.set(g.career, (per.get(g.career) ?? 0) + 1);
-    expect([...per.values()]).toEqual([2, 2, 2, 2, 2, 2, 2, 2]);
+    expect([...per.values()]).toEqual([2, 2, 2, 2, 2, 2]);
   });
 
   it('Mistura Certa: conta cor repetida uma vez só', () => {

@@ -27,6 +27,7 @@ import {
   isQuietHour,
   PRODUCTS,
   provinceById,
+  PUSH_OFF_BY_DEFAULT,
   serviceById,
   type PushDeviceInput,
   type PushRules,
@@ -123,7 +124,7 @@ export async function removePushDevice(db: Db, userId: string, token: string) {
 export async function pushSettings(db: Db, userId: string) {
   const [prefs] = await db.select().from(pushPrefs).where(eq(pushPrefs.userId, userId));
   const [n] = await db.select({ n: count() }).from(pushDevices).where(eq(pushDevices.userId, userId));
-  return { off: (prefs?.off ?? []) as PushTopic[], devices: n!.n, rules: await rulesOf(db) };
+  return { off: (prefs?.off ?? PUSH_OFF_BY_DEFAULT) as PushTopic[], devices: n!.n, rules: await rulesOf(db) };
 }
 
 export async function setPushTopics(db: Db, userId: string, off: PushTopic[]) {
@@ -546,7 +547,7 @@ export async function collectPush(db: Db, now = new Date()): Promise<number> {
   const rows = news.flatMap(({ userId, ...n }) =>
     (userId ? [byId.get(userId)] : [...byId.values()])
       // Quem ligou os avisos agora não recebe o que aconteceu antes.
-      .filter((p) => p && !p.off?.includes(n.topic) && n.at >= p.since)
+      .filter((p) => p && !(p.off ?? PUSH_OFF_BY_DEFAULT).includes(n.topic) && n.at >= p.since)
       .map((p) => ({ ...n, userId: p!.id })),
   );
   let added = 0;

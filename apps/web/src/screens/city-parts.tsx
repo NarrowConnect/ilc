@@ -76,7 +76,7 @@ const ABOUT: Record<TownAttributeId, string> = {
   saude: 'Quantos habitantes têm atendimento. As pesquisas de saúde também somam aqui.',
   comida: 'Quantos habitantes encontram comida perto de casa.',
   educacao: 'Quantos habitantes têm vaga. Os quizzes que todos terminam no dia somam pontos até meia-noite.',
-  seguranca: 'Quantos habitantes têm proteção por perto. Cada ocorrência resolvida soma até a meia-noite.',
+  seguranca: 'Quantos habitantes têm proteção por perto. Cada chamado resolvido soma até a meia-noite.',
   felicidade: 'Metade vem dos outros cinco índices, metade do lazer.',
 };
 

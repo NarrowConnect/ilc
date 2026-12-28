@@ -45,8 +45,8 @@ export const PUSH_TOPICS = [
   },
   {
     id: 'ocorrencias',
-    title: 'Ocorrências',
-    about: 'Para policiais e bombeiros: quando o bairro chama.',
+    title: 'Chamados da cidade',
+    about: 'Quando um serviço da cidade precisa de ajuda.',
   },
   {
     id: 'pesquisas',
@@ -72,6 +72,8 @@ export const PUSH_TOPICS = [
   },
 ] as const;
 export type PushTopic = (typeof PUSH_TOPICS)[number]['id'];
+/** Assuntos que nascem desligados: só chegam a quem ligar. */
+export const PUSH_OFF_BY_DEFAULT: PushTopic[] = ['ocorrencias'];
 const topicIds = PUSH_TOPICS.map((t) => t.id) as [PushTopic, ...PushTopic[]];
 export const pushTopicSchema = z.enum(topicIds);
 

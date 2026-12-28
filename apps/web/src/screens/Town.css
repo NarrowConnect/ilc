@@ -163,9 +163,6 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.oc-join p {
-  margin: 0 0 10px;
-}
 .oc-row {
   display: flex;
   flex: 1;

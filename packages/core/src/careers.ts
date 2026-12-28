@@ -28,10 +28,10 @@ import {
 import { and, asc, desc, eq, gt, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry, Rng } from './activities.js';
 import { careerSkillRules, careerSkillsOf, perksOf } from './career-skills.js';
+import { careerChange } from './career-change.js';
 import { mySalary } from './career-salary.js';
 import { DomainError } from './errors.js';
 import { RESEARCH_ACTIVITY_CODE } from './research-activity.js';
-import { answered, incidentBlocked } from './incidents.js';
 import type { Tx } from './ledger.js';
 import { grantReward, lockUserRewards } from './rewards.js';
 import { getNumber, getSettings } from './settings.js';
@@ -86,6 +86,7 @@ const CAP_SETTING: Record<XpSource, string | null> = {
   biblioteca: 'xp.daily_cap_library',
   projeto: 'xp.daily_cap_project',
   militar: 'xp.daily_cap_military',
+  troca: null,
 };
 
 /**
@@ -721,6 +722,8 @@ export async function careersOverview(db: Db, userId: string, tz: string, now = 
   const pay = await mySalary(db, userId);
   return {
     rules,
+    /** Títulos de carreiras encerradas e o XP que ainda espera uma carreira nova. */
+    change: await careerChange(db, userId),
     /** Tabela de salários por patente e a carreira que paga esta pessoa (null: nenhuma). */
     salary: pay,
     skillRules,
@@ -1203,7 +1206,6 @@ async function missionProgress(
     return one(sql`select count(*) as n from production_runs r join companies c on c.id = r.company_id
       where c.owner_user_id = ${userId} and r.status = 'concluida'
         and to_char(r.completed_at at time zone ${tz}, 'YYYY-MM-DD') = ${day}`);
-  if (metric === 'incidents_solved') return answered(db, userId, m.career, day);
   if (metric === 'military_services')
     return one(sql`select count(*) as n from military_services
       where user_id = ${userId} and status = 'sucesso' and day = ${day}::date`);
@@ -1241,7 +1243,6 @@ async function missionBlocked(db: Conn, userId: string, m: (typeof MISSIONS)[num
       where owner_user_id = ${userId} and status <> 'encerrada' limit 1`))
       ? null
       : 'Você precisa ter uma empresa. Abra a sua num lote do Estado, no Mundo.';
-  if (metric === 'incidents_solved') return incidentBlocked(db, m.career);
   if (metric === 'builds_done') {
     const top = ((await getSettings(db, ['cnp.build_levels']))['cnp.build_levels'] as { level: number }[])
       .map((l) => l.level)

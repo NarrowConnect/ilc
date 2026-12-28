@@ -1,9 +1,7 @@
 import {
-  careerMembers,
   careerQuestions,
   companies,
   createDb,
-  ledgerEntries,
   plots,
   prepareTestDatabase,
   productionRuns,
@@ -14,15 +12,13 @@ import {
   townWorks,
   users,
   worldObjects,
-  xpEvents,
 } from '@nd/db';
 import { arcade, DEFAULT_TOWN_RULES, incidentActivity, incidentDef } from '@nd/shared';
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ActivityRegistry,
   bootstrapState,
-  claimMission,
   collectPush,
   completeOnboarding,
   deliverPush,
@@ -32,9 +28,9 @@ import {
   incidentTick,
   loadStarterWorld,
   mapTown,
-  missionsToday,
   registerMinigames,
   savePushDevice,
+  setPushTopics,
   startSession,
   todayForYou,
   townOverview,
@@ -48,7 +44,7 @@ const T0 = new Date('2026-12-28T13:00:00Z');
 const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000);
 const registry = registerMinigames(new ActivityRegistry());
 
-describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
+describe.skipIf(!baseUrl)('chamados da cidade (integração)', () => {
   let db: ReturnType<typeof createDb>['db'];
   let pool: ReturnType<typeof createDb>['pool'];
   let admin: string;
@@ -64,7 +60,7 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
   const work = (id: string) =>
     db.insert(townWorks).values({ work: id, status: 'concluida', people: 25_000, closedAt: T0 });
 
-  async function citizen(career?: string) {
+  async function citizen() {
     const [u] = await db
       .insert(users)
       .values({ email: `oc${++n}@teste.dev` })
@@ -82,7 +78,6 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
       },
       { tz: TZ, now: at(-60 * 24 * 9) },
     );
-    if (career) await db.insert(careerMembers).values({ userId: u!.id, career, rank: 0 });
     return u!.id;
   }
   const start = (u: string, kind: string, m: number) =>
@@ -113,9 +108,9 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
     await seedDefaults(db);
     await bootstrapState(db);
     admin = await citizen();
-    ana = await citizen('policia');
-    bia = await citizen('policia');
-    caio = await citizen('bombeiro');
+    ana = await citizen();
+    bia = await citizen();
+    caio = await citizen();
     await loadStarterWorld(db, admin);
   });
   afterAll(() => pool.end());
@@ -129,44 +124,38 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
     await work('bombeiros');
     expect(await tick(1)).toEqual({ opened: 1, expired: 0 });
     const o = await see(ana, 1);
-    expect(o.items.map((i) => [i.kind, i.mine])).toEqual([
-      ['ronda', true],
-      ['fumaca', false],
-    ]);
+    expect(o.items.map((i) => i.kind)).toEqual(['ronda', 'fumaca']);
+    expect(o).toMatchObject({ rewardCents: 20_00, paidLeft: 5 });
     expect(o.items[0]!.place).toBeTruthy();
     expect((await mapTown(db, TZ)).incidents.teams).toEqual({ policia: true, bombeiro: true });
   });
 
-  it('um chamado por hora em cada carreira, sem repetir o tipo aberto', async () => {
+  it('um chamado por hora em cada serviço, sem repetir o tipo aberto e com limite de abertos', async () => {
     expect((await tick(30)).opened).toBe(0);
     expect((await tick(60)).opened).toBe(1);
-    expect((await see(ana, 60)).items.filter((i) => i.career === 'policia').map((i) => i.kind)).toEqual([
+    expect((await see(ana, 60)).items.filter((i) => i.service === 'policia').map((i) => i.kind)).toEqual([
       'ronda',
       'bicicleta',
     ]);
+    const rules = (await db.select().from(settings).where(eq(settings.key, 'town.incidents')))[0]!.value;
+    await set('town.incidents', { ...(rules as object), maxOpen: 3 });
+    expect((await tick(61)).opened).toBe(0);
+    await set('town.incidents', rules);
   });
 
-  it('só quem é da carreira atende; errar deixa o chamado aberto', async () => {
-    expect(await codeOf(start(caio, 'ronda', 61))).toBe('CAREER_NOT_MEMBER');
-    expect(await codeOf(start(admin, 'ronda', 61))).toBe('CAREER_NOT_MEMBER');
+  it('qualquer cidadão atende; errar deixa o chamado aberto', async () => {
     expect(await codeOf(start(ana, 'transito', 61))).toBe('INCIDENT_CLOSED');
     await attend(ana, 'ronda', 61, false);
-    expect((await see(ana, 63)).today).toMatchObject({ solved: 0, points: 0 });
+    expect((await see(ana, 63)).today).toMatchObject([{ index: 'seguranca', solved: 0, points: 0 }]);
     expect((await see(ana, 63)).items.some((i) => i.kind === 'ronda')).toBe(true);
   });
 
-  it('resolver dá XP, missão e Segurança, e não muda casa, empresa, produção nem saldo', async () => {
+  it('resolver paga como mini jogo e soma Segurança, sem mudar casa, empresa nem produção', async () => {
     const world = async () =>
       JSON.stringify([
         await db.select().from(plots).orderBy(plots.id),
         await db.select().from(companies).orderBy(companies.id),
         await db.select().from(productionRuns).orderBy(productionRuns.id),
-        // A renda complementar do dia vem de qualquer atividade: o atendimento em si não paga nada.
-        await db
-          .select()
-          .from(ledgerEntries)
-          .where(ne(ledgerEntries.reason, 'prbc_complementary'))
-          .orderBy(ledgerEntries.id),
         await db.select().from(worldObjects).orderBy(worldObjects.id),
         await db.select().from(users).where(eq(users.id, bia)),
       ]);
@@ -176,10 +165,10 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
     const was = await safety();
     expect((await todayForYou(db, ana, false, TZ, at(64))).items.map((i) => i.kind)).toContain('ocorrencia');
 
-    // Bia já atendia quando a Ana resolveu: ganha o XP, mas o ponto é um só.
+    // Bia já atendia quando a Ana resolveu: recebe a partida, mas o ponto é um só.
     const late = await start(bia, 'ronda', 64);
     const r = await attend(ana, 'ronda', 64);
-    expect(r).toMatchObject({ score: 100 });
+    expect(r).toMatchObject({ score: 100, practice: false, reward: { grantedCents: 20_00 } });
     await finishSession(
       db,
       registry,
@@ -191,28 +180,15 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
     expect(await world()).toBe(before);
     expect(await safety()).toBe(Math.min(100, was + 1));
     const o = await see(ana, 70);
-    expect(o.today).toMatchObject({ solved: 1, points: 1, maxPoints: 10 });
+    expect(o.today).toEqual([{ index: 'seguranca', solved: 1, points: 1, max: 10 }]);
+    expect(o.paidLeft).toBe(4);
+    expect((await see(bia, 70)).paidLeft).toBe(4);
     expect(o.solved).toMatchObject([{ kind: 'ronda', mine: true }]);
     expect((await see(bia, 70)).solved).toMatchObject([{ mine: false }]);
-    const xp = await db.select().from(xpEvents).where(eq(xpEvents.source, 'trabalho'));
-    expect(xp.map((x) => [x.userId, x.career, x.xp]).sort()).toEqual(
-      [
-        [ana, 'policia', 25],
-        [bia, 'policia', 25],
-      ].sort(),
-    );
     expect(await codeOf(start(ana, 'ronda', 71))).toBe('INCIDENT_CLOSED');
     expect((await todayForYou(db, ana, false, TZ, at(71))).items.map((i) => i.kind)).not.toContain(
       'ocorrencia',
     );
-
-    const m = (await missionsToday(db, ana, 'policia', TZ, at(71))).items.find(
-      (i) => i.id === 'policia.ocorrencia',
-    );
-    expect(m).toMatchObject({ ready: true, claimed: false });
-    expect(await claimMission(db, ana, 'policia.ocorrencia', TZ, at(71))).toMatchObject({
-      missionId: 'policia.ocorrencia',
-    });
   });
 
   it('chamado vencido some sem custo', async () => {
@@ -227,7 +203,7 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
     await db.insert(townIncidents).values(
       Array.from({ length: 14 }, () => ({
         kind: 'gato',
-        career: 'bombeiro',
+        service: 'bombeiro',
         x: 1,
         y: 1,
         place: 'Praça',
@@ -238,26 +214,32 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
         solvedDay: '2026-12-28',
       })),
     );
-    expect((await see(caio, 300)).today).toMatchObject({ solved: 15, points: 10 });
+    expect((await see(caio, 300)).today).toMatchObject([{ solved: 15, points: 10 }]);
     // No dia seguinte, volta a zero.
-    expect((await see(caio, 60 * 24 + 10)).today).toMatchObject({ solved: 0, points: 0 });
+    expect((await see(caio, 60 * 24 + 10)).today).toMatchObject([{ solved: 0, points: 0 }]);
   });
 
-  it('avisa só quem é da carreira, e o aviso de chamado fechado não sai', async () => {
+  it('avisa só quem ligou o assunto, e o aviso de chamado fechado não sai', async () => {
     for (const [u, k] of [
       [admin, 'a'],
       [bia, 'b'],
       [caio, 'c'],
     ] as const)
       await savePushDevice(db, u, { platform: 'app', token: k.repeat(40) });
+    // O assunto nasce desligado: o administrador, que não mexeu em nada, não recebe.
+    for (const u of [bia, caio]) await setPushTopics(db, u, []);
     await db.execute(sql`update push_devices set created_at = ${at(0).toISOString()}`);
     const m = 60 * 26;
     await tick(m);
     await collectPush(db, at(m + 1));
     const rows = await db.select().from(pushOutbox).where(eq(pushOutbox.topic, 'ocorrencias'));
     expect(rows.map((r) => r.userId).sort()).toEqual([bia, caio].sort());
-    const mine = (await see(bia, m + 1)).items.find((i) => i.career === 'policia')!;
-    await attend(ana, mine.kind, m + 1);
+    // Atendeu por fora depois do aviso; o chamado do aviso fechou para os dois.
+    const [told] = rows;
+    await db
+      .update(townIncidents)
+      .set({ status: 'resolvida', solvedBy: ana, solvedAt: at(m + 2), solvedDay: '2026-12-29' })
+      .where(eq(townIncidents.id, told!.key.split(':')[1]!));
     const sent: string[] = [];
     await deliverPush(
       db,
@@ -266,9 +248,8 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
       at(m + 3),
     );
     const other = await db.query.pushOutbox.findMany({ where: eq(pushOutbox.topic, 'ocorrencias') });
-    expect(other.find((r) => r.userId === bia)!.status).toBe('descartado');
-    expect(other.find((r) => r.userId === caio)!.status).not.toBe('descartado');
-    expect(sent).toHaveLength(1);
+    expect(other.map((r) => r.status)).toEqual(['descartado', 'descartado']);
+    expect(sent).toHaveLength(0);
   });
 
   it('delegacia e bombeiros só entram depois da primeira fase; a delegacia ocupa o lugar do posto', async () => {
@@ -321,14 +302,14 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
 
   it('importa perguntas do arquivo do dono sem duplicar e recusa o arquivo com erro', async () => {
     const q = (i: number) => ({
-      career: 'policia',
+      career: 'jurista',
       question: `Pergunta de teste ${i}?`,
       options: ['a', 'b', 'c', 'd'],
       correct: 0,
       explanation: '',
     });
     const lib = {
-      career: 'bombeiro',
+      career: 'jurista',
       kind: 'leitura' as const,
       title: 'Texto de teste',
       body: 'Um texto com mais de vinte letras.',
@@ -337,6 +318,7 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
       correct: 0,
       explanation: '',
     };
+    const before = await db.$count(careerQuestions, eq(careerQuestions.career, 'jurista'));
     const all = { questions: [q(1), q(2), q(2)], library: [lib] };
     expect(await importCareerContent(db, admin, all)).toEqual({ questions: 2, library: 1, repeated: 1 });
     expect(await importCareerContent(db, admin, all)).toEqual({ questions: 0, library: 0, repeated: 4 });
@@ -345,6 +327,6 @@ describe.skipIf(!baseUrl)('ocorrências do bairro (integração)', () => {
       library: [],
     });
     await expect(bad).rejects.toThrow('Pergunta 2:');
-    expect(await db.$count(careerQuestions, eq(careerQuestions.career, 'policia'))).toBe(2);
+    expect(await db.$count(careerQuestions, eq(careerQuestions.career, 'jurista'))).toBe(before + 2);
   });
 });

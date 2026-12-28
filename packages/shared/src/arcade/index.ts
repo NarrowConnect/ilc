@@ -48,8 +48,19 @@ export * from './transito.js';
 export * from './fumaca.js';
 export * from './vistoria.js';
 
-/** Os seis jogos do doc 41, na ordem de entrega. */
-export const ARCADE_GAMES = [fronteira, obras, feira, baloes, corrida, carga] as unknown as ArcadeGame[];
+/** Jogos abertos a todos, na ordem de entrega: os seis do doc 41 e os quatro que eram de carreira (doc 57). */
+export const ARCADE_GAMES = [
+  fronteira,
+  obras,
+  feira,
+  baloes,
+  corrida,
+  carga,
+  pistas,
+  transito,
+  fumaca,
+  vistoria,
+] as unknown as ArcadeGame[];
 
 /** Dois jogos por carreira, liberados ao entrar nela (doc 43). Rendem XP, não Đ. */
 export const CAREER_GAMES = [
@@ -65,10 +76,6 @@ export const CAREER_GAMES = [
   banco,
   acordo,
   radar,
-  pistas,
-  transito,
-  fumaca,
-  vistoria,
 ] as unknown as ArcadeGame[];
 export const ALL_ARCADE = [...ARCADE_GAMES, ...CAREER_GAMES];
 
@@ -84,12 +91,19 @@ export type CareerGameId =
   | 'linha'
   | 'banco'
   | 'acordo'
-  | 'radar'
+  | 'radar';
+export type ArcadeId =
+  | 'fronteira'
+  | 'obras'
+  | 'feira'
+  | 'baloes'
+  | 'corrida'
+  | 'carga'
   | 'pistas'
   | 'transito'
   | 'fumaca'
-  | 'vistoria';
-export type ArcadeId = 'fronteira' | 'obras' | 'feira' | 'baloes' | 'corrida' | 'carga' | CareerGameId;
+  | 'vistoria'
+  | CareerGameId;
 export const arcadeGame = (id: string) => ALL_ARCADE.find((g) => g.id === id);
 /** Folga do prazo no servidor para contagem, pausa e rede lenta. */
 export const ARCADE_SLACK_SECONDS = 180;

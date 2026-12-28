@@ -133,12 +133,8 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
       'economista',
       'jurista',
       'militar',
-      'policia',
-      'bombeiro',
     ]);
-    // As duas do bairro (doc 53) recebem as perguntas pelo painel: o repositório é público.
-    for (const c of o.items)
-      if (c.id !== 'policia' && c.id !== 'bombeiro') expect(c.questions).toBeGreaterThanOrEqual(10);
+    for (const c of o.items) expect(c.questions).toBeGreaterThanOrEqual(10);
   });
 
   it('admissão: reprovado não ingressa; espera para nova tentativa; aprovado ingressa', async () => {

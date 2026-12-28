@@ -1024,8 +1024,6 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
       militar: [60_00, 110_00, 180_00, 280_00, 400_00],
       economista: [60_00, 110_00, 180_00, 280_00, 400_00],
       industrial: [50_00, 100_00, 160_00, 245_00, 350_00],
-      policia: [50_00, 100_00, 160_00, 245_00, 350_00],
-      bombeiro: [50_00, 100_00, 160_00, 245_00, 350_00],
     },
     description:
       'Salário diário por carreira, da 1ª à 5ª patente, em centavos. Cada pessoa recebe só o maior; pago pelo Tesouro, fora do teto diário',
@@ -1609,7 +1607,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'town.incidents_open',
     value: 1,
     description:
-      'Ocorrências do bairro para polícia e bombeiros (1 liga, 0 desliga). Só aparecem com o bairro aberto e o prédio pronto',
+      'Chamados da cidade, abertos a todos (1 liga, 0 desliga). Só aparecem com o bairro aberto e o prédio do serviço pronto',
     status: 'aprovado',
     ref: 'doc 53',
   },
@@ -1617,7 +1615,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'town.incidents',
     value: DEFAULT_INCIDENT_RULES,
     description:
-      'Ocorrências do bairro: intervalo e prazo em minutos, pontos de Segurança por chamado e teto do dia, XP de quem resolve',
+      'Chamados da cidade: intervalo e prazo em minutos, pontos por chamado, teto do dia na Segurança e nos outros índices, e quantos ficam abertos juntos',
     status: 'ilustrativo',
     ref: 'doc 53',
   },

@@ -48,7 +48,7 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 | Etapa | O que entra | Migration | Situação |
 | --- | --- | --- | --- |
 | 1 | Aviões por nível e posts automáticos | `0063_feed_automatico` | Pronta na branch |
-| 2 | Fim das duas carreiras, jogos abertos e Chamados | | A fazer |
+| 2 | Fim das duas carreiras, jogos abertos e Chamados | `0064_fim_policia_bombeiros` | Pronta na branch |
 | 3 | Coleta e saúde | | A fazer |
 | 4 | Ônibus e táxi | | A fazer |
 
@@ -64,6 +64,20 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 
 ![Posts do governo e o Ver no mapa](assets/servicos-cidade/etapa1-feed.jpg)
 ![Pátio do aeroporto nos três níveis](assets/servicos-cidade/etapa1-avioes.jpg)
+
+### Etapa 2: jogos e Chamados abertos a todos
+
+- **Fim das carreiras:** `endCareers` roda uma vez ao ligar (API e worker). Guarda patente e salário em `career_changes`, passa o vínculo para `saiu`, tira as duas de `careers.salaries` e abre a todos os projetos nacionais que eram só delas. Perguntas, provas e XP ficam no banco como histórico. `ENDED_CAREERS` guarda nomes e patentes.
+- **Troca do XP:** em Carreiras, a janela "Sua carreira mudou" não tem prazo. `POST /careers/:id/move` lança o XP em `xp_events` (fonte `troca`), fora dos tetos, uma vez. Quem serviu nas duas leva tudo junto. Quem não está na carreira escolhida entra sem prova, na primeira patente. A Militar não recebe. O XP somado do Cidadão não conta a troca de novo.
+- **Salário:** quem servia continua recebendo o valor daquele dia, antes e depois da escolha, até a patente atual pagar mais. Depois da escolha, sair da nova carreira encerra a garantia.
+- **Título:** "Você serviu como Investigador" aparece em Carreiras, só para a própria pessoa.
+- **Jogos:** Siga as Pistas, Trânsito Livre, Água na Fumaça e Vistoria Segura estão em `ARCADE_GAMES`: Đ20 na nota cheia, dentro das cinco partidas pagas do dia.
+- **Chamados:** `CALL_SERVICES`, em `shared/incidents.ts`, diz o prédio e o índice de cada serviço; serviço novo entra ali, com ícone em `service-icon.tsx`. Qualquer cidadão atende. Paga como mini jogo, nas mesmas cinco partidas; depois delas, o ponto para a cidade continua valendo. No máximo quatro abertos juntos (`maxOpen`), e o serviço há mais tempo sem chamar vai primeiro. Teto por dia: 10 na Segurança e 5 nos outros (`maxOther`).
+- **Avisos:** o assunto Chamados da cidade nasce desligado (`PUSH_OFF_BY_DEFAULT`). Continua ligado para quem servia.
+- **Nomes que ficaram:** a rota `/ocorrencias`, a tabela `town_incidents` e o assunto `ocorrencias` guardam o nome antigo, para não quebrar avisos já enviados.
+- **Economia:** simulação no [doc 19](19_SIMULADOR_ECONOMIA.md), seção 5c.
+
+![Sua carreira mudou, Chamados e o resgate do gato](assets/servicos-cidade/etapa2-telas.jpg)
 
 ## 6. Decisões do dono (28/12/2026)
 

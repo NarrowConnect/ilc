@@ -64,14 +64,14 @@ export type LifeTeam = 'policia' | 'bombeiro';
 export type LifeTeams = Record<LifeTeam, boolean>;
 /** Chamado aberto: a equipe vai até a rua mais perto dele. */
 export interface LifeCall {
-  career: LifeTeam;
+  service: LifeTeam;
   kind: string;
   x: number;
   y: number;
 }
 /** Uma viatura, um caminhão ou alguém a pé da equipe. */
 interface Unit {
-  career: LifeTeam;
+  service: LifeTeam;
   car: boolean;
   w: Walker;
   body: THREE.Mesh;
@@ -274,8 +274,8 @@ export class WorldLife {
   // ───────────── Polícia e bombeiros ─────────────
 
   setCalls(teams: LifeTeams, calls: LifeCall[]) {
-    const key = JSON.stringify([teams, calls.map((c) => [c.career, c.x, c.y])]);
-    if (key === JSON.stringify([this.teams, this.calls.map((c) => [c.career, c.x, c.y])])) return;
+    const key = JSON.stringify([teams, calls.map((c) => [c.service, c.x, c.y])]);
+    if (key === JSON.stringify([this.teams, this.calls.map((c) => [c.service, c.x, c.y])])) return;
     this.teams = teams;
     this.calls = calls;
     this.buildUnits();
@@ -345,17 +345,17 @@ export class WorldLife {
     }
     if (!this.roads.size) return;
     const shape = (id: string, make: () => THREE.BufferGeometry) => (this.shapes[id] ??= make());
-    for (const career of ['policia', 'bombeiro'] as const) {
-      if (!this.teams[career]) continue;
+    for (const service of ['policia', 'bombeiro'] as const) {
+      if (!this.teams[service]) continue;
       // Uma equipe por carreira atende o chamado que termina primeiro.
-      const goal = this.calls.find((c) => c.career === career) ?? null;
-      const home = this.homes.get(career);
+      const goal = this.calls.find((c) => c.service === service) ?? null;
+      const home = this.homes.get(service);
       const start = this.nearestRoad(home?.x ?? WORLD_SIZE / 2, home?.y ?? WORLD_SIZE / 2)!;
       const way = goal ? this.wayTo(goal.x, goal.y) : null;
-      const walkers = career === 'policia' && this.quality === 2 ? 3 : 1;
+      const walkers = service === 'policia' && this.quality === 2 ? 3 : 1;
       for (let i = 0; i <= walkers; i++) {
         const car = i === 0;
-        const was = old.find((u) => u.career === career && u.car === car && !u.goal && !goal);
+        const was = old.find((u) => u.service === service && u.car === car && !u.goal && !goal);
         const w: Walker = was?.w ?? {
           x: start[0],
           y: start[1],
@@ -371,11 +371,11 @@ export class WorldLife {
           w.dir = this.exits(w.x, w.y)[0]!;
           w.next = this.choose(w);
         }
-        const police = career === 'policia';
+        const police = service === 'policia';
         const body = new THREE.Mesh(
           car
-            ? shape(career, police ? patrolCar : fireTruck)
-            : shape(`${career}-pe`, () => responder(career)),
+            ? shape(service, police ? patrolCar : fireTruck)
+            : shape(`${service}-pe`, () => responder(service)),
           this.material,
         );
         let light: THREE.Mesh | null = null;
@@ -388,7 +388,7 @@ export class WorldLife {
         this.group.add(body);
         // Quem está a pé perto do chamado já está lá; os outros seguem na ronda.
         const go = car || i === 1 ? way : null;
-        const unit: Unit = { career, car, w, body, light, way: go, goal: go ? goal : null };
+        const unit: Unit = { service, car, w, body, light, way: go, goal: go ? goal : null };
         if (go && (!car || !this.quality)) this.arrive(unit);
         else if (go) w.next = this.toward(w, go);
         this.units.push(unit);
@@ -815,7 +815,7 @@ export class WorldLife {
           : yaw;
       // Pisca devagar, só indo a um chamado: chama a atenção sem ofuscar.
       if (u.light) u.light.material = u.goal && Math.floor(now * 2.5) % 2 ? this.red : this.blue;
-      const police = u.career === 'policia';
+      const police = u.service === 'policia';
       put(
         this.shades,
         shade++,

@@ -1,7 +1,7 @@
 import { BadPlay, clampScore, moveList, newSeed, roll, seeded, tuple, type ArcadeGame } from './base.js';
 
 /**
- * Trânsito Livre (polícia): um cruzamento com quatro ruas. O policial abre uma de cada vez;
+ * Trânsito Livre (serviço da polícia): um cruzamento com quatro ruas. O policial abre uma de cada vez;
  * quem espera demais desiste. A ambulância precisa passar logo.
  */
 export const TRANSITO = {
@@ -94,7 +94,6 @@ export const transito: ArcadeGame<TransitoPublic, null> = {
   id: 'transito',
   title: 'Trânsito Livre',
   building: 'delegacia',
-  career: 'policia',
   grade: 3,
   minSeconds: 40,
   maxSeconds: 60,

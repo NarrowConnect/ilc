@@ -2,7 +2,6 @@ import { activitySessions, careerMembers, users, xpEvents, type Db } from '@nd/d
 import { arcade, careerById, MINIGAME_PASS_SCORE } from '@nd/shared';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry } from './activities.js';
-import { perksOf } from './career-skills.js';
 import { grantXp } from './careers.js';
 import { DomainError } from './errors.js';
 import { phaseBoard, phaseMap, phaseSave } from './phases.js';
@@ -68,7 +67,7 @@ export async function careerGameDone(db: Conn, userId: string, id: string, day: 
   return !!e;
 }
 
-/** Monta a partida no nível da pessoa. As ocorrências do bairro usam os mesmos jogos (doc 53). */
+/** Monta a partida no nível da pessoa. Os chamados da cidade usam os mesmos jogos (doc 53). */
 export async function arcadeBoard(
   db: Db,
   userId: string,
@@ -106,12 +105,11 @@ function arcadeActivity(g: arcade.ArcadeGame): ActivityDefinition<ArcadePublic, 
           rewardCents: () => 0,
           async onFinish(tx, info) {
             if (!info.passed) return;
-            const { gameXpPct } = await perksOf(tx, info.userId);
             await grantXp(tx, {
               userId: info.userId,
               career: g.career!,
               source: 'trabalho',
-              xp: Math.round((await getNumber(tx, 'xp.career_game')) * (1 + gameXpPct / 100)),
+              xp: await getNumber(tx, 'xp.career_game'),
               day: info.day,
               key: xpKey(g.id, info.userId, info.day),
               description: `Jogo da carreira: ${g.title}`,

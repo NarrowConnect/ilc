@@ -29,6 +29,7 @@ export * from './market.js';
 export * from './research-activity.js';
 export * from './career-skills.js';
 export * from './careers.js';
+export * from './career-change.js';
 export * from './snpp.js';
 export * from './civic.js';
 export * from './homologation.js';

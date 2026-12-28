@@ -21,7 +21,7 @@ import {
 } from '@nd/db';
 import {
   buybackPrice,
-  careerById,
+  careerName,
   countsForPhase,
   footprint,
   placementProblem,
@@ -49,6 +49,7 @@ import {
   worldKind,
   type TownMaterial,
   type TownRules,
+  type TownAttributeId,
   type TownService,
   type TownWorkDef,
   type TownWorkSpec,
@@ -60,7 +61,7 @@ import {
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { ministryAccountId } from './budget.js';
 import { grantXp } from './careers.js';
-import { incidentPointsOn, incidentTick, mapIncidents } from './incidents.js';
+import { incidentPointsOn, incidentTick, mapIncidents, type CallDay } from './incidents.js';
 import { companyConfig, latestPopulation, lockCompany, moveStock, ownCompany, stockOf } from './companies.js';
 import { DomainError } from './errors.js';
 import { publishGovPost } from './gov-posts.js';
@@ -193,11 +194,12 @@ async function townNow(db: Conn, rules: TownRules, day: string) {
   const served = await servedNow(db);
   const quizzes = await quizzesOn(db, day);
   const calls = await incidentPointsOn(db, day);
-  const points = {
-    seguranca: calls.points,
+  const points: Partial<Record<TownService, number>> = {
     saude: await techEffect(db, 'health_index_pts'),
     educacao: quizPoints(quizzes, rules),
   };
+  for (const [service, c] of Object.entries(calls.by) as [TownService, CallDay][])
+    points[service] = (points[service] ?? 0) + c.points;
   const attributes = townAttributes({ population, served, points }, rules);
   return {
     population,
@@ -905,7 +907,7 @@ async function plaque(db: Db, workId: string, viewerId: string) {
       return {
         name: show ? (p?.name ?? null) : null,
         mine,
-        career: show && h.career ? (careerById(h.career)?.name ?? null) : null,
+        career: show && h.career ? careerName(h.career) : null,
         days: h.days,
         tabua: h.tabua,
         aco: h.aco,
@@ -989,7 +991,10 @@ export async function townOverview(db: Db, userId: string, tz: string, isAdmin: 
       max: cfg.rules.maxDayPoints,
     },
     /** Ocorrências resolvidas hoje e os pontos de Segurança que elas somam. */
-    calls: { solved: t.calls.solved, points: t.calls.points, max: t.calls.rules.maxPoints },
+    /** Chamados de hoje em cada atributo que eles somam. */
+    calls: Object.fromEntries(
+      (Object.entries(t.calls.by) as [TownService, CallDay][]).map(([s, c]) => [SERVICE_ATTRIBUTE[s], c]),
+    ) as Partial<Record<TownAttributeId, CallDay>>,
     bonusPct: cfg.open ? t.bonusPct : 0,
     phase: { ...townPhase(counted, cfg.rules), done: counted },
     poll: poll

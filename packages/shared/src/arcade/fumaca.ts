@@ -1,7 +1,7 @@
 import { BadPlay, clampScore, moveList, pick, roll, tuple, type ArcadeGame } from './base.js';
 
 /**
- * Água na Fumaça (bombeiros): uma casa de treino com nove janelas. O jato fica na janela tocada;
+ * Água na Fumaça (serviço dos bombeiros): uma casa de treino com nove janelas. O jato fica na janela tocada;
  * fogo sem água cresce e passa para a janela vizinha. Ninguém se machuca: a casa está vazia.
  */
 export const FUMACA = { tick: 100, ticks: 500, cols: 3, rows: 3, full: 100, grow: 0.55, water: 4 };
@@ -88,7 +88,6 @@ export const fumaca: ArcadeGame<FumacaPublic, null> = {
   id: 'fumaca',
   title: 'Água na Fumaça',
   building: 'bombeiros',
-  career: 'bombeiro',
   grade: 2,
   minSeconds: 10,
   maxSeconds: 65,

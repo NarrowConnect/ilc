@@ -111,6 +111,8 @@ Rodada em 27/12/2026 com `pnpm sim` (`--town 1` contra `--town 0`). Arquivos em 
 
 ## Etapa 3: polícia e bombeiros (na `main`)
 
+> **Mudou em 28/12/2026:** as duas carreiras acabaram, os jogos são de todos e as ocorrências viraram Chamados, que qualquer cidadão atende. Vale o [doc 57](57_PLANO_SERVICOS_DA_CIDADE.md), etapa 2.
+
 ![Os quatro jogos](assets/bairro-etapa3/jogos.jpg)
 
 ![Ocorrências e a Segurança do bairro](assets/bairro-etapa3/ocorrencias.jpg)

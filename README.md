@@ -126,5 +126,5 @@ pnpm install && pnpm -r build && pnpm test
 - **Eventos da Democracia:** de volta, em Governo ([detalhes](docs/37_EVENTOS_DA_DEMOCRACIA.md)).
 - **Feira Nacional:** mapa de 40 fases, peças especiais que combinam, obstáculos, estrelas e ajudas ganhas jogando ([detalhes](docs/55_FEIRA_NACIONAL.md)).
 - **Balões da Praça:** mapa de 40 fases, escolha do balão na fila, especiais que se juntam e ajudas ([detalhes](docs/56_BALOES_DA_PRACA.md)).
-- **Bairro que cresce:** mapa maior, obras coletivas, polícia e bombeiros atendendo ocorrências, pesquisas que aparecem no mapa, porto com navios e trem de carga, aeroporto com pedidos urgentes, móveis, máquinas e pão especial nas empresas, quartel, teatro e estádio ([detalhes](docs/53_ETAPAS_DO_BAIRRO.md)).
+- **Bairro que cresce:** mapa maior, obras coletivas, chamados da cidade que qualquer cidadão atende, pesquisas que aparecem no mapa, porto com navios e trem de carga, aeroporto com pedidos urgentes, móveis, máquinas e pão especial nas empresas, quartel, teatro e estádio ([detalhes](docs/53_ETAPAS_DO_BAIRRO.md)).
 - Próximo: login com Google no APK e o resto da Fase 5. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).

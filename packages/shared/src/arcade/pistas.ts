@@ -1,7 +1,7 @@
 import { BadPlay, clampScore, isInt, moveList, pick, roll, type ArcadeGame, type Rand } from './base.js';
 
 /**
- * Siga as Pistas (polícia): três casos. Em cada um, o mapa do bairro e três pistas que só servem
+ * Siga as Pistas (serviço da polícia): três casos. Em cada um, o mapa do bairro e três pistas que só servem
  * para um lugar. Não há suspeito nem culpado: é achar uma bicicleta ou quem pediu ajuda.
  */
 export const PISTAS = { cases: 3, tries: 3 };
@@ -131,7 +131,6 @@ export const pistas: ArcadeGame<PistasPublic, null> = {
   id: 'pistas',
   title: 'Siga as Pistas',
   building: 'delegacia',
-  career: 'policia',
   grade: 2,
   minSeconds: 5,
   maxSeconds: 75,

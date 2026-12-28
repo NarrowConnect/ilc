@@ -2,6 +2,7 @@ import {
   applyAlphaConfig,
   applyCareerPace,
   applyPricePlan,
+  endCareers,
   bootstrapState,
   completeDueBuilds,
   closeCompanyDays,
@@ -92,6 +93,7 @@ try {
   await applyAlphaConfig(db, { tz: env.TZ_GAME });
   await applyPricePlan(db);
   await applyCareerPace(db);
+  await endCareers(db);
   await publishCitySummary(db);
   await bootstrapState(db);
   await boss.createQueue(QUEUES.prbc, { retryLimit: 5, retryDelay: 300 });

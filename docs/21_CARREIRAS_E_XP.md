@@ -6,7 +6,7 @@ Fontes: doc 01 §8, doc 12 (Quizzes e Academia) e roadmap 03 (Fase 4c). **A cida
 
 ## 1. O que existe
 
-- **6 carreiras.** Civis: Cientista, Engenheiro, Industrial, Economista e Jurista (`packages/shared/src/careers.ts`). Cada uma tem 5 patentes. A 6ª é a Militar, ligada ao Conflito ([doc 33](33_CONFLITO.md)). Polícia e Bombeiros vieram depois ([doc 53](53_ETAPAS_DO_BAIRRO.md), etapa 3): são 8 ao todo, e as provas das duas entram por importação.
+- **6 carreiras.** Civis: Cientista, Engenheiro, Industrial, Economista e Jurista (`packages/shared/src/careers.ts`). Cada uma tem 5 patentes. A 6ª é a Militar, ligada ao Conflito ([doc 33](33_CONFLITO.md)). Polícia e Bombeiros existiram entre 27 e 28/12/2026 e foram encerradas: quem servia leva o XP para uma carreira civil e mantém o salário ([doc 57](57_PLANO_SERVICOS_DA_CIDADE.md), etapa 2).
 - **Patentes iguais para todas**, em `settings` (`careers.ranks`): XP mínimo, dias mínimos na patente anterior e vagas por patente (0 = sem limite). Valores ilustrativos: XP 0/150/400/800/1500; dias 0/3/7/8/12; vagas 0/0/0/10/3.
 - **Ingresso:** prova de admissão da Academia (10 questões, mínimo 60%, aprovação vale `careers.exam_valid_days` dias). Reprovado espera `careers.exam_retry_hours` (12 h) para tentar de novo. Quem sai ou entra de licença volta sem nova prova e mantém patente e XP.
 - **Quiz Profissional** (5 questões, só para quem está ativo na carreira): paga **aceleradores da área** (cientista → pesquisa, engenheiro → construção, industrial → produção; economista e jurista → universal) e **10 XP por acerto**, com teto diário de XP (`xp.daily_cap_quiz`, 50) e `limits.career_quiz_per_day` (2) partidas recompensadas por dia; as seguintes são treino. Não paga Đ.
@@ -56,7 +56,7 @@ Pedido do dono: salário passivo por patente, com valores diferentes por carreir
 | Cientista | Đ70 | Đ125 | Đ200 | Đ315 | Đ450 |
 | Engenheiro | Đ65 | Đ120 | Đ190 | Đ300 | Đ425 |
 | Militar e Economista | Đ60 | Đ110 | Đ180 | Đ280 | Đ400 |
-| Industrial, Polícia e Bombeiros | Đ50 | Đ100 | Đ160 | Đ245 | Đ350 |
+| Industrial | Đ50 | Đ100 | Đ160 | Đ245 | Đ350 |
 
 - **Quem paga:** o Tesouro, pela fila `careers.salaries`, às 00:05 (`payCareerSalaries`). Uma vez por pessoa e dia, com chave `salario:<pessoa>:<dia>`. Sem saldo, para e tenta de novo.
 - **Um salário por pessoa:** o maior entre as carreiras ativas. Licença não recebe.

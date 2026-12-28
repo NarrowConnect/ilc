@@ -1,7 +1,7 @@
 import { BadPlay, clampScore, isInt, moveList, pick, roll, type ArcadeGame, type Rand } from './base.js';
 
 /**
- * Vistoria Segura (bombeiros): olhar o lugar e marcar os quatro riscos. No resgate do gato, os
+ * Vistoria Segura (serviço dos bombeiros): olhar o lugar e marcar os quatro riscos. No resgate do gato, os
  * riscos são os galhos que não aguentam a escada. É orientação: ninguém é multado.
  */
 export const VISTORIA = { risks: 4, miss: 15 };
@@ -49,7 +49,6 @@ export const vistoria: ArcadeGame<VistoriaPublic, null> = {
   id: 'vistoria',
   title: 'Vistoria Segura',
   building: 'bombeiros',
-  career: 'bombeiro',
   grade: 1,
   minSeconds: 4,
   maxSeconds: 60,

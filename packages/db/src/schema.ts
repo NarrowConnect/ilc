@@ -1301,6 +1301,36 @@ export const careerMembers = pgTable(
   (t) => [uniqueIndex('career_members_user_career_uq').on(t.userId, t.career)],
 );
 
+/**
+ * Quem servia numa carreira encerrada (doc 57, etapa 2). Guarda a patente e o salário do momento e, quando
+ * a pessoa escolhe, a carreira civil que recebeu o XP. Uma linha por carreira encerrada: a troca é única.
+ */
+export const careerChanges = pgTable(
+  'career_changes',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    fromCareer: text('from_career').notNull(),
+    rank: integer('rank').notNull(),
+    /** Salário garantido por dia até a nova patente pagar mais. Zero para quem não recebia. */
+    keepCents: bigint('keep_cents', { mode: 'number' }).notNull().default(0),
+    toCareer: text('to_career'),
+    xp: integer('xp'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    chosenAt: timestamp('chosen_at', { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.fromCareer] }),
+    check(
+      'career_changes_chosen',
+      sql`(${t.toCareer} is null) = (${t.chosenAt} is null) and (${t.toCareer} is null) = (${t.xp} is null)`,
+    ),
+  ],
+);
+
 /** Tentativas de prova de admissão e exame de promoção. Só inserção. */
 export const careerExamAttempts = pgTable(
   'career_exam_attempts',
@@ -1330,7 +1360,9 @@ export const xpEvents = pgTable(
       .notNull()
       .references(() => users.id),
     career: text('career').notNull(),
-    source: text('source', { enum: ['quiz', 'trabalho', 'biblioteca', 'projeto', 'militar'] }).notNull(),
+    source: text('source', {
+      enum: ['quiz', 'trabalho', 'biblioteca', 'projeto', 'militar', 'troca'],
+    }).notNull(),
     xp: integer('xp').notNull(),
     day: date('day').notNull(),
     description: text('description').notNull().default(''),
@@ -2781,7 +2813,7 @@ export const townBanners = pgTable(
 );
 
 /**
- * Ocorrências do bairro para polícia e bombeiros (doc 53, etapa 3). Só dizem o que aconteceu e onde
+ * Chamados da cidade, abertos a todos (docs 53, etapa 3, e 57). Só dizem o que aconteceu e onde
  * no mapa: não guardam jogador, casa nem empresa, porque nada disso muda.
  */
 export const townIncidents = pgTable(
@@ -2789,7 +2821,8 @@ export const townIncidents = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     kind: text('kind').notNull(),
-    career: text('career').notNull(),
+    /** Serviço da cidade. A coluna guarda o nome de quando os chamados eram de carreira (doc 53). */
+    service: text('career').notNull(),
     /** Casa do mapa onde o chamado aparece e o nome do lugar para o texto. */
     x: integer('x').notNull(),
     y: integer('y').notNull(),
@@ -2811,7 +2844,7 @@ export const townIncidents = pgTable(
     uniqueIndex('town_incidents_open_uq')
       .on(t.kind)
       .where(sql`${t.status} = 'aberta'`),
-    index('town_incidents_career_idx').on(t.career, t.createdAt),
+    index('town_incidents_career_idx').on(t.service, t.createdAt),
     index('town_incidents_day_idx').on(t.solvedDay),
     check(
       'town_incidents_solved',

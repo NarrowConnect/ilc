@@ -72,25 +72,32 @@ export const CAREERS: CareerDef[] = [
     accelerator: 'universal',
     ranks: ['Soldado', 'Cabo', 'Sargento', 'Capitão', 'General'],
   },
+];
+export const CAREER_IDS = CAREERS.map((c) => c.id) as [string, ...string[]];
+export const careerById = (id: string) => CAREERS.find((c) => c.id === id) ?? null;
+
+/**
+ * Carreiras encerradas (doc 57, etapa 2): os jogos delas ficaram abertos a todos. Quem serviu guarda o
+ * título e leva o XP para uma carreira civil. Ninguém entra mais nelas.
+ */
+export const ENDED_CAREERS = [
   {
     id: 'policia',
     name: 'Polícia',
-    description:
-      'Segurança do bairro: rondas, buscas e trânsito. Não pune nem cobra ninguém. O Quiz Profissional paga acelerador universal.',
-    accelerator: 'universal',
     ranks: ['Xerife', 'Policial', 'Investigador', 'Inspetor', 'Delegado'],
   },
   {
     id: 'bombeiro',
     name: 'Bombeiros',
-    description:
-      'Prevenção e resgate: apagar fumaça, salvar bichos e orientar empresas. O Quiz Profissional paga acelerador universal.',
-    accelerator: 'universal',
     ranks: ['Brigadista', 'Bombeiro', 'Socorrista', 'Chefe de equipe', 'Comandante'],
   },
-];
-export const CAREER_IDS = CAREERS.map((c) => c.id) as [string, ...string[]];
-export const careerById = (id: string) => CAREERS.find((c) => c.id === id) ?? null;
+] as const satisfies readonly Pick<CareerDef, 'id' | 'name' | 'ranks'>[];
+export const ENDED_CAREER_IDS: readonly string[] = ENDED_CAREERS.map((c) => c.id);
+/** Nome de qualquer carreira, também das encerradas, para o que ficou no histórico. */
+export const careerName = (id: string): string =>
+  (careerById(id) ?? ENDED_CAREERS.find((c) => c.id === id))?.name ?? id;
+/** A carreira Militar tem XP próprio, do Conflito: não recebe o de outra. */
+export const canReceiveXp = (id: string) => id !== 'militar' && !!careerById(id);
 
 /** Códigos das atividades de cada carreira no motor de atividades. */
 export const CAREER_ACTIVITY = {
@@ -99,7 +106,7 @@ export const CAREER_ACTIVITY = {
   promocao: (career: string) => `carreira.promocao.${career}`,
 };
 
-export const XP_SOURCES = ['quiz', 'trabalho', 'biblioteca', 'projeto', 'militar'] as const;
+export const XP_SOURCES = ['quiz', 'trabalho', 'biblioteca', 'projeto', 'militar', 'troca'] as const;
 export type XpSource = (typeof XP_SOURCES)[number];
 export const XP_SOURCE_LABEL: Record<XpSource, string> = {
   quiz: 'Quiz Profissional',
@@ -107,6 +114,7 @@ export const XP_SOURCE_LABEL: Record<XpSource, string> = {
   biblioteca: 'Biblioteca',
   projeto: 'Projetos nacionais',
   militar: 'Serviço militar',
+  troca: 'Carreira anterior',
 };
 
 /** Patente atual (índice) para um XP, dadas as faixas mínimas. */
@@ -134,6 +142,8 @@ export type RankRules = z.infer<typeof rankRulesSchema>;
 /** Salário diário por carreira e patente, em centavos. Carreira fora da tabela não recebe. */
 export const salariesSchema = z
   .record(z.string(), z.array(z.number().int().min(0).max(5_000_00)).length(5))
+  // Tabela gravada antes do fim de uma carreira continua valendo para as outras.
+  .transform((t) => Object.fromEntries(Object.entries(t).filter(([id]) => !ENDED_CAREER_IDS.includes(id))))
   .refine((t) => Object.keys(t).every((id) => CAREERS.some((c) => c.id === id)), 'Carreira desconhecida')
   .refine(
     (t) => Object.values(t).every((v) => v.every((x, i) => i === 0 || x >= v[i - 1]!)),
@@ -159,13 +169,7 @@ export const LIBRARY_KIND_IDS = Object.keys(LIBRARY_KINDS) as [LibraryKind, ...L
 
 /** O que o servidor confere no banco para dar a missão como cumprida no dia. */
 export type MissionMetric =
-  | 'career_quiz'
-  | 'builds_done'
-  | 'runs_done'
-  | 'market_trades'
-  | 'military_services'
-  | 'incidents_solved'
-  | { activity: string };
+  'career_quiz' | 'builds_done' | 'runs_done' | 'market_trades' | 'military_services' | { activity: string };
 
 export interface MissionDef {
   id: string;
@@ -242,24 +246,6 @@ export const MISSIONS: MissionDef[] = [
     description: 'Conclua com sucesso um serviço no Conflito hoje.',
     route: '/conflito#servicos',
     metric: 'military_services',
-    target: 1,
-  },
-  {
-    id: 'policia.ocorrencia',
-    career: 'policia',
-    title: 'Atender uma ocorrência',
-    description: 'Resolva hoje uma ocorrência da polícia no bairro.',
-    route: '/ocorrencias',
-    metric: 'incidents_solved',
-    target: 1,
-  },
-  {
-    id: 'bombeiro.ocorrencia',
-    career: 'bombeiro',
-    title: 'Atender uma ocorrência',
-    description: 'Resolva hoje uma ocorrência dos bombeiros no bairro.',
-    route: '/ocorrencias',
-    metric: 'incidents_solved',
     target: 1,
   },
 ];

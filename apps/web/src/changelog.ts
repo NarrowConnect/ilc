@@ -18,6 +18,21 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'chamados',
+    art: 'gato',
+    title: 'Chamados para todos',
+    text: 'Qualquer cidadão atende os pedidos da cidade no mapa e ganha como num mini jogo.',
+    route: '/ocorrencias',
+    needs: 'bairro',
+  },
+  {
+    id: 'jogos-abertos',
+    art: 'transito',
+    title: 'Mais quatro jogos abertos',
+    text: 'Pistas, trânsito, fumaça e vistoria agora são de todos, sem precisar de carreira.',
+    route: '/jogos',
+  },
+  {
     id: 'governo-feed',
     art: 'ministerio',
     title: 'O governo conta no Feed',
@@ -81,14 +96,6 @@ export const NEWS: readonly NewsItem[] = [
     title: 'Obras feitas por todos',
     text: 'Vote na próxima obra e ajude a construir. Saúde, água e educação mudam a produção.',
     route: '/bairro',
-    needs: 'bairro',
-  },
-  {
-    id: 'policia-bombeiros',
-    art: 'vistoria',
-    title: 'Polícia e bombeiros',
-    text: 'Duas carreiras novas, com ocorrências para atender no mapa.',
-    route: '/carreiras',
     needs: 'bairro',
   },
   {

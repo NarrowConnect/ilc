@@ -1,6 +1,7 @@
 import { careerMembers, civicCases, spyAbuse, type Db } from '@nd/db';
 import { careerById, eventWhen } from '@nd/shared';
 import { and, eq, gt } from 'drizzle-orm';
+import { careerChange } from './career-change.js';
 import { careerPromotion, careerRoute, missionsToday } from './careers.js';
 import { companyTodo } from './companies.js';
 import { openCopaFor } from './copa.js';
@@ -101,14 +102,14 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
       deadline: ship.leavesAt.toISOString(),
     });
 
-  // Ocorrência do bairro para quem é da polícia ou dos bombeiros e ainda não atendeu hoje.
+  // Chamado da cidade, para quem ainda não atendeu nenhum hoje.
   const call = await incidentTodo(db, userId, tz, now);
   if (call)
     items.push({
       id: `ocorrencia:${call.id}`,
       kind: 'ocorrencia',
-      title: `Ocorrência: ${call.title}`,
-      detail: `Perto de: ${call.place}${call.more ? `. Mais ${call.more} aberta${call.more > 1 ? 's' : ''}` : ''}`,
+      title: `Chamado: ${call.title}`,
+      detail: `Perto de: ${call.place}${call.more ? `. Mais ${call.more} aberto${call.more > 1 ? 's' : ''}` : ''}`,
       route: `/ocorrencias#${call.id}`,
       deadline: call.endsAt.toISOString(),
     });
@@ -147,6 +148,20 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
     });
 
   let warPromotion = 0;
+  // XP de carreira encerrada que ainda espera a escolha da nova (doc 57).
+  const change = (await careerChange(db, userId)).pending;
+  if (change)
+    items.push({
+      id: 'troca-de-carreira',
+      kind: 'promocao',
+      title: 'Sua carreira mudou',
+      detail: change.xp
+        ? `Escolha para onde vão os seus ${change.xp.toLocaleString('pt-BR')} XP`
+        : 'Escolha a sua nova carreira',
+      route: '/carreiras',
+      deadline: null,
+    });
+
   // Missões profissionais prontas para resgatar.
   const careers = await db
     .select({ career: careerMembers.career })

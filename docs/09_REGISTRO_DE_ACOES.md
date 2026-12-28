@@ -1710,6 +1710,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Etapa 2 dos serviços da cidade: jogos e Chamados abertos a todos
+
+- **Decisão do dono:** acabar com as carreiras de polícia e bombeiros e abrir os jogos delas (plano aprovado, [doc 57](57_PLANO_SERVICOS_DA_CIDADE.md)).
+- **Feito:** quatro jogos viraram mini jogos comuns; as ocorrências viraram Chamados, que qualquer cidadão atende; quem servia escolhe uma carreira civil para levar o XP e mantém o salário até a nova patente pagar mais.
+- **Escolha nossa:** quem serviu nas duas leva tudo para uma carreira só; o salário continua mesmo antes da escolha; o título "Serviu como" aparece só para a própria pessoa.
+- **Onde:** `core/career-change.ts`, `core/incidents.ts`, `core/career-salary.ts`, `CareerMove.tsx` e `Incidents.tsx`. Migration `0064_fim_policia_bombeiros`. Sem APK novo.
+- **Pendente:** autorização para a `main`; depois, deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

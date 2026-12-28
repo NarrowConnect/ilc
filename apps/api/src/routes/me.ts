@@ -56,7 +56,7 @@ export async function meRoutes(app: FastifyInstance, ctx: DomainContext & { guar
       ctx.db
         .select({ n: sql<number>`coalesce(sum(${xpEvents.xp}), 0)::int` })
         .from(xpEvents)
-        .where(eq(xpEvents.userId, uid)),
+        .where(and(eq(xpEvents.userId, uid), ne(xpEvents.source, 'troca'))),
     ]);
     return {
       user: {
@@ -82,7 +82,7 @@ export async function meRoutes(app: FastifyInstance, ctx: DomainContext & { guar
           }
         : null,
       avatarHint: u!.googlePicture,
-      // Os mesmos números de Justiça e Carreiras; o XP soma todas as carreiras.
+      // Os mesmos números de Justiça e Carreiras; o XP soma todas as carreiras, sem contar de novo o que mudou de carreira.
       indicators: {
         ilc: { score: ilc.score, ...classify(ilc.score, s['civic.classes'] as ClassBand[]) },
         icf: { score: icf.score },

@@ -1,15 +1,24 @@
 import { z } from 'zod';
-import type { CareerGameId } from './arcade/index.js';
+import type { ArcadeId } from './arcade/index.js';
+import type { TownService } from './town.js';
+
+/** Serviços da cidade que mandam chamados. Obra pronta abre os de cada um; basta uma delas. */
+export const CALL_SERVICES = {
+  policia: { name: 'Polícia', index: 'seguranca', works: ['xerife', 'delegacia'] },
+  bombeiro: { name: 'Bombeiros', index: 'seguranca', works: ['bombeiros'] },
+} as const satisfies Record<string, { name: string; index: TownService; works: readonly string[] }>;
+export type CallService = keyof typeof CALL_SERVICES;
+export const CALL_SERVICE_IDS = Object.keys(CALL_SERVICES) as CallService[];
 
 /**
- * Ocorrências do bairro (doc 53, etapa 3): chamados curtos que a polícia e os bombeiros atendem.
- * São só do bairro: nenhum fala de um jogador, nem muda casa, empresa, produção ou saldo.
+ * Chamados da cidade (docs 53, etapa 3, e 57): pedidos curtos que qualquer cidadão atende jogando.
+ * São só do bairro: nenhum fala de um jogador, nem muda casa, empresa ou produção.
  */
 export interface IncidentDef {
   id: string;
-  career: 'policia' | 'bombeiro';
+  service: CallService;
   /** Jogo que resolve o chamado e a história dele. */
-  game: CareerGameId;
+  game: ArcadeId;
   theme: string;
   title: string;
   /** O que se faz, em uma frase. */
@@ -20,7 +29,7 @@ export interface IncidentDef {
 export const INCIDENTS = [
   {
     id: 'ronda',
-    career: 'policia',
+    service: 'policia',
     game: 'pistas',
     theme: 'ronda',
     title: 'Ronda pelas ruas',
@@ -29,7 +38,7 @@ export const INCIDENTS = [
   },
   {
     id: 'bicicleta',
-    career: 'policia',
+    service: 'policia',
     game: 'pistas',
     theme: 'bicicleta',
     title: 'Bicicleta perdida',
@@ -38,7 +47,7 @@ export const INCIDENTS = [
   },
   {
     id: 'transito',
-    career: 'policia',
+    service: 'policia',
     game: 'transito',
     theme: '',
     title: 'Trânsito parado',
@@ -47,7 +56,7 @@ export const INCIDENTS = [
   },
   {
     id: 'fumaca',
-    career: 'bombeiro',
+    service: 'bombeiro',
     game: 'fumaca',
     theme: '',
     title: 'Fumaça em uma casa',
@@ -56,7 +65,7 @@ export const INCIDENTS = [
   },
   {
     id: 'gato',
-    career: 'bombeiro',
+    service: 'bombeiro',
     game: 'vistoria',
     theme: 'gato',
     title: 'Gato na árvore',
@@ -65,7 +74,7 @@ export const INCIDENTS = [
   },
   {
     id: 'vistoria',
-    career: 'bombeiro',
+    service: 'bombeiro',
     game: 'vistoria',
     theme: 'empresa',
     title: 'Vistoria de segurança',
@@ -79,24 +88,20 @@ export const incidentDef = (id: string): IncidentDef | undefined => INCIDENTS.fi
 /** Código da atividade que atende o chamado no motor de atividades. */
 export const incidentActivity = (kind: string) => `ocorrencia.${kind}`;
 
-/** Obra pronta que abre os chamados de cada carreira; basta uma delas. */
-export const INCIDENT_WORKS: Record<IncidentDef['career'], readonly string[]> = {
-  policia: ['xerife', 'delegacia'],
-  bombeiro: ['bombeiros'],
-};
-
 export const incidentRulesSchema = z
   .object({
-    /** De quanto em quanto tempo cada carreira recebe um chamado novo. */
+    /** De quanto em quanto tempo cada serviço recebe um chamado novo. */
     everyMinutes: z.number().int().min(5).max(1440),
     /** Prazo de cada chamado, sorteado entre os dois. */
     minMinutes: z.number().int().min(15).max(1440),
     maxMinutes: z.number().int().min(15).max(1440),
-    /** Pontos de Segurança até o fim do dia por chamado resolvido, e o teto do dia. */
+    /** Pontos no índice do serviço, até o fim do dia, por chamado resolvido. */
     points: z.number().int().min(0).max(20),
+    /** Teto do dia na Segurança e em cada um dos outros índices. */
     maxPoints: z.number().int().min(0).max(100),
-    /** XP de quem resolve, dentro do teto diário de trabalho. */
-    xp: z.number().int().min(0).max(500),
+    maxOther: z.number().int().min(0).max(100).default(5),
+    /** Quantos chamados ficam abertos ao mesmo tempo, somando todos os serviços. */
+    maxOpen: z.number().int().min(1).max(20).default(4),
   })
   .refine((v) => v.minMinutes <= v.maxMinutes, 'O prazo menor não pode passar do maior');
 export type IncidentRules = z.infer<typeof incidentRulesSchema>;
@@ -106,6 +111,10 @@ export const DEFAULT_INCIDENT_RULES: IncidentRules = {
   maxMinutes: 300,
   points: 1,
   maxPoints: 10,
-  xp: 25,
+  maxOther: 5,
+  maxOpen: 4,
 };
-export const incidentPoints = (solved: number, r: IncidentRules) => Math.min(r.maxPoints, solved * r.points);
+export const incidentCap = (index: TownService, r: IncidentRules) =>
+  index === 'seguranca' ? r.maxPoints : r.maxOther;
+export const incidentPoints = (solved: number, index: TownService, r: IncidentRules) =>
+  Math.min(incidentCap(index, r), solved * r.points);

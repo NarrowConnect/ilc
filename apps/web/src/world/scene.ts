@@ -364,7 +364,7 @@ export class WorldView {
     this.invalidate();
   }
 
-  /** Polícia e bombeiros na rua e os chamados a que eles vão (doc 53, etapa 3). */
+  /** Serviços da cidade na rua e os chamados a que eles vão (doc 53, etapa 3). */
   setCalls(teams: LifeTeams, calls: LifeCall[]) {
     this.life.setCalls(teams, calls);
     this.invalidate();

@@ -7,6 +7,7 @@ import {
   libraryList,
   libraryOpen,
   missionsToday,
+  moveCareer,
   promoteCareer,
   setCareerStatus,
 } from '@nd/core';
@@ -26,6 +27,7 @@ export async function careerRoutes(app: FastifyInstance, ctx: DomainContext & { 
 
   app.get('/careers', citizen, async (req) => careersOverview(ctx.db, req.user!.id, ctx.tz));
   app.post('/careers/:id/join', citizen, async (req) => joinCareer(ctx.db, req.user!.id, idOf(req)));
+  app.post('/careers/:id/move', citizen, async (req) => moveCareer(ctx.db, req.user!.id, idOf(req), ctx.tz));
   app.post('/careers/:id/promote', citizen, async (req) => promoteCareer(ctx.db, req.user!.id, idOf(req)));
   app.post('/careers/:id/status', citizen, async (req) => {
     const { status } = z.object({ status: z.enum(['licenca', 'saiu']) }).parse(req.body);

@@ -536,7 +536,18 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
       ['quiz', false],
       ['despacho', false],
       ['memoria', true],
-      ...['fronteira', 'obras', 'feira', 'baloes', 'corrida', 'carga'].map((id) => [id, true]),
+      ...[
+        'fronteira',
+        'obras',
+        'feira',
+        'baloes',
+        'corrida',
+        'carga',
+        'pistas',
+        'transito',
+        'fumaca',
+        'vistoria',
+      ].map((id) => [id, true]),
       ...[
         'dados',
         'rede',
@@ -550,10 +561,6 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
         'banco',
         'acordo',
         'radar',
-        'pistas',
-        'transito',
-        'fumaca',
-        'vistoria',
       ].map((id) => [id, true]),
     ]);
     expect((await post('/api/v1/admin/minigames/bank', {}, u.token)).statusCode).toBe(403);
@@ -883,7 +890,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect((await get('/api/v1/town/incidents')).statusCode).toBe(401);
     expect((await get('/api/v1/town/incidents', u.token)).json()).toMatchObject({ open: false, items: [] });
     const q = {
-      career: 'policia',
+      career: 'jurista',
       question: 'Pergunta de teste?',
       options: ['a', 'b', 'c', 'd'],
       explanation: 'Explicação do teste.',
