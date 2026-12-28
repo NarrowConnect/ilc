@@ -1006,7 +1006,7 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     key: 'careers.ranks',
     value: {
       xp: [0, 150, 400, 800, 1500],
-      minDays: [0, 3, 7, 14, 30],
+      minDays: [0, 3, 7, 8, 12],
       vacancies: [0, 0, 0, 10, 3],
       missions: [0, 2, 4, 8, 12],
     },

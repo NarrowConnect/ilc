@@ -10,13 +10,14 @@ import {
   users,
   xpEvents,
 } from '@nd/db';
-import { CAREER_ACTIVITY } from '@nd/shared';
+import { CAREER_ACTIVITY, type RankRules } from '@nd/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   acceleratorBalance,
   ActivityRegistry,
   answerRound,
+  applyCareerPace,
   bootstrapState,
   careerPromotion,
   careersOverview,
@@ -105,6 +106,23 @@ describe.skipIf(!baseUrl)('carreiras e XP (integração)', () => {
     admin = u!.id;
   });
   afterAll(() => pool.end());
+
+  it('encurta as últimas patentes uma vez, sem mexer no que a administração ajustou', async () => {
+    const read = async () =>
+      (await db.select().from(settings).where(eq(settings.key, 'careers.ranks')))[0]!.value as RankRules;
+    const now = await read();
+    expect(now.minDays.reduce((a, b) => a + b)).toBe(30);
+    const old = { ...now, minDays: [0, 3, 7, 14, 30], vacancies: [0, 0, 0, 7, 2] };
+    await setRanks(old);
+    const runs = await Promise.all([1, 2].map(() => applyCareerPace(db)));
+    expect(runs.filter((r) => r.applied)).toEqual([{ applied: true, changed: true }]);
+    expect(await read()).toEqual({ ...old, minDays: now.minDays });
+    // Depois, o que a administração mudar fica.
+    await setRanks(old);
+    expect(await applyCareerPace(db)).toEqual({ applied: false, changed: false });
+    expect(await read()).toEqual(old);
+    await setRanks(now);
+  });
 
   it('o banco inicial tem perguntas suficientes para todas as carreiras', async () => {
     const o = await careersOverview(db, await citizen(), TZ, T0);

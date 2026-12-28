@@ -1622,7 +1622,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Corrigido agora:** o botão Missões mostra quantas recompensas esperam, e o número do menu some logo depois do resgate. O cabeçalho sumia ao rolar qualquer tela longa, e o texto passava por baixo da barra do celular: `#root` tinha altura fixa.
 - **Não corrigido:** o ritmo das carreiras segue o mesmo (no mínimo 54 dias até a última patente) e não há salário de carreira, só a missão de Đ100 por dia.
 - **Conferido:** resgate de uma missão de verdade e a tela das respostas, no navegador, em 384 px.
-- **Pendente do dono:** enviar à `main` e decidir o ritmo e o salário das carreiras.
+- **Pendente do dono:** enviar à `main` e decidir o salário das carreiras.
+
+---
+
+## 28/12/2026 — Última patente em 30 dias
+
+- **Pedido do dono:** reduzir o tempo das últimas patentes para chegar à última em 30 dias jogados.
+- **Feito:** dias mínimos de 3, 7, 14 e 30 para 3, 7, 8 e 12 (total de 54 para 30), em todas as carreiras, a militar também. O banco em uso muda sozinho uma vez, com auditoria, por `applyCareerPace` ([doc 21](21_CARREIRAS_E_XP.md)).
+- **Não mudou:** XP, missões, exame e vagas. Leitura escolhida: 30 dias corridos, para quem joga todo dia.
+- **Pendente do dono:** autorizar a `main` e implantar `ilc-api`, `ilc-worker` e `ilc`.
 
 ---
 

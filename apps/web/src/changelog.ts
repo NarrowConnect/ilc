@@ -18,6 +18,13 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'carreira-30-dias',
+    art: 'escola',
+    title: 'Carreiras mais rápidas',
+    text: 'As duas últimas patentes pedem menos dias. Dá para chegar ao topo em 30.',
+    route: '/carreiras',
+  },
+  {
     id: 'feira-estrelas',
     art: 'feira',
     title: 'Estrelas mais fáceis na Feira',

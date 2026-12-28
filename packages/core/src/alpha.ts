@@ -12,6 +12,7 @@ import {
   surveyAnswersSchema,
   surveyDue,
   type AlphaCheck,
+  type RankRules,
   type SurveyAnswers,
 } from '@nd/shared';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
@@ -159,6 +160,43 @@ export async function applyPricePlan(db: Db): Promise<{ applied: boolean; orders
       reason: PLAN_REASON,
     });
     return { applied: true, ordersCancelled: orders.length };
+  });
+}
+
+const PACE_MARK = 'career_pace.applied';
+const PACE_REASON = 'Última patente em 30 dias, pedido do dono em 28/12/2026 (doc 21)';
+const OLD_MIN_DAYS = [0, 3, 7, 14, 30];
+
+/**
+ * Encurta os dias das duas últimas patentes no banco que já existe, uma única vez. Só troca os dias, e
+ * só se ainda forem os da Alpha: XP, vagas, missões e dias ajustados pela administração ficam.
+ */
+export async function applyCareerPace(db: Db): Promise<{ applied: boolean; changed: boolean }> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('alpha:config'))`);
+    const [done] = await tx
+      .select({ id: auditLog.id })
+      .from(auditLog)
+      .where(eq(auditLog.action, PACE_MARK))
+      .limit(1);
+    if (done) return { applied: false, changed: false };
+    const key = 'careers.ranks';
+    const [row] = await tx.select().from(settings).where(eq(settings.key, key));
+    const old = row?.value as RankRules | undefined;
+    const minDays = (catalog.get(key)!.value as RankRules).minDays;
+    const changed =
+      !!old &&
+      isDeepStrictEqual(old.minDays, OLD_MIN_DAYS) &&
+      (await setValue(tx, key, { ...old, minDays }, 'aprovado', PACE_REASON));
+    await tx.insert(auditLog).values({
+      actorKind: 'system',
+      action: PACE_MARK,
+      entity: 'setting',
+      entityId: key,
+      newData: { changed },
+      reason: PACE_REASON,
+    });
+    return { applied: true, changed };
   });
 }
 

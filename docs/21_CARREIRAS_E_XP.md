@@ -7,7 +7,7 @@ Fontes: doc 01 §8, doc 12 (Quizzes e Academia) e roadmap 03 (Fase 4c). **A cida
 ## 1. O que existe
 
 - **6 carreiras.** Civis: Cientista, Engenheiro, Industrial, Economista e Jurista (`packages/shared/src/careers.ts`). Cada uma tem 5 patentes. A 6ª é a Militar, ligada ao Conflito ([doc 33](33_CONFLITO.md)). Polícia e Bombeiros vieram depois ([doc 53](53_ETAPAS_DO_BAIRRO.md), etapa 3): são 8 ao todo, e as provas das duas entram por importação.
-- **Patentes iguais para todas**, em `settings` (`careers.ranks`): XP mínimo, dias mínimos na patente anterior e vagas por patente (0 = sem limite). Valores ilustrativos: XP 0/150/400/800/1500; dias 0/3/7/14/30; vagas 0/0/0/10/3.
+- **Patentes iguais para todas**, em `settings` (`careers.ranks`): XP mínimo, dias mínimos na patente anterior e vagas por patente (0 = sem limite). Valores ilustrativos: XP 0/150/400/800/1500; dias 0/3/7/8/12; vagas 0/0/0/10/3.
 - **Ingresso:** prova de admissão da Academia (10 questões, mínimo 60%, aprovação vale `careers.exam_valid_days` dias). Reprovado espera `careers.exam_retry_hours` (12 h) para tentar de novo. Quem sai ou entra de licença volta sem nova prova e mantém patente e XP.
 - **Quiz Profissional** (5 questões, só para quem está ativo na carreira): paga **aceleradores da área** (cientista → pesquisa, engenheiro → construção, industrial → produção; economista e jurista → universal) e **10 XP por acerto**, com teto diário de XP (`xp.daily_cap_quiz`, 50) e `limits.career_quiz_per_day` (2) partidas recompensadas por dia; as seguintes são treino. Não paga Đ.
 - **XP de trabalho:** 20 XP por Análise de Dados paga (pesquisa, doc 20) para quem é cientista e por missão cumprida, com teto diário `xp.daily_cap_work` (100).
@@ -41,6 +41,8 @@ O Quiz Profissional, a prova de ingresso e o exame mostram a correção a cada r
 - Aprovação do dono: números de `careers.ranks`, tetos de XP e intervalo entre provas (todos `ilustrativo`, exceto notas mínimas e XP por acerto, que vêm do doc 12).
 
 ## Tempo na patente e aviso
+
+**Ritmo (28/12/2026, pedido do dono):** a última patente sai em no mínimo 30 dias (3, 7, 8 e 12), em vez de 54. São dias corridos desde a entrada. XP, missões, exame e vagas não mudaram: 1.500 XP em 30 dias pedem 50 por dia. `applyCareerPace` faz a troca uma vez no banco em uso e só mexe nos dias, se ainda forem os da Alpha.
 
 `RankClock` mostra quanto falta em dias e horas, quando libera e há quanto tempo a pessoa está na carreira. Ao poder evoluir, ela vê no jogo e recebe no celular: veja o [doc 49, seção 4](49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md).
 
