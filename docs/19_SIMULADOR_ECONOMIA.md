@@ -86,6 +86,8 @@ O simulador cria 2 universidades e 1 laboratório do Estado, distribui Đ30.000 
 - Com todos no topo, a folha é de cerca de Đ8 mil por dia, e o Tesouro cai Đ17 mil por dia. Ele chegaria aos Đ200 mil em cerca de 40 dias mais, e aí a Reserva de Đ8 milhões começa a repor.
 - **Com muita gente, a folha pesa mais.** Antes de abrir o jogo ao público, vale rever `careers.salaries` ou criar mais gastos.
 
+**Sem polícia e bombeiros (28/12/2026, doc 57, etapa 2):** mesma simulação, com as mesmas pessoas em seis carreiras. No dia 45, o Tesouro fica em Đ870.666 e os salários somam Đ244.655, cerca de 3% a mais, porque as outras carreiras pagam melhor. Inflação da cesta em zero e nenhuma conta negativa. O simulador não joga os Chamados: eles não emitem Đ a mais por dia, porque usam as mesmas partidas pagas dos mini jogos.
+
 ## 6. Valores: nada foi aprovado
 
 Todos os parâmetros seguem `ilustrativo`. **Aprovar é decisão do dono** (Q5.5). Pontos a decidir com base neste relatório: demanda e preços do Mercado Nacional (item 3), indicador complementar de inflação (item 2), teto diário de recompensas (item 1).
