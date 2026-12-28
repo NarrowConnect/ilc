@@ -162,7 +162,7 @@ const telas: Record<string, () => ReactNode> = {
       </Card>
       <Card>
         <Linha t="Pontos de habilidade" s="Voltam com o XP, para gastar na nova carreira" />
-        <Linha t="Medalhas e Đ" s="Não mudam" />
+        <Linha t="Salário garantido: Đ160 por dia" s="Até a sua nova patente pagar mais" />
       </Card>
       <p className="obs">A patente nova continua pedindo exame, missões e tempo.</p>
     </Tela>

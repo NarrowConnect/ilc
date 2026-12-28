@@ -1,6 +1,6 @@
 # 57 — Serviços da cidade: plano
 
-**Situação:** proposta de 27/12/2026, à espera da aprovação do dono. Nada disto está programado. O PDF que ele recebeu é [`prototipo/Novos_servicos_da_cidade.pdf`](prototipo/Novos_servicos_da_cidade.pdf).
+**Situação:** versão 2, de 28/12/2026, ajustada ao salário e ao ritmo novo das carreiras ([doc 21](21_CARREIRAS_E_XP.md)); à espera da aprovação do dono. Nada disto está programado. O PDF que ele recebeu é [`prototipo/Novos_servicos_da_cidade.pdf`](prototipo/Novos_servicos_da_cidade.pdf).
 
 ## 1. O pedido e a leitura
 
@@ -38,9 +38,10 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 - **Aviões:** `Airfield` usa `jet()` em todo nível. Passa a escolher o modelo pelo nível. O jato grande pede vagas mais afastadas; o jogo abre no máximo três pedidos.
 - **Carreiras:** dependem delas `CAREERS`, `CAREER_BRANCHES`, `CAREER_GAMES`, as missões, `INCIDENT_WORKS`, o assunto `ocorrencias` do celular e `Para você hoje`. `career_members` e `xp_events` ficam como histórico.
 - **Troca do XP:** lançamento novo em `xp_events`, idempotente, fora dos tetos do dia e uma vez por carreira encerrada. A patente não passa. A carreira Militar não recebe.
+- **Salário de quem trocar:** guardar o valor que a pessoa recebia e pagar o maior entre ele e o da nova patente, em `payCareerSalaries`. Depois, tirar `policia` e `bombeiro` de `careers.salaries`.
 - **Chamados:** `town_incidents.career` passa a dizer o serviço. Pontos novos em `esgoto`, `saude` e `lazer`, com até 5 por dia; Segurança segue com até 10.
 - **Posts:** `feed_posts.author_id` é obrigatório e hoje guarda o admin. O post automático precisa de um autor do sistema e de uma chave única por pesquisa ou obra, gravada na mesma transação que conclui. As fotos vão prontas no aplicativo.
-- **Economia:** índices mais altos somam produção. Simular antes das etapas 2, 3 e 4 (doc 19).
+- **Economia:** índices mais altos somam produção. Simular antes das etapas 2, 3 e 4, com `--salary 1` (doc 19, seção 5c).
 
 ## 5. Etapas
 
@@ -51,7 +52,7 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 
 ## 6. Decisões que esperam o dono
 
-Avião da faixa, destino do XP, prêmio dos jogos liberados, Chamados abertos, nome da coleta, oito jogos, quatro prédios, quando sai post, resumo do que já ficou pronto e quando começar (recomendado: etapas 1 e 2 agora; 3 e 4 depois dos 7 dias da Alpha).
+Avião da faixa, destino do XP, salário de quem trocar, prêmio dos jogos liberados, Chamados abertos, nome da coleta, prédios e jogos novos, quando sai post, resumo do que já ficou pronto e quando começar (recomendado: já, uma etapa por vez).
 
 ## 7. Como refazer as imagens
 

@@ -54,18 +54,49 @@ const decisoes = [
     'XP de quem era polícia ou bombeiro',
     'Vai inteiro para uma carreira civil que a pessoa escolher, sem prova.',
   ],
+  ['Salário de quem trocar', 'Mantém o valor que já recebia, até a nova patente pagar mais.'],
   ['Prêmio dos jogos liberados', 'Đ20 por partida, dentro das cinco partidas pagas do dia que já existem.'],
   ['Chamados', 'Abertos a todos, com os quatro serviços novos.'],
   ['Nome do serviço de lixo', 'Coleta Nacional.'],
-  ['Quantidade de jogos', 'Oito: dois para cada serviço.'],
-  ['Prédios novos', 'Quatro, escolhidos pelos jogadores na votação de obras.'],
+  ['Prédios e jogos novos', 'Quatro prédios, pela votação de obras, e oito jogos: dois por serviço.'],
   ['Posts automáticos', 'Pesquisa pronta, prédio pronto e subida de nível.'],
   ['O que já ficou pronto', 'Um post só, no primeiro dia, com o resumo da cidade até aqui.'],
-  ['Quando começar', 'Etapas 1 e 2 agora. Etapas 3 e 4 depois dos 7 dias de teste da Alpha.'],
+  ['Quando começar', 'Já, uma etapa por vez, porque a Alpha está no fim.'],
 ];
 
 const paginas = [
   `<div class="capa">${img('capa', 'Cidade com terminal de ônibus, ponto de táxi, pronto-socorro e central de reciclagem')}<div><h1>Novos serviços da cidade</h1><p class="sub">Aviões por nível, jogos de polícia e bombeiros para todos, quatro serviços novos e posts automáticos do governo. É um plano para você aprovar ou mudar: nada disto está no jogo ainda.</p></div></div>`,
+
+  `<h2>O que mudou nesta versão</h2><p class="sub">Você pediu salário e um ritmo novo para as carreiras. O plano se ajustou a eles.</p>${tab(
+    ['Assunto', 'Na primeira versão', 'Agora'],
+    [
+      [
+        '<b>Quem era polícia ou bombeiro</b>',
+        'Levava o XP para outra carreira',
+        'Leva o XP e mantém o salário que já recebia, até a nova patente pagar mais',
+      ],
+      [
+        '<b>Polícia e bombeiros no salário</b>',
+        'Não existia salário',
+        'Recebem de Đ50 a Đ350 por dia até a etapa 2. Depois, saem da tabela',
+      ],
+      [
+        '<b>Serviços novos</b>',
+        'Pagam por partida',
+        'Continuam pagando por partida. Não têm salário, porque não são carreira',
+      ],
+      [
+        '<b>Quando começar</b>',
+        'Metade só depois dos 7 dias da Alpha',
+        'Tudo em sequência, porque a Alpha está no fim',
+      ],
+      [
+        '<b>Dinheiro do governo</b>',
+        'Simular antes das etapas 2, 3 e 4',
+        'Simular já com os salários, que gastam mais do Tesouro',
+      ],
+    ],
+  )}<p class="linhas esp">Aviões, prédios, jogos e posts continuam como estavam. Para mudar algo, me diga o número da página.</p>`,
 
   `<h2>O que você pediu</h2><p class="sub">Quatro mudanças, com imagem e regra nas próximas páginas.</p>${cartoes(
     'g4 altos',
@@ -91,7 +122,7 @@ const paginas = [
         'Pesquisa pronta e prédio novo viram post do ministério, com foto e resultado.',
       ],
     ],
-  )}<h3 class="esp">O que não muda</h3><p>Ninguém perde Đ, empresa, terreno, medalha nem XP. O limite de ganho por dia continua o mesmo. Não precisa de APK novo.</p>`,
+  )}<h3 class="esp">O que não muda</h3><p>Ninguém perde Đ, empresa, terreno, medalha, XP nem salário. O limite de ganho com jogos por dia continua o mesmo. Não precisa de APK novo.</p>`,
 
   `<h2>Aeroporto: cada nível, seus aviões</h2><p class="sub">Hoje os três níveis mostram o mesmo jato. O avião parado no pátio passa a mostrar a evolução.</p>${cartoes(
     'g3 aero',
@@ -150,10 +181,10 @@ const paginas = [
       [
         '<b>Carreiras no app</b>',
         'Oito',
-        'Seis: cientista, engenheiro, industrial, economista, jurista e militar',
+        'Seis: cientista, engenheiro, industrial, economista, jurista e militar. Todas com salário',
       ],
     ],
-  )}<p class="linhas esp">Ninguém passa a ganhar mais Đ por dia do que já podia. A pessoa só tem mais jogos para escolher.</p>`,
+  )}<p class="linhas esp">O limite de ganho com jogos por dia continua o mesmo. A pessoa só tem mais jogos para escolher.</p>`,
 
   dupla(
     'Quem já era polícia ou bombeiro',
@@ -165,10 +196,11 @@ const paginas = [
         ['<b>Entrada</b>', 'Direta, sem prova, se ainda não estiver nela'],
         ['<b>Pontos de habilidade</b>', 'Voltam junto com o XP'],
         ['<b>Patente</b>', 'Não passa. Fica no perfil: “Serviu como Investigador”'],
+        ['<b>Salário</b>', 'Mantém o valor, até a nova patente pagar mais'],
         ['<b>Medalhas e Đ</b>', 'Não mudam'],
       ],
       'curta',
-    )}<h3>Por que a entrada direta</h3><p>A missão diária da carreira paga Đ100. Quem só tinha Polícia ou Bombeiros ficaria sem ela até passar em outra prova.</p><h3>O cuidado</h3><p>A carreira Militar fica fora da escolha, porque a patente dela dá comando na guerra. A janela espera a pessoa decidir, sem prazo.</p><h3>Não sei quantos são</h3><p>Daqui não vejo os jogadores. Se o arquivo das provas nunca foi importado, ninguém entrou nessas carreiras e esta parte some.</p>`,
+    )}<h3>Por que a entrada direta</h3><p>A carreira dá salário e a missão de Đ100 por dia. Sem a entrada direta, a pessoa perderia os dois até passar em outra prova.</p><h3>O cuidado</h3><p>A carreira Militar fica fora da escolha, porque a patente dela dá comando na guerra. A janela espera a pessoa decidir, sem prazo.</p><h3>Não sei quantos são</h3><p>Daqui não vejo os jogadores. Se o arquivo das provas nunca foi importado, ninguém entrou nessas carreiras e esta parte some.</p>`,
     ['t-carreira', 'escolher a carreira que recebe o XP'],
   ),
 
@@ -307,7 +339,7 @@ const paginas = [
     ],
     'etapas',
   )}<h3 class="esp">Antes de cada envio</h3>${lista([
-    'Os prédios e os chamados ajudam os índices, e índice alto aumenta a produção das empresas. As etapas 2, 3 e 4 passam pelo simulador de economia antes.',
+    'Os prédios e os chamados ajudam os índices, e índice alto aumenta a produção das empresas. As etapas 2, 3 e 4 passam pelo simulador de economia antes, já com os salários.',
     'Cada jogo tem três níveis, e a dificuldade é medida com jogador automático. O ajuste fino pede teste no celular.',
     'Cada etapa vai para o ar só com a sua autorização.',
   ])}`,
@@ -340,7 +372,7 @@ table{width:100%;margin-top:6mm;border-collapse:collapse}td,th{padding:3.3mm 5mm
 .lugares{margin-top:5mm;padding-left:6mm}.lugares li{margin-top:2.5mm}.lugares li::marker{font-weight:800;color:#c0262d}</style><body>${paginas
   .map(
     (p, i) =>
-      `<section>${p}<footer><span>Nação Digital · Novos serviços da cidade · plano de 27/12/2026</span><span>${i + 1} de ${paginas.length}</span></footer></section>`,
+      `<section>${p}<footer><span>Nação Digital · Novos serviços da cidade · versão 2, de 28/12/2026</span><span>${i + 1} de ${paginas.length}</span></footer></section>`,
   )
   .join('')}</body></html>`;
 

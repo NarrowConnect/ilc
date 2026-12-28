@@ -1666,6 +1666,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Plano dos serviços da cidade, versão 2
+
+- **Pedido do dono:** atualizar o plano dos novos jogos e edifícios, para rever e comentar antes de aprovar.
+- **Feito:** PDF de 19 páginas, com uma página do que mudou ([doc 57](57_PLANO_SERVICOS_DA_CIDADE.md)). Quem era polícia ou bombeiro mantém o salário, e as quatro etapas vão em sequência. Nada foi programado.
+- **Pendente:** a resposta do dono.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
