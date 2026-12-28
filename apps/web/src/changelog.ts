@@ -18,6 +18,13 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'feira-estrelas',
+    art: 'feira',
+    title: 'Estrelas mais fáceis na Feira',
+    text: 'As fases pedem menos pontos, e o Feirão mostra quanto renderam as jogadas que sobraram.',
+    route: '/jogos#feira',
+  },
+  {
     id: 'baloes-fases',
     art: 'baloes',
     title: 'Balões da Praça com 40 fases',

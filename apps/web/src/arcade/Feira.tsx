@@ -70,7 +70,7 @@ export function Feira({ board }: GameProps<arcade.FeiraPublic>) {
   const [hammer, setHammer] = useState(false);
   const [beams, setBeams] = useState<Beam[]>([]);
   const [gain, setGain] = useState<{ id: number; n: number; x: number; y: number } | null>(null);
-  const [shout, setShout] = useState<{ id: number; text: string } | null>(null);
+  const [shout, setShout] = useState<{ id: number; text: string; note?: string } | null>(null);
   const live = useRef(shell.live);
   live.current = shell.live;
   useEffect(() => {
@@ -91,13 +91,17 @@ export function Feira({ board }: GameProps<arcade.FeiraPublic>) {
   const animate = useCallback(
     async (steps: arcade.FeiraStep[], end: arcade.FeiraTurn) => {
       let swept = false;
+      // Jogadas que sobraram ao vencer, e os pontos de antes do Feirão.
+      const spare = end.state.won ? Math.max(0, feiraLeft(board, end.state)) : 0;
+      const spareText = spare === 1 ? 'Sobrou 1 jogada' : `Sobraram ${spare} jogadas`;
+      const before = steps.findLast((e) => !e.sweep)?.points ?? 0;
       for (const e of steps) {
         const k = e.sweep ? 0.62 : 1;
         if (e.sweep && !swept) {
           swept = true;
-          setShout({ id: nextId++, text: 'Hora do Feirão!' });
+          setShout({ id: nextId++, text: 'Hora do Feirão!', ...(spare && { note: spareText }) });
           play('conquista');
-          await wait(650);
+          await wait(spare ? 1000 : 650);
         }
         if (e.turned.length) {
           const turned = new Map(e.turned);
@@ -168,7 +172,15 @@ export function Feira({ board }: GameProps<arcade.FeiraPublic>) {
       busy.current = false;
       if (s.done) {
         if (s.won) play('venceu');
-        await wait(s.won ? 700 : 500);
+        if (swept) {
+          const points = `+${(s.points - before).toLocaleString('pt-BR')} pontos`;
+          setShout({
+            id: nextId++,
+            text: points,
+            note: spare > 1 ? `com as ${spare} jogadas que sobraram` : 'no Feirão',
+          });
+        }
+        await wait(swept ? 1300 : s.won ? 700 : 500);
         if (alive.current) shell.finish(moves.current);
       } else if (feiraLeft(board, s) <= 3 && feiraLeft(board, s) > 0 && last) {
         const n = feiraLeft(board, s);
@@ -392,6 +404,7 @@ export function Feira({ board }: GameProps<arcade.FeiraPublic>) {
       {shout ? (
         <div className="arc-shout" key={shout.id}>
           {shout.text}
+          {shout.note ? <small>{shout.note}</small> : null}
         </div>
       ) : null}
       {hammer ? <div className="arc-tip fe-tip">Toque onde o martelo vai bater</div> : null}
