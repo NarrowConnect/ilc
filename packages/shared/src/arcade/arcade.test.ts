@@ -24,6 +24,16 @@ import {
   feiraStart,
   feiraSwap,
   seeded,
+  coleta,
+  coletaBest,
+  coletaFar,
+  coletaNext,
+  plantao,
+  plantaoAnswer,
+  raiox,
+  RAIOX_PARTS,
+  separacao,
+  separacaoTime,
 } from './index.js';
 import { bots } from './bots.js';
 
@@ -47,7 +57,7 @@ describe('novos mini jogos: regras (doc 41)', () => {
   it('cada jogo abre num prédio que existe no Mundo', () => {
     const kinds = new Set(WORLD_KINDS.map((k) => k.kind));
     for (const g of ALL_ARCADE) expect(kinds.has(g.building), g.id).toBe(true);
-    expect(new Set(ALL_ARCADE.map((g) => g.id)).size).toBe(22);
+    expect(new Set(ALL_ARCADE.map((g) => g.id)).size).toBe(26);
   });
 
   for (const g of ALL_ARCADE) {
@@ -130,6 +140,53 @@ describe('novos mini jogos: regras (doc 41)', () => {
       const pub = g.setup(seeded(level), level).pub as { pieces: unknown[] };
       expect(linhaAt(pub as never, pub.pieces.length - 1, LINHA.ms)).toBeGreaterThanOrEqual(LINHA.length);
     }
+  });
+
+  it('Coleta Nacional: sempre dá para recolher tudo, e a rua em obra não deixa passar', () => {
+    for (let i = 1; i < 40; i++) {
+      const pub = coleta.setup(seeded(i), ((i % 3) + 1) as 1 | 2 | 3).pub;
+      expect(coletaBest(pub)).toBeLessThan(pub.fuel);
+      expect(coletaFar(pub, pub.start).every((d) => d >= 0)).toBe(true);
+      const [at, dir] = pub.shut[0]!;
+      expect(coletaNext(pub, at, dir)).toBe(-1);
+      expect(coletaNext(pub, dir === 1 ? at + 1 : at + 5, dir === 1 ? 3 : 0)).toBe(-1);
+      expect(() => coleta.replay({ ...pub, start: at }, null, [dir])).toThrow(BadPlay);
+    }
+  });
+
+  it('Separação Certa: a esteira acelera, e ninguém ganha tempo nem deixa passar antes da hora', () => {
+    const pub = separacao.setup(seeded(4), 3).pub;
+    expect(separacaoTime(pub, 40)).toBe(pub.floor);
+    expect(separacaoTime(pub, 5)).toBeLessThan(separacaoTime(pub, 0));
+    expect(() => separacao.replay(pub, null, [[pub.first + 1, 0]])).toThrow(BadPlay);
+    expect(() => separacao.replay(pub, null, [[10, -1]])).toThrow(BadPlay);
+    // Sempre a mesma lixeira não passa.
+    const same = pub.items.slice(0, 30).map((): [number, number] => [100, 0]);
+    expect(separacao.replay(pub, null, same).score).toBeLessThan(30);
+  });
+
+  it('Plantão Médico: a pressa vem antes da espera, e a espera desfaz o empate', () => {
+    const who = (c: number, wait: number) => ({ name: 0, case: c, wait, look: 0 });
+    expect(plantaoAnswer([who(10, 50), who(0, 5), who(5, 30)])).toBe(1);
+    expect(plantaoAnswer([who(0, 10), who(1, 25), who(10, 50)])).toBe(1);
+    for (let i = 1; i < 60; i++) {
+      const pub = plantao.setup(seeded(i), ((i % 3) + 1) as 1 | 2 | 3).pub;
+      for (const l of pub.rounds) {
+        expect(new Set(l.map((p) => p.wait)).size).toBe(l.length);
+        expect(new Set(l.map((p) => p.case)).size).toBe(l.length);
+      }
+    }
+  });
+
+  it('Raio-X: cinco partes diferentes, e tudo cabe no quadro', () => {
+    const pub = raiox.setup(seeded(2), 2).pub;
+    expect(new Set(pub.images.map((m) => m.part)).size).toBe(5);
+    for (const p of Object.values(RAIOX_PARTS))
+      for (const b of p.bones)
+        for (const [x, y] of b.line) {
+          expect(Math.abs(x)).toBeLessThanOrEqual(50);
+          expect(Math.abs(y)).toBeLessThanOrEqual(74);
+        }
   });
 
   it('Mesa do Banco: medida sem reserva é recusada', () => {

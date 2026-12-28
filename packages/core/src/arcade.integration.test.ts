@@ -90,7 +90,8 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
       const pub = s.public as ArcadePublic;
       expect(pub.level).toBe(1);
       expect(Object.keys(pub).sort()).toEqual(['board', 'level']);
-      expect(JSON.stringify(pub)).not.toContain('broken');
+      // O Raio-X é a exceção: o aparelho precisa saber onde está a fratura para desenhar a imagem.
+      if (id !== 'raiox') expect(JSON.stringify(pub)).not.toContain('broken');
     }
   });
 

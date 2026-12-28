@@ -21,6 +21,10 @@ import { pistas } from './pistas.js';
 import { transito } from './transito.js';
 import { fumaca } from './fumaca.js';
 import { vistoria } from './vistoria.js';
+import { coleta } from './coleta.js';
+import { separacao } from './separacao.js';
+import { plantao } from './plantao.js';
+import { raiox } from './raiox.js';
 
 export * from './base.js';
 export * from './baloes.js';
@@ -47,8 +51,12 @@ export * from './pistas.js';
 export * from './transito.js';
 export * from './fumaca.js';
 export * from './vistoria.js';
+export * from './coleta.js';
+export * from './separacao.js';
+export * from './plantao.js';
+export * from './raiox.js';
 
-/** Jogos abertos a todos, na ordem de entrega: os seis do doc 41 e os quatro que eram de carreira (doc 57). */
+/** Jogos abertos a todos, na ordem de entrega: os seis do doc 41, os quatro que eram de carreira e os dos serviços da cidade (doc 57). */
 export const ARCADE_GAMES = [
   fronteira,
   obras,
@@ -60,6 +68,10 @@ export const ARCADE_GAMES = [
   transito,
   fumaca,
   vistoria,
+  coleta,
+  separacao,
+  plantao,
+  raiox,
 ] as unknown as ArcadeGame[];
 
 /** Dois jogos por carreira, liberados ao entrar nela (doc 43). Rendem XP, não Đ. */
@@ -103,6 +115,10 @@ export type ArcadeId =
   | 'transito'
   | 'fumaca'
   | 'vistoria'
+  | 'coleta'
+  | 'separacao'
+  | 'plantao'
+  | 'raiox'
   | CareerGameId;
 export const arcadeGame = (id: string) => ALL_ARCADE.find((g) => g.id === id);
 /** Folga do prazo no servidor para contagem, pausa e rede lenta. */

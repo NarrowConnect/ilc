@@ -49,7 +49,7 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 | --- | --- | --- | --- |
 | 1 | Aviões por nível e posts automáticos | `0063_feed_automatico` | Pronta na branch |
 | 2 | Fim das duas carreiras, jogos abertos e Chamados | `0064_fim_policia_bombeiros` | Pronta na branch |
-| 3 | Coleta e saúde | | A fazer |
+| 3 | Coleta e saúde | `0065_coleta_e_saude` | Pronta na branch |
 | 4 | Ônibus e táxi | | A fazer |
 
 ### Etapa 1: aviões por nível e posts automáticos
@@ -78,6 +78,27 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 - **Economia:** simulação no [doc 19](19_SIMULADOR_ECONOMIA.md), seção 5c.
 
 ![Sua carreira mudou, Chamados e o resgate do gato](assets/servicos-cidade/etapa2-telas.jpg)
+
+### Etapa 3: coleta e saúde
+
+- **Obras:** Central de Reciclagem (`reciclagem`) e Pronto-socorro (`socorro`), escolhidas na votação do bairro depois que ele cresce (fase 2). A migration só acrescenta as duas em `town.works`, sem mexer no que já foi ajustado.
+- **Lugar:** reservado em `RESERVED_SITES`. Se houver algo no lugar no mapa de produção, o prédio vai para o espaço livre mais perto, e nenhum lote com dono é tocado.
+- **Jogos** (`shared/arcade/{coleta,separacao,plantao,raiox}.ts`, telas com o mesmo nome em `web/src/arcade`), abertos desde o deploy, sem esperar as obras:
+
+| Jogo | O que se faz | Tempo | Nota |
+| --- | --- | --- | --- |
+| Coleta Nacional | Levar o caminhão pelas ruas e recolher os sacos antes que o combustível acabe | 90 s | Sobe com os sacos; metade deles ainda vale zero |
+| Separação Certa | Mandar cada item da esteira para a lixeira da cor dele | 60 s | Acertos menos metade dos erros e dos perdidos |
+| Plantão Médico | Escolher quem é atendido primeiro, em oito rodadas | 90 s | Acertos |
+| Raio-X | Achar o osso quebrado em cinco imagens, com três tentativas | 60 s | 100, 50 ou 20 por imagem |
+
+- **Raio-X e o gabarito:** o aparelho recebe onde está a fratura, porque precisa desenhá-la. É o mesmo caso dos riscos da Vistoria; o servidor continua dando a nota. A regra de quem atender é de jogo, não orientação médica.
+- **Chamados:** Lixo na praça, Caminhão cheio, Plantão lotado e Queda no parque. A Coleta chama com a Central pronta; a Saúde, com o Pronto-socorro, o Hospital ou o Posto. Cada um soma até 5 pontos por dia em Esgoto ou em Saúde. Água e esgoto dividem um índice, então 5 pontos no esgoto valem 2,5 na tela.
+- **No mapa:** o caminhão da coleta e a ambulância andam pelas ruas e param no chamado (`TEAM_CARS`, em `world/models.ts`). O caminhão pisca em amarelo; sirene é só de emergência. Modelos em `world/service-models.ts`.
+- **Popup do Mundo:** popup alto não entra mais embaixo dos botões do alto. Com chamado aberto, só Atender fica em dourado.
+- **Economia:** simulação no [doc 19](19_SIMULADOR_ECONOMIA.md), seção 5c.
+
+![Jogos, prédios e Chamados da etapa 3](assets/servicos-cidade/etapa3-telas.jpg)
 
 ## 6. Decisões do dono (28/12/2026)
 

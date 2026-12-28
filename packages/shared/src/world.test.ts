@@ -64,9 +64,13 @@ describe('mundo: regras de posicionamento', () => {
       'mercado',
       'fabrica',
       'praca',
+      'posto_saude',
       'posto_xerife',
       'delegacia',
       'bombeiros',
+      'central_reciclagem',
+      'pronto_socorro',
+      'hospital',
     ]);
     // Todo jogo novo tem o seu prédio, e o prédio aponta de volta para ele.
     for (const g of ALL_ARCADE)

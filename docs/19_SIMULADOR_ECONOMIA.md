@@ -88,6 +88,8 @@ O simulador cria 2 universidades e 1 laboratório do Estado, distribui Đ30.000 
 
 **Sem polícia e bombeiros (28/12/2026, doc 57, etapa 2):** mesma simulação, com as mesmas pessoas em seis carreiras. No dia 45, o Tesouro fica em Đ870.666 e os salários somam Đ244.655, cerca de 3% a mais, porque as outras carreiras pagam melhor. Inflação da cesta em zero e nenhuma conta negativa. O simulador não joga os Chamados: eles não emitem Đ a mais por dia, porque usam as mesmas partidas pagas dos mini jogos.
 
+**Com coleta e saúde (28/12/2026, doc 57, etapa 3):** a mesma simulação dá números iguais, porque os jogos novos usam as mesmas partidas pagas. Com o bairro aberto (`--town 1 --mills 1`, 45 dias, 30 participantes, sem salários), oito obras ficam prontas, a produção termina com +4% e o Tesouro em Đ1.106.903, praticamente o mesmo de sem o bairro (Đ1.106.985). Inflação da cesta em zero e nenhuma conta negativa. Os pontos dos Chamados não entram nesta conta, porque o simulador não os joga.
+
 ## 6. Valores: nada foi aprovado
 
 Todos os parâmetros seguem `ilustrativo`. **Aprovar é decisão do dono** (Q5.5). Pontos a decidir com base neste relatório: demanda e preços do Mercado Nacional (item 3), indicador complementar de inflação (item 2), teto diário de recompensas (item 1).

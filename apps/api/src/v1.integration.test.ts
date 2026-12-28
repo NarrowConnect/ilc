@@ -547,6 +547,10 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
         'transito',
         'fumaca',
         'vistoria',
+        'coleta',
+        'separacao',
+        'plantao',
+        'raiox',
       ].map((id) => [id, true]),
       ...[
         'dados',

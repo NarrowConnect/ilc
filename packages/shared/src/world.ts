@@ -264,6 +264,7 @@ export const WORLD_KINDS = [
     h: 2,
     unique: true,
     work: true,
+    minigames: ['plantao', 'raiox'],
     description: 'Atendimento perto de casa, com ambulância na porta. Obra feita pelos cidadãos.',
   },
   {
@@ -330,6 +331,29 @@ export const WORLD_KINDS = [
     description: 'Caminhão pronto para sair a qualquer hora. Obra feita pelos cidadãos.',
   },
   {
+    kind: 'central_reciclagem',
+    name: 'Central de Reciclagem',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    minigames: ['coleta', 'separacao'],
+    description:
+      'A casa da Coleta Nacional: o lixo do bairro vira material de novo. Obra feita pelos cidadãos.',
+  },
+  {
+    kind: 'pronto_socorro',
+    name: 'Pronto-socorro',
+    category: 'instituicao',
+    w: 3,
+    h: 2,
+    unique: true,
+    work: true,
+    minigames: ['plantao', 'raiox'],
+    description: 'Atende quem tem pressa, com ambulâncias na porta. Obra feita pelos cidadãos.',
+  },
+  {
     kind: 'tratamento_agua',
     name: 'Tratamento de água',
     category: 'instituicao',
@@ -357,6 +381,7 @@ export const WORLD_KINDS = [
     h: 2,
     unique: true,
     work: true,
+    minigames: ['plantao', 'raiox'],
     description: 'Obra coletiva do bairro. Atende o dia inteiro, com ambulância na porta.',
   },
   {
@@ -580,6 +605,8 @@ export const RESERVED_SITES: readonly { name: string; x: number; y: number; w: n
   { name: 'Delegacia', x: 21, y: 32, w: 3, h: 2 },
   { name: 'Bombeiros', x: 25, y: 32, w: 3, h: 2 },
   { name: 'Quartel', x: 32, y: 32, w: 5, h: 4 },
+  { name: 'Reciclagem', x: 32, y: 42, w: 3, h: 2 },
+  { name: 'Pronto-socorro', x: 35, y: 14, w: 3, h: 2 },
   { name: 'Aeroporto', x: 1, y: 41, w: 29, h: 9 },
   { name: 'Turbinas', x: 41, y: 41, w: 9, h: 9 },
 ];

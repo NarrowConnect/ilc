@@ -1,5 +1,19 @@
 import { CALL_SERVICES, incidentActivity, type arcade, type CallService, type TownService } from '@nd/shared';
-import { Bike, Building2, Cat, Check, Clock, Flame, Footprints, MapPin, TrafficCone } from 'lucide-react';
+import {
+  Bike,
+  Bone,
+  Building2,
+  Cat,
+  Check,
+  Clock,
+  Flame,
+  Footprints,
+  HeartPulse,
+  MapPin,
+  Recycle,
+  TrafficCone,
+  Trash2,
+} from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { arcadeSummary } from '../arcade/info';
@@ -63,6 +77,10 @@ const ICONS: Record<string, typeof Flame> = {
   fumaca: Flame,
   gato: Cat,
   vistoria: Building2,
+  lixo: Trash2,
+  separar: Recycle,
+  plantao: HeartPulse,
+  queda: Bone,
 };
 /** Índice do bairro que cada serviço soma. */
 const INDEX: Partial<Record<TownService, string>> = {

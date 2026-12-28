@@ -112,6 +112,26 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'O que está em ordem não conta. Cada toque errado tira 15 pontos.',
     'No fim, a tela explica por que cada um é perigoso.',
   ],
+  coleta: [
+    'Arraste o dedo pelas ruas, ou toque numa esquina, para levar o caminhão.',
+    'Recolha todos os sacos antes que o combustível acabe. Cada quadra gasta 1, e metade dos sacos ainda dá nota zero.',
+    'Rua com cavalete está em obra: procure outro caminho.',
+  ],
+  separacao: [
+    'Toque na lixeira certa para o item que está na frente.',
+    'Papel é azul, plástico é vermelho, vidro é verde, metal é amarelo e orgânico é marrom.',
+    'São 60 segundos, e a esteira acelera. Item errado ou perdido desconta.',
+  ],
+  plantao: [
+    'Oito rodadas em 90 segundos. Toque em quem precisa ser atendido primeiro.',
+    'O caso com mais pressa vai antes. No empate, vai quem espera há mais tempo.',
+    'É uma brincadeira, não orientação médica.',
+  ],
+  raiox: [
+    'Cinco imagens em 60 segundos. Toque no osso quebrado.',
+    'De primeira vale tudo. Você tem três tentativas em cada imagem.',
+    'É uma brincadeira, não orientação médica.',
+  ],
 };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** Resumo depois da partida, com os números que o servidor contou. */
@@ -156,6 +176,15 @@ export function arcadeSummary(id: arcade.ArcadeId, s: Record<string, number>): s
       : `Tudo apagado em ${s.seconds} segundos`;
   if (id === 'vistoria')
     return `${s.hits} de ${s.total} riscos achados${s.wrong ? `, ${s.wrong} ${s.wrong === 1 ? 'toque errado' : 'toques errados'}` : ''}`;
+  if (id === 'coleta')
+    return s.hits === s.total
+      ? `Todos os ${s.total} sacos recolhidos${s.spare ? `, com ${s.spare} de combustível de sobra` : ''}`
+      : `${s.hits} de ${s.total} sacos recolhidos`;
+  if (id === 'separacao')
+    return `${s.hits} itens no lugar certo${s.wrong ? `, ${plural(s.wrong, 'errado')}` : ''}${s.missed ? `, ${plural(s.missed, 'perdido')}` : ''}`;
+  if (id === 'plantao') return `${s.hits} de ${s.total} rodadas certas`;
+  if (id === 'raiox')
+    return `${s.hits} de ${s.total} fraturas achadas${s.first ? `, ${s.first} de primeira` : ''}`;
   return s.delivered
     ? `${s.cargo}% da carga inteira, em ${s.seconds} segundos`
     : 'A carga não chegou ao destino';

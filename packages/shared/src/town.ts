@@ -277,6 +277,24 @@ export const TOWN_WORKS = [
     upgrades: 'aeroporto',
     level: 3,
   },
+  {
+    id: 'reciclagem',
+    name: 'Central de Reciclagem',
+    kind: 'central_reciclagem',
+    service: 'esgoto',
+    serves: 'Coleta e esgoto',
+    site: { x: 32, y: 42, rot: 0 },
+    phase: 2,
+  },
+  {
+    id: 'socorro',
+    name: 'Pronto-socorro',
+    kind: 'pronto_socorro',
+    service: 'saude',
+    serves: 'Saúde',
+    site: { x: 35, y: 14, rot: 0 },
+    phase: 2,
+  },
 ] as const satisfies readonly TownWorkDef[];
 export type TownWorkId = (typeof TOWN_WORKS)[number]['id'];
 export const TOWN_WORK_IDS = TOWN_WORKS.map((w) => w.id) as [TownWorkId, ...TownWorkId[]];
@@ -336,6 +354,8 @@ export const DEFAULT_TOWN_WORKS: Record<TownWorkId, TownWorkSpec> = {
   aeroporto_2: { open: true, tabua: 2500, aco: 3000, days: 14, people: 0 },
   porto_3: { open: true, tabua: 2000, aco: 2000, days: 10, people: 0 },
   aeroporto_3: { open: true, tabua: 2500, aco: 3000, days: 14, people: 0 },
+  reciclagem: { open: true, tabua: 900, aco: 700, days: 4, people: 25_000 },
+  socorro: { open: true, tabua: 900, aco: 600, days: 4, people: 25_000 },
 };
 
 const points = z.number().int().min(0).max(100);
@@ -457,9 +477,10 @@ export interface TownSource {
 }
 /** Nome do que soma além das obras, em cada conta. */
 const EXTRA: Partial<Record<TownService, string>> = {
-  saude: 'Pesquisas de saúde',
+  esgoto: 'Chamados de hoje',
+  saude: 'Pesquisas e chamados de hoje',
   educacao: 'Quizzes de hoje',
-  seguranca: 'Ocorrências de hoje',
+  seguranca: 'Chamados de hoje',
 };
 /**
  * De onde vem cada índice, com a mesma conta de `townAttributes`. As partes somam exatamente o número da tela,

@@ -18,6 +18,13 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'coleta-saude',
+    art: 'coleta',
+    title: 'Coleta Nacional e saúde',
+    text: 'Quatro jogos novos: recolha e separe o lixo, organize o plantão e ache a fratura.',
+    route: '/jogos',
+  },
+  {
     id: 'chamados',
     art: 'gato',
     title: 'Chamados para todos',

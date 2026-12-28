@@ -39,6 +39,10 @@ import { pistasAnswer, type PistasPublic } from './pistas.js';
 import { TRANSITO, transitoOpen, transitoStart, transitoTick, type TransitoPublic } from './transito.js';
 import { fumacaStart, fumacaTick, type FumacaPublic } from './fumaca.js';
 import { VISTORIA, type VistoriaPublic } from './vistoria.js';
+import { COLETA, coletaFar, coletaNext, type ColetaPublic } from './coleta.js';
+import { SEPARACAO, separacaoBin, separacaoTime, type SeparacaoPublic } from './separacao.js';
+import { plantaoAnswer, type PlantaoPublic } from './plantao.js';
+import { RAIOX_PARTS, type RaioxPublic } from './raiox.js';
 import { redeTurn, type RedePublic, type RedeSecret } from './rede.js';
 
 export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: never) => unknown[]> = {
@@ -257,6 +261,62 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
     });
     return out;
   },
+
+  coleta(p: ColetaPublic, skill, r) {
+    // Todo jogador vai ao saco mais perto; o atento ainda compara os caminhos de vários jeitos de começar.
+    const plan = (loose: number) => {
+      const left = new Set(p.bags);
+      const out: number[] = [];
+      let at = p.start;
+      while (left.size && out.length < p.fuel) {
+        const far = coletaFar(p, at);
+        const cost = (b: number) => far[b]! + r() * loose;
+        const goal = [...left].map((b) => [cost(b), b] as const).sort((a, b) => a[0] - b[0])[0]![1];
+        const back = coletaFar(p, goal);
+        while (at !== goal && out.length < p.fuel) {
+          const d = [0, 1, 2, 3].find((k) => {
+            const to = coletaNext(p, at, k);
+            return to >= 0 && back[to]! < back[at]!;
+          })!;
+          out.push(d);
+          at = coletaNext(p, at, d);
+          left.delete(at);
+        }
+      }
+      return { out, left: left.size };
+    };
+    const tries = Array.from({ length: 1 + Math.round(skill * 12) }, (_, i) =>
+      plan(i ? 1.5 : (1 - skill) * COLETA.cols * 2),
+    );
+    return tries.sort((a, b) => a.left - b.left)[0]!.out;
+  },
+
+  separacao(p: SeparacaoPublic, skill, r) {
+    const out: [number, number][] = [];
+    for (let i = 0, t = 0; i < p.items.length; i++) {
+      const most = separacaoTime(p, i);
+      const want = Math.round(85 + (1 - skill) * 110 + r() * 60);
+      const wait = Math.min(most, want);
+      if (t + wait > SEPARACAO.time) break;
+      const ok = r() < 0.6 + skill * 0.36;
+      out.push([wait, want > most ? -1 : ok ? separacaoBin(p.items[i]!) : roll(r, 5)]);
+      t += wait + SEPARACAO.gap;
+    }
+    return out;
+  },
+
+  plantao: (p: PlantaoPublic, skill, r) =>
+    p.rounds.map((l) => (r() < 0.2 + skill * 0.7 ? plantaoAnswer(l) : roll(r, l.length))),
+
+  raiox: (p: RaioxPublic, skill, r) =>
+    p.images.map((m) => {
+      const out: number[] = [];
+      while (out.length < 3 && !out.includes(m.broken)) {
+        const left = RAIOX_PARTS[m.part].bones.map((_, i) => i).filter((i) => !out.includes(i));
+        out.push(r() < 0.15 + skill * (m.thin ? 0.6 : 0.75) ? m.broken : left[roll(r, left.length)]!);
+      }
+      return out;
+    }),
 
   fronteira: (p: FronteiraPublic, skill, r) =>
     p.travelers.map((t) => (r() < 0.5 + skill / 2 ? (fronteiraCheck(t, p.today) ? 0 : 1) : roll(r, 2))),

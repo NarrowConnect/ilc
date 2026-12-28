@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as A from './city-models';
+import type { CallService } from '@nd/shared';
 import * as H from './harbor-models';
+import * as S from './service-models';
 import { C, Mb } from './mb';
 
 /**
@@ -954,17 +956,47 @@ export const fireTruck = () => {
   for (let i = 0; i < 7; i++) m.box(0.12, 0.02, 0.02, C.metal, 0, 0.37, -0.36 + i * 0.1);
   return wheels(m, [-0.27, 0.3], 0.07, 0.13).build();
 };
-/** Quem atende a pé: farda e chapéu da equipe. */
-export const responder = (career: 'policia' | 'bombeiro') => {
-  const police = career === 'policia';
+/** Quem atende a pé: calça, camisa e chapéu de cada equipe. */
+const TEAM: Record<CallService, [pants: string, shirt: string, hat: string]> = {
+  policia: [C.navy, '#4f7fc4', C.navy],
+  bombeiro: ['#5a3a26', C.red, C.gold],
+  coleta: [C.leafDark, C.orange, C.leafDark],
+  saude: [C.white, C.white, '#2f9e5b'],
+};
+export const responder = (service: CallService) => {
+  const [pants, shirt, hat] = TEAM[service];
   const m = new Mb()
-    .box(0.05, 0.07, 0.035, police ? C.navy : '#5a3a26', 0, 0, 0)
-    .cyl(0.03, 0.038, 0.075, police ? '#4f7fc4' : C.red, 0, 0.065, 0, 8)
+    .box(0.05, 0.07, 0.035, pants, 0, 0, 0)
+    .cyl(0.03, 0.038, 0.075, shirt, 0, 0.065, 0, 8)
     .ball(0.032, '#c98d62', 0, 0.17, 0, 1)
-    .cyl(0.034, 0.036, 0.022, police ? C.navy : C.gold, 0, 0.18, 0, 10)
-    .cyl(0.05, 0.05, 0.008, police ? C.navy : C.gold, 0, 0.176, 0.008, 10);
-  if (!police) m.box(0.08, 0.012, 0.045, C.gold, 0, 0.1, 0);
+    .cyl(0.034, 0.036, 0.022, hat, 0, 0.18, 0, 10)
+    .cyl(0.05, 0.05, 0.008, hat, 0, 0.176, 0.008, 10);
+  if (service === 'saude') m.box(0.05, 0.014, 0.08, '#2f9e5b', 0, 0.1, 0);
+  else if (service !== 'policia') m.box(0.08, 0.012, 0.045, C.gold, 0, 0.1, 0);
   return m.build();
+};
+/** O veículo de cada equipe, de frente para +Z. */
+export const TEAM_CARS: Record<
+  CallService,
+  {
+    build: () => THREE.BufferGeometry;
+    scale: number;
+    light: [y: number, z: number];
+    shade: [number, number];
+    /** Caminhão de serviço pisca em amarelo; sirene é só de emergência. */
+    amber?: boolean;
+  }
+> = {
+  policia: { build: patrolCar, scale: 1.12, light: [0.275, -0.02], shade: [0.13, 0.27] },
+  bombeiro: { build: fireTruck, scale: 0.86, light: [0.4, 0.33], shade: [0.17, 0.42] },
+  coleta: {
+    build: () => S.street(S.coletor()),
+    scale: 0.72,
+    light: [0.5, 0.42],
+    shade: [0.16, 0.42],
+    amber: true,
+  },
+  saude: { build: () => S.street(S.ambulance()), scale: 0.86, light: [0.385, 0.12], shade: [0.14, 0.34] },
 };
 
 /** Obras do bairro: altura e tamanho no mapa, para o canteiro caber no prédio que vem. */
@@ -978,6 +1010,8 @@ const TOWN: Record<string, { build: () => Mb; w: number; d: number; h: number }>
   coreto: { build: coreto, w: 2, d: 2, h: 0.75 },
   delegacia: { build: delegacia, w: 3, d: 2, h: 1.05 },
   bombeiros: { build: bombeiros, w: 3, d: 2, h: 0.95 },
+  central_reciclagem: { build: () => placa(S.reciclagem(), 2.72, 1.3), w: 3, d: 2, h: 0.85 },
+  pronto_socorro: { build: () => placa(S.prontoSocorro(), 2.72, 1.75), w: 3, d: 2, h: 0.95 },
   tratamento_agua: { build: () => placa(H.tratamento(), 2.5, 1.75), w: 3, d: 2, h: 0.5 },
   tratamento_esgoto: { build: () => placa(H.trataEsgoto(), 1.5, 2.75), w: 4, d: 3, h: 0.5 },
   hospital: { build: () => placa(H.hospital(), 1.7, 1.8), w: 3, d: 2, h: 1.4 },

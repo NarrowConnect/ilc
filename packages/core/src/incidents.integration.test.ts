@@ -127,7 +127,12 @@ describe.skipIf(!baseUrl)('chamados da cidade (integração)', () => {
     expect(o.items.map((i) => i.kind)).toEqual(['ronda', 'fumaca']);
     expect(o).toMatchObject({ rewardCents: 20_00, paidLeft: 5 });
     expect(o.items[0]!.place).toBeTruthy();
-    expect((await mapTown(db, TZ)).incidents.teams).toEqual({ policia: true, bombeiro: true });
+    expect((await mapTown(db, TZ)).incidents.teams).toEqual({
+      policia: true,
+      bombeiro: true,
+      coleta: false,
+      saude: false,
+    });
   });
 
   it('um chamado por hora em cada serviço, sem repetir o tipo aberto e com limite de abertos', async () => {
@@ -217,6 +222,54 @@ describe.skipIf(!baseUrl)('chamados da cidade (integração)', () => {
     expect((await see(caio, 300)).today).toMatchObject([{ solved: 15, points: 10 }]);
     // No dia seguinte, volta a zero.
     expect((await see(caio, 60 * 24 + 10)).today).toMatchObject([{ solved: 0, points: 0 }]);
+  });
+
+  it('Coleta e Saúde chamam com o prédio pronto e somam no próprio índice, com teto menor', async () => {
+    const m = 60 * 5;
+    await work('reciclagem');
+    await work('socorro');
+    expect((await mapTown(db, TZ)).incidents.teams).toMatchObject({ coleta: true, saude: true });
+    // A cidade já está no limite de chamados abertos; com folga, os dois serviços novos entram.
+    const rules = (await db.select().from(settings).where(eq(settings.key, 'town.incidents')))[0]!.value;
+    await set('town.incidents', { ...(rules as object), maxOpen: 20 });
+    await tick(m + 1);
+    await set('town.incidents', rules);
+    const open = (await see(caio, m + 2)).items;
+    expect(open.find((i) => i.service === 'coleta')).toMatchObject({ kind: 'lixo' });
+    expect(open.find((i) => i.service === 'saude')).toMatchObject({ kind: 'plantao' });
+    const value = async (id: string) =>
+      (await townOverview(db, caio, TZ, false, at(m + 6))).attributes.find((a) => a.id === id)!.value;
+    const was = [await value('agua_esgoto'), await value('saude')];
+
+    const s = await startSession(db, registry, bia, incidentActivity('plantao'), { tz: TZ, now: at(m + 3) });
+    const board = (s.public as ArcadePublic).board as arcade.PlantaoPublic;
+    await finishSession(
+      db,
+      registry,
+      bia,
+      s.sessionId,
+      { moves: board.rounds.map((l) => arcade.plantaoAnswer(l)) },
+      { now: at(m + 5) },
+    );
+    await db.insert(townIncidents).values(
+      Array.from({ length: 9 }, () => ({
+        kind: 'lixo',
+        service: 'coleta',
+        x: 1,
+        y: 1,
+        place: 'Praça',
+        status: 'resolvida' as const,
+        endsAt: at(m + 60),
+        solvedBy: caio,
+        solvedAt: at(m + 4),
+        solvedDay: '2026-12-28',
+      })),
+    );
+    // O índice é a média de água e esgoto: cinco pontos no esgoto valem dois e meio na tela.
+    const [score] = (await see(caio, m + 6)).today.filter((d) => d.index === 'esgoto');
+    expect(score).toMatchObject({ solved: 9, points: 5, max: 5 });
+    expect((await value('agua_esgoto')) - was[0]!).toBeGreaterThanOrEqual(2);
+    expect(await value('saude')).toBe(Math.min(100, was[1]! + 1));
   });
 
   it('avisa só quem ligou o assunto, e o aviso de chamado fechado não sai', async () => {

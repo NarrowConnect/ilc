@@ -6,6 +6,9 @@ import type { TownService } from './town.js';
 export const CALL_SERVICES = {
   policia: { name: 'Polícia', index: 'seguranca', works: ['xerife', 'delegacia'] },
   bombeiro: { name: 'Bombeiros', index: 'seguranca', works: ['bombeiros'] },
+  coleta: { name: 'Coleta Nacional', index: 'esgoto', works: ['reciclagem'] },
+  // Os jogos da saúde já abrem no Posto e no Hospital, então os chamados também.
+  saude: { name: 'Saúde', index: 'saude', works: ['socorro', 'hospital', 'posto'] },
 } as const satisfies Record<string, { name: string; index: TownService; works: readonly string[] }>;
 export type CallService = keyof typeof CALL_SERVICES;
 export const CALL_SERVICE_IDS = Object.keys(CALL_SERVICES) as CallService[];
@@ -80,6 +83,42 @@ export const INCIDENTS = [
     title: 'Vistoria de segurança',
     about: 'Ache quatro riscos e oriente a equipe. Ninguém é multado.',
     near: ['fabrica', 'mercado', 'loja', 'escritorio', 'feira'],
+  },
+  {
+    id: 'lixo',
+    service: 'coleta',
+    game: 'coleta',
+    theme: '',
+    title: 'Lixo na praça',
+    about: 'Recolha os sacos do bairro antes que o combustível acabe.',
+    near: ['praca', 'parque', 'coreto', 'feira'],
+  },
+  {
+    id: 'separar',
+    service: 'coleta',
+    game: 'separacao',
+    theme: '',
+    title: 'Caminhão cheio',
+    about: 'Chegou tudo misturado. Mande cada item para a lixeira da sua cor.',
+    near: ['residencial', 'mercado', 'sobrado', 'casa'],
+  },
+  {
+    id: 'plantao',
+    service: 'saude',
+    game: 'plantao',
+    theme: '',
+    title: 'Plantão lotado',
+    about: 'A sala de espera encheu. Diga quem precisa ser atendido primeiro.',
+    near: ['pronto_socorro', 'hospital', 'posto_saude'],
+  },
+  {
+    id: 'queda',
+    service: 'saude',
+    game: 'raiox',
+    theme: '',
+    title: 'Queda no parque',
+    about: 'Olhe os raios-X e ache o osso quebrado em cada um.',
+    near: ['parque', 'quadra', 'praca', 'escola'],
   },
 ] as const satisfies readonly IncidentDef[];
 export type IncidentKind = (typeof INCIDENTS)[number]['id'];

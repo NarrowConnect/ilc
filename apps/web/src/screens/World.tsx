@@ -48,7 +48,7 @@ import {
   X,
   ShoppingBasket,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { useSession } from '../session';
 import { whenAhead } from '../format';
@@ -149,7 +149,15 @@ interface MapTech {
 }
 
 /** Prédios de onde saem os serviços da cidade. */
-const TEAM_KINDS = ['posto_xerife', 'delegacia', 'bombeiros'];
+const TEAM_KINDS = [
+  'posto_xerife',
+  'delegacia',
+  'bombeiros',
+  'central_reciclagem',
+  'pronto_socorro',
+  'hospital',
+  'posto_saude',
+];
 
 /** Ferramenta ativa: colocar um elemento novo ou mover um existente. */
 type Tool =
@@ -220,7 +228,7 @@ export default function World() {
       city: null,
       works: [],
       upgrading: [],
-      incidents: { teams: { policia: false, bombeiro: false }, calls: [] },
+      incidents: { teams: { policia: false, bombeiro: false, coleta: false, saude: false }, calls: [] },
     },
     techs: [],
     planes: { minutes: 0, messages: [] },
@@ -1512,7 +1520,7 @@ export default function World() {
             <PopAction
               icon={<Gamepad2 size={18} />}
               label="Jogos"
-              primary
+              primary={!call}
               about="Este prédio tem mais de um jogo. Escolha qual na próxima tela."
               onClick={() => open('info')}
             />
@@ -1605,10 +1613,28 @@ export function Popover({
   const below = y < 330;
   const left = Math.min(Math.max(x - W / 2, 8), vw - W - 8);
   const arrow = Math.min(Math.max(x - left, 18), W - 18);
+  // Popup alto não entra embaixo dos botões do alto: desce o que faltar, por cima do prédio.
+  const box = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
+  const [head, setHead] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => {
+      setHeight(el.offsetHeight);
+      const bar = document.querySelector('.topbar.overlay')?.getBoundingClientRect().bottom ?? 0;
+      setHead(bar - (el.offsetParent?.getBoundingClientRect().top ?? 0) + 4);
+    };
+    measure();
+    const seen = new ResizeObserver(measure);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
   return (
     <div
+      ref={box}
       className={`pop ${below ? 'below' : ''}`}
-      style={{ left, top: below ? y + 14 : y - 14, width: W }}
+      style={{ left, top: below ? y + 14 : Math.max(y - 14, head + height), width: W }}
       role="dialog"
       onPointerDown={(e) => e.stopPropagation()}
     >

@@ -1720,6 +1720,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Etapa 3 dos serviços da cidade: coleta e saúde
+
+- **Feito:** duas obras (Central de Reciclagem e Pronto-socorro), quatro mini jogos (Coleta Nacional, Separação Certa, Plantão Médico e Raio-X), quatro Chamados e os veículos nas ruas ([doc 57](57_PLANO_SERVICOS_DA_CIDADE.md), etapa 3). O popup do Mundo não entra mais embaixo dos botões do alto.
+- **Escolha nossa:** os quatro jogos abrem para todos já no deploy, sem esperar as obras; a Saúde também chama pelo Posto e pelo Hospital.
+- **Onde:** `shared/arcade`, `shared/incidents.ts`, `shared/town.ts`, `web/src/arcade` e `world/service-models.ts`. Migration `0065_coleta_e_saude`. Sem APK novo.
+- **Pendente:** autorização para a `main`; deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada; conferir os lugares no mapa de produção e jogar num celular de verdade.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

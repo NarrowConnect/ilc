@@ -456,6 +456,13 @@
       "when": 1798478784603,
       "tag": "0064_fim_policia_bombeiros",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798480246156,
+      "tag": "0065_coleta_e_saude",
+      "breakpoints": true
     }
   ]
 }

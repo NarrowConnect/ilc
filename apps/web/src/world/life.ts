@@ -1,7 +1,14 @@
-import { footprint, WORLD_SIZE, worldKind, type WorldPlacement } from '@nd/shared';
+import {
+  CALL_SERVICE_IDS,
+  footprint,
+  WORLD_SIZE,
+  worldKind,
+  type CallService,
+  type WorldPlacement,
+} from '@nd/shared';
 import * as THREE from 'three';
 import { hash2, lightPool, type FxUniforms, type Quality } from './fx';
-import { C, craneArm, craneTower, fireTruck, Mb, patrolCar, responder } from './models';
+import { C, craneArm, craneTower, Mb, responder, TEAM_CARS } from './models';
 
 /** N, L, S, O: mesma ordem dos bits da rua (`roadGeometry`). */
 const DIRS = [
@@ -60,18 +67,18 @@ function toWorld(o: WorldPlacement, [px, py, pz]: [number, number, number]) {
   return v.add(new THREE.Vector3(o.x, 0, o.y));
 }
 
-export type LifeTeam = 'policia' | 'bombeiro';
-export type LifeTeams = Record<LifeTeam, boolean>;
+export type LifeTeams = Record<CallService, boolean>;
+const NO_TEAMS = Object.fromEntries(CALL_SERVICE_IDS.map((id) => [id, false])) as LifeTeams;
 /** Chamado aberto: a equipe vai até a rua mais perto dele. */
 export interface LifeCall {
-  service: LifeTeam;
+  service: CallService;
   kind: string;
   x: number;
   y: number;
 }
 /** Uma viatura, um caminhão ou alguém a pé da equipe. */
 interface Unit {
-  service: LifeTeam;
+  service: CallService;
   car: boolean;
   w: Walker;
   body: THREE.Mesh;
@@ -82,7 +89,12 @@ interface Unit {
   goal: LifeCall | null;
 }
 /** Prédio de onde cada equipe sai. */
-const HOME: Record<LifeTeam, string[]> = { policia: ['delegacia', 'posto_xerife'], bombeiro: ['bombeiros'] };
+const HOME: Record<CallService, string[]> = {
+  policia: ['delegacia', 'posto_xerife'],
+  bombeiro: ['bombeiros'],
+  coleta: ['central_reciclagem'],
+  saude: ['pronto_socorro', 'hospital', 'posto_saude'],
+};
 
 export interface LifePlot {
   x: number;
@@ -126,12 +138,14 @@ export class WorldLife {
   private bigCranes = new THREE.Group();
   private decor: THREE.Mesh | null = null;
   private confetti: { mesh: THREE.InstancedMesh; at: THREE.Vector3; start: number } | null = null;
-  private teams: LifeTeams = { policia: false, bombeiro: false };
+  private teams: LifeTeams = NO_TEAMS;
   private calls: LifeCall[] = [];
   private units: Unit[] = [];
-  private homes = new Map<LifeTeam, { x: number; y: number }>();
+  private homes = new Map<CallService, { x: number; y: number }>();
   private shapes: Record<string, THREE.BufferGeometry> = {};
   private red = new THREE.MeshBasicMaterial({ color: '#ff4a3d' });
+  private amber = new THREE.MeshBasicMaterial({ color: '#ffb52e' });
+  private dim = new THREE.MeshBasicMaterial({ color: '#c97a14' });
   private blue = new THREE.MeshBasicMaterial({ color: '#4f8dff' });
   /** Fumaça escura do chamado dos bombeiros. */
   private alarm: THREE.InstancedMesh | null = null;
@@ -191,7 +205,7 @@ export class WorldLife {
     const flat = (color: string, opacity: number, blending: THREE.Blending = THREE.NormalBlending) =>
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending, depthWrite: false });
     const disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
-    this.shades = inst(disc, MAX_CARS + MAX_PEOPLE + 6, flat('#12202e', 0.28));
+    this.shades = inst(disc, MAX_CARS + MAX_PEOPLE + 12, flat('#12202e', 0.28));
     // Facho dos faróis: um triângulo no asfalto, só à noite.
     const cone = new THREE.BufferGeometry();
     cone.setAttribute(
@@ -262,7 +276,7 @@ export class WorldLife {
       );
     }
     this.homes.clear();
-    for (const t of ['policia', 'bombeiro'] as const) {
+    for (const t of CALL_SERVICE_IDS) {
       const o = HOME[t].map((k) => list.find((q) => q.kind === k)).find(Boolean);
       if (o) this.homes.set(t, { x: o.x + 1, y: o.y + 1 });
     }
@@ -271,7 +285,7 @@ export class WorldLife {
     this.buildDecor(occupied);
   }
 
-  // ───────────── Polícia e bombeiros ─────────────
+  // ───────────── Equipes dos serviços ─────────────
 
   setCalls(teams: LifeTeams, calls: LifeCall[]) {
     const key = JSON.stringify([teams, calls.map((c) => [c.service, c.x, c.y])]);
@@ -345,9 +359,9 @@ export class WorldLife {
     }
     if (!this.roads.size) return;
     const shape = (id: string, make: () => THREE.BufferGeometry) => (this.shapes[id] ??= make());
-    for (const service of ['policia', 'bombeiro'] as const) {
+    for (const service of CALL_SERVICE_IDS) {
       if (!this.teams[service]) continue;
-      // Uma equipe por carreira atende o chamado que termina primeiro.
+      // Uma equipe por serviço atende o chamado que termina primeiro.
       const goal = this.calls.find((c) => c.service === service) ?? null;
       const home = this.homes.get(service);
       const start = this.nearestRoad(home?.x ?? WORLD_SIZE / 2, home?.y ?? WORLD_SIZE / 2)!;
@@ -371,20 +385,18 @@ export class WorldLife {
           w.dir = this.exits(w.x, w.y)[0]!;
           w.next = this.choose(w);
         }
-        const police = service === 'policia';
+        const look = TEAM_CARS[service];
         const body = new THREE.Mesh(
-          car
-            ? shape(service, police ? patrolCar : fireTruck)
-            : shape(`${service}-pe`, () => responder(service)),
+          car ? shape(service, look.build) : shape(`${service}-pe`, () => responder(service)),
           this.material,
         );
         let light: THREE.Mesh | null = null;
         if (car) {
-          light = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.07), this.blue);
-          light.position.set(0, police ? 0.275 : 0.4, police ? -0.02 : 0.33);
+          light = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.07), look.amber ? this.dim : this.blue);
+          light.position.set(0, ...look.light);
           body.add(light);
         }
-        body.scale.setScalar(car ? (police ? 1.12 : 0.86) : 1.42);
+        body.scale.setScalar(car ? look.scale : 1.42);
         this.group.add(body);
         // Quem está a pé perto do chamado já está lá; os outros seguem na ronda.
         const go = car || i === 1 ? way : null;
@@ -466,8 +478,8 @@ export class WorldLife {
     const cells = [...this.roads.keys()];
     const share = this.quality === 2 ? 1 : this.quality === 1 ? 0.5 : 0.4;
     // As equipes entram na conta: o mapa nunca passa do limite de carros e de gente.
-    const nCars = Math.min(MAX_CARS - 2, Math.floor((cells.length / 5) * share));
-    const nPeople = Math.min(MAX_PEOPLE - 4, Math.floor((cells.length / 2) * share));
+    const nCars = Math.min(MAX_CARS - 4, Math.floor((cells.length / 5) * share));
+    const nPeople = Math.min(MAX_PEOPLE - 6, Math.floor((cells.length / 2) * share));
     const make = (i: number, k: number, people: boolean): Walker => {
       const [x, y] = cells[Math.floor(hash2(i, k) * cells.length)]!.split(',').map(Number) as [
         number,
@@ -814,16 +826,10 @@ export class WorldLife {
           ? Math.atan2(u.goal.x + 0.5 - this.pos.x, u.goal.y + 0.5 - this.pos.z)
           : yaw;
       // Pisca devagar, só indo a um chamado: chama a atenção sem ofuscar.
-      if (u.light) u.light.material = u.goal && Math.floor(now * 2.5) % 2 ? this.red : this.blue;
-      const police = u.service === 'policia';
-      put(
-        this.shades,
-        shade++,
-        u.car ? 0.036 : 0.064,
-        yaw,
-        u.car ? (police ? 0.13 : 0.17) : 0.05,
-        u.car ? (police ? 0.27 : 0.42) : 0.05,
-      );
+      const [on, off] = TEAM_CARS[u.service].amber ? [this.amber, this.dim] : [this.red, this.blue];
+      if (u.light) u.light.material = u.goal && Math.floor(now * 2.5) % 2 ? on : off;
+      const [sx, sz] = u.car ? TEAM_CARS[u.service].shade : [0.05, 0.05];
+      put(this.shades, shade++, u.car ? 0.036 : 0.064, yaw, sx, sz);
     });
     if (this.alarm) {
       const from = this.alarm.userData.at as THREE.Vector3;
@@ -917,10 +923,12 @@ export class WorldLife {
       m.dispose();
     }
     this.calls = [];
-    this.teams = { policia: false, bombeiro: false };
+    this.teams = NO_TEAMS;
     this.buildUnits();
     for (const g of Object.values(this.shapes)) g.dispose();
     this.red.dispose();
+    this.amber.dispose();
+    this.dim.dispose();
     this.blue.dispose();
     this.decor?.geometry.dispose();
     this.tower.dispose();

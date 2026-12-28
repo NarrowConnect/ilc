@@ -137,6 +137,10 @@ export const MINIGAME_ART: Record<AnyGame, ArtId> = {
   transito: 'transito',
   fumaca: 'fumaca',
   vistoria: 'vistoria',
+  coleta: 'coleta',
+  separacao: 'separacao',
+  plantao: 'plantao',
+  raiox: 'raiox',
 };
 
 const RULES: Record<AnyGame, string[]> = {

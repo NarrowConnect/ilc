@@ -1,6 +1,7 @@
 // Miniaturas da aba Jogos (doc 42, seção 7): um objeto grande por jogo, legível em 60 px.
 import * as THREE from 'three';
 import { modelGeometry } from '../../apps/web/src/world/models';
+import { coletor } from '../../apps/web/src/world/service-models';
 import {
   ball,
   box,
@@ -805,6 +806,82 @@ const capas: Record<string, [string, string, () => void]> = {
       };
       plane(0.3, 0.28, 0.85, GOLD, -0.8);
       plane(-0.42, -0.36, 0.5, '#ff7b6b', 0.7);
+    },
+  ],
+  coleta: [
+    '#a5dc7c',
+    '#5fae5a',
+    () => {
+      const c = add(new THREE.Mesh(coletor().build(), city), 0.02, -0.42, 0);
+      c.scale.setScalar(1.75);
+      c.rotation.y = -0.5;
+      for (const [x, z, s] of [
+        [-0.62, 0.75, 1],
+        [-0.12, 0.95, 0.8],
+      ] as const) {
+        add(ball(0.27 * s, '#2b3242'), x, -0.6, z).scale.y = 0.9;
+        add(cyl(0.05 * s, 0.13 * s, 0.16 * s, '#2b3242'), x, -0.6 + 0.28 * s, z);
+        add(cyl(0.09 * s, 0.09 * s, 0.05, GOLD), x, -0.6 + 0.24 * s, z);
+      }
+    },
+  ],
+  separacao: [
+    '#cfe6dc',
+    '#8fbfae',
+    () => {
+      [BLUE, RED, '#3f9a48'].forEach((c, i) => {
+        const x = (i - 1) * 0.66;
+        add(cyl(0.31, 0.25, 0.86, c), x, -0.42, 0);
+        add(cyl(0.34, 0.34, 0.1, c), x, 0.02, 0);
+        add(cyl(0.27, 0.27, 0.11, '#20242e'), x, 0.022, 0);
+      });
+      const b = new THREE.Group();
+      const v = mat('#4fae62', { roughness: 0.2 });
+      put(cyl(0.17, 0.17, 0.44, v), 0, 0, 0, b);
+      put(cyl(0.06, 0.17, 0.16, v), 0, 0.3, 0, b);
+      put(cyl(0.06, 0.06, 0.18, v), 0, 0.45, 0, b);
+      put(cyl(0.178, 0.178, 0.2, PAPER), 0, 0, 0, b);
+      add(turn(b, 0, 0, -0.45), 0.5, 0.52, 0.1);
+    },
+  ],
+  plantao: [
+    '#bfe3e6',
+    '#6fb3b4',
+    () => {
+      const p = person({
+        skin: '#c98d5f',
+        hair: '#33241c',
+        shirt: PAPER,
+        pants: '#3b4a66',
+        arms: [0, -0.5],
+      });
+      p.scale.setScalar(1.42);
+      add(p, 0, -1.45, 0);
+      add(box(0.42, 0.12, 0.08, '#2f9e5b', 0.02), 0.78, 0.6, 0.2);
+      add(box(0.12, 0.42, 0.08, '#2f9e5b', 0.02), 0.78, 0.6, 0.21);
+      const s = mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 24, Math.PI), '#2a3142');
+      add(turn(s, 0, 0, Math.PI), 0, -0.18, 0.36);
+      add(cyl(0.08, 0.08, 0.05, '#c9d1dc'), 0.12, -0.42, 0.4).rotation.x = Math.PI / 2;
+    },
+  ],
+  raiox: [
+    '#5a7396',
+    '#22344f',
+    () => {
+      add(box(1.75, 1.75, 0.12, '#c9d1dc', 0.1), 0, 0, -0.1);
+      const flat = (c: string) => new THREE.MeshBasicMaterial({ color: c });
+      add(box(1.6, 1.6, 0.06, flat('#0d1a2b'), 0.05), 0, 0, 0);
+      const b = new THREE.Group();
+      const half = (s: number) => {
+        const h = new THREE.Group();
+        put(cyl(0.13, 0.13, 0.55, flat('#d6ecf8')), 0, 0.33 * s, 0, h);
+        for (const x of [-0.12, 0.12]) put(ball(0.17, flat('#d6ecf8')), x, 0.64 * s, 0, h);
+        return h;
+      };
+      put(turn(half(1), 0, 0, 0.16), 0.05, 0.06, 0, b);
+      put(turn(half(-1), 0, 0, -0.1), -0.05, -0.06, 0, b);
+      add(turn(b, 0, 0, -0.7), 0, 0, 0.15).scale.z = 0.3;
+      add(mesh(new THREE.TorusGeometry(0.36, 0.055, 10, 36), GOLD), 0, 0, 0.35);
     },
   ],
 };
