@@ -194,7 +194,7 @@
 - [x] **Manutenção do jogo durante o deploy** (27/12/2026, [doc 51](51_MANUTENCAO.md)).
 - [ ] **Bairro que cresce com os jogadores** ([doc 52](52_PLANO_BAIRRO_QUE_CRESCE.md)): obras em conjunto, atributos, mapa de 50×50 com troca segura, educação, polícia, bombeiros, esgoto, quartel, ampliação das empresas, porto, trem, aeroporto e pesquisas no mapa. Plano aprovado em 27/12/2026; etapas 1 (mapa novo), 2 (bairro vivo), 3 (polícia e bombeiros), 4 (pesquisas no mapa e aviões) 5 (empresa que cresce) 6 (porto e trem), 7 (quartel, aeroporto e níveis) e 8 (móveis, máquinas e pão especial) na `main`; situação no [doc 53](53_ETAPAS_DO_BAIRRO.md).
 - [x] **Feira Nacional com mapa de 40 fases** (27/12/2026, [doc 55](55_FEIRA_NACIONAL.md)). Na `main`; falta o deploy.
-- [x] **Balões da Praça com mapa de 40 fases, escolha na fila e balões especiais** (28/12/2026, [doc 56](56_BALOES_DA_PRACA.md)). Na branch; falta o dono autorizar a `main`.
+- [x] **Balões da Praça com mapa de 40 fases, escolha na fila e balões especiais** (28/12/2026, [doc 56](56_BALOES_DA_PRACA.md)). Na `main`; falta o deploy.
 - [x] **Constituição para ler em Governo e hino** (27/12/2026, [doc 54](54_CONSTITUICAO_E_HINO.md)). Falta o texto oficial.
 - [x] **Lotes do mapa ligados aos terrenos (CNP).** O cidadão escolhe o lote ou deixa o sistema escolher. Lote com dono fica protegido contra remoção. Ao visitar, os outros veem só dados públicos, e o nome do dono aparece só se ele permitir. Detalhes no doc 07.
 - [ ] **CNP:** titularidade única, construção por níveis (casa simples Đ500…), melhorias que consomem recursos.

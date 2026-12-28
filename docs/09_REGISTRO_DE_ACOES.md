@@ -1593,7 +1593,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Prêmio:** o valor por partida e o limite do dia não mudaram. Quem vence passa a receber sempre os Đ20.
 - **Peças comuns:** o mapa, o progresso e as ajudas da Feira passaram a servir a qualquer jogo com fases. O progresso já feito na Feira é mantido.
 - **Conferido:** testes, tipos, lint e formatação; partida inteira jogada no navegador e aceita pelo servidor, em 384 px, e telas e efeitos também em 320 px; Feira revista. A dificuldade foi medida só com jogador automático.
-- **Com** migration `0061_baloes_fases`; sem parâmetro novo e sem APK novo. **Pendente:** autorização do dono para a `main`, teste em celular de verdade e deploy de `ilc-api`, `ilc-worker` e `ilc`.
+- **Com** migration `0061_baloes_fases`; sem parâmetro novo e sem APK novo. **Enviado à `main`** em 28/12/2026, com autorização do dono, só esta entrega. **Pendente:** teste em celular de verdade e deploy de `ilc-api`, `ilc-worker` e `ilc`.
 
 ---
 
