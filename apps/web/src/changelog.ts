@@ -18,6 +18,13 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'quiz-na-hora',
+    art: 'quizDiario',
+    title: 'Acertou ou errou na hora',
+    text: 'Os quizzes mostram a resposta certa e a explicação antes da próxima pergunta.',
+    route: '/jogos#quiz_diario',
+  },
+  {
     id: 'mapa-maior',
     art: 'mundo',
     title: 'O bairro cresceu',

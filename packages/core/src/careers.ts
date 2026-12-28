@@ -289,6 +289,8 @@ function examActivity(
     title,
     source: 'quiz',
     passScore: 0,
+    // Prova e exame só mostram o resultado no fim: a nota decide o ingresso e a promoção.
+    instantFeedback: isQuiz,
     minSeconds: isQuiz ? 8 : 15,
     maxSeconds: isQuiz ? rounds * perRound : EXAM_SECONDS,
     dailyLimitSetting: isQuiz ? 'limits.career_quiz_per_day' : undefined,

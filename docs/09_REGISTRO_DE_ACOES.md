@@ -1565,6 +1565,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Acertou ou errou na hora, nos quizzes
+
+- **Pedido do dono:** mostrar se a pessoa acertou ou errou logo após cada resposta, antes da próxima pergunta.
+- **Feito:** Quiz Diário, Constitucional e Profissional mostram a certa, a errada e a explicação na hora ([doc 10](10_MINI_JOGOS.md), Correção na hora). A prova de ingresso, o exame de promoção e a Copa seguem com o resultado no fim.
+- **Mudança de regra que veio junto:** ver o primeiro resultado já usa a partida que vale no dia. Quem para no meio recebe pelo que acertou, em vez de perder tudo. Sem isso, daria para ver o erro, sair e recomeçar até acertar tudo.
+- **Conferido:** testes novos da correção, do abandono e do recomeço; telas vistas no navegador a 384 e 320 px, com acerto, erro, tempo esgotado, parada no meio e falha do servidor.
+- **Sem** migration, parâmetro novo, APK novo ou mudança de prêmio. **Pendente:** autorização do dono para a `main`; deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

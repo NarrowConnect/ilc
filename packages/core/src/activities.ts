@@ -1,7 +1,7 @@
 import { activitySessions, type Db, type RewardSource } from '@nd/db';
-import type { AcceleratorKind } from '@nd/shared';
+import { QUIZ_READ_SECONDS, type AcceleratorKind } from '@nd/shared';
 import { randomBytes } from 'node:crypto';
-import { and, eq, gt, lt, sql, max } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt, max, ne, or, sql } from 'drizzle-orm';
 import { grantAccelerator } from './accelerators.js';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
@@ -39,6 +39,11 @@ export interface ActivityDefinition<Pub = unknown, Secret = unknown> {
   passScore?: number;
   /** Tempo mínimo de jogo: terminar antes disso é tratado como automação. */
   minSeconds: number;
+  /**
+   * Quiz que diz na hora se a pessoa acertou. O gabarito precisa ter a forma de `QuizSecret`.
+   * Resposta mostrada fica gravada e não muda, e a partida passa a valer: sair não devolve a do dia.
+   */
+  instantFeedback?: boolean;
   /** Prazo máximo da partida. */
   maxSeconds: number;
   /** Monta a partida: o que o cliente vê e o gabarito que fica só no servidor. */
@@ -88,6 +93,15 @@ export interface Graded {
   playMs?: number;
 }
 
+/** Gabarito dos quizzes. `given` guarda as respostas já mostradas à pessoa, pela posição da pergunta. */
+export interface QuizSecret {
+  rounds: { correct: number; explanation: string }[];
+  given?: Record<string, number | null>;
+}
+const givenOf = (secret: unknown) => (secret as QuizSecret).given;
+/** Partida em que a pessoa já viu ao menos um resultado. */
+const hasGiven = sql`${activitySessions.secretState}->'given' is not null`;
+
 export class ActivityRegistry {
   private readonly defs = new Map<string, ActivityDefinition>();
 
@@ -129,6 +143,14 @@ export async function startSession(
 ): Promise<StartedSession> {
   const def = registry.get(code);
   const now = opts.now ?? new Date();
+  // Quem saiu no meio de um quiz depois de ver resultados: aquela partida fecha com o que respondeu.
+  if (def.instantFeedback)
+    await settleAnswered(
+      db,
+      registry,
+      and(eq(activitySessions.userId, userId), eq(activitySessions.activity, code)),
+      now,
+    );
   const seed = randomBytes(16).toString('hex');
   const built = await def.start(rngFromSeed(seed), { db, userId, now });
 
@@ -192,6 +214,8 @@ export async function paidSessionsLeft(
   def: ActivityDefinition,
   userId: string,
   day: string,
+  /** A partida que está sendo fechada agora, que não conta contra ela mesma. */
+  current?: string,
 ): Promise<number | null> {
   if (!def.dailyLimitSetting) return null;
   const limit = await getNumber(db, def.dailyLimitSetting);
@@ -207,11 +231,107 @@ export async function paidSessionsLeft(
           ? and(eq(activitySessions.source, def.source), gt(activitySessions.rewardCents, 0))
           : eq(activitySessions.activity, def.code),
         eq(activitySessions.day, day),
-        eq(activitySessions.status, 'completed'),
         eq(activitySessions.practice, false),
+        // Ver o resultado de uma pergunta já gasta a partida do dia, terminando ou não.
+        def.instantFeedback
+          ? or(
+              eq(activitySessions.status, 'completed'),
+              and(
+                inArray(activitySessions.status, ['open', 'expired', 'rejected']),
+                hasGiven,
+                current ? ne(activitySessions.id, current) : undefined,
+              ),
+            )
+          : eq(activitySessions.status, 'completed'),
       ),
     );
   return Math.max(0, limit - (r?.n ?? 0));
+}
+
+export interface RoundCheck {
+  chosen: number | null;
+  correct: number;
+  right: boolean;
+  explanation: string;
+}
+
+/**
+ * Corrige uma pergunta do quiz na hora. A primeira resposta é a que vale: pedir de novo devolve a mesma
+ * correção. `answer` nulo é tempo esgotado. O tempo de leitura entra no prazo da partida.
+ */
+export async function answerRound(
+  db: Db,
+  registry: ActivityRegistry,
+  userId: string,
+  sessionId: string,
+  round: number,
+  answer: number | null,
+  opts: { now?: Date } = {},
+): Promise<RoundCheck> {
+  const now = opts.now ?? new Date();
+  return db.transaction(async (tx) => {
+    const [s] = await tx
+      .select()
+      .from(activitySessions)
+      .where(and(eq(activitySessions.id, sessionId), eq(activitySessions.userId, userId)))
+      .for('update');
+    if (!s) throw new DomainError('SESSION_NOT_FOUND', 'Partida não encontrada', 404);
+    if (!registry.get(s.activity).instantFeedback)
+      throw new DomainError('NO_INSTANT_FEEDBACK', 'Esta prova só mostra o resultado no fim', 409);
+    if (s.status !== 'open') throw new DomainError('SESSION_CLOSED', 'Esta partida já foi encerrada', 409);
+    if (now.getTime() > s.deadlineAt.getTime() + FINISH_GRACE_MS)
+      throw new DomainError('SESSION_EXPIRED', 'O tempo da partida acabou', 409);
+    const secret = s.secretState as QuizSecret;
+    const r = secret.rounds[round];
+    if (!r) throw new DomainError('BAD_SUBMISSION', 'Pergunta inválida', 400);
+    const given = secret.given ?? {};
+    let chosen = given[round];
+    if (chosen === undefined) {
+      chosen = answer;
+      await tx
+        .update(activitySessions)
+        .set({
+          secretState: { ...secret, given: { ...given, [round]: answer } },
+          deadlineAt: new Date(s.deadlineAt.getTime() + QUIZ_READ_SECONDS * 1000),
+        })
+        .where(eq(activitySessions.id, s.id));
+    }
+    return { chosen, correct: r.correct, right: chosen === r.correct, explanation: r.explanation };
+  });
+}
+
+/** As respostas já mostradas valem sobre as enviadas; as que faltam vêm do envio ou ficam em branco. */
+function withGiven(secret: unknown, submission: unknown, settle: boolean): unknown {
+  const { rounds, given } = secret as QuizSecret;
+  if (!given) return submission;
+  const sent = (submission as { answers?: unknown } | null | undefined)?.answers;
+  if (!settle && !Array.isArray(sent)) return submission;
+  return {
+    answers: rounds.map((_, i) =>
+      given[i] !== undefined ? given[i] : settle ? null : (sent as unknown[])[i],
+    ),
+  };
+}
+
+/** Fecha, com o que foi respondido, os quizzes abertos em que a pessoa já viu resultados. */
+async function settleAnswered(
+  db: Db,
+  registry: ActivityRegistry,
+  where: ReturnType<typeof and>,
+  now: Date,
+): Promise<number> {
+  const rows = await db
+    .select({ id: activitySessions.id, userId: activitySessions.userId })
+    .from(activitySessions)
+    .where(and(eq(activitySessions.status, 'open'), hasGiven, where));
+  for (const r of rows)
+    try {
+      await finishSession(db, registry, r.userId, r.id, null, { now, settle: true });
+    } catch (e) {
+      // Fechada por outro pedido no meio do caminho, ou rápida demais: já está encerrada.
+      if (!(e instanceof DomainError)) throw e;
+    }
+  return rows.length;
 }
 
 /**
@@ -224,7 +344,8 @@ export async function finishSession(
   userId: string,
   sessionId: string,
   submission: unknown,
-  opts: { now?: Date } = {},
+  /** `settle`: a pessoa parou no meio de um quiz; vale só o que ela já respondeu. */
+  opts: { now?: Date; settle?: boolean } = {},
 ): Promise<FinishResult> {
   const now = opts.now ?? new Date();
   const outcome = await db.transaction(async (tx) => {
@@ -240,18 +361,28 @@ export async function finishSession(
     const close = (status: 'expired' | 'rejected') =>
       tx.update(activitySessions).set({ status, finishedAt: now }).where(eq(activitySessions.id, s.id));
 
-    if (now.getTime() > s.deadlineAt.getTime() + FINISH_GRACE_MS) {
+    const given = def.instantFeedback ? givenOf(s.secretState) : undefined;
+    const late = now.getTime() > s.deadlineAt.getTime() + FINISH_GRACE_MS;
+    // Passou do prazo com respostas já mostradas: vale o que foi respondido a tempo.
+    const settle = !!given && (late || !!opts.settle);
+    if (late && !settle) {
       await close('expired');
       return { error: new DomainError('SESSION_EXPIRED', 'O tempo da partida acabou', 409) };
     }
-    if (now.getTime() < s.minFinishAt.getTime()) {
+    // Quem para no meio precisa ter levado o tempo mínimo das perguntas que respondeu.
+    const share = settle ? Object.keys(given).length / (s.secretState as QuizSecret).rounds.length : 1;
+    const minMs = (s.minFinishAt.getTime() - s.startedAt.getTime()) * share;
+    if (now.getTime() < s.startedAt.getTime() + minMs) {
       await close('rejected');
       return {
         error: new DomainError('TOO_FAST', 'Partida encerrada rápido demais e não foi validada', 422),
       };
     }
 
-    const graded = def.grade(s.secretState, submission);
+    const graded = def.grade(
+      s.secretState,
+      given ? withGiven(s.secretState, submission, settle) : submission,
+    );
     if (now.getTime() - s.startedAt.getTime() + FINISH_GRACE_MS < (graded.playMs ?? 0)) {
       await close('rejected');
       return {
@@ -264,7 +395,7 @@ export async function finishSession(
     // O limite diário é contado com as recompensas do cidadão travadas: duas partidas
     // terminando juntas não conseguem as duas passar pelo limite.
     await lockUserRewards(tx, userId);
-    const left = await paidSessionsLeft(tx, def, userId, s.day);
+    const left = await paidSessionsLeft(tx, def, userId, s.day, s.id);
     const practice = left !== null && left <= 0;
 
     let requested = 0;
@@ -343,19 +474,20 @@ export async function finishSession(
   return outcome.result;
 }
 
-/** Encerra partidas abandonadas (rodado pelo worker). */
-export async function expireStaleSessions(db: Db, now = new Date()): Promise<number> {
+/** Encerra partidas abandonadas (rodado pelo worker). Quiz com resultado já visto paga o que foi acertado. */
+export async function expireStaleSessions(
+  db: Db,
+  registry: ActivityRegistry,
+  now = new Date(),
+): Promise<number> {
+  const stale = lt(activitySessions.deadlineAt, new Date(now.getTime() - FINISH_GRACE_MS));
+  const settled = await settleAnswered(db, registry, and(stale), now);
   const r = await db
     .update(activitySessions)
     .set({ status: 'expired', finishedAt: now })
-    .where(
-      and(
-        eq(activitySessions.status, 'open'),
-        lt(activitySessions.deadlineAt, new Date(now.getTime() - FINISH_GRACE_MS)),
-      ),
-    )
+    .where(and(eq(activitySessions.status, 'open'), stale))
     .returning({ id: activitySessions.id });
-  return r.length;
+  return r.length + settled;
 }
 
 export interface EconomyDay {

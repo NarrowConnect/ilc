@@ -14,13 +14,16 @@ import {
   acceleratorBalance,
   achievements,
   ActivityRegistry,
+  answerRound,
   bootstrapState,
   completeOnboarding,
   createMinigameItem,
+  expireStaleSessions,
   finishSession,
   listMinigameItems,
   loadMinigameBank,
   minigameContentStats,
+  paidSessionsLeft,
   planForYou,
   registerMinigames,
   rewardsToday,
@@ -189,6 +192,86 @@ describe.skipIf(!baseUrl)('mini jogos (integração)', () => {
     expect(r4.practice).toBe(false);
     expect(r4.reward.grantedCents).toBe(30_00);
     await db.update(settings).set({ value: 300_00 }).where(eq(settings.key, 'economy.daily_reward_cap'));
+  });
+
+  it('quiz: diz na hora se acertou; a resposta mostrada não muda, nem no fim', async () => {
+    const u = await citizen();
+    const s = await startSession(db, registry, u, MINIGAMES.quiz_diario.code, { tz: TZ, now: T0 });
+    const { rounds } = await secretOf(s.sessionId);
+    const right = rounds!.map((r) => r.correct!);
+    const wrong = (right[0]! + 1) % 4;
+    const ask = (round: number, answer: number | null, sec = 5) =>
+      answerRound(db, registry, u, s.sessionId, round, answer, { now: at(sec) });
+    expect(await ask(0, wrong)).toMatchObject({ chosen: wrong, correct: right[0], right: false });
+    // Tentar de novo depois de ver a certa não adianta.
+    expect(await ask(0, right[0]!)).toMatchObject({ chosen: wrong, right: false });
+    expect(await ask(1, right[1]!)).toMatchObject({ right: true, explanation: expect.any(String) });
+    expect(await ask(2, null)).toMatchObject({ chosen: null, right: false });
+    expect(await codeOf(ask(9, 0))).toBe('BAD_SUBMISSION');
+    const other = await citizen();
+    expect(await codeOf(answerRound(db, registry, other, s.sessionId, 3, 0, { now: at(5) }))).toBe(
+      'SESSION_NOT_FOUND',
+    );
+    // O envio final diz que acertou tudo: valem as três já mostradas. Ler tem tempo próprio: 100 s + 3 × 20 s.
+    const r = await finishSession(db, registry, u, s.sessionId, { answers: right }, { now: at(155) });
+    expect((r.feedback as { right: boolean }[]).map((f) => f.right)).toEqual([
+      false,
+      true,
+      false,
+      true,
+      true,
+    ]);
+    expect(r.reward.grantedCents).toBe(30_00);
+    expect(await codeOf(ask(3, 0, 156))).toBe('SESSION_CLOSED');
+  });
+
+  it('quiz: ver o erro e recomeçar não devolve a partida do dia', async () => {
+    const def = registry.get(MINIGAMES.quiz_diario.code);
+    const day = '2026-12-17';
+    const begin = (u: string, sec: number) =>
+      startSession(db, registry, u, def.code, { tz: TZ, now: at(sec) });
+    const hit = async (u: string, id: string, round: number, sec: number) =>
+      answerRound(db, registry, u, id, round, (await secretOf(id)).rounds![round]!.correct!, {
+        now: at(sec),
+      });
+    const row = async (id: string) =>
+      (await db.select().from(activitySessions).where(eq(activitySessions.id, id)))[0]!;
+
+    // Abre e fecha sem responder: a partida do dia continua lá.
+    const u = await citizen();
+    await begin(u, 0);
+    const s = await begin(u, 1);
+    expect(await paidSessionsLeft(db, def, u, day)).toBe(1);
+    // Responde uma e abandona: a do dia já foi, e a nova começa como treino.
+    await hit(u, s.sessionId, 0, 10);
+    expect(await paidSessionsLeft(db, def, u, day)).toBe(0);
+    const s2 = await begin(u, 12);
+    expect(await row(s.sessionId)).toMatchObject({ status: 'completed', score: 20, rewardCents: 10_00 });
+    const all = (await secretOf(s2.sessionId)).rounds!.map((r) => r.correct!);
+    const r2 = await finishSession(db, registry, u, s2.sessionId, { answers: all }, { now: at(40) });
+    expect(r2).toMatchObject({ practice: true, score: 100, reward: { grantedCents: 0 } });
+
+    // Terminar rápido demais de propósito também não devolve.
+    const v = await citizen();
+    const f = await begin(v, 0);
+    for (let i = 0; i < 5; i++) await answerRound(db, registry, v, f.sessionId, i, null, { now: at(1) });
+    expect(await codeOf(finishSession(db, registry, v, f.sessionId, { answers: [] }, { now: at(2) }))).toBe(
+      'TOO_FAST',
+    );
+    expect(await paidSessionsLeft(db, def, v, day)).toBe(0);
+
+    // Parar pelo botão paga o que já foi respondido; app fechado, o worker paga depois.
+    const w = await citizen();
+    const p = await begin(w, 0);
+    await hit(w, p.sessionId, 0, 6);
+    const stopped = await finishSession(db, registry, w, p.sessionId, null, { now: at(9), settle: true });
+    expect(stopped).toMatchObject({ score: 20, practice: false, reward: { grantedCents: 10_00 } });
+    const x = await citizen();
+    const q = await begin(x, 0);
+    await hit(x, q.sessionId, 0, 6);
+    await hit(x, q.sessionId, 1, 20);
+    await expireStaleSessions(db, registry, at(3600));
+    expect(await row(q.sessionId)).toMatchObject({ status: 'completed', score: 40, rewardCents: 20_00 });
   });
 
   it('despacho: deferir/indeferir pela norma, Đ20 × nota', async () => {

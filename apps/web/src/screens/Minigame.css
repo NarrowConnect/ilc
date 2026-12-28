@@ -291,3 +291,53 @@
 .mg-opt.on {
   animation: rise-in 0.16s ease-out;
 }
+
+/* Quiz: acertou ou errou na hora (doc 10, Correção na hora) */
+.mg-opt[aria-disabled='true'] {
+  cursor: default;
+}
+.mg-opt.right,
+.mg-opt.wrong {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.mg-opt.right {
+  box-shadow: inset 0 0 0 2px var(--ok);
+}
+.mg-opt.right svg {
+  color: var(--ok);
+}
+.mg-opt.wrong {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+.mg-opt.wrong svg {
+  color: var(--danger);
+}
+.mg-opt.off {
+  opacity: 0.45;
+}
+.mg-opt svg {
+  flex: none;
+}
+.mg-verdict {
+  display: grid;
+  gap: 14px;
+  scroll-margin-bottom: calc(96px + var(--safe-bottom));
+  animation: rise-in 0.16s ease-out;
+}
+.mg-verdict b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+}
+.mg-verdict.ok b {
+  color: var(--ok);
+}
+.mg-verdict.bad b {
+  color: var(--danger);
+}
+.mg-verdict p {
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
