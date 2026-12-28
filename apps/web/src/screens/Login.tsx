@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Session } from '../api';
+import { IosInstallLink } from '../IosInstall';
 import { ApkLink, AppUpdatePrompt, InstallPrompt } from '../InstallBanner';
 import { useSession } from '../session';
 import { wakeSound, useAmbient } from '../sound';
@@ -243,6 +244,7 @@ export function Login() {
           </>
         )}
         <ApkLink />
+        <IosInstallLink />
         <p className="sm" style={{ margin: 0, textAlign: 'center' }}>
           Só para maiores de {config?.minAge ?? 18} anos. Os Democratas (Đ) são moeda virtual e não valem
           dinheiro.

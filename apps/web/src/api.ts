@@ -1,3 +1,4 @@
+import { openedByIcon } from './install';
 import { noteResponse, noteStatus } from './maintenance';
 import { loadFailed, movesPlan, noteWrite, planMoved } from './net';
 
@@ -47,7 +48,8 @@ export function refreshSession(): Promise<Refresh> {
   refreshing ??= fetch('/api/v1/auth/refresh', {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'X-ND-Client': 'web' },
+    // Aberto pelo ícone do iPhone: usa a sessão que o Safari deixou pronta ao instalar.
+    headers: { 'X-ND-Client': openedByIcon() ? 'icone' : 'web' },
   })
     .then(async (r) => {
       // Um 404 ou uma página do caminho não dizem nada sobre a conta.

@@ -16,6 +16,7 @@ import {
   Landmark,
   Menu,
   Scale,
+  Smartphone,
   Sparkles,
   SlidersHorizontal,
   Swords,
@@ -29,6 +30,8 @@ import {
   CalendarDays,
 } from 'lucide-react';
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { canInstallIos } from './install';
+import { IosInstallSheet } from './IosInstall';
 import { UpdateSheet, useApkDownload, useApkUpdate } from './InstallBanner';
 import { AllNews } from './News';
 import { navigate, pressBack, useBack } from './router';
@@ -277,6 +280,7 @@ export function BottomNav({ path }: { path: string }) {
   const download = useApkDownload();
   const [news, setNews] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const [ios, setIos] = useState(false);
   const badge = (p: string) =>
     p === '/governo'
       ? (today?.badges.governo ?? 0)
@@ -381,6 +385,22 @@ export function BottomNav({ path }: { path: string }) {
               <ChevronRight size={18} color="var(--muted)" />
             </NavItem>
           ) : null}
+          {canInstallIos() ? (
+            <NavItem
+              about="Mostra como pôr o ícone do jogo na tela do seu iPhone."
+              label="Instalar no iPhone"
+              icon={<Smartphone />}
+              className="it"
+              onClick={() => {
+                setMore(false);
+                setIos(true);
+              }}
+            >
+              <Smartphone size={22} color="var(--muted)" />
+              <span className="grow h">Instalar no iPhone</span>
+              <ChevronRight size={18} color="var(--muted)" />
+            </NavItem>
+          ) : null}
           {download ? (
             <a className="it" href={download.url} download>
               <Download size={22} color="var(--muted)" />
@@ -398,6 +418,7 @@ export function BottomNav({ path }: { path: string }) {
         </p>
       </Sheet>
       <AllNews open={news} onClose={() => setNews(false)} />
+      <IosInstallSheet open={ios} onClose={() => setIos(false)} />
       <UpdateSheet apk={update} open={updating} onClose={() => setUpdating(false)} />
     </>
   );

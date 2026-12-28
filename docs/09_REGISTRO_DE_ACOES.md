@@ -1666,6 +1666,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Instalar no iPhone com o mínimo de esforço
+
+- **Pedido do dono:** simplificar e automatizar a instalação para quem usa iPhone.
+- **Limite:** a Apple não deixa um site se instalar sozinho nem por um botão. Ficou automático o que vem antes e depois dos toques.
+- **Feito:** passos com desenhos para cada navegador, botão para sair de outros aplicativos para o Safari, botão fixo no login e em Mais, "Já instalei" e entrada automática no ícone para quem instala já conectado ([doc 05](05_FASE1_IDENTIDADE_CARTEIRA.md), seção 5).
+- **Defeito corrigido junto:** Safari e ícone usavam a mesma sessão, e um derrubava o outro.
+- **Conferido:** teste novo no servidor e telas no navegador simulando iPhone. **Sem** migration, parâmetro novo ou APK novo.
+- **Pendente:** testar num iPhone de verdade; autorização do dono para a `main`; depois, deploy de `ilc-api` e `ilc`, nessa ordem.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

@@ -295,6 +295,45 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect(dead.statusCode).toBe(401);
   });
 
+  it('ícone do iPhone: entra com sessão própria e não derruba o Safari', async () => {
+    const s = await loginEmail('icone@x.dev');
+    const call = (url: string, cookies: Record<string, string>, client = 'web', auth = false) =>
+      app.inject({
+        method: 'POST',
+        url: `/api/v1/auth/${url}`,
+        cookies,
+        headers: { 'x-nd-client': client, ...(auth ? { authorization: `Bearer ${s.token}` } : {}) },
+      });
+    const cookie = (r: Awaited<ReturnType<typeof call>>, name: string) =>
+      r.cookies.find((c) => c.name === name)?.value;
+    expect((await call('handoff', {})).statusCode).toBe(401);
+    const icon = cookie(await call('handoff', { nd_rt: s.refresh }, 'web', true), 'nd_icone')!;
+    // O iPhone copia os dois cookies. O ícone troca o dele; o Safari segue com o seu.
+    const both = { nd_rt: s.refresh, nd_icone: icon };
+    const app1 = await call('refresh', both, 'icone');
+    expect(app1.statusCode).toBe(200);
+    expect(cookie(app1, 'nd_icone')).toBe('');
+    const safari = await call('refresh', both);
+    expect(safari.statusCode).toBe(200);
+    const app2 = await call('refresh', { nd_rt: cookie(app1, 'nd_rt')! }, 'icone');
+    expect(app2.statusCode).toBe(200);
+    // Sair do Safari não tira do ícone, e um passe já usado não abre outra sessão.
+    await call('logout', { nd_rt: cookie(safari, 'nd_rt')!, nd_icone: icon });
+    expect((await call('refresh', { nd_rt: cookie(app2, 'nd_rt')! }, 'icone')).statusCode).toBe(200);
+    // Passe que ninguém usou acaba quando a pessoa sai.
+    const s2 = await loginEmail('icone@x.dev');
+    const spare = cookie(
+      await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/handoff',
+        headers: { 'x-nd-client': 'web', authorization: `Bearer ${s2.token}` },
+      }),
+      'nd_icone',
+    )!;
+    await call('logout', { nd_rt: s2.refresh, nd_icone: spare });
+    expect((await call('refresh', { nd_icone: spare }, 'icone')).statusCode).toBe(401);
+  });
+
   it('Google: cria/vincula conta e recusa token inválido', async () => {
     const ok = await post('/api/v1/auth/google', { idToken: 'token-google-valido-123456' });
     expect(ok.statusCode).toBe(200);

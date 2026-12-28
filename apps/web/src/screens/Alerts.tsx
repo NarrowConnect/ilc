@@ -1,8 +1,9 @@
 import { Capacitor } from '@capacitor/core';
-import { Bell, BellOff, Moon, Send, Share, SquarePlus } from 'lucide-react';
+import { Bell, BellOff, Moon, Send } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { PushTopic } from '@nd/shared';
 import { api, ApiError } from '../api';
+import { IosSteps } from '../IosInstall';
 import { useApkUpdate } from '../InstallBanner';
 import { dropPush, enablePush, pushOn, pushSupport, type PushSupport } from '../push';
 import { TopBar } from '../shell';
@@ -102,20 +103,10 @@ export function Alerts() {
                 <p className="sm" style={{ margin: 0 }}>
                   No iPhone, os avisos só funcionam pelo ícone do app, com o iOS 16.4 ou mais novo.
                 </p>
-                <div className="list">
-                  <div className="it">
-                    <Share size={22} color="var(--muted)" />
-                    <span className="grow">No Safari, toque em Compartilhar.</span>
-                  </div>
-                  <div className="it">
-                    <SquarePlus size={22} color="var(--muted)" />
-                    <span className="grow">Escolha Adicionar à Tela de Início.</span>
-                  </div>
-                  <div className="it">
-                    <Bell size={22} color="var(--muted)" />
-                    <span className="grow">Abra pelo ícone novo e volte aqui para ligar.</span>
-                  </div>
-                </div>
+                <IosSteps />
+                <p className="sm" style={{ margin: 0 }}>
+                  Depois, abra pelo ícone novo e volte aqui para ligar.
+                </p>
               </>
             ) : support === 'bloqueado' ? (
               <>

@@ -43,10 +43,10 @@ const hash = (t: string) => createHash('sha256').update(t).digest('hex');
 export async function issueRefresh(
   db: Db,
   userId: string,
-  meta: { familyId?: string; userAgent?: string; ip?: string } = {},
+  meta: { familyId?: string; userAgent?: string; ip?: string; ttlSeconds?: number } = {},
 ): Promise<{ token: string; expiresAt: Date }> {
   const token = randomBytes(32).toString('base64url');
-  const expiresAt = new Date(Date.now() + REFRESH_TTL_DAYS * 86_400_000);
+  const expiresAt = new Date(Date.now() + (meta.ttlSeconds ?? REFRESH_TTL_DAYS * 86_400) * 1000);
   await db.insert(refreshTokens).values({
     userId,
     familyId: meta.familyId ?? randomUUID(),
@@ -104,6 +104,20 @@ export async function revokeRefreshToken(db: Db, token: string) {
     .from(refreshTokens)
     .where(eq(refreshTokens.tokenHash, hash(token)));
   if (row) await revokeFamily(db, row.familyId);
+}
+
+/** Encerra só um token que ninguém usou; o que já virou sessão em outro lugar continua. */
+export async function revokeUnused(db: Db, token: string) {
+  await db
+    .update(refreshTokens)
+    .set({ revokedAt: sql`now()` })
+    .where(
+      and(
+        eq(refreshTokens.tokenHash, hash(token)),
+        isNull(refreshTokens.replacedAt),
+        isNull(refreshTokens.revokedAt),
+      ),
+    );
 }
 
 export async function revokeAllForUser(db: Db, userId: string) {

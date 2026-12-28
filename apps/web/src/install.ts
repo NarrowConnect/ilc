@@ -84,6 +84,50 @@ export function detectPlatform(ua = navigator.userAgent): Platform {
   return 'desktop';
 }
 
+/**
+ * Por onde a pessoa abriu o site no iPhone; cada um instala de um jeito (doc 05, seção 5).
+ * - `safari` e `chrome`: instalam por Compartilhar;
+ * - `meta`: janela do Instagram, Facebook ou Threads, que só sai pelo menu dela;
+ * - `outro`: outra janela ou navegador, de onde tentamos abrir o Safari.
+ */
+export type IosBrowser = 'safari' | 'chrome' | 'meta' | 'outro';
+export interface IosWay {
+  browser: IosBrowser;
+  /** A partir do Safari 26, Compartilhar pode ficar dentro dos três pontinhos. */
+  dots: boolean;
+  ipad: boolean;
+}
+export function iosWay(ua = navigator.userAgent): IosWay {
+  const ipad = /iPad|Macintosh/i.test(ua);
+  const version = Number(/Version\/(\d+)/.exec(ua)?.[1] ?? 0);
+  const browser: IosBrowser = /Instagram|FBAN|FBAV|IABMV|Barcelona/.test(ua)
+    ? 'meta'
+    : /CriOS\//.test(ua)
+      ? 'chrome'
+      : version > 0 && /Safari\//.test(ua) && !/FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser/.test(ua)
+        ? 'safari'
+        : 'outro';
+  return { browser, dots: browser === 'safari' && version >= 26 && !ipad, ipad };
+}
+
+/** No iPhone, fora do app: dá para ensinar a instalar. */
+export const canInstallIos = () =>
+  !Capacitor.isNativePlatform() && detectPlatform() === 'ios' && !isStandalone();
+
+export const openedByIcon = () => detectPlatform() === 'ios' && isStandalone();
+
+/** O endereço que leva ao Safari já abre o passo a passo, uma vez. */
+const GUIDE_PARAM = 'instalar';
+export const guideUrl = () => `${location.origin}/?${GUIDE_PARAM}=1`;
+/** Endereço que o iPhone entende como "abra no Safari". */
+export const safariUrl = () => guideUrl().replace(/^https:/, 'x-safari-https:');
+let guideAsked = typeof location !== 'undefined' && new URLSearchParams(location.search).has(GUIDE_PARAM);
+export function takeGuideAsk(): boolean {
+  const asked = guideAsked && canInstallIos();
+  guideAsked = false;
+  return asked;
+}
+
 export function markInstalled() {
   safeSet(INSTALLED_KEY, '1');
 }
