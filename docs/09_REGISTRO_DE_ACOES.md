@@ -1677,6 +1677,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Instalação no iPhone comparada com a do ZenSpace
+
+- **Pergunta do dono:** ter no ILC, só no iPhone, a instalação direta que o ZenSpace oferece. O Android fica como está.
+- **Achado:** o ZenSpace instala com um toque só no computador e no Android. No código dele, o iPhone também recebe um passo a passo, porque o Safari não oferece essa instalação a nenhum site.
+- **Feito:** o que o guia dele tinha a mais veio para o ILC: seta apontando para a barra do Safari, espaço para a barra que flutua no iOS 26 e o lembrete de deixar "Abrir como App da Web" ligado ([doc 05](05_FASE1_IDENTIDADE_CARTEIRA.md), seção 5). Sem migration, parâmetro novo ou APK novo.
+- **Pendente:** autorização do dono para a `main`; depois, deploy de `ilc`.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

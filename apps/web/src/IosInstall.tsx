@@ -1,4 +1,4 @@
-import { Copy, Ellipsis, Share, Smartphone, SquarePlus } from 'lucide-react';
+import { ArrowDown, Copy, Ellipsis, Share, Smartphone, SquarePlus } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { canInstallIos, guideUrl, iosWay, safariUrl, type IosWay } from './install';
 import { api } from './api';
@@ -25,7 +25,7 @@ const Row = ({ label, children }: { label: string; children?: ReactNode }) => (
   </span>
 );
 
-const ADD: Step[] = [
+const addSteps = (dots: boolean): Step[] => [
   {
     text: (
       <>
@@ -39,7 +39,11 @@ const ADD: Step[] = [
     ),
   },
   {
-    text: (
+    text: dots ? (
+      <>
+        Deixe <b>Abrir como App da Web</b> ligado e toque em <b>Adicionar</b>.
+      </>
+    ) : (
       <>
         Toque em <b>Adicionar</b>. Pronto!
       </>
@@ -102,7 +106,7 @@ function stepsOf({ browser, dots, ipad }: IosWay): Step[] {
           </Row>
         ),
       },
-      ...ADD,
+      ...addSteps(dots),
     ];
   const where =
     browser === 'chrome' ? 'ao lado do endereço' : ipad ? 'no alto da tela' : 'na barra do Safari';
@@ -119,7 +123,7 @@ function stepsOf({ browser, dots, ipad }: IosWay): Step[] {
         </Bar>
       ),
     },
-    ...ADD,
+    ...addSteps(dots),
   ];
 }
 
@@ -198,6 +202,9 @@ export function IosInstallSheet({
   /** Só no convite: a pessoa diz que já instalou, porque o Safari não conta ao site. */
   onDone?: () => void;
 }) {
+  // No iPhone, a barra do Safari fica embaixo: os pontinhos à direita, ou Compartilhar no meio.
+  const [way] = useState(() => iosWay());
+  const pointed = way.browser === 'safari' && !way.ipad;
   return (
     <Sheet open={open} onClose={onClose} title="Tenha o jogo no seu iPhone">
       <div className="stack">
@@ -213,6 +220,12 @@ export function IosInstallSheet({
             <Button variant="ghost" onClick={onClose}>
               Agora não
             </Button>
+          </div>
+        ) : null}
+        {pointed ? (
+          <div className={`ios-point ${way.dots ? 'right' : ''}`}>
+            <span className="sm">Comece aqui embaixo</span>
+            <ArrowDown size={26} aria-hidden="true" />
           </div>
         ) : null}
       </div>
