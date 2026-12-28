@@ -243,7 +243,7 @@ describe.skipIf(!baseUrl)('motor de recompensas (integração)', () => {
     ).rejects.toMatchObject({
       code: 'SESSION_CLOSED',
     });
-    expect(await expireStaleSessions(db, at(3600))).toBeGreaterThanOrEqual(1);
+    expect(await expireStaleSessions(db, registry, at(3600))).toBeGreaterThanOrEqual(1);
   });
 
   it('o teto vem da Configuração e o registro de recompensas não pode ser alterado', async () => {

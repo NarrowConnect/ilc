@@ -36,6 +36,6 @@ export const screenRetry = signal();
 export const planMoved = signal();
 /** Gravações que podem cumprir uma área do plano, um primeiro passo ou uma missão. Curtir e ler não entram. */
 export const movesPlan = (path: string) =>
-  /^\/(sessions\/[^/]+\/finish|research\/sessions\/[^/]+\/finish|world\/plots\/claim|builds$|companies|missions\/|library\/|projects\/[^/]+\/contribute|town\/|port\/ships\/|careers\/|war\/services|snpp\/cycles\/[^/]+\/vote|feed\/posts$|feed\/posts\/[^/]+\/comments)/.test(
+  /^\/(sessions\/[^/]+\/(finish|leave)|research\/sessions\/[^/]+\/finish|world\/plots\/claim|builds$|companies|missions\/|library\/|projects\/[^/]+\/contribute|town\/|port\/ships\/|careers\/|war\/services|snpp\/cycles\/[^/]+\/vote|feed\/posts$|feed\/posts\/[^/]+\/comments)/.test(
     path,
   );

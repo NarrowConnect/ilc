@@ -202,7 +202,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Fases 0, 1 e 2 (só o motor);
   - Mundo piloto **aprovado**, com editor, popup e tela completa;
   - terrenos dos cidadãos (CNP) no mapa;
-  - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`);
+  - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`); os quizzes corrigem na hora por `instantFeedback`, nunca prova, exame ou Copa (doc 10);
   - seis mini jogos em 3D nos prédios (doc 42), com três níveis e o interruptor `arcade.open`; jogo novo entra em `ARCADE_GAMES` e ganha miniatura em `art/mini`, e a tela nunca tem regra própria;
   - Feira Nacional com mapa de 40 fases (doc 55): `ArcadeGame.phases` faz o `level` ser a fase; vencer vale sempre 100 e as estrelas saem dos pontos; ajudas só se ganham jogando, nunca com Đ;
   - dois jogos por carreira (doc 43), em `CAREER_GAMES`: só para quem está nela, rendem XP e cumprem a missão, nunca pagam Đ por partida;
