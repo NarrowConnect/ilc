@@ -293,6 +293,9 @@
 }
 
 /* Quiz: acertou ou errou na hora (doc 10, Correção na hora) */
+.mg-q {
+  scroll-margin-top: 150px;
+}
 .mg-opt[aria-disabled='true'] {
   cursor: default;
 }

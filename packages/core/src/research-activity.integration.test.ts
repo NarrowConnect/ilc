@@ -11,6 +11,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ActivityRegistry,
+  answerRound,
   activePpToday,
   balanceOf,
   bootstrapState,
@@ -92,6 +93,16 @@ describe.skipIf(!baseUrl)('PP ativo: Análise de Dados (integração)', () => {
     project = (await researchOverview(db, T0)).tree.find((t) => t.id === 'educacao_basica')!.project!.id;
   });
   afterAll(() => pool.end());
+
+  it('diz na hora se acertou, com a regra da sequência', async () => {
+    const u = await citizen();
+    const s = await startSession(db, registry, u, RESEARCH_ACTIVITY_CODE, { tz: TZ, now: T0 });
+    const [row] = await db.select().from(activitySessions).where(eq(activitySessions.id, s.sessionId));
+    const [r] = (row!.secretState as { rounds: { correct: number; answer: number }[] }).rounds;
+    const check = await answerRound(db, registry, u, s.sessionId, 0, r!.correct, { now: T0 });
+    expect(check.right).toBe(true);
+    expect(check.explanation).toContain(`O próximo é ${r!.answer}.`);
+  });
 
   it('paga PP ao projeto e Đ ao cientista, sem PP pessoal', async () => {
     const u = await citizen();

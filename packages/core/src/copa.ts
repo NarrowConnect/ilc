@@ -7,6 +7,7 @@ import {
   COPA_SECONDS_PER_ROUND,
   copaPrizesSchema,
   copaTitle,
+  QUIZ_READ_SECONDS,
   rankCopa,
   type QuizItem,
 } from '@nd/shared';
@@ -21,8 +22,10 @@ import { getNumber, getSettings } from './settings.js';
  * Copa Nacional de Inteligência (Fase 4c, doc 31).
  * - Uma prova por cidadão e edição. A participação é gravada quando a prova começa: abandonar não
  *   dá direito a sortear outras perguntas.
- * - O gabarito só aparece depois que a edição fecha, para ninguém passar as respostas adiante.
- * - O empate se decide pelo tempo medido no servidor.
+ * - Cada resposta mostra na hora se acertou (decisão do dono, 28/12/2026). A prova comentada inteira
+ *   só abre depois que a edição fecha.
+ * - Quem sai no meio, depois da primeira resposta, entrega o que respondeu.
+ * - O empate se decide pelo tempo medido no servidor, sem a leitura das correções.
  * - Prêmio (Đ do Tesouro e PMC) só sai com a homologação de um admin que não seja premiado.
  */
 
@@ -77,6 +80,7 @@ export const copaActivity: ActivityDefinition<CopaPublic, CopaSecret> = {
   title: 'Copa Nacional de Inteligência',
   source: 'quiz',
   passScore: 0,
+  instantFeedback: true,
   minSeconds: 20,
   maxSeconds: COPA_MAX_SECONDS,
   async start(rng, { db, userId, now }) {
@@ -128,9 +132,9 @@ export const copaActivity: ActivityDefinition<CopaPublic, CopaSecret> = {
     return { score: Math.round((hits / review.length) * 100), hits, review };
   },
   rewardCents: () => 0,
-  async onFinish(tx, { userId, now, graded }) {
+  async onFinish(tx, { userId, now, graded, playedMs }) {
     const [e] = await tx
-      .select({ id: copaEntries.id, startedAt: copaEntries.startedAt })
+      .select({ id: copaEntries.id })
       .from(copaEntries)
       .innerJoin(copaEditions, eq(copaEditions.id, copaEntries.editionId))
       .where(and(eq(copaEntries.userId, userId), eq(copaEditions.status, 'aberta')))
@@ -141,7 +145,7 @@ export const copaActivity: ActivityDefinition<CopaPublic, CopaSecret> = {
       .set({
         finishedAt: now,
         hits: graded.hits ?? 0,
-        durationMs: now.getTime() - e.startedAt.getTime(),
+        durationMs: playedMs,
         review: graded.review,
       })
       .where(eq(copaEntries.id, e.id));
@@ -193,8 +197,9 @@ export const openCopa = (db: Db, actorId: string, now = new Date()) =>
 /** Classifica quem terminou e separa os premiados. Sem premiado, a edição encerra direto. */
 async function settle(tx: Tx, id: string, now: Date): Promise<boolean> {
   const [ed] = await tx.select().from(copaEditions).where(eq(copaEditions.id, id)).for('update');
-  // Quem começou no último minuto ainda tem o tempo da prova.
-  const due = ed && ed.endsAt.getTime() + COPA_MAX_SECONDS * 1000 + FINISH_GRACE_MS;
+  // Quem começou no último minuto ainda tem o tempo da prova e o de ler as correções.
+  const due =
+    ed && ed.endsAt.getTime() + (COPA_MAX_SECONDS + COPA_ROUNDS * QUIZ_READ_SECONDS) * 1000 + FINISH_GRACE_MS;
   if (!ed || ed.status !== 'aberta' || now.getTime() <= due!) return false;
   const rows = await tx
     .select()

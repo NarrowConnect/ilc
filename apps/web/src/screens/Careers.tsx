@@ -1,4 +1,4 @@
-import { play } from '../sound';
+import { buzz, play } from '../sound';
 import { celebrate } from '../ui/celebrate';
 import { Count } from '../ui/Finale';
 import {
@@ -12,6 +12,7 @@ import {
 import {
   Award,
   BookOpen,
+  Check,
   Clock,
   DoorOpen,
   Gamepad2,
@@ -24,6 +25,7 @@ import {
   Star,
   Target,
   Users,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
@@ -36,6 +38,7 @@ import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
 import { RankClock, type RankDays } from '../ui/RankClock';
 import { CareerSkills } from './CareerSkills';
 import { MinigamePage, QuizPlay, type MinigameInfo, type QuizSession } from './Minigame';
+import { waitMinimum } from './rounds';
 import { GameThumb, Thumb, type ArtId } from '../ui/Art';
 
 interface Promotion {
@@ -610,12 +613,10 @@ function Exam({
   const [game, setGame] = useState<{
     id: string;
     rounds: Round[];
-    until: number | null;
     session: QuizSession;
   } | null>(null);
   const answered = useRef(false);
   const explain = useExplain();
-  const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [result, setResult] = useState<Played | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -627,7 +628,6 @@ function Exam({
         setGame({
           id: s.sessionId,
           rounds: s.public.rounds,
-          until: s.deadlineAt ? Date.parse(s.deadlineAt) : null,
           session: s,
         }),
       )
@@ -637,22 +637,11 @@ function Exam({
       });
   }, []);
 
-  const answer = async (i: number) => {
-    if (!game) return;
-    const next = [...answers, i];
-    setAnswers(next);
-    if (next.length < game.rounds.length) return;
-    await send('finish', { submission: { answers: next } });
-  };
   const send = async (how: 'finish' | 'leave', body: object) => {
     if (!game) return;
     setBusy(true);
     try {
-      // O servidor recusa quiz respondido rápido demais.
-      if (how === 'finish' && mode === 'quiz') {
-        const minAt = Date.parse(game.session.startedAt) + game.session.minSeconds * 1000 + 300;
-        await new Promise((ok) => setTimeout(ok, Math.max(0, minAt - Date.now())));
-      }
+      if (how === 'finish') await waitMinimum(game.session);
       const r = await api<Played>(`/sessions/${game.id}/${how}`, { body });
       setResult(r);
       const passed = passPct === undefined ? r.score === 100 : r.score >= passPct;
@@ -666,14 +655,13 @@ function Exam({
     }
   };
 
-  const round = game && !result ? game.rounds[answers.length] : null;
-  const playing = !!game && !result && !busy && mode === 'quiz';
+  const playing = !!game && !result && !busy;
   const leave = () => {
     if (!playing || !answered.current) return onClose();
     explain({
       icon: <DoorOpen />,
-      title: 'Parar o quiz?',
-      text: 'Vale o que você já respondeu. As perguntas que faltam ficam em branco.',
+      title: mode === 'quiz' ? 'Parar o quiz?' : mode === 'admissao' ? 'Parar a prova?' : 'Parar o exame?',
+      text: `Vale o que você já respondeu. As perguntas que faltam ficam em branco${mode === 'quiz' ? '' : ' e contam na nota'}.`,
       action: { label: 'Parar', danger: true, run: () => void send('leave', {}) },
     });
   };
@@ -681,7 +669,7 @@ function Exam({
     <>
       <TopBar title={MODE_LABEL[mode]} subtitle={career.name} back={leave} />
       <main className="page">
-        {!game || (mode === 'quiz' && busy) ? (
+        {!game || busy ? (
           <Spinner />
         ) : result ? (
           <Card
@@ -731,53 +719,18 @@ function Exam({
               Voltar às carreiras
             </Button>
           </Card>
-        ) : mode === 'quiz' ? (
+        ) : (
           <div className="stack" style={{ gap: 20 }}>
             <QuizPlay
-              reveal
               session={game.session}
               onAnswered={() => (answered.current = true)}
               onDone={(submission) => void send('finish', { submission })}
             />
           </div>
-        ) : round ? (
-          <Card>
-            <ProgressBar
-              value={answers.length}
-              max={game.rounds.length}
-              label={`Pergunta ${answers.length + 1} de ${game.rounds.length}`}
-              right={game.until ? <TimeLeft until={game.until} /> : undefined}
-            />
-            <p style={{ margin: '12px 0' }}>{round.question}</p>
-            <div className="stack">
-              {round.options.map((o, i) => (
-                <Button
-                  key={i}
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => answer(i)}
-                  style={{ textAlign: 'left', justifyContent: 'flex-start' }}
-                >
-                  {o}
-                </Button>
-              ))}
-            </div>
-          </Card>
-        ) : null}
+        )}
       </main>
     </>
   );
-}
-
-/** Quanto falta do prazo da prova. O servidor é quem encerra. */
-function TimeLeft({ until }: { until: number }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const s = Math.max(0, Math.round((until - now) / 1000));
-  return <span role="timer">{`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`}</span>;
 }
 
 interface LibItem {
@@ -803,27 +756,30 @@ function Library({ career, onClose }: { career: Career; onClose: () => void }) {
   const [items, setItems] = useState<LibItem[] | null>(null);
   const [open, setOpen] = useState<LibOpen | null>(null);
   const [msg, setMsg] = useState('');
+  const [mark, setMark] = useState<{ option: string; right: boolean; text: string } | null>(null);
   const load = useCallback(() => {
     api<{ items: LibItem[] }>(`/careers/${career.id}/library`).then((r) => setItems(r.items));
   }, [career.id]);
   useEffect(load, [load]);
 
   const choose = async (o: string) => {
-    if (!open) return;
+    if (!open || mark?.right) return;
     try {
       const r = await api<{ right: boolean; xpGranted: number; capped: boolean; explanation: string }>(
         `/library/${open.id}/complete`,
         { method: 'POST', body: { answer: o } },
       );
-      if (!r.right) setMsg('Resposta incorreta. Releia o texto e tente de novo.');
-      else if (r.capped)
-        setMsg('Certo! O teto de XP da Biblioteca de hoje acabou: conclua amanhã para receber o XP.');
-      else {
-        toast(`+${r.xpGranted} XP`, 'ok');
-        setOpen(null);
-        setMsg('');
-        load();
-      }
+      play(r.right ? 'certo' : 'erro');
+      buzz(r.right ? 12 : [30, 40, 30]);
+      setMsg(
+        !r.right
+          ? 'Releia o texto e tente de novo.'
+          : r.capped
+            ? 'O teto de XP da Biblioteca de hoje acabou: conclua amanhã para receber o XP.'
+            : '',
+      );
+      setMark({ option: o, right: r.right, text: r.right ? r.explanation : '' });
+      if (r.right && !r.capped) toast(`+${r.xpGranted} XP`, 'ok');
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : 'Não foi possível concluir');
     }
@@ -844,19 +800,43 @@ function Library({ career, onClose }: { career: Career; onClose: () => void }) {
                 Leia com calma: a resposta vale a partir de {open.readSeconds} s de leitura.
               </p>
             )}
-            {msg ? <p className="sm">{msg}</p> : null}
-            <div className="stack">
-              {open.options.map((o) => (
-                <Button
-                  key={o}
-                  variant="ghost"
-                  onClick={() => choose(o)}
-                  style={{ textAlign: 'left', justifyContent: 'flex-start' }}
-                >
-                  {o}
-                </Button>
-              ))}
+            <div className="mg-options">
+              {open.options.map((o, k) => {
+                const state =
+                  mark?.option === o ? (mark.right ? 'right' : 'wrong') : mark?.right ? 'off' : '';
+                return (
+                  <button
+                    key={o}
+                    data-som="proprio"
+                    className={`mg-opt ${state}`}
+                    aria-disabled={mark?.right || undefined}
+                    onClick={() => void choose(o)}
+                  >
+                    <span className="mg-letter">{'ABCD'[k]}</span>
+                    <span className="grow">{o}</span>
+                    {state === 'right' ? (
+                      <Check size={20} aria-label="Certa" />
+                    ) : state === 'wrong' ? (
+                      <X size={20} aria-label="Errada" />
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
+            {mark ? (
+              <div
+                className={`mg-verdict ${mark.right ? 'ok' : 'bad'}`}
+                style={{ marginTop: 14 }}
+                role="status"
+              >
+                <b>
+                  {mark.right ? <Check size={22} /> : <X size={22} />}
+                  {mark.right ? 'Você acertou!' : 'Você errou'}
+                </b>
+                {mark.text ? <p style={{ margin: 0 }}>{mark.text}</p> : null}
+              </div>
+            ) : null}
+            {msg ? <p className="sm">{msg}</p> : null}
             <Button
               block
               variant="ghost"
@@ -864,6 +844,7 @@ function Library({ career, onClose }: { career: Career; onClose: () => void }) {
               onClick={() => {
                 setOpen(null);
                 setMsg('');
+                setMark(null);
                 load();
               }}
             >

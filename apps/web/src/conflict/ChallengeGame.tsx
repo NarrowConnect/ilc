@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { buzz, play } from '../sound';
 import { celebrate } from '../ui/celebrate';
+import { useRounds, Verdict, waitMinimum } from '../screens/rounds';
 import { Button, Card, ProgressBar, Spinner, useToast } from '../ui';
 
 const COLORS = ['#4aa8ff', '#ffc43d', '#ff6fb5'];
@@ -205,47 +206,42 @@ const KINDS: Record<string, Kind<never>> = {
   } satisfies Kind<MessageRound>,
 };
 
+interface Started {
+  sessionId: string;
+  startedAt: string;
+  minSeconds: number;
+  public: { secondsPerRound: number; rounds: unknown[] };
+}
+interface Outcome {
+  passed: boolean;
+  feedback: { correct: number; chosen: number | null; right: boolean }[];
+}
+
 /** Desafio final do serviço de risco. O gabarito e a decisão ficam no servidor. */
 export function ChallengeGame({ code, onDone }: { code: string; onDone: (passed: boolean) => void }) {
   const kind = KINDS[code] as unknown as Kind<unknown>;
-  const draft = useRef<number | null>(null);
   const toast = useToast();
-  const [game, setGame] = useState<{ id: string; seconds: number; rounds: unknown[] } | null>(null);
-  const [answers, setAnswers] = useState<(number | null)[]>([]);
-  const [time, setTime] = useState(0);
-  const [result, setResult] = useState<{
-    passed: boolean;
-    feedback: { correct: number; chosen: number | null; right: boolean }[];
-  } | null>(null);
+  const [game, setGame] = useState<Started | null>(null);
+  const [result, setResult] = useState<Outcome | null>(null);
+  const [sending, setSending] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
     // Começa uma vez só, mesmo com o efeito rodando em dobro no desenvolvimento.
     if (started.current) return;
     started.current = true;
-    api<{ sessionId: string; public: { secondsPerRound: number; rounds: unknown[] } }>(
-      `/activities/${code}/sessions`,
-      { body: {} },
-    )
-      .then((s) => setGame({ id: s.sessionId, seconds: s.public.secondsPerRound, rounds: s.public.rounds }))
+    api<Started>(`/activities/${code}/sessions`, { body: {} })
+      .then(setGame)
       .catch((e) => {
         toast(e instanceof ApiError ? e.message : 'Não foi possível começar', 'danger');
         onDone(false);
       });
   }, []);
 
-  const index = answers.length;
-  const round = game && index < game.rounds.length ? game.rounds[index]! : null;
-
-  const pick = (i: number | null) => {
-    if (!game || index >= game.rounds.length) return;
-    draft.current = null;
-    const next = [...answers, i];
-    setAnswers(next);
-    if (next.length < game.rounds.length) return;
-    api<NonNullable<typeof result>>(`/sessions/${game.id}/finish`, {
-      body: { submission: { answers: next } },
-    })
+  const finish = (answers: (number | null)[]) => {
+    setSending(true);
+    waitMinimum(game!)
+      .then(() => api<Outcome>(`/sessions/${game!.sessionId}/finish`, { body: { submission: { answers } } }))
       .then((r) => {
         setResult(r);
         play(r.passed ? 'conquista' : 'perdeu');
@@ -258,22 +254,6 @@ export function ChallengeGame({ code, onDone }: { code: string; onDone: (passed:
         onDone(false);
       });
   };
-  const pickRef = useRef(pick);
-  pickRef.current = pick;
-  useEffect(() => {
-    if (!round || !game) return;
-    const end = Date.now() + game.seconds * 1000;
-    setTime(game.seconds);
-    const t = setInterval(() => {
-      const s = Math.max(0, (end - Date.now()) / 1000);
-      setTime(s);
-      if (s <= 0) {
-        clearInterval(t);
-        pickRef.current(draft.current);
-      }
-    }, 250);
-    return () => clearInterval(t);
-  }, [index, game]);
 
   if (result)
     return (
@@ -286,7 +266,7 @@ export function ChallengeGame({ code, onDone }: { code: string; onDone: (passed:
         </p>
         {result.feedback.map((f, i) => (
           <p key={i} className="sm">
-            Rodada {i + 1}: {kind.explain(game!.rounds[i], f.correct, f.chosen)}
+            Rodada {i + 1}: {kind.explain(game!.public.rounds[i], f.correct, f.chosen)}
           </p>
         ))}
         <Button block style={{ marginTop: 10 }} onClick={() => onDone(result.passed)}>
@@ -294,11 +274,55 @@ export function ChallengeGame({ code, onDone }: { code: string; onDone: (passed:
         </Button>
       </Card>
     );
-  if (!game || !round) return <Spinner />;
+  if (!game || sending) return <Spinner />;
+  return <Rounds title={CHALLENGE_NAME[code]!} kind={kind} game={game} onDone={finish} />;
+}
+
+function Rounds({
+  title,
+  kind,
+  game,
+  onDone,
+}: {
+  title: string;
+  kind: Kind<unknown>;
+  game: Started;
+  onDone: (answers: (number | null)[]) => void;
+}) {
+  const { rounds, secondsPerRound } = game.public;
+  const draft = useRef<number | null>(null);
+  const { i, left, check, busy, last, answer, next } = useRounds({
+    sessionId: game.sessionId,
+    count: rounds.length,
+    seconds: secondsPerRound,
+    onTimeout: () => draft.current,
+    onDone,
+  });
+  // O que foi montado numa rodada não passa para a outra.
+  useEffect(() => {
+    draft.current = null;
+  }, [i]);
   return (
-    <Card title={`${CHALLENGE_NAME[code]}: ${index + 1} de ${game.rounds.length}`}>
-      <ProgressBar value={time} max={game.seconds} label={kind.label} right={`${Math.ceil(time)} s`} />
-      <kind.Round key={index} round={round} pick={pick} draft={(a) => (draft.current = a)} />
+    <Card title={`${title}: ${i + 1} de ${rounds.length}`}>
+      <ProgressBar value={left} max={secondsPerRound} label={kind.label} right={`${Math.ceil(left)} s`} />
+      {/* Respondida, a rodada fica na tela para comparar com a correção, sem aceitar toque. */}
+      <div inert={busy}>
+        <kind.Round key={i} round={rounds[i]} pick={answer} draft={(a) => (draft.current = a)} />
+      </div>
+      {check ? (
+        <div style={{ marginTop: 14 }}>
+          <Verdict
+            key={i}
+            check={{
+              ...check,
+              explanation: kind.explain(rounds[i], check.correct, check.chosen).replace(' Você acertou.', ''),
+            }}
+            last={last}
+            onNext={next}
+            nextLabel="Próxima rodada"
+          />
+        </div>
+      ) : null}
     </Card>
   );
 }

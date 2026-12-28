@@ -37,6 +37,8 @@ import { Thumb } from '../ui/Art';
 import { effectText, techAbout } from './research-text';
 import { Act, ConfirmButton, useExplain } from '../ui/Hint';
 import { Button, Card, Field, Pill, ProgressBar, Sheet, Spinner, useToast } from '../ui';
+import { QuizPlay, type QuizSession, type Session } from './Minigame';
+import { waitMinimum } from './rounds';
 import { Turnout, type Cycle } from './Participation';
 
 interface Effect {
@@ -726,8 +728,7 @@ function Analysis({ tree, main, onDone }: { tree: Tech[]; main: boolean; onDone:
   const active = tree.filter((t) => t.project?.status === 'ativo');
   const [pid, setPid] = useState('');
   const [today, setToday] = useState<{ remainingPp: number; dailyCap: number } | null>(null);
-  const [game, setGame] = useState<{ id: string; rounds: Round[] } | null>(null);
-  const [answers, setAnswers] = useState<(number | null)[]>([]);
+  const [game, setGame] = useState<QuizSession | null>(null);
   const [result, setResult] = useState<Played | null>(null);
   const [busy, setBusy] = useState(false);
   const refresh = useCallback(() => {
@@ -740,28 +741,34 @@ function Analysis({ tree, main, onDone }: { tree: Tech[]; main: boolean; onDone:
     setBusy(true);
     setResult(null);
     try {
-      const s = await api<{ sessionId: string; public: { rounds: Round[] } }>(
+      const s = await api<Session<{ secondsPerRound: number; rounds: Round[] }>>(
         '/activities/pesquisa.analise/sessions',
         { method: 'POST' },
       );
-      setGame({ id: s.sessionId, rounds: s.public.rounds });
-      setAnswers([]);
+      setGame({
+        ...s,
+        public: {
+          secondsPerRound: s.public.secondsPerRound,
+          rounds: s.public.rounds.map((r) => ({
+            question: `${r.sequence.join(', ')}, ?`,
+            options: r.options.map(String),
+          })),
+        },
+      });
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Não foi possível começar', 'danger');
     } finally {
       setBusy(false);
     }
   };
-  const answer = async (i: number) => {
+  const finish = async (submission: { answers: (number | null)[] }) => {
     if (!game) return;
-    const next = [...answers, i];
-    setAnswers(next);
-    if (next.length < game.rounds.length) return;
     setBusy(true);
     try {
-      const r = await api<Played>(`/research/sessions/${game.id}/finish`, {
+      await waitMinimum(game);
+      const r = await api<Played>(`/research/sessions/${game.sessionId}/finish`, {
         method: 'POST',
-        body: { submission: { answers: next }, projectId },
+        body: { submission, projectId },
       });
       setResult(r);
       setGame(null);
@@ -775,28 +782,19 @@ function Analysis({ tree, main, onDone }: { tree: Tech[]; main: boolean; onDone:
     }
   };
 
-  const round = game ? game.rounds[answers.length] : null;
   return (
     <Card title="Ajude: Análise de Dados">
-      {game && round ? (
-        <>
-          <ProgressBar
-            value={answers.length}
-            max={game.rounds.length}
-            label={`Rodada ${answers.length + 1}`}
-          />
-          <p className="sm">Qual é o próximo termo?</p>
-          <div className="num" style={{ fontSize: 22, margin: '8px 0', overflowWrap: 'anywhere' }}>
-            {round.sequence.join(', ')}, ?
+      {game ? (
+        busy ? (
+          <Spinner />
+        ) : (
+          <div className="stack" style={{ gap: 20 }}>
+            <p className="sm" style={{ margin: 0 }}>
+              Qual é o próximo termo?
+            </p>
+            <QuizPlay session={game} onDone={(s) => void finish(s)} />
           </div>
-          <div className="grid2">
-            {round.options.map((o, i) => (
-              <Button key={i} variant="ghost" disabled={busy} onClick={() => answer(i)}>
-                {o}
-              </Button>
-            ))}
-          </div>
-        </>
+        )
       ) : (
         <>
           <p className="sm">

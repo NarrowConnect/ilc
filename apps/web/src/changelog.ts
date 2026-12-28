@@ -35,7 +35,7 @@ export const NEWS: readonly NewsItem[] = [
     id: 'quiz-na-hora',
     art: 'quizDiario',
     title: 'Acertou ou errou na hora',
-    text: 'Os quizzes mostram a resposta certa e a explicação antes da próxima pergunta.',
+    text: 'Quizzes, provas e desafios mostram a resposta certa antes da próxima pergunta.',
     route: '/jogos#quiz_diario',
   },
   {

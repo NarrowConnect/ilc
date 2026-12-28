@@ -289,8 +289,7 @@ function examActivity(
     title,
     source: 'quiz',
     passScore: 0,
-    // Prova e exame só mostram o resultado no fim: a nota decide o ingresso e a promoção.
-    instantFeedback: isQuiz,
+    instantFeedback: true,
     minSeconds: isQuiz ? 8 : 15,
     maxSeconds: isQuiz ? rounds * perRound : EXAM_SECONDS,
     dailyLimitSetting: isQuiz ? 'limits.career_quiz_per_day' : undefined,
@@ -311,7 +310,9 @@ function examActivity(
       }
       const n = isQuiz ? rounds : await getNumber(db, 'careers.exam_questions');
       const { pub, secret } = await drawQuestions(db, career.id, n, rng);
-      return { public: { secondsPerRound: perRound, rounds: pub }, secret: { rounds: secret } };
+      // Prova e exame dividem o tempo total entre as questões, que o admin pode mudar em número.
+      const secondsPerRound = isQuiz ? perRound : Math.max(5, Math.floor(EXAM_SECONDS / n));
+      return { public: { secondsPerRound, rounds: pub }, secret: { rounds: secret } };
     },
     grade: (secret, submission) => gradeAnswers(secret, submission),
     rewardCents: () => 0,
@@ -340,6 +341,19 @@ function examActivity(
         kind,
         score: info.graded.score,
         passed: info.graded.score >= pct,
+        sessionId: info.sessionId,
+        createdAt: info.now,
+      });
+    },
+    // Ver resultados e sair correndo não devolve a tentativa.
+    async onRejected(tx, info) {
+      if (isQuiz) return;
+      await tx.insert(careerExamAttempts).values({
+        userId: info.userId,
+        career: career.id,
+        kind,
+        score: 0,
+        passed: false,
         sessionId: info.sessionId,
         createdAt: info.now,
       });

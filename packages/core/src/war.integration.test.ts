@@ -24,6 +24,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ActivityRegistry,
+  answerRound,
   bootstrapState,
   careersOverview,
   completeOnboarding,
@@ -244,6 +245,13 @@ describe.skipIf(!baseUrl)('Conflito e carreira militar (integração)', () => {
       expect(JSON.stringify(s.public)).not.toContain('best');
       const [row] = await db.select().from(activitySessions).where(eq(activitySessions.id, s.sessionId));
       const best = (row!.secretState as { best: number[] }).best;
+      expect(await answerRound(db, registry, u, s.sessionId, 1, best[1]!, { now: end })).toMatchObject({
+        right: true,
+        correct: best[1],
+      });
+      expect(await codeOf(answerRound(db, registry, u, s.sessionId, 2, 60_000, { now: end }))).toBe(
+        'BAD_SUBMISSION',
+      );
       const answers = best.map((b, i) => (i === 0 ? null : b));
       const r = await finishSession(
         db,
