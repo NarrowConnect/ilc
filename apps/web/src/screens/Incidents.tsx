@@ -3,14 +3,18 @@ import {
   Bike,
   Bone,
   Building2,
+  BusFront,
   Cat,
   Check,
+  CarTaxiFront,
   Clock,
+  Coins,
   Flame,
   Footprints,
   HeartPulse,
   MapPin,
   Recycle,
+  Route,
   TrafficCone,
   Trash2,
 } from 'lucide-react';
@@ -81,6 +85,10 @@ const ICONS: Record<string, typeof Flame> = {
   separar: Recycle,
   plantao: HeartPulse,
   queda: Bone,
+  linha_nova: Route,
+  atraso: BusFront,
+  passageiro: CarTaxiFront,
+  troco: Coins,
 };
 /** Índice do bairro que cada serviço soma. */
 const INDEX: Partial<Record<TownService, string>> = {

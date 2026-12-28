@@ -132,6 +132,26 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'De primeira vale tudo. Você tem três tentativas em cada imagem.',
     'É uma brincadeira, não orientação médica.',
   ],
+  trajeto: [
+    'Arraste do terminal dourado pelas ruas, passe por todos os pontos e volte ao terminal.',
+    'O número de quadras é limitado. Volte o dedo pela linha, ou toque nela, para apagar.',
+    'Nada anda enquanto você pensa. Sem voltar ao terminal, a linha perde nota.',
+  ],
+  ponto: [
+    'Segure Acelerar para andar e Frear para parar. Sem tocar, o ônibus segue no embalo.',
+    'Pare com a seta amarela, que marca a porta, dentro da faixa de cada ponto.',
+    'Freou tarde, o ônibus dá um tranco e o ponto vale metade. Tarde demais, ele passa direto.',
+  ],
+  indicacao: [
+    'O passageiro explica o caminho por lugares da cidade. As placas mostram cada um.',
+    'Em cada esquina, escolha a rua antes de o táxi chegar. Sem escolher, ele segue em frente.',
+    'Errou? Continue dali: a próxima esquina ainda vale.',
+  ],
+  troco: [
+    'Veja o valor da corrida e quanto o passageiro deu. A diferença é o troco.',
+    'Toque nas notas e moedas para montar o troco. Toque na bandeja para tirar.',
+    'Troco errado desconta meio ponto. O dinheiro é de brincadeira: nada sai da sua carteira.',
+  ],
 };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** Resumo depois da partida, com os números que o servidor contou. */
@@ -183,6 +203,13 @@ export function arcadeSummary(id: arcade.ArcadeId, s: Record<string, number>): s
   if (id === 'separacao')
     return `${s.hits} itens no lugar certo${s.wrong ? `, ${plural(s.wrong, 'errado')}` : ''}${s.missed ? `, ${plural(s.missed, 'perdido')}` : ''}`;
   if (id === 'plantao') return `${s.hits} de ${s.total} rodadas certas`;
+  if (id === 'trajeto')
+    return `${s.hits} de ${s.total} pontos na linha${s.closed ? '' : ', sem voltar ao terminal'}`;
+  if (id === 'ponto')
+    return `${s.hits} de ${s.total} pontos atendidos, ${plural(s.people!, 'passageiro')}${s.hard ? `, ${s.hard === 1 ? 'uma freada brusca' : `${s.hard} freadas bruscas`}` : ''}`;
+  if (id === 'indicacao') return `${s.hits} de ${s.total} esquinas certas`;
+  if (id === 'troco')
+    return `${s.hits === 1 ? 'Um troco certo' : `${s.hits} trocos certos`}${s.wrong ? `, ${plural(s.wrong, 'errado')}` : ''}`;
   if (id === 'raiox')
     return `${s.hits} de ${s.total} fraturas achadas${s.first ? `, ${s.first} de primeira` : ''}`;
   return s.delivered

@@ -35,6 +35,8 @@ export const WORK_MINISTRY: Record<TownWorkId, MinistryId> = {
   reciclagem: 'infraestrutura',
   posto: 'saude',
   socorro: 'saude',
+  terminal: 'infraestrutura',
+  ponto_taxi: 'infraestrutura',
   hospital: 'saude',
   creche: 'educacao',
   tecnica: 'educacao',

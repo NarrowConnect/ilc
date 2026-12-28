@@ -10,7 +10,7 @@ const aqui = import.meta.dirname;
 const [out, ...only] = process.argv.slice(2);
 const todos = only.length
   ? only
-  : 'quiz_diario quiz despacho memoria infiltrados copa fronteira obras feira baloes corrida carga dados mistura rede ponte bau linha preco banco contradicao acordo campo radar coleta separacao plantao raiox'.split(
+  : 'quiz_diario quiz despacho memoria infiltrados copa fronteira obras feira baloes corrida carga dados mistura rede ponte bau linha preco banco contradicao acordo campo radar coleta separacao plantao raiox trajeto ponto indicacao troco'.split(
       ' ',
     );
 const web = path.join(aqui, '../../apps/web');

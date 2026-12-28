@@ -962,6 +962,8 @@ const TEAM: Record<CallService, [pants: string, shirt: string, hat: string]> = {
   bombeiro: ['#5a3a26', C.red, C.gold],
   coleta: [C.leafDark, C.orange, C.leafDark],
   saude: [C.white, C.white, '#2f9e5b'],
+  onibus: [C.navy, '#8fc0ec', C.navy],
+  taxi: [C.dark, C.white, C.gold],
 };
 export const responder = (service: CallService) => {
   const [pants, shirt, hat] = TEAM[service];
@@ -981,7 +983,10 @@ export const TEAM_CARS: Record<
   {
     build: () => THREE.BufferGeometry;
     scale: number;
-    light: [y: number, z: number];
+    /** Onde pisca; ônibus e táxi não têm luz de serviço. */
+    light?: [y: number, z: number];
+    /** Quantos rodam juntos pelo bairro. */
+    fleet?: number;
     shade: [number, number];
     /** Caminhão de serviço pisca em amarelo; sirene é só de emergência. */
     amber?: boolean;
@@ -997,6 +1002,8 @@ export const TEAM_CARS: Record<
     amber: true,
   },
   saude: { build: () => S.street(S.ambulance()), scale: 0.86, light: [0.385, 0.12], shade: [0.14, 0.34] },
+  onibus: { build: () => S.street(S.onibusNovo()), scale: 0.86, shade: [0.17, 0.5], fleet: 2 },
+  taxi: { build: () => S.street(S.taxi()), scale: 1.05, shade: [0.14, 0.33], fleet: 2 },
 };
 
 /** Obras do bairro: altura e tamanho no mapa, para o canteiro caber no prédio que vem. */
@@ -1011,6 +1018,8 @@ const TOWN: Record<string, { build: () => Mb; w: number; d: number; h: number }>
   delegacia: { build: delegacia, w: 3, d: 2, h: 1.05 },
   bombeiros: { build: bombeiros, w: 3, d: 2, h: 0.95 },
   central_reciclagem: { build: () => placa(S.reciclagem(), 2.72, 1.3), w: 3, d: 2, h: 0.85 },
+  terminal_onibus: { build: () => placa(S.terminalOnibus(), 3.72, 2.75), w: 4, d: 3, h: 1.7 },
+  ponto_taxi: { build: () => placa(S.pontoTaxi(), 1.76, 1.06), w: 2, d: 2, h: 1.2 },
   pronto_socorro: { build: () => placa(S.prontoSocorro(), 2.72, 1.75), w: 3, d: 2, h: 0.95 },
   tratamento_agua: { build: () => placa(H.tratamento(), 2.5, 1.75), w: 3, d: 2, h: 0.5 },
   tratamento_esgoto: { build: () => placa(H.trataEsgoto(), 1.5, 2.75), w: 4, d: 3, h: 0.5 },

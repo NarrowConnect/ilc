@@ -1727,6 +1727,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** `shared/arcade`, `shared/incidents.ts`, `shared/town.ts`, `web/src/arcade` e `world/service-models.ts`. Migration `0065_coleta_e_saude`. Sem APK novo.
 - **Pendente:** autorização para a `main`; deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada; conferir os lugares no mapa de produção e jogar num celular de verdade.
 
+## 2026-12-28 — Etapa 4 dos serviços da cidade: ônibus e táxi
+
+- **Feito:** duas obras (Terminal de Ônibus e Ponto de Táxi), quatro mini jogos (Linha do Bairro, Ponto a Ponto, Siga a Indicação e Troco Certo), quatro Chamados e os ônibus e táxis nas ruas ([doc 57](57_PLANO_SERVICOS_DA_CIDADE.md), etapa 4). Com ela, as quatro etapas do plano estão prontas.
+- **Escolha nossa:** as duas obras somam em Lazer, porque o bairro não tem índice de transporte; o Troco Certo usa dinheiro de brincadeira.
+- **Conferido:** jogos jogados no navegador, prédios e veículos vistos no mapa, todos os testes e duas simulações de 45 dias.
+- **Onde:** `shared/arcade`, `shared/incidents.ts`, `shared/town.ts`, `web/src/arcade` e `world/life.ts`. Migration `0066_onibus_e_taxi`. Sem APK novo.
+- **Pendente:** autorização para a `main`; deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada; conferir os quatro lugares no mapa de produção e jogar num celular de verdade.
+
 ---
 
 ## Próximos passos (em ordem)

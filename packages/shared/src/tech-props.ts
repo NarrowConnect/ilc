@@ -27,8 +27,8 @@ const p = (
 export const TECH_PROPS: readonly TechProp[] = [
   p('mecanizacao_agricola', [11, 2], [4, 2], 'Tratores trabalhando no campo.'),
   p('irrigacao', [15, 2], [4, 2], 'O braço de água passa sobre o trigo.'),
-  p('agricultura_precisao', [11, 6], [4, 2], 'Drones cuidam da plantação.'),
-  p('manejo_florestal', [15, 6], [4, 2], 'Bosque replantado em fileiras.'),
+  p('agricultura_precisao', [11, 4], [4, 2], 'Drones cuidam da plantação.'),
+  p('manejo_florestal', [15, 4], [4, 2], 'Bosque replantado em fileiras.'),
   p('educacao_basica', [21, 16], [2, 1], 'O ônibus escolar parado na porta.'),
   p('formacao_tecnica', [26, 6], [2, 2], 'Oficina dos cursos técnicos.'),
   p('universidades_avancadas', [22, 8], [2, 2], 'O bloco novo do campus.'),

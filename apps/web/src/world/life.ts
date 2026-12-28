@@ -94,6 +94,8 @@ const HOME: Record<CallService, string[]> = {
   bombeiro: ['bombeiros'],
   coleta: ['central_reciclagem'],
   saude: ['pronto_socorro', 'hospital', 'posto_saude'],
+  onibus: ['terminal_onibus'],
+  taxi: ['ponto_taxi'],
 };
 
 export interface LifePlot {
@@ -205,7 +207,7 @@ export class WorldLife {
     const flat = (color: string, opacity: number, blending: THREE.Blending = THREE.NormalBlending) =>
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending, depthWrite: false });
     const disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
-    this.shades = inst(disc, MAX_CARS + MAX_PEOPLE + 12, flat('#12202e', 0.28));
+    this.shades = inst(disc, MAX_CARS + MAX_PEOPLE + 24, flat('#12202e', 0.28));
     // Facho dos faróis: um triângulo no asfalto, só à noite.
     const cone = new THREE.BufferGeometry();
     cone.setAttribute(
@@ -367,8 +369,10 @@ export class WorldLife {
       const start = this.nearestRoad(home?.x ?? WORLD_SIZE / 2, home?.y ?? WORLD_SIZE / 2)!;
       const way = goal ? this.wayTo(goal.x, goal.y) : null;
       const walkers = service === 'policia' && this.quality === 2 ? 3 : 1;
-      for (let i = 0; i <= walkers; i++) {
-        const car = i === 0;
+      const look = TEAM_CARS[service];
+      const cars = look.fleet ?? 1;
+      for (let i = 0; i < cars + walkers; i++) {
+        const car = i < cars;
         const was = old.find((u) => u.service === service && u.car === car && !u.goal && !goal);
         const w: Walker = was?.w ?? {
           x: start[0],
@@ -385,13 +389,12 @@ export class WorldLife {
           w.dir = this.exits(w.x, w.y)[0]!;
           w.next = this.choose(w);
         }
-        const look = TEAM_CARS[service];
         const body = new THREE.Mesh(
           car ? shape(service, look.build) : shape(`${service}-pe`, () => responder(service)),
           this.material,
         );
         let light: THREE.Mesh | null = null;
-        if (car) {
+        if (car && look.light) {
           light = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.07), look.amber ? this.dim : this.blue);
           light.position.set(0, ...look.light);
           body.add(light);
@@ -399,7 +402,7 @@ export class WorldLife {
         body.scale.setScalar(car ? look.scale : 1.42);
         this.group.add(body);
         // Quem está a pé perto do chamado já está lá; os outros seguem na ronda.
-        const go = car || i === 1 ? way : null;
+        const go = i === 0 || i === cars ? way : null;
         const unit: Unit = { service, car, w, body, light, way: go, goal: go ? goal : null };
         if (go && (!car || !this.quality)) this.arrive(unit);
         else if (go) w.next = this.toward(w, go);
@@ -478,8 +481,8 @@ export class WorldLife {
     const cells = [...this.roads.keys()];
     const share = this.quality === 2 ? 1 : this.quality === 1 ? 0.5 : 0.4;
     // As equipes entram na conta: o mapa nunca passa do limite de carros e de gente.
-    const nCars = Math.min(MAX_CARS - 4, Math.floor((cells.length / 5) * share));
-    const nPeople = Math.min(MAX_PEOPLE - 6, Math.floor((cells.length / 2) * share));
+    const nCars = Math.min(MAX_CARS - 8, Math.floor((cells.length / 5) * share));
+    const nPeople = Math.min(MAX_PEOPLE - 8, Math.floor((cells.length / 2) * share));
     const make = (i: number, k: number, people: boolean): Walker => {
       const [x, y] = cells[Math.floor(hash2(i, k) * cells.length)]!.split(',').map(Number) as [
         number,

@@ -39,6 +39,7 @@ export function useStage<T extends Stage>(make: (host: HTMLDivElement, shell: ()
     const el = host.current!;
     try {
       game.current = first.current(el, () => now.current);
+      if (import.meta.env.DEV) Object.assign(window, { arcadeGame: game.current });
     } catch (e) {
       console.error(e);
       now.current.fail();

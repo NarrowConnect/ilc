@@ -9,6 +9,8 @@ export const CALL_SERVICES = {
   coleta: { name: 'Coleta Nacional', index: 'esgoto', works: ['reciclagem'] },
   // Os jogos da saúde já abrem no Posto e no Hospital, então os chamados também.
   saude: { name: 'Saúde', index: 'saude', works: ['socorro', 'hospital', 'posto'] },
+  onibus: { name: 'Ônibus', index: 'lazer', works: ['terminal'] },
+  taxi: { name: 'Táxi', index: 'lazer', works: ['ponto_taxi'] },
 } as const satisfies Record<string, { name: string; index: TownService; works: readonly string[] }>;
 export type CallService = keyof typeof CALL_SERVICES;
 export const CALL_SERVICE_IDS = Object.keys(CALL_SERVICES) as CallService[];
@@ -119,6 +121,42 @@ export const INCIDENTS = [
     title: 'Queda no parque',
     about: 'Olhe os raios-X e ache o osso quebrado em cada um.',
     near: ['parque', 'quadra', 'praca', 'escola'],
+  },
+  {
+    id: 'linha_nova',
+    service: 'onibus',
+    game: 'trajeto',
+    theme: '',
+    title: 'Linha nova no bairro',
+    about: 'Moradores pediram ônibus. Desenhe a linha que passa por todos os pontos.',
+    near: ['residencial', 'sobrado', 'casa'],
+  },
+  {
+    id: 'atraso',
+    service: 'onibus',
+    game: 'ponto',
+    theme: '',
+    title: 'Ônibus atrasado',
+    about: 'Leve o ônibus de ponto em ponto e pare com a porta na faixa.',
+    near: ['escola', 'mercado', 'praca', 'terminal_onibus'],
+  },
+  {
+    id: 'passageiro',
+    service: 'taxi',
+    game: 'indicacao',
+    theme: '',
+    title: 'Passageiro com pressa',
+    about: 'Ouça o caminho e vire na esquina certa.',
+    near: ['aeroporto', 'escritorio', 'hospital', 'ponto_taxi'],
+  },
+  {
+    id: 'troco',
+    service: 'taxi',
+    game: 'troco',
+    theme: '',
+    title: 'Fila no Ponto de Táxi',
+    about: 'Todo mundo quer pagar ao mesmo tempo. Monte o troco de cada corrida.',
+    near: ['ponto_taxi', 'feira', 'mercado'],
   },
 ] as const satisfies readonly IncidentDef[];
 export type IncidentKind = (typeof INCIDENTS)[number]['id'];

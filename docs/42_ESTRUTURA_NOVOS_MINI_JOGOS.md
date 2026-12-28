@@ -17,7 +17,7 @@ O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está
 
 **Interruptor:** `arcade.open`, na Configuração. Em 1, todos jogam; em 0, só a administração, e os prédios mostram o jogo como desligado.
 
-> Depois vieram mais oito, com a mesma estrutura: quatro que eram de carreira e quatro de coleta e saúde. Regras no [doc 57](57_PLANO_SERVICOS_DA_CIDADE.md).
+> Depois vieram mais doze, com a mesma estrutura: quatro que eram de carreira, quatro de coleta e saúde e quatro de ônibus e táxi. Regras no [doc 57](57_PLANO_SERVICOS_DA_CIDADE.md).
 
 ## 2. Como funciona
 

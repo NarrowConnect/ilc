@@ -36,6 +36,10 @@ import {
   separacaoTime,
 } from './index.js';
 import { bots } from './bots.js';
+import { indicacaoAnswer, indicacaoText, type IndicacaoPublic } from './indicacao.js';
+import { pontoNeed, pontoOver, pontoStart, pontoTick, type PontoPublic } from './ponto.js';
+import { TROCO, trocoBest, trocoDue, type TrocoPublic } from './troco.js';
+import { type TrajetoPublic } from './trajeto.js';
 
 /** Poucas partidas bastam para o teste; a tabela do doc 42 usa mais. */
 const PLAYS = process.env.ARCADE_TABLE ? 100 : 8;
@@ -57,7 +61,7 @@ describe('novos mini jogos: regras (doc 41)', () => {
   it('cada jogo abre num prédio que existe no Mundo', () => {
     const kinds = new Set(WORLD_KINDS.map((k) => k.kind));
     for (const g of ALL_ARCADE) expect(kinds.has(g.building), g.id).toBe(true);
-    expect(new Set(ALL_ARCADE.map((g) => g.id)).size).toBe(26);
+    expect(new Set(ALL_ARCADE.map((g) => g.id)).size).toBe(30);
   });
 
   for (const g of ALL_ARCADE) {
@@ -239,6 +243,89 @@ describe('novos mini jogos: regras (doc 41)', () => {
     const t = feiraStart(f);
     const [cell, dir] = feiraMoves(t)[0]!;
     expect(feiraSwap(f, t, cell, dir)).toEqual(feiraSwap(f, t, cell, dir));
+  });
+
+  it('Linha do Bairro: a melhor linha fecha em todo nível, e rua em obra não passa', () => {
+    const g = ALL_ARCADE.find((x) => x.id === 'trajeto')!;
+    for (let i = 1; i < 60; i++) {
+      const pub = g.setup(seeded(i), ((i % 3) + 1) as 1 | 2 | 3).pub as TrajetoPublic;
+      expect(pub.most).toBeGreaterThanOrEqual(
+        coletaBest({ start: pub.start, bags: pub.stops, shut: pub.shut }, true),
+      );
+    }
+    const pub: TrajetoPublic = { start: 35, stops: [30, 31], shut: [[35, 1]], most: 6 };
+    // A rua entre 35 e 36 está fechada: sobe, anda e volta pelo mesmo lugar.
+    expect(g.replay(pub, null, [0, 1, 3, 2])).toMatchObject({ score: 100, summary: { hits: 2, closed: 1 } });
+    expect(g.replay(pub, null, [0, 1])).toMatchObject({ score: 70, summary: { hits: 2, closed: 0 } });
+    expect(() => g.replay(pub, null, [1])).toThrow(BadPlay);
+    expect(() => g.replay(pub, null, [0, 2, 0, 2, 0, 2, 0])).toThrow(BadPlay);
+  });
+
+  it('Ponto a Ponto: frear cedo é macio, tarde dá tranco e mais tarde passa do ponto', () => {
+    const pub: PontoPublic = { stops: [{ at: 60, people: 3 }], zone: 1.6, soft: 3.4, brake: 7 };
+    // Acelera até precisar de `need` para parar, e daí só freia.
+    const stop = (need: number) => {
+      const s = pontoStart();
+      while (pontoNeed(pub, s) < need) pontoTick(pub, s, 1);
+      while (!s.marks.length && !pontoOver(pub, s)) pontoTick(pub, s, 2);
+      return s.marks[0];
+    };
+    expect([stop(3.6), stop(5.5), stop(12)]).toEqual([2, 1, 0]);
+  });
+
+  it('Siga a Indicação: a resposta segue a fala, e ir sempre em frente vale zero', () => {
+    const ride = (kind: 'em' | 'depois' | 'segunda' | 'dois', places: number[], turns: (0 | 2)[]) => ({
+      who: 0,
+      kind,
+      places,
+      turns,
+      corners: [4, 0, 1].map((place) => ({ place, side: 0 as const })),
+    });
+    const say = (q: ReturnType<typeof ride>) => [indicacaoText(q), indicacaoAnswer(q)];
+    expect(say(ride('em', [0], [2]))).toEqual(['Vire à direita na esquina da padaria.', [1, 2, 1]]);
+    expect(say(ride('segunda', [], [0]))).toEqual(['Vire à esquerda na segunda esquina.', [1, 0, 1]]);
+    expect(say(ride('depois', [0], [0]))).toEqual([
+      'Passe pela padaria e vire à esquerda na esquina seguinte.',
+      [1, 1, 0],
+    ]);
+    expect(say(ride('dois', [4, 1], [2, 0]))).toEqual([
+      'Vire à direita na esquina do museu. Depois, vire à esquerda na esquina da escola.',
+      [2, 1, 0],
+    ]);
+    const g = ALL_ARCADE.find((x) => x.id === 'indicacao')!;
+    for (let i = 1; i < 90; i++) {
+      const pub = g.setup(seeded(i), ((i % 3) + 1) as 1 | 2 | 3).pub as IndicacaoPublic;
+      const want = pub.rides.flatMap(indicacaoAnswer);
+      expect(pub.rides.length * pub.read + want.length * pub.pace).toBeLessThan(g.maxSeconds * 1000 - 3000);
+      expect(
+        g.replay(
+          pub,
+          null,
+          want.map(() => 1),
+        ).score,
+      ).toBe(0);
+      expect(g.replay(pub, null, want).score).toBe(100);
+    }
+  });
+
+  it('Troco Certo: todo troco cabe na bandeja, e o errado desconta', () => {
+    const g = ALL_ARCADE.find((x) => x.id === 'troco')!;
+    for (let i = 1; i < 60; i++) {
+      const pub = g.setup(seeded(i), ((i % 3) + 1) as 1 | 2 | 3).pub as TrocoPublic;
+      for (const q of pub.rounds) {
+        const best = trocoBest(trocoDue(q));
+        expect(best.reduce((a, k) => a + TROCO.cash[k]!, 0)).toBe(trocoDue(q));
+        expect(best.length).toBeLessThanOrEqual(6);
+      }
+    }
+    const pub: TrocoPublic = { rounds: Array(3).fill({ fare: 700, paid: 1000 }), goal: 2 };
+    const good = [0, 0, 0, 1, 1, 0, 0];
+    expect(g.replay(pub, null, [good, [0, 0, 0, 0, 3, 0, 0]]).score).toBe(100);
+    expect(g.replay(pub, null, [good, [0, 0, 1, 0, 0, 0, 0]])).toMatchObject({
+      score: 25,
+      summary: { hits: 1, wrong: 1 },
+    });
+    expect(() => g.replay(pub, null, [[0, 0, 0, 0, 0, 0, 0]])).toThrow(BadPlay);
   });
 
   it('não fazer nada não rende nota', () => {

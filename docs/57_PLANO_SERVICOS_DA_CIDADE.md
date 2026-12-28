@@ -50,7 +50,7 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 | 1 | Aviões por nível e posts automáticos | `0063_feed_automatico` | Pronta na branch |
 | 2 | Fim das duas carreiras, jogos abertos e Chamados | `0064_fim_policia_bombeiros` | Pronta na branch |
 | 3 | Coleta e saúde | `0065_coleta_e_saude` | Pronta na branch |
-| 4 | Ônibus e táxi | | A fazer |
+| 4 | Ônibus e táxi | `0066_onibus_e_taxi` | Pronta na branch |
 
 ### Etapa 1: aviões por nível e posts automáticos
 
@@ -99,6 +99,27 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 - **Economia:** simulação no [doc 19](19_SIMULADOR_ECONOMIA.md), seção 5c.
 
 ![Jogos, prédios e Chamados da etapa 3](assets/servicos-cidade/etapa3-telas.jpg)
+
+### Etapa 4: ônibus e táxi
+
+- **Obras:** Terminal de Ônibus (`terminal`, fase 2) e Ponto de Táxi (`ponto_taxi`, fase 1, a mais barata do bairro). Migration e lugares como na etapa 3. As duas somam em Lazer.
+- **Jogos** (`shared/arcade/{trajeto,ponto,indicacao,troco}.ts`), abertos desde o deploy:
+
+| Jogo | O que se faz | Tempo | Nota |
+| --- | --- | --- | --- |
+| Linha do Bairro | Desenhar a linha que passa por todos os pontos e volta ao terminal, com um número certo de quadras | 90 s | Sobe com os pontos; sem voltar, perde 30 |
+| Ponto a Ponto | Acelerar e frear para a porta parar na faixa de cinco pontos | 60 s | Freada brusca vale metade; passar direto vale zero |
+| Siga a Indicação | Ouvir o passageiro e escolher a rua em cada esquina | 75 s | Acertos; seguir sempre em frente vale zero |
+| Troco Certo | Montar o troco com notas e moedas | 60 s | Nove certos valem 100; errado tira meio |
+
+- **Linha do Bairro** usa o bairro da Coleta (`web/src/arcade/bairro.ts`): ruas, casas e toque são os mesmos.
+- **Ponto a Ponto** anda em passos fixos de 1/50 de segundo, iguais no aparelho e no servidor, que refaz a viagem inteira com os toques.
+- **Troco Certo** usa dinheiro de brincadeira: nada sai nem entra na carteira.
+- **Chamados:** Linha nova, Ônibus atrasado, Passageiro com pressa e Fila no Ponto de Táxi. O Ônibus chama com o Terminal pronto; o Táxi, com o Ponto. Somam até 5 pontos por dia em Lazer.
+- **No mapa:** dois ônibus e dois táxis andam pelas ruas (`fleet`, em `TEAM_CARS`) e um deles para no chamado.
+- **Economia:** simulação no [doc 19](19_SIMULADOR_ECONOMIA.md), seção 5c.
+
+![Jogos, prédios e Chamados da etapa 4](assets/servicos-cidade/etapa4-telas.jpg)
 
 ## 6. Decisões do dono (28/12/2026)
 

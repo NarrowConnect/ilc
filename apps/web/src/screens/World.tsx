@@ -12,6 +12,7 @@ import {
   WORLD_KINDS,
   worldKind,
   MINIGAMES,
+  CALL_SERVICE_IDS,
   type CallService,
   type MinigameId,
   type WorldCategory,
@@ -149,6 +150,10 @@ interface MapTech {
 }
 
 /** Prédios de onde saem os serviços da cidade. */
+const NO_TEAMS = Object.fromEntries(CALL_SERVICE_IDS.map((id) => [id, false])) as Record<
+  CallService,
+  boolean
+>;
 const TEAM_KINDS = [
   'posto_xerife',
   'delegacia',
@@ -157,6 +162,8 @@ const TEAM_KINDS = [
   'pronto_socorro',
   'hospital',
   'posto_saude',
+  'terminal_onibus',
+  'ponto_taxi',
 ];
 
 /** Ferramenta ativa: colocar um elemento novo ou mover um existente. */
@@ -228,7 +235,7 @@ export default function World() {
       city: null,
       works: [],
       upgrading: [],
-      incidents: { teams: { policia: false, bombeiro: false, coleta: false, saude: false }, calls: [] },
+      incidents: { teams: NO_TEAMS, calls: [] },
     },
     techs: [],
     planes: { minutes: 0, messages: [] },

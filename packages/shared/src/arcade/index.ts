@@ -25,6 +25,10 @@ import { coleta } from './coleta.js';
 import { separacao } from './separacao.js';
 import { plantao } from './plantao.js';
 import { raiox } from './raiox.js';
+import { trajeto } from './trajeto.js';
+import { ponto } from './ponto.js';
+import { indicacao } from './indicacao.js';
+import { troco } from './troco.js';
 
 export * from './base.js';
 export * from './baloes.js';
@@ -55,6 +59,10 @@ export * from './coleta.js';
 export * from './separacao.js';
 export * from './plantao.js';
 export * from './raiox.js';
+export * from './trajeto.js';
+export * from './ponto.js';
+export * from './indicacao.js';
+export * from './troco.js';
 
 /** Jogos abertos a todos, na ordem de entrega: os seis do doc 41, os quatro que eram de carreira e os dos serviços da cidade (doc 57). */
 export const ARCADE_GAMES = [
@@ -72,6 +80,10 @@ export const ARCADE_GAMES = [
   separacao,
   plantao,
   raiox,
+  trajeto,
+  ponto,
+  indicacao,
+  troco,
 ] as unknown as ArcadeGame[];
 
 /** Dois jogos por carreira, liberados ao entrar nela (doc 43). Rendem XP, não Đ. */
@@ -119,6 +131,10 @@ export type ArcadeId =
   | 'separacao'
   | 'plantao'
   | 'raiox'
+  | 'trajeto'
+  | 'ponto'
+  | 'indicacao'
+  | 'troco'
   | CareerGameId;
 export const arcadeGame = (id: string) => ALL_ARCADE.find((g) => g.id === id);
 /** Folga do prazo no servidor para contagem, pausa e rede lenta. */

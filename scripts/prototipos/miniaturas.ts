@@ -1,7 +1,7 @@
 // Miniaturas da aba Jogos (doc 42, seção 7): um objeto grande por jogo, legível em 60 px.
 import * as THREE from 'three';
 import { modelGeometry } from '../../apps/web/src/world/models';
-import { coletor } from '../../apps/web/src/world/service-models';
+import { coletor, onibusNovo, taxi } from '../../apps/web/src/world/service-models';
 import {
   ball,
   box,
@@ -882,6 +882,98 @@ const capas: Record<string, [string, string, () => void]> = {
       put(turn(half(-1), 0, 0, -0.1), -0.05, -0.06, 0, b);
       add(turn(b, 0, 0, -0.7), 0, 0, 0.15).scale.z = 0.3;
       add(mesh(new THREE.TorusGeometry(0.36, 0.055, 10, 36), GOLD), 0, 0, 0.35);
+    },
+  ],
+  trajeto: [
+    '#ffe2a3',
+    '#eda94f',
+    () => {
+      const m = new THREE.Group();
+      put(box(1.75, 1.75, 0.12, '#9fd47c', 0.06), 0, 0, 0, m);
+      for (const k of [-0.58, 0, 0.58]) {
+        put(box(1.75, 0.13, 0.02, PAPER, 0.004), 0, k, 0.065, m);
+        put(box(0.13, 1.75, 0.02, PAPER, 0.004), k, 0, 0.065, m);
+      }
+      const line = [
+        [-0.58, -0.58],
+        [-0.58, 0.58],
+        [0, 0.58],
+        [0, 0],
+        [0.58, 0],
+        [0.58, -0.58],
+        [-0.58, -0.58],
+      ];
+      line.slice(1).forEach(([x, y], i) => {
+        const [a, b] = line[i]!;
+        const w = Math.abs(x! - a!) + 0.17;
+        put(box(w, Math.abs(y! - b!) + 0.17, 0.06, BLUE, 0.02), (x! + a!) / 2, (y! + b!) / 2, 0.1, m);
+      });
+      for (const [x, y] of [line[1]!, line[3]!, line[5]!])
+        turn(put(cyl(0.19, 0.19, 0.12, PAPER), x, y, 0.13, m), Math.PI / 2);
+      turn(put(cyl(0.27, 0.27, 0.16, GOLD), -0.58, -0.58, 0.14, m), Math.PI / 2);
+      add(turn(m, -0.35, 0.28, 0.06));
+    },
+  ],
+  ponto: [
+    '#a9dcf2',
+    '#5f9fcb',
+    () => {
+      const c = add(new THREE.Mesh(onibusNovo().build(), city), -0.12, -0.62, 0);
+      c.scale.setScalar(1.75);
+      c.rotation.y = -0.95;
+      add(cyl(0.035, 0.035, 1.5, '#2a3142'), 0.7, 0.05, -0.5);
+      add(turn(cyl(0.27, 0.27, 0.06, GOLD), Math.PI / 2), 0.7, 0.78, -0.47);
+      add(turn(cyl(0.2, 0.2, 0.07, BLUE), Math.PI / 2), 0.7, 0.78, -0.46);
+    },
+  ],
+  indicacao: [
+    '#cfd9ea',
+    '#7f93b8',
+    () => {
+      const c = add(new THREE.Mesh(taxi().build(), city), -0.05, -0.72, 0.1);
+      c.scale.setScalar(2.9);
+      c.rotation.y = -0.55;
+      const s = add(
+        shape(
+          [
+            [-0.75, -0.13],
+            [0.2, -0.13],
+            [0.2, -0.36],
+            [0.75, 0],
+            [0.2, 0.36],
+            [0.2, 0.13],
+            [-0.75, 0.13],
+          ],
+          0.1,
+          GREEN,
+        ),
+        0.05,
+        0.68,
+        0,
+      );
+      turn(s, 0, -0.25, 0.05);
+    },
+  ],
+  troco: [
+    '#d6ecc4',
+    '#7fb27a',
+    () => {
+      [BLUE, RED, '#1f8a78'].forEach((c, i) => {
+        const n = new THREE.Group();
+        put(box(1.35, 0.72, 0.03, c, 0.02), 0, 0, 0, n);
+        put(box(1.2, 0.57, 0.035, PAPER, 0.02), 0, 0, 0, n);
+        put(box(1.12, 0.49, 0.04, c, 0.02), 0, 0, 0, n);
+        put(turn(cyl(0.17, 0.17, 0.045, PAPER), Math.PI / 2), 0, 0, 0.002, n);
+        add(turn(n, 0, 0, 0.5 - i * 0.32), -0.3 + i * 0.24, 0.42 - i * 0.12, i * 0.08);
+      });
+      for (const [x, y, c] of [
+        [-0.42, -0.5, GOLD],
+        [0.12, -0.62, '#d5dae2'],
+        [0.6, -0.42, GOLD],
+      ] as const) {
+        add(turn(cyl(0.29, 0.29, 0.09, c), Math.PI / 2 - 0.25), x, y, 0.5);
+        add(turn(cyl(0.21, 0.21, 0.1, mat(c, { roughness: 0.25 })), Math.PI / 2 - 0.25), x, y, 0.51);
+      }
     },
   ],
 };

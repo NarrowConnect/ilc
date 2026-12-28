@@ -39,6 +39,10 @@ import coleta from '../art/jogo-coleta.webp';
 import separacao from '../art/jogo-separacao.webp';
 import plantao from '../art/jogo-plantao.webp';
 import raiox from '../art/jogo-raiox.webp';
+import trajeto from '../art/jogo-trajeto.webp';
+import ponto from '../art/jogo-ponto.webp';
+import indicacao from '../art/jogo-indicacao.webp';
+import troco from '../art/jogo-troco.webp';
 import gato from '../art/jogo-gato.webp';
 import quizDiario from '../art/jogo-quiz-diario.webp';
 import quizConstitucional from '../art/jogo-quiz.webp';
@@ -88,6 +92,10 @@ const ART = {
   separacao,
   plantao,
   raiox,
+  trajeto,
+  ponto,
+  indicacao,
+  troco,
   gato,
   quizDiario,
   quizConstitucional,

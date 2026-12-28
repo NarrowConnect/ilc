@@ -70,6 +70,8 @@ describe('mundo: regras de posicionamento', () => {
       'bombeiros',
       'central_reciclagem',
       'pronto_socorro',
+      'terminal_onibus',
+      'ponto_taxi',
       'hospital',
     ]);
     // Todo jogo novo tem o seu prédio, e o prédio aponta de volta para ele.

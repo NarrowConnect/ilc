@@ -18,6 +18,13 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'onibus-taxi',
+    art: 'indicacao',
+    title: 'Dirija o ônibus e o táxi',
+    text: 'Quatro jogos novos: desenhe a linha, pare no ponto, siga o caminho e dê o troco.',
+    route: '/jogos',
+  },
+  {
     id: 'coleta-saude',
     art: 'coleta',
     title: 'Coleta Nacional e saúde',

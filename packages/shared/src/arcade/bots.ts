@@ -42,6 +42,18 @@ import { VISTORIA, type VistoriaPublic } from './vistoria.js';
 import { COLETA, coletaFar, coletaNext, type ColetaPublic } from './coleta.js';
 import { SEPARACAO, separacaoBin, separacaoTime, type SeparacaoPublic } from './separacao.js';
 import { plantaoAnswer, type PlantaoPublic } from './plantao.js';
+import { type TrajetoPublic } from './trajeto.js';
+import {
+  PONTO,
+  pontoNeed,
+  pontoOver,
+  pontoStart,
+  pontoTick,
+  type PontoPedal,
+  type PontoPublic,
+} from './ponto.js';
+import { indicacaoAnswer, type IndicacaoPublic } from './indicacao.js';
+import { TROCO, trocoBest, trocoDue, type TrocoPublic } from './troco.js';
 import { RAIOX_PARTS, type RaioxPublic } from './raiox.js';
 import { redeTurn, type RedePublic, type RedeSecret } from './rede.js';
 
@@ -289,6 +301,89 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
       plan(i ? 1.5 : (1 - skill) * COLETA.cols * 2),
     );
     return tries.sort((a, b) => a.left - b.left)[0]!.out;
+  },
+
+  trajeto(p: TrajetoPublic, skill, r) {
+    // Vai de ponto em ponto e volta; o atento refaz a linha várias vezes antes de abrir.
+    const draw = (loose: number) => {
+      const left = new Set(p.stops);
+      const out: number[] = [];
+      let at = p.start;
+      const home = coletaFar(p, p.start);
+      const walk = (goal: number, keep: boolean) => {
+        const back = coletaFar(p, goal);
+        while (at !== goal) {
+          const d = [0, 1, 2, 3].find((k) => {
+            const to = coletaNext(p, at, k);
+            return to >= 0 && back[to]! < back[at]!;
+          })!;
+          const to = coletaNext(p, at, d);
+          if (keep && out.length + 1 + home[to]! > p.most) return false;
+          out.push(d);
+          at = to;
+          left.delete(at);
+        }
+        return true;
+      };
+      while (left.size) {
+        const far = coletaFar(p, at);
+        const goal = [...left]
+          .map((b) => [far[b]! + r() * loose, b] as const)
+          .sort((a, b) => a[0] - b[0])[0]![1];
+        if (!walk(goal, true)) break;
+      }
+      walk(p.start, false);
+      return { out, left: left.size };
+    };
+    const tries = Array.from({ length: 1 + Math.round(skill * 25) }, (_, i) =>
+      draw(i ? 2.5 : (1 - skill) * COLETA.cols * 2),
+    );
+    return tries.sort((a, b) => a.left - b.left)[0]!.out;
+  },
+
+  ponto(p: PontoPublic, skill, r) {
+    const s = pontoStart();
+    const out: [number, PontoPedal][] = [];
+    let pedal: PontoPedal = 0;
+    let aim = 0;
+    let leg = -1;
+    while (!pontoOver(p, s)) {
+      if (s.next !== leg) {
+        leg = s.next;
+        // Cada pessoa erra um pouco a hora de frear, para cedo ou para tarde.
+        aim = p.soft * (1 + (r() + r() - 1) * (0.12 + (1 - skill) * 0.9));
+      }
+      // Reage a cada décimo de segundo, como gente.
+      if (s.t % 5 === 0) {
+        const near = p.stops[s.next]!.at - s.x;
+        const want: PontoPedal =
+          s.doors > 0
+            ? 0
+            : near < p.zone * 0.5 || ((pedal as number) === 2 ? s.v > 0 : pontoNeed(p, s) > aim)
+              ? 2
+              : s.v < Math.min(PONTO.max, near / 2 + 1)
+                ? 1
+                : 0;
+        if (want !== pedal) out.push([s.t, (pedal = want)]);
+      }
+      pontoTick(p, s, pedal);
+    }
+    return out;
+  },
+
+  indicacao: (p: IndicacaoPublic, skill, r) =>
+    p.rides.flatMap(indicacaoAnswer).map((w) => (r() < 0.45 + skill * 0.5 ? w : roll(r, 3))),
+
+  troco(p: TrocoPublic, skill, r) {
+    const out: number[][] = [];
+    for (let t = 0; ;) {
+      const best = trocoBest(trocoDue(p.rounds[out.length]!));
+      t += 2.2 + (1 - skill) * 3 + best.length * (0.75 + (1 - skill) * 0.6) + r();
+      if (t > TROCO.time) return out;
+      const tray = TROCO.cash.map((_, i) => best.filter((b) => b === i).length);
+      if (r() > 0.6 + skill * 0.36) tray[roll(r, 7)]!++;
+      out.push(tray);
+    }
   },
 
   separacao(p: SeparacaoPublic, skill, r) {

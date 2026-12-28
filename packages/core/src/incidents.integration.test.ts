@@ -132,6 +132,8 @@ describe.skipIf(!baseUrl)('chamados da cidade (integração)', () => {
       bombeiro: true,
       coleta: false,
       saude: false,
+      onibus: false,
+      taxi: false,
     });
   });
 

@@ -34,6 +34,10 @@ import { Coleta } from './Coleta';
 import { Separacao } from './Separacao';
 import { Plantao } from './Plantao';
 import { Raiox } from './Raiox';
+import { Trajeto } from './Trajeto';
+import { Ponto } from './Ponto';
+import { Indicacao } from './Indicacao';
+import { Troco } from './Troco';
 import { ShellContext, useShell, type GameProps } from './shell-context';
 import { useAmbient } from '../sound';
 import './arcade.css';
@@ -65,6 +69,10 @@ const GAMES: Record<string, ComponentType<GameProps<never>>> = {
   separacao: Separacao,
   plantao: Plantao,
   raiox: Raiox,
+  trajeto: Trajeto,
+  ponto: Ponto,
+  indicacao: Indicacao,
+  troco: Troco,
 };
 
 /** Casca dos novos mini jogos (doc 42): contagem, relógio, pausa, som, giro da tela e fim. */

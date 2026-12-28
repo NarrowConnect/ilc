@@ -295,6 +295,24 @@ export const TOWN_WORKS = [
     site: { x: 35, y: 14, rot: 0 },
     phase: 2,
   },
+  {
+    id: 'terminal',
+    name: 'Terminal de Ônibus',
+    kind: 'terminal_onibus',
+    service: 'lazer',
+    serves: 'Transporte e lazer',
+    site: { x: 13, y: 6, rot: 0 },
+    phase: 2,
+  },
+  {
+    id: 'ponto_taxi',
+    name: 'Ponto de Táxi',
+    kind: 'ponto_taxi',
+    service: 'lazer',
+    serves: 'Transporte e lazer',
+    site: { x: 18, y: 7, rot: 0 },
+    phase: 1,
+  },
 ] as const satisfies readonly TownWorkDef[];
 export type TownWorkId = (typeof TOWN_WORKS)[number]['id'];
 export const TOWN_WORK_IDS = TOWN_WORKS.map((w) => w.id) as [TownWorkId, ...TownWorkId[]];
@@ -356,6 +374,8 @@ export const DEFAULT_TOWN_WORKS: Record<TownWorkId, TownWorkSpec> = {
   aeroporto_3: { open: true, tabua: 2500, aco: 3000, days: 14, people: 0 },
   reciclagem: { open: true, tabua: 900, aco: 700, days: 4, people: 25_000 },
   socorro: { open: true, tabua: 900, aco: 600, days: 4, people: 25_000 },
+  terminal: { open: true, tabua: 900, aco: 900, days: 5, people: 25_000 },
+  ponto_taxi: { open: true, tabua: 400, aco: 200, days: 2, people: 15_000 },
 };
 
 const points = z.number().int().min(0).max(100);
@@ -478,6 +498,7 @@ export interface TownSource {
 /** Nome do que soma além das obras, em cada conta. */
 const EXTRA: Partial<Record<TownService, string>> = {
   esgoto: 'Chamados de hoje',
+  lazer: 'Chamados de hoje',
   saude: 'Pesquisas e chamados de hoje',
   educacao: 'Quizzes de hoje',
   seguranca: 'Chamados de hoje',

@@ -49,8 +49,8 @@ export function coletaFar(p: Pick<ColetaPublic, 'shut'>, from: number): number[]
     }
   return far;
 }
-/** Quadras do menor caminho que passa por todos os sacos. */
-export function coletaBest(p: Omit<ColetaPublic, 'fuel'>): number {
+/** Quadras do menor caminho que passa por todos os sacos; com `back`, ele ainda volta ao começo. */
+export function coletaBest(p: Omit<ColetaPublic, 'fuel'>, back = false): number {
   const n = p.bags.length;
   const between = p.bags.map((b) => {
     const far = coletaFar(p, b);
@@ -70,10 +70,11 @@ export function coletaBest(p: Omit<ColetaPublic, 'fuel'>): number {
         if (v < best[k]!) best[k] = v;
       }
     }
-  return Math.min(...best.slice(((1 << n) - 1) * n));
+  return Math.min(...p.bags.map((b, i) => best[((1 << n) - 1) * n + i]! + (back ? first[b]! : 0)));
 }
 
-function streets(r: Rand, closed: number): ColetaPublic['shut'] {
+/** Sorteia as ruas em obra sem isolar nenhuma esquina. */
+export function coletaStreets(r: Rand, closed: number): ColetaPublic['shut'] {
   const all: ColetaPublic['shut'] = [];
   for (let c = 0; c < N; c++) {
     if (c % COLETA.cols < COLETA.cols - 1) all.push([c, 1]);
@@ -109,7 +110,7 @@ export const coleta: ArcadeGame<ColetaPublic, null> = {
     const p = {
       start,
       bags: Array.from({ length: bags }, () => free.splice(roll(r, free.length), 1)[0]!),
-      shut: streets(r, closed),
+      shut: coletaStreets(r, closed),
     };
     return { pub: { ...p, fuel: coletaBest(p) + spare }, secret: null };
   },
