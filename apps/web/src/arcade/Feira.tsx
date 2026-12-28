@@ -174,7 +174,11 @@ export function Feira({ board }: GameProps<arcade.FeiraPublic>) {
         if (s.won) play('venceu');
         if (swept) {
           const points = `+${(s.points - before).toLocaleString('pt-BR')} pontos`;
-          setShout({ id: nextId++, text: points, note: spare ? `${spareText} no Feirão` : 'no Feirão' });
+          setShout({
+            id: nextId++,
+            text: points,
+            note: spare > 1 ? `com as ${spare} jogadas que sobraram` : 'no Feirão',
+          });
         }
         await wait(swept ? 1300 : s.won ? 700 : 500);
         if (alive.current) shell.finish(moves.current);
