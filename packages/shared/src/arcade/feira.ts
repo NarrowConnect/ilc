@@ -3,10 +3,12 @@ import {
   clampScore,
   moveList,
   newSeed,
+  phaseStars,
   roll,
   seeded,
   tuple,
   type ArcadeGame,
+  type PhaseHelps,
   type Rand,
 } from './base.js';
 import { FEIRA_PHASES, type FeiraGoal } from './feira-phases.js';
@@ -36,7 +38,7 @@ export const FEIRA_ANTS = 9;
 export const FEIRA_HELPS = ['martelo', 'jogadas', 'mistura'] as const;
 export type FeiraHelp = (typeof FEIRA_HELPS)[number];
 /** Quantas de cada a pessoa tem: [martelo, jogadas, mistura]. */
-export type FeiraHelps = [number, number, number];
+export type FeiraHelps = PhaseHelps;
 
 export const feiraSpecial = (v: FeiraCell) =>
   v === FEIRA_PROMO ? 4 : v >= 10 && v < 40 ? Math.floor(v / 10) : 0;
@@ -632,10 +634,6 @@ function close(p: FeiraPublic, t: Table, used: number, helped: FeiraHelps, moved
 export const feiraDone = (p: FeiraPublic, s: Pick<FeiraState, 'got' | 'points'>): number[] =>
   p.goals.map((g, i) => Math.min(g.n, g.kind === 'points' ? s.points : s.got[i]!));
 
-/** Estrelas de uma partida vencida: 1, 2 ou 3 pelos pontos. Sem vencer, zero. */
-export const feiraStars = (p: Pick<FeiraPublic, 'stars'>, won: boolean, points: number): 0 | 1 | 2 | 3 =>
-  !won ? 0 : points >= p.stars[1] ? 3 : points >= p.stars[0] ? 2 : 1;
-
 /** Nota: cumprir tudo vale 100, mesmo na última jogada; perder fica sempre abaixo da nota mínima. */
 export function feiraScore(p: FeiraPublic, s: FeiraState): number {
   if (s.won) return 100;
@@ -702,26 +700,15 @@ export const feira: ArcadeGame<FeiraPublic, null> = {
       summary: {
         phase: pub.phase,
         won: s.won ? 1 : 0,
-        stars: feiraStars(pub, s.won, s.points),
+        stars: phaseStars(pub, s.won, s.points),
         points: s.points,
         goals: pub.goals.filter((g, i) => done[i]! >= g.n).length,
         total: pub.goals.length,
         moves: s.used,
-        martelo: s.helped[0],
-        jogadas: s.helped[1],
-        mistura: s.helped[2],
+        helped0: s.helped[0],
+        helped1: s.helped[1],
+        helped2: s.helped[2],
       },
     };
   },
 };
-
-/**
- * Ajudas que a fase rende, na ordem de `FEIRA_HELPS`: uma na primeira vez com 3 estrelas, e uma de
- * cada ao vencer pela primeira vez uma fase múltipla de 5. `before` são as estrelas que já tinha.
- */
-export function feiraGift(phase: number, before: number, now: number): FeiraHelps {
-  const gift: FeiraHelps = [0, 0, 0];
-  if (now >= 3 && before < 3) gift[phase % 3]!++;
-  if (now > 0 && !before && phase % 5 === 0) gift.forEach((n, i) => (gift[i] = n + 1));
-  return gift;
-}

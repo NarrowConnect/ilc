@@ -3,7 +3,7 @@ import {
   careerMembers,
   createDb,
   feedFollows,
-  feiraPhases,
+  phaseWins,
   prepareTestDatabase,
   seedDefaults,
   settings,
@@ -16,9 +16,9 @@ import {
   ActivityRegistry,
   arcadeCode,
   arcadeLevel,
-  feiraMap,
-  feiraRanking,
-  feiraRestart,
+  phaseMap,
+  phaseRanking,
+  phaseRestart,
   bootstrapState,
   claimMission,
   completeOnboarding,
@@ -263,12 +263,17 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
       }
       throw new Error('não venceu');
     };
-    expect(await feiraMap(db, u)).toMatchObject({ open: 1, helps: [1, 1, 1], phases: [], finished: false });
+    expect(await phaseMap(db, u, 'feira')).toMatchObject({
+      open: 1,
+      helps: [1, 1, 1],
+      phases: [],
+      finished: false,
+    });
     expect(await codeOf(open(u, 2))).toBe('PHASE_LOCKED');
     // Embaralhar antes de começar gasta a ajuda; vencer vale a nota cheia.
     const r = await win(u, undefined, [[0, 4]]);
     expect(r.score).toBe(100);
-    const m = await feiraMap(db, u);
+    const m = await phaseMap(db, u, 'feira');
     expect(m).toMatchObject({ open: 2, phases: [{ phase: 1 }] });
     const spent = m.helps[2];
     expect(spent).toBeLessThanOrEqual(1);
@@ -279,17 +284,66 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
     await win(friend);
     await win(other);
     await db.insert(feedFollows).values({ followerId: u, followedId: friend });
-    const rank = (await feiraRanking(db, u, 1)).items;
+    const rank = (await phaseRanking(db, u, 'feira', 1)).items;
     expect(rank.map((x) => x.userId).sort()).toEqual([u, friend].sort());
     expect(rank.find((x) => x.me)!.userId).toBe(u);
     expect(rank[0]).not.toHaveProperty('points');
 
     // Recomeçar só depois da última, e as ajudas ficam.
-    expect(await codeOf(feiraRestart(db, u))).toBe('MAP_NOT_FINISHED');
-    await db.insert(feiraPhases).values({ userId: u, round: 1, phase: 40, stars: 1, points: 10 });
-    const helps = (await feiraMap(db, u)).helps;
-    expect(await feiraRestart(db, u)).toEqual({ open: 1, round: 2, phases: [], helps, finished: false });
-    expect((await feiraRanking(db, u, 1)).items).toHaveLength(2);
+    expect(await codeOf(phaseRestart(db, u, 'feira'))).toBe('MAP_NOT_FINISHED');
+    await db
+      .insert(phaseWins)
+      .values({ userId: u, game: 'feira', round: 1, phase: 40, stars: 1, points: 10 });
+    const helps = (await phaseMap(db, u, 'feira')).helps;
+    expect(await phaseRestart(db, u, 'feira')).toEqual({
+      open: 1,
+      round: 2,
+      phases: [],
+      helps,
+      finished: false,
+    });
+    expect((await phaseRanking(db, u, 'feira', 1)).items).toHaveLength(2);
+  }, 60_000);
+
+  it('Balões: escolha na fila, ajuda gasta e mapa separado do da Feira', async () => {
+    const u = await citizen();
+    let clock = 0;
+    const open = () =>
+      startSession(db, registry, u, arcadeCode('baloes'), { tz: TZ, now: at((clock += 1000)) });
+    let score = 0;
+    for (let i = 0; i < 15 && score < 100; i++) {
+      const s = await open();
+      const { board } = s.public as { board: arcade.BaloesPublic };
+      // Começa com o arco-íris guardado, se ainda houver, e depois mira onde mais avança.
+      const help = board.helps[1] > 0;
+      const moves: unknown[] = help ? [[1, 1]] : [];
+      let st = arcade.baloesStart(board);
+      if (help) st = arcade.baloesHelp(board, st, 1);
+      while (!st.done && st.used < st.shots) {
+        let best: { v: number; i: number; aim: number; n: arcade.BaloesState } | null = null;
+        for (const i of [0, 1, 2]) {
+          const from = i ? arcade.baloesPick(board, st, i) : st;
+          for (let aim = -280; aim <= 280; aim += 40) {
+            const n = arcade.baloesShoot(board, from, aim);
+            const v = n.got[0]! * 100 + n.points;
+            if (!best || v > best.v) best = { v, i, aim, n };
+          }
+        }
+        if (best!.i) moves.push([0, best!.i]);
+        moves.push(best!.aim);
+        st = best!.n;
+      }
+      const r = await finishSession(db, registry, u, s.sessionId, { moves }, { now: at(clock + 60) });
+      score = r.score;
+    }
+    expect(score).toBe(100);
+    const m = await phaseMap(db, u, 'baloes');
+    expect(m).toMatchObject({ open: 2, phases: [{ phase: 1 }] });
+    expect(m.helps[1]).toBeLessThanOrEqual(1);
+    expect((await phaseMap(db, u, 'feira')).open).toBe(1);
+    expect((await phaseRanking(db, u, 'baloes', 1)).items).toHaveLength(1);
+    expect((await phaseRanking(db, u, 'feira', 1)).items).toHaveLength(0);
+    expect(await codeOf(phaseMap(db, u, 'corrida'))).toBe('NO_PHASES');
   }, 60_000);
 
   it('formato estranho é resposta inválida, e não erro do servidor', async () => {

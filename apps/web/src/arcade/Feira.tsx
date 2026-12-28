@@ -1,16 +1,16 @@
 import { arcade } from '@nd/shared';
-import { Move, Plus, Shuffle, Sparkles, Star } from 'lucide-react';
+import { Move, Sparkles, Star } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { play } from '../spy/sound';
-import { buzz, tap } from '../spy/tap';
-import { Button } from '../ui';
-import { crateArt, goalArt, goalName, hammerArt, HELP_NAMES, pieceArt } from './feira-art';
+import { buzz } from '../spy/tap';
+import { crateArt, goalArt, goalName, pieceArt } from './feira-art';
+import { phaseBook } from './phase-book';
+import { GoalRow, HelpBar, MoreOffer, PointsBar } from './phase-ui';
 import { Chip, Clock, Hud } from './Shell';
 import { useShell, type GameProps } from './shell-context';
 
 const {
   FEIRA,
-  FEIRA_HELPS,
   FEIRA_PARCEL,
   FEIRA_PROMO,
   feiraCanHelp,
@@ -287,8 +287,6 @@ export function Feira({ board }: GameProps<arcade.FeiraPublic>) {
 
   const left = feiraLeft(board, turn);
   const done = feiraDone(board, view);
-  const [two, three] = board.stars;
-  const full = three * 1.1;
   // Acabaram as jogadas, mas ainda há jogadas extras guardadas.
   const offer = left <= 0 && !turn.done && turn === st.current;
 
@@ -298,39 +296,25 @@ export function Feira({ board }: GameProps<arcade.FeiraPublic>) {
         <Chip icon={<Move size={20} />} note={left === 1 ? 'jogada' : 'jogadas'}>
           {Math.max(0, left)}
         </Chip>
-        <div className="fe-stars" role="img" aria-label={`${view.points} pontos`}>
-          <b>{view.points.toLocaleString('pt-BR')}</b>
-          <i style={{ '--v': `${Math.min(100, (view.points / full) * 100)}%` } as CSSProperties} />
-          {[0, two, three].map((n, i) => (
-            <Star
-              key={n}
-              size={17}
-              className={view.points >= n && (i > 0 || view.points > 0) ? 'on' : ''}
-              style={{ left: `calc(12px + (100% - 24px) * ${n / full})` }}
-            />
-          ))}
-        </div>
+        <PointsBar points={view.points} stars={board.stars} />
         <Clock seconds={890} onEnd={() => shell.finish(moves.current)} />
       </Hud>
-      <div className="fe-orders" style={{ '--n': board.goals.length } as CSSProperties}>
-        {board.goals.map((g, i) => {
+      <GoalRow
+        goals={board.goals.map((g, i) => {
           const img = goalArt(g);
-          return (
-            <div className={`fe-order ${done[i]! >= g.n ? 'ok' : ''}`} key={i}>
-              {img ? (
-                <img src={img} alt={goalName(g)} />
-              ) : (
-                <span className={`fe-goal ${g.kind}`} role="img" aria-label={goalName(g)}>
-                  {g.kind === 'points' ? <Star size={26} fill="currentColor" /> : <Sparkles size={24} />}
-                </span>
-              )}
-              <b>{done[i]!.toLocaleString('pt-BR')}</b>
-              <small>de {g.n.toLocaleString('pt-BR')}</small>
-              <i style={{ '--v': `${(done[i]! / g.n) * 100}%` } as CSSProperties} />
-            </div>
-          );
+          return {
+            n: g.n,
+            done: done[i]!,
+            art: img ? (
+              <img src={img} alt={goalName(g)} />
+            ) : (
+              <span className={`fe-goal ${g.kind}`} role="img" aria-label={goalName(g)}>
+                {g.kind === 'points' ? <Star size={26} fill="currentColor" /> : <Sparkles size={24} />}
+              </span>
+            ),
+          };
         })}
-      </div>
+      />
       <div className={`fe-stall ${beams.some((b) => b.wide > 0 || b.kind === 'promo') ? 'shake' : ''}`}>
         <div
           className={`fe-grid ${hammer ? 'aim' : ''}`}
@@ -411,44 +395,20 @@ export function Feira({ board }: GameProps<arcade.FeiraPublic>) {
         </div>
       ) : null}
       {hammer ? <div className="arc-tip fe-tip">Toque onde o martelo vai bater</div> : null}
-      <div className="fe-helps">
-        {FEIRA_HELPS.map((h, k) => {
-          const n = board.helps[k]! - turn.helped[k]!;
-          const can = feiraCanHelp(board, turn, k);
-          return (
-            <button
-              key={h}
-              className={k === 0 && hammer ? 'on' : ''}
-              disabled={!can}
-              aria-label={`${HELP_NAMES[h].name}: ${n}. ${HELP_NAMES[h].text}`}
-              {...tap(() => (k === 0 ? can && !busy.current && setHammer((x) => !x) : void help(k)))}
-            >
-              {k === 0 ? (
-                <img src={hammerArt()} alt="" />
-              ) : k === 1 ? (
-                <Plus size={26} />
-              ) : (
-                <Shuffle size={24} />
-              )}
-              <span>{HELP_NAMES[h].name}</span>
-              <b>{n}</b>
-            </button>
-          );
-        })}
-      </div>
+      <HelpBar
+        helps={phaseBook('feira').helps}
+        left={(k) => board.helps[k]! - turn.helped[k]!}
+        can={(k) => feiraCanHelp(board, turn, k)}
+        on={hammer ? 0 : null}
+        use={(k) => (k === 0 ? !busy.current && setHammer((x) => !x) : void help(k))}
+      />
       {offer ? (
-        <div className="arc-paused fe-offer" role="dialog" aria-label="Acabaram as jogadas">
-          <h2 className="title">Acabaram as jogadas</h2>
-          <p>
-            Você tem {board.helps[1]} {board.helps[1] === 1 ? 'ajuda' : 'ajudas'} de mais 5 jogadas.
-          </p>
-          <Button block onClick={() => void help(1)}>
-            <Plus size={18} /> Usar e continuar
-          </Button>
-          <Button block variant="secondary" onClick={() => shell.finish(moves.current)}>
-            Encerrar a partida
-          </Button>
-        </div>
+        <MoreOffer
+          what="as jogadas"
+          helps={[0, board.helps[1], 0]}
+          use={(k) => void help(k)}
+          end={() => shell.finish(moves.current)}
+        />
       ) : null}
     </>
   );

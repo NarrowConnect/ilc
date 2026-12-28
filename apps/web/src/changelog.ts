@@ -18,6 +18,13 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'baloes-fases',
+    art: 'baloes',
+    title: 'Balões da Praça com 40 fases',
+    text: 'Escolha o balão da fila, ganhe balões especiais e junte dois para um efeito maior.',
+    route: '/jogos#baloes',
+  },
+  {
     id: 'feira-fases',
     art: 'feira',
     title: 'Feira Nacional com 40 fases',

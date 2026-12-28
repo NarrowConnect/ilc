@@ -29,7 +29,7 @@ import { bots } from './bots.js';
 
 /** Poucas partidas bastam para o teste; a tabela do doc 42 usa mais. */
 const PLAYS = process.env.ARCADE_TABLE ? 100 : 8;
-const run = (id: string, level: 1 | 2 | 3, skill: number, seed: number) => {
+const run = (id: string, level: number, skill: number, seed: number) => {
   const g = ALL_ARCADE.find((x) => x.id === id)!;
   const { pub, secret } = g.setup(seeded(seed), level);
   // O que o servidor guarda passa pelo banco como JSON.
@@ -37,7 +37,7 @@ const run = (id: string, level: 1 | 2 | 3, skill: number, seed: number) => {
   const moves = bots[id]!(pub as never, skill, seeded(seed * 31 + 7), secret as never);
   return { g, ...wire, moves, out: g.replay(wire.pub, wire.secret, moves) };
 };
-const mean = (id: string, level: 1 | 2 | 3, skill: number) => {
+const mean = (id: string, level: number, skill: number) => {
   let sum = 0;
   for (let i = 1; i <= PLAYS; i++) sum += run(id, level, skill, i * 7919).out.score;
   return sum / PLAYS;
@@ -58,7 +58,9 @@ describe('novos mini jogos: regras (doc 41)', () => {
     });
 
     it(`${g.title}: quem joga com atenção passa, e quem se distrai rende menos`, () => {
-      const table = ARCADE_LEVELS.map((l) => [mean(g.id, l, 1), mean(g.id, l, 0)]);
+      // Nos jogos com fases, as primeiras são de aprender e quase todos vencem: mede no meio do mapa.
+      const levels = g.phases ? [5, 20, 30] : ARCADE_LEVELS;
+      const table = levels.map((l) => [mean(g.id, l, 1), mean(g.id, l, 0)]);
       if (process.env.ARCADE_TABLE)
         console.log(g.id, table.map((r) => r.map(Math.round).join('/')).join('  '));
       for (const [good, bad] of table) {
