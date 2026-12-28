@@ -1673,7 +1673,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** passos com desenhos para cada navegador, botão para sair de outros aplicativos para o Safari, botão fixo no login e em Mais, "Já instalei" e entrada automática no ícone para quem instala já conectado ([doc 05](05_FASE1_IDENTIDADE_CARTEIRA.md), seção 5).
 - **Defeito corrigido junto:** Safari e ícone usavam a mesma sessão, e um derrubava o outro.
 - **Conferido:** teste novo no servidor e telas no navegador simulando iPhone. **Sem** migration, parâmetro novo ou APK novo.
-- **Pendente:** testar num iPhone de verdade; autorização do dono para a `main`; depois, deploy de `ilc-api` e `ilc`, nessa ordem.
+- **Enviado à `main`** em 28/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api` e `ilc`, nessa ordem, e o teste num iPhone de verdade.
 
 ---
 
