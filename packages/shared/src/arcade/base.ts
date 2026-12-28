@@ -32,6 +32,8 @@ export interface ArcadeGame<Pub = unknown, Secret = unknown> {
   career?: string;
   grade: 1 | 2 | 3 | 4 | 5;
   landscape?: boolean;
+  /** Jogo com mapa de fases: quantas são. Nele, `level` é o número da fase, e não o nível de 1 a 3. */
+  phases?: number;
   minSeconds: number;
   maxSeconds: number;
   /**

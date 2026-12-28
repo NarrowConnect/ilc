@@ -1,0 +1,246 @@
+/* Mapa de fases da Feira Nacional (doc 55). */
+.fm-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fm-top > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.gold {
+  color: var(--gold);
+}
+.fm-top button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.fm-top img {
+  width: 24px;
+}
+.fm-round {
+  margin: 0;
+}
+.fm-map {
+  position: relative;
+  margin: 0 calc(var(--gutter) * -1);
+  overflow: hidden;
+}
+.fm-place {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.fm-place.p0 {
+  background: #2c5a3c;
+}
+.fm-place.p1 {
+  background: #7a4a2b;
+}
+.fm-place.p2 {
+  background: #22567a;
+}
+.fm-place.p3 {
+  background: #7a2b3a;
+}
+/* Toldo de feira na divisa entre um lugar e outro. */
+.fm-place::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  background: repeating-linear-gradient(90deg, #e0524a 0 26px, #fbfaf6 26px 52px);
+  -webkit-mask: radial-gradient(13px 22px at 13px 0, #000 97%, transparent) 0 0 / 26px 100%;
+  mask: radial-gradient(13px 22px at 13px 0, #000 97%, transparent) 0 0 / 26px 100%;
+}
+.fm-place h2 {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 30px;
+  margin: 0;
+  max-width: 34%;
+  color: #fff;
+  font-size: 19px;
+  line-height: 1.15;
+}
+.fm-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fm-map > svg path {
+  fill: none;
+  stroke: #f4e0b5;
+  stroke-width: 12;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+/* Barraca ao lado do caminho, com o que a fase pede. */
+.fm-stall {
+  position: absolute;
+  display: grid;
+  place-items: end center;
+  width: 84px;
+  height: 74px;
+  margin: -37px 0 0 -42px;
+  padding-bottom: 5px;
+  border-radius: 8px 8px 5px 5px;
+  background:
+    repeating-linear-gradient(90deg, #e0524a 0 14px, #fbfaf6 14px 28px) 0 0 / 100% 20px no-repeat,
+    linear-gradient(#a8764c, #8a5f3d) 0 100% / 100% 16px no-repeat,
+    rgba(0, 0, 0, 0.22);
+}
+.fm-stall img {
+  width: 48px;
+}
+.fm-node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  padding: 0;
+  border: 4px solid #f4e0b5;
+  border-radius: 50%;
+  background: #fff;
+  color: #1a1405;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.28);
+}
+.fm-node.shut {
+  background: #55606f;
+  color: #dfe5ee;
+}
+.fm-node.now {
+  width: 68px;
+  height: 68px;
+  margin: -34px 0 0 -34px;
+  border-color: #fff;
+  background: var(--gold);
+  font-size: 24px;
+  animation: fm-now 1.3s ease-in-out infinite alternate;
+}
+@keyframes fm-now {
+  to {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 0 rgba(0, 0, 0, 0.22);
+  }
+}
+.fm-node .fm-stars {
+  position: absolute;
+  top: calc(100% - 9px);
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: #0b1018;
+}
+.fm-stars {
+  display: inline-flex;
+  gap: 1px;
+}
+.fm-stars svg {
+  color: #7c8aa3;
+}
+.fm-stars svg.on {
+  color: var(--gold);
+  fill: currentColor;
+}
+.fm-phase {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fm-phase p {
+  margin: 0;
+}
+.fm-phase .sheet-foot p {
+  margin-bottom: 10px;
+}
+.fm-moves {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.fm-goals {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fm-goals li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 74px;
+}
+.fm-goals img {
+  width: 58px;
+}
+.fm-goals li > svg {
+  margin: 12px;
+}
+.fm-goals b {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.fm-goals li > span:last-child {
+  color: var(--muted);
+  font-size: 14px;
+}
+.fm-dust {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin: 4px;
+  border-radius: 12px;
+  background: repeating-linear-gradient(45deg, #b8926b 0 6px, #a37f5a 6px 12px);
+  color: #fff;
+}
+.fm-tip {
+  line-height: 1.45;
+}
+.fm-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fm-rank li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fm-rank b {
+  min-width: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.fm-rank .me span {
+  font-weight: 750;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fm-node.now {
+    animation: none;
+  }
+}

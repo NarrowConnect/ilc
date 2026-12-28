@@ -14,7 +14,7 @@ import {
   type CorridaAction,
   type CorridaPublic,
 } from './corrida.js';
-import { feiraMoves, feiraStart, feiraSwap, type FeiraPublic, type FeiraState } from './feira.js';
+import { feiraDone, feiraMoves, feiraStart, feiraSwap, type FeiraPublic, type FeiraState } from './feira.js';
 import { BAU_VIEW, bauDrop, bauFill, bauStart, type BauPublic } from './bau.js';
 import { campoCan, campoOpen, campoSafe, campoStart, type CampoPublic } from './campo.js';
 import { contradicaoAnswer, type ContradicaoPublic } from './contradicao.js';
@@ -276,16 +276,33 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
   feira(p: FeiraPublic, skill, r) {
     let s = feiraStart(p);
     const out: [number, number][] = [];
-    const need = (x: FeiraState) => p.orders.reduce((a, o, i) => a + Math.min(1, x.got[i]! / o.amount), 0);
+    // Avanço nos objetivos; poeira grossa, caixote rachado, rede solta e encomenda mais baixa também contam.
+    const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+    const want = new Set(p.goals.map((g) => g.kind));
+    const value = (x: FeiraState) => {
+      const done = feiraDone(p, x);
+      const goals = p.goals.reduce((a, g, i) => a + (done[i]! / g.n) * 100, 0);
+      const low = x.grid.reduce((a, v, i) => a + (v === 50 ? Math.floor(i / 8) : 0), 0);
+      return (
+        (x.won ? 1e6 : 0) +
+        goals -
+        sum(x.dust) * (want.has('dust') ? 1.5 : 0) -
+        sum(x.crate.map((c) => Math.min(c, 3))) * (want.has('crate') ? 1.5 : 0.7) -
+        sum(x.net) +
+        low * 2 +
+        (x.points - s.points) / 100
+      );
+    };
     while (!s.done) {
-      const all = feiraMoves(s.grid);
-      // Quem presta atenção escolhe a troca que mais avança os pedidos.
+      const all = feiraMoves(s);
+      // Quem presta atenção escolhe a troca que mais avança os objetivos.
       const m =
         r() < skill
-          ? all.map((x) => ({ x, v: need(feiraSwap(p, s, x[0], x[1])) })).sort((a, b) => b.v - a.v)[0]!.x
+          ? all.map((x) => ({ x, v: value(feiraSwap(p, s, x[0], x[1]).state) })).sort((a, b) => b.v - a.v)[0]!
+              .x
           : all[roll(r, all.length)]!;
       out.push(m);
-      s = feiraSwap(p, s, m[0], m[1]);
+      s = feiraSwap(p, s, m[0], m[1]).state;
     }
     return out;
   },

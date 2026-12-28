@@ -48,4 +48,5 @@ export * from './push.js';
 export * from './spy.js';
 export * from './spy-community.js';
 export * from './arcade.js';
+export * from './feira.js';
 export * from './maintenance.js';

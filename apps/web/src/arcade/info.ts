@@ -13,9 +13,9 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     '20 andares valem a nota cheia.',
   ],
   feira: [
-    'Deslize um produto para o lado e junte três iguais.',
-    'Quatro criam um carrinho, que limpa a linha. Cinco criam uma promoção, que recolhe todos os iguais.',
-    'Complete os três pedidos em 25 jogadas.',
+    'Deslize um produto e junte três iguais. Cumpra os objetivos da fase antes de acabarem as jogadas.',
+    'Quatro em linha criam um carrinho, que limpa a linha ou a coluna. Em L ou T criam uma cesta, que recolhe em volta. Cinco em linha criam uma promoção, que recolhe todos os iguais.',
+    'Troque duas peças especiais entre si para um efeito maior.',
   ],
   baloes: [
     'Arraste para mirar e solte. Três da mesma cor estouram, e os que ficarem soltos caem.',
@@ -118,7 +118,10 @@ export function arcadeSummary(id: arcade.ArcadeId, s: Record<string, number>): s
   if (id === 'fronteira') return `${s.hits} de ${s.total} decisões certas`;
   if (id === 'obras')
     return `${s.floors} ${s.floors === 1 ? 'andar' : 'andares'}, ${s.perfects} ${s.perfects === 1 ? 'perfeito' : 'perfeitos'}`;
-  if (id === 'feira') return `${s.orders} de 3 pedidos, em ${s.moves} jogadas`;
+  if (id === 'feira')
+    return s.won
+      ? `Fase ${s.phase} vencida em ${s.moves} ${s.moves === 1 ? 'jogada' : 'jogadas'}`
+      : `Fase ${s.phase}: ${s.goals} de ${s.total} ${s.total === 1 ? 'objetivo' : 'objetivos'}`;
   if (id === 'baloes') return `${s.popped} balões estourados em ${s.shots} tiros`;
   if (id === 'corrida') return `${s.distance} metros, ${s.deliveries} de ${s.boxes} entregas`;
   if (id === 'dados') return `${s.hits} de ${s.total} gráficos certos`;

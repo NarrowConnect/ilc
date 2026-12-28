@@ -18,6 +18,13 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'feira-fases',
+    art: 'feira',
+    title: 'Feira Nacional com 40 fases',
+    text: 'Peças novas que combinam, obstáculos, estrelas e ajudas para ganhar jogando.',
+    route: '/jogos',
+  },
+  {
     id: 'mapa-maior',
     art: 'mundo',
     title: 'O bairro cresceu',

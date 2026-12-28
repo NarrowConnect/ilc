@@ -44,7 +44,7 @@ export interface ActivityDefinition<Pub = unknown, Secret = unknown> {
   /** Monta a partida: o que o cliente vê e o gabarito que fica só no servidor. */
   start(
     rng: Rng,
-    ctx: { db: Db; userId: string; now: Date },
+    ctx: { db: Db; userId: string; now: Date; level?: number | undefined },
   ): { public: Pub; secret: Secret } | Promise<{ public: Pub; secret: Secret }>;
   /** Corrige a resposta e devolve a nota de 0 a 100. Lança DomainError para resposta malformada. */
   grade(secret: Secret, submission: unknown): Graded;
@@ -125,12 +125,13 @@ export async function startSession(
   registry: ActivityRegistry,
   userId: string,
   code: string,
-  opts: { tz: string; now?: Date },
+  /** `level`: fase escolhida, nos jogos com mapa; o jogo confere se ela já abriu. */
+  opts: { tz: string; now?: Date; level?: number | undefined },
 ): Promise<StartedSession> {
   const def = registry.get(code);
   const now = opts.now ?? new Date();
   const seed = randomBytes(16).toString('hex');
-  const built = await def.start(rngFromSeed(seed), { db, userId, now });
+  const built = await def.start(rngFromSeed(seed), { db, userId, now, level: opts.level });
 
   return db.transaction(async (tx) => {
     await tx

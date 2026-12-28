@@ -53,6 +53,7 @@ export function FinaleView({
   detail,
   prize,
   quiet,
+  levelUpText = 'Próximo nível aberto',
 }: {
   f: Finale;
   art?: ReactNode;
@@ -61,6 +62,7 @@ export function FinaleView({
   prize?: ((skip: boolean) => ReactNode) | null;
   /** O jogo já tocou o próprio fim. */
   quiet?: boolean;
+  levelUpText?: string;
 }) {
   const [skip, setSkip] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -119,7 +121,7 @@ export function FinaleView({
         <div className="finale-tags" style={{ animationDelay: `${BEAT.prize}ms` }}>
           {f.levelUp ? (
             <span>
-              <TrendingUp size={17} /> Próximo nível aberto
+              <TrendingUp size={17} /> {levelUpText}
             </span>
           ) : null}
           {f.record ? (

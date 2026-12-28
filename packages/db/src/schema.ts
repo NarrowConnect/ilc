@@ -1935,6 +1935,49 @@ export const feedFollows = pgTable(
   ],
 );
 
+// ───────────────────────────── Feira Nacional: mapa de fases (doc 55) ─────────────────────────────
+
+/** Volta no mapa e ajudas guardadas. Recomeçar o mapa sobe a volta e não mexe nas ajudas. */
+export const feiraPlayers = pgTable(
+  'feira_players',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id),
+    round: integer('round').notNull().default(1),
+    hammer: integer('hammer').notNull().default(1),
+    extra: integer('extra').notNull().default(1),
+    shuffle: integer('shuffle').notNull().default(1),
+  },
+  (t) => [
+    check(
+      'feira_players_range',
+      sql`${t.round} >= 1 and ${t.hammer} >= 0 and ${t.extra} >= 0 and ${t.shuffle} >= 0`,
+    ),
+  ],
+);
+
+/** Melhor resultado de cada fase vencida, por volta. Só estrelas e pontos do jogo: nada aqui vale Đ. */
+export const feiraPhases = pgTable(
+  'feira_phases',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    round: integer('round').notNull(),
+    phase: integer('phase').notNull(),
+    stars: integer('stars').notNull(),
+    points: integer('points').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.round, t.phase] }),
+    check('feira_phases_stars', sql`${t.stars} between 1 and 3`),
+  ],
+);
+
 // ───────────────────────────── Copa Nacional de Inteligência (doc 31) ─────────────────────────────
 
 /** Edição da Copa. Os prêmios são copiados da Configuração na abertura: o anunciado é o que vale. */

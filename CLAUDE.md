@@ -58,6 +58,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Miniaturas do bairro, promoção e serviços militares       | `docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`                           |
 | Revisão da experiência do jogador e atalhos do Mundo      | `docs/50_REVISAO_DE_UX.md`                                               |
 | Constituição para ler e hino                              | `docs/54_CONSTITUICAO_E_HINO.md`                                         |
+| Feira Nacional: fases, peças, ajudas e dificuldade        | `docs/55_FEIRA_NACIONAL.md`                                              |
 | Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)              | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                           | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -203,6 +204,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - terrenos dos cidadãos (CNP) no mapa;
   - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`);
   - seis mini jogos em 3D nos prédios (doc 42), com três níveis e o interruptor `arcade.open`; jogo novo entra em `ARCADE_GAMES` e ganha miniatura em `art/mini`, e a tela nunca tem regra própria;
+  - Feira Nacional com mapa de 40 fases (doc 55): `ArcadeGame.phases` faz o `level` ser a fase; vencer vale sempre 100 e as estrelas saem dos pontos; ajudas só se ganham jogando, nunca com Đ;
   - dois jogos por carreira (doc 43), em `CAREER_GAMES`: só para quem está nela, rendem XP e cumprem a missão, nunca pagam Đ por partida;
   - aceleradores proporcionais (inventário append-only) e obras com duração real no terreno;
   - empresas (CNE) da cadeia agrícola num lote comprado do Estado, ciclos de produção e Mercado Nacional da população virtual (doc 14);

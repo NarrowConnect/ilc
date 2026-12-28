@@ -27,6 +27,7 @@ export * from './baloes.js';
 export * from './carga.js';
 export * from './corrida.js';
 export * from './feira.js';
+export * from './feira-phases.js';
 export * from './fronteira.js';
 export * from './obras.js';
 export * from './dados.js';

@@ -109,7 +109,7 @@ export function Games() {
       id={g.id}
       title={g.title}
       about={g.ready ? rewardSummary(g) : 'Sem conteúdo'}
-      note={g.locked ? g.career!.name : g.level ? `Nível ${g.level}` : undefined}
+      note={g.locked ? g.career!.name : g.level ? `${g.phases ? 'Fase' : 'Nível'} ${g.level}` : undefined}
       badge={g.locked ? <Lock size={14} /> : worthToday(g) ? <Prize g={g} /> : undefined}
       dim={g.locked}
       disabled={!g.ready}

@@ -178,7 +178,7 @@ describe('novos mini jogos: regras (doc 41)', () => {
     expect(baloesShoot(p, s, 40)).toEqual(once);
     const f = feira.setup(seeded(3), 2).pub;
     const t = feiraStart(f);
-    const [cell, dir] = feiraMoves(t.grid)[0]!;
+    const [cell, dir] = feiraMoves(t)[0]!;
     expect(feiraSwap(f, t, cell, dir)).toEqual(feiraSwap(f, t, cell, dir));
   });
 

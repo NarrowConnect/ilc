@@ -5,12 +5,13 @@ import { api, ApiError } from '../api';
 import { ARCADE_RULES, arcadeSummary } from '../arcade/info';
 import { navigate, useBack } from '../router';
 import { money } from '../format';
-import { Button, Card, Spinner, ProgressBar } from '../ui';
+import { Button, Card, LoadFail, Spinner, ProgressBar } from '../ui';
 import { Art, GameThumb, type ArtId } from '../ui/Art';
 import { finaleOf } from '../ui/finale-rules';
 import { BEAT, Count, FinaleView } from '../ui/Finale';
 import { useExplain } from '../ui/Hint';
 import { buzz, GAME_SCENES, play, useAmbient } from '../sound';
+import { FeiraMap, feiraFinale, feiraGifts, FeiraRanking, type FeiraMapInfo } from './FeiraMap';
 import './Minigame.css';
 
 // Os jogos em 3D só baixam quando alguém começa uma partida.
@@ -38,6 +39,8 @@ export interface MinigameInfo {
   ready: boolean;
   /** Novos mini jogos: o nível em que a pessoa está neste jogo. */
   level?: arcade.ArcadeLevel;
+  /** Jogo com mapa de fases (Feira Nacional): quantas são; `level` é a fase aberta. */
+  phases?: number;
   /** Jogo de carreira (doc 43): de quem é, quanto XP dá e se está fechado para a pessoa. */
   career?: { id: string; name: string };
   xp?: number;
@@ -57,7 +60,7 @@ export function rewardSummary(g: MinigameInfo): string {
       : g.rewardKind === 'aceleradores'
         ? `${g.rounds} perguntas, 1 acelerador por acerto`
         : g.level
-          ? `Nível ${g.level}, até ${money(g.baseRewardCents)}`
+          ? `${g.phases ? `Fase ${g.level} de ${g.phases}` : `Nível ${g.level}`}, até ${money(g.baseRewardCents)}`
           : `${g.rounds} rodadas, até ${money(g.baseRewardCents)}`;
   if (g.paidLeft === null) return base;
   return g.paidLeft ? base : 'Já valeu hoje. Dá para treinar';
@@ -176,11 +179,28 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
       .catch(() => setToday(null));
   }, [phase.step]);
 
-  const start = async () => {
+  // Feira Nacional (doc 55): o mapa de fases toma o lugar das regras antes de começar.
+  const [map, setMap] = useState<FeiraMapInfo | null>(null);
+  const [mapFailed, setMapFailed] = useState(false);
+  const [pick, setPick] = useState<number | null>(null);
+  const loadMap = useCallback(() => {
+    if (!opened.phases) return;
+    setMapFailed(false);
+    api<FeiraMapInfo>('/feira')
+      .then(setMap)
+      .catch(() => setMapFailed(true));
+  }, [opened.phases]);
+  useEffect(() => {
+    if (phase.step === 'intro') loadMap();
+  }, [phase.step, loadMap]);
+
+  const start = async (level?: number) => {
     setError(null);
     setPhase({ step: 'starting' });
     try {
-      const session = await api<Session<unknown>>(`/activities/${game.code}/sessions`, { body: {} });
+      const session = await api<Session<unknown>>(`/activities/${game.code}/sessions`, {
+        body: level ? { level } : {},
+      });
       setPhase({ step: 'play', session });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Não foi possível começar a partida');
@@ -230,8 +250,32 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
         <h1 className="t">{game.title}</h1>
       </header>
       <main className="page">
-        {phase.step === 'intro' || phase.step === 'starting' ? (
-          <Intro game={game} today={today} error={error} busy={phase.step === 'starting'} onStart={start} />
+        {game.phases && (phase.step === 'intro' || phase.step === 'starting') ? (
+          map ? (
+            <FeiraMap
+              map={map}
+              pick={pick}
+              onPick={setPick}
+              busy={phase.step === 'starting'}
+              error={error}
+              prizeCents={game.baseRewardCents}
+              paidLeft={game.paidLeft}
+              onStart={(n) => void start(n)}
+              onChange={setMap}
+            />
+          ) : mapFailed ? (
+            <LoadFail retry={loadMap} />
+          ) : (
+            <Spinner />
+          )
+        ) : phase.step === 'intro' || phase.step === 'starting' ? (
+          <Intro
+            game={game}
+            today={today}
+            error={error}
+            busy={phase.step === 'starting'}
+            onStart={() => void start()}
+          />
         ) : null}
         {phase.step === 'play' && isQuiz(game.id) ? (
           <QuizPlay session={phase.session as Session<QuizPub>} onDone={(s) => finish(phase.session, s)} />
@@ -277,7 +321,9 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
             game={game}
             session={phase.session}
             result={phase.result}
-            onAgain={() => {
+            map={map}
+            onAgain={(next) => {
+              setPick(next ?? null);
               setPhase({ step: 'intro' });
               // Nível e prêmio do dia podem ter mudado com esta partida.
               api<{ items: MinigameInfo[] }>('/minigames')
@@ -603,13 +649,17 @@ function Result({
   game,
   session,
   result,
+  map,
   onAgain,
   onClose,
 }: {
   game: MinigameInfo;
   session: Session<unknown>;
   result: Finish;
-  onAgain: () => void;
+  /** Mapa da Feira como estava antes desta partida. */
+  map: FeiraMapInfo | null;
+  /** Na Feira, abre o mapa já na fase indicada. */
+  onAgain: (phase?: number) => void;
   onClose: () => void;
 }) {
   const { reward } = result;
@@ -619,15 +669,19 @@ function Result({
   const arc =
     game.level && data ? arcadeSummary(game.id as arcade.ArcadeId, data as Record<string, number>) : null;
   const played = (session.public as { level?: number }).level ?? 0;
-  const f = finaleOf({
-    score: result.score,
-    passed: result.passed,
-    passScore: game.passScore,
-    previousBest: result.previousBest,
-    rounds: rounds?.length,
-    // Só quem jogou no próprio nível abre o próximo.
-    levelUpScore: arc && played < 3 && played === game.level ? arcade.ARCADE_LEVEL_UP_SCORE : undefined,
-  });
+  const fair = game.phases && data ? (data as Record<string, number>) : null;
+  const f = fair
+    ? feiraFinale(fair, result.score, map)
+    : finaleOf({
+        score: result.score,
+        passed: result.passed,
+        passScore: game.passScore,
+        previousBest: result.previousBest,
+        rounds: rounds?.length,
+        // Só quem jogou no próprio nível abre o próximo.
+        levelUpScore: arc && played < 3 && played === game.level ? arcade.ARCADE_LEVEL_UP_SCORE : undefined,
+      });
+  const gifts = fair ? feiraGifts(fair, map) : [];
   const parcels = result.accelerators?.units ?? 0;
   const prizes: { to: number; show: (n: number) => string }[] = [];
   if (reward.grantedCents > 0) prizes.push({ to: reward.grantedCents, show: (n) => `+${money(n)}` });
@@ -643,9 +697,12 @@ function Result({
       <FinaleView
         f={f}
         quiet={!!game.level}
+        {...(fair ? { levelUpText: 'Próxima fase aberta' } : {})}
         art={<GameThumb id={game.id} />}
         score={(skip) =>
-          rounds ? (
+          fair ? (
+            <Count to={fair.points!} show={(n) => n.toLocaleString('pt-BR')} skip={skip} />
+          ) : rounds ? (
             `${rounds.filter((r) => r.right).length} de ${rounds.length}`
           ) : (
             <Count to={result.score} show={(n) => `${n}%`} skip={skip} />
@@ -655,7 +712,7 @@ function Result({
           memo ? `${memo.pairs} de ${memo.totalPairs} pares em ${memo.moves} jogadas` : (arc ?? undefined)
         }
         prize={
-          prizes.length || xp
+          prizes.length || xp || gifts.length
             ? (skip) => (
                 <>
                   {prizes.map((p) => (
@@ -664,6 +721,9 @@ function Result({
                     </b>
                   ))}
                   {xp ? <b>até +{xp} XP</b> : null}
+                  {gifts.map((g) => (
+                    <b key={g}>{g}</b>
+                  ))}
                 </>
               )
             : null
@@ -691,15 +751,30 @@ function Result({
       ) : reward.capped ? (
         <p className="sm">O teto diário de recompensas limitou o valor desta partida.</p>
       ) : null}
-      <div className="mg-decide">
-        <Button variant={closed ? 'primary' : 'secondary'} onClick={onClose}>
-          {closed ? 'Concluir' : 'Sair'}
-        </Button>
-        <Button variant={closed ? 'secondary' : 'primary'} onClick={onAgain}>
-          {result.passed || closed ? <RotateCcw size={16} /> : null}
-          {closed ? 'Treinar' : result.passed ? 'Jogar de novo' : 'Tentar de novo'}
-        </Button>
-      </div>
+      {fair ? (
+        <>
+          <FeiraRanking phase={fair.phase!} />
+          <div className="mg-decide">
+            <Button variant="secondary" onClick={() => onAgain()}>
+              Mapa
+            </Button>
+            <Button onClick={() => onAgain(fair.won ? Math.min(game.phases!, fair.phase! + 1) : fair.phase)}>
+              {fair.won ? null : <RotateCcw size={16} />}
+              {!fair.won ? 'Tentar de novo' : fair.phase! < game.phases! ? 'Próxima fase' : 'Jogar de novo'}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="mg-decide">
+          <Button variant={closed ? 'primary' : 'secondary'} onClick={onClose}>
+            {closed ? 'Concluir' : 'Sair'}
+          </Button>
+          <Button variant={closed ? 'secondary' : 'primary'} onClick={() => onAgain()}>
+            {result.passed || closed ? <RotateCcw size={16} /> : null}
+            {closed ? 'Treinar' : result.passed ? 'Jogar de novo' : 'Tentar de novo'}
+          </Button>
+        </div>
+      )}
       {rounds ? <Review game={game} session={session} rounds={rounds} /> : null}
     </>
   );

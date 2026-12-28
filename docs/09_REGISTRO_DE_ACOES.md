@@ -1565,6 +1565,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 27/12/2026 — Feira Nacional com mapa de 40 fases
+
+- **Pedido do dono:** aproximar a Feira do ritmo dos jogos de juntar três mais conhecidos, com perguntas a ele antes. **Escolhas dele:** 40 fases; tentar de novo à vontade; ajudas ganhas só jogando; posição entre quem a pessoa segue. Durante o trabalho pediu também combinar duas especiais iguais, carrinho de coluna e recomeçar o mapa depois da última fase, mantendo as ajudas.
+- **Relato dele:** cumpriu tudo na última jogada e viu 90%. Era a regra antiga, que guardava 10 pontos para jogadas que sobrassem. Agora cumprir tudo vale 100%.
+- **Feito:** peças especiais e combinações, cinco obstáculos, estrelas, ajudas, mapa, efeitos, sons e arte própria ([doc 55](55_FEIRA_NACIONAL.md)). O prêmio por partida e o limite do dia não mudaram; quem vence passa a receber sempre os Đ20.
+- **Conferido:** testes, tipos, lint e formatação; partida inteira jogada no navegador e aceita pelo servidor, em 384 e 320 px. A dificuldade foi medida só com jogador automático.
+- **Com** migration `0060_feira_fases`; sem parâmetro novo e sem APK novo. **Pendente:** teste em celular de verdade, autorização do dono para a `main` e deploy de `ilc-api`, `ilc-worker` e `ilc`.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

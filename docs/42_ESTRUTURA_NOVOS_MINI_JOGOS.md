@@ -37,7 +37,7 @@ O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está
 | --- | --- | --- |
 | Posto de Fronteira | A decisão para cada uma das 7 pessoas | Acertos |
 | Mestre de Obras | Quanto cada andar balançou antes do toque | Andares; 20 dão a nota cheia |
-| Feira Nacional | Cada troca: casa e direção | Pedidos cumpridos, com até 10 pontos por jogadas que sobraram |
+| Feira Nacional ([doc 55](55_FEIRA_NACIONAL.md)) | Cada troca ou ajuda: casa e direção | Cumprir tudo dá 100 |
 | Balões da Praça | A mira de cada tiro | Balões estourados perto da meta; limpar o mural dá 100 |
 | Entrega do Diário | O instante de cada gesto | 70% distância, 30% jornais entregues |
 | Rota da Carga | Cada mudança de volante e pedal | 75% carga inteira, 25% tempo; sem entregar, no máximo 20 |
@@ -48,7 +48,7 @@ O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está
 | --- | --- | --- | --- |
 | Posto de Fronteira | Validade e nome | Mais número e foto | Mais prazo, que muda no meio do turno |
 | Mestre de Obras | Lento | Mais rápido | Rápido e acelerando mais |
-| Feira Nacional | 5 produtos | 6 produtos | 6 produtos, pedidos maiores |
+| Feira Nacional | Tem 40 fases em vez de níveis ([doc 55](55_FEIRA_NACIONAL.md)) | | |
 | Balões da Praça | 4 cores | 5 cores | 5 cores, mural maior |
 | Entrega do Diário | 70 fileiras | 85, mais rápido | 100, mais rápido e cheio |
 | Rota da Carga | Tábua, trajeto curto | Tábua ou trigo | Trigo ou vidro, trajeto longo |
@@ -63,7 +63,6 @@ Nota média do jogador automático em 100 partidas por nível: **atento / distra
 | --- | --- | --- | --- |
 | Posto de Fronteira | 100 / 72 | 100 / 72 | 100 / 72 |
 | Mestre de Obras | 100 / 54 | 100 / 43 | 100 / 36 |
-| Feira Nacional | 99 / 59 | 83 / 47 | 79 / 42 |
 | Balões da Praça | 98 / 44 | 85 / 23 | 76 / 15 |
 | Entrega do Diário | 90 / 81 | 89 / 54 | 88 / 39 |
 | Rota da Carga | 96 / 82 | 94 / 79 | 94 / 71 |
@@ -96,7 +95,7 @@ Para medir de novo, em `packages/shared`: `ARCADE_TABLE=1 pnpm exec vitest run -
 
 - Os jogos novos dividem as cinco partidas pagas por dia com o Despacho e a Memória, a Đ20 × nota. Assim não entra Đ novo na economia e não foi preciso criar parâmetro.
 - A pessoa não escolhe o nível: joga sempre o mais alto que abriu.
-- Ficaram para depois as caixas presas da Feira e os balões especiais, que apareciam no plano.
+- Ficaram para depois os balões especiais, que apareciam no plano. As caixas da Feira entraram com as fases ([doc 55](55_FEIRA_NACIONAL.md)).
 - A carga da própria empresa na Rota continua fora, à espera de aprovação separada.
 - Os jogos entram abertos a todos, com o interruptor `arcade.open` para fechar sem reimplantar.
 

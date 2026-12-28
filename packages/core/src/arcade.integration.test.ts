@@ -2,6 +2,8 @@ import {
   activitySessions,
   careerMembers,
   createDb,
+  feedFollows,
+  feiraPhases,
   prepareTestDatabase,
   seedDefaults,
   settings,
@@ -14,6 +16,9 @@ import {
   ActivityRegistry,
   arcadeCode,
   arcadeLevel,
+  feiraMap,
+  feiraRanking,
+  feiraRestart,
   bootstrapState,
   claimMission,
   completeOnboarding,
@@ -229,6 +234,63 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
       expect(await codeOf(bad), g.id).toBe('BAD_SUBMISSION');
     }
   });
+
+  it('Feira: fases em ordem, estrelas, ajudas, posição entre seguidos e recomeço', async () => {
+    const [u, friend, other] = [await citizen(), await citizen(), await citizen()];
+    let clock = 0;
+    const open = (who: string, level?: number) =>
+      startSession(db, registry, who, arcadeCode('feira'), { tz: TZ, now: at((clock += 1000)), level });
+    /** Joga sempre a troca que mais recolhe, e guarda as jogadas. */
+    const win = async (who: string, level?: number, before: [number, number][] = []) => {
+      for (let i = 0; i < 15; i++) {
+        const s = await open(who, level);
+        const { board } = s.public as { board: arcade.FeiraPublic };
+        const moves = [...before];
+        let st = before.reduce(
+          (x, [c, d]) => arcade.feiraHelp(board, x, d - 2, c).state,
+          arcade.feiraStart(board),
+        );
+        while (!st.done && arcade.feiraLeft(board, st) > 0) {
+          const best = arcade
+            .feiraMoves(st)
+            .map((m) => ({ m, n: arcade.feiraSwap(board, st, ...m).state }))
+            .sort((a, b) => b.n.got[0]! + b.n.points / 1e4 - (a.n.got[0]! + a.n.points / 1e4))[0]!;
+          moves.push(best.m);
+          st = best.n;
+        }
+        const r = await finishSession(db, registry, who, s.sessionId, { moves }, { now: at(clock + 60) });
+        if (r.passed) return r;
+      }
+      throw new Error('não venceu');
+    };
+    expect(await feiraMap(db, u)).toMatchObject({ open: 1, helps: [1, 1, 1], phases: [], finished: false });
+    expect(await codeOf(open(u, 2))).toBe('PHASE_LOCKED');
+    // Embaralhar antes de começar gasta a ajuda; vencer vale a nota cheia.
+    const r = await win(u, undefined, [[0, 4]]);
+    expect(r.score).toBe(100);
+    const m = await feiraMap(db, u);
+    expect(m).toMatchObject({ open: 2, phases: [{ phase: 1 }] });
+    const spent = m.helps[2];
+    expect(spent).toBeLessThanOrEqual(1);
+    expect(((await open(u)).public as ArcadePublic).level).toBe(2);
+    expect(((await open(u, 1)).public as ArcadePublic).level).toBe(1);
+
+    // Posição: só quem a pessoa segue, sem mostrar pontos.
+    await win(friend);
+    await win(other);
+    await db.insert(feedFollows).values({ followerId: u, followedId: friend });
+    const rank = (await feiraRanking(db, u, 1)).items;
+    expect(rank.map((x) => x.userId).sort()).toEqual([u, friend].sort());
+    expect(rank.find((x) => x.me)!.userId).toBe(u);
+    expect(rank[0]).not.toHaveProperty('points');
+
+    // Recomeçar só depois da última, e as ajudas ficam.
+    expect(await codeOf(feiraRestart(db, u))).toBe('MAP_NOT_FINISHED');
+    await db.insert(feiraPhases).values({ userId: u, round: 1, phase: 40, stars: 1, points: 10 });
+    const helps = (await feiraMap(db, u)).helps;
+    expect(await feiraRestart(db, u)).toEqual({ open: 1, round: 2, phases: [], helps, finished: false });
+    expect((await feiraRanking(db, u, 1)).items).toHaveLength(2);
+  }, 60_000);
 
   it('formato estranho é resposta inválida, e não erro do servidor', async () => {
     const u = await citizen();
