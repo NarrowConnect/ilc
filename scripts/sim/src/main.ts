@@ -46,12 +46,14 @@ import {
   completeOnboarding,
   economySnapshot,
   gameDate,
+  markActive,
   giveMaterial,
   giveWorkDay,
   hireStaff,
   moveCompanyMoney,
   myCompanies,
   openCompany,
+  payCareerSalaries,
   payGuaranteedIncome,
   citizenAccountId,
   placeObject,
@@ -92,12 +94,15 @@ import {
 import { eq } from 'drizzle-orm';
 import {
   ACTIVITY_IDS,
+  CAREERS,
+  DEFAULT_SETTINGS,
   FURNITURE_IDS,
   IMPORTS,
   reservedSite,
   TOWN_WORKS,
   type ActivityId,
   type ProductId,
+  type RankRules,
 } from '@nd/shared';
 import { sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
@@ -126,8 +131,10 @@ const EXPAND = arg('expand', 0) === 1;
 /** `--air 1` a `3`: o aeroporto também pronto, com ele e o porto nesse nível (etapa 7). */
 const AIR = arg('air', 0);
 const PORT = arg('port', 0) === 1 || AIR > 0;
+/** `--salary 1`: quem joga entra numa carreira e sobe no ritmo mais rápido possível (doc 21). */
+const SALARY = arg('salary', 0) === 1;
 const GOODS = arg('goods', 0) === 1;
-const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}${EXPAND ? '-ampliada' : ''}${PORT ? '-porto' : ''}${AIR ? `-aeroporto${AIR}` : ''}${GOODS ? '-moveis' : ''}`;
+const TAG = `${TOWN ? '-bairro' : ''}${['', '-usinas', '-sem-usinas'][MILLS]}${QUOTA ? '-cota' : ''}${EXPAND ? '-ampliada' : ''}${PORT ? '-porto' : ''}${AIR ? `-aeroporto${AIR}` : ''}${GOODS ? '-moveis' : ''}${SALARY ? '-salarios' : ''}`;
 const OUT = resolve(process.env.INIT_CWD ?? process.cwd(), argStr('out', 'docs/assets/simulacao'));
 
 /** Gerador pseudoaleatório determinístico (mulberry32). */
@@ -526,6 +533,7 @@ interface Row {
   issuedCents: number;
   taxCents: number;
   salaryCents: number;
+  careerSalaryCents: number;
   basketCents: number;
   inflationBps: number | null;
   band: string;
@@ -557,6 +565,29 @@ interface Row {
 }
 const rows: Row[] = [];
 const violations: string[] = [];
+
+/** Pior caso para o Tesouro: ninguém falha exame nem falta, e as vagas das duas últimas patentes valem. */
+async function salaries(date: string, now: Date, d: number) {
+  const { minDays, vacancies } = DEFAULT_SETTINGS.find((s) => s.key === 'careers.ranks')!.value as RankRules;
+  const players = bots.filter((b) => b.profile !== 'ocioso');
+  for (const [i, b] of players.entries()) {
+    const career = CAREERS[i % CAREERS.length]!.id;
+    if (d === 0)
+      await db
+        .insert(careerMembers)
+        .values({ userId: b.id, career, joinedAt: now, rankSince: now })
+        .onConflictDoNothing();
+    let rank = 0;
+    for (let r = 1, sum = 0; r < minDays.length; r++) {
+      sum += minDays[r]!;
+      const place = Math.floor(i / CAREERS.length);
+      if (d >= sum && (!vacancies[r] || place < vacancies[r]!)) rank = r;
+    }
+    await db.update(careerMembers).set({ rank }).where(eq(careerMembers.userId, b.id));
+    await markActive(db, b.id, TZ, now);
+  }
+  await payCareerSalaries(db, date);
+}
 
 async function metrics(day: number, now: Date): Promise<Row> {
   const q = async (s: ReturnType<typeof sql>) => Number((await db.execute<{ v: string }>(s)).rows[0]?.v ?? 0);
@@ -601,6 +632,9 @@ async function metrics(day: number, now: Date): Promise<Row> {
     ),
     salaryCents: await q(
       sql`select coalesce(sum(amount_cents),0) as v from ledger_entries where reason = 'salary'`,
+    ),
+    careerSalaryCents: await q(
+      sql`select coalesce(sum(amount_cents),0) as v from ledger_entries where reason = 'career_salary'`,
     ),
     basketCents: Number(snap?.basket ?? 0),
     inflationBps: snap?.infl === null || snap?.infl === undefined ? null : Number(snap.infl),
@@ -653,6 +687,7 @@ for (let d = 0; d < DAYS; d++) {
   const date = gameDate(start, TZ);
   // Rotina diária (o que os jobs do worker fazem à meia-noite e de hora em hora).
   await payGuaranteedIncome(db, date);
+  if (SALARY) await salaries(date, start, d);
   await dailyRewards(date);
   await releaseFromReserve(db, { tz: TZ, now: start });
   await populationDaily(db, { tz: TZ, now: start });

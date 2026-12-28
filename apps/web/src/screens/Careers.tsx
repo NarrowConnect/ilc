@@ -5,13 +5,17 @@ import {
   ACCELERATOR_LABEL,
   careerSkillPoints,
   MISSIONS,
+  salaryFor,
   rankTimeLeft,
   type AcceleratorKind,
   type CareerSkillRules,
+  type Salaries,
 } from '@nd/shared';
 import {
   Award,
+  Banknote,
   BookOpen,
+  ChevronRight,
   Check,
   Clock,
   DoorOpen,
@@ -87,6 +91,14 @@ interface Data {
   skills: string[];
   skillRules: CareerSkillRules;
   exam?: ExamInfo;
+  /** A API antiga não manda. */
+  salary?: SalaryInfo;
+}
+interface SalaryInfo {
+  table: Salaries;
+  idleDays: number;
+  /** Carreira que paga esta pessoa: o maior salário entre as ativas. */
+  career: string | null;
 }
 interface ExamInfo {
   questions: number;
@@ -264,6 +276,12 @@ export function Careers() {
                     <div className="sm" style={{ marginTop: 4 }}>
                       {c.member?.status === 'ativo' ? c.member.rankName : c.description}
                     </div>
+                    {data.salary && c.member?.status !== 'ativo' && salaryFor(data.salary.table, c.id, 4) ? (
+                      <div className="sm" style={{ marginTop: 4 }}>
+                        Salário de {money(salaryFor(data.salary.table, c.id, 0))} a{' '}
+                        {money(salaryFor(data.salary.table, c.id, 4))} por dia
+                      </div>
+                    ) : null}
                   </div>
                   <Thumb id={CAREER_ART[c.id] ?? 'escola'} size={64} />
                 </div>
@@ -281,6 +299,11 @@ export function Careers() {
                       onReady={load}
                     />
                     <PromotionStats p={c.member.promotion} />
+                    {data.salary ? (
+                      <div className="list" style={{ marginTop: 8 }}>
+                        <SalaryLine c={c} pay={data.salary} />
+                      </div>
+                    ) : null}
                     {gamesOf(c.id).length ? (
                       <div className="list" style={{ marginTop: 8 }}>
                         {gamesOf(c.id).map((g) => (
@@ -502,6 +525,48 @@ function PromotionStats({ p }: { p: Promotion }) {
         text="As patentes mais altas têm um número limitado de vagas. Quem cumpre tudo entra na fila, por ordem de chegada, sem perder XP nem a aprovação no exame."
       />
     </div>
+  );
+}
+
+/** Salário de hoje e o da próxima patente. Quem tem duas carreiras recebe só o maior. */
+function SalaryLine({ c, pay }: { c: Career; pay: SalaryInfo }) {
+  const explain = useExplain();
+  const rank = c.member!.rank;
+  const now = salaryFor(pay.table, c.id, rank);
+  const next = salaryFor(pay.table, c.id, rank + 1);
+  if (!now && !next) return null;
+  const mine = pay.career === c.id;
+  return (
+    <button
+      className="it salary"
+      onClick={() =>
+        explain({
+          icon: <Banknote />,
+          title: 'Salário da carreira',
+          text: `Cai na carteira todo dia, logo depois da meia-noite, mesmo sem jogar.${
+            pay.idleDays ? ` Pausa depois de ${pay.idleDays} dias sem abrir o jogo.` : ''
+          } Quem tem mais de uma carreira recebe só o maior salário. Conta para o Imposto de Renda.`,
+          rows: c.ranks.map((name, i) => ({
+            icon: i === rank ? <Star /> : <Banknote />,
+            label: name,
+            value: money(salaryFor(pay.table, c.id, i)),
+          })),
+        })
+      }
+    >
+      <Banknote size={22} color="var(--muted)" />
+      <span className="grow">
+        <span className="h">{mine ? `${money(now)} por dia` : 'Você recebe pela outra carreira'}</span>
+        <span className="sm" style={{ display: 'block' }}>
+          {!mine
+            ? `Esta paga ${money(now)} por dia. Vale o maior salário`
+            : next
+              ? `Na próxima patente, ${money(next)}`
+              : 'O maior salário desta carreira'}
+        </span>
+      </span>
+      <ChevronRight size={18} color="var(--muted)" />
+    </button>
   );
 }
 

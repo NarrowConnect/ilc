@@ -46,6 +46,26 @@ O Quiz Profissional, a prova de ingresso e o exame mostram a correção a cada r
 
 `RankClock` mostra quanto falta em dias e horas, quando libera e há quanto tempo a pessoa está na carreira. Ao poder evoluir, ela vê no jogo e recebe no celular: veja o [doc 49, seção 4](49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md).
 
+## Salário diário (28/12/2026)
+
+Pedido do dono: salário passivo por patente, com valores diferentes por carreira e Đ500 na última patente da que mais paga.
+
+| Carreira | 1ª | 2ª | 3ª | 4ª | 5ª |
+| --- | --- | --- | --- | --- | --- |
+| Jurista | Đ75 | Đ140 | Đ225 | Đ350 | **Đ500** |
+| Cientista | Đ70 | Đ125 | Đ200 | Đ315 | Đ450 |
+| Engenheiro | Đ65 | Đ120 | Đ190 | Đ300 | Đ425 |
+| Militar e Economista | Đ60 | Đ110 | Đ180 | Đ280 | Đ400 |
+| Industrial, Polícia e Bombeiros | Đ50 | Đ100 | Đ160 | Đ245 | Đ350 |
+
+- **Quem paga:** o Tesouro, pela fila `careers.salaries`, às 00:05 (`payCareerSalaries`). Uma vez por pessoa e dia, com chave `salario:<pessoa>:<dia>`. Sem saldo, para e tenta de novo.
+- **Um salário por pessoa:** o maior entre as carreiras ativas. Licença não recebe.
+- **Pausa** depois de `careers.salary_idle_days` (7) dias sem abrir o jogo; volta no dia seguinte ao retorno.
+- **Fora do teto** de Đ300 por dia e **dentro do IR**, como prevê o doc 01. Motivo próprio no livro de contas: `career_salary`.
+- **Valores** em `careers.salaries` (ilustrativo), editáveis em Configuração.
+- **Tela:** uma linha em cada carreira, com a tabela inteira ao tocar; quem ainda não entrou vê a faixa.
+- **Simulação:** resultados no [doc 19](19_SIMULADOR_ECONOMIA.md), seção Salários das carreiras.
+
 ## Habilidades
 
 O XP de cada carreira civil dá pontos para a árvore de habilidades dela: veja o [doc 34, seção 8](34_PLANO_FIDELIZACAO.md). A árvore militar está no [doc 33](33_CONFLITO.md).

@@ -224,7 +224,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - IPI mensal sobre imóveis, primeira residência isenta, sem confisco (doc 15, seção 4);
   - obras do terreno que consomem tábua e aço das empresas do dono (doc 14, seção 11);
   - pesquisa (Fase 6, fatia A): árvore, projetos, PP passivo (job `research.tick`), aceleradores e efeitos nas empresas, aba Ciência em Governo (doc 20);
-  - carreiras e XP (Fase 4c): 8 carreiras (a militar é a do Conflito), admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção, tela `/carreiras` (doc 21);
+  - carreiras e XP (Fase 4c): 8 carreiras (a militar é a do Conflito), admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção, tela `/carreiras`; salário diário por patente em `careers.salaries`, pago pelo job `careers.salaries` (doc 21);
   - Copa de Inteligência (`/copa`, job `copa.tick`), projetos nacionais (`/projetos`) e conteúdo das carreiras (`/admin/carreiras`) (docs 31 e 32);
   - SNPP (Fase 4d): ciclos de votação em duas etapas, voto secreto e fila de pesquisas, aba Votação em Governo; pesquisas vão a voto num passo só pela aba Ciência, e quem mostra votação aberta lê `openVotes` (doc 23, seção 7);
   - justiça cívica (Fase 4b, 1ª fatia): ILC, SARC com três advertências e SRR com recursos e reabilitação, tela `/justica` (doc 24);

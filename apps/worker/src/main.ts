@@ -28,6 +28,7 @@ import {
   expireStaleSessions,
   registerMinigames,
   gameDate,
+  payCareerSalaries,
   payGuaranteedIncome,
   collectPush,
   getMaintenance,
@@ -44,6 +45,7 @@ export const QUEUES = {
   heartbeat: 'system.heartbeat',
   backup: 'system.backup',
   prbc: 'prbc.daily_income',
+  salaries: 'careers.salaries',
   expireSessions: 'activities.expire_sessions',
   builds: 'cnp.complete_builds',
   runs: 'cne.complete_runs',
@@ -99,6 +101,17 @@ try {
     console.log(
       `[prbc] ${date}: pagos ${report.paid}, já pagos ${report.alreadyPaid}, falhas ${report.failed}`,
     );
+    if (report.stoppedReason) throw new Error(report.stoppedReason);
+  });
+
+  // Salário das carreiras (doc 21), logo depois da renda garantida. Idempotente por cidadão e data.
+  await boss.createQueue(QUEUES.salaries, { retryLimit: 5, retryDelay: 300 });
+  await boss.schedule(QUEUES.salaries, '5 0 * * *', null, { tz: env.TZ_GAME });
+  await boss.work(QUEUES.salaries, async () => {
+    const date = gameDate(new Date(), env.TZ_GAME);
+    const report = await payCareerSalaries(db, date);
+    await setStatus(db, 'careers.salaries_last_run', { ...report, at: new Date().toISOString() });
+    console.log(`[salarios] ${date}: pagos ${report.paid}, falhas ${report.failed}`);
     if (report.stoppedReason) throw new Error(report.stoppedReason);
   });
 

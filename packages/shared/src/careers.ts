@@ -131,6 +131,18 @@ export const rankRulesSchema = z
   .refine((r) => r.xp.every((v, i) => i === 0 || v > r.xp[i - 1]!), 'O XP precisa crescer a cada patente');
 export type RankRules = z.infer<typeof rankRulesSchema>;
 
+/** Salário diário por carreira e patente, em centavos. Carreira fora da tabela não recebe. */
+export const salariesSchema = z
+  .record(z.string(), z.array(z.number().int().min(0).max(5_000_00)).length(5))
+  .refine((t) => Object.keys(t).every((id) => CAREERS.some((c) => c.id === id)), 'Carreira desconhecida')
+  .refine(
+    (t) => Object.values(t).every((v) => v.every((x, i) => i === 0 || x >= v[i - 1]!)),
+    'O salário não pode cair ao subir de patente',
+  );
+export type Salaries = z.infer<typeof salariesSchema>;
+export const salaryFor = (table: Salaries, career: string, rank: number): number =>
+  table[career]?.[rank] ?? 0;
+
 // ───────────── Biblioteca (XP por conteúdo, uma vez só) ─────────────
 
 export const LIBRARY_KINDS = {

@@ -243,6 +243,8 @@ export const LEDGER_REASONS = [
   'transfer',
   'tax',
   'salary',
+  // Salário diário das carreiras, pago pelo Tesouro (doc 21)
+  'career_salary',
   'adjustment',
   'construction',
   // Empresas e Mercado Nacional (doc 14)

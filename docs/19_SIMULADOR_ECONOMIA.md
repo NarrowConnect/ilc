@@ -14,6 +14,7 @@ TEST_DATABASE_URL=postgres://nd:nd@localhost:5432/nd_test pnpm sim --days 30 --b
 # empresa que cresce (doc 53, etapa 5): --expand 1 deixa os bots ampliarem; colunas stages e breadSold
 # porto e trem (doc 53, etapa 6): --port 1 começa com os dois prontos; colunas tradeFundCents, ships, exportedCents, byTrain e importsCents
 # aeroporto (doc 53, etapa 7): --air 1, 2 ou 3 começa com o porto e o aeroporto nesse nível; colunas flights e byPlane
+# salários das carreiras (doc 21): --salary 1; coluna careerSalaryCents
 # móveis e máquinas (doc 53, etapa 8): --goods 1 faz os bots usarem pão especial, máquinas e enfeites; colunas goodsSold, machinesOn e furniture
 ```
 
@@ -69,6 +70,21 @@ O simulador cria 2 universidades e 1 laboratório do Estado, distribui Đ30.000 
 - **Calibragem aplicada:** `research.pp_per_hour` = universidade 12 e laboratório 8; novo teto nacional de PP ativo por projeto por dia, `research.active_pp_project_daily_cap` = 250.
 - **Depois (60 dias, 200 bots, semente 1):** `sim-60d-200b-s1.*`. 11 tecnologias desbloqueadas em 60 dias (uma a cada ~5,5 dias), PP ativo ≈ 35% do total (2.318 de 6.599), Đ gasto em pesquisa Đ15.900, Đ pagos aos cientistas Đ10.072 (cerca de Đ100 por jogador ativo), índice de saúde 50 → 56. Nenhuma invariante violada; a economia continuou estável.
 - **Para o dono decidir:** o ritmo desejado de pesquisa (hoje ~1 tecnologia a cada 5 dias com 3 instalações; mais universidades aceleram) e o Đ pago por partida.
+
+## 5c. Salários das carreiras (28/12/2026)
+
+`--salary 1`: 21 dos 30 participantes entram numa carreira e sobem no ritmo mais rápido possível, com as vagas valendo. É o pior caso para o Tesouro. 45 dias, semente 1.
+
+| No dia 45 | Sem salário | Com salário |
+| --- | --- | --- |
+| Tesouro | Đ1.106.985 | Đ877.156 |
+| Dinheiro com cidadãos e empresas | Đ316.349 | Đ546.177 |
+| Salários pagos | – | Đ237.635 |
+| Impostos recolhidos | Đ28.125 | Đ35.931 |
+
+- O livro de contas fechou todos os dias, sem conta negativa. Inflação da cesta em zero, com o mesmo limite do item 2 da seção 5.
+- Com todos no topo, a folha é de cerca de Đ8 mil por dia, e o Tesouro cai Đ17 mil por dia. Ele chegaria aos Đ200 mil em cerca de 40 dias mais, e aí a Reserva de Đ8 milhões começa a repor.
+- **Com muita gente, a folha pesa mais.** Antes de abrir o jogo ao público, vale rever `careers.salaries` ou criar mais gastos.
 
 ## 6. Valores: nada foi aprovado
 

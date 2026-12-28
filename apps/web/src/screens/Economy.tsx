@@ -22,6 +22,7 @@ const REASON: Record<string, string> = {
   prbc_complementary: 'Renda complementar',
   reward: 'Recompensas',
   salary: 'Salários (renda da população)',
+  career_salary: 'Salários das carreiras',
   adjustment: 'Ajustes',
   transfer: 'Transferências',
   tax: 'Tributos (IC e ILE)',

@@ -12,7 +12,7 @@ import {
 import { allocationSchema, releaseRulesSchema, splitSchema } from './budget.js';
 import { trainingCostsSchema } from './staff.js';
 import { expansionsSchema, machineRulesSchema, recipesChainError, specialRecipesSchema } from './stages.js';
-import { rankRulesSchema } from './careers.js';
+import { rankRulesSchema, salariesSchema } from './careers.js';
 import { perCategorySchema } from './civic.js';
 import { copaPrizesSchema } from './copa.js';
 import { gradeThresholdsSchema } from './merit.js';
@@ -54,6 +54,7 @@ const STRUCTURED: Record<string, (v: unknown) => string | null> = {
   'feed.blocked_words': blockedWords,
   'budget.allocation_bps': bySchema(allocationSchema),
   'careers.ranks': bySchema(rankRulesSchema),
+  'careers.salaries': bySchema(salariesSchema),
   'civic.points_by_category': bySchema(perCategorySchema),
   'civic.warning_valid_days': bySchema(perCategorySchema),
   'civic.pnr_days': bySchema(perCategorySchema),

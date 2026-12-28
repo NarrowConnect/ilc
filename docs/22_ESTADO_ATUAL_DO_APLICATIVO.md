@@ -79,6 +79,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 - **5 carreiras** (Cientista, Engenheiro, Industrial, Economista, Jurista) com 5 patentes; ingresso por **prova de admissão** (10 questões, 60%).
 - **XP** (só inserção, não se compra, não vira Đ) por três fontes com teto diário próprio: **Quiz Profissional** (10 XP por acerto + aceleradores da área), **trabalho/missões** (20 XP) e **Biblioteca** (XP uma vez por conteúdo, só pela conclusão).
 - **Missões diárias** conferidas no banco (quiz, Análise de Dados, obra, ciclo de produção, negociação no Mercado, Quiz Constitucional).
+- **Salário diário** por carreira e patente, pago pelo Tesouro (de Đ50 a Đ500), e última patente em no mínimo 30 dias.
 - **Promoção:** XP, missões, tempo na patente, **exame de promoção (80%)** e vaga; licença e retorno preservam o histórico. Tela `/carreiras` (Perfil → Carreiras e XP).
 
 ### 3.10b Participação popular, SNPP (Fase 4d; doc 23)

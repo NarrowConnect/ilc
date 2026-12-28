@@ -23,6 +23,7 @@ const REASON_ICON: Record<string, typeof Coins> = {
   citizen_opening: Coins,
   prbc_guaranteed: Landmark,
   prbc_complementary: HandCoins,
+  career_salary: HandCoins,
   construction: Hammer,
   lot_purchase: MapPin,
   copa_prize: Trophy,
@@ -329,8 +330,8 @@ export function Wallet() {
               <div className="grow">
                 <div className="h">Renda profissional: {money(ir.incomeCents)}</div>
                 <div className="sm">
-                  Missões, contratos e pesquisa. Período até {dayText(ir.period.end)}. Mini jogos, quizzes e
-                  renda garantida não contam.
+                  Salário, missões, contratos e pesquisa. Período até {dayText(ir.period.end)}. Mini jogos,
+                  quizzes e renda garantida não contam.
                 </div>
               </div>
               {ir.dueCents > 0 ? (

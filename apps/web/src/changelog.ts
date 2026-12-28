@@ -18,10 +18,10 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio';
 
 export const NEWS: readonly NewsItem[] = [
   {
-    id: 'carreira-30-dias',
+    id: 'carreira-salario',
     art: 'escola',
-    title: 'Carreiras mais rápidas',
-    text: 'As duas últimas patentes pedem menos dias. Dá para chegar ao topo em 30.',
+    title: 'Carreiras com salário todo dia',
+    text: 'O valor sobe com a patente, e agora dá para chegar à última em 30 dias.',
     route: '/carreiras',
   },
   {

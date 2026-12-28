@@ -1016,6 +1016,30 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 01 §8.2',
   },
   {
+    key: 'careers.salaries',
+    value: {
+      jurista: [75_00, 140_00, 225_00, 350_00, 500_00],
+      cientista: [70_00, 125_00, 200_00, 315_00, 450_00],
+      engenheiro: [65_00, 120_00, 190_00, 300_00, 425_00],
+      militar: [60_00, 110_00, 180_00, 280_00, 400_00],
+      economista: [60_00, 110_00, 180_00, 280_00, 400_00],
+      industrial: [50_00, 100_00, 160_00, 245_00, 350_00],
+      policia: [50_00, 100_00, 160_00, 245_00, 350_00],
+      bombeiro: [50_00, 100_00, 160_00, 245_00, 350_00],
+    },
+    description:
+      'Salário diário por carreira, da 1ª à 5ª patente, em centavos. Cada pessoa recebe só o maior; pago pelo Tesouro, fora do teto diário',
+    status: 'ilustrativo',
+    ref: 'doc 21',
+  },
+  {
+    key: 'careers.salary_idle_days',
+    value: 7,
+    description: 'Dias sem abrir o jogo até o salário da carreira pausar (0 = nunca pausa)',
+    status: 'ilustrativo',
+    ref: 'doc 21',
+  },
+  {
     key: 'careers.admission_pass_pct',
     value: 60,
     unit: 'pct',

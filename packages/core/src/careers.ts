@@ -28,6 +28,7 @@ import {
 import { and, asc, desc, eq, gt, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry, Rng } from './activities.js';
 import { careerSkillRules, careerSkillsOf, perksOf } from './career-skills.js';
+import { mySalary } from './career-salary.js';
 import { DomainError } from './errors.js';
 import { RESEARCH_ACTIVITY_CODE } from './research-activity.js';
 import { answered, incidentBlocked } from './incidents.js';
@@ -717,8 +718,11 @@ export async function careersOverview(db: Db, userId: string, tz: string, now = 
     'careers.admission_pass_pct',
     'careers.exam_retry_hours',
   ]);
+  const pay = await mySalary(db, userId);
   return {
     rules,
+    /** Tabela de salários por patente e a carreira que paga esta pessoa (null: nenhuma). */
+    salary: pay,
     skillRules,
     skills,
     items,

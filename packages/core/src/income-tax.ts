@@ -1,4 +1,11 @@
-import { incomeTaxStatements, rewardGrants, type Db, type RewardSource } from '@nd/db';
+import {
+  accounts,
+  incomeTaxStatements,
+  ledgerEntries,
+  rewardGrants,
+  type Db,
+  type RewardSource,
+} from '@nd/db';
 import { DEFAULT_IR_BRACKETS, progressiveTax, taxPeriodAt, taxPeriodOf, type TaxBracket } from '@nd/shared';
 import { and, between, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { balanceOf, citizenAccountId, systemAccountId, transfer } from './ledger.js';
@@ -8,12 +15,16 @@ import { gameDate } from './time.js';
 
 /**
  * IR — Imposto sobre a Renda (doc 40, etapa 2). Progressivo, sobre a renda profissional de cada período
- * fiscal: missões, contratos e atividades de pesquisa. Ficam de fora o saldo inicial, a renda garantida
+ * fiscal: salário da carreira, missões, contratos e atividades de pesquisa. Ficam de fora o saldo inicial, a renda garantida
  * (PRBC), os mini jogos, os quizzes e os prêmios. Sem saldo, cobra-se o que houver: a carteira nunca
  * fica negativa e não há penalidade.
  */
 const TAXABLE: RewardSource[] = ['mission', 'contract', 'research'];
 const CATCH_UP = 3;
+
+/** Salários de carreira creditados no período. `refId` é o dia do jogo a que o salário se refere. */
+const salariesIn = (start: string, end: string) =>
+  and(eq(ledgerEntries.reason, 'career_salary'), between(ledgerEntries.refId, start, end));
 
 const brackets = async (db: Db) =>
   ((await getSettings(db, ['tax.ir_brackets']))['tax.ir_brackets'] as TaxBracket[]) ?? DEFAULT_IR_BRACKETS;
@@ -27,21 +38,24 @@ export async function closeIncomeTaxPeriods(db: Db, opts: { tz: string; now?: Da
   let written = 0;
   for (let i = Math.max(0, last - CATCH_UP + 1); i <= last; i++) {
     const p = taxPeriodAt(i, clock.anchor, clock.days);
-    const rows = await db
-      .select({
-        userId: rewardGrants.userId,
-        income: sql<number>`sum(${rewardGrants.grantedCents})::bigint`,
-      })
-      .from(rewardGrants)
-      .where(
-        and(
-          inArray(rewardGrants.source, TAXABLE),
-          between(rewardGrants.day, p.start, p.end),
-          gt(rewardGrants.grantedCents, 0),
-          sql`not exists (select 1 from income_tax_statements s where s.user_id = ${rewardGrants.userId} and s.period_start = ${p.start}::date)`,
-        ),
-      )
-      .groupBy(rewardGrants.userId);
+    const rows = (
+      await db.execute<{ userId: string; income: string }>(sql`
+        select t.user_id as "userId", sum(t.cents)::bigint as income from (
+          select ${rewardGrants.userId} as user_id, ${rewardGrants.grantedCents} as cents from ${rewardGrants}
+            where ${and(
+              inArray(rewardGrants.source, TAXABLE),
+              between(rewardGrants.day, p.start, p.end),
+              gt(rewardGrants.grantedCents, 0),
+            )}
+          union all
+          select ${accounts.ownerUserId}, ${ledgerEntries.amountCents} from ${ledgerEntries}
+            join ${accounts} on ${accounts.id} = ${ledgerEntries.creditAccountId}
+            where ${salariesIn(p.start, p.end)}
+        ) t
+        where not exists (select 1 from income_tax_statements s
+          where s.user_id = t.user_id and s.period_start = ${p.start}::date)
+        group by t.user_id`)
+    ).rows;
     for (const r of rows) {
       const income = Number(r.income);
       const done = await db.transaction(async (tx) => {
@@ -112,7 +126,14 @@ export async function myIncomeTax(
         between(rewardGrants.day, p.start, p.end),
       ),
     );
-  const income = Number(r?.n ?? 0);
+  const account = await citizenAccountId(db, userId);
+  const [pay] = account
+    ? await db
+        .select({ n: sql<number>`coalesce(sum(${ledgerEntries.amountCents}), 0)::bigint` })
+        .from(ledgerEntries)
+        .where(and(eq(ledgerEntries.creditAccountId, account), salariesIn(p.start, p.end)))
+    : [];
+  const income = Number(r?.n ?? 0) + Number(pay?.n ?? 0);
   const rows = await db
     .select()
     .from(incomeTaxStatements)
