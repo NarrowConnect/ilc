@@ -45,6 +45,7 @@ import {
   provincesWithin,
   relation,
   ROUTE_ACTIVITY,
+  QUIZ_READ_SECONDS,
   ROUTE_ROUNDS,
   ROUTE_SECONDS,
   serviceById,
@@ -65,6 +66,7 @@ import {
   type WarState,
   medalsOf,
   MESSAGE_ACTIVITY,
+  MESSAGE_ROUNDS,
   MESSAGE_SECONDS,
   type MessageRound,
   TOUCH_ACTIVITY,
@@ -390,6 +392,8 @@ type Run = typeof militaryServices.$inferSelect;
 const OPEN = ['andamento', 'rota'] as const;
 /** Os três desafios cabem no mesmo prazo. */
 const CHALLENGE_MS = CHALLENGE_SECONDS * 1000;
+/** Sobra para a pessoa ler se acertou cada rodada, antes de o desafio contar como abandonado. */
+const CHALLENGE_READ_MS = Math.max(ROUTE_ROUNDS, CONVOY_ROUNDS, MESSAGE_ROUNDS) * QUIZ_READ_SECONDS * 1000;
 
 async function payTable(db: Conn) {
   return servicesSchema.parse((await getSettings(db, ['war.services']))['war.services']);
@@ -612,7 +616,10 @@ async function expireRoutes(db: Db, now: Date, userId?: string) {
       .where(
         and(
           eq(militaryServices.status, 'rota'),
-          lt(militaryServices.routeAt, new Date(now.getTime() - CHALLENGE_MS - FINISH_GRACE_MS)),
+          lt(
+            militaryServices.routeAt,
+            new Date(now.getTime() - CHALLENGE_MS - CHALLENGE_READ_MS - FINISH_GRACE_MS),
+          ),
           userId ? eq(militaryServices.userId, userId) : undefined,
         ),
       )
@@ -646,6 +653,19 @@ function challenge<R>(o: {
     title: o.title,
     source: 'mission',
     passScore: 60,
+    instantFeedback: true,
+    checkRound(secret, round, answer) {
+      const [min, max] = o.range;
+      if (answer !== null && (answer < min || answer > max))
+        throw new DomainError('BAD_SUBMISSION', 'Resposta inválida', 400);
+      const best = secret.best[round]!;
+      // A frase de cada desafio é da tela, que tem o mapa, a carga ou a cifra da rodada.
+      return {
+        correct: best,
+        right: answer !== null && o.right(secret.rounds[round]!, best, answer),
+        explanation: '',
+      };
+    },
     minSeconds: 5,
     maxSeconds: CHALLENGE_SECONDS,
     async start(rng, { db, userId, now }) {

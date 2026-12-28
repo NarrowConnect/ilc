@@ -14,23 +14,26 @@ export interface AnalisePublic {
   rounds: { sequence: number[]; options: number[] }[];
 }
 interface AnaliseSecret {
-  rounds: { correct: number; answer: number }[];
+  rounds: { correct: number; answer: number; explanation: string }[];
 }
 
 const int = (rng: Rng, a: number, b: number) => a + Math.floor(rng() * (b - a + 1));
 
-function sequence(rng: Rng): { seq: number[]; answer: number } {
+function sequence(rng: Rng): { seq: number[]; answer: number; rule: string } {
   const kind = int(rng, 0, 3);
   const n = 5;
   const seq: number[] = [];
+  let rule: string;
   if (kind === 0) {
     const a = int(rng, 1, 20);
     const d = int(rng, 2, 9);
     for (let i = 0; i <= n; i++) seq.push(a + d * i);
+    rule = `Cada termo soma ${d} ao anterior.`;
   } else if (kind === 1) {
     const a = int(rng, 1, 4);
     const r = int(rng, 2, 3);
     for (let i = 0; i <= n; i++) seq.push(a * r ** i);
+    rule = `Cada termo é o anterior vezes ${r}.`;
   } else if (kind === 2) {
     let x = int(rng, 1, 5);
     let y = int(rng, 1, 5);
@@ -38,12 +41,14 @@ function sequence(rng: Rng): { seq: number[]; answer: number } {
       seq.push(x);
       [x, y] = [y, x + y];
     }
+    rule = 'Cada termo é a soma dos dois anteriores.';
   } else {
     const a = int(rng, 1, 6);
     const d = int(rng, 1, 4);
     for (let i = 0; i <= n; i++) seq.push((a + i * d) ** 2);
+    rule = `São quadrados: a base começa em ${a} e soma ${d}.`;
   }
-  return { seq: seq.slice(0, n), answer: seq[n]! };
+  return { seq: seq.slice(0, n), answer: seq[n]!, rule };
 }
 
 export const analiseActivity: ActivityDefinition<AnalisePublic, AnaliseSecret> = {
@@ -51,6 +56,7 @@ export const analiseActivity: ActivityDefinition<AnalisePublic, AnaliseSecret> =
   title: 'Análise de Dados',
   source: 'research',
   passScore: 0,
+  instantFeedback: true,
   minSeconds: 8,
   maxSeconds: ROUNDS * SECONDS_PER_ROUND,
   dailyLimitSetting: 'limits.research_per_day',
@@ -58,7 +64,7 @@ export const analiseActivity: ActivityDefinition<AnalisePublic, AnaliseSecret> =
     const pub: AnalisePublic['rounds'] = [];
     const secret: AnaliseSecret['rounds'] = [];
     for (let i = 0; i < ROUNDS; i++) {
-      const { seq, answer } = sequence(rng);
+      const { seq, answer, rule } = sequence(rng);
       const wrong = new Set<number>();
       while (wrong.size < 3) {
         const w = answer + int(rng, -9, 9);
@@ -70,7 +76,11 @@ export const analiseActivity: ActivityDefinition<AnalisePublic, AnaliseSecret> =
         [options[j], options[k]] = [options[k]!, options[j]!];
       }
       pub.push({ sequence: seq, options });
-      secret.push({ correct: options.indexOf(answer), answer });
+      secret.push({
+        correct: options.indexOf(answer),
+        answer,
+        explanation: `${rule} O próximo é ${answer}.`,
+      });
     }
     return { public: { secondsPerRound: SECONDS_PER_ROUND, rounds: pub }, secret: { rounds: secret } };
   },

@@ -21,7 +21,7 @@ export const NEWS: readonly NewsItem[] = [
     id: 'feira-estrelas',
     art: 'feira',
     title: 'Estrelas mais fáceis na Feira',
-    text: 'As fases pedem menos pontos, e quem já tinha os pontos novos recebeu as estrelas.',
+    text: 'As fases pedem menos pontos, e o Feirão mostra quanto renderam as jogadas que sobraram.',
     route: '/jogos#feira',
   },
   {
@@ -42,7 +42,7 @@ export const NEWS: readonly NewsItem[] = [
     id: 'quiz-na-hora',
     art: 'quizDiario',
     title: 'Acertou ou errou na hora',
-    text: 'Os quizzes mostram a resposta certa e a explicação antes da próxima pergunta.',
+    text: 'Quizzes, provas e desafios mostram a resposta certa antes da próxima pergunta.',
     route: '/jogos#quiz_diario',
   },
   {

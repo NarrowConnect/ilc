@@ -53,15 +53,16 @@ Decisão do dono: seguir o PDF *Sistema Nacional de Quizzes* ([doc 12](12_QUIZZE
 
 ## Correção na hora (28/12/2026)
 
-Pedido do dono: saber se acertou ou errou antes de seguir para a próxima pergunta.
+Pedidos do dono: saber se acertou ou errou antes de seguir para a próxima pergunta, primeiro nos quizzes e depois em **tudo que tem formato de quiz ou prova**.
 
-- **Onde:** Quiz Diário, Quiz Constitucional e Quiz Profissional. A mesma tela (`QuizPlay`, com `reveal`) serve os três.
-- **Tela:** a certa fica verde com ✓, a errada fica vermelha com ✗, e aparecem "Você acertou!", "Você errou" ou "O tempo acabou", a explicação, o som e o botão "Próxima pergunta". O relógio da pergunta para. Sem toque, o jogo segue sozinho em 20 s (`QUIZ_READ_SECONDS`).
-- **Fora:** prova de ingresso e exame de promoção (o resultado vale nota e sai no fim), Copa (a correção só sai quando a edição fecha), Análise de Dados e Despacho.
-- **Servidor:** `POST /sessions/:id/answer` corrige uma pergunta e grava a resposta no gabarito da partida (`secretState.given`, sem migration). A primeira resposta é a que vale: nem repetir o pedido nem o envio final a trocam. Cada resposta soma o tempo de leitura ao prazo.
-- **Contra trapaça:** ver o primeiro resultado já gasta a partida que vale no dia. Quem sai no meio recebe pelo que acertou: na hora, pelo aviso "Parar o quiz?" (`POST /sessions/:id/leave`), ao abrir outra partida ou pelo worker, depois do prazo. A partida seguinte é treino.
+- **Onde:** Quiz Diário, Constitucional e Profissional; prova de ingresso e exame de promoção; Copa; Análise de Dados; Despacho; e os três desafios dos serviços de risco do Conflito. A Biblioteca já corrigia na hora e ganhou o mesmo visual. Os jogos em 3D e a ajuda na cena já mostravam.
+- **Tela:** a certa fica verde com ✓, a errada fica vermelha com ✗, e aparecem "Você acertou!", "Você errou" ou "O tempo acabou", a explicação, o som e o botão para seguir. O relógio para. Sem toque, o jogo segue sozinho em 20 s (`QUIZ_READ_SECONDS`). Tela nova de perguntas usa `useRounds` e `Verdict`, de `apps/web/src/screens/rounds.tsx`.
+- **Provas e exames:** o tempo total de 5 minutos agora é dividido por pergunta (30 s cada, com 10 perguntas), porque o relógio para na leitura.
+- **Servidor:** `POST /sessions/:id/answer` corrige uma rodada e grava a resposta no gabarito da partida (`secretState.given`, sem migration). A primeira resposta é a que vale: nem repetir o pedido nem o envio final a trocam. Cada resposta soma o tempo de leitura ao prazo.
+- **Contra trapaça:** ver o primeiro resultado já gasta a partida que vale no dia, a tentativa da prova ou a participação na Copa. Quem sai no meio entrega o que respondeu: na hora, pelo aviso de parar (`POST /sessions/:id/leave`), ao abrir outra partida ou pelo worker, depois do prazo. Prova encerrada rápido demais depois de ver resultados conta como tentativa com nota zero (`onRejected`). No Despacho, como antes, só gasta a partida paga quem recebe. Na Análise abandonada, a pessoa recebe os Đ, mas a pesquisa não ganha pontos, porque o projeto só é escolhido na entrega.
+- **Copa:** o desempate usa o tempo de jogo sem a leitura. `POST /sessions/:id/next` avisa que a leitura acabou; o relógio é do servidor e cada correção desconta no máximo 20 s.
 - **Sem conexão ou com servidor antigo:** a pergunta segue sem correção, e o resultado sai no fim, como antes.
-- Atividade nova com perguntas liga isso por `instantFeedback` em `ActivityDefinition`.
+- Atividade nova com perguntas liga isso por `instantFeedback` em `ActivityDefinition`; se a resposta não for uma de quatro opções, também precisa de `checkRound`.
 
 ## Segurança (o servidor manda)
 

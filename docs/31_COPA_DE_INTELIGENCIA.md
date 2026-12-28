@@ -10,7 +10,7 @@ Entregue em 22/12/2026 (Fase 4c). Competição periódica de conhecimentos gerai
 - **15 perguntas de 20 segundos**: 9 médias e 6 difíceis para todos, sorteadas de um banco só da Copa.
 - **Classificação:** mais acertos; no empate, menor tempo medido no servidor; depois, quem terminou antes.
 - **Prêmio** só com o mínimo de acertos (50%). Quem fica abaixo entra na classificação, mas não recebe.
-- **O gabarito só aparece quando a edição termina**, para ninguém passar as respostas adiante.
+- **Cada resposta mostra na hora se a pessoa acertou** (decisão do dono, 28/12/2026; antes, só no fim da edição). A prova comentada inteira abre quando a edição termina. O tempo do desempate não conta a leitura das correções, e quem sai no meio entrega o que respondeu ([doc 10](10_MINI_JOGOS.md), Correção na hora). Como as perguntas saem de um banco comum, quem já fez a prova pode contar respostas a outra pessoa: vale manter o banco grande.
 - **Admins jogam fora da classificação**, porque têm acesso às perguntas.
 - **O prêmio depende de homologação** ([doc 25](25_HOMOLOGACAO.md)). Homologar paga o Đ pelo Tesouro (motivo `copa_prize`, fora do teto diário) e concede o PMC anunciado. Rejeitar anula a edição, sem pagar. Quem foi premiado não decide. Tudo vai para a auditoria.
 

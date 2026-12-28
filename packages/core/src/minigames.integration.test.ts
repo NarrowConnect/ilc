@@ -274,6 +274,19 @@ describe.skipIf(!baseUrl)('mini jogos (integração)', () => {
     expect(await row(q.sessionId)).toMatchObject({ status: 'completed', score: 40, rewardCents: 20_00 });
   });
 
+  it('despacho: diz na hora se a decisão estava certa e aceita o envio pelo formato novo', async () => {
+    const u = await citizen();
+    const s = await startSession(db, registry, u, MINIGAMES.despacho.code, { tz: TZ, now: T0 });
+    const right = (await secretOf(s.sessionId)).rounds!.map((r) => r.correct!);
+    const ask = (round: number, answer: number) =>
+      answerRound(db, registry, u, s.sessionId, round, answer, { now: at(5) });
+    expect(await codeOf(ask(0, 2))).toBe('BAD_SUBMISSION');
+    expect(await ask(0, 1 - right[0]!)).toMatchObject({ right: false, correct: right[0] });
+    expect(await ask(1, right[1]!)).toMatchObject({ right: true });
+    const r = await finishSession(db, registry, u, s.sessionId, { answers: right }, { now: at(60) });
+    expect(r.score).toBe(80);
+  });
+
   it('despacho: deferir/indeferir pela norma, Đ20 × nota', async () => {
     const u = await citizen();
     const s = await startSession(db, registry, u, MINIGAMES.despacho.code, { tz: TZ, now: T0 });

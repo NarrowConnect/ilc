@@ -82,7 +82,7 @@
 ## 6. Etapa 4: ajuda e desafios (programada)
 
 - **Ajuda** (`war/touch.ts`, `militar.ajuda`): três jogadas de até 6 segundos, uma vez por serviço, enquanto ele corre. Duas certas bastam para somar `war.touch_xp_pct` (10%, ilustrativo) ao XP. Errar, sair ou não tentar não tira nada. Cinco gestos: tocar no tempo, arrastar, girar, segurar e escolher. O servidor sorteia, confere e aplica.
-- **Desafio final dos de risco** (`CHALLENGE_OF`): rota na Patrulha e na Evacuação; mensagem cifrada nas Trincheiras e no Reconhecimento; carga do comboio no Resgate e no Socorro. Uma chance só; abandonar conta como falha. Se o tempo da rodada acabar, vale o que estava montado.
+- **Desafio final dos de risco** (`CHALLENGE_OF`): rota na Patrulha e na Evacuação; mensagem cifrada nas Trincheiras e no Reconhecimento; carga do comboio no Resgate e no Socorro. Uma chance só; quem abandona fica com o que já respondeu. Se o tempo da rodada acabar, vale o que estava montado.
 
 ## 7. Decisões do dono
 

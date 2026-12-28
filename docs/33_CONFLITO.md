@@ -77,7 +77,7 @@ Quatro por patente ([doc 49](49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md)). Os da pa
 | General | Socorro à população | 60 min | 60 | 20 | 65% | 6 h |
 
 - **Cena:** enquanto o tempo corre, a pessoa vê o soldado no serviço. A **ajuda**, uma vez por serviço, soma 10% de XP a quem acerta.
-- **De risco:** no fim do tempo o servidor sorteia. Passou, abre o desafio do serviço, com 100 s no total: **rota** (3 acertos em 5), **mensagem cifrada** ou **carga do comboio** (3 em 4). É uma chance só, e abandonar conta como falha.
+- **De risco:** no fim do tempo o servidor sorteia. Passou, abre o desafio do serviço, com 100 s no total: **rota** (3 acertos em 5), **mensagem cifrada** ou **carga do comboio** (3 em 4). É uma chance só. Cada rodada mostra na hora se acertou (doc 10), e quem abandona fica com o que respondeu.
 - **Falhar leva ao hospital e só isso:** nunca tira Đ nem XP (decisão do dono, 18/12/2026). A internação impede novos serviços, não o comando.
 - **Não paga Đ.** Dá XP militar (teto de 80 por dia) e material bélico para a nação.
 

@@ -30,7 +30,7 @@ Fontes: doc 01 §8, doc 12 (Quizzes e Academia) e roadmap 03 (Fase 4c). **A cida
 - Admin: `POST /admin/library`, `GET /admin/careers/:career/questions`, `POST /admin/careers/questions`, `PATCH /admin/careers/questions/:id`.
 - Tela `/carreiras` (Perfil → Carreiras e XP): patente, barra de XP, checklist de promoção, Quiz, Exame, Promover, Licença e Prova de admissão. Capturas em `docs/assets/carreiras/`.
 
-O Quiz Profissional mostra a correção a cada resposta ([doc 10](10_MINI_JOGOS.md), Correção na hora). A prova de ingresso e o exame só mostram o resultado no fim.
+O Quiz Profissional, a prova de ingresso e o exame mostram a correção a cada resposta ([doc 10](10_MINI_JOGOS.md), Correção na hora). Sair depois de ver um resultado gasta a tentativa.
 
 ## 4. Fica para depois
 

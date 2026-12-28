@@ -40,10 +40,13 @@ export interface ActivityDefinition<Pub = unknown, Secret = unknown> {
   /** Tempo mínimo de jogo: terminar antes disso é tratado como automação. */
   minSeconds: number;
   /**
-   * Quiz que diz na hora se a pessoa acertou. O gabarito precisa ter a forma de `QuizSecret`.
-   * Resposta mostrada fica gravada e não muda, e a partida passa a valer: sair não devolve a do dia.
+   * Perguntas e provas que dizem na hora se a pessoa acertou. O gabarito precisa ter `rounds`, e a
+   * correção aceitar `{ answers }`. Resposta mostrada fica gravada e não muda, e a partida passa a
+   * valer: sair não devolve a do dia.
    */
   instantFeedback?: boolean;
+  /** Correção de uma rodada, quando não é a de quatro opções. Lança DomainError para resposta malformada. */
+  checkRound?(secret: Secret, round: number, answer: number | null): Omit<RoundCheck, 'chosen'>;
   /** Prazo máximo da partida. */
   maxSeconds: number;
   /** Monta a partida: o que o cliente vê e o gabarito que fica só no servidor. */
@@ -78,8 +81,12 @@ export interface ActivityDefinition<Pub = unknown, Secret = unknown> {
       graded: Graded & { score: number };
       passed: boolean;
       practice: boolean;
+      /** Tempo de jogo sem a leitura das correções. */
+      playedMs: number;
     },
   ): Promise<void>;
+  /** Partida recusada por ser rápida demais depois de a pessoa já ter visto resultados. */
+  onRejected?(tx: Tx, info: { userId: string; sessionId: string; now: Date }): Promise<void>;
 }
 
 export interface Graded {
@@ -97,6 +104,19 @@ export interface Graded {
 export interface QuizSecret {
   rounds: { correct: number; explanation: string }[];
   given?: Record<string, number | null>;
+  /** Quando cada resposta chegou e quando a pessoa seguiu dali (ms), para descontar a leitura. */
+  at?: Record<string, number>;
+  left?: Record<string, number>;
+}
+
+/** Leitura das correções, no relógio do servidor. Cada uma desconta no máximo o tempo de leitura. */
+function readingMs({ at = {}, left = {} }: QuizSecret, end: number): number {
+  const last = Math.max(0, ...Object.values(at));
+  return Object.entries(at).reduce((sum, [round, t]) => {
+    // Sem o aviso de que seguiu, só a última correção tem fim conhecido: a entrega.
+    const until = left[round] ?? (t === last ? end : t);
+    return sum + Math.min(QUIZ_READ_SECONDS * 1000, Math.max(0, until - t));
+  }, 0);
 }
 const givenOf = (secret: unknown) => (secret as QuizSecret).given;
 /** Partida em que a pessoa já viu ao menos um resultado. */
@@ -277,27 +297,68 @@ export async function answerRound(
       .where(and(eq(activitySessions.id, sessionId), eq(activitySessions.userId, userId)))
       .for('update');
     if (!s) throw new DomainError('SESSION_NOT_FOUND', 'Partida não encontrada', 404);
-    if (!registry.get(s.activity).instantFeedback)
+    const def = registry.get(s.activity);
+    if (!def.instantFeedback)
       throw new DomainError('NO_INSTANT_FEEDBACK', 'Esta prova só mostra o resultado no fim', 409);
     if (s.status !== 'open') throw new DomainError('SESSION_CLOSED', 'Esta partida já foi encerrada', 409);
     if (now.getTime() > s.deadlineAt.getTime() + FINISH_GRACE_MS)
       throw new DomainError('SESSION_EXPIRED', 'O tempo da partida acabou', 409);
     const secret = s.secretState as QuizSecret;
-    const r = secret.rounds[round];
-    if (!r) throw new DomainError('BAD_SUBMISSION', 'Pergunta inválida', 400);
+    // Partida aberta antes desta versão pode não ter as rodadas: a tela segue e a correção fica no fim.
+    if (!secret.rounds?.[round]) throw new DomainError('BAD_SUBMISSION', 'Pergunta inválida', 400);
     const given = secret.given ?? {};
-    let chosen = given[round];
-    if (chosen === undefined) {
-      chosen = answer;
+    const first = given[round] === undefined;
+    const chosen = first ? answer : given[round]!;
+    // Confere antes de gravar: resposta malformada não pode ficar presa na partida.
+    const check = (def.checkRound ?? checkOption)(secret, round, chosen);
+    if (first)
       await tx
         .update(activitySessions)
         .set({
-          secretState: { ...secret, given: { ...given, [round]: answer } },
+          secretState: {
+            ...secret,
+            given: { ...given, [round]: answer },
+            at: { ...secret.at, [round]: now.getTime() },
+          },
           deadlineAt: new Date(s.deadlineAt.getTime() + QUIZ_READ_SECONDS * 1000),
         })
         .where(eq(activitySessions.id, s.id));
-    }
-    return { chosen, correct: r.correct, right: chosen === r.correct, explanation: r.explanation };
+    return { chosen, ...check };
+  });
+}
+
+/** Pergunta de quatro opções. */
+function checkOption(secret: unknown, round: number, answer: number | null) {
+  if (answer !== null && answer > 3) throw new DomainError('BAD_SUBMISSION', 'Resposta inválida', 400);
+  const r = (secret as QuizSecret).rounds[round]!;
+  return { correct: r.correct, right: answer === r.correct, explanation: r.explanation };
+}
+
+/** A pessoa leu a correção e seguiu. Só serve para o tempo de jogo; repetir não muda nada. */
+export async function leaveRound(
+  db: Db,
+  userId: string,
+  sessionId: string,
+  round: number,
+  opts: { now?: Date } = {},
+): Promise<{ ok: true }> {
+  const now = opts.now ?? new Date();
+  return db.transaction(async (tx) => {
+    const [s] = await tx
+      .select()
+      .from(activitySessions)
+      .where(and(eq(activitySessions.id, sessionId), eq(activitySessions.userId, userId)))
+      .for('update');
+    if (!s) throw new DomainError('SESSION_NOT_FOUND', 'Partida não encontrada', 404);
+    const secret = s.secretState as QuizSecret;
+    // Aviso que chega depois da resposta seguinte já não diz quando a leitura acabou.
+    const latest = Math.max(0, ...Object.values(secret.at ?? {}));
+    if (s.status === 'open' && secret.at?.[round] === latest && secret.left?.[round] === undefined)
+      await tx
+        .update(activitySessions)
+        .set({ secretState: { ...secret, left: { ...secret.left, [round]: now.getTime() } } })
+        .where(eq(activitySessions.id, s.id));
+    return { ok: true as const };
   });
 }
 
@@ -329,8 +390,13 @@ async function settleAnswered(
     try {
       await finishSession(db, registry, r.userId, r.id, null, { now, settle: true });
     } catch (e) {
-      // Fechada por outro pedido no meio do caminho, ou rápida demais: já está encerrada.
       if (!(e instanceof DomainError)) throw e;
+      // Rápida demais já ficou encerrada. Se a atividade recusou a entrega (ex.: edição da Copa fechada),
+      // a partida acaba aqui, para não ser tentada para sempre.
+      await db
+        .update(activitySessions)
+        .set({ status: 'expired', finishedAt: now })
+        .where(and(eq(activitySessions.id, r.id), eq(activitySessions.status, 'open')));
     }
   return rows.length;
 }
@@ -370,11 +436,15 @@ export async function finishSession(
       await close('expired');
       return { error: new DomainError('SESSION_EXPIRED', 'O tempo da partida acabou', 409) };
     }
+    // Parou no meio: o tempo de jogo acaba na última resposta, não quando a partida foi fechada.
+    const { at = {} } = s.secretState as QuizSecret;
+    const end = settle && Object.keys(at).length ? Math.max(...Object.values(at)) : now.getTime();
     // Quem para no meio precisa ter levado o tempo mínimo das perguntas que respondeu.
     const share = settle ? Object.keys(given).length / (s.secretState as QuizSecret).rounds.length : 1;
     const minMs = (s.minFinishAt.getTime() - s.startedAt.getTime()) * share;
     if (now.getTime() < s.startedAt.getTime() + minMs) {
       await close('rejected');
+      if (given) await def.onRejected?.(tx, { userId, sessionId: s.id, now });
       return {
         error: new DomainError('TOO_FAST', 'Partida encerrada rápido demais e não foi validada', 422),
       };
@@ -456,6 +526,7 @@ export async function finishSession(
         graded: { ...graded, score },
         passed,
         practice,
+        playedMs: end - s.startedAt.getTime() - (given ? readingMs(s.secretState as QuizSecret, end) : 0),
       });
     return {
       result: {

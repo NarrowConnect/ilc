@@ -12,11 +12,14 @@ import {
   xpEvents,
   careerMembers,
 } from '@nd/db';
-import { COPA_ACTIVITY, COPA_MAX_SECONDS } from '@nd/shared';
+import { COPA_ACTIVITY, COPA_MAX_SECONDS, COPA_ROUNDS, QUIZ_READ_SECONDS } from '@nd/shared';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ActivityRegistry,
+  answerRound,
+  expireStaleSessions,
+  leaveRound,
   bootstrapState,
   cancelProject,
   checkLedger,
@@ -122,7 +125,7 @@ describe.skipIf(!baseUrl)('Copa e projetos nacionais (integração)', () => {
     expect(await codeOf(play(late, 15, 60, end))).toBe('COPA_CLOSED');
     // Espera o tempo de quem começou no último minuto.
     expect((await copaTick(db, end)).closed).toBe(false);
-    const closed = plus(end, COPA_MAX_SECONDS * 1000 + 10_000);
+    const closed = plus(end, (COPA_MAX_SECONDS + COPA_ROUNDS * QUIZ_READ_SECONDS) * 1000 + 10_000);
     expect(await copaTick(db, closed)).toEqual({ closed: true, opened: false });
     expect((await copaTick(db, closed)).closed).toBe(false);
 
@@ -167,6 +170,50 @@ describe.skipIf(!baseUrl)('Copa e projetos nacionais (integração)', () => {
       .from(copaEntries)
       .where(and(eq(copaEntries.editionId, ed.id), eq(copaEntries.userId, u)));
     expect(e!.rank).toBe(1);
+  });
+
+  it('Copa: correção na hora, leitura fora do tempo e prova abandonada entregue com o que tem', async () => {
+    const t = plus(T0, 60 * D);
+    const ed = await openCopa(db, admin, t);
+    const at = (sec: number) => plus(t, sec * 1000);
+    const begin = async (u: string) => {
+      const s = await startSession(db, registry, u, COPA_ACTIVITY, { tz: TZ, now: t });
+      const [row] = await db.select().from(activitySessions).where(eq(activitySessions.id, s.sessionId));
+      return { id: s.sessionId, right: (row!.secretState as { rounds: { correct: number }[] }).rounds };
+    };
+    const entry = async (u: string) =>
+      (
+        await db
+          .select()
+          .from(copaEntries)
+          .where(and(eq(copaEntries.editionId, ed.id), eq(copaEntries.userId, u)))
+      )[0]!;
+
+    // 5 s pensando e 10 s lendo em cada pergunta: só os 5 s contam.
+    const a = await citizen();
+    const g = await begin(a);
+    for (const [i, r] of g.right.entries()) {
+      const check = await answerRound(db, registry, a, g.id, i, r.correct, { now: at(i * 15 + 5) });
+      expect(check).toMatchObject({ right: true, explanation: expect.any(String) });
+      if (i + 1 < g.right.length) await leaveRound(db, a, g.id, i, { now: at(i * 15 + 15) });
+    }
+    await finishSession(db, registry, a, g.id, { answers: g.right.map(() => null) }, { now: at(225) });
+    expect(await entry(a)).toMatchObject({ hits: 15, durationMs: 75_000 });
+
+    // Enrolar na leitura desconta no máximo o tempo dela, e avisar atrasado não muda nada.
+    const b = await citizen();
+    const h = await begin(b);
+    await answerRound(db, registry, b, h.id, 0, h.right[0]!.correct, { now: at(5) });
+    await leaveRound(db, b, h.id, 0, { now: at(65) });
+    await answerRound(db, registry, b, h.id, 1, h.right[1]!.correct, { now: at(70) });
+    await leaveRound(db, b, h.id, 0, { now: at(71) });
+    // Fechou o aplicativo: o worker entrega, e o tempo para na última resposta.
+    await expireStaleSessions(db, registry, at(3600));
+    expect(await entry(b)).toMatchObject({ hits: 2, durationMs: 50_000 });
+    expect(await codeOf(begin(b))).toBe('COPA_ALREADY');
+    const done = plus(t, 4 * D);
+    expect((await copaTick(db, done)).closed).toBe(true);
+    await decideCopa(db, admin, ed.id, false, 'Edição de teste', done);
   });
 
   it('projeto nacional: exige missão no dia, uma contribuição por dia e XP só para quem fez o mínimo', async () => {

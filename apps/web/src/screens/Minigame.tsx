@@ -1,16 +1,17 @@
-import { arcade, EMBLEMS, QUIZ_READ_SECONDS, type MinigameId } from '@nd/shared';
-import { ArrowLeft, ChevronLeft, Check, Clock, RotateCcw, ScrollText, Trophy, X } from 'lucide-react';
+import { arcade, DECISIONS, EMBLEMS, type MinigameId } from '@nd/shared';
+import { ArrowLeft, ChevronLeft, Check, RotateCcw, ScrollText, Trophy, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { ARCADE_RULES, arcadeSummary } from '../arcade/info';
 import { navigate, useBack } from '../router';
 import { money } from '../format';
-import { Button, Card, glide, LoadFail, Spinner, ProgressBar } from '../ui';
+import { Button, Card, LoadFail, Spinner, ProgressBar } from '../ui';
 import { Art, GameThumb, type ArtId } from '../ui/Art';
 import { finaleOf } from '../ui/finale-rules';
 import { BEAT, Count, FinaleView } from '../ui/Finale';
 import { useExplain } from '../ui/Hint';
 import { buzz, GAME_SCENES, play, useAmbient } from '../sound';
+import { useCountdown, useRounds, Verdict } from './rounds';
 import { PhaseMap, phaseFinale, phaseGifts, PhaseRanking, type PhaseMapInfo } from './PhaseMap';
 import './Minigame.css';
 
@@ -48,6 +49,8 @@ export interface MinigameInfo {
 }
 
 const isQuiz = (id: AnyGame) => id === 'quiz' || id === 'quiz_diario';
+/** Jogos que mostram o resultado de cada resposta: parar no meio entrega o que já foi respondido. */
+const corrects = (id: AnyGame) => isQuiz(id) || id === 'despacho';
 
 /** Resumo curto da recompensa, para listas e cartões. */
 export function rewardSummary(g: MinigameInfo): string {
@@ -151,6 +154,7 @@ const RULES: Record<AnyGame, string[]> = {
   despacho: [
     '5 processos chegam à sua mesa. Leia o pedido, os fatos e a norma.',
     'Decida: deferir ou indeferir. 45 segundos por processo.',
+    'Você vê na hora se acertou, com a explicação.',
   ],
   memoria: [
     'Encontre os 8 pares de emblemas dos ministérios.',
@@ -242,12 +246,12 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
   const explain = useExplain();
   const leave = () => {
     if (phase.step !== 'play') return onClose();
-    if (answered.current && isQuiz(game.id)) {
+    if (answered.current && corrects(game.id)) {
       const { session } = phase;
       return explain({
         icon: <ArrowLeft />,
-        title: 'Parar o quiz?',
-        text: 'Vale o que você já respondeu. As perguntas que faltam ficam em branco.',
+        title: isQuiz(game.id) ? 'Parar o quiz?' : 'Parar a partida?',
+        text: 'Vale o que você já respondeu. O que falta fica em branco.',
         action: { label: 'Parar', danger: true, run: () => void stop(session) },
       });
     }
@@ -305,7 +309,6 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
         ) : null}
         {phase.step === 'play' && isQuiz(game.id) ? (
           <QuizPlay
-            reveal
             session={phase.session as Session<QuizPub>}
             onAnswered={() => (answered.current = true)}
             onDone={(s) => finish(phase.session, s)}
@@ -313,6 +316,7 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
         ) : null}
         {phase.step === 'play' && game.id === 'despacho' ? (
           <DespachoPlay
+            onAnswered={() => (answered.current = true)}
             session={phase.session as Session<DespachoPub>}
             onDone={(s) => finish(phase.session, s)}
           />
@@ -453,28 +457,6 @@ function Intro({
   );
 }
 
-/** Relógio regressivo de uma rodada; chama `onEnd` uma vez quando zera. */
-function useCountdown(seconds: number, key: unknown, onEnd: () => void) {
-  const [left, setLeft] = useState(seconds);
-  const endRef = useRef(onEnd);
-  endRef.current = onEnd;
-  useEffect(() => {
-    const until = Date.now() + seconds * 1000;
-    setLeft(seconds);
-    let fired = false;
-    const t = setInterval(() => {
-      const l = Math.max(0, (until - Date.now()) / 1000);
-      setLeft(l);
-      if (l <= 0 && !fired) {
-        fired = true;
-        endRef.current();
-      }
-    }, 200);
-    return () => clearInterval(t);
-  }, [seconds, key]);
-  return left;
-}
-
 function Timer({
   left,
   label,
@@ -514,94 +496,39 @@ function Timer({
 
 export type QuizSession = Session<QuizPub>;
 
-interface RoundCheck {
-  chosen: number | null;
-  correct: number;
-  right: boolean;
-  explanation: string;
-}
-/** Corrige uma pergunta no servidor. Sem resposta em 6 s, o quiz segue e a correção fica para o fim. */
-const checkRound = (sessionId: string, round: number, answer: number | null) =>
-  Promise.race([
-    api<RoundCheck>(`/sessions/${sessionId}/answer`, { body: { round, answer } }).catch(() => null),
-    sleep(6000).then(() => null),
-  ]);
-
-/**
- * Perguntas uma a uma, com tempo. Com `reveal`, cada resposta mostra na hora se acertou e a explicação
- * (doc 10, Correção na hora); sem, é a prova da Copa, que só mostra a correção quando a edição fecha.
- */
+/** Perguntas uma a uma, com tempo. Cada resposta mostra na hora se acertou e a explicação (doc 10). */
 export function QuizPlay({
   session,
   onDone,
-  reveal,
   onAnswered,
+  timed,
 }: {
   session: Session<QuizPub>;
-  onDone: (s: unknown) => void;
-  reveal?: boolean;
+  onDone: (s: { answers: (number | null)[] }) => void;
   /** Avisa que a pessoa já viu um resultado. */
   onAnswered?: () => void;
+  /** O tempo de jogo decide (Copa): o servidor desconta a leitura das correções. */
+  timed?: boolean;
 }) {
   const { rounds, secondsPerRound } = session.public;
-  const [i, setI] = useState(0);
-  const answers = useRef<(number | null)[]>([]);
-  const at = useRef(0);
-  /** Pergunta já respondida: o tempo e o toque podem terminar juntos. */
-  const locked = useRef(-1);
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
+  const { i, left, picked, check, busy, last, answer, next } = useRounds({
+    sessionId: session.sessionId,
+    count: rounds.length,
+    seconds: secondsPerRound,
+    onAnswered,
+    timed,
+    onDone: (answers) => onDone({ answers }),
+  });
   // Tela baixa: a correção rolou a página, e a pergunta nova precisa aparecer desde o começo.
   const top = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (i > 0) top.current?.scrollIntoView({ block: 'end' });
+    if (i > 0) top.current?.scrollIntoView({ block: 'nearest' });
   }, [i]);
-  // A escolha fica marcada enquanto a resposta é conferida, ou por um instante antes da próxima.
-  const [picked, setPicked] = useState<number | null>(null);
-  const [check, setCheck] = useState<RoundCheck | null>(null);
-  const [frozen, setFrozen] = useState<number | null>(null);
-
-  const next = (from: number) => {
-    if (at.current !== from) return;
-    at.current = from + 1;
-    setPicked(null);
-    setCheck(null);
-    setFrozen(null);
-    if (from + 1 < rounds.length) setI(from + 1);
-    else onDone({ answers: rounds.map((_, k) => answers.current[k] ?? null) });
-  };
-  const answer = async (v: number | null) => {
-    if (locked.current >= i) return;
-    locked.current = i;
-    answers.current[i] = v;
-    setPicked(v);
-    if (v !== null) buzz(10);
-    if (!reveal) {
-      if (v === null) next(i);
-      else setTimeout(() => alive.current && next(i), 260);
-      return;
-    }
-    setFrozen(v === null ? 0 : left);
-    onAnswered?.();
-    const r = await checkRound(session.sessionId, i, v);
-    if (!alive.current) return;
-    if (!r) return next(i);
-    play(r.right ? 'certo' : 'erro');
-    if (!r.right) buzz([30, 40, 30]);
-    setCheck(r);
-  };
-  const left = useCountdown(secondsPerRound, i, () => void answer(null));
-  const last = i + 1 === rounds.length;
   const r = rounds[i]!;
   return (
     <>
       <Timer
-        left={frozen ?? left}
+        left={left}
         total={secondsPerRound}
         label={`Pergunta ${i + 1} de ${rounds.length}`}
         step={i}
@@ -616,11 +543,11 @@ export function QuizPlay({
           return (
             <button
               key={`${i}-${k}`}
-              data-som={reveal ? 'proprio' : undefined}
+              data-som="proprio"
               className={`mg-opt ${picked === k ? 'on' : ''} ${mark}`}
               aria-pressed={picked === k}
-              aria-disabled={frozen !== null || undefined}
-              onClick={() => void answer(k)}
+              aria-disabled={busy || undefined}
+              onClick={() => answer(k)}
             >
               <span className="mg-letter">{'ABCD'[k]}</span>
               <span className="grow">{o}</span>
@@ -633,45 +560,32 @@ export function QuizPlay({
           );
         })}
       </div>
-      {check ? <Verdict key={i} check={check} last={last} onNext={() => next(i)} /> : null}
+      {check ? <Verdict key={i} check={check} last={last} onNext={next} /> : null}
     </>
   );
 }
 
-/** Acertou ou errou, com a explicação. Segue no toque, ou sozinho quando acaba o tempo de leitura. */
-function Verdict({ check, last, onNext }: { check: RoundCheck; last: boolean; onNext: () => void }) {
-  const left = useCountdown(QUIZ_READ_SECONDS, 'ler', onNext);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    box.current?.scrollIntoView({ block: 'end', behavior: glide() });
-  }, []);
-  return (
-    <div className={`mg-verdict ${check.right ? 'ok' : 'bad'}`} ref={box}>
-      <div role="status">
-        <b>
-          {check.right ? <Check size={22} /> : check.chosen === null ? <Clock size={22} /> : <X size={22} />}
-          {check.right ? 'Você acertou!' : check.chosen === null ? 'O tempo acabou' : 'Você errou'}
-        </b>
-        <p>{check.explanation}</p>
-      </div>
-      <Button block onClick={onNext}>
-        {last ? 'Ver resultado' : 'Próxima pergunta'} ({Math.ceil(left)})
-      </Button>
-    </div>
-  );
-}
-
-function DespachoPlay({ session, onDone }: { session: Session<DespachoPub>; onDone: (s: unknown) => void }) {
+function DespachoPlay({
+  session,
+  onDone,
+  onAnswered,
+}: {
+  session: Session<DespachoPub>;
+  onDone: (s: unknown) => void;
+  onAnswered: () => void;
+}) {
   const { cases, secondsPerRound } = session.public;
-  const [i, setI] = useState(0);
-  const decisions = useRef<(string | null)[]>([]);
-  const decide = (v: string | null) => {
-    decisions.current[i] = v;
-    play(v === null ? 'erro' : 'carimbo');
-    if (i + 1 < cases.length) setI(i + 1);
-    else onDone({ decisions: cases.map((_, k) => decisions.current[k] ?? null) });
+  const { i, left, check, busy, last, answer, next } = useRounds({
+    sessionId: session.sessionId,
+    count: cases.length,
+    seconds: secondsPerRound,
+    onAnswered,
+    onDone: (answers) => onDone({ answers }),
+  });
+  const decide = (v: (typeof DECISIONS)[number]) => {
+    play('carimbo');
+    answer(DECISIONS.indexOf(v));
   };
-  const left = useCountdown(secondsPerRound, i, () => decide(null));
   const c = cases[i]!;
   return (
     <>
@@ -696,14 +610,27 @@ function DespachoPlay({ session, onDone }: { session: Session<DespachoPub>; onDo
           {c.rule}
         </div>
       </Card>
-      <div className="mg-decide">
-        <Button variant="danger" onClick={() => decide('indeferir')}>
-          <X size={16} /> Indeferir
-        </Button>
-        <Button onClick={() => decide('deferir')}>
-          <Check size={16} /> Deferir
-        </Button>
-      </div>
+      {check ? (
+        <Verdict
+          key={i}
+          check={{
+            ...check,
+            explanation: `${check.right ? '' : `O certo era ${DECISIONS[check.correct]}. `}${check.explanation}`,
+          }}
+          last={last}
+          onNext={next}
+          nextLabel="Próximo processo"
+        />
+      ) : (
+        <div className="mg-decide">
+          <Button variant="danger" data-som="proprio" disabled={busy} onClick={() => decide('indeferir')}>
+            <X size={16} /> Indeferir
+          </Button>
+          <Button data-som="proprio" disabled={busy} onClick={() => decide('deferir')}>
+            <Check size={16} /> Deferir
+          </Button>
+        </div>
+      )}
     </>
   );
 }

@@ -1607,13 +1607,25 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Acertou ou errou na hora também em provas, Copa e desafios
+
+- **Pedido do dono:** o mesmo retorno dos quizzes em tudo que tem formato de quiz ou prova. Substitui a escolha anterior de deixar provas, exame e Copa com o resultado só no fim.
+- **Feito:** prova de ingresso, exame de promoção, Copa, Análise de Dados, Despacho e os três desafios do Conflito mostram o resultado a cada resposta; a Biblioteca ganhou o mesmo visual ([doc 10](10_MINI_JOGOS.md), Correção na hora).
+- **Regras que mudaram junto:** a prova tem 30 s por pergunta no lugar de 5 minutos no total; ver um resultado e sair gasta a tentativa; quem sai no meio da Copa ou de um desafio entrega o que respondeu; o desempate da Copa não conta a leitura.
+- **Risco registrado:** com o gabarito na hora, quem já fez a Copa pode contar respostas a quem ainda não fez ([doc 31](31_COPA_DE_INTELIGENCIA.md)).
+- **Conferido:** testes novos no servidor; as oito telas vistas no navegador, a prova e a Biblioteca a 320 px.
+- **Sem** migration, parâmetro novo, APK novo ou mudança de prêmio. **Enviado à `main`** em 28/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
 ## 28/12/2026 — Feira Nacional: primeiras fases mais fáceis
 
 - **Pedido do dono:** as pontuações exigidas nos primeiros níveis estavam altas demais.
 - **Causa:** os pontos das estrelas tinham saído de um jogador automático que calcula todas as trocas, muito melhor que uma pessoa.
 - **Feito:** pontos da 2ª e da 3ª estrela medidos de novo com uma pessoa simulada. Na fase 1, de 5.900 e 9.200 para 2.800 e 3.900. Nas fases 1 a 10 os pedidos também caíram cerca de 20%, e as fases 8 e 10 ganharam 2 jogadas. Nas outras, só os pontos baixaram ([doc 55](55_FEIRA_NACIONAL.md), seção 6).
 - **Quem já jogou** recebe as estrelas e ajudas que os pontos guardados já valem.
-- **O prêmio em Đ não mudou.** Com migration `0062_feira_estrelas`; sem parâmetro novo e sem APK novo. **Pendente:** autorização do dono para a `main` e deploy de `ilc-api`, `ilc-worker` e `ilc`.
+- **Feirão:** o dono perguntou se as jogadas que sobram compensam. Em 19 fases simuladas, o Feirão rendeu cerca de 350 pontos por jogada, contra 290 de quem seguisse jogando. A regra ficou, e a tela agora diz quantas jogadas sobraram e quantos pontos elas renderam.
+- **O prêmio em Đ não mudou.** Com migration `0062_feira_estrelas`; sem parâmetro novo e sem APK novo. **Enviado à `main`** em 28/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`.
 
 ---
 

@@ -29,7 +29,7 @@ O prêmio em Đ não mudou: até Đ20 por partida, dentro das cinco pagas do dia
 
 **Trocando duas especiais, sem precisar juntar três:** dois carrinhos limpam linha e coluna; carrinho com cesta, três linhas e três colunas; duas cestas, 5 por 5; promoção com carrinho ou cesta transforma todos os iguais e dispara; duas promoções limpam tudo.
 
-**Feirão:** ao cumprir os objetivos, cada jogada que sobrou vira um carrinho e tudo dispara. Os pontos daí contam para as estrelas.
+**Feirão:** ao cumprir os objetivos, cada jogada que sobrou vira um carrinho e tudo dispara. Os pontos daí contam para as estrelas, e a tela diz quantas jogadas sobraram e quanto o Feirão rendeu. Na simulação ele rende mais que seguir jogando em 6 de cada 10 vitórias.
 
 ## 3. Obstáculos e objetivos
 
