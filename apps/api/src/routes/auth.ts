@@ -3,7 +3,7 @@ import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AuthGuards } from '../plugins/auth.js';
-import { parseIdentifier } from '../auth/identifiers.js';
+import { findByPhone, parseIdentifier } from '../auth/identifiers.js';
 import {
   clearHandoffCookie,
   clearRefreshCookie,
@@ -53,13 +53,13 @@ export async function authRoutes(app: FastifyInstance, ctx: DomainContext & { gu
       .parse(req.body);
     const id = parseIdentifier(body.identifier);
     if (!id) throw new ApiError(400, 'INVALID_IDENTIFIER', 'Informe um e-mail ou celular válido');
-    await ctx.otp.verify(id, body.code);
+    const sentTo = await ctx.otp.verify(id, body.code);
     let user;
     if (id.kind === 'email') {
       user = await findOrCreateByEmail(ctx, id.value);
     } else {
-      [user] = await ctx.db.select().from(users).where(eq(users.phone, id.value));
-      if (!user) throw new ApiError(400, 'OTP_INVALID', 'Código inválido ou expirado');
+      user = await findByPhone(ctx.db, id.value);
+      if (!user || user.id !== sentTo) throw new ApiError(400, 'OTP_INVALID', 'Código inválido ou expirado');
     }
     return startSession(ctx, req, reply, user);
   });

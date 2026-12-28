@@ -1677,6 +1677,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 28/12/2026 — Código pelo WhatsApp ao entrar com o celular
+
+- **Relato do dono:** entrando com o e-mail, o código chega pelo WhatsApp; entrando com o celular, não chega. O WAHA, portanto, está funcionando.
+- **Falha repetida em teste:** número escrito com zero na frente, com 00 55 ou sem o nono dígito não achava a conta. A tela dizia que tinha enviado, e nada saía. Com os mesmos números do Perfil, o envio já funcionava. **Confirmado em produção pelo dono:** o Perfil dele tem o número sem o 9; escrito com o 9, nada chegava, e sem o 9 o código chegou.
+- **Feito:** o login aceita essas formas e manda o código para o número confirmado; os envios por hora contam juntos; a tela avisa que o celular precisa estar confirmado no Perfil; o log da `ilc-api` registra quando nada foi enviado, sem o número ([doc 05](05_FASE1_IDENTIDADE_CARTEIRA.md), seção 2).
+- **Sem** migration, parâmetro novo ou APK novo. **Pendente:** autorização da `main` e deploy de `ilc-api` e `ilc`, nessa ordem.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

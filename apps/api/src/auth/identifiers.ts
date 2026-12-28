@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { users, type Db } from '@nd/db';
+import { and, inArray, isNotNull } from 'drizzle-orm';
 import { toChatId } from '../integrations/waha.js';
 
 export type Identifier = { kind: 'email'; value: string } | { kind: 'phone'; value: string };
@@ -17,6 +19,21 @@ export function parseIdentifier(raw: string): Identifier | null {
   } catch {
     return null;
   }
+}
+
+/** O celular brasileiro com e sem o nono dígito, do jeito escrito primeiro. Telefone fixo só tem um jeito. */
+export function phoneSpellings(value: string): string[] {
+  const m = /^55(\d{2})(9?)([6-9]\d{7})$/.exec(value);
+  return m ? [value, `55${m[1]}${m[2] ? '' : '9'}${m[3]}`] : [value];
+}
+
+/** Conta dona de um celular confirmado. O número igual ao escrito vale antes do que só muda no nono dígito. */
+export async function findByPhone(db: Db, value: string) {
+  const found = await db
+    .select()
+    .from(users)
+    .where(and(inArray(users.phone, phoneSpellings(value)), isNotNull(users.phoneVerifiedAt)));
+  return found.find((u) => u.phone === value) ?? found[0];
 }
 
 export function maskEmail(e: string): string {

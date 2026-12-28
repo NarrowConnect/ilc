@@ -153,9 +153,15 @@ export function Login() {
           <form className="stack" style={{ gap: 20 }} onSubmit={verify}>
             <h2 className="title">Digite os 6 números</h2>
             <p className="muted" style={{ margin: 0 }}>
-              Enviamos {sent?.channel === 'whatsapp' ? 'pelo WhatsApp' : 'por e-mail'} para{' '}
+              {sent?.channel === 'whatsapp' ? 'Código pelo WhatsApp' : 'Enviamos por e-mail'} para{' '}
               <b style={{ color: 'var(--text)' }}>{sent?.to}</b>. Vale por 5 minutos.
             </p>
+            {sent?.channel === 'whatsapp' && !identifier.includes('@') ? (
+              <p className="sm" style={{ margin: 0 }}>
+                O código só chega se este celular estiver confirmado no seu Perfil. Se não chegar, volte e
+                entre com o e-mail.
+              </p>
+            ) : null}
             <div>
               <input
                 className="input code"
