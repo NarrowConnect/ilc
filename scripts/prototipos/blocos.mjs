@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const aqui = import.meta.dirname;
 const [out, ...pedidas] = process.argv.slice(2);
 const todas = (
-  'capa planta centro ponte abre-1 abre-2 abre-3 perto-1 perto-2 perto-3 m-forte m-leve costa costa-1 costa-2 costa-3 costa-4 cresce-1 cresce-2 cresce-3 bloco-1 bloco-2 bloco-3 bloco-4 parcelas bonito feio visita coleta ' +
+  'capa planta centro ponte vida abre-1 abre-2 abre-3 perto-1 perto-2 perto-3 m-forte m-leve costa costa-1 costa-2 costa-3 costa-4 cresce-1 cresce-2 cresce-3 bloco-1 bloco-2 bloco-3 bloco-4 parcelas bonito feio visita coleta ' +
   'm-bloco m-visita m-mudanca e-classico e-colonial e-campo e-praia e-moderno e-futuro ' +
   'p-casa p-empresa p-horta p-olaria p-atelie p-lojinha p-postinho p-pracinha p-escolinha p-pomar p-jardim p-lago ' +
   's-primavera s-junina s-inverno s-patria ' +
@@ -24,6 +24,7 @@ const TAM = {
   capa: [1188, 520],
   planta: [1188, 596],
   ponte: [1188, 520],
+  vida: [1188, 560],
   ...Object.fromEntries(
     [1, 2, 3].flatMap((i) => [
       [`abre-${i}`, [1000, 700]],

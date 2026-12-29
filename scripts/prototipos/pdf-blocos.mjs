@@ -158,6 +158,17 @@ const paginas = [
     ]),
   )}`,
 
+  `<div class="larg c2">${topo('As ilhas têm vida', 'Carros vão e vêm pelas pontes, e os moradores andam pelo bloco de cada um.')}${img('vida', 'Ilhas com moradores andando e carros nas ruas e na ponte')}${lado(
+    lista([
+      'Os moradores saem de casa, passeiam na pracinha e trabalham na horta e na empresa.',
+      'Quanto mais a ilha evolui, mais gente e carros. Largada, ela fica vazia.',
+    ]),
+    lista([
+      'Carros atravessam as pontes, a pé também dá para cruzar, e barcos passam embaixo.',
+      'No mapa leve, a sua ilha continua viva, com menos gente. Silhuetas não têm movimento.',
+    ]),
+  )}</div>`,
+
   `<div class="larg c2">${topo('O centro 4 × 2', 'Todos os prédios públicos de hoje, juntos e com folga.')}${img('centro', 'As oito quadras do centro com os nomes')}${lado(
     lista([
       'São 8 quadras e 648 lotes. Os prédios de hoje e as obras previstas ocupam 242, cerca de 37%.',

@@ -846,6 +846,36 @@ const cenas: Record<string, () => void> = {
     marca(5.5, 0.2, 11.6, 'rotulo', 'Sua ilha');
     marca(20, 0.2, 11.6, 'rotulo', 'Ilha do vizinho');
   },
+  // Gente e carros vivendo nas ilhas dos cidadãos.
+  vida: () => {
+    doBloco({ nivel: 9 }, [19, 8.5, 25], [8.4, 0.3, 6.6], 27, [
+      { nivel: 8, simples: true },
+      { nivel: 9, estilo: 'praia', simples: true, seed: 4 },
+    ]);
+    const carro = (c: string, x: number, z: number, r = 0, y = 0) => g0(E.carro(c), x, z, { r, y });
+    carro(C.red, 13, 5.75, 0, 0.28);
+    carro(C.gold, 15.4, 5.27, Math.PI, 0.22);
+    carro(C.roofTeal, 10.7, 7.6, Math.PI / 2);
+    carro(C.white, 6.9, 10.7);
+    carro(C.roofBlue, 2.2, 10.28, Math.PI);
+    carro(C.red, 17.3, 8, Math.PI / 2);
+    g0(taxi().build(), 20.4, 10.7);
+    fecha();
+    for (const [x, z, c, r] of [
+      [4.4, 5.9, C.purple, 1.2],
+      [6.4, 5.3, C.gold, -1],
+      [5.6, 6.2, C.red, 2.6],
+      [7.5, 7.2, C.navy, 0.5],
+      [8.4, 4.2, C.roofTeal, 0.2],
+      [9.7, 6.4, C.pink, 1.5],
+      [9.75, 3.6, C.gold, 1.6],
+      [1.6, 9.7, C.white, 0.9],
+      [18.6, 9.75, C.red, 0.4],
+      [21.3, 9.7, C.roofBlue, -0.6],
+      [17.95, 5, C.purple, 0.8],
+    ] as const)
+      gente(x, z, c, r);
+  },
   // Chega um vizinho: ilha vaga, ponte em obra e ponte aberta.
   ...Object.fromEntries(
     [1, 2, 3].map((k) => [

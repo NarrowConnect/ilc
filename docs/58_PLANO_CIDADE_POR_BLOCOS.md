@@ -60,6 +60,7 @@ Também são escolhas nossas, ditas no PDF: quem já joga escolhe o lugar primei
 
 - **Ilha:** 12 lotes de terra (o bloco de 9 × 9, a rua e a beira) e 5 de água até a vizinha, ou 17 de uma ilha à outra. O centro ocupa 3 × 2 posições, e a costa é uma ilha comprida ao sul.
 - **Ponte:** só entre ilhas com dono. Alguém chega, a ponte entra em obra e abre no dia seguinte. É da cidade: ninguém paga, fecha ou derruba.
+- **Vida nas ilhas (pergunta do dono, 29/12/2026):** carros e moradores andam em todas as ilhas completas e nas pontes, não só no centro. A quantidade cresce com a fase do bloco e cai com o cuidado baixo. No mapa leve, só a própria ilha se move, com menos gente. O mapa de hoje já tem isso em `apps/web/src/world/life.ts` (até 34 carros e 84 pessoas); falta ensinar as pontes e repartir esse limite entre as ilhas na tela.
 - **Atalhos:** o mapa fica cerca de 70% mais comprido, então entram Minha ilha e Centro.
 - **Carregamento:** seguir diz quem a pessoa pode ver; a distância e o aparelho dizem quando aparece. Forte: a própria ilha e até 4 vizinhas, ao chegar perto. Simples: a própria e mais 1, ao tocar. Em Configurações: Automático, Completo ou Leve.
 - **O dono usa um S25 Ultra** e avisou que ele não serve de medida. A etapa 1 precisa rodar bem num Android simples (3 ou 4 GB), e um painel conta quantos aparelhos ficam em cada modo, sem dizer de quem são.
