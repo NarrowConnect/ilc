@@ -1754,6 +1754,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-29 — Foto do perfil, estoque da casa e avisos que ficam ligados
+
+- **Pedido do dono:** a foto nova demora a aparecer para quem trocou; ver se casa e empresa dividem o estoque; e os avisos do celular se desligam ao atualizar o app.
+- **Foto:** o endereço era sempre o mesmo e o aparelho guardava a anterior por até 4 minutos. Agora cada foto tem endereço próprio, a pessoa vê a sua na hora, e a tela do perfil mostra a escolhida antes de o envio terminar. Para os outros, a troca ainda pode levar até 4 minutos.
+- **Estoque:** já era compartilhado, sem defeito. A casa usa o estoque das empresas do dono; o que está anunciado à venda não conta. A tela da obra passou a dizer isso ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 11). Regra igual.
+- **Avisos:** a escolha passou a ficar na conta e volta sozinha ao abrir o app; se o aparelho perdeu a permissão, o Início oferece ligar com um toque ([doc 36](36_AVISOS_NO_CELULAR.md), seção 7).
+- **Conferido:** testes e navegador, com a permissão e o envio simulados. Não foi possível repetir a atualização num celular de verdade.
+- **Onde:** `me.ts`, `session.tsx` (`useAvatarSrc`), `push.ts`, `push-resume.ts`, `PushReminder.tsx`. Migration `0068_avisos_lembrados`. Sem APK novo.
+- **Pendente:** autorização para a `main`; deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem; atualizar o app num Android com os avisos ligados.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

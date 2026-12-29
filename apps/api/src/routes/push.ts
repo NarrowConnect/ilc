@@ -40,8 +40,10 @@ export async function pushRoutes(app: FastifyInstance, ctx: DomainContext & { gu
   });
 
   app.post('/me/push/devices/remove', citizen, async (req) => {
-    const { token } = z.object({ token: z.string().min(1).max(4096) }).parse(req.body);
-    await removePushDevice(ctx.db, req.user!.id, token);
+    const { token, keep } = z
+      .object({ token: z.string().min(1).max(4096), keep: z.boolean().default(false) })
+      .parse(req.body);
+    await removePushDevice(ctx.db, req.user!.id, token, keep);
     return { ok: true };
   });
 

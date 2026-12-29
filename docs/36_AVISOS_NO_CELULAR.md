@@ -45,7 +45,7 @@ Etapa 7 do plano de fidelização (doc 34). **Decisão do dono em 23/12/2026:** 
 ## 4. Privacidade e segurança
 
 - A tela bloqueada é pública: o aviso diz quem comentou, nunca o texto. Também nunca leva saldo.
-- Sair da conta desliga o aparelho. Se outra pessoa entra nele e liga os avisos, ele passa a ser dela.
+- Sair da conta desliga o aparelho; quem entra de novo nele volta a receber, se tinha os avisos ligados. Se outra pessoa entra nele e liga os avisos, ele passa a ser dela.
 - O servidor só envia para os serviços conhecidos (Google, Apple, Mozilla e Microsoft).
 - Token, endereço e chaves nunca vão para o log. O título e o texto do aviso passam pelo Google ou pelo serviço do navegador.
 - O identificador do Firebase só é criado depois que a pessoa liga os avisos.
@@ -84,7 +84,18 @@ Pedido do dono em 23/12/2026. Em **Configuração**, o ícone no alto baixa ou c
 
 Mudar o padrão no código **não** altera um banco que já existe: vale para instalações novas e para parâmetros ainda não gravados.
 
-## 7. O que falta conferir
+## 7. A escolha fica na conta (29/12/2026)
+
+Pedido do dono: atualizar o app não pode desligar os avisos. Antes, a escolha só existia no aparelho e se perdia ao instalar de novo, limpar os dados, sair da conta ou ficar um instante sem permissão.
+
+- **Conta:** `push_prefs.wanted` (migration `0068_avisos_lembrados`) liga ao registrar um aparelho e só desliga quando a pessoa desliga o último. Quem já tinha aparelho registrado começa lembrado.
+- **Ao abrir o app** (`syncPush`, regra em `push-resume.ts`): se a permissão continua, os avisos voltam sozinhos. Se o aparelho perdeu a permissão, o Início mostra "Seus avisos pararam aqui", com **Ligar** e **Deixar desligado**.
+- **Limite do Android e do iPhone:** app instalado do zero precisa de um toque para dar a permissão. Nenhum app consegue pular isso.
+- **Desligou neste aparelho:** fica desligado nele (`nd.push.off`), mesmo com a conta lembrando.
+- **Bloqueou nos ajustes:** a escolha fica guardada e volta quando a pessoa liberar.
+- `push_prefs.off` nulo quer dizer que a pessoa nunca escolheu assuntos.
+
+## 8. O que falta conferir
 
 - O envio de verdade, com as chaves do dono, num Android e num iPhone.
 - Testado aqui: fila, silêncio, limite, resumo, assuntos, registro do aparelho, exibição do aviso e abertura da tela no Chromium. O registro no serviço do Google foi simulado.

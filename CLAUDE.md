@@ -147,6 +147,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Barra de notificações:** nada tocável ou legível pode ficar embaixo dela. Use `--safe-top` e `--safe-bottom` (e `--safe-left` e `--safe-right` com a tela deitada); só `tokens.css` lê `safe-area-inset`.
 - **Botão voltar** (doc 35, seção 4): janela nova por cima da tela usa `Sheet`, `PageShell`, `Popover` ou `useBack(aberta, fechar)`. Nunca use `history` direto.
 - **Toque na partida** (doc 39, seção 0.8): botão da partida usa `{...tap(agir)}`, nunca `onClick`; medidas das tarefas em `--p`; altura e largura do jogo em `cqh` e `cqw`. Janela em que se perde trabalho ao fechar usa `Sheet` com `solid`.
+- **Foto de pessoa:** sempre por `Round` ou `useAvatarSrc`, nunca com o endereço montado à mão.
 - **Avisos no celular** (doc 36): só o worker envia, a partir do que já aconteceu. Nunca leve saldo nem texto de outra pessoa. Assunto novo entra em `PUSH_TOPICS`.
 - **Som** (doc 44): botões, abas e avisos já soam sozinhos. Momento importante chama `play()`, tela viva usa `useAmbient()`, e jogo novo entra em `GAME_SCENES`. Nunca toque áudio fora de `src/sound`. A única gravação é o hino (doc 54). Pergunta nova no Quiz Constitucional precisa estar em `constitution-text.ts`.
 - **Microinterações** (doc 45): `Button` e `Spinner` já mostram trabalho e falha sozinhos; falha nunca vira lista vazia. Fim de jogo usa `FinaleView`, `celebrate()` só para conquista de verdade e vibração só por `buzz()`.

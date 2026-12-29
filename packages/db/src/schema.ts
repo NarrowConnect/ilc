@@ -2348,10 +2348,10 @@ export const pushPrefs = pgTable('push_prefs', {
   userId: uuid('user_id')
     .primaryKey()
     .references(() => users.id),
-  off: text('off')
-    .array()
-    .notNull()
-    .default(sql`'{}'::text[]`),
+  /** Nulo: a pessoa ainda não escolheu assuntos, valem os que nascem desligados. */
+  off: text('off').array(),
+  /** Ligou os avisos e não desligou. É da conta: sobrevive ao aparelho que perdeu o registro (doc 36). */
+  wanted: boolean('wanted').notNull().default(false),
 });
 
 /** Fila de avisos. A chave impede o mesmo aviso de sair duas vezes. */

@@ -16,7 +16,7 @@ export function noteWrite(p: Promise<unknown>) {
 }
 
 type Fn = () => void;
-function signal() {
+export function signal() {
   const subs = new Set<Fn>();
   return {
     emit: () => [...subs].forEach((f) => f()),

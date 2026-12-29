@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ActivityRegistry, bootstrapState, DomainError, registerMinigames } from '@nd/core';
 import { auditLog, createDb, otpCodes, prepareTestDatabase, seedDefaults, xpEvents } from '@nd/db';
 import { PRODUCT_IDS } from '@nd/shared';
@@ -47,6 +48,18 @@ const google: GoogleVerifier = async (t) => {
   throw new ApiError(401, 'GOOGLE_TOKEN_INVALID', 'inválido');
 };
 
+/** Guarda de fotos de mentira: sem endereço público, como o servidor sem `R2_PUBLIC_URL`. */
+const photos = {
+  publicUrl: () => null,
+  putImage: async (prefix: string) => ({
+    key: `${prefix}/${randomUUID()}.webp`,
+    width: 1,
+    height: 1,
+    url: null,
+  }),
+  signedGetUrl: async (key: string) => `https://fotos.teste/${key}`,
+};
+
 describe.skipIf(!baseUrl)('API v1 (integração)', () => {
   let app: FastifyInstance;
   let pool: { end(): Promise<void> };
@@ -74,7 +87,7 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
         adminEmails: ['chefe@nd.dev', 'conteudo@nd.dev', 'agenda@nd.dev', 'provas@nd.dev'],
         tz: 'America/Sao_Paulo',
         secureCookies: false,
-        r2: null,
+        r2: photos as never,
         authRateLimitPerMinute: 1000,
         activities: registerMinigames(new ActivityRegistry()).register<
           { question: string },
@@ -214,6 +227,32 @@ describe.skipIf(!baseUrl)('API v1 (integração)', () => {
     expect(w.plots).toHaveLength(1);
     const st = (await get('/api/v1/wallet/statement', token)).json();
     expect(st.items[0]).toMatchObject({ reason: 'citizen_opening', direction: 'in', amountCents: 500_00 });
+  });
+
+  it('foto do perfil: cada troca muda o endereço, para o aparelho não mostrar a anterior', async () => {
+    const { token } = await loginEmail('cidada@x.dev');
+    const send = async () => {
+      const b = 'limite-de-teste';
+      const r = await app.inject({
+        method: 'POST',
+        url: '/api/v1/me/avatar',
+        headers: {
+          authorization: `Bearer ${token}`,
+          'content-type': `multipart/form-data; boundary=${b}`,
+        },
+        payload: `--${b}\r\nContent-Disposition: form-data; name="file"; filename="f.png"\r\nContent-Type: image/png\r\n\r\nx\r\n--${b}--\r\n`,
+      });
+      expect(r.statusCode).toBe(200);
+      const me = (await get('/api/v1/me', token)).json();
+      expect(me.profile.avatarUrl).toBe(r.json().avatarUrl);
+      return r.json().avatarUrl as string;
+    };
+    const first = await send();
+    const second = await send();
+    expect(second).not.toBe(first);
+    const img = await get(second);
+    expect(img.statusCode).toBe(302);
+    expect(img.headers.location).toContain(new URL(second, 'https://x').searchParams.get('v'));
   });
 
   it('apelido duplicado é recusado', async () => {

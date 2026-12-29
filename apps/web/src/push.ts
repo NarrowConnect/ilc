@@ -2,11 +2,15 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { api } from './api';
 import { detectPlatform, isStandalone } from './install';
+import { signal } from './net';
+import { resumeStep } from './push-resume';
 import { navigate } from './router';
 
 /** Avisos no celular (doc 36): Firebase dentro do APK, Web Push no navegador e no iPhone. */
 const PushStatus = registerPlugin<{ ready(): Promise<{ ready: boolean }> }>('PushStatus');
 const KEY = 'nd.push.token';
+/** A pessoa desligou neste aparelho, ou dispensou o lembrete: aqui os avisos não voltam sozinhos. */
+const OFF = 'nd.push.off';
 
 export type PushSupport =
   | 'ok'
@@ -19,23 +23,36 @@ export type PushSupport =
   | 'bloqueado';
 
 const native = () => Capacitor.isNativePlatform();
-const stored = () => {
+const read = (key: string) => {
   try {
-    return localStorage.getItem(KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 };
-const store = (v: string | null) => {
+const write = (key: string, v: string | null) => {
   try {
-    if (v) localStorage.setItem(KEY, v);
-    else localStorage.removeItem(KEY);
+    if (v) localStorage.setItem(key, v);
+    else localStorage.removeItem(key);
   } catch {
     /* sem armazenamento: só não lembra */
   }
 };
-/** Este aparelho está com os avisos ligados? */
-export const pushOn = () => !!stored();
+const stored = () => read(KEY);
+/** Ligou, desligou ou parou de funcionar neste aparelho. */
+export const pushMoved = signal();
+const store = (v: string | null) => {
+  write(KEY, v);
+  pushMoved.emit();
+};
+/** Este aparelho está com os avisos ligados? Sem a permissão do aparelho, nada aparece. */
+export const pushOn = () => !!stored() && !lost;
+
+async function granted() {
+  return native()
+    ? (await PushNotifications.checkPermissions()).receive === 'granted'
+    : Notification.permission === 'granted';
+}
 
 export async function pushSupport(): Promise<PushSupport> {
   if (native()) {
@@ -113,15 +130,22 @@ export async function enablePush(publicKey: string | null): Promise<'ligado' | '
     : await Notification.requestPermission();
   if (answer !== 'granted') return 'negado';
   await register(publicKey);
+  write(OFF, null);
+  setLost(false);
   return 'ligado';
 }
 
-/** Desliga só neste aparelho. Usado também ao sair da conta: nunca trava a saída. */
-export async function dropPush() {
+/**
+ * Desliga só neste aparelho. `leaving`: a pessoa saiu da conta, sem desligar os avisos; ao entrar de novo
+ * eles voltam. Nunca trava a saída.
+ */
+export async function dropPush(leaving = false) {
   const token = stored();
+  if (!leaving) write(OFF, '1');
+  setLost(false);
   if (!token) return;
   store(null);
-  await limit(api('/me/push/devices/remove', { body: { token } }), 4000).catch(() => {});
+  await limit(api('/me/push/devices/remove', { body: { token, keep: leaving } }), 4000).catch(() => {});
   try {
     if (native()) await PushNotifications.unregister();
     else {
@@ -133,16 +157,31 @@ export async function dropPush() {
   }
 }
 
-/** Ao abrir o app: o token pode ter mudado e o servidor precisa saber. */
+/** Os avisos estavam ligados e pararam: o aparelho precisa de um toque para dar a permissão de novo. */
+let lost = false;
+export const pushLost = () => lost;
+function setLost(v: boolean) {
+  if (lost === v) return;
+  lost = v;
+  pushMoved.emit();
+}
+
+/** Ao abrir o app: o token pode ter mudado, ou o aparelho pode ter esquecido que os avisos estavam ligados. */
 export async function syncPush() {
-  if (!stored()) return;
   try {
-    const s = await pushSupport();
-    if (s === 'bloqueado') return store(null);
-    if (s !== 'ok') return;
-    if (native()) return await register(null);
-    const { channels } = await api<{ channels: { web: string | null } }>('/me/push');
-    if (channels.web) await register(channels.web);
+    const support = await pushSupport();
+    const here = !!stored();
+    const off = !!read(OFF);
+    // Bloqueado nos ajustes: guarda a escolha, e volta sozinho quando a pessoa liberar.
+    if (support !== 'ok' || (!here && off)) return setLost(false);
+    const { channels, wanted } = await api<{
+      channels: { web: string | null; app: boolean };
+      wanted: boolean;
+    }>('/me/push');
+    if (native() ? !channels.app : !channels.web) return;
+    const step = resumeStep({ support, here, off, wanted, granted: await granted() });
+    setLost(step === 'lembrar');
+    if (step === 'registrar') await register(channels.web);
   } catch {
     /* sem rede: tenta na próxima abertura */
   }

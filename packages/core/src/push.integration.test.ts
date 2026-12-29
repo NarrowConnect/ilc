@@ -220,4 +220,23 @@ describe.skipIf(!baseUrl)('avisos no celular (integração)', () => {
     await collectPush(db, over);
     expect(await keys(':resultado')).toEqual([ana, bia].sort());
   });
+
+  it('a conta lembra que os avisos estavam ligados até a pessoa desligar', async () => {
+    const [u] = await db.insert(users).values({ email: 'lembra@teste.dev' }).returning();
+    const id = u!.id;
+    expect((await pushSettings(db, id)).wanted).toBe(false);
+    await savePushDevice(db, id, phone('lembra-1'));
+    // Ligar não mexe nos assuntos: os que nascem desligados continuam assim.
+    expect(await pushSettings(db, id)).toMatchObject({ wanted: true, off: ['ocorrencias'], devices: 1 });
+    // Sair da conta, ou o aparelho que sumiu ao instalar de novo: a escolha fica.
+    await removePushDevice(db, id, phone('lembra-1').token, true);
+    expect(await pushSettings(db, id)).toMatchObject({ wanted: true, devices: 0 });
+    // Desligar em um dos dois aparelhos não esquece; no último, esquece.
+    await savePushDevice(db, id, phone('lembra-1'));
+    await savePushDevice(db, id, phone('lembra-2'));
+    await removePushDevice(db, id, phone('lembra-1').token);
+    expect((await pushSettings(db, id)).wanted).toBe(true);
+    await removePushDevice(db, id, phone('lembra-2').token);
+    expect((await pushSettings(db, id)).wanted).toBe(false);
+  });
 });

@@ -37,6 +37,13 @@ export const useSession = () => {
   return c;
 };
 
+/** Foto de uma pessoa. A própria usa o endereço da sessão, que muda a cada troca: nunca mostra a anterior. */
+export function useAvatarSrc(p: { userId: string; hasAvatar: boolean }) {
+  const me = useContext(SessionCtx)?.me;
+  if (me?.user.id === p.userId) return me.profile?.avatarUrl ?? null;
+  return p.hasAvatar ? `/api/v1/media/avatar/${p.userId}` : null;
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [me, setMe] = useState<Me | null>(null);
@@ -90,7 +97,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     // O aparelho para de receber avisos desta conta antes de a sessão acabar.
-    await dropPush();
+    await dropPush(true);
     await apiLogout();
     resetToday();
     setMe(null);
