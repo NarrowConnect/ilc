@@ -110,7 +110,7 @@ export const ALPHA_KEYS: readonly string[] = [
   'war.manpower_pct',
 ];
 
-// ───────────── questionário ─────────────
+// ───────────── questionário (encerrado em 29/12/2026: fica para a administração ler as respostas) ─────────────
 
 export type SurveyQuestion = {
   id: string;
@@ -181,29 +181,7 @@ export const SURVEY = {
   ] as const satisfies readonly SurveyQuestion[],
 } as const;
 
-export const SURVEY_TEXT_MAX = 1000;
 export type SurveyAnswers = Record<string, string | number>;
-
-/** Escolhas e nota são obrigatórias; os textos podem ficar em branco. */
-export const surveyAnswersSchema: z.ZodType<SurveyAnswers> = z.strictObject(
-  Object.fromEntries(
-    SURVEY.questions.map((q) => [
-      q.id,
-      q.kind === 'choice'
-        ? z.enum(q.options as unknown as [string, ...string[]], { error: `Responda: ${q.text}` })
-        : q.kind === 'score'
-          ? z.number({ error: 'Dê uma nota de 0 a 10' }).int().min(0).max(10)
-          : z.string().trim().max(SURVEY_TEXT_MAX, `Até ${SURVEY_TEXT_MAX} caracteres`).default(''),
-    ]),
-  ),
-) as never;
-
-/**
- * Hora de convidar? `usageDays` são os dias em que a pessoa abriu o app; `lastAnswered`, quantos eram
- * quando ela respondeu pela última vez.
- */
-export const surveyDue = (usageDays: number, lastAnswered: number, every: number) =>
-  usageDays - lastAnswered >= Math.max(1, every);
 
 // ───────────── checklist ─────────────
 

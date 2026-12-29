@@ -470,6 +470,13 @@
       "when": 1798482909467,
       "tag": "0066_onibus_e_taxi",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798576185872,
+      "tag": "0067_pesquisa_por_aba",
+      "breakpoints": true
     }
   ]
 }

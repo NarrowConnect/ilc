@@ -1742,6 +1742,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-29 — Pesquisa por aba no lugar do questionário da Alpha
+
+- **Pedido do dono:** pesquisa de satisfação sobre cada aba, com múltipla escolha e espaço para ideias, depois de 10 dias de jogo; tirar o formulário da Alpha.
+- **Decidido (dono):** contam os dias em que a pessoa jogou, e a validação é a nota de 0 a 10, por aba e geral, sem prêmio.
+- **Feito:** a pesquisa no Início, o painel **Mais → Pesquisa por aba** com a nota geral ao lado da nota da Alpha, e o fim do formulário antigo. As respostas dos testadores continuam guardadas ([doc 60](60_PESQUISA_POR_ABA.md)).
+- **Escolha nossa:** cada pessoa responde uma vez, e "Mais" conta como aba.
+- **Atenção:** os dias de jogo são gravados desde 22/12/2026, então os primeiros convites saem a partir de 31/12/2026.
+- **Onde:** `shared/tab-survey.ts`, `core/tab-survey.ts`, `Survey.tsx` e `SurveyAdmin.tsx`. Migration `0067_pesquisa_por_aba`; parâmetros `survey.tabs_open` e `survey.after_days`. Sem APK novo.
+- **Pendente:** autorização para a `main`; depois, deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

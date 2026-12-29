@@ -60,6 +60,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Constituição para ler e hino                              | `docs/54_CONSTITUICAO_E_HINO.md`                                         |
 | Feira Nacional: fases, peças, ajudas e dificuldade        | `docs/55_FEIRA_NACIONAL.md`                                              |
 | Balões da Praça e peças comuns dos mapas de fases         | `docs/56_BALOES_DA_PRACA.md`                                             |
+| Pesquisa por aba: perguntas, painel e nova rodada         | `docs/60_PESQUISA_POR_ABA.md`                                            |
 | Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)   | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
 | Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)              | `docs/25_HOMOLOGACAO.md`                                                 |
@@ -247,7 +248,8 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - aeroporto e níveis (doc 53, etapa 7; tela `/aeroporto`): pedidos de avião são linhas de `trade_ships` com `via` `aviao`, do mesmo caixa do porto; nível II ou III troca o `kind` do prédio (`porto_2`), então quem procura um prédio usa `baseKind()`;
   - móveis, máquinas e pão especial (doc 53, etapa 8; tela `/enfeites`): a padaria tem duas receitas e as máquinas encurtam ciclos; código que pergunta o que uma etapa faz usa `madeBy()` e `recipeOf()`, nunca `MAKES` nem `cfg.recipes` direto;
   - recursos do dia (`/recursos`, doc 14, seção 17): cota diária garantida por cidadão no Mercado Nacional (`market.citizen_daily_quota`);
-  - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; questionário a cada dois dias de uso e painel `/admin/alpha`. Sem função nova antes do fim da avaliação;
+  - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; painel `/admin/alpha` com as respostas do questionário, já encerrado. Sem função nova antes do fim da avaliação;
+  - pesquisa por aba (doc 60; painel `/admin/pesquisa`): nota de 0 a 10 depois de 10 dias jogados; aba do menu que mudar pede `TAB_SURVEY_ID` novo;
 - **Aguardando o dono:**
   - tetos de Đ por dia e por semana do Infiltrados (em zero, o jogo não paga Đ; doc 39, seção 0.3);
   - os 7 dias de teste da Alpha e o checklist, que começa em 0 de 12 (doc 40);

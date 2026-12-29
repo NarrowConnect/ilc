@@ -57,6 +57,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/55_FEIRA_NACIONAL.md`](docs/55_FEIRA_NACIONAL.md)                                       | Feira Nacional: mapa de 40 fases, peças, ajudas e dificuldade                                       |
 | [`docs/56_BALOES_DA_PRACA.md`](docs/56_BALOES_DA_PRACA.md)                                     | Balões da Praça: 40 fases, fila, especiais, ajudas e o que é comum aos mapas de fases               |
 | [`docs/57_PLANO_SERVICOS_DA_CIDADE.md`](docs/57_PLANO_SERVICOS_DA_CIDADE.md)                   | Serviços da cidade: lixo, saúde, ônibus, táxi, aviões por nível e posts do governo (etapas)         |
+| [`docs/60_PESQUISA_POR_ABA.md`](docs/60_PESQUISA_POR_ABA.md)                                   | Pesquisa por aba: perguntas, painel da administração e como abrir outra rodada                      |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                                       | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |
@@ -101,6 +102,7 @@ pnpm install && pnpm -r build && pnpm test
 - **Fase 4c (carreiras e XP):** 5 carreiras, admissão, Quiz Profissional, Biblioteca, missões diárias, exame e promoção ([detalhes](docs/21_CARREIRAS_E_XP.md)).
 - **Fase 4c (Copa e projetos):** Copa de Inteligência com pódio e Hall ([detalhes](docs/31_COPA_DE_INTELIGENCIA.md)) e projetos nacionais ([detalhes](docs/32_PROJETOS_NACIONAIS.md)). **4c completa.**
 - **Fase 7 (Conflito, 1ª fatia):** mapa de guerra 3D, combate em ciclos, bots, carreira militar e miniaturas do modelo do dono ([detalhes](docs/33_CONFLITO.md)).
+- **Pesquisa por aba:** nota de 0 a 10, motivos e ideias depois de 10 dias jogados, no lugar do questionário da Alpha ([detalhes](docs/60_PESQUISA_POR_ABA.md)).
 - **Fase 4d (SNPP):** votação popular em duas etapas, voto secreto, resultados e fila de pesquisas ([detalhes](docs/23_SNPP_PARTICIPACAO_POPULAR.md)).
 - **Fase 4b (SARC e SRR):** ILC, casos, advertências, recursos e reabilitação ([detalhes](docs/24_JUSTICA_CIVICA.md)).
 - **Fase 4a (Homologação):** fila única de decisões e indicações de mérito ao SRMC ([detalhes](docs/25_HOMOLOGACAO.md)).

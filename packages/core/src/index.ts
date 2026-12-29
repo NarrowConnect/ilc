@@ -21,6 +21,7 @@ export * from './population.js';
 export * from './property-tax.js';
 export * from './income-tax.js';
 export * from './alpha.js';
+export * from './tab-survey.js';
 export * from './budget.js';
 export * from './econ-events.js';
 export * from './snee.js';

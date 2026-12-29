@@ -7,16 +7,13 @@ import {
   seedDefaults,
   settings,
   surveyAnswers,
-  userDays,
   users,
-  xpEvents,
 } from '@nd/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   alphaChecklist,
   alphaConfigDiff,
-  answerSurvey,
   applyAlphaConfig,
   balanceOf,
   bootstrapState,
@@ -25,7 +22,6 @@ import {
   closeIncomeTaxPeriods,
   completeOnboarding,
   myIncomeTax,
-  mySurvey,
   releaseFromReserve,
   setAlphaCheck,
   surveyResults,
@@ -141,38 +137,16 @@ describe.skipIf(!baseUrl)('Alpha 1.0 (integração)', () => {
     expect((await checkLedger(db)).ok).toBe(true);
   });
 
-  it('questionário: a cada dois dias de uso, uma resposta por vez, sem dar nem tirar nada', async () => {
+  it('as respostas do questionário encerrado continuam guardadas e legíveis', async () => {
     const u = await citizen();
-    const useDay = (day: string) => db.insert(userDays).values({ userId: u, day }).onConflictDoNothing();
-    await db.delete(userDays).where(eq(userDays.userId, u));
-    await useDay('2026-12-20'); // antes da Alpha não conta
-    await useDay('2026-12-24');
-    expect((await mySurvey(db, u)).due).toBe(false);
-    const answers = {
-      diversao: 'Sim',
-      velocidade: 'Equilibrada',
-      interesse: 'O mapa',
-      cansativo: '',
-      continuaria: 'Sim',
-      problemas: '',
-      melhorias: '',
-      nota: 9,
-    };
-    expect(await codeOf(answerSurvey(db, u, answers))).toBe('SURVEY_DONE');
-    await useDay('2026-12-27'); // dias alternados: conta o uso, não o calendário
-    expect(await mySurvey(db, u)).toMatchObject({ due: true, usageDays: 2 });
-    expect(await codeOf(answerSurvey(db, u, { ...answers, nota: 99 }))).toBe('BAD_SURVEY');
-
-    const wallet = (await citizenAccountId(db, u))!;
-    const before = await balanceOf(db, wallet);
-    const twice = await Promise.all([1, 2].map(() => codeOf(answerSurvey(db, u, answers))));
-    expect(twice.sort()).toEqual(['SURVEY_DONE', 'ok']);
-    expect((await mySurvey(db, u)).due).toBe(false);
-    expect(await balanceOf(db, wallet)).toBe(before);
-    expect(await db.select().from(xpEvents).where(eq(xpEvents.userId, u))).toHaveLength(0);
-
+    await db.insert(surveyAnswers).values({
+      userId: u,
+      survey: 'alpha-1.0',
+      usageDays: 2,
+      answers: { diversao: 'Sim', velocidade: 'Lenta', continuaria: 'Sim', nota: 8 },
+    });
     const res = await surveyResults(db);
-    expect(res).toMatchObject({ total: 1, people: 1, averageScore: 9 });
+    expect(res).toMatchObject({ total: 1, people: 1, averageScore: 8 });
     expect(JSON.stringify(res)).not.toContain(u);
     await expect(db.delete(surveyAnswers)).rejects.toThrow();
   });

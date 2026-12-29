@@ -18,6 +18,7 @@ import {
   Scale,
   Smartphone,
   Sparkles,
+  Star,
   SlidersHorizontal,
   Swords,
   Target,
@@ -173,9 +174,15 @@ const MORE_ADMIN = [
   },
   { path: '/moderacao', label: 'Moderação', about: 'Denúncias do Feed e dos Infiltrados.', Icon: Flag },
   {
+    path: '/admin/pesquisa',
+    label: 'Pesquisa por aba',
+    about: 'Nota de cada aba, o que os jogadores gostam e as ideias deles.',
+    Icon: Star,
+  },
+  {
     path: '/admin/alpha',
     label: 'Alpha 1.0',
-    about: 'Respostas do questionário e checklist de validação.',
+    about: 'Respostas guardadas do questionário e checklist de validação.',
     Icon: ClipboardList,
   },
   {

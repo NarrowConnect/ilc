@@ -1,6 +1,7 @@
 export * from './money.js';
 export * from './env.js';
 export * from './alpha.js';
+export * from './tab-survey.js';
 export * from './rules/ir.js';
 export * from './rules/tax-period.js';
 export * from './settings.js';
