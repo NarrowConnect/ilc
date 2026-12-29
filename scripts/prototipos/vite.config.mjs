@@ -6,10 +6,12 @@ export default {
   publicDir: web + 'public',
   cacheDir: '/tmp/vite-prototipos',
   resolve: {
-    alias: ['three', 'react', 'react-dom', 'lucide-react', '@fontsource-variable/archivo'].map((m) => ({
-      find: new RegExp(`^${m}(?=/|$)`),
-      replacement: `${web}node_modules/${m}`,
-    })),
+    alias: ['three', 'react', 'react-dom', 'lucide-react', '@fontsource-variable/archivo', '@nd/shared'].map(
+      (m) => ({
+        find: new RegExp(`^${m}(?=/|$)`),
+        replacement: `${web}node_modules/${m}`,
+      }),
+    ),
   },
   server: { port: 5190, fs: { allow: [web, web + '../..', '/tmp'] } },
 };

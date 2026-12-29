@@ -1740,6 +1740,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Decidido (dono):** "pode subir na main por favor", para as quatro etapas do [doc 57](57_PLANO_SERVICOS_DA_CIDADE.md).
 - **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada (migrations 0063 a 0066, sem APK novo); conferir os quatro lugares no mapa de produção e jogar num celular de verdade.
 
+## 2026-12-29 — Plano do Conflito mais interativo
+
+- **Pedido (dono):** mais coisas para fazer e sentir na aba Conflito: tropas em movimento, árvore maior no estilo de Hearts of Iron, motivo para gastar recursos, tutorial, batalha com visão do campo e objetivos, e treino de tropas.
+- **Decidido (dono):** cada jogador tem a sua tropa; batalha ao vivo com pausa; começa como Soldado; contra o computador, com convite opcional e aviso no celular.
+- **Feito:** PDF de 32 páginas com cenas 3D, telas, 45 habilidades e seis etapas ([doc 59](59_PLANO_CONFLITO_INTERATIVO.md)); geradores em `scripts/prototipos` (`conflito*`, `pdf-conflito.mjs`). Nada mudou no jogo.
+- **Pendente:** o dono confirmar os dez pontos do doc 59, seção 2, e autorizar a etapa 1.
+
 ---
 
 ## Próximos passos (em ordem)

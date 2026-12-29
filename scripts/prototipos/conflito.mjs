@@ -1,0 +1,90 @@
+/* global Image, document, console, process */
+// Imagens do plano do Conflito (doc 59): node scripts/prototipos/conflito.mjs <pasta> [cena…].
+// `s-…` são telas (conflito.tsx) e precisam das fotos já gravadas na mesma pasta.
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const aqui = import.meta.dirname;
+const [out, ...pedidas] = process.argv.slice(2);
+const todas = (
+  'capa campo h-batalha h-pausa h-dupla h-treino o-destruir o-explodir o-coronel o-resgatar o-radio o-escoltar c-1 c-2 c-3 c-4 ' +
+  't-planicie t-montanha t-floresta t-deserto t-cidade t-costa ' +
+  'u-infantaria u-batedores u-socorristas u-engenheiros u-motorizada u-artilharia u-mecanizada u-blindada ' +
+  'q-1 q-2 q-3 quartel m-quartel g-hoje g-novo m-mapa m-frente | ' +
+  's-quartel s-treino s-mobilizar s-convite s-aviso s-resultado s-arvore s-mapa s-batalha s-pausa s-tutorial s-dupla s-arvorona'
+).split(' | ');
+const tam = (c) =>
+  /^(s-(batalha|pausa|tutorial|dupla)|h-)/.test(c)
+    ? [844, 390]
+    : c === 's-arvorona'
+      ? [1500, 760]
+      : /^[sm]-/.test(c)
+        ? [390, 844]
+        : ({
+            capa: [1188, 520],
+            campo: [1188, 580],
+            quartel: [1188, 520],
+            'g-hoje': [800, 560],
+            'g-novo': [800, 560],
+          }[c] ?? (/^u-/.test(c) ? [480, 300] : /^t-/.test(c) ? [640, 380] : [800, 500]));
+const web = path.join(aqui, '../../apps/web');
+const s = spawn(path.join(web, 'node_modules/.bin/vite'), ['--config', path.join(aqui, 'vite.config.mjs')], {
+  cwd: web,
+  detached: true,
+});
+s.stderr.on('data', (d) => console.error(String(d)));
+await new Promise((ok) => s.stdout.on('data', (d) => /Local/.test(String(d)) && ok()));
+try {
+  const b = await chromium.launch({
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  const foto = async (c) => {
+    const [width, height] = tam(c);
+    const p = await b.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
+    p.on('console', (m) => m.type() === 'error' && console.log(c, m.text().slice(0, 300)));
+    p.on('pageerror', (e) => console.log(c, 'ERRO', e.message));
+    const tela = c.startsWith('s-');
+    await p.goto(
+      `http://localhost:5190/${tela ? `conflito.html?tela=${c.slice(2)}&imgs=${path.resolve(out)}` : `conflito-3d.html?cena=${c}`}`,
+    );
+    await p
+      .waitForFunction(() => document.title === 'pronto', null, { timeout: 40000 })
+      .catch(() => console.log(c, 'não terminou'));
+    if (tela) {
+      const sobra = await p.evaluate(() =>
+        Math.max(
+          0,
+          ...[...document.querySelectorAll('main,.cabe')].map((m) => m.scrollHeight - m.clientHeight),
+        ),
+      );
+      if (sobra > 0) console.log(c, 'passa', sobra, 'px');
+    } else
+      // A foto do canvas 3D pelo navegador é muito lenta sem placa de vídeo: vira imagem antes.
+      await p.evaluate(async () => {
+        const c = document.querySelector('#palco canvas');
+        const i = new Image();
+        i.src = c.toDataURL('image/jpeg', 0.94);
+        await i.decode();
+        i.style.cssText = 'display:block;width:100vw;height:100vh';
+        c.replaceWith(i);
+      });
+    await p.screenshot({ path: path.join(out, `${c}.jpg`), type: 'jpeg', quality: 88 });
+    await p.close();
+  };
+  // As telas usam as fotos: vêm depois.
+  for (const grupo of pedidas.length
+    ? [pedidas.filter((c) => !c.startsWith('s-')), pedidas.filter((c) => c.startsWith('s-'))]
+    : todas.map((g) => g.split(' '))) {
+    const fila = [...grupo];
+    await Promise.all(
+      [1, 2, 3, 4].map(async () => {
+        for (let c = fila.shift(); c; c = fila.shift()) await foto(c);
+      }),
+    );
+  }
+  await b.close();
+} finally {
+  process.kill(-s.pid);
+}

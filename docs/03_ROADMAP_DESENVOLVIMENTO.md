@@ -407,6 +407,12 @@
 - [x] Níveis e habilidades dos funcionários: Automático, Produção e Rapidez (25/12/2026, doc 46, etapa 2).
 - [x] Venda explicada: recibo, lista "Suas vendas" e marcos (25/12/2026, [doc 14, seção 12](14_EMPRESAS_E_MERCADO.md)); falta o dono validar ([doc 46, seção 9](46_PLANO_FUNCIONARIOS_E_PRECOS.md)).
 
+## Conflito mais interativo ([doc 59](59_PLANO_CONFLITO_INTERATIVO.md))
+
+- [x] Quatro perguntas respondidas e plano visual entregue (29/12/2026)
+- [ ] Os dez pontos a confirmar (doc 59, seção 2)
+- [ ] Etapas 1 a 6
+
 ## Decisões pendentes, por fase em que bloqueiam
 
 | Decisão | Bloqueia a fase |
