@@ -411,7 +411,8 @@
 
 - [x] Perguntas respondidas e plano visual entregue (29/12/2026)
 - [x] Versão 2, com os comentários e as dez respostas do dono (29/12/2026)
-- [ ] As quatro respostas que faltam (doc 58, seção 2)
+- [x] Versão 3, com ilhas, pontes estaiadas e carregamento do mapa (29/12/2026)
+- [ ] As cinco respostas que faltam (doc 58, seção 2)
 - [ ] Etapas 1 a 7
 
 ## Decisões pendentes, por fase em que bloqueiam

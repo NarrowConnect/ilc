@@ -1753,6 +1753,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** PDF com 39 páginas e 60 enfeites desenhados (`blocos-enfeites.ts` e `blocos-junina.ts`). Nada mudou no jogo.
 - **Pendente:** quatro respostas do dono ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md), seção 2) e a simulação com Đ50 por dia antes de ligar a coleta.
 
+## 2026-12-29 — Versão 3 do plano da cidade: ilhas, pontes e carregamento
+
+- **Decidido (dono):** separar os jogadores em ilhas ligadas por pontes estaiadas, como em Nova York; comentar o PDF antes de liberar o código. Ele avisou que o S25 Ultra dele não serve de medida de desempenho.
+- **Feito:** PDF com 45 páginas, com todas as cenas da cidade refeitas em ilhas (`blocos-pontes.ts`) e a comparação dos jeitos de carregar. Nada mudou no jogo.
+- **Proposto:** aproximar no celular forte, tocar no simples, com escolha automática e cópia pronta no servidor ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md), seção 2.1).
+- **Pendente:** cinco respostas do dono e um Android simples para testar a etapa 1.
+
 ---
 
 ## Próximos passos (em ordem)

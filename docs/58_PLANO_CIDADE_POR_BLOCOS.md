@@ -1,6 +1,6 @@
 # 58 — Cidade com um bloco por cidadão: plano
 
-**Situação:** versão 2 entregue em 29/12/2026, com os comentários e as respostas do dono. Dez escolhas respondidas; **faltam quatro** (seção 2). Nada foi programado no jogo. O PDF, com 39 páginas, é [`prototipo/Cidade_com_um_bloco_por_cidadao.pdf`](prototipo/Cidade_com_um_bloco_por_cidadao.pdf).
+**Situação:** versão 3 entregue em 29/12/2026, com ilhas, pontes estaiadas e o carregamento do mapa. O dono quer comentar o PDF antes de liberar o código; **faltam cinco respostas** (seção 2). Nada foi programado no jogo. O PDF, com 45 páginas, é [`prototipo/Cidade_com_um_bloco_por_cidadao.pdf`](prototipo/Cidade_com_um_bloco_por_cidadao.pdf).
 
 ![Cidade](assets/blocos/capa.jpg)
 
@@ -19,6 +19,7 @@
 | Coleta | Materiais, enfeites e até **Đ50 por dia, fora do teto de Đ300**. Sem dinheiro real |
 | Obras do centro | A votação continua |
 | Tamanho | Planejar para 500 jogadores |
+| Separação | Cada bloco numa ilha, com **pontes estaiadas** entre os jogadores, como as ilhas de Nova York (pedido depois da versão 2) |
 
 ### Comentários e respostas no PDF (29/12/2026)
 
@@ -46,11 +47,32 @@ Todos os valores são ilustrativos e, quando programados, entram em `settings`.
 | Temporadas (em aguardo) | Quatro por ano, de 6 semanas, com 30 enfeites cada, grátis |
 | Tamanho do porto e do aeroporto | Quatro tamanhos, com 1, 3, 5 e 8 faixas. Vem sozinho e é só visual; o que rende continua nos níveis I a III |
 | Pedido para seguir | O dono aceita, ou liga o aceite automático. Quem já segue no Feed entra direto |
+| Carregamento | Aproximar no celular forte, tocar no simples, e o jogo escolhe (seção 2.1) |
 | Preço dos estilos | 1 tinta por prédio, ou 4 no bloco inteiro |
 
 Também são escolhas nossas, ditas no PDF: quem já joga escolhe o lugar primeiro, pela ordem do cadastro; o bloco não paga IPI; a olaria rende 6 tijolos a cada 8 horas (eram 4), para o bloco abrir em um mês; casa até Đ30 e lojinha Đ20 por dia, para chegar aos Đ50.
 
 ![Planta](assets/blocos/planta.jpg)
+
+### 2.1 Ilhas, pontes e carregamento (proposta da versão 3)
+
+![Pontes](assets/blocos/ponte.jpg)
+
+- **Ilha:** 12 lotes de terra (o bloco de 9 × 9, a rua e a beira) e 5 de água até a vizinha, ou 17 de uma ilha à outra. O centro ocupa 3 × 2 posições, e a costa é uma ilha comprida ao sul.
+- **Ponte:** só entre ilhas com dono. Alguém chega, a ponte entra em obra e abre no dia seguinte. É da cidade: ninguém paga, fecha ou derruba.
+- **Atalhos:** o mapa fica cerca de 70% mais comprido, então entram Minha ilha e Centro.
+- **Carregamento:** seguir diz quem a pessoa pode ver; a distância e o aparelho dizem quando aparece. Forte: a própria ilha e até 4 vizinhas, ao chegar perto. Simples: a própria e mais 1, ao tocar. Em Configurações: Automático, Completo ou Leve.
+- **O dono usa um S25 Ultra** e avisou que ele não serve de medida. A etapa 1 precisa rodar bem num Android simples (3 ou 4 GB), e um painel conta quantos aparelhos ficam em cada modo, sem dizer de quem são.
+
+| Medido nas cenas do plano | Valor |
+| --- | --- |
+| Ilha completa, com a rua | 21.256 triângulos |
+| Silhueta | 120 |
+| Ponte de perto, de longe e do centro | 888, 132 e 1.176 |
+| Centro inteiro | 71.256 |
+| Mapa forte (5 ilhas) e leve (1 ilha) | 116.604 e 26.912 |
+| Dados de uma ilha cheia, comprimidos (exemplo) | cerca de 500 bytes |
+| Lista resumida de 555 ilhas, comprimida (exemplo) | cerca de 6 KB |
 
 ## 3. Etapas
 
@@ -68,9 +90,11 @@ Uma por vez. A primeira muda o mapa de todos; as outras nascem desligadas. Cada 
 
 ## 4. Notas para quem for programar
 
-- **Capacidade:** com `n` faixas em volta do centro cabem `(4 + 2n)(2 + n) − 8` donos; 14 faixas dão 504. Faixa nova só abre com 80% de ocupação.
+- **Capacidade:** com `n` faixas em volta do centro cabem `(3 + 2n)(2 + n) − 6` donos; 15 faixas dão 555. Faixa nova só abre com 80% de ocupação.
 - **Centro:** os prédios públicos de hoje ocupam 242 dos 648 lotes do desenho.
-- **Desenho:** nove blocos completos deram 127 mil triângulos nas cenas do plano, contra o limite de 150 mil. Por isso a etapa 1 já entra com a silhueta (cerca de 120 triângulos) para quem a pessoa não segue, e no máximo 8 blocos vizinhos completos.
+- **Desenho:** o limite é 150 mil triângulos, e o que pesa é desenhar, não baixar. O centro completo já gasta metade: com ele na tela, as ilhas ao redor ficam em silhueta. Só entram na conta as pontes que aparecem na tela, repetidas por instância.
+- **Escolha do modo:** `QualityMeter` (`apps/web/src/world/quality.ts`) já mede os quadros, a bateria e a escolha da pessoa. O mapa leve entra como mais um degrau dela.
+- **Cópia no servidor:** cada ilha tem uma versão. A API guarda o pacote pronto, refaz só quando o dono muda algo, e o celular pede só as versões que não tem. O pacote nunca sai para quem não segue: o servidor confere antes.
 - **Mudança:** segue o cuidado da troca do mapa ([doc 53](53_ETAPAS_DO_BAIRRO.md)): manutenção, cópia, conferência antes e depois, e volta se algo não bater.
 - **Medição inicial:** 14 dias do jogo de hoje antes da etapa 1.
 - **Economia:** falta simular 90 dias com 50 e com 500 pessoas, já com os salários das carreiras. No pior caso, os blocos pagam Đ25.000 por dia.

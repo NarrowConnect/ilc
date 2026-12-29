@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const aqui = import.meta.dirname;
 const [out, ...pedidas] = process.argv.slice(2);
 const todas = (
-  'capa planta centro costa costa-1 costa-2 costa-3 costa-4 cresce-1 cresce-2 cresce-3 bloco-1 bloco-2 bloco-3 bloco-4 parcelas bonito feio visita coleta ' +
+  'capa planta centro ponte abre-1 abre-2 abre-3 perto-1 perto-2 perto-3 m-forte m-leve costa costa-1 costa-2 costa-3 costa-4 cresce-1 cresce-2 cresce-3 bloco-1 bloco-2 bloco-3 bloco-4 parcelas bonito feio visita coleta ' +
   'm-bloco m-visita m-mudanca e-classico e-colonial e-campo e-praia e-moderno e-futuro ' +
   'p-casa p-empresa p-horta p-olaria p-atelie p-lojinha p-postinho p-pracinha p-escolinha p-pomar p-jardim p-lago ' +
   's-primavera s-junina s-inverno s-patria ' +
@@ -18,11 +18,18 @@ const todas = (
   'j-bandeirinhas j-fogueirinha j-balaozinho j-chapeu j-milho j-pipoca j-doces j-quitutes j-lampiao j-feno j-pescaria j-argolas j-palhaco j-sebo j-saco j-sanfona j-zabumba j-palquinho j-som j-quadrilha j-carroca j-espantalho j-cerquinha j-pocofesta j-chita j-carrossel j-rodagigante j-fogueirona j-mastro j-coretofesta ' +
   'l-classico l-colonial l-campo l-praia l-moderno l-futuro ' +
   'f-arco f-girassol f-coelho f-cacto f-bambu f-labirinto f-poco f-churrasqueira f-ponte f-portal f-casinha f-espelho f-mural f-amarelinha f-guardasol f-correio f-bicicleta f-passarinho f-trofeu f-livro f-telescopio f-xadrez f-trigo f-robo f-aviaozinho f-barco f-ancora f-trenzinho f-balao f-neve ' +
-  't-bloco t-construir t-parcela t-indices t-visita t-estilo t-enfeites t-seguir t-metas t-mudanca'
+  't-bloco t-construir t-parcela t-indices t-visita t-estilo t-enfeites t-seguir t-forte t-leve t-ajuste t-metas t-mudanca'
 ).split(' ');
 const TAM = {
   capa: [1188, 520],
   planta: [1188, 596],
+  ponte: [1188, 520],
+  ...Object.fromEntries(
+    [1, 2, 3].flatMap((i) => [
+      [`abre-${i}`, [1000, 700]],
+      [`perto-${i}`, [1000, 820]],
+    ]),
+  ),
   centro: [1188, 560],
   costa: [1188, 430],
   ...Object.fromEntries([1, 2, 3, 4].map((i) => [`costa-${i}`, [1290, 204]])),
@@ -37,7 +44,7 @@ const TAM = {
   'm-mudanca': [700, 480],
 };
 const tam = (c) =>
-  c.startsWith('t-') || c === 'm-bloco' || /^m-(visita|silhueta)$/.test(c)
+  c.startsWith('t-') || c === 'm-bloco' || /^m-(visita|silhueta|forte|leve)$/.test(c)
     ? [390, 844]
     : (TAM[c] ??
       (/^(l-|t[pji])/.test(c)

@@ -9,6 +9,7 @@ import * as E from './evolucao-pecas';
 import * as B from './blocos-pecas';
 import { ENFEITES } from './blocos-enfeites';
 import { fogueira, JUNINA, varal } from './blocos-junina';
+import { ponte, veleiro } from './blocos-pontes';
 import { box, cam, city, F, H, hud, ico, look, person, put, renderer, scene, sky, W } from './kit';
 
 const cena = new URLSearchParams(location.search).get('cena') ?? 'capa';
@@ -311,31 +312,82 @@ function montaBloco(x: number, z: number, o: Opc) {
         s: 1.35,
       });
 }
-/** Ruas em volta de um retângulo de quadras. */
-const ruas = (tem: (bx: number, by: number) => boolean, x0: number, y0: number, x1: number, y1: number) => {
+// ───────────── Ilhas e pontes ─────────────
+/** De uma ilha à outra: 12 de terra e 5 de água. */
+const PASSO = 17;
+/** Canto da ilha na posição (bx, by). O centro ocupa as posições 0 a 2 por 0 e 1. */
+const ilhaX = (bx: number) => bx * PASSO - 2.5;
+const ilhaZ = (by: number) => by * PASSO - 4;
+const MEIO = 5.5;
+const mar = () => {
+  put(box(1600, 0.2, 1600, '#4db9e0', 0.01), 20, -0.75, 20).castShadow = false;
+  const m = new Mb();
+  for (let i = 0; i < 1500; i++)
+    m.box(
+      0.8 + (i % 3) * 0.5,
+      0.02,
+      0.08,
+      '#8fd8ef',
+      ((i * 37.7) % 420) - 190,
+      -0.65,
+      ((i * 61.13) % 420) - 230,
+    );
+  const o = new THREE.Mesh(m.build(), city);
+  o.receiveShadow = true;
+  scene.add(o);
+};
+/** Terra com praia em volta. */
+const terra = (x: number, z: number, w: number, d: number, cor: string = C.grass) => {
+  const g = temporada === 'inverno' ? '#edf4fa' : cor;
+  put(box(w, 0.3, d, g, 0.05), x + w / 2, -0.155, z + d / 2);
+  put(box(w + 0.7, 0.55, d + 0.7, cor === C.grass ? C.sand : '#dfe3dc', 0.2), x + w / 2, -0.42, z + d / 2);
+};
+/** Rua em anel, em volta das quadras. */
+const anel = (x: number, z: number, nx = 1, nz = 1) => {
   const r = new Set<string>();
-  for (let bx = x0; bx <= x1; bx++)
-    for (let by = y0; by <= y1; by++)
-      if (tem(bx, by))
-        for (let i = 0; i <= 10; i++)
-          for (const [a, b] of [
-            [bx * 10 + i, by * 10],
-            [bx * 10 + i, by * 10 + 10],
-            [bx * 10, by * 10 + i],
-            [bx * 10 + 10, by * 10 + i],
-          ])
-            r.add(`${a},${b}`);
+  for (let a = 0; a < nx; a++)
+    for (let b = 0; b < nz; b++)
+      for (let i = 0; i <= 10; i++)
+        for (const [u, v] of [
+          [a * 10 + i, b * 10],
+          [a * 10 + i, b * 10 + 10],
+          [a * 10, b * 10 + i],
+          [a * 10 + 10, b * 10 + i],
+        ])
+          r.add(`${u},${v}`);
   for (const k of r) {
-    const [x, z] = k.split(',').map(Number) as [number, number];
+    const [u, v] = k.split(',').map(Number) as [number, number];
     const t = (a: number, b: number) => r.has(`${a},${b}`);
-    kind('rua', x, z, {
-      mask: (t(x, z - 1) ? 1 : 0) | (t(x + 1, z) ? 2 : 0) | (t(x, z + 1) ? 4 : 0) | (t(x - 1, z) ? 8 : 0),
+    kind('rua', x + u, z + v, {
+      mask: (t(u, v - 1) ? 1 : 0) | (t(u + 1, v) ? 2 : 0) | (t(u, v + 1) ? 4 : 0) | (t(u - 1, v) ? 8 : 0),
     });
   }
 };
-/** Um bloco só, com a rua em volta e vizinhos. */
+/** Terra e rua da ilha de um cidadão, com o canto em (x, z). */
+const base = (x: number, z: number, cor?: string) => {
+  terra(x - 0.5, z - 0.5, 12, 12, cor);
+  anel(x, z);
+};
+/** Ponte que sai da ilha em (x, z) para a direita ou para baixo. */
+const liga = (x: number, z: number, lado: 'd' | 'b', o: { simples?: boolean; obra?: number } = {}) => {
+  const g = ponte({ l: 6.1, ...o });
+  if (lado === 'd') g0(g, x + 14, z + MEIO);
+  else g0(g, x + MEIO, z + 14, { r: Math.PI / 2 });
+};
+/** Ilha sem dono: só árvores, sem rua e sem ponte. */
+function vaga(x: number, z: number) {
+  terra(x + 1, z + 1, 9, 9);
+  for (let k = 0; k < 11; k++)
+    kind(k % 2 ? 'pinheiro' : 'arvore', x + 1.8 + ((k * 3.7) % 6.8), z + 1.8 + ((k * 5.3) % 6.8), { s: 1.4 });
+}
+const barcos = (l: [number, number][]) =>
+  l.forEach(([x, z], i) =>
+    g0(veleiro([C.red, C.navy, C.gold, C.roofTeal][i % 4]!), x, z, { y: -0.68, r: i * 1.3, s: 1.25 }),
+  );
+/** Uma ilha, com as pontes e as vizinhas. */
 function cenaBloco(o: Opc, viz: Opc[] = []) {
   bloco(1, 1, o);
+  base(0, 0);
   const v: [number, number][] = [
     [-1, 0],
     [1, 0],
@@ -346,14 +398,21 @@ function cenaBloco(o: Opc, viz: Opc[] = []) {
     [-1, 1],
     [1, 1],
   ];
-  v.forEach(([a, b], i) =>
+  v.forEach(([a, b], i) => {
     bloco(
-      a * 10 + 1,
-      b * 10 + 1,
+      a * PASSO + 1,
+      b * PASSO + 1,
       viz[i] ?? { nivel: [5, 8, 6, 9, 3, 4, 7, 6][i]!, seed: i + 1, estilo: ESTILOS[i % 5], simples: true },
-    ),
-  );
-  ruas(() => true, -1, -1, 1, 1);
+    );
+    base(a * PASSO, b * PASSO);
+  });
+  for (const a of [-1, 0, 1]) for (const b of [-1, 0]) liga(a * PASSO, b * PASSO, 'b');
+  for (const a of [-1, 0]) for (const b of [-1, 0, 1]) liga(a * PASSO, b * PASSO, 'd');
+  barcos([
+    [13.6, 13.4],
+    [-3, 14.5],
+    [14.6, -3],
+  ]);
 }
 const ESTILOS: B.Estilo[] = ['classico', 'campo', 'moderno', 'praia', 'colonial'];
 
@@ -458,7 +517,8 @@ function centro() {
 const tamanhoCosta = (n: number) => (n >= 8 ? 4 : n >= 5 ? 3 : n >= 3 ? 2 : 1);
 function costa(x0: number, x1: number, t: number) {
   const i = t - 1;
-  plano(x0, 21, x1 - x0, 13, C.grass, 0);
+  terra(x0, 21, x1 - x0, 13);
+  plano(x0 + 1, 21.35, x1 - x0 - 2, 0.9, C.asphalt, 0.01);
   // O aeroporto cresce para a esquerda; a ponta direita da pista não sai do lugar.
   const pista = [17, 30, 44, 60][i]!;
   g0(E.pista(pista), 21 - pista, 28.6);
@@ -520,72 +580,111 @@ function hangar() {
   const m = new Mb().box(3.6, 1, 2.2, C.metal, 0, 0, 0).box(2.8, 0.8, 0.06, C.dark, 0, 0, 1.1);
   return m.gable(3.8, 0.7, 2.4, C.roofBlue, 0, 1, 0, true).build();
 }
-const chaoMar = (x0: number, z0: number, x1: number) => {
-  const [w, d] = [x1 - x0, 34 - z0];
-  put(box(w, 0.3, d, temporada === 'inverno' ? '#edf4fa' : C.grass, 0.02), x0 + w / 2, -0.16, z0 + d / 2);
-  put(box(w + 0.8, 0.5, d + 0.8, C.sand, 0.05), x0 + w / 2, -0.5, z0 + d / 2);
-  put(box(1600, 0.2, 1600, '#4db9e0', 0.01), 20, -0.75, 20).castShadow = false;
-  for (let i = 0; i < 500; i++)
-    put(
-      box(0.9 + (i % 3) * 0.6, 0.02, 0.09, '#9fe0f2', 0.01),
-      ((i * 37.7) % 300) - 130,
-      -0.64,
-      34 + ((i * 6.13) % 110),
-    ).castShadow = false;
-};
-/** A cidade com `n` faixas de blocos em volta do centro e `cheios` por cento de donos. */
+/** Largura da ilha da costa, em cada tamanho: [esquerda, direita]. */
+const LADOS: [number, number][] = [
+  [-3, 43],
+  [-13, 54],
+  [-27, 67],
+  [-43, 93],
+];
+const DZ = 8.5;
+/** A cidade com `n` faixas de ilhas em volta do centro e `cheio` de donos na última. */
 function cidade(n: number, cheio = 1, semCarro = false, fundo = n) {
-  const [a, b, t] = [-n, 3 + n, -fundo];
-  const x0 = Math.min(a * 10, -12) - 1.5;
-  const x1 = Math.max(b * 10 + 11, 52) + 1.5;
-  chaoMar(x0, t * 10 - 1.5, x1);
+  const [a, b, t] = [-n, 2 + n, -fundo];
+  mar();
+  // O centro: uma ilha só, com o calçadão de árvores em volta.
+  terra(-3, -4.5, 46, 29);
   centro();
-  costa(x0, x1, tamanhoCosta(n));
+  anel(0, 0, 4, 2);
+  for (let k = 0; k < 44; k++) {
+    const [px, pz] =
+      k < 30 ? [-2.4 + (k % 15) * 3.2, k < 15 ? -3 : 23] : [k % 2 ? 41.4 : -2.2, (k - 30) * 1.6 - 0.5];
+    if ([3, 20, 37].some((q) => Math.abs(px + 0.5 - q) < 1.6) && k < 30) continue;
+    if (k >= 30 && [1.5, 18.5].some((q) => Math.abs(pz + 0.5 - q) < 1.6)) continue;
+    kind(k % 3 ? 'arvore' : 'pinheiro', px, pz, { s: 1.5 });
+  }
+  const tc = tamanhoCosta(n);
+  const antes = bag;
+  bag = [];
+  const nos = scene.children.length;
+  costa(...LADOS[tc - 1]!, tc);
+  bag.forEach((g) => g.translate(0, 0, DZ));
+  scene.children.slice(nos).forEach((o) => (o.position.z += DZ));
+  bag = [...antes, ...bag];
+  // Pontes do centro: duas para a costa e uma para cada ilha encostada nele.
+  const grande = () => ponte({ l: 6.2, grande: true });
+  for (const x of [3, 37]) {
+    plano(x - 0.8, 21, 1.6, 3.5, C.asphalt, 0.01);
+    g0(grande(), x, 27, { r: Math.PI / 2 });
+  }
+  const tem = new Set<string>();
+  const publica = (bx: number, by: number) => bx >= 0 && bx <= 2 && by >= 0;
   let i = 0;
   let donos = 0;
   for (let by = t; by <= 1; by++)
     for (let bx = a; bx <= b; bx++) {
-      if (bx >= 0 && bx <= 3 && by >= 0) continue;
-      const anel = Math.max(-bx, bx - 3, -by);
-      const vago = anel === n && ((i * 7) % 10) / 10 >= cheio;
+      if (publica(bx, by)) continue;
+      const faixa = Math.max(-bx, bx - 2, -by);
+      const [x, z] = [ilhaX(bx), ilhaZ(by)];
+      const livre = faixa === n && ((i * 7) % 10) / 10 >= cheio;
       i++;
-      const seed = Math.abs(bx * 13 + by * 29);
-      if (vago) {
-        plano(bx * 10 + 1, by * 10 + 1, 9, 9, C.grassDark);
-        for (let k = 0; k < 9; k++)
-          kind(
-            k % 2 ? 'pinheiro' : 'arvore',
-            bx * 10 + 1.5 + ((k * 3.7) % 7.5),
-            by * 10 + 1.5 + ((k * 5.3) % 7.5),
-          );
-      } else {
-        donos++;
-        const r = [...RECEITA];
-        const g = seed % 9;
-        const rec = r.map((_, k) => r[(k * 2 + g) % 9]!);
-        rec[0] = (['casa1', 'casa2', 'casa3'] as const)[Math.max(0, 2 - ((anel - 1 + seed) % 3))]!;
-        bloco(bx * 10 + 1, by * 10 + 1, {
-          nivel: Math.max(2, Math.min(9, 10 - anel * 2 + (seed % 5))),
-          seed,
-          estilo: ESTILOS[seed % 5],
-          receita: rec,
-          simples: true,
-        });
+      if (livre) {
+        vaga(x, z);
+        continue;
       }
+      tem.add(`${bx},${by}`);
+      donos++;
+      const seed = Math.abs(bx * 13 + by * 29);
+      const rec = RECEITA.map((_, k) => RECEITA[(k * 2 + (seed % 9)) % 9]!);
+      rec[0] = (['casa1', 'casa2', 'casa3'] as const)[Math.max(0, 2 - ((faixa - 1 + seed) % 3))]!;
+      bloco(x + 1, z + 1, {
+        nivel: Math.max(2, Math.min(9, 10 - faixa * 2 + (seed % 5))),
+        seed,
+        estilo: ESTILOS[seed % 5],
+        receita: rec,
+        simples: true,
+      });
+      base(x, z);
     }
-  ruas(() => true, a, t, b, 1);
+  for (const k of tem) {
+    const [bx, by] = k.split(',').map(Number) as [number, number];
+    const [x, z] = [ilhaX(bx), ilhaZ(by)];
+    if (tem.has(`${bx + 1},${by}`)) liga(x, z, 'd');
+    if (tem.has(`${bx},${by + 1}`)) liga(x, z, 'b');
+    if (publica(bx + 1, by)) {
+      g0(grande(), -5.5, z + MEIO);
+      plano(-3, z + MEIO - 0.8, 3, 1.6, C.asphalt, 0.01);
+    }
+    if (publica(bx - 1, by)) {
+      g0(grande(), 45.5, z + MEIO);
+      plano(41, z + MEIO - 0.8, 2, 1.6, C.asphalt, 0.01);
+    }
+    if (publica(bx, by + 1)) {
+      g0(grande(), x + MEIO, -7, { r: Math.PI / 2 });
+      plano(x + MEIO - 0.8, -4.5, 1.6, 4.5, C.asphalt, 0.01);
+    }
+  }
+  barcos(
+    Array.from({ length: 6 + n * 5 }, (_, k) => {
+      const [bx, by] = [a + ((k * 3) % (b - a + 1)), t + ((k * 2) % (1 - t))];
+      return [ilhaX(bx) + 14 + (k % 3) * 0.4, ilhaZ(by) + 13.6 + (k % 2) * 0.7] as [number, number];
+    }).filter(([x, z]) => !(x > -4 && x < 44 && z > -5)),
+  );
   if (!semCarro)
-    for (let k = 0; k < 40 + n * 20; k++) {
-      const ao = k % 2;
-      const w = (b - a + 1) * 10;
-      const d = (2 - t) * 10;
+    for (let k = 0; k < 40; k++) {
       const g = k % 9 === 0 ? taxi() : E.carro([C.red, C.white, C.gold, C.roofBlue, C.roofTeal][k % 5]!);
       const geo = g instanceof Mb ? g.build() : g;
-      if (ao) g0(geo, a * 10 + ((k * 17.3) % w), (t + ((k * 3) % (2 - t + 1))) * 10 + 0.68);
-      else g0(geo, (a + ((k * 5) % (b - a + 2))) * 10 + 0.32, t * 10 + ((k * 11.9) % d), { r: Math.PI / 2 });
+      if (k % 2) g0(geo, (k * 17.3) % 40, ((k * 3) % 3) * 10 + 0.68);
+      else g0(geo, ((k * 5) % 5) * 10 + 0.32, (k * 11.9) % 20, { r: Math.PI / 2 });
     }
+  if (!semCarro)
+    [...tem].forEach((k, j) => {
+      if (j % 2) return;
+      const [bx, by] = k.split(',').map(Number) as [number, number];
+      g0(E.carro([C.red, C.white, C.gold, C.roofBlue][j % 4]!), ilhaX(bx) + 2 + (j % 7), ilhaZ(by) + 10.68);
+    });
   const tri = fecha();
-  console.log('cidade', n, 'blocos', i, 'donos', donos, 'triângulos', tri, 'lotes públicos', ocupados);
+  console.log('cidade', n, 'ilhas', i, 'donos', donos, 'triângulos', tri, 'lotes públicos', ocupados);
 }
 const dia = () => sky('#8fcff0', '#e4f4f4');
 const pil = (i: string, t: string, s = 18) => `${ico(i, s)}${t}`;
@@ -612,7 +711,7 @@ const miniatura = (g: THREE.BufferGeometry) => {
 const doBloco = (o: Opc, de = [22, 20, 30], para = [5.5, 0, 5.2], fov = 24, viz: Opc[] = []) => {
   dia();
   sol([18, 34, 26], [5, 0, 5], 26);
-  put(box(200, 0.3, 200, C.grass, 0.02), 5, -0.16, 5);
+  mar();
   cenaBloco(o, viz);
   if (!o.feio)
     for (const [x, z, c, r] of [
@@ -705,18 +804,123 @@ function enfeitaCentro(k: Temporada) {
   }
   g0(g.build(), 5.5, 7.8);
 }
+/** Uma ilha e o que está em volta, completo até `raio` pontes de distância. */
+function mapaPerto(aqui: [number, number], raio: number, lados = [-3, 3, -4, 1]) {
+  dia();
+  sol([22, 40, 30], [aqui[0] * PASSO + 5, 0, aqui[1] * PASSO + 5], 62);
+  mar();
+  const perto = (a: number, b: number) => Math.abs(a - aqui[0]) + Math.abs(b - aqui[1]) <= raio;
+  for (let a = lados[0]!; a <= lados[1]!; a++)
+    for (let b = lados[2]!; b <= lados[3]!; b++) {
+      const [x, z] = [a * PASSO, b * PASSO];
+      const seed = Math.abs(a * 13 + b * 29);
+      const cheio = perto(a, b) || (a === 0 && b === 0);
+      if (cheio) {
+        bloco(x + 1, z + 1, {
+          nivel: a || b ? 5 + (seed % 5) : 7,
+          seed,
+          estilo: a || b ? ESTILOS[seed % 5] : 'classico',
+          receita: a || b ? RECEITA.map((_, k) => RECEITA[(k * 2 + (seed % 9)) % 9]!) : undefined,
+          simples: true,
+        });
+        base(x, z);
+      } else {
+        silhueta(x + 1, z + 1, seed, 5 + (seed % 5));
+        terra(x - 0.5, z - 0.5, 12, 12, '#b3cbb9');
+      }
+      if (a < lados[1]!) liga(x, z, 'd', { simples: !cheio && !perto(a + 1, b) });
+      if (b < lados[3]!) liga(x, z, 'b', { simples: !cheio && !perto(a, b + 1) });
+    }
+  console.log('raio', raio, 'triângulos', fecha());
+}
 const cenas: Record<string, () => void> = {
+  // A ponte entre dois vizinhos, de perto.
+  ponte: () => {
+    doBloco({ nivel: 9 }, [27, 8.5, 27], [12.6, 0.6, 6.4], 27, [
+      { nivel: 8, simples: true },
+      { nivel: 9, estilo: 'praia', simples: true, seed: 4 },
+    ]);
+    g0(E.carro(C.red), 13.1, 5.72, { y: 0.3 });
+    g0(E.carro(C.gold), 15.2, 5.3, { y: 0.24 });
+    fecha();
+    marca(5.5, 0.2, 11.6, 'rotulo', 'Sua ilha');
+    marca(20, 0.2, 11.6, 'rotulo', 'Ilha do vizinho');
+  },
+  // Chega um vizinho: ilha vaga, ponte em obra e ponte aberta.
+  ...Object.fromEntries(
+    [1, 2, 3].map((k) => [
+      `abre-${k}`,
+      () => {
+        dia();
+        sol([18, 34, 26], [14, 0, 5], 34);
+        mar();
+        bloco(1, 1, { nivel: 7 });
+        base(0, 0);
+        if (k === 1) vaga(PASSO, 0);
+        else {
+          bloco(PASSO + 1, 1, { nivel: k === 2 ? 1 : 2, seed: 3, estilo: 'classico' });
+          base(PASSO, 0);
+          liga(0, 0, 'd', { obra: k === 2 ? 0.55 : 1 });
+        }
+        barcos([[13.8, 11.5]]);
+        fecha();
+        look([22, 17, 31], [14.6, 0, 5.4], 31);
+      },
+    ]),
+  ),
+  // O mesmo lugar enquanto a pessoa anda pelo mapa.
+  ...Object.fromEntries(
+    (
+      [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+      ] as [number, number][]
+    ).map((p, i) => [
+      `perto-${i + 1}`,
+      () => {
+        mapaPerto(p, 1, [-2, 4, -3, 2]);
+        look([p[0] * PASSO + 5.5, 74, 62], [p[0] * PASSO + 5.5, 0, 4], 32);
+        marca(5.5, 2, 5.5, 'rotulo', 'Sua ilha');
+      },
+    ]),
+  ),
+  'm-forte': () => {
+    mapaPerto([0, 0], 1, [-2, 2, -4, 1]);
+    look([14, 44, 46], [5.5, 0, 2.5], 38);
+  },
+  'm-leve': () => {
+    mapaPerto([0, 0], 0, [-2, 2, -4, 1]);
+    look([14, 44, 46], [5.5, 0, 2.5], 38);
+    marca(22.5, 2, 5.5, 'bolha', pil('Download', 'Mostrar'));
+  },
+  // Contas de peso de cada peça.
+  pesos: () => {
+    for (const [n, f] of [
+      ['ponte', () => g0(ponte({ l: 6.1 }), 0, 0)],
+      ['ponte simples', () => g0(ponte({ l: 6.1, simples: true }), 0, 0)],
+      ['ponte grande', () => g0(ponte({ l: 6.2, grande: true }), 0, 0)],
+      ['ilha completa', () => bloco(1, 1, { nivel: 9, simples: true })],
+      ['rua da ilha', () => anel(0, 0)],
+      ['silhueta', () => silhueta(1, 1, 1, 9)],
+      ['centro', () => (centro(), anel(0, 0, 4, 2))],
+      ['costa', () => costa(-3, 43, 1)],
+    ] as [string, () => void][]) {
+      f();
+      console.log('peso', n, 'triângulos', fecha());
+    }
+  },
   capa: () => {
     dia();
     sol([70, 90, 70], [20, 0, 5], 75);
-    cidade(3, 0.85);
-    look([64, 47, 96], [19, 0, 6.5], 21);
+    cidade(2, 0.8);
+    look([74, 56, 112], [23, 0, 8], 21.5);
   },
   planta: () => {
     dia();
     sol([40, 100, 45], [20, 0, 2], 75);
     cidade(3, 0.8, true);
-    look([20, 260, 6.2], [20, 0, 6], 17.6);
+    look([20, 330, -4.8], [20, 0, -5], 18.6);
     CENTRO.forEach((_, i) =>
       marca(
         (i % 4) * 10 + 5.5,
@@ -726,17 +930,17 @@ const cenas: Record<string, () => void> = {
         String(i + 1),
       ),
     );
-    marca(-24.5, 0, 5.5, 'rotulo', 'Blocos dos cidadãos');
-    marca(64.5, 0, 5.5, 'rotulo', 'Blocos dos cidadãos');
-    marca(20, 0, -14.5, 'rotulo', 'Blocos dos cidadãos');
-    marca(-1, 0, 32.4, 'rotulo', 'Aeroporto');
-    marca(36, 0, 24.3, 'rotulo', 'Porto');
+    marca(-31, 0, 10, 'rotulo', 'Ilhas dos cidadãos');
+    marca(71, 0, 10, 'rotulo', 'Ilhas dos cidadãos');
+    marca(20, 0, -24.5, 'rotulo', 'Ilhas dos cidadãos');
+    marca(-1, 0, 41, 'rotulo', 'Aeroporto');
+    marca(36, 0, 33, 'rotulo', 'Porto');
   },
   centro: () => {
     dia();
     sol([50, 70, 50], [20, 0, 10], 42);
     cidade(1);
-    look([20, 46, 47], [20, 0, 10.6], 25);
+    look([20, 50, 53], [20, 0, 10.6], 26);
     CENTRO.forEach((_, i) =>
       marca((i % 4) * 10 + 5.5, 0, Math.floor(i / 4) * 10 + 9.6, 'rotulo', `${i + 1}. ${NOMES[i]}`),
     );
@@ -745,7 +949,7 @@ const cenas: Record<string, () => void> = {
     dia();
     sol([50, 60, 70], [20, 0, 20], 50);
     cidade(3, 1, false, 2);
-    look([60, 24, 66], [21, 0, 22], 27);
+    look([62, 26, 78], [20, 0, 28], 28);
   },
   // Só carregam o próprio bloco e os de quem a pessoa segue.
   ...Object.fromEntries(
@@ -753,24 +957,30 @@ const cenas: Record<string, () => void> = {
       k,
       () => {
         dia();
-        sol([22, 40, 30], [5, 0, 5], 42);
-        put(box(240, 0.3, 240, '#bcd3c0', 0.02), 5, -0.16, 5);
-        bloco(1, 1, { nivel: 7 });
-        bloco(11, 1, { nivel: 9, seed: 4, estilo: 'praia', simples: true });
-        let n = 0;
+        sol([22, 40, 30], [5, 0, 5], 60);
+        mar();
         for (let a = -3; a <= 3; a++)
-          for (let b = -4; b <= 1; b++)
-            if (!(b === 0 && (a === 0 || a === 1)))
-              silhueta(a * 10 + 1, b * 10 + 1, Math.abs(a * 7 + b * 3), 5 + ((n++ * 3) % 5));
-        ruas(() => true, -3, -4, 3, 1);
+          for (let b = -4; b <= 1; b++) {
+            const [x, z] = [a * PASSO, b * PASSO];
+            const meu = b === 0 && a === 0;
+            const sigo = b === 0 && a === 1;
+            if (meu) bloco(x + 1, z + 1, { nivel: 7 });
+            else if (sigo) bloco(x + 1, z + 1, { nivel: 9, seed: 4, estilo: 'praia', simples: true });
+            else silhueta(x + 1, z + 1, Math.abs(a * 7 + b * 3), 5 + (Math.abs(a * 3 + b * 5) % 5));
+            if (meu || sigo) base(x, z);
+            else terra(x - 0.5, z - 0.5, 12, 12, '#b3cbb9');
+            const s = !(b === 0 && a >= -1 && a <= 1);
+            if (a < 3) liga(x, z, 'd', { simples: s });
+            if (b < 1) liga(x, z, 'b', { simples: !(a >= 0 && a <= 1 && b >= -1) });
+          }
         fecha();
         const [de, para, fov] = (
-          k === 'silhueta' ? [[30, 30, 44], [7, 0, 4.5], 25] : [[-9, 32, 32], [-4.5, 0, 5], 31]
+          k === 'silhueta' ? [[38, 34, 54], [9, 0, 4], 26] : [[-19, 34, 34], [-9, 0, 5.5], 32]
         ) as [number[], number[], number];
         look(de, para, fov);
         marca(5.5, 3, 5.5, 'rotulo', 'Seu bloco');
-        if (k === 'silhueta') marca(15.5, 3, 5.5, 'rotulo', 'Você segue');
-        marca(-4.5, 1.6, 5.5, 'bolha', pil('Lock', 'Pedir para seguir'));
+        if (k === 'silhueta') marca(22.5, 3, 5.5, 'rotulo', 'Você segue');
+        marca(-11.5, 1.6, 5.5, 'bolha', pil('Lock', 'Pedir para seguir'));
       },
     ]),
   ),
@@ -828,7 +1038,7 @@ const cenas: Record<string, () => void> = {
           cidade(1, 1, false);
           enfeitaCentro(k);
           fecha();
-          look([30, 25, 47], [17, 0, 9.5], 24);
+          look([34, 28, 54], [18, 0, 11], 25);
         },
       ],
     ]),
@@ -839,9 +1049,9 @@ const cenas: Record<string, () => void> = {
       `costa-${i + 1}`,
       () => {
         dia();
-        sol([60, 90, 80], [24, 0, 20], 90);
+        sol([60, 90, 80], [24, 0, 20], 110);
         cidade(n, 1, false, 1);
-        look([26, 120, 175], [26, 0, 24.5], 6.4);
+        look([26, 150, 215], [26, 0, 31], 6.1);
       },
     ]),
   ),
@@ -850,9 +1060,9 @@ const cenas: Record<string, () => void> = {
       `cresce-${i + 1}`,
       () => {
         dia();
-        sol([70, 110, 80], [20, 0, -5], 105);
+        sol([70, 110, 80], [20, 0, -5], 150);
         cidade(n, n === 5 ? 0.8 : 1);
-        look([20, 105, 128], [20, 0, 1], 26);
+        look([20, 150, 178], [20, 0, -12], 24);
       },
     ]),
   ),

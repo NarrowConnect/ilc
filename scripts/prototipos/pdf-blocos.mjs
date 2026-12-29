@@ -57,13 +57,14 @@ const quadro = (pre, l, c) =>
   `<div class="quadro ${c}">${l.map(([t, x]) => `<h3>${t}</h3>${x.map(([f, n]) => `<figure>${img(`${pre}-${f}`, n)}<figcaption>${n}</figcaption></figure>`).join('')}`).join('')}</div>`;
 
 const paginas = [
-  `<div class="capa">${img('capa', 'A cidade nova: o centro de todos, os blocos dos cidadãos em volta, o aeroporto e o porto na costa')}<div><h1>Uma cidade, um bloco para cada cidadão</h1><p class="sub">O centro é de todos, e cada pessoa cuida do próprio bloco, recebe visitas e evolui. É um plano para você aprovar ou mudar: nada disto está no jogo ainda.</p></div></div>`,
+  `<div class="capa">${img('capa', 'A cidade nova: o centro de todos, as ilhas dos cidadãos em volta ligadas por pontes, o aeroporto e o porto na costa')}<div><h1>Uma cidade, um bloco para cada cidadão</h1><p class="sub">O centro é de todos, cada pessoa cuida da própria ilha, e pontes ligam tudo. É um plano para você aprovar ou mudar: nada disto está no jogo ainda.</p></div></div>`,
 
   `${topo('O que você já decidiu', 'Suas respostas e comentários de 29/12/2026. O plano inteiro parte deles.')}${tab(
     ['Assunto', 'Decisão'],
     [
       ['Centro da cidade', '4 × 2 quadras, com lugar para pesquisas e construções futuras'],
-      ['Bloco de cada um', 'Uma quadra inteira, de 9 × 9 lotes, de graça'],
+      ['Bloco de cada um', 'Uma quadra inteira, de 9 × 9 lotes, de graça, <b>agora numa ilha só dela</b>'],
+      ['Ligação entre os blocos', '<b>Pontes estaiadas, com água separando um jogador do outro</b>'],
       ['Crescimento', 'O bloco abre aos poucos, e o mapa ganha blocos quando entra gente'],
       ['Índices', 'Dois níveis: o bloco de cada um e a cidade'],
       ['Casas e empresas de hoje', 'Vão inteiras para o bloco do dono. Ninguém perde nada'],
@@ -76,7 +77,6 @@ const paginas = [
       ['Esperar e coletar', `Materiais, enfeites e até Đ${DIA_D} por dia, fora do teto de Đ300`],
       ['Dinheiro real', 'Não existe'],
       ['Obras do centro', 'Continuam por votação, com material e trabalho de todos'],
-      ['Tamanho', 'Planejar para 500 jogadores'],
     ],
     'dec duas',
   )}`,
@@ -95,7 +95,7 @@ const paginas = [
         'Você constrói, coleta, cuida e decora. Ninguém mexe sem a sua permissão.',
       ],
       ['visita', 'As visitas ligam as pessoas', 'Quem visita ajuda, e os dois ganham um pouco.'],
-      ['cresce-2', 'A cidade cresce com gente', 'Cada pessoa nova ocupa um bloco, e a borda avança.'],
+      ['cresce-2', 'A cidade cresce com gente', 'Cada pessoa nova ocupa uma ilha, e abre uma ponte.'],
     ],
   )}<h3 class="esp">O ciclo que faz a pessoa voltar</h3><p class="ciclo"><b>Coletar</b><i></i><b>Cuidar</b><i></i><b>Construir</b><i></i><b>Abrir parcela</b><i></i><b>Mostrar e visitar</b></p><p>Cada volta leva de 2 a 5 minutos. A vista muda um pouco a cada dia, no bloco e na cidade.</p>`,
 
@@ -105,7 +105,7 @@ const paginas = [
       [
         '<b>Mapa</b>',
         '50 × 50 lotes, com prédios públicos espalhados',
-        'Quadras: 8 no centro e uma por cidadão',
+        'O centro numa ilha grande e uma ilha por cidadão, com pontes',
       ],
       ['<b>Terreno</b>', '1 lote por pessoa', '81 lotes por pessoa, abertos em nove partes'],
       ['<b>Casa</b>', 'Três níveis, um modelo', 'Os mesmos três níveis, em seis estilos'],
@@ -127,7 +127,36 @@ const paginas = [
     'min',
   )}`,
 
-  `<div class="larg">${topo('A cidade vista de cima', 'Neste desenho, o centro e três faixas de blocos: 42 lugares para cidadãos.')}${img('planta', 'Mapa visto de cima, com as oito quadras do centro numeradas')}<p class="linhas"><b>1</b> Governo · <b>2</b> Ministérios e segurança · <b>3</b> Educação · <b>4</b> Pesquisas · <b>5</b> Lazer e jogos · <b>6</b> Saúde e saneamento · <b>7</b> Economia e transporte · <b>8</b> Construções futuras</p></div>`,
+  `<div class="larg">${topo('A cidade vista de cima', `Neste desenho, o centro e três faixas de ilhas: ${cabem(3)} lugares para cidadãos.`)}${img('planta', 'Mapa visto de cima, com as oito quadras do centro numeradas')}<p class="linhas"><b>1</b> Governo · <b>2</b> Ministérios e segurança · <b>3</b> Educação · <b>4</b> Pesquisas · <b>5</b> Lazer e jogos · <b>6</b> Saúde e saneamento · <b>7</b> Economia e transporte · <b>8</b> Construções futuras</p></div>`,
+
+  `<div class="larg c2">${topo('Cada cidadão tem a sua ilha', 'Água dos quatro lados e uma ponte estaiada para cada vizinho, como em Nova York.')}${img('ponte', 'Duas ilhas vizinhas ligadas por uma ponte estaiada')}${lado(
+    lista([
+      'A ilha guarda o bloco de 9 × 9 lotes, com a rua e a praia em volta. Nada do que você aprovou muda por dentro.',
+      'A água tem 5 lotes de largura. Dá para ver onde acaba um jogador e começa o outro.',
+    ]),
+    lista([
+      'As pontes são da cidade: ninguém paga, fecha ou derruba.',
+      'As pontes do centro são maiores, com duas torres. O porto e o aeroporto ficam na ilha da costa.',
+    ]),
+  )}</div>`,
+
+  `${topo('Chegou um vizinho, abre uma ponte', 'A ligação aparece com as pessoas, e a cidade nunca mostra uma ponte para o nada.')}${cartoes(
+    'g3 abre',
+    [
+      ['abre-1', '1. Ilha vaga', 'Só árvores, sem rua e sem ponte.'],
+      ['abre-2', '2. Alguém chegou', 'A ilha ganha a casa do kit, e a ponte entra em obra.'],
+      ['abre-3', '3. Ponte aberta', 'No dia seguinte dá para atravessar e visitar.'],
+    ],
+  )}${lado(
+    lista([
+      'Os vizinhos das duas pontas recebem o aviso da inauguração.',
+      'Quem fica 30 dias fora vai com a ilha para a borda. O lugar vira ilha vaga até chegar outra pessoa.',
+    ]),
+    lista([
+      'Com a água, o mapa fica cerca de 70% mais comprido para cada lado.',
+      'Por isso entram dois atalhos: <b>Minha ilha</b> e <b>Centro</b>, sempre à mão.',
+    ]),
+  )}`,
 
   `<div class="larg c2">${topo('O centro 4 × 2', 'Todos os prédios públicos de hoje, juntos e com folga.')}${img('centro', 'As oito quadras do centro com os nomes')}${lado(
     lista([
@@ -142,7 +171,7 @@ const paginas = [
 
   `<div class="larg c2 costa">${topo('Porto e aeroporto ficam na costa', 'Fora do centro, como você pediu, e sempre perto dele.')}${img('costa', 'Aeroporto e porto na costa, com a cidade atrás')}${lado(
     `<h3>Como fica</h3>${lista(['Os três níveis, os navios, os aviões, o trem e os pedidos continuam.', 'Os dois aumentam junto com a cidade, como mostra a próxima página.', 'A estação de trem e as turbinas também ficam na faixa da costa.'])}`,
-    `<h3>O que isso muda no mapa</h3>${lista(['O mar fica parado ao sul. A cidade cresce para os outros três lados.', 'Sem isso, o porto teria de mudar de lugar cada vez que a cidade crescesse.'])}`,
+    `<h3>O que isso muda no mapa</h3>${lista(['A costa é uma ilha comprida ao sul, com duas pontes para o centro. A cidade cresce para os outros três lados.', 'Sem isso, o porto teria de mudar de lugar cada vez que a cidade crescesse.'])}`,
   )}</div>`,
 
   `${topo('O porto e o aeroporto crescem com a cidade', 'Cada marco de faixas abre um tamanho novo, e a obra aparece no mapa de todos.')}${tiras(
@@ -154,7 +183,7 @@ const paginas = [
     'mar',
   )}${lado(
     lista([
-      'O aeroporto aumenta para um lado e o porto para o outro. Nada que já existe sai do lugar.',
+      'A ilha da costa estica: o aeroporto para um lado e o porto para o outro. Nada sai do lugar.',
       'O tamanho vem sozinho, sem custo para ninguém.',
     ]),
     lista([
@@ -163,7 +192,7 @@ const paginas = [
     ]),
   )}`,
 
-  `${topo('A cidade cresce com as pessoas', 'Quando 80% dos blocos têm dono, abre uma faixa nova na borda.')}${cartoes(
+  `${topo('A cidade cresce com as pessoas', 'Quando 80% das ilhas têm dono, abre uma faixa nova na borda.')}${cartoes(
     'g3 cresce',
     [
       ['cresce-1', '1 faixa', `${cabem(1)} cidadãos`],
@@ -172,14 +201,14 @@ const paginas = [
     ],
   )}${lado(
     tab(
-      ['Faixas', 'Blocos', 'Cidade'],
-      [1, 3, 5, 8, 11, 14].map((n) => [n, N(cabem(n)), `${4 + 2 * n} × ${2 + n} quadras`]),
+      ['Faixas', 'Ilhas', 'De lado a lado'],
+      [1, 3, 5, 8, 11, 15].map((n) => [n, N(cabem(n)), `${3 + 2 * n} × ${2 + n} ilhas`]),
       'curta',
     ),
     `<h3>Como funciona</h3>${lista([
-      'Quem chega ganha o bloco livre mais perto do centro, ou ao lado de um amigo.',
-      'Bloco sem dono aparece como campo verde, nunca como buraco.',
-      'Com 14 faixas cabem 504 pessoas, a meta do primeiro ano.',
+      'Quem chega ganha a ilha livre mais perto do centro, ou ao lado de um amigo.',
+      'Ilha sem dono fica verde, com árvores, à espera de alguém.',
+      `Com 15 faixas cabem ${cabem(15)} pessoas, acima da meta de 500.`,
       'A faixa nova vira notícia: avião com faixa e post do governo.',
     ])}`,
   )}`,
@@ -190,7 +219,7 @@ const paginas = [
       [
         '<b>Dono do bloco</b>',
         'Construir, mover, decorar, cuidar, coletar e escolher quem vê o nome dele',
-        'Construir fora do bloco ou fechar a rua',
+        'Construir fora da ilha ou fechar a ponte',
       ],
       [
         '<b>Visitante</b>',
@@ -538,25 +567,104 @@ const paginas = [
     `<h3>Antes de ligar</h3>${lista(['Simular 90 dias com 50 e com 500 pessoas, já com os salários das carreiras.', 'O bloco não paga IPI. As empresas continuam com os impostos de hoje.', 'A casa simples do kit, que hoje custa Đ500, sai de graça para quem chega.', 'Todos os valores ficam em Configuração.'])}`,
   )}`,
 
-  `<div class="item f1"><div>${topo('Carrega só quem você segue', 'Os outros aparecem como silhueta, para o mapa abrir rápido.')}${img('silhueta', 'Dois blocos completos no meio de silhuetas', 'larga silh')}${tab(
-    ['Bloco', 'O que o celular carrega'],
+  `${topo('Aproximar ou tocar para baixar?', 'Os dois. O celular forte carrega ao chegar perto, e o simples carrega quando a pessoa toca.')}${tab(
+    ['Jeito', 'O que é bom', 'O que é ruim'],
     [
-      ['<b>O seu, sempre</b>', 'Completo, com gente e animação'],
-      ['<b>De quem você segue, por perto</b>', 'Completo, até 8 ao mesmo tempo'],
+      [
+        '<b>Só aproximar, com cópia pronta no servidor</b>',
+        'Não pede nada à pessoa. O mapa parece um só',
+        'Celular simples trava quando muitas ilhas aparecem',
+      ],
+      [
+        '<b>Só tocar para baixar</b>',
+        'Leve em qualquer celular',
+        'Quem tem celular bom vê uma cidade apagada e precisa tocar o tempo todo',
+      ],
+      [
+        '<b>Os dois, e o jogo escolhe</b> <span class="selo">Recomendado</span>',
+        'Cada celular recebe o que aguenta, sem a pessoa configurar nada',
+        'Precisa de teste nos dois tipos de aparelho',
+      ],
+    ],
+    'lim',
+  )}${lado(
+    `<h3>O que pesa de verdade</h3>${lista([
+      'Baixar é quase nada: uma ilha cheia dá uns 500 bytes, e a lista de 555 ilhas, uns 6 KB. Os prédios já vêm dentro do app.',
+      'O que trava é <b>desenhar</b>. Uma ilha completa pede 175 vezes mais do celular do que uma silhueta.',
+    ])}`,
+    `<h3>O que a cópia no servidor resolve</h3>${lista([
+      'O servidor deixa cada ilha pronta para entrega e só refaz quando o dono muda algo.',
+      'O celular guarda as ilhas que já viu e só pede as que mudaram.',
+      'Ela abre mais rápido, mas não alivia o desenho. Por isso não basta sozinha.',
+    ])}`,
+  )}`,
+
+  dupla(
+    'O mesmo mapa em dois celulares',
+    'A ilha da pessoa aparece sempre completa. O que muda são as dos outros.',
+    `${tab(
+      ['', 'Forte', 'Simples'],
+      [
+        ['<b>Sua ilha</b>', 'Completa', 'Completa'],
+        ['<b>Quem você segue</b>', 'Aparece ao chegar perto', 'Aparece ao tocar'],
+        ['<b>Ao mesmo tempo</b>', 'Você e 4 vizinhos', 'Você e 1 vizinho'],
+        ['<b>Resto do mapa</b>', 'Silhueta', 'Silhueta'],
+        ['<b>Peso no desenho</b>', '117 mil', '27 mil, ou 48 mil com 1 aberta'],
+      ],
+      'curta',
+    )}<h3>Como o jogo escolhe</h3>${lista([
+      'Ele mede se o movimento está fluido. O mapa de hoje já faz essa conta para as animações.',
+      'Se começar a travar, passa para o leve sozinho e avisa.',
+      'Com pouca bateria, também fica no leve.',
+    ])}<p class="linhas">O peso é em triângulos, a medida do desenho 3D. O limite do projeto é 150 mil.</p>`,
+    ['t-forte', 'o mapa num celular forte, com as ilhas vizinhas completas', 'Celular forte'],
+    ['t-leve', 'o mapa num celular simples, com o botão Mostrar esta ilha', 'Celular simples'],
+  ),
+
+  `${topo('No celular forte, a cidade acompanha você', 'As ilhas completas são sempre a sua, aquela em que você está e as ligadas a ela.')}${cartoes(
+    'g3 perto',
+    [
+      ['perto-1', '1. Na sua ilha', 'Você e os quatro vizinhos.'],
+      ['perto-2', '2. Uma ponte depois', 'As da frente já apareceram, e as de trás viram silhueta.'],
+      ['perto-3', '3. Duas pontes depois', 'A sua continua pronta para a volta.'],
+    ],
+  )}${lado(
+    lista([
+      'A ilha seguinte é buscada enquanto você atravessa. A água dá tempo de ela chegar.',
+      'Neste desenho, a pessoa segue todos os vizinhos.',
+    ]),
+    lista([
+      'Sem internet por um instante, vale a cópia guardada no celular.',
+      'De longe, cada ponte também fica simples: 132 triângulos, contra 888 de perto.',
+    ]),
+  )}`,
+
+  `<div class="item f1"><div>${topo('Seu celular não é a medida', 'O S25 Ultra aguenta tudo, então ele esconde o problema de quem tem um celular simples.')}<h3 class="esp">Como não errar por isso</h3>${lista(
+    [
+      '<b>Teste nos dois.</b> A etapa 1 só vai ao ar depois de rodar bem num Android simples, de verdade.',
+      '<b>Você vê o mapa leve no seu.</b> Em Configurações, escolha <b>Leve</b> e use o jogo como os outros usam.',
+      '<b>O jogo conta.</b> Um painel seu mostra quantos celulares ficaram no completo e quantos caíram no leve, sem dizer de quem são.',
+      '<b>Os números se ajustam.</b> Se muita gente cair no leve, baixamos de 4 vizinhos para 2, sem versão nova do app.',
+    ],
+  )}<h3>O que precisamos de você</h3><p>Um celular simples emprestado por um dia, ou dois jogadores com aparelho antigo que topem testar. Serve um com 3 ou 4 GB de memória.</p><h3>Escolha à mão</h3><p>Quem quiser manda: Completo ou Leve vale até a pessoa trocar.</p></div><figure>${img('t-ajuste', 'Tela de configuração do mapa', 'fone')}</figure></div>`,
+
+  `<div class="item f1"><div>${topo('Quem você segue continua valendo', 'Seguir diz quem você pode ver. A distância e o celular dizem quando aparece.')}${img('silhueta', 'Duas ilhas completas no meio de silhuetas', 'larga silh')}${tab(
+    ['Ilha', 'O que aparece'],
+    [
+      ['<b>A sua, sempre</b>', 'Completa, com gente e animação'],
+      ['<b>De quem você segue, por perto</b>', 'Completa ao chegar, ou ao tocar no celular simples'],
       ['<b>De quem você não segue</b>', 'Só a silhueta, com o botão Pedir para seguir'],
-      ['<b>Longe</b>', 'Silhueta, até você chegar perto'],
-      ['<b>O centro e a costa</b>', 'Completos para todos'],
+      ['<b>O centro e a costa</b>', 'Para todos, quando você está perto deles'],
     ],
     'curta',
   )}${lista([
     'O dono aceita o pedido, ou liga o aceite automático. Quem você já segue no Feed entra direto.',
-    'Nove blocos completos deram 127 mil triângulos nos desenhos, e o limite do projeto é 150 mil. A silhueta usa cerca de 120.',
   ])}</div><figure>${img('t-seguir', 'Tela com o botão Pedir para seguir', 'fone')}</figure></div>`,
 
   `${topo('O caminho em sete etapas', 'Cada uma vai ao ar sozinha e já melhora o jogo.')}${cartoes(
     'g4 rota',
     [
-      ['centro', '1. Cidade nova', 'Centro 4 × 2, costa, um bloco para cada um e a mudança.'],
+      ['centro', '1. Cidade nova', 'Centro, costa, ilhas, pontes, mapa leve e a mudança.'],
       ['bloco-2', '2. Meu bloco', 'Parcelas, construções e coleta.'],
       ['bonito', '3. Dois índices', 'Cuidado, Saúde e a média da cidade.'],
       ['visita', '4. Visitas', 'Seguir, curtir, ajudar e escolher quem entra.'],
@@ -640,7 +748,7 @@ const paginas = [
       ],
       [
         '<b>O celular simples não aguenta</b>',
-        'Silhueta para quem você não segue, desde a primeira etapa, e teste em aparelho de verdade',
+        'Mapa leve e silhuetas desde a primeira etapa, e teste num aparelho simples de verdade',
       ],
       [
         '<b>Perder algo na mudança</b>',
@@ -650,7 +758,10 @@ const paginas = [
         '<b>Quem chega só vê silhuetas</b>',
         'O centro aparece completo, e o jogo sugere três blocos com aceite automático para seguir no primeiro dia',
       ],
-      ['<b>Cidade vazia no começo</b>', 'Faixas pequenas, que só abrem com 80% de ocupação'],
+      [
+        '<b>Cidade vazia ou espalhada</b>',
+        'Faixas que só abrem com 80% de ocupação, e os atalhos Minha ilha e Centro',
+      ],
       [
         '<b>Contas falsas para ajudar a si mesmo</b>',
         'Prêmio pequeno, uma ajuda por bloco por dia e materiais que não se vendem',
@@ -661,7 +772,7 @@ const paginas = [
     'risco',
   )}`,
 
-  `${topo('Suas respostas e o que falta', 'Oito escolhas estão fechadas, uma você mudou e quatro esperam a sua resposta.')}${tab(
+  `${topo('Suas respostas e o que falta', 'As escolhas fechadas em cima, e cinco que esperam a sua resposta.')}${tab(
     ['Assunto', 'Como ficou', 'Situação'],
     [
       [
@@ -681,6 +792,7 @@ const paginas = [
       ],
       ['Đ do bloco', `Até Đ${DIA_D} por dia, fora do teto de Đ300.`, 'Você mudou'],
       ['Ordem', 'Uma etapa por vez, para achar as falhas e testar.', 'Você concordou'],
+      ['Ilhas e pontes', 'Uma ilha por pessoa e uma ponte estaiada para cada vizinho.', 'Você pediu'],
     ].concat(
       [
         ['Temporadas', 'Quatro por ano, de 6 semanas, com 30 enfeites cada, sempre grátis.'],
@@ -690,9 +802,10 @@ const paginas = [
         ],
         ['Pedido para seguir', 'O dono aceita, ou liga o aceite automático.'],
         ['Preço dos estilos', '1 tinta por prédio, ou 4 no bloco inteiro.'],
+        ['Carregamento', 'Aproximar no celular forte, tocar no simples, e o jogo escolhe.'],
       ].map((d) => [...d, '<span class="cx"></span>Concordo &nbsp;&nbsp; <span class="cx"></span>Mudar']),
     ),
-    'dec',
+    'dec aperto',
   )}<p class="linhas esp">Os valores são ponto de partida. O simulador pode pedir ajuste, e eu mostro antes de mudar.</p>`,
 ];
 
@@ -712,17 +825,17 @@ section:has(.capa){padding:0;background:#0b1018;color:#fff}.capa img{width:100%;
 table{width:100%;margin-top:6mm;border-collapse:collapse}td,th{padding:3.3mm 5mm 3.3mm 0;border-bottom:.25mm solid #d5dae2;text-align:left;vertical-align:top}th{font-size:10.5pt;color:#566174}
 .curta{margin-top:4mm}.curta td,.curta th{padding-top:1.5mm;padding-bottom:1.5mm}.f2 .curta{font-size:11.5pt}.f1 .curta td:last-child{white-space:nowrap}
 .etapas td:first-child{width:12mm;font-size:17pt;font-weight:800;line-height:1}.etapas td:nth-child(2){width:50mm;font-weight:700}.etapas td:nth-child(3){width:30mm}.etapas td:nth-child(4){width:26mm}
-.dec td,.dec th{padding-top:2.05mm;padding-bottom:2.05mm}.dec td:first-child{width:72mm;font-weight:700}.dec td:last-child{width:56mm;white-space:nowrap}.duas td:last-child{width:auto;white-space:normal}.duas{margin-top:4mm}.duas td,.duas th{padding-top:2.3mm;padding-bottom:2.3mm}
+.dec td,.dec th{padding-top:2.05mm;padding-bottom:2.05mm}.dec td:first-child{width:72mm;font-weight:700}.dec td:last-child{width:56mm;white-space:nowrap}.aperto{margin-top:4mm;font-size:11.8pt}.aperto td,.aperto th{padding-top:1.45mm;padding-bottom:1.45mm}.duas td:last-child{width:auto;white-space:normal}.duas{margin-top:4mm}.duas td,.duas th{padding-top:2.3mm;padding-bottom:2.3mm}
 .min td:first-child{width:62mm}.min td:nth-child(2){width:98mm}.min td{padding-top:3mm;padding-bottom:3mm}.lim td:first-child{width:66mm}.lim td:nth-child(2){width:110mm}.jornada td:first-child{width:58mm}.jornada td:last-child{width:72mm}.risco td:first-child{width:92mm}
 .dentro{display:grid;grid-template-columns:78mm 1fr;gap:7mm;margin-top:5mm}.dentro img{width:78mm;height:78mm;border-radius:4mm}.dentro table{margin:0}.dentro td,.dentro th{padding-top:1.1mm;padding-bottom:1.1mm;padding-right:3mm}.dentro+ul{margin-top:4mm}
 .larga{width:100%;height:58mm;border-radius:4mm;margin-top:4mm}
 .tiras{display:grid;gap:3.5mm;margin-top:5mm}.tiras>div{display:grid;grid-template-columns:42mm 1fr;gap:5mm;align-items:center}.tiras p{font-size:11.5pt;line-height:1.35}.tiras img{width:100%;border-radius:3mm;height:33.5mm}.mar img{height:29.5mm}.mar{gap:2.5mm;margin-top:4mm}.tres{gap:6mm;margin-top:8mm}.tres>div{grid-template-columns:27mm 1fr}.tres p{font-size:14pt}.tres img{height:36.5mm}
 .quadro{display:grid;align-items:center;margin-top:4mm}.quadro h3{margin:0;font-size:12.5pt;line-height:1.25}.quadro img{width:100%;border-radius:2.5mm}.quadro figcaption{margin-top:.6mm;font-size:10.5pt;font-weight:500;line-height:1.2;text-align:left}.seisc{grid-template-columns:31mm repeat(6,1fr);gap:2.2mm 4mm}.seisc img{height:23.5mm}.cincoc{grid-template-columns:27mm repeat(5,1fr);gap:1.8mm 5mm}.cincoc img{height:19.5mm}
 .barra{display:flex;height:15mm;margin-top:3mm;border-radius:3mm;overflow:hidden;color:#fff;font-weight:700}.barra span{display:grid;place-items:center;flex-basis:0!important}.cor{display:inline-block;width:3.6mm;height:3.6mm;margin-right:2.5mm;border-radius:1mm}.soma{margin-top:4mm}.soma td,.soma th{padding-top:2.2mm;padding-bottom:2.2mm}.trilhas{font-size:11.5pt;margin-top:4mm}.trilhas td,.trilhas th{padding-top:2.2mm;padding-bottom:2.2mm}.trilhas td:first-child{width:28mm;white-space:nowrap}
-.mist{height:98mm}.silh{height:56mm}.item .silh~ul{margin-top:3mm}.cx{display:inline-block;width:4mm;height:4mm;margin:0 1.5mm -.6mm 0;border:.45mm solid #1b2230;border-radius:1mm}</style><body>${paginas
+.selo{display:inline-block;margin-top:1mm;padding:.3mm 2.5mm;border-radius:2mm;background:#1f3a68;color:#fff;font-size:10pt;font-weight:700}.abre img{height:70mm}.perto img{height:74mm}.mist{height:98mm}.silh{height:56mm}.item .silh~ul{margin-top:3mm}.cx{display:inline-block;width:4mm;height:4mm;margin:0 1.5mm -.6mm 0;border:.45mm solid #1b2230;border-radius:1mm}</style><body>${paginas
   .map(
     (p, i) =>
-      `<section>${p}<footer><span>Nação Digital · Uma cidade, um bloco para cada cidadão · plano de 29/12/2026</span><span>${i + 1} de ${paginas.length}</span></footer></section>`,
+      `<section>${p}<footer><span>Nação Digital · Uma cidade, um bloco para cada cidadão · versão 3 · 29/12/2026</span><span>${i + 1} de ${paginas.length}</span></footer></section>`,
   )
   .join('')}</body></html>`;
 

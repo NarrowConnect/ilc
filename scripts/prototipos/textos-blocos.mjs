@@ -15,8 +15,8 @@ export const TOTAL_T = PARCELAS.reduce((s, p) => s + p[1], 0);
 export const TIJOLOS = 6;
 /** O que uma pessoa pode receber por dia do bloco, com casa grande e lojinha. */
 export const DIA_D = 50;
-/** Donos de bloco que cabem com `n` faixas em volta do centro 4 × 2 (três lados; o sul é a costa). */
-export const cabem = (n) => (4 + 2 * n) * (2 + n) - 8;
+/** Ilhas que cabem com `n` faixas em volta do centro, que ocupa 3 × 2 posições (três lados; o sul é a costa). */
+export const cabem = (n) => (3 + 2 * n) * (2 + n) - 6;
 /** Moradores que cada construção traz e pessoas que cada serviço atende, no exemplo das telas. */
 export const EXEMPLO = {
   moradores: [

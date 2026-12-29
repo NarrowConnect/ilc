@@ -8,6 +8,7 @@ import {
   Check,
   ChevronLeft,
   Clock,
+  Download,
   Droplets,
   Factory,
   Gift,
@@ -19,6 +20,7 @@ import {
   PaintBucket,
   Sparkles,
   Sprout,
+  Smartphone,
   Star,
   Trash2,
   Users,
@@ -326,6 +328,56 @@ const telas: Record<string, () => ReactNode> = {
         <Button block>Pedir para seguir</Button>
       </div>
     </div>
+  ),
+  forte: () => (
+    <div className="mapa">
+      <img src={src('m-forte')} alt="" />
+      <div className="faixa-topo tres visita">
+        <span className="grow">
+          <House /> Sua ilha e os vizinhos
+        </span>
+      </div>
+      <div className="toque alto">
+        <Linha
+          i={<Check color="var(--ok)" />}
+          t="As ilhas aparecem sozinhas"
+          s="Ande pelo mapa. As próximas chegam antes de você"
+        />
+      </div>
+    </div>
+  ),
+  leve: () => (
+    <div className="mapa">
+      <img src={src('m-leve')} alt="" />
+      <div className="faixa-topo tres visita">
+        <span className="grow">
+          <House /> Mapa leve
+        </span>
+      </div>
+      <div className="toque alto">
+        <Linha i={<Download />} t="Ilha de quem você segue" s="Uma por vez, para o celular não travar" />
+        <Button block>Mostrar esta ilha</Button>
+      </div>
+    </div>
+  ),
+  ajuste: () => (
+    <Tela t="Mapa" sub="Configurações">
+      <Card title="Como mostrar as ilhas">
+        <Linha
+          i={<Smartphone />}
+          t="Automático"
+          s="O jogo mede o seu celular e escolhe"
+          d={<Check color="var(--ok)" />}
+        />
+        <Linha i={<Sparkles />} t="Completo" s="As ilhas aparecem quando você chega perto" />
+        <Linha i={<Download />} t="Leve" s="Você toca na ilha que quer ver" />
+      </Card>
+      <Card title="Neste celular">
+        <Linha i={<Check color="var(--ok)" />} t="Mapa completo em uso" s="O movimento está fluido" />
+        <Linha i={<House />} t="Ilhas guardadas" s="12 já abrem sem baixar de novo" />
+      </Card>
+      <p className="obs">Se o mapa começar a travar, o jogo passa para o leve sozinho e avisa.</p>
+    </Tela>
   ),
   metas: () => (
     <Tela t="Metas" sub="Festa junina · faltam 18 dias">
