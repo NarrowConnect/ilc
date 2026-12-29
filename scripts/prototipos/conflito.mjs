@@ -9,17 +9,19 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const aqui = import.meta.dirname;
 const [out, ...pedidas] = process.argv.slice(2);
 const todas = (
-  'capa campo h-batalha h-pausa h-dupla h-treino o-destruir o-explodir o-coronel o-resgatar o-radio o-escoltar c-1 c-2 c-3 c-4 ' +
-  't-planicie t-montanha t-floresta t-deserto t-cidade t-costa ' +
+  'capa campo h-batalha h-pausa h-dupla h-ordem h-feito h-treino o-destruir o-explodir o-coronel o-resgatar o-radio o-escoltar o-defender o-artilharia o-parar o-montar o-mapa o-moradores c-1 c-2 c-3 c-4 ' +
+  't-planicie t-montanha t-floresta t-deserto t-cidade t-costa v-muro v-rio v-base v-bonecos v-balao v-tunel ' +
   'u-infantaria u-batedores u-socorristas u-engenheiros u-motorizada u-artilharia u-mecanizada u-blindada ' +
   'q-1 q-2 q-3 quartel m-quartel g-hoje g-novo m-mapa m-frente | ' +
-  's-quartel s-treino s-mobilizar s-convite s-aviso s-resultado s-arvore s-mapa s-batalha s-pausa s-tutorial s-dupla s-arvorona'
+  's-quartel s-treino s-comprar s-mobilizar s-convite s-aviso s-resultado s-arvore s-mapa s-batalha s-partes s-ordem s-feito s-pausa s-tutorial s-dupla s-arvorona s-cam-infantaria s-cam-blindados s-cam-engenharia s-cam-inteligencia s-cam-retaguarda'
 ).split(' | ');
 const tam = (c) =>
-  /^(s-(batalha|pausa|tutorial|dupla)|h-)/.test(c)
+  /^(s-(batalha|partes|ordem|feito|pausa|tutorial|dupla)|h-)/.test(c)
     ? [844, 390]
-    : c === 's-arvorona'
-      ? [1500, 760]
+    : /^s-(arvorona|cam)/.test(c)
+      ? c === 's-arvorona'
+        ? [1500, 850]
+        : [1300, 682]
       : /^[sm]-/.test(c)
         ? [390, 844]
         : ({
@@ -28,7 +30,7 @@ const tam = (c) =>
             quartel: [1188, 520],
             'g-hoje': [800, 560],
             'g-novo': [800, 560],
-          }[c] ?? (/^u-/.test(c) ? [480, 300] : /^t-/.test(c) ? [640, 380] : [800, 500]));
+          }[c] ?? (/^u-/.test(c) ? [480, 300] : /^t-/.test(c) ? [1000, 600] : [800, 500]));
 const web = path.join(aqui, '../../apps/web');
 const s = spawn(path.join(web, 'node_modules/.bin/vite'), ['--config', path.join(aqui, 'vite.config.mjs')], {
   cwd: web,

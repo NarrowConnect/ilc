@@ -14,6 +14,8 @@ import type { War } from '../../apps/web/src/conflict/types';
 import './conflito-3d.css';
 import { AZUL, Campo, carrega, OURO, RUBRO, sorte, type P, type Terreno } from './conflito-pecas';
 
+import { TERRENOS, VIRADAS } from './conflito-terrenos';
+
 type V = [number, number, number];
 interface Selo {
   p: V;
@@ -177,8 +179,8 @@ const RIO = (x: number) => 0.9 + Math.sin(x * 0.32) * 0.8;
 function batalha(c: Campo, com = true, tela = false) {
   c.pelotao(-4.6, 3.9, PI - 0.35, OURO, 8);
   c.pelotao(-0.9, 5.2, PI, OURO, 4, 'parado');
-  c.carro('blindada', 2.6, 3.9, PI + 0.15, OURO, true);
-  const [ax, az] = tela ? [5.9, 3.4] : [5.7, 5.9];
+  c.carro('blindada', tela ? 2 : 2.6, 3.9, PI + 0.15, OURO, true);
+  const [ax, az] = tela ? [4.9, 3.3] : [5.7, 5.9];
   c.canhao(ax, az, PI + 0.1, OURO);
   c.pelotao(ax - 0.1, az + 1, PI, OURO, 3, 'parado');
   c.sacos(-4.8, 2.95, 5, -0.2);
@@ -270,11 +272,11 @@ const CENAS: Record<string, () => void | Promise<void>> = {
       '#ffffff',
       0.42,
     );
-    c.anel(5.9, 3.7, 1.4, '#ffffff', 0.35);
+    c.anel(4.9, 3.6, 1.4, '#ffffff', 0.35);
     c.seta(
       [
-        [5.8, 2.4],
-        [5.2, 0.4],
+        [4.9, 2.3],
+        [4.8, 0.4],
         [4.3, -1.2],
       ],
       '#ff6b5e',
@@ -284,6 +286,51 @@ const CENAS: Record<string, () => void | Promise<void>> = {
     c.anel(7.6, -5.2, 1.8, '#ffffff', 0.3);
     olha(s, [0, 13.2, 15], [0, 0, 0.1], 36);
     selos = [...SELOS(), { p: [4, 0.6, -2.6], t: 'Barragem', i: 'Crosshair', c: 'alvo' }];
+  },
+  'h-ordem'() {
+    const s = monta();
+    const c = base(s);
+    batalha(c, true, true);
+    c.anel(2, 3.9, 1.4, '#ffffff', 0.35);
+    c.anel(3.9, -2.5, 1.75, '#ff6b5e', 0.35);
+    c.seta(
+      [
+        [1.6, 2.9],
+        [0.3, 1.8],
+        [0.2, 0],
+        [2.4, -1.7],
+      ],
+      '#ff6b5e',
+      0.42,
+    );
+    olha(s, [0, 13.2, 15], [0, 0, 0.1], 36);
+    selos = SELOS().filter((x) => x.p[0] !== 3.9);
+  },
+  'h-feito'() {
+    const s = monta();
+    const c = base(s);
+    c.explosao(7.7, 0.5, -5.2, 1.5);
+    c.pelotao(5.4, -1.9, PI - 0.5, OURO, 4);
+    c.pelotao(-3.4, -0.9, PI, OURO, 8);
+    c.carro('blindada', 2, -1.6, PI, OURO, true);
+    c.canhao(4.9, 3.3, PI + 0.1, OURO);
+    c.pelotao(4.8, 4.3, PI, OURO, 3, 'parado');
+    c.seta(
+      [
+        [-10.8, -4.6],
+        [-8.4, -4],
+        [-6.2, -2.6],
+      ],
+      '#ff6b5e',
+      0.5,
+    );
+    olha(s, [0, 13.2, 15], [0, 0, 0.1], 36);
+    selos = [
+      { p: [-3.4, 1.4, -0.9], i: 'Swords', c: 'dg', hp: 75 },
+      { p: [5.4, 1.4, -1.9], i: 'Bomb', c: 'dg', hp: 100 },
+      { p: [2, 1.6, -1.6], i: 'CircleGauge', c: 'dg', hp: 60 },
+      { p: [5, 1.5, 3.4], i: 'Crosshair', c: 'dg', hp: 100 },
+    ];
   },
   'h-dupla'() {
     const s = monta();
@@ -301,8 +348,8 @@ const CENAS: Record<string, () => void | Promise<void>> = {
       '#ffffff',
       0.4,
     );
-    c.carro('mecanizada', 3, 3.5, PI - 0.2, AZUL, true);
-    c.pelotao(6.1, 3.9, PI - 0.2, AZUL, 4);
+    c.carro('mecanizada', 1.9, 3.6, PI - 0.2, AZUL, true);
+    c.pelotao(4.7, 3.7, PI - 0.2, AZUL, 4);
     c.seta(
       [
         [6.4, 2.6],
@@ -321,8 +368,8 @@ const CENAS: Record<string, () => void | Promise<void>> = {
     selos = [
       { p: [-4.6, 1.4, 3.9], i: 'Swords', c: 'dg', hp: 80 },
       { p: [-0.9, 1.4, 5], i: 'Bomb', c: 'dg', hp: 100 },
-      { p: [3, 1.6, 3.5], t: 'Lia', i: 'Shield', c: 'ami', hp: 90 },
-      { p: [6.1, 1.4, 3.9], t: 'Lia', i: 'Binoculars', c: 'ami', hp: 65 },
+      { p: [1.9, 1.6, 3.6], t: 'Lia', i: 'Shield', c: 'ami', hp: 90 },
+      { p: [4.7, 1.4, 3.7], t: 'Lia', i: 'Binoculars', c: 'ami', hp: 65 },
       { p: [-2.6, 1.4, -2.7], i: 'Swords', c: 'ini', hp: 55 },
       { p: [3.9, 1.4, -2.6], i: 'Swords', c: 'ini', hp: 90 },
       { p: [7.7, 2.1, -5.4], i: 'Target', c: 'alvo' },
@@ -411,6 +458,144 @@ const CENAS: Record<string, () => void | Promise<void>> = {
     c.monte(8, -2.4, 2, 2.6, false);
     olha(s, [-6.8, 5.2, 12], [0, 0.4, 3], 38);
   },
+  'o-defender'() {
+    const s = monta();
+    const c = base(s, 'planicie', { vazio: true });
+    c.casa('casa_grande', -3.6, 6, 0, 1.7);
+    c.casa('casa_grande', 3.4, 6.4, 0, 1.7);
+    c.casa('escola_tecnica', -7, 5.6, 0, 1.4);
+    c.sacos(-3.2, 2.9, 6, 0);
+    c.sacos(2.6, 3, 6, 0);
+    c.pelotao(-3.1, 3.7, PI, OURO, 8, 'combate', false);
+    c.pelotao(2.6, 3.8, PI, OURO, 8, 'combate', false);
+    c.torre(6.2, 4.4, OURO);
+    c.pelotao(-3.6, -2.6, 0, RUBRO, 8, 'combate', false);
+    c.pelotao(0.4, -3.4, 0, RUBRO, 6, 'marcha', false);
+    c.carro('mecanizada', 4, -2.8, 0.1, RUBRO);
+    c.tiros([-3, 2.7], [-3.6, -2], 5);
+    c.tiros([4, -2.4], [2.8, 2.8], 4, 2);
+    c.explosao(5, 0.1, 1.6, 0.6);
+    olha(s, [-1.2, 8.4, 14.6], [0, 0.2, 1.2], 38);
+  },
+  'o-artilharia'() {
+    const s = monta();
+    const c = base(s, 'planicie', { deposito: false });
+    c.canhao(6.4, -1.9, 0.15, RUBRO);
+    c.canhao(9, -2.6, 0.1, RUBRO);
+    c.sacos(6.4, -0.9, 5, 0);
+    c.sacos(9, -1.6, 5, 0);
+    c.explosao(9, 0.3, -2.8, 1);
+    c.pelotao(6.7, -3.3, 0, RUBRO, 3, 'combate', false);
+    c.pelotao(4, -3.4, 1.4, OURO, 4, 'combate', false);
+    c.tiros([4.6, -3.2], [6.2, -2.8], 3);
+    c.caixa(7.6, -2.6);
+    olha(s, [3, 4.6, 4.4], [6.5, 0.4, -2.6], 38);
+  },
+  'o-parar'() {
+    const s = monta();
+    const c = base(s, 'floresta', { vazio: true });
+    c.carro('motorizada', -0.2, -2.2, 0, RUBRO);
+    c.carro('motorizada', 0.5, -5, 0.15, RUBRO);
+    for (let i = 0; i < 3; i++)
+      c.por(cyl(0.2, 0.2, 2.8, '#7a5235'), -0.9, 4.3 + i * 0.4, 0, 1, 0.22 + (i % 2) * 0.24).rotation.z =
+        PI / 2;
+    c.pelotao(-3.9, 3.8, PI - 0.9, OURO, 4, 'combate', false);
+    c.pelotao(2.5, 4, PI + 0.6, OURO, 4, 'combate', false);
+    c.pelotao(1.7, -1.9, 0.2, RUBRO, 3, 'combate', false);
+    c.tiros([-3.4, 3.2], [-0.4, -1.4], 4);
+    olha(s, [-4.4, 5.6, 9.4], [-0.2, 0.3, 0.6], 38);
+  },
+  'o-montar'() {
+    const s = monta();
+    const c = base(s, 'planicie', { ponte: 'quebrada' });
+    const z = RIO(-0.2);
+    for (let i = 0; i < 5; i++)
+      c.por(box(1.5, 0.1, 0.24, '#d9a45f', 0.01), -0.2, z + 1.5 - i * 0.32, 0.12, 1, 0.5);
+    for (const [x, d, a] of [
+      [-1.15, 1.9, 1.9],
+      [0.85, 1.6, -1.9],
+    ] as const)
+      c.heroi('recruta', x, z + d, a, '#e08a2e', 1.35).pose({
+        right: [-0.08, 0.3, 0.24],
+        left: [0.08, 0.3, 0.24],
+        lean: 0.35,
+      });
+    for (const [x, d] of [
+      [-1.9, 3.1],
+      [-1.3, 3.5],
+    ] as const)
+      c.heroi('recruta', x, z + d, 2.4, '#e08a2e', 1.35).walk(0.3);
+    for (let i = 0; i < 5; i++)
+      c.por(box(1.6, 0.1, 0.26, '#d9a45f', 0.01), -3, z + 2.6, 0.3, 1, 0.08 + i * 0.12);
+    c.sacos(1.9, z + 1.6, 5, 0);
+    c.pelotao(2.6, z + 2.6, PI, OURO, 6, 'combate', false);
+    c.pelotao(1.6, -2.6, 0, RUBRO, 4, 'combate', false);
+    c.tiros([2.4, 3], [1.6, -2], 3);
+    olha(s, [-4.6, 4.8, 8.6], [0, 0.3, 1.2], 38);
+  },
+  'o-mapa'() {
+    const s = monta(['#0d1b38', '#2c4369']);
+    s.sun.intensity = 0.8;
+    s.sun.color.set('#9db8ff');
+    const c = base(s);
+    s.scene.traverse((o) => {
+      if (o instanceof THREE.HemisphereLight || o instanceof THREE.AmbientLight) o.intensity *= 0.42;
+    });
+    const mesa = new THREE.Group();
+    put(box(1.3, 0.07, 0.8, '#8a5f3d', 0.01), 0, 0.5, 0, mesa);
+    for (const a of [-0.55, 0.55]) put(box(0.07, 0.5, 0.6, '#6b4a30', 0.01), a, 0.25, 0, mesa);
+    put(box(0.8, 0.02, 0.52, '#fff3cf', 0.005), 0, 0.55, 0, mesa);
+    c.por(mesa, 1, -5.7, 0.2);
+    const luz = new THREE.PointLight('#ffc76a', 26, 7);
+    luz.position.set(1, 2.1, -5.3);
+    s.scene.add(luz);
+    put(
+      new THREE.Mesh(new THREE.SphereGeometry(0.1), new THREE.MeshBasicMaterial({ color: '#ffe2a0' })),
+      1.5,
+      0.68,
+      -5.6,
+      c.g,
+    );
+    for (const [x, z, a] of [
+      [0.1, -5, 2.3],
+      [-0.7, -4.3, 2.5],
+    ] as const)
+      c.heroi('recruta', x, z, a, '#6f9a4c', 1.35).walk(0.25);
+    const feixe = new THREE.Mesh(
+      new THREE.ConeGeometry(1.2, 4.4, 24, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: '#ffe9a8',
+        transparent: true,
+        opacity: 0.2,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    feixe.position.set(3.4, 1.1, -3.6);
+    feixe.rotation.set(-0.85, 0, 0.75);
+    c.g.add(feixe);
+    c.anel(4.6, -2.3, 1.1, '#ffe9a8', 0.3);
+    c.pelotao(3.8, -6.2, 0.6, RUBRO, 2, 'parado', false);
+    olha(s, [-2.6, 4, 0.6], [0.9, 0.7, -5], 38);
+  },
+  'o-moradores'() {
+    const s = monta();
+    const c = base(s, 'planicie', { vazio: true });
+    c.casa('casa_grande', -5.4, 5.2, 0, 1.8);
+    c.casa('casa_grande', -8.2, 3.6, 0, 1.6);
+    c.fumo(-7.6, 1.6, 3.2, 8, '#5b5d63', 0.45, 2.8);
+    for (const [x, z, k, cor] of [
+      [-3.4, 5.4, 0, '#4d93e6'],
+      [-2.6, 6, 1, '#c86b9a'],
+      [-2.2, 5, 2, '#5fae6e'],
+      [-3.1, 6.4, 3, '#a47bd1'],
+    ] as const)
+      civil(c, x, z, cor, k);
+    c.carro('motorizada', 0.9, 6.3, PI / 2 + 0.3, OURO);
+    c.pelotao(-0.7, 3.4, PI, OURO, 6, 'combate', false);
+    c.heroi('veterano', -1.2, 6.6, -PI / 2, OURO, 1.3).pose({ right: [-0.24, 0.6, 0.1] });
+    olha(s, [-2.6, 4.2, 12.6], [-2.4, 0.8, 4.4], 38);
+  },
   ...Object.fromEntries(
     [0, 1, 2, 3].map((i) => [
       `c-${i + 1}`,
@@ -421,15 +606,31 @@ const CENAS: Record<string, () => void | Promise<void>> = {
       },
     ]),
   ),
-  // ── Terrenos
+  // ── Terrenos: cada um tem o próprio campo por dentro (conflito-terrenos.ts)
   ...Object.fromEntries(
     (['planicie', 'montanha', 'floresta', 'deserto', 'cidade', 'costa'] as const).map((t) => [
       `t-${t}`,
       () => {
         const s = monta(t === 'deserto' ? ['#7fc4ea', '#f3e3c4'] : undefined);
-        const c = base(s, t);
-        batalha(c);
-        olha(s, [-5.5, 10.6, 16], [0, 0, -1.4], 40);
+        TERRENOS[t](new Campo(s.scene, t));
+        const largo = t === 'costa' || t === 'montanha';
+        olha(
+          s,
+          largo ? [-3.5, 13, 17.5] : [-4.5, 11.6, 14.6],
+          [0, 0, t === 'costa' ? -0.2 : -1],
+          largo ? 42 : 40,
+        );
+      },
+    ]),
+  ),
+  // ── Habilidades que mudam o jogo
+  ...Object.fromEntries(
+    Object.entries(VIRADAS).map(([k, f]) => [
+      k,
+      () => {
+        const s = monta();
+        const { de, para, fov } = f(new Campo(s.scene));
+        olha(s, de, para, fov);
       },
     ]),
   ),
@@ -552,13 +753,44 @@ const CENAS: Record<string, () => void | Promise<void>> = {
 const SELOS = (): Selo[] => [
   { p: [-4.6, 1.4, 3.9], i: 'Swords', c: 'dg', hp: 80 },
   { p: [-0.9, 1.4, 5.2], i: 'Bomb', c: 'dg', hp: 100 },
-  { p: [2.6, 1.6, 3.9], i: 'CircleGauge', c: 'dg', hp: 65 },
-  { p: [6.1, 1.5, 3.6], i: 'Crosshair', c: 'dg', hp: 100 },
+  { p: [2, 1.6, 3.9], i: 'CircleGauge', c: 'dg', hp: 65 },
+  { p: [5, 1.5, 3.4], i: 'Crosshair', c: 'dg', hp: 100 },
   { p: [-2.6, 1.4, -2.7], i: 'Swords', c: 'ini', hp: 55 },
   { p: [3.9, 1.4, -2.6], i: 'Swords', c: 'ini', hp: 90 },
   { p: [7.7, 2.1, -5.4], i: 'Target', c: 'alvo' },
 ];
 
+/** Morador a pé, com roupa comum: peças simples, sem farda. */
+function civil(c: Campo, x: number, z: number, cor: string, k: number) {
+  const g = new THREE.Group();
+  const pele = ['#e2b08a', '#8a5a3c', '#c98f66', '#f0c7a2'][k]!;
+  for (const [a, b] of [
+    [-0.09, 0.1],
+    [0.09, -0.1],
+  ] as const)
+    put(box(0.13, 0.36, 0.15, '#3a4766', 0.03), a, 0.18, b, g).rotation.x = -b * 4;
+  put(box(0.4, 0.44, 0.26, cor, 0.07), 0, 0.56, 0, g);
+  for (const a of [-0.26, 0.26]) put(box(0.1, 0.36, 0.12, cor, 0.04), a, 0.55, 0.06, g).rotation.x = -0.5;
+  put(
+    new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshLambertMaterial({ color: pele })),
+    0,
+    0.96,
+    0,
+    g,
+  );
+  put(
+    new THREE.Mesh(
+      new THREE.SphereGeometry(0.215, 16, 10, 0, PI * 2, 0, 1.5),
+      new THREE.MeshLambertMaterial({ color: ['#3b2a20', '#1d1715', '#7a4a28', '#c9ced6'][k]! }),
+    ),
+    0,
+    0.99,
+    -0.03,
+    g,
+  );
+  if (k % 2) put(box(0.26, 0.24, 0.16, '#a8764a', 0.03), 0.32, 0.34, 0.12, g);
+  c.por(g, x, z, PI / 2 - 0.15, 1.05);
+}
 /** Prender o coronel em quatro quadros: achar, cercar, tomar a guarda, levar. */
 const CORONEL = [
   (s: Scene3D) => {

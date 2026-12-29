@@ -1747,6 +1747,12 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** PDF de 32 páginas com cenas 3D, telas, 45 habilidades e seis etapas ([doc 59](59_PLANO_CONFLITO_INTERATIVO.md)); geradores em `scripts/prototipos` (`conflito*`, `pdf-conflito.mjs`). Nada mudou no jogo.
 - **Pendente:** o dono confirmar os dez pontos do doc 59, seção 2, e autorizar a etapa 1.
 
+## 2026-12-29 — Versão 2 do plano do Conflito
+
+- **Decidido (dono, em comentários no PDF):** compra de recursos para a tropa sem limite por dia, com o dinheiro como limitador; interface da batalha melhor; mais seis objetivos; terrenos diferentes por dentro; quatro linhas em cada caminho da árvore, com habilidades que mudam o jogo.
+- **Feito:** PDF com 41 páginas, 12 objetivos, 85 habilidades, seis campos refeitos e a tela da batalha nova ([doc 59](59_PLANO_CONFLITO_INTERATIVO.md)). Peças em `conflito-hud.tsx` e `conflito-terrenos.ts`. Nada mudou no jogo.
+- **Pendente:** os dez pontos do doc 59, seção 2, as três escolhas nossas da seção 1 e a autorização da etapa 1.
+
 ---
 
 ## Próximos passos (em ordem)

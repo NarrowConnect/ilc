@@ -2,7 +2,7 @@
 /** Preço de referência do Mercado Nacional, em centavos (`market.reference_prices`). */
 const PRECO = { pao: 130, tabua: 170, aco: 220, maquinas: 800 };
 export const PRODUTO = { pao: 'pão', tabua: 'tábua', aco: 'aço', maquinas: 'máquina' };
-const VARIOS = { pao: 'pães', tabua: 'tábuas', aco: 'de aço', maquinas: 'máquinas' };
+export const VARIOS = { pao: 'pães', tabua: 'tábuas', aco: 'de aço', maquinas: 'máquinas' };
 
 export const TROPAS = [
   {
@@ -112,6 +112,13 @@ export const TROPAS = [
 ];
 export const tropa = (id) => TROPAS.find((t) => t.id === id);
 export const custo = (t) => t.soldo + Object.entries(t.gasta).reduce((a, [p, n]) => a + PRECO[p] * n, 0);
+/** Quanto o Mercado Nacional cobra: referência mais a margem de hoje (`market.npc_margins_bps`: 15% ou 10%). */
+const MARGEM = { pao: 1.15, tabua: 1.15, aco: 1.1, maquinas: 1.1 };
+export const noMercado = (p, n = 1) => Math.ceil(Math.round(PRECO[p] * MARGEM[p] * n * 1000) / 1000);
+export const custoMercado = (t) =>
+  t.soldo + Object.entries(t.gasta).reduce((a, [p, n]) => a + noMercado(p, n), 0);
+/** Limite por cidadão e por dia hoje (`market.citizen_daily_quota`). */
+export const COTA_HOJE = { pao: 0, tabua: 20, aco: 10, maquinas: 3 };
 export const reais = (c) =>
   `Đ ${(c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const tempo = (m) => (m < 60 ? `${m} min` : `${m / 60} h`);
@@ -121,113 +128,279 @@ export const gasto = (t) =>
     .join(', ');
 
 export const PATENTES = [
-  ['Soldado', 1, 'Infantaria', 'Destruir o depósito, tomar o rádio'],
-  ['Cabo', 2, 'Batedores e socorristas', 'Resgatar aliados'],
-  ['Sargento', 3, 'Engenheiros e motorizada', 'Explodir a ponte, prender um inimigo'],
-  ['Capitão', 4, 'Artilharia e mecanizada', 'Escoltar o comboio, prender o coronel'],
+  ['Soldado', 1, 'Infantaria', 'Destruir o depósito, defender a vila'],
+  ['Cabo', 2, 'Batedores e socorristas', 'Resgatar aliados, retirar moradores, buscar o mapa'],
+  ['Sargento', 3, 'Engenheiros e motorizada', 'Explodir ou montar a ponte, tomar o rádio, parar o comboio'],
+  ['Capitão', 4, 'Artilharia e mecanizada', 'Calar a artilharia, escoltar o comboio, prender o coronel'],
   ['General', 6, 'Blindada', 'Operação com três objetivos'],
 ];
 
 /**
- * Árvore: 5 caminhos de 9. Linhas: 1 raiz, 2 livres, 2 que se excluem, 2 de continuação, 1 comum e 1 final.
- * `*` no nome: habilidade que já existe hoje.
+ * Árvore: 5 caminhos. Cada um tem uma raiz e 4 linhas de 4; a última de cada linha muda o jeito de jogar.
+ * Em cada caminho se abrem até 2 linhas. `*` no nome: habilidade que já existe hoje.
  */
 export const CAMINHOS = [
   {
     id: 'infantaria',
     nome: 'Infantaria',
     cor: '#7cc48a',
+    icone: 'Swords',
     frase: 'Gente a pé, bem conduzida',
-    itens: [
-      ['Dar o exemplo*', 'Star', '+10% de XP'],
-      ['Marcha forçada*', 'Footprints', 'Tropa 10% mais rápida no mapa'],
-      ['Tiro coordenado', 'Crosshair', 'Dois pelotões juntos acertam 10% mais'],
-      ['Assalto rápido', 'Zap', '+20% de velocidade no campo'],
-      ['Linha firme', 'Shield', 'Parada, sofre 20% menos'],
-      ['Cortina de fumaça', 'Cloud', 'Uma por batalha: o inimigo não vê 15 s'],
-      ['Trincheira relâmpago', 'Shovel', 'Cava proteção em 5 s'],
-      ['Sangue-frio*', 'ShieldCheck', 'O pelotão ferido não foge'],
-      ['Segundo comando*', 'Medal', 'Leva 1 pelotão a mais, de Sargento em diante'],
+    raiz: ['Dar o exemplo*', 'Star', '+10% de XP'],
+    linhas: [
+      {
+        nome: 'Assalto',
+        frase: 'Entrar rápido',
+        itens: [
+          ['Marcha forçada*', 'Footprints', 'Tropa 10% mais rápida no mapa'],
+          ['Assalto rápido', 'Zap', '+20% de velocidade no campo'],
+          ['Granada de fumaça', 'Cloud', 'Novo botão: 15 s sem ser visto'],
+          ['Carga total', 'FastForward', 'Todos correm juntos por 10 s e não podem recuar'],
+        ],
+      },
+      {
+        nome: 'Trincheira',
+        frase: 'Segurar o lugar',
+        itens: [
+          ['Linha firme', 'Shield', 'Parado, o pelotão sofre 20% menos'],
+          ['Trincheira relâmpago', 'Shovel', 'Novo botão: cava proteção em 5 s'],
+          ['Sangue-frio*', 'ShieldCheck', 'O pelotão ferido não foge'],
+          ['Terra nossa', 'Flag', 'Lugar tomado vira base, e feridos se recuperam nele'],
+        ],
+      },
+      {
+        nome: 'Guerrilha',
+        frase: 'Atacar e sumir',
+        itens: [
+          ['Pés leves', 'Wind', 'Atira andando, sem parar'],
+          ['Emboscada', 'Trees', 'O primeiro ataque saindo da mata vale o dobro'],
+          ['Armadilhas', 'CircleAlert', 'Novo botão: esconde duas no chão'],
+          ['Muitos e pequenos', 'Split', 'Cada pelotão se divide em dois, com ordens próprias'],
+        ],
+      },
+      {
+        nome: 'Comando',
+        frase: 'Coordenar',
+        itens: [
+          ['Tiro coordenado', 'Crosshair', 'Dois pelotões juntos acertam 10% mais'],
+          ['Segundo comando*', 'Medal', 'Leva 1 pelotão a mais, de Sargento em diante'],
+          ['Ordem em cadeia', 'ListOrdered', 'Programa três ordens seguidas por pelotão'],
+          ['Reserva pronta', 'UserPlus', 'Chama um pelotão do alojamento no meio da batalha'],
+        ],
+      },
     ],
   },
   {
     id: 'blindados',
     nome: 'Blindados',
     cor: '#8fb4ea',
+    icone: 'Truck',
     frase: 'Força para romper a linha',
-    itens: [
-      ['Mecânica de campo*', 'Wrench', 'Veículos 10% mais rápidos'],
-      ['Blindagem reforçada', 'ShieldPlus', 'Veículos sofrem 10% menos'],
-      ['Rádio de bordo', 'RadioTower', 'Veículos enxergam 20% mais longe'],
-      ['Ponta de lança', 'ArrowBigUp', '+25% de ataque no primeiro minuto'],
-      ['Muro de aço', 'BrickWall', 'Quem vai atrás do veículo sofre metade'],
-      ['Cerco', 'Target', '+15% contra inimigo cercado'],
-      ['Lado a lado', 'Users', '+15% com infantaria por perto'],
-      ['Oficina móvel', 'Hammer', 'Conserta 20% de um veículo, uma vez'],
-      ['Coluna blindada', 'Truck', 'A blindada fica pronta na metade do tempo'],
+    raiz: ['Mecânica de campo*', 'Wrench', 'Veículos 10% mais rápidos'],
+    linhas: [
+      {
+        nome: 'Ponta de lança',
+        frase: 'Abrir caminho',
+        itens: [
+          ['Motor quente', 'Gauge', '+15% de velocidade no campo'],
+          ['Primeiro golpe', 'ArrowBigUp', '+25% de ataque no primeiro minuto'],
+          ['Passa por cima', 'Fence', 'Derruba cercas, sacos e barricadas'],
+          ['Atravessar o muro', 'BrickWall', 'A blindada entra por onde quiser, sem portão'],
+        ],
+      },
+      {
+        nome: 'Muralha',
+        frase: 'Proteger quem vem atrás',
+        itens: [
+          ['Blindagem reforçada', 'ShieldPlus', 'Veículos sofrem 10% menos'],
+          ['Muro de aço', 'Shield', 'Quem vai atrás do veículo sofre metade'],
+          ['Modo fortaleza', 'Lock', 'Novo botão: para e aguenta o dobro'],
+          ['Forte sobre rodas', 'Castle', 'Três veículos juntos formam um forte no campo'],
+        ],
+      },
+      {
+        nome: 'Transporte',
+        frase: 'Levar gente longe',
+        itens: [
+          ['Rádio de bordo', 'RadioTower', 'Veículos enxergam 20% mais longe'],
+          ['Carona', 'Bus', 'A mecanizada leva um pelotão dentro'],
+          ['Desembarque', 'LogOut', 'Quem desce já sai atacando'],
+          ['Base móvel', 'Tent', 'Os feridos voltam à luta dentro do transporte'],
+        ],
+      },
+      {
+        nome: 'Oficina',
+        frase: 'Consertar e adaptar',
+        itens: [
+          ['Oficina móvel', 'Hammer', 'Conserta 20% de um veículo, uma vez'],
+          ['Coluna blindada', 'Timer', 'A blindada treina na metade do tempo'],
+          ['Canhão trocado', 'Repeat', 'Antes da batalha, escolhe tiro longe ou rápido'],
+          ['Troca de lado', 'Truck', 'Veículo inimigo rendido luta com você até o fim'],
+        ],
+      },
     ],
   },
   {
     id: 'engenharia',
     nome: 'Engenharia',
     cor: '#f0b04a',
+    icone: 'Bomb',
     frase: 'Construir, explodir e mirar',
-    itens: [
-      ['Caixa de ferramentas', 'Toolbox', 'Arma a carga em 8 s, não em 12'],
-      ['Ponte rápida', 'Waypoints', 'Monta uma ponte em 15 s'],
-      ['Olho no alvo', 'Focus', 'Artilharia acerta 10% mais'],
-      ['Demolição', 'Bomb', 'Explosão com área 30% maior'],
-      ['Fortificação', 'Castle', 'Proteções aguentam o dobro'],
-      ['Carga dupla', 'Layers', 'Leva duas cargas em vez de uma'],
-      ['Torre de vigia', 'TowerControl', 'Constrói uma torre no campo'],
-      ['Barragem', 'CloudLightning', 'Um ataque de artilharia por batalha'],
-      ['Mestre de obras', 'HardHat', 'Começa com duas proteções prontas'],
+    raiz: ['Caixa de ferramentas', 'Toolbox', 'Arma a carga em 8 s, não em 12'],
+    linhas: [
+      {
+        nome: 'Demolição',
+        frase: 'Explodir',
+        itens: [
+          ['Carga dupla', 'Layers', 'Leva duas cargas em vez de uma'],
+          ['Explosão larga', 'Bomb', 'Área 30% maior'],
+          ['Detonador', 'ToggleRight', 'Novo botão: a carga explode quando você tocar'],
+          ['Reação em cadeia', 'Link', 'Uma explosão acende as cargas e os tambores por perto'],
+        ],
+      },
+      {
+        nome: 'Fortificação',
+        frase: 'Construir defesa',
+        itens: [
+          ['Fortificação', 'Castle', 'Proteções aguentam o dobro'],
+          ['Torre de vigia', 'TowerControl', 'Novo botão: constrói uma torre no campo'],
+          ['Torre armada', 'Target', 'A torre atira sozinha'],
+          ['Mestre de obras', 'HardHat', 'Monta uma base murada no meio do campo'],
+        ],
+      },
+      {
+        nome: 'Artilharia',
+        frase: 'Acertar de longe',
+        itens: [
+          ['Olho no alvo', 'Focus', 'Artilharia acerta 10% mais'],
+          ['Barragem', 'CloudLightning', 'Novo botão: um ataque de área por batalha'],
+          ['Tiro de fumaça', 'Cloudy', 'A artilharia esconde uma parte do campo'],
+          ['Chuva de aço', 'CloudHail', 'Marca três pontos e cobre todos em sequência'],
+        ],
+      },
+      {
+        nome: 'Caminhos',
+        frase: 'Mudar o terreno',
+        itens: [
+          ['Ponte rápida', 'Waypoints', 'Monta uma ponte em 15 s'],
+          ['Passagem limpa', 'Pickaxe', 'Tira pedras, troncos e armadilhas'],
+          ['Túnel', 'ArrowDownToLine', 'Dois pelotões passam por baixo do muro'],
+          ['Mudar o rio', 'Waves', 'Abre a comporta e alaga uma parte do campo'],
+        ],
+      },
     ],
   },
   {
     id: 'inteligencia',
     nome: 'Inteligência',
     cor: '#b79cf0',
+    icone: 'Binoculars',
     frase: 'Ver antes e chegar sem barulho',
-    itens: [
-      ['Orientação*', 'Compass', '+4 pontos nos serviços de risco'],
-      ['Olhos no horizonte*', 'Binoculars', 'Vê uma fronteira a mais'],
-      ['Camuflagem', 'Leaf', 'Batedores são vistos só de perto'],
-      ['Infiltração', 'Footprints', 'Batedores abrem o portão por dentro'],
-      ['Escuta', 'Ear', 'Mostra por onde vem o reforço'],
-      ['Disfarce', 'VenetianMask', 'Um pelotão passa pela guarda'],
-      ['Mensagem falsa', 'MessageSquareWarning', 'Atrasa o reforço em 30 s'],
-      ['Cerco silencioso', 'Lock', 'Prende em 4 s, não em 8'],
-      ['Rede de informantes', 'Network', 'A batalha começa com o coronel no mapa'],
+    raiz: ['Orientação*', 'Compass', '+4 pontos nos serviços de risco'],
+    linhas: [
+      {
+        nome: 'Sombra',
+        frase: 'Não ser visto',
+        itens: [
+          ['Camuflagem', 'Leaf', 'Batedores são vistos só de perto'],
+          ['Passo mudo', 'EarOff', 'A patrulha só ouve bem de perto'],
+          ['Infiltração', 'DoorOpen', 'Batedores abrem o portão por dentro'],
+          ['Sem alarme', 'BellOff', 'Sem ser visto, o reforço inimigo nunca é chamado'],
+        ],
+      },
+      {
+        nome: 'Vigia',
+        frase: 'Ver tudo',
+        itens: [
+          ['Olhos no horizonte*', 'Binoculars', 'Vê uma fronteira a mais'],
+          ['Escuta', 'Ear', 'Mostra por onde vem o reforço'],
+          ['Balão de vigia', 'Eye', 'Novo botão: mostra meio campo por 20 s'],
+          ['Rede de informantes', 'Network', 'A batalha começa com tudo no mapa'],
+        ],
+      },
+      {
+        nome: 'Engano',
+        frase: 'Confundir',
+        itens: [
+          ['Disfarce', 'VenetianMask', 'Um pelotão passa pela guarda'],
+          ['Mensagem falsa', 'MessageSquareWarning', 'Atrasa o reforço em 30 s'],
+          ['Tropa de mentira', 'PersonStanding', 'Bonecos de palha atraem o inimigo'],
+          ['Ordem trocada', 'Shuffle', 'Você manda em um pelotão inimigo por 10 s'],
+        ],
+      },
+      {
+        nome: 'Captura',
+        frase: 'Vencer sem destruir',
+        itens: [
+          ['Cerco silencioso', 'Lock', 'Prende em 4 s, não em 8'],
+          ['Pedir rendição', 'Megaphone', 'Inimigo cercado pode se entregar'],
+          ['Boa conversa', 'MessageCircle', 'O prisioneiro mostra o objetivo extra'],
+          ['Mudar de lado', 'Handshake', 'Pelotão rendido passa a lutar com você'],
+        ],
+      },
     ],
   },
   {
     id: 'retaguarda',
     nome: 'Retaguarda',
     cor: '#f08f9c',
+    icone: 'HeartPulse',
     frase: 'Treinar, cuidar e abastecer',
-    itens: [
-      ['Passo firme*', 'Clock', 'Serviços 10% mais rápidos'],
-      ['Mochila cheia*', 'Backpack', '+25% de material'],
-      ['Primeiros socorros*', 'BriefcaseMedical', 'Hospital 25% mais curto'],
-      ['Treino intensivo', 'Dumbbell', 'Treino 20% mais rápido'],
-      ['Cozinha boa', 'CookingPot', 'Treino gasta 15% menos'],
-      ['Fila dupla', 'ListPlus', 'Treina dois pelotões ao mesmo tempo'],
-      ['Reaproveitar', 'Recycle', 'Devolve 30% do aço perdido'],
-      ['Recuperação*', 'HeartPulse', 'Feridos voltam 25% antes'],
-      ['Comboio*', 'Package', '+50% de material'],
+    raiz: ['Passo firme*', 'Clock', 'Serviços 10% mais rápidos'],
+    linhas: [
+      {
+        nome: 'Saúde',
+        frase: 'Trazer todos de volta',
+        itens: [
+          ['Primeiros socorros*', 'BriefcaseMedical', 'Hospital 25% mais curto'],
+          ['Recuperação*', 'HeartPulse', 'Feridos voltam 25% antes'],
+          ['Posto avançado', 'Cross', 'Novo botão: monta uma enfermaria no campo'],
+          ['Ninguém fica', 'HeartHandshake', 'Quem cai pode ser buscado em 30 s e volta à luta'],
+        ],
+      },
+      {
+        nome: 'Treino',
+        frase: 'Formar os melhores',
+        itens: [
+          ['Treino intensivo', 'Dumbbell', 'Treino 20% mais rápido'],
+          ['Fila dupla', 'ListPlus', 'Treina dois pelotões ao mesmo tempo'],
+          ['Veteranos', 'ChevronsUp', 'Pelotão com três vitórias sobe de nível'],
+          ['Tropa de elite', 'Crown', 'Junta dois pelotões iguais em um especial'],
+        ],
+      },
+      {
+        nome: 'Suprimento',
+        frase: 'Nunca faltar nada',
+        itens: [
+          ['Mochila cheia*', 'Backpack', '+25% de material'],
+          ['Comboio*', 'Package', '+50% de material'],
+          ['Cozinha boa', 'CookingPot', 'Treino gasta 15% menos'],
+          ['Linha de abastecimento', 'Truck', 'Um caminhão no campo recarrega os botões especiais'],
+        ],
+      },
+      {
+        nome: 'Moradores',
+        frase: 'Lutar com o povo',
+        itens: [
+          ['Reaproveitar', 'Recycle', 'Devolve 30% do aço perdido'],
+          ['Bandeira erguida', 'Flag', '+10% de ataque perto da bandeira'],
+          ['Bom vizinho', 'House', 'Moradores avisam onde está o inimigo'],
+          ['Vila aliada', 'Users', 'Moradores abrem caminhos e escondem um pelotão'],
+        ],
+      },
     ],
   },
 ];
-/** Custo em pontos por linha; as duas da terceira linha se excluem e cada uma leva à sua na quarta. */
-export const LINHAS = [[0], [1, 2], [3, 4], [5, 6], [7], [8]];
-export const CUSTO_LINHA = [1, 1, 2, 2, 2, 3];
+export const CUSTO_LINHA = [1, 1, 2, 3];
 export const XP_PONTO = 75;
-export const CAMINHO_PONTOS = LINHAS.reduce((a, l, i) => a + CUSTO_LINHA[i] * (i === 1 ? 2 : 1), 0);
+/** Raiz e duas linhas completas. */
+export const CAMINHO_PONTOS = 1 + 2 * CUSTO_LINHA.reduce((a, n) => a + n, 0);
 export const ARVORE_PONTOS = CAMINHO_PONTOS * CAMINHOS.length;
 export const ARVORE_XP = ARVORE_PONTOS * XP_PONTO;
-export const TOTAL_H = CAMINHOS.reduce((a, c) => a + c.itens.length, 0);
-export const JA_TEM = CAMINHOS.flatMap((c) => c.itens).filter((i) => i[0].endsWith('*')).length;
+const TODAS = CAMINHOS.flatMap((c) => [c.raiz, ...c.linhas.flatMap((l) => l.itens)]);
+export const TOTAL_H = TODAS.length;
+export const JA_TEM = TODAS.filter((i) => i[0].endsWith('*')).length;
+export const VIRADAS_H = CAMINHOS.reduce((a, c) => a + c.linhas.length, 0);
 
 export const ETAPAS = [
   [
@@ -248,11 +421,11 @@ export const ETAPAS = [
     'Marcha visível, frente da província e efeito da vitória na guerra',
     'O jogador sente que ajudou a nação?',
   ],
-  ['4', 'Árvore grande', 'As 45 habilidades, com escolhas que se excluem', 'Há mais de um caminho bom?'],
+  ['4', 'Árvore grande', 'As 85 habilidades, quatro linhas em cada caminho', 'Há mais de um caminho bom?'],
   [
     '5',
     'Objetivos e tropas novas',
-    'Explodir, escoltar, prender o coronel, veículos e seis terrenos',
+    'Mais dez objetivos, veículos e os 18 campos dos seis terrenos',
     'As batalhas ficam diferentes entre si?',
   ],
   [

@@ -2,24 +2,19 @@
 /// <reference types="vite/client" />
 // Telas do plano do Conflito (doc 59), com os componentes do próprio app. Nomes e valores de exemplo.
 import '@fontsource-variable/archivo/wdth.css';
-import * as Icones from 'lucide-react';
 import {
   Bell,
   Check,
   ChevronLeft,
   Clock,
   Cog,
-  Hand,
   HeartPulse,
   Lock,
   Map as MapIcon,
-  Pause,
-  Play,
   Plus,
   Shield,
   Star,
   Swords,
-  Target,
   TriangleAlert,
   Undo2,
   UserPlus,
@@ -27,7 +22,6 @@ import {
   Wheat,
   Hammer,
   Bomb,
-  Crosshair,
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -38,15 +32,10 @@ import { Button } from '../../apps/web/src/ui';
 import './empresas.css';
 import './evolucao.css';
 import './conflito.css';
-import { CAMINHOS, LINHAS, tempo, tropa, TROPAS } from './textos-conflito.mjs';
+import { BATALHA, Ico, src } from './conflito-hud';
+import { noMercado, reais, VARIOS, CAMINHOS, tempo, tropa, TROPAS } from './textos-conflito.mjs';
 
 const q = new URLSearchParams(location.search);
-const src = (n: string) => `/@fs${q.get('imgs')}/${n}.jpg`;
-const Ico = ({ n, s = 22 }: { n: string; s?: number }) => {
-  const I = (Icones as unknown as Record<string, LucideIcon>)[n];
-  if (!I) throw new Error(`Ícone ${n} não existe`);
-  return <I size={s} strokeWidth={2.2} />;
-};
 const Tela = ({ t, sub, children, pe }: { t: string; sub?: string; children: ReactNode; pe?: ReactNode }) => (
   <div className="fone">
     <header className="topo">
@@ -85,63 +74,6 @@ const Gasto = ({ id }: { id: string }) => {
     </span>
   );
 };
-const HUD = ({
-  bg,
-  children,
-  vivos = [80, 100, 65, 100],
-  sel = 1,
-  amigos = false,
-}: {
-  bg: string;
-  children: ReactNode;
-  vivos?: number[];
-  sel?: number;
-  amigos?: boolean;
-}) => (
-  <div className="hud">
-    <img src={src(bg)} alt="" />
-    <div className="pels">
-      {(vivos.length === 1
-        ? ['infantaria']
-        : amigos
-          ? ['infantaria', 'engenheiros', 'mecanizada', 'batedores']
-          : ['infantaria', 'engenheiros', 'blindada', 'artilharia']
-      ).map((u, i) => (
-        <span key={u} className={i === sel ? 'on' : amigos && i > 1 ? 'amigo' : ''}>
-          <img src={src(`u-${u}`)} alt="" />
-          <Barra n={vivos[i]!} cor={vivos[i]! < 70 ? '#f0b04a' : undefined} />
-        </span>
-      ))}
-    </div>
-    {children}
-  </div>
-);
-const Acoes = ({ l, on }: { l: [LucideIcon, string][]; on?: number }) => (
-  <div className="acoes">
-    {l.map(([I, t], i) => (
-      <span key={t} className={i === on ? 'on' : ''}>
-        <I size={22} />
-        {t}
-      </span>
-    ))}
-  </div>
-);
-const Objetivos = ({ l }: { l: [string, boolean][] }) => (
-  <div className="cx col" style={{ top: 12, left: 12 }}>
-    {l.map(([t, ok]) => (
-      <span key={t}>
-        {ok ? <Check size={16} color="#6bd39a" /> : <Target size={16} />}
-        {t}
-      </span>
-    ))}
-  </div>
-);
-const Relogio = ({ t }: { t: string }) => (
-  <div className="cx" style={{ top: 12, left: '50%', transform: 'translateX(-50%)', fontSize: 18 }}>
-    <Clock size={18} />
-    {t}
-  </div>
-);
 const No = ({ i, c, cls = '' }: { i: string[]; c: string; cls?: string }) => (
   <div className={`no ${cls}`} style={{ ['--c' as string]: c }}>
     <i>
@@ -150,24 +82,6 @@ const No = ({ i, c, cls = '' }: { i: string[]; c: string; cls?: string }) => (
     {i[0]!.replace('*', '')}
   </div>
 );
-/** Linhas que ligam uma fileira da árvore à seguinte. */
-const Fios = ({ de, a }: { de: number; a: number }) => {
-  const xs = (n: number) => (n > 1 ? [25, 75] : [50]);
-  const pares = de === a ? xs(de).map((x) => [x, x]) : xs(de).flatMap((x) => xs(a).map((y) => [x, y]));
-  return (
-    <svg className="fios" viewBox="0 0 100 10" preserveAspectRatio="none">
-      {pares.map(([x, y]) => (
-        <path key={`${x}${y}`} d={`M${x} 0L${y} 10`} vectorEffect="non-scaling-stroke" />
-      ))}
-    </svg>
-  );
-};
-const COMUNS: [LucideIcon, string][] = [
-  [Hand, 'Parar'],
-  [Shield, 'Proteger'],
-  [Undo2, 'Recuar'],
-];
-
 const TELAS: Record<string, () => ReactNode> = {
   quartel: () => (
     <div className="cheia">
@@ -175,7 +89,7 @@ const TELAS: Record<string, () => ReactNode> = {
       <div className="faixa-topo">
         <span style={{ fontSize: 18 }}>Meu quartel</span>
         <span>
-          <Swords size={18} /> 2 de 3 prontos
+          <Swords size={18} /> 5 prontos
         </span>
       </div>
       <div className="toque">
@@ -197,7 +111,7 @@ const TELAS: Record<string, () => ReactNode> = {
     </div>
   ),
   treino: () => (
-    <Tela t="Treinar pelotão" sub="Sargento: até 3 pelotões">
+    <Tela t="Treinar pelotão" sub="Sargento leva 3 por batalha">
       <div className="fila">
         <div>
           <Ico n="Dumbbell" />
@@ -222,9 +136,71 @@ const TELAS: Record<string, () => ReactNode> = {
           </span>
         </div>
       ))}
-      <p className="obs">Falta algo? O jogo mostra o preço e compra no Mercado em um toque.</p>
+      <p className="obs">
+        Falta algo? O jogo mostra o preço e compra no Mercado em um toque, sem limite por dia.
+      </p>
     </Tela>
   ),
+  comprar: () => {
+    const t = tropa('engenheiros')!;
+    const itens = Object.entries(t.gasta).map(([p, n]) => [p, n * 3, noMercado(p, n * 3)] as const);
+    const total = itens.reduce((a, i) => a + i[2], 0);
+    return (
+      <Tela
+        t="Comprar para a tropa"
+        sub="3 pelotões de engenheiros"
+        pe={<Button block>Comprar e treinar por {reais(total + t.soldo * 3)}</Button>}
+      >
+        {itens.map(([p, n, v]) => {
+          const I = ICONE_P[p]!;
+          return (
+            <div className="ln" key={p}>
+              <span className="ic">
+                <I size={22} />
+              </span>
+              <span style={{ flex: 1 }}>
+                <b>
+                  {n} {VARIOS[p]!.replace('de ', '')}
+                </b>
+                <small>Mercado Nacional</small>
+              </span>
+              <b>{reais(v)}</b>
+            </div>
+          );
+        })}
+        <dl className="conta">
+          <div>
+            <dt>Recursos</dt>
+            <dd>{reais(total)}</dd>
+          </div>
+          <div>
+            <dt>Soldo</dt>
+            <dd>{reais(t.soldo * 3)}</dd>
+          </div>
+          <div>
+            <dt>Na sua carteira</dt>
+            <dd>{reais(48000)}</dd>
+          </div>
+          <div>
+            <dt>Sobra depois</dt>
+            <dd>{reais(48000 - total - t.soldo * 3)}</dd>
+          </div>
+        </dl>
+        <div className="fila">
+          <div>
+            <User size={20} />
+            <span className="grow">
+              <b>Um cidadão vende tábua mais barato</b>
+            </span>
+          </div>
+          <small>60 tábuas por {reais(170 * 60)}. Você escolhe de quem comprar.</small>
+        </div>
+        <p className="obs">
+          Vai direto para o depósito do quartel. Só serve para a tropa e não pode ser revendido.
+        </p>
+      </Tela>
+    );
+  },
   mobilizar: () => (
     <Tela t="Mobilizar" sub="Marca do Ocidente, planície" pe={<Button block>Mobilizar 3 pelotões</Button>}>
       <h3>Quem vai</h3>
@@ -446,136 +422,122 @@ const TELAS: Record<string, () => ReactNode> = {
       </dl>
     </Tela>
   ),
+  ...BATALHA,
   arvore: () => {
     const c = CAMINHOS[0]!;
-    const est = (i: number) =>
-      i < 3 ? 'feito-h' : i === 3 ? 'feito-h' : i === 4 || i === 6 ? 'nao' : i === 5 ? 'pode' : '';
+    // Assalto e Comando abertas; as outras duas linhas fecharam.
+    const est = (l: number, i: number) =>
+      (l === 0 && i < 3) || (l === 3 && i < 2)
+        ? 'feito-h'
+        : (l === 0 && i === 3) || (l === 3 && i === 2)
+          ? 'pode'
+          : '';
     return (
-      <Tela t="Habilidades" sub="3 pontos livres" pe={<Button block>Aprender por 2 pontos</Button>}>
-        <div className="abas-arv" style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <Tela t="Habilidades" sub="3 pontos livres" pe={<Button block>Aprender por 3 pontos</Button>}>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           {CAMINHOS.map((k, i) => (
             <span
               key={k.id}
               className="ic"
               style={{ width: 54, background: i ? undefined : '#fff', color: i ? k.cor : '#1b2230' }}
             >
-              <Ico n={['Swords', 'Truck', 'Bomb', 'Binoculars', 'HeartPulse'][i]!} />
+              <Ico n={k.icone} />
             </span>
           ))}
         </div>
-        <div className="arvore">
-          {LINHAS.map((l, i) => (
-            <div key={i} style={{ display: 'contents' }}>
-              {i ? <span className="fio" /> : null}
-              {l.length > 1 ? (
-                <div className="par2">
-                  <No i={c.itens[l[0]!] as string[]} c={c.cor} cls={est(l[0]!)} />
-                  {i === 2 ? <span className="ou">ou</span> : <span />}
-                  <No i={c.itens[l[1]!] as string[]} c={c.cor} cls={est(l[1]!)} />
-                </div>
-              ) : (
-                <No i={c.itens[l[0]!] as string[]} c={c.cor} cls={est(l[0]!)} />
-              )}
+        <p className="txt" style={{ margin: 0 }}>
+          <b>Infantaria:</b> 2 de 2 linhas abertas
+        </p>
+        <div className="colunas">
+          {c.linhas.map((l, k) => (
+            <div key={l.nome} className={k === 1 || k === 2 ? 'fechada' : ''}>
+              <h4>{l.nome}</h4>
+              {l.itens.map((i, n) => (
+                <No key={i[0]} i={i} c={c.cor} cls={est(k, n)} />
+              ))}
             </div>
           ))}
         </div>
-        <p className="obs">Cortina de fumaça: uma por batalha, o inimigo não vê por 15 s.</p>
+        <div className="fila">
+          <div>
+            <Ico n="FastForward" />
+            <span className="grow">
+              <b>Carga total</b>
+            </span>
+            <span>Muda o jogo</span>
+          </div>
+          <small>Todos correm juntos por 10 s e não podem recuar.</small>
+        </div>
       </Tela>
     );
   },
-  batalha: () => (
-    <HUD bg="h-batalha">
-      <Objetivos
-        l={[
-          ['Destruir o depósito', false],
-          ['Voltar com todos', false],
-        ]}
-      />
-      <Relogio t="2:48" />
-      <span className="bt ouro" style={{ top: 12, right: 12 }}>
-        <Pause size={26} fill="currentColor" />
-      </span>
-      <Acoes l={[[Bomb, 'Carga'], ...COMUNS]} />
-    </HUD>
-  ),
-  pausa: () => (
-    <HUD bg="h-pausa" sel={3}>
-      <Objetivos
-        l={[
-          ['Destruir o depósito', false],
-          ['Voltar com todos', false],
-        ]}
-      />
-      <Relogio t="Pausado" />
-      <span className="bt ouro" style={{ top: 12, right: 12 }}>
-        <Play size={26} fill="currentColor" />
-      </span>
-      <Acoes l={[[Crosshair, 'Barragem'], ...COMUNS]} on={0} />
-    </HUD>
-  ),
-  tutorial: () => (
-    <HUD bg="h-treino" vivos={[100]} sel={0}>
-      <div className="guia" style={{ top: 12 }}>
-        <Hand size={34} />
-        <span>
-          Toque no pelotão e depois do outro lado da ponte
-          <small>Passo 2 de 5. No treino ninguém se perde.</small>
-        </span>
-      </div>
-    </HUD>
-  ),
-  dupla: () => (
-    <HUD bg="h-dupla" sel={1} amigos vivos={[80, 100, 90, 65]}>
-      <Objetivos
-        l={[
-          ['Destruir o depósito', false],
-          ['Tomar o rádio', true],
-        ]}
-      />
-      <Relogio t="2:48" />
-      <div className="cx" style={{ top: 90, left: 12 }}>
-        <span className="rosto" style={{ width: 30, height: 30, fontSize: 12 }}>
-          LM
-        </span>
-        Vou pela direita
-      </div>
-      <span className="bt ouro" style={{ top: 12, right: 12 }}>
-        <Pause size={26} fill="currentColor" />
-      </span>
-      <Acoes l={COMUNS} />
-    </HUD>
-  ),
   arvorona: () => (
-    <div className="arvorona cabe">
-      {CAMINHOS.map((c, k) => (
+    <div className="faixas cabe">
+      {CAMINHOS.map((c) => (
         <div key={c.id} style={{ ['--c' as string]: c.cor }}>
           <h2>
-            <Ico n={['Swords', 'Truck', 'Bomb', 'Binoculars', 'HeartPulse'][k]!} s={25} />
+            <Ico n={c.icone} s={34} />
             {c.nome}
           </h2>
-          {LINHAS.map((l, i) => (
-            <div key={i} className="linha">
-              {i ? <Fios de={LINHAS[i - 1]!.length} a={l.length} /> : null}
-              <div
-                className="par2"
-                style={l.length > 1 ? undefined : { display: 'grid', gridTemplateColumns: '1fr' }}
-              >
-                {l.map((n, j) => (
-                  <div key={n} style={{ display: 'contents' }}>
-                    {j ? i === 2 ? <span className="ou">ou</span> : <span /> : null}
-                    <No
-                      i={c.itens[n] as string[]}
-                      c={c.cor}
-                      cls={c.itens[n]![0]!.endsWith('*') ? 'velha' : ''}
-                    />
+          {c.linhas.map((l) => (
+            <section key={l.nome}>
+              <h3>{l.nome}</h3>
+              <div className="trilho">
+                {l.itens.map((i, n) => (
+                  <div key={i[0]} style={{ display: 'contents' }}>
+                    {n ? <u /> : null}
+                    <i className={`${i[0]!.endsWith('*') ? 'velha' : ''} ${n === 3 ? 'fim' : ''}`}>
+                      <Ico n={i[1]!} s={26} />
+                    </i>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           ))}
         </div>
       ))}
     </div>
+  ),
+  ...Object.fromEntries(
+    CAMINHOS.map((c) => [
+      `cam-${c.id}`,
+      () => (
+        <div className="caminho cabe" style={{ ['--c' as string]: c.cor }}>
+          <div className={`raiz ${c.raiz[0]!.endsWith('*') ? 'velha' : ''}`}>
+            <i>
+              <Ico n={c.raiz[1]!} s={27} />
+            </i>
+            <span>
+              <b>{c.raiz[0]!.replace('*', '')}</b>
+              <small>{c.raiz[2]}</small>
+            </span>
+          </div>
+          <svg className="ramos" viewBox="0 0 1460 34" preserveAspectRatio="none">
+            <path d="M730 0V17M177 34V17H1283V34M546 17V34M914 17V34" />
+          </svg>
+          <div className="galhos">
+            {c.linhas.map((l) => (
+              <div className="galho" key={l.nome}>
+                <h3>{l.nome}</h3>
+                <p>{l.frase}</p>
+                {l.itens.map((i, n) => (
+                  <div key={i[0]} className={`${i[0]!.endsWith('*') ? 'velha' : ''} ${n === 3 ? 'fim' : ''}`}>
+                    <i>
+                      <Ico n={i[1]!} s={27} />
+                    </i>
+                    <span>
+                      <b>{i[0]!.replace('*', '')}</b>
+                      <small>{i[2]}</small>
+                      {n === 3 ? <em>Muda o jogo</em> : null}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      ),
+    ]),
   ),
 };
 flushSync(() => createRoot(document.getElementById('root')!).render(TELAS[q.get('tela')!]!()));

@@ -33,6 +33,10 @@ const CHAO: Record<Terreno, [string, string, string]> = {
 export class Campo {
   g = new THREE.Group();
   rio: ((x: number) => number) | null = null;
+  /** Morros de topo plano dentro do campo: [x, z, raio, altura]. Vale chamar antes de `chao`. */
+  relevo: [number, number, number, number][] = [];
+  /** Chão pintado: [x, z, largura, fundo, cor]. */
+  manchas: [number, number, number, number, string][] = [];
   constructor(
     scene: THREE.Scene,
     public t: Terreno = 'planicie',
@@ -45,6 +49,8 @@ export class Campo {
     let h = Math.sin(x * 0.5 + 1) * Math.cos(z * 0.6) * 0.1;
     const borda = Math.min(9, Math.max(0, -z - 7.2));
     h += borda * (0.25 + 0.25 * Math.sin(x * 0.7)) * (this.t === 'montanha' ? 2.2 : 0.8);
+    for (const [a, b, raio, alto] of this.relevo)
+      h += alto * (1 - THREE.MathUtils.smoothstep(Math.hypot(x - a, z - b), raio * 0.62, raio));
     if (this.rio) {
       const k = Math.abs(z - this.rio(x));
       if (k < 1.5) h = THREE.MathUtils.lerp(-0.55, h, THREE.MathUtils.smoothstep(k, 0.75, 1.5));
@@ -67,6 +73,8 @@ export class Campo {
       if (costa > 0) y -= Math.min(1.2, costa * 0.35);
       p.setY(i, y);
       c.copy(a!).lerp(b!, THREE.MathUtils.clamp(0.5 + Math.sin(x * 0.9) * Math.cos(z * 1.1) * 0.7, 0, 1));
+      for (const [mx, mz, mw, md, mc] of this.manchas)
+        if (Math.abs(x - mx) < mw / 2 && Math.abs(z - mz) < md / 2) c.set(mc);
       const longe = Math.min(9, ...estradas.map((l) => distancia(x, z, l)));
       if (longe < 0.62) c.lerp(e!, THREE.MathUtils.smoothstep(0.62 - longe, 0, 0.22));
       if (this.rio && Math.abs(z - this.rio(x)) < 1.35) c.lerp(areia, 0.8);
