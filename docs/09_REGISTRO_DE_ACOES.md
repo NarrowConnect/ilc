@@ -1750,7 +1750,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Escolha nossa:** cada pessoa responde uma vez, e "Mais" conta como aba.
 - **Atenção:** os dias de jogo são gravados desde 22/12/2026, então os primeiros convites saem a partir de 31/12/2026.
 - **Onde:** `shared/tab-survey.ts`, `core/tab-survey.ts`, `Survey.tsx` e `SurveyAdmin.tsx`. Migration `0067_pesquisa_por_aba`; parâmetros `survey.tabs_open` e `survey.after_days`. Sem APK novo.
-- **Pendente:** autorização para a `main`; depois, deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+- **Enviado à `main`** em 29/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
 
 ---
 
