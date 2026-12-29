@@ -407,6 +407,12 @@
 - [x] Níveis e habilidades dos funcionários: Automático, Produção e Rapidez (25/12/2026, doc 46, etapa 2).
 - [x] Venda explicada: recibo, lista "Suas vendas" e marcos (25/12/2026, [doc 14, seção 12](14_EMPRESAS_E_MERCADO.md)); falta o dono validar ([doc 46, seção 9](46_PLANO_FUNCIONARIOS_E_PRECOS.md)).
 
+## Cidade com um bloco por cidadão ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md))
+
+- [x] Perguntas respondidas e plano visual entregue (29/12/2026)
+- [ ] Aprovação do dono, com as decisões da última página do PDF
+- [ ] Etapas 1 a 7
+
 ## Decisões pendentes, por fase em que bloqueiam
 
 | Decisão | Bloqueia a fase |

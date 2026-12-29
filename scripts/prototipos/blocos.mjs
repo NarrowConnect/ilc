@@ -1,0 +1,86 @@
+/* global Image, document, console, process */
+// Imagens do plano da cidade com um bloco por cidadão (doc 58): node scripts/prototipos/blocos.mjs <pasta> [cena…].
+// `t-…` são telas (blocos.tsx) e precisam das fotos já gravadas na mesma pasta.
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const aqui = import.meta.dirname;
+const [out, ...pedidas] = process.argv.slice(2);
+const todas = (
+  'capa planta centro costa cresce-1 cresce-2 cresce-3 bloco-1 bloco-2 bloco-3 bloco-4 parcelas bonito feio visita coleta ' +
+  'm-bloco m-visita m-mudanca e-classico e-colonial e-campo e-praia e-moderno e-futuro ' +
+  'p-casa p-empresa p-horta p-olaria p-atelie p-lojinha p-postinho p-pracinha p-escolinha p-pomar p-jardim p-lago ' +
+  's-primavera s-junina s-inverno s-patria ' +
+  't-bloco t-construir t-parcela t-indices t-visita t-estilo t-metas t-mudanca'
+).split(' ');
+const TAM = {
+  capa: [1188, 520],
+  planta: [1188, 596],
+  centro: [1188, 560],
+  costa: [1188, 430],
+  'cresce-1': [1000, 420],
+  'cresce-2': [1000, 420],
+  'cresce-3': [1000, 420],
+  parcelas: [700, 700],
+  visita: [1000, 420],
+  coleta: [1000, 420],
+  'm-mudanca': [700, 480],
+};
+const tam = (c) =>
+  c.startsWith('t-') || c === 'm-bloco' || c === 'm-visita'
+    ? [390, 844]
+    : (TAM[c] ?? (c.startsWith('p-') || c.startsWith('s-') ? [480, 340] : [800, 500]));
+const web = path.join(aqui, '../../apps/web');
+const s = spawn(path.join(web, 'node_modules/.bin/vite'), ['--config', path.join(aqui, 'vite.config.mjs')], {
+  cwd: web,
+  detached: true,
+});
+s.stderr.on('data', (d) => console.error(String(d)));
+await new Promise((ok) => s.stdout.on('data', (d) => /Local/.test(String(d)) && ok()));
+try {
+  const b = await chromium.launch({
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  const fila = pedidas.length ? [...pedidas] : todas;
+  const trabalha = async () => {
+    for (let c = fila.shift(); c; c = fila.shift()) await foto(c);
+  };
+  const foto = async (c) => {
+    const [width, height] = tam(c);
+    const p = await b.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
+    p.on('pageerror', (e) => console.log(c, 'ERRO', e.message));
+    p.on('console', (m) => /triângulos/.test(m.text()) && console.log(c, m.text()));
+    const tela = c.startsWith('t-');
+    await p.goto(
+      `http://localhost:5190/${tela ? `blocos.html?tela=${c.slice(2)}&imgs=${path.resolve(out)}` : `blocos-3d.html?cena=${c}`}`,
+    );
+    await p
+      .waitForFunction(() => document.title === 'pronto', null, { timeout: 90000 })
+      .catch(() => console.log(c, 'não terminou'));
+    if (tela) {
+      const sobra = await p.evaluate(() => {
+        const m = document.querySelector('main');
+        return m ? m.scrollHeight - m.clientHeight : 0;
+      });
+      if (sobra > 0) console.log(c, 'passa', sobra, 'px');
+    }
+    // A foto do canvas 3D pelo navegador é muito lenta sem placa de vídeo: vira imagem antes.
+    if (!tela)
+      await p.evaluate(async () => {
+        const c = document.getElementById('c');
+        const i = new Image();
+        i.src = c.toDataURL('image/jpeg', 0.93);
+        await i.decode();
+        i.id = 'c';
+        c.replaceWith(i);
+      });
+    await p.screenshot({ path: path.join(out, `${c}.jpg`), type: 'jpeg', quality: 88 });
+    await p.close();
+  };
+  await Promise.all([1, 2, 3].map(trabalha));
+  await b.close();
+} finally {
+  process.kill(-s.pid);
+}

@@ -1,0 +1,62 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: 'Archivo Variable', sans-serif;
+}
+#c {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+#hud {
+  position: fixed;
+  inset: 0;
+}
+#hud > * {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.bolha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 22px;
+  background: #fff;
+  color: #1b2230;
+  font-size: 16px;
+  font-weight: 780;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 35%);
+}
+.bolha.ouro {
+  background: #f1bf3b;
+}
+.bolha.alerta {
+  background: #c0262d;
+  color: #fff;
+}
+.rotulo {
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: rgb(11 16 24 / 88%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 720;
+  white-space: nowrap;
+}
+.num {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #1f3a68;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+}
+.num.livre {
+  background: #2f7d3b;
+}

@@ -1740,6 +1740,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Decidido (dono):** "pode subir na main por favor", para as quatro etapas do [doc 57](57_PLANO_SERVICOS_DA_CIDADE.md).
 - **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada (migrations 0063 a 0066, sem APK novo); conferir os quatro lugares no mapa de produção e jogar num celular de verdade.
 
+## 2026-12-29 — Plano da cidade com um bloco por cidadão
+
+- **Pedido (dono):** evoluir o Mundo para um centro público com um bloco por cidadão em volta, visitas, expansão, índices em dois níveis e roadmap de evolução, personalização e retenção, no ritmo de Simpsons Tapped Out e sem história. Perguntas primeiro, plano depois.
+- **Decidido (dono):** centro de 4 × 2 quadras; bloco de uma quadra inteira; os dois crescem; região é o bloco de cada um; tudo o que existe vai para o bloco do dono. A lista completa está no [doc 58](58_PLANO_CIDADE_POR_BLOCOS.md).
+- **Feito:** PDF de 30 páginas com cenas 3D, telas e sete etapas; geradores em `scripts/prototipos` (`blocos*`, `pdf-blocos.mjs`). Nada mudou no jogo.
+- **Pendente:** o dono aprovar as dez escolhas da última página. Sem isso, nenhuma etapa começa.
+
 ---
 
 ## Próximos passos (em ordem)
