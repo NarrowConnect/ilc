@@ -410,7 +410,8 @@
 ## Cidade com um bloco por cidadão ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md))
 
 - [x] Perguntas respondidas e plano visual entregue (29/12/2026)
-- [ ] Aprovação do dono, com as decisões da última página do PDF
+- [x] Versão 2, com os comentários e as dez respostas do dono (29/12/2026)
+- [ ] As quatro respostas que faltam (doc 58, seção 2)
 - [ ] Etapas 1 a 7
 
 ## Decisões pendentes, por fase em que bloqueiam

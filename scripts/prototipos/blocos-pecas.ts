@@ -24,6 +24,73 @@ const palma = (m: Mb, x: number, z: number, s = 1) => {
 const arvore = (m: Mb, st: Estilo, x: number, z: number, s = 1) =>
   st === 'praia' ? palma(m, x, z, s) : st === 'campo' ? m.pine(x, z, s * 1.4) : m.tree(x, z, s * 1.3);
 
+/** Paredes e telhado de um prédio pequeno em cada estilo, com a frente em z + d / 2. */
+function corpo(m: Mb, st: Estilo, w: number, h: number, d: number, z: number) {
+  const t = TINTA[st];
+  const y = 0.04;
+  if (st === 'futuro') {
+    const oval = (g: THREE.BufferGeometry, k = 1) => g.scale((w / 2) * 1.12 * k, 1, (d / 2) * 1.12 * k);
+    m.add(oval(new THREE.CylinderGeometry(1, 1, h, 28)), t.parede, 0, y + h / 2, z);
+    m.add(oval(new THREE.CylinderGeometry(1, 1, 0.07, 28), 1.06), t.moldura, 0, y + h, z);
+    m.add(
+      oval(new THREE.SphereGeometry(1, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0.98).scale(1, 0.42, 1),
+      C.glass,
+      0,
+      y + h,
+      z,
+    );
+    return m.cyl(0.015, 0.015, 0.3, C.metal, 0, y + h + 0.4, z, 6).ball(0.04, C.gold, 0, y + h + 0.72, z, 1);
+  }
+  m.box(w, h, d, t.parede, 0, y, z);
+  if (st === 'moderno')
+    return m
+      .box(w + 0.16, 0.07, d + 0.16, t.teto, 0, y + h, z)
+      .box(w * 0.42, 0.26, d * 0.7, '#b98a5e', w * 0.2, y + h + 0.07, z - 0.05)
+      .box(w * 0.48, 0.05, d * 0.8, t.teto, w * 0.2, y + h + 0.33, z - 0.05);
+  if (st === 'campo') {
+    for (let k = 0.1; k < h; k += 0.13) m.box(w + 0.02, 0.025, d + 0.02, '#94633a', 0, y + k, z);
+    return m.gable(w + 0.24, 0.52, d + 0.24, t.teto, 0, y + h, z);
+  }
+  if (st === 'praia') {
+    for (const x of [-1, 1]) m.cyl(0.05, 0.05, h, '#94693f', (x * w) / 2, y, z + d / 2, 7);
+    return m.add(
+      new THREE.ConeGeometry(w * 0.82, 0.55, 4).rotateY(Math.PI / 4).scale(1, 1, d / w + 0.1),
+      t.teto,
+      0,
+      y + h + 0.27,
+      z,
+    );
+  }
+  for (const x of [-1, 1]) m.box(0.1, h, 0.03, t.moldura, x * (w / 2 - 0.05), y, z + d / 2);
+  return m
+    .box(w + 0.03, 0.1, d + 0.03, t.moldura, 0, y, z)
+    .gable(w + 0.2, 0.36, d + 0.2, t.teto, 0, y + h, z);
+}
+/** Troca as cores de parede e telhado dos prédios do jogo pelas do estilo. */
+export function pinta(g: THREE.BufferGeometry, st: Estilo) {
+  if (st === 'classico') return g;
+  const t = TINTA[st];
+  const de = (l: string[]) => l.map((c) => new THREE.Color(c));
+  const troca = [
+    [de([C.roofRed, C.roofBlue, C.roofTeal, C.roofDark]), new THREE.Color(t.teto)],
+    [de([C.wallYellow, C.wallBlue, C.wallPink, C.wallGreen, C.cream, C.white]), new THREE.Color(t.parede)],
+  ] as const;
+  const n = g.clone();
+  const c = n.getAttribute('color') as THREE.BufferAttribute;
+  for (let i = 0; i < c.count; i++)
+    for (const [l, p] of troca)
+      if (
+        l.some(
+          (q) => Math.abs(q.r - c.getX(i)) + Math.abs(q.g - c.getY(i)) + Math.abs(q.b - c.getZ(i)) < 0.02,
+        )
+      ) {
+        c.setXYZ(i, p.r, p.g, p.b);
+        break;
+      }
+  return n;
+}
+export const chao = (st: Estilo) => (st === 'classico' ? C.dirt : TINTA[st].piso);
+
 /** Casa de cada estilo, em três níveis. */
 export function casa(st: Estilo, n: number) {
   const t = TINTA[st];
@@ -199,7 +266,7 @@ export const fruteira = (feio = false, i = 0) => {
 };
 const piso = (c: string) => new Mb().box(2.7, 0.04, 2.7, c, 0, 0, 0);
 export const PECAS = {
-  horta: () => {
+  horta: (st) => {
     const m = piso(C.grassDark);
     const cor = [C.leafLight, C.orange, C.red, C.leaf];
     for (let r = 0; r < 4; r++) {
@@ -215,9 +282,13 @@ export const PECAS = {
           1,
         );
     }
-    m.box(0.55, 0.5, 0.6, '#b57d4b', 0.98, 0.04, -0.8)
-      .gable(0.7, 0.28, 0.72, C.red, 0.98, 0.54, -0.8, true)
-      .box(0.2, 0.34, 0.03, C.cream, 0.98, 0.04, -0.49);
+    const t = TINTA[st];
+    const cl = st === 'classico';
+    m.box(0.55, 0.5, 0.6, cl ? '#b57d4b' : t.parede, 0.98, 0.04, -0.8);
+    if (st === 'futuro') m.dome(0.36, C.glass, 0.98, 0.54, -0.8);
+    else if (st === 'moderno') m.box(0.7, 0.07, 0.74, t.teto, 0.98, 0.54, -0.8);
+    else m.gable(0.7, 0.28, 0.72, cl ? C.red : t.teto, 0.98, 0.54, -0.8, true);
+    m.box(0.2, 0.34, 0.03, cl ? C.cream : t.porta, 0.98, 0.04, -0.49);
     m.cyl(0.24, 0.24, 0.36, C.roofBlue, 0.98, 0.04, 0.2, 14).cyl(
       0.2,
       0.2,
@@ -237,18 +308,41 @@ export const PECAS = {
       .cone(0.2, 0.2, C.goldDark, 0.95, 0.88, 0.95, 10)
       .build();
   },
-  olaria: () => {
-    const m = piso('#d9b48a');
-    m.box(1.25, 0.62, 0.95, '#c8674a', -0.5, 0.04, -0.6).gable(1.42, 0.36, 1.12, '#7f4a38', -0.5, 0.66, -0.6);
-    for (let y = 0.14; y < 0.6; y += 0.13) m.box(1.27, 0.018, 0.97, '#e3a98f', -0.5, y, -0.6);
-    m.box(0.4, 0.38, 0.05, '#33241c', -0.5, 0.04, -0.11).box(0.28, 0.2, 0.06, C.orange, -0.5, 0.06, -0.1);
-    m.cyl(0.17, 0.23, 1.5, '#b4553c', 0.6, 0.04, -0.75, 12).cyl(0.2, 0.2, 0.09, C.dark, 0.6, 1.54, -0.75, 12);
+  olaria: (st) => {
+    const cl = st === 'classico';
+    const m = piso(cl ? '#d9b48a' : TINTA[st].piso);
+    if (!cl) corpo(m, st, 1.25, 0.62, 0.95, -0.6).box(0.56, 0.5, 0.06, '#c8674a', -0.5 + 0.5, 0.04, -0.09);
+    else
+      m.box(1.25, 0.62, 0.95, '#c8674a', -0.5, 0.04, -0.6).gable(
+        1.42,
+        0.36,
+        1.12,
+        '#7f4a38',
+        -0.5,
+        0.66,
+        -0.6,
+      );
+    if (cl) for (let y = 0.14; y < 0.6; y += 0.13) m.box(1.27, 0.018, 0.97, '#e3a98f', -0.5, y, -0.6);
+    const f = cl ? -0.5 : 0;
+    const k0 = cl ? 0 : 0.07;
+    m.box(0.4, 0.38, 0.05, '#33241c', f, 0.04, -0.11 + k0).box(0.28, 0.2, 0.06, C.orange, f, 0.06, -0.1 + k0);
+    const cx = cl ? 0.6 : 1.02;
+    m.cyl(
+      0.17,
+      0.23,
+      1.5,
+      cl ? '#b4553c' : st === 'campo' ? C.stoneDark : TINTA[st].parede,
+      cx,
+      0.04,
+      -0.75,
+      12,
+    ).cyl(0.2, 0.2, 0.09, cl ? C.dark : TINTA[st].teto, cx, 1.54, -0.75, 12);
     for (const [i, y, r] of [
       [0, 1.8, 0.14],
       [1, 2.02, 0.19],
       [2, 2.3, 0.24],
     ] as const)
-      m.ball(r, '#e6e9ee', 0.62 + i * 0.11, y, -0.75, 1);
+      m.ball(r, '#e6e9ee', cx + 0.02 + i * 0.11, y, -0.75, 1);
     for (let p = 0; p < 3; p++)
       for (let y = 0; y < 4; y++)
         for (let k = 0; k < 4; k++)
@@ -263,10 +357,20 @@ export const PECAS = {
           );
     return m.build();
   },
-  atelie: () => {
-    const m = piso(C.cream);
-    m.box(1.75, 0.75, 1.0, C.white, 0, 0.04, -0.55).gable(1.92, 0.4, 1.16, C.purple, 0, 0.79, -0.55);
-    m.box(0.26, 0.44, 0.05, C.gold, -0.55, 0.04, -0.04).box(0.7, 0.38, 0.05, C.glass, 0.25, 0.26, -0.04);
+  atelie: (st) => {
+    const cl = st === 'classico';
+    const m = piso(cl ? C.cream : TINTA[st].piso);
+    if (!cl) corpo(m, st, 1.75, 0.75, 1.0, -0.55);
+    else m.box(1.75, 0.75, 1.0, C.white, 0, 0.04, -0.55).gable(1.92, 0.4, 1.16, C.purple, 0, 0.79, -0.55);
+    m.box(0.26, 0.44, 0.05, cl ? C.gold : TINTA[st].porta, -0.55, 0.04, -0.04).box(
+      0.7,
+      0.38,
+      0.05,
+      C.glass,
+      0.25,
+      0.26,
+      -0.04,
+    );
     [C.red, C.gold, C.roofBlue, C.leaf, C.pink].forEach((c, i) =>
       m
         .cyl(0.13, 0.13, 0.22, C.metal, -0.95 + i * 0.42, 0.04, 0.5, 14)
@@ -282,20 +386,34 @@ export const PECAS = {
       .cone(0.14, 0.2, C.roofBlue, 1.05, 0.54, 1.05, 4)
       .build();
   },
-  lojinha: () => {
-    const m = piso(C.sidewalk);
-    m.box(1.7, 0.85, 1.05, C.wallPink, 0, 0.04, -0.5).box(1.82, 0.08, 1.17, C.white, 0, 0.89, -0.5);
+  lojinha: (st) => {
+    const cl = st === 'classico';
+    const t = TINTA[st];
+    const m = piso(cl ? C.sidewalk : t.piso);
+    if (!cl) corpo(m, st, 1.7, 0.85, 1.05, -0.5);
+    else m.box(1.7, 0.85, 1.05, C.wallPink, 0, 0.04, -0.5).box(1.82, 0.08, 1.17, C.white, 0, 0.89, -0.5);
     m.box(0.95, 0.42, 0.05, C.glass, 0.25, 0.2, 0.03).box(0.28, 0.5, 0.05, C.door, -0.55, 0.04, 0.03);
     for (let i = 0; i < 9; i++)
       m.add(
         new THREE.BoxGeometry(0.19, 0.04, 0.5).rotateX(0.35),
-        i % 2 ? C.white : C.red,
+        i % 2
+          ? C.white
+          : cl
+            ? C.red
+            : st === 'moderno'
+              ? C.gold
+              : t.moldura === C.white
+                ? C.orange
+                : t.moldura === C.cream
+                  ? '#4d7f45'
+                  : t.moldura,
         -0.76 + i * 0.19,
         0.78,
         0.22,
       );
-    m.box(1.1, 0.3, 0.07, C.navy, 0, 0.97, 0.0);
-    for (let i = 0; i < 5; i++) m.box(0.1, 0.13, 0.08, C.gold, -0.36 + i * 0.18, 1.05, 0.01);
+    const pz = cl ? 0 : 0.2;
+    m.box(1.1, 0.3, 0.07, cl ? C.navy : t.porta === C.white ? C.roofBlue : t.porta, 0, 0.97, pz);
+    for (let i = 0; i < 5; i++) m.box(0.1, 0.13, 0.08, C.gold, -0.36 + i * 0.18, 1.05, pz + 0.01);
     for (const [x, c] of [
       [-0.95, C.orange],
       [0.05, C.leafLight],
@@ -307,23 +425,25 @@ export const PECAS = {
     }
     return m.build();
   },
-  postinho: () => {
-    const m = piso(C.sidewalk);
-    m.box(1.8, 0.78, 1.15, C.white, 0, 0.04, -0.4)
-      .box(1.92, 0.09, 1.27, C.roofTeal, 0, 0.82, -0.4)
-      .box(0.36, 0.48, 0.05, C.glass, 0, 0.04, 0.19);
+  postinho: (st) => {
+    const cl = st === 'classico';
+    const m = piso(cl ? C.sidewalk : TINTA[st].piso);
+    if (!cl) corpo(m, st, 1.8, 0.78, 1.15, -0.4);
+    else m.box(1.8, 0.78, 1.15, C.white, 0, 0.04, -0.4).box(1.92, 0.09, 1.27, C.roofTeal, 0, 0.82, -0.4);
+    const cz = cl ? 0.1 : 0.36;
+    m.box(0.36, 0.48, 0.05, C.glass, 0, 0.04, 0.19);
     for (const x of [-0.6, 0.6]) m.box(0.34, 0.26, 0.05, C.window, x, 0.32, 0.19);
-    m.box(0.5, 0.5, 0.08, C.red, 0, 0.92, 0.1)
-      .box(0.12, 0.36, 0.1, C.white, 0, 0.99, 0.11)
-      .box(0.36, 0.12, 0.1, C.white, 0, 1.11, 0.11);
+    m.box(0.5, 0.5, 0.08, C.red, 0, 0.92, cz)
+      .box(0.12, 0.36, 0.1, C.white, 0, 0.99, cz + 0.01)
+      .box(0.36, 0.12, 0.1, C.white, 0, 1.11, cz + 0.01);
+    arvore(m, st, -1.05, 0.85, 0.85);
+    arvore(m, st, 1.1, 0.9, 0.73);
     return m
-      .box(0.62, 0.05, 0.4, C.roofTeal, 0, 0.6, 0.36)
-      .tree(-1.05, 0.85, 1.1)
-      .tree(1.1, 0.9, 0.95)
+      .box(0.62, 0.05, 0.4, cl ? C.roofTeal : TINTA[st].teto, 0, 0.6, 0.36)
       .box(0.5, 0.04, 0.95, C.stoneDark, 0, 0.02, 0.75)
       .build();
   },
-  pracinha: () => {
+  pracinha: (st) => {
     const m = piso(C.grassDark)
       .box(2.7, 0.05, 0.42, C.sand, 0, 0, 0)
       .box(0.42, 0.05, 2.7, C.sand, 0, 0, 0)
@@ -334,19 +454,22 @@ export const PECAS = {
       .cyl(0.2, 0.1, 0.07, C.white, 0, 0.5, 0, 14)
       .cyl(0.02, 0.04, 0.2, '#d8f1fb', 0, 0.55, 0, 8);
     for (const x of [-1, 1])
-      m.tree(x * 0.95, -0.95, 1.35)
-        .tree(x * 0.95, 0.95, 1.15)
+      arvore(arvore(m, st, x * 0.95, -0.95, 1.04), st, x * 0.95, 0.95, 0.88)
         .box(0.5, 0.05, 0.16, C.wood, x * 0.75, 0.16, 0.38)
         .box(0.05, 0.14, 0.14, C.dark, x * 0.75 - 0.18, 0.03, 0.38)
         .box(0.05, 0.14, 0.14, C.dark, x * 0.75 + 0.18, 0.03, 0.38);
     return m.build();
   },
-  escolinha: () => {
-    const m = piso(C.sidewalk);
-    m.box(1.8, 0.7, 0.95, C.wallYellow, 0, 0.04, -0.6)
-      .gable(1.98, 0.38, 1.12, C.red, 0, 0.74, -0.6)
-      .box(0.42, 1.2, 0.42, C.wallYellow, 0, 0.04, -0.2)
-      .cone(0.4, 0.42, C.red, 0, 1.24, -0.2, 4);
+  escolinha: (st) => {
+    const cl = st === 'classico';
+    const t = TINTA[st];
+    const m = piso(cl ? C.sidewalk : t.piso);
+    if (!cl) corpo(m, st, 1.8, 0.7, 0.95, -0.6);
+    else m.box(1.8, 0.7, 0.95, C.wallYellow, 0, 0.04, -0.6).gable(1.98, 0.38, 1.12, C.red, 0, 0.74, -0.6);
+    m.box(0.42, 1.2, 0.42, cl ? C.wallYellow : t.parede, 0, 0.04, -0.2);
+    if (st === 'moderno') m.box(0.54, 0.07, 0.54, t.teto, 0, 1.24, -0.2);
+    else if (st === 'futuro') m.dome(0.28, C.glass, 0, 1.24, -0.2);
+    else m.cone(0.4, 0.42, cl ? C.red : t.teto, 0, 1.24, -0.2, 4);
     m.box(0.24, 0.4, 0.04, C.door, 0, 0.04, 0.02).cyl(0.1, 0.1, 0.02, C.white, 0, 0.9, 0.02);
     for (const x of [-0.62, 0.62]) m.box(0.4, 0.28, 0.04, C.window, x, 0.27, -0.12);
     // Escorregador e gangorra.
@@ -362,13 +485,15 @@ export const PECAS = {
       .add(new THREE.BoxGeometry(1.0, 0.05, 0.18).rotateZ(0.2), C.red, 0.8, 0.25, 0.75)
       .build();
   },
-  lago: () => {
+  lago: (st) => {
     const m = piso(C.grassDark)
       .cyl(1.15, 1.2, 0.05, C.sand, 0, 0, 0, 22)
       .cyl(1.0, 1.0, 0.03, C.water, 0, 0.035, 0, 22);
     for (let i = 0; i < 9; i++)
       m.ball(0.12, i % 2 ? C.stone : C.stoneDark, Math.cos(i * 0.7) * 1.12, 0.06, Math.sin(i * 0.7) * 1.12);
-    m.box(0.42, 0.05, 0.95, C.wood, 0.35, 0.12, 0.85).tree(-1.15, -1.1, 1.3).tree(1.15, -1.05, 1.1);
+    m.box(0.42, 0.05, 0.95, C.wood, 0.35, 0.12, 0.85);
+    arvore(m, st, -1.15, -1.1, 1);
+    arvore(m, st, 1.15, -1.05, 0.85);
     for (const [x, z] of [
       [-0.3, 0.1],
       [0.05, -0.35],

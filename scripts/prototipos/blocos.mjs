@@ -9,29 +9,46 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const aqui = import.meta.dirname;
 const [out, ...pedidas] = process.argv.slice(2);
 const todas = (
-  'capa planta centro costa cresce-1 cresce-2 cresce-3 bloco-1 bloco-2 bloco-3 bloco-4 parcelas bonito feio visita coleta ' +
+  'capa planta centro costa costa-1 costa-2 costa-3 costa-4 cresce-1 cresce-2 cresce-3 bloco-1 bloco-2 bloco-3 bloco-4 parcelas bonito feio visita coleta ' +
   'm-bloco m-visita m-mudanca e-classico e-colonial e-campo e-praia e-moderno e-futuro ' +
   'p-casa p-empresa p-horta p-olaria p-atelie p-lojinha p-postinho p-pracinha p-escolinha p-pomar p-jardim p-lago ' +
   's-primavera s-junina s-inverno s-patria ' +
-  't-bloco t-construir t-parcela t-indices t-visita t-estilo t-metas t-mudanca'
+  'silhueta m-silhueta mistura o-classico o-colonial o-campo o-praia o-moderno o-futuro ' +
+  'tprimavera tjunina tinverno tpatria cprimavera cjunina cinverno cpatria ' +
+  'j-bandeirinhas j-fogueirinha j-balaozinho j-chapeu j-milho j-pipoca j-doces j-quitutes j-lampiao j-feno j-pescaria j-argolas j-palhaco j-sebo j-saco j-sanfona j-zabumba j-palquinho j-som j-quadrilha j-carroca j-espantalho j-cerquinha j-pocofesta j-chita j-carrossel j-rodagigante j-fogueirona j-mastro j-coretofesta ' +
+  'l-classico l-colonial l-campo l-praia l-moderno l-futuro ' +
+  'f-arco f-girassol f-coelho f-cacto f-bambu f-labirinto f-poco f-churrasqueira f-ponte f-portal f-casinha f-espelho f-mural f-amarelinha f-guardasol f-correio f-bicicleta f-passarinho f-trofeu f-livro f-telescopio f-xadrez f-trigo f-robo f-aviaozinho f-barco f-ancora f-trenzinho f-balao f-neve ' +
+  't-bloco t-construir t-parcela t-indices t-visita t-estilo t-enfeites t-seguir t-metas t-mudanca'
 ).split(' ');
 const TAM = {
   capa: [1188, 520],
   planta: [1188, 596],
   centro: [1188, 560],
   costa: [1188, 430],
+  ...Object.fromEntries([1, 2, 3, 4].map((i) => [`costa-${i}`, [1290, 204]])),
   'cresce-1': [1000, 420],
   'cresce-2': [1000, 420],
   'cresce-3': [1000, 420],
   parcelas: [700, 700],
   visita: [1000, 420],
+  mistura: [1000, 560],
+  silhueta: [1188, 480],
   coleta: [1000, 420],
   'm-mudanca': [700, 480],
 };
 const tam = (c) =>
-  c.startsWith('t-') || c === 'm-bloco' || c === 'm-visita'
+  c.startsWith('t-') || c === 'm-bloco' || /^m-(visita|silhueta)$/.test(c)
     ? [390, 844]
-    : (TAM[c] ?? (c.startsWith('p-') || c.startsWith('s-') ? [480, 340] : [800, 500]));
+    : (TAM[c] ??
+      (/^(l-|t[pji])/.test(c)
+        ? [1200, 190]
+        : c.startsWith('j-')
+          ? [480, 220]
+          : c.startsWith('f-')
+            ? [480, 300]
+            : /^[pso]-/.test(c)
+              ? [480, 340]
+              : [800, 500]));
 const web = path.join(aqui, '../../apps/web');
 const s = spawn(path.join(web, 'node_modules/.bin/vite'), ['--config', path.join(aqui, 'vite.config.mjs')], {
   cwd: web,

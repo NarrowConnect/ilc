@@ -1747,6 +1747,12 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** PDF de 30 páginas com cenas 3D, telas e sete etapas; geradores em `scripts/prototipos` (`blocos*`, `pdf-blocos.mjs`). Nada mudou no jogo.
 - **Pendente:** o dono aprovar as dez escolhas da última página. Sem isso, nenhuma etapa começa.
 
+## 2026-12-29 — Versão 2 do plano da cidade por blocos
+
+- **Decidido (dono):** o bloco rende até Đ50 por dia, fora do teto de Đ300; o bloco inteiro abre em até um mês; uma etapa por vez, com testes; porto e aeroporto aumentam com a cidade; estilo por prédio; mais 30 enfeites para o bloco e 30 por temporada; só carrega o bloco de quem a pessoa segue.
+- **Feito:** PDF com 39 páginas e 60 enfeites desenhados (`blocos-enfeites.ts` e `blocos-junina.ts`). Nada mudou no jogo.
+- **Pendente:** quatro respostas do dono ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md), seção 2) e a simulação com Đ50 por dia antes de ligar a coleta.
+
 ---
 
 ## Próximos passos (em ordem)

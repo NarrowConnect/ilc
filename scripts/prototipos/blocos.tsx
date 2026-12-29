@@ -120,7 +120,7 @@ const telas: Record<string, () => ReactNode> = {
         </span>
       </div>
       <div className="toque alto">
-        <Linha i={<Gift />} t="3 coisas prontas" s="2 mudas, 4 tijolos e Đ 15" d={<Button>Coletar</Button>} />
+        <Linha i={<Gift />} t="3 coisas prontas" s="2 mudas, 6 tijolos e Đ 30" d={<Button>Coletar</Button>} />
         <div className="quatro">
           <span>
             <Hammer /> Construir
@@ -149,9 +149,9 @@ const telas: Record<string, () => ReactNode> = {
       {(
         [
           ['p-horta', 'Horta', '2 mudas a cada 4 h', '150', 0, '30 min'],
-          ['p-olaria', 'Olaria', '4 tijolos a cada 8 h', '200', 0, '1 h'],
+          ['p-olaria', 'Olaria', '6 tijolos a cada 8 h', '200', 0, '1 h'],
           ['p-atelie', 'Ateliê', '2 tintas a cada 12 h', '400', 15, '4 h'],
-          ['p-lojinha', 'Lojinha', 'Đ 10 por dia', '600', 25, '8 h'],
+          ['p-lojinha', 'Lojinha', 'Đ 20 por dia', '600', 25, '8 h'],
           ['p-empresa', 'Empresa', 'Você já tem uma. Dá para ampliar', '', 0, ''],
         ] as const
       ).map(([f, n, r, d, t, h]) => (
@@ -204,7 +204,7 @@ const telas: Record<string, () => ReactNode> = {
         <Attr i={<HeartPulse />} t="Saúde" n={SAUDE_CIDADE} />
         <dl className="conta">
           <div>
-            <dt>Obras do centro (70%)</dt>
+            <dt>Obras e pesquisas (70%)</dt>
             <dd>{EXEMPLO.obrasSaude}</dd>
           </div>
           <div>
@@ -248,32 +248,87 @@ const telas: Record<string, () => ReactNode> = {
     </div>
   ),
   estilo: () => (
-    <Tela t="Decorar" sub="Casa" pe={<Button block>Aplicar por 4 tintas</Button>}>
-      <div className="foto" style={{ height: 250 }}>
-        <img src={src('e-praia')} alt="" />
+    <Tela t="Estilo" sub="Postinho" pe={<Button block>Aplicar por 1 tinta</Button>}>
+      <div className="abas duas">
+        <b>Só este prédio</b>
+        <span>Bloco inteiro</span>
+      </div>
+      <div className="foto" style={{ height: 230 }}>
+        <img src={src('o-moderno')} alt="" />
         <span className="selo">
-          <PaintBucket size={16} /> Prévia: Praia
+          <PaintBucket size={16} /> Prévia: Moderno
         </span>
       </div>
       <div className="seis">
         {(['classico', 'colonial', 'campo', 'praia', 'moderno', 'futuro'] as const).map((e, i) => (
-          <span key={e} className={e === 'praia' ? 'on' : ''}>
-            <img src={src(`e-${e}`)} alt="" />
+          <span key={e} className={e === 'moderno' ? 'on' : ''}>
+            <img src={src(`o-${e}`)} alt="" />
             {['Clássico', 'Colonial', 'Campo', 'Praia', 'Moderno', 'Futuro'][i]}
           </span>
         ))}
       </div>
       <Card title="Cor da parede">
         <div className="cores">
-          {['#8fd6d2', '#f7e3a1', '#f4cfc5', '#cfe3f2', '#fbfaf6', '#d5ecc6'].map((c, i) => (
+          {['#fbfaf6', '#8fd6d2', '#f7e3a1', '#f4cfc5', '#cfe3f2', '#d5ecc6'].map((c, i) => (
             <i key={c} className={i ? '' : 'on'} style={{ background: c }} />
           ))}
         </div>
       </Card>
     </Tela>
   ),
+  enfeites: () => (
+    <Tela t="Enfeites" sub="Você tem 14 dos 42" pe={<Button block>Pôr no bloco</Button>}>
+      <div className="abas">
+        <b>Todos</b>
+        <span>Jardim</span>
+        <span>Lazer</span>
+        <span>Conquistas</span>
+      </div>
+      <div className="seis">
+        {(
+          [
+            ['f-poco', 'Poço'],
+            ['f-girassol', 'Girassóis'],
+            ['f-xadrez', 'Xadrez'],
+            ['f-guardasol', 'Guarda-sol'],
+            ['f-trofeu', 'Troféu'],
+            ['f-bicicleta', 'Bicicleta'],
+            ['f-arco', 'Arco de flores'],
+            ['f-robo', 'Robô'],
+            ['f-barco', 'Veleiro'],
+            ['f-ponte', 'Ponte'],
+            ['f-mural', 'Mural'],
+            ['f-balao', 'Balão'],
+          ] as const
+        ).map(([f, n]) => (
+          <span key={f} className={f === 'f-poco' ? 'on' : ''}>
+            <img src={src(f)} alt="" />
+            {n}
+          </span>
+        ))}
+      </div>
+    </Tela>
+  ),
+  seguir: () => (
+    <div className="mapa">
+      <img src={src('m-silhueta')} alt="" />
+      <div className="faixa-topo tres visita">
+        <span className="grow">
+          <Lock /> Bloco de um vizinho
+        </span>
+      </div>
+      <div className="toque alto">
+        <Linha
+          i={<Users />}
+          t="Você ainda não segue este bloco"
+          s="Depois do aceite, ele aparece completo no seu mapa"
+        />
+        <Button block>Pedir para seguir</Button>
+      </div>
+    </div>
+  ),
   metas: () => (
-    <Tela t="Metas" sub="Temporada Primavera · faltam 23 dias">
+    <Tela t="Metas" sub="Festa junina · faltam 18 dias">
       <Card title="Hoje">
         <Linha i={<Check color="var(--ok)" />} t="Coletar 3 vezes" s="Feito" d={<b>+10</b>} />
         <Linha i={<Sparkles />} t="Cuidar do seu bloco" s="2 de 3 tarefas" d={<b>+10</b>} />
@@ -288,15 +343,17 @@ const telas: Record<string, () => ReactNode> = {
         />
         <Barra n={0} />
       </Card>
-      <Card title="Trilha da temporada">
-        <div className="trilho">
-          <img src={src('s-primavera')} alt="" />
-          <span>
-            <b>Cerejeira grande</b>
-            <small>Faltam 60 pontos</small>
-            <Barra n={76} cor="var(--gold)" />
-          </span>
+      <Card title="Trilha: semana 4 de 6">
+        <div className="cinco">
+          {(['sanfona', 'zabumba', 'palquinho', 'som', 'quadrilha'] as const).map((e, i) => (
+            <span key={e} className={i < 2 ? 'on' : ''}>
+              <img src={src(`j-${e}`)} alt="" />
+              {i < 2 ? <Check size={14} color="var(--ok)" /> : <Lock size={13} />}
+            </span>
+          ))}
         </div>
+        <Barra n={57} cor="var(--gold)" />
+        <small>17 de 30 enfeites. Faltam 20 pontos para o próximo</small>
       </Card>
       <p className="obs">Perder um dia não zera nada. O enfeite que você não pegar volta no ano seguinte.</p>
     </Tela>

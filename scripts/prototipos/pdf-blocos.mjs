@@ -5,15 +5,21 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import {
   cabem,
+  COSTA,
   DIA_D,
+  ENFEITES,
   EXEMPLO,
+  JUNINA,
   NOTA,
   PARCELAS,
   SAUDE,
   SAUDE_CIDADE,
+  SOMA,
+  SOMA_T,
   TIJOLOS,
   TOTAL_D,
   TOTAL_T,
+  TRILHAS,
 } from './textos-blocos.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -41,10 +47,19 @@ const cartoes = (c, l) =>
 const N = (v) => v.toLocaleString('pt-BR', { useGrouping: 'always' });
 const lado = (a, b) => `<div class="g2 regras"><div>${a}</div><div>${b}</div></div>`;
 
+/** Tiras largas com o nome ao lado. */
+const tiras = (l, c = '') =>
+  `<div class="tiras ${c}">${l.map(([f, n, t]) => `<div><p><b>${n}</b>${t ? `<br>${t}` : ''}</p>${img(f, n)}</div>`).join('')}</div>`;
+const PREDIOS =
+  'Da esquerda para a direita: casa, empresa, lojinha, olaria, ateliê, postinho, escolinha e horta.';
+/** Fileiras de miniaturas com um título à esquerda. */
+const quadro = (pre, l, c) =>
+  `<div class="quadro ${c}">${l.map(([t, x]) => `<h3>${t}</h3>${x.map(([f, n]) => `<figure>${img(`${pre}-${f}`, n)}<figcaption>${n}</figcaption></figure>`).join('')}`).join('')}</div>`;
+
 const paginas = [
   `<div class="capa">${img('capa', 'A cidade nova: o centro de todos, os blocos dos cidadãos em volta, o aeroporto e o porto na costa')}<div><h1>Uma cidade, um bloco para cada cidadão</h1><p class="sub">O centro é de todos, e cada pessoa cuida do próprio bloco, recebe visitas e evolui. É um plano para você aprovar ou mudar: nada disto está no jogo ainda.</p></div></div>`,
 
-  `${topo('O que você já decidiu', 'Suas respostas de 29/12/2026. O plano inteiro parte delas.')}${tab(
+  `${topo('O que você já decidiu', 'Suas respostas e comentários de 29/12/2026. O plano inteiro parte deles.')}${tab(
     ['Assunto', 'Decisão'],
     [
       ['Centro da cidade', '4 × 2 quadras, com lugar para pesquisas e construções futuras'],
@@ -56,12 +71,9 @@ const paginas = [
         'Venda e ausência',
         'O bloco não se vende nem se perde. Depois de 30 dias fora, ele vai para a borda, com tudo guardado',
       ],
-      ['Visitas', 'Olhar, curtir e ajudar, em até 5 blocos por dia, sem estragar nada'],
+      ['Visitas', 'Pedir para seguir, olhar, curtir e ajudar, em até 5 blocos por dia, sem estragar nada'],
       ['Bloco mal cuidado', 'Fica feio e rende menos'],
-      [
-        'Esperar e coletar',
-        'Principalmente materiais e enfeites, com pouco Đ, dentro do teto de Đ300 por dia',
-      ],
+      ['Esperar e coletar', `Materiais, enfeites e até Đ${DIA_D} por dia, fora do teto de Đ300`],
       ['Dinheiro real', 'Não existe'],
       ['Obras do centro', 'Continuam por votação, com material e trabalho de todos'],
       ['Tamanho', 'Planejar para 500 jogadores'],
@@ -98,11 +110,19 @@ const paginas = [
       ['<b>Terreno</b>', '1 lote por pessoa', '81 lotes por pessoa, abertos em nove partes'],
       ['<b>Casa</b>', 'Três níveis, um modelo', 'Os mesmos três níveis, em seis estilos'],
       ['<b>Empresa</b>', 'Num lote comprado à parte', 'Dentro do bloco do dono, sem comprar lote'],
-      ['<b>Enfeites</b>', 'Um à mostra por terreno', 'Quantos couberem no bloco'],
+      [
+        '<b>Enfeites</b>',
+        '12, e um à mostra por terreno',
+        '42, mais 30 por temporada, quantos couberem no bloco',
+      ],
       ['<b>Índices</b>', 'Seis, só da cidade', 'Os seis da cidade e dois do bloco'],
       ['<b>Obras coletivas</b>', 'Votação, material e trabalho', 'Igual, agora no centro 4 × 2'],
-      ['<b>Porto, trem e aeroporto</b>', 'Três níveis cada um, menos o trem', 'Iguais, na costa'],
-      ['<b>Visitas</b>', 'Não existem', 'Curtir e ajudar'],
+      [
+        '<b>Porto, trem e aeroporto</b>',
+        'Três níveis cada um, menos o trem',
+        'Os mesmos níveis, na costa, e maiores conforme a cidade cresce',
+      ],
+      ['<b>Visitas</b>', 'Não existem', 'Curtir e ajudar quem você segue'],
     ],
     'min',
   )}`,
@@ -121,9 +141,27 @@ const paginas = [
   )}</div>`,
 
   `<div class="larg c2 costa">${topo('Porto e aeroporto ficam na costa', 'Fora do centro, como você pediu, e sempre perto dele.')}${img('costa', 'Aeroporto e porto na costa, com a cidade atrás')}${lado(
-    `<h3>Como fica</h3>${lista(['Eles continuam iguais: três níveis, navios, aviões, trem e pedidos.', 'A estação de trem e as turbinas também ficam na faixa da costa.'])}`,
+    `<h3>Como fica</h3>${lista(['Os três níveis, os navios, os aviões, o trem e os pedidos continuam.', 'Os dois aumentam junto com a cidade, como mostra a próxima página.', 'A estação de trem e as turbinas também ficam na faixa da costa.'])}`,
     `<h3>O que isso muda no mapa</h3>${lista(['O mar fica parado ao sul. A cidade cresce para os outros três lados.', 'Sem isso, o porto teria de mudar de lugar cada vez que a cidade crescesse.'])}`,
   )}</div>`,
+
+  `${topo('O porto e o aeroporto crescem com a cidade', 'Cada marco de faixas abre um tamanho novo, e a obra aparece no mapa de todos.')}${tiras(
+    COSTA.map(([n, p, a], i) => [
+      `costa-${i + 1}`,
+      `${n} ${n > 1 ? 'faixas' : 'faixa'}, ${cabem(n)} pessoas`,
+      `${p}. ${a}`,
+    ]),
+    'mar',
+  )}${lado(
+    lista([
+      'O aeroporto aumenta para um lado e o porto para o outro. Nada que já existe sai do lugar.',
+      'O tamanho vem sozinho, sem custo para ninguém.',
+    ]),
+    lista([
+      'Os níveis I, II e III continuam por pesquisa e obra. São eles que mudam os aviões e quanto o porto compra.',
+      'O tamanho é só visual, para não gastar o caixa do porto mais rápido.',
+    ]),
+  )}`,
 
   `${topo('A cidade cresce com as pessoas', 'Quando 80% dos blocos têm dono, abre uma faixa nova na borda.')}${cartoes(
     'g3 cresce',
@@ -190,7 +228,7 @@ const paginas = [
     'A parcela fechada é mato com cerca. Abrir limpa o terreno.',
     'Quem chega ganha um kit com a casa simples e 10 tijolos. Dá para abrir a terceira parcela no primeiro dia.',
     'Dentro do que está aberto, tudo pode mudar de lugar, de graça.',
-    `Coletando duas vezes por dia, o bloco inteiro abre em cerca de 7 semanas.`,
+    `Coletando duas vezes por dia, o bloco inteiro abre em cerca de um mês.`,
   ])}</div><figure>${img('t-parcela', 'Tela para abrir uma parcela', 'fone')}</figure></div>`,
 
   `${topo('O bloco evolui aos olhos de todos', 'O mesmo bloco em quatro fases. A fase nunca volta.')}${cartoes(
@@ -219,7 +257,9 @@ const paginas = [
       ['p-pomar', 'Pomar', 'Atende 3 moradores'],
       ['p-jardim', 'Jardim', 'Atende 2 moradores'],
     ],
-  )}<p class="linhas">Também entram caminhos, cercas, árvores e bancos. Os doze enfeites que o jogo já tem continuam valendo.</p>`,
+  )}<p class="linhas">Também entram caminhos, cercas, árvores e bancos. Os doze enfeites que o jogo já tem continuam valendo, e a próxima página traz mais 30.</p>`,
+
+  `${topo('Mais 30 enfeites para o bloco', 'Cada fileira vem de um jeito de jogar. Com os 12 de hoje, são 42.')}${quadro('f', ENFEITES, 'seisc')}`,
 
   dupla(
     'Esperar e coletar',
@@ -230,15 +270,15 @@ const paginas = [
         ['Horta', '4 h', '2 mudas'],
         ['Olaria', '8 h', `${TIJOLOS} tijolos`],
         ['Ateliê', '12 h', '2 tintas'],
-        ['Lojinha', '24 h', 'Đ10'],
-        ['Casa', '24 h', 'Đ5, 10 ou 15, pelo nível'],
+        ['Lojinha', '24 h', 'Đ20'],
+        ['Casa', '24 h', 'Đ10, 20 ou 30, pelo nível'],
       ],
       'curta',
     )}<h3>Para que serve</h3>${lista(['<b>Tijolos</b> abrem parcelas e fazem prédios.', '<b>Mudas</b> fazem jardins e árvores.', '<b>Tintas</b> mudam estilos e cores.'])}<h3>O cuidado</h3>${lista(
       [
         'Pronto, espera a pessoa voltar. Nada estraga.',
         'Os três materiais não se vendem, e por isso não mexem no Mercado.',
-        `O bloco rende no máximo Đ${DIA_D} por dia, dentro do teto de Đ300.`,
+        `O bloco rende no máximo Đ${DIA_D} por dia, fora do teto de Đ300.`,
       ],
     )}`,
     ['t-bloco', 'o bloco com três coisas prontas', 'Meu bloco'],
@@ -265,34 +305,84 @@ const paginas = [
       'A nota é a média dos dois. Em 70 ou mais, a empresa produz 5% a mais. Abaixo de 40, 5% a menos.',
     ])}<h3>Na cidade</h3>${lista([
       'Os seis índices de hoje continuam.',
-      '<b>Saúde</b> passa a ser 70% das obras do centro e 30% da média dos blocos.',
+      '<b>Saúde</b> passa a ser 70% da conta de hoje, com obras do centro, pesquisas votadas e Chamados, e 30% da média dos blocos.',
       '<b>Felicidade</b> passa a ter 20% do cuidado médio dos blocos.',
     ])}<h3>Um exemplo</h3><p>Postinho, pracinha e dois jardins atendem 20 dos 26 moradores: Saúde ${SAUDE}. Com Cuidado ${EXEMPLO.cuidado}, a nota é ${NOTA}. Na cidade, 70% de ${EXEMPLO.obrasSaude} mais 30% de ${EXEMPLO.blocosSaude} dá ${SAUDE_CIDADE}.</p>`,
     ['t-indices', 'os índices do bloco e da cidade'],
   ),
 
+  `${topo('Tudo se soma', 'O índice do bloco entra na mesma conta das pesquisas votadas e das evoluções de cada um.')}<h3 class="esp">Exemplo: uma padaria que faria 100 pães passa a fazer ${100 + SOMA_T}</h3><div class="barra"><span style="flex:100;background:#d5dae2;color:#1b2230">Base 100</span>${SOMA.map(([, v, c]) => `<span style="flex:${v};background:${c}">+${v}</span>`).join('')}</div>${tab(
+    ['Parte', 'No exemplo', 'De onde vem', 'Quem faz subir', 'Até quanto'],
+    SOMA.map(([n, v, c, d, q, m]) => [
+      `<i class="cor" style="background:${c}"></i><b>${n}</b>`,
+      `+${v}%`,
+      d,
+      q,
+      m,
+    ]),
+    'soma',
+  )}${lado(
+    lista([
+      'O nível da empresa aumenta a base, e as partes somam em cima dela.',
+      'As cinco primeiras já existem no jogo. O bloco entra como a sexta.',
+    ]),
+    lista([
+      'Pesquisa de medicina soma na Saúde da cidade, que rende para todos.',
+      'Bloco largado ou cidade mal cuidada tiram, em vez de somar.',
+    ]),
+  )}`,
+
   `<div class="item f1"><div>${topo('Visitas', 'Entrar no bloco de alguém, dar uma força e sair com um presente pequeno.')}${img('visita', 'Uma pessoa visitando um bloco no estilo campo', 'larga alta')}${lado(
     `<h3>Regras</h3>${lista(['Ajuda em até 5 blocos por dia, uma vez em cada.', 'Quem ajuda ganha 1 muda ou 1 tinta. O bloco ganha 2 de cuidado.', 'Curtir não tem prêmio, para ninguém trocar curtida.'])}`,
     `<h3>Segurança</h3>${lista(['O nome do dono só aparece se ele permitir, como hoje.', 'Sem texto livre: o nome do bloco sai de uma lista de palavras.', 'Dá para fechar o bloco às visitas ou bloquear alguém.'])}`,
-  )}<p class="linhas"><b>Quem visitar:</b> vizinhos, pessoas do esquadrão, quem você segue e blocos que precisam de ajuda.</p></div><figure>${img('t-visita', 'Tela da visita', 'fone')}</figure></div>`,
+  )}<p class="linhas"><b>Quem visitar:</b> quem você segue. A lista sugere vizinhos, pessoas do esquadrão e blocos que precisam de ajuda, para você pedir para seguir.</p></div><figure>${img('t-visita', 'Tela da visita', 'fone')}</figure></div>`,
 
-  `${topo('Personalização: seis estilos', 'O estilo muda a casa, o piso e as árvores dela. É só aparência: nenhum dá vantagem.')}${cartoes(
+  `${topo('Personalização: seis estilos', 'O estilo muda todos os prédios, o piso e as árvores. É só aparência: nenhum dá vantagem.')}${cartoes(
     'g3 estilos',
     [
       ['e-classico', 'Clássico', 'Vem com o bloco'],
-      ['e-colonial', 'Colonial', '4 tintas'],
-      ['e-campo', 'Campo', '4 tintas'],
-      ['e-praia', 'Praia', '4 tintas'],
+      ['e-colonial', 'Colonial', '4 tintas no bloco inteiro'],
+      ['e-campo', 'Campo', '4 tintas no bloco inteiro'],
+      ['e-praia', 'Praia', '4 tintas no bloco inteiro'],
       ['e-moderno', 'Moderno', 'Fase Bairro'],
       ['e-futuro', 'Futuro', 'Pesquisa Cidades inteligentes'],
     ],
   )}`,
 
+  `${topo('Todos os prédios mudam de estilo', PREDIOS)}${tiras(
+    [
+      ['l-classico', 'Clássico'],
+      ['l-colonial', 'Colonial'],
+      ['l-campo', 'Campo'],
+    ],
+    'tres',
+  )}`,
+
+  `${topo('Todos os prédios mudam de estilo', 'Os outros três, na mesma ordem.')}${tiras(
+    [
+      ['l-praia', 'Praia'],
+      ['l-moderno', 'Moderno'],
+      ['l-futuro', 'Futuro'],
+    ],
+    'tres',
+  )}`,
+
+  `<div class="item f1"><div>${topo('Cada prédio com o seu estilo', 'Um postinho moderno ao lado da sua casa do campo, no mesmo bloco.')}${img('mistura', 'Bloco com casa do campo, postinho moderno e lojinha colonial', 'larga mist')}${lado(
+    lista([
+      'Toque no prédio, escolha Estilo e veja a prévia antes de pagar.',
+      'Cada prédio custa 1 tinta. O bloco inteiro de uma vez custa 4.',
+    ]),
+    lista([
+      'A cor da parede também é de cada prédio.',
+      'O estilo comprado fica guardado, e voltar para ele é grátis.',
+    ]),
+  )}</div><figure>${img('t-estilo', 'Tela de estilo do postinho', 'fone')}</figure></div>`,
+
   dupla(
     'Deixar com a sua cara',
     'Decorar é o que se faz quando não há nada para coletar.',
     `<h3>O que dá para mudar</h3>${lista([
-      'Estilo e cor da parede, do telhado e da cerca.',
+      'Estilo e cor de cada prédio, e da cerca.',
       'Caminhos, jardins, bancos e árvores, lote por lote.',
       'Bandeira e nome do bloco.',
       'Três arrumações guardadas, para trocar quando quiser.',
@@ -301,7 +391,7 @@ const paginas = [
       'As medalhas que o jogo já dá viram estátuas para o jardim.',
       'Pesquisas prontas liberam peças, como painel solar no telhado.',
     ])}<h3>Mostrar</h3>${lista(['Foto do bloco direto para o Feed, no quadro certo.', 'Bloco da semana: o mais curtido aparece na praça do Governo.'])}`,
-    ['t-estilo', 'escolha de estilo e cor'],
+    ['t-enfeites', 'a lista de enfeites'],
   ),
 
   `${topo('Os primeiros 30 dias de um jogador', 'Sempre existe um próximo passo perto. Conta para quem coleta duas vezes por dia.')}${tab(
@@ -313,14 +403,18 @@ const paginas = [
         'Isto aqui é meu',
       ],
       ['<b>Fim do dia 1</b>', 'Primeira coleta na horta e na olaria', 'Já rendeu'],
-      ['<b>Dia 4</b>', 'Quarta parcela: o bloco vira Vila', 'Cresceu, e deu para ver'],
-      ['<b>Semana 1</b>', 'Primeiras visitas e primeira ajuda recebida', 'Tem gente aqui'],
-      ['<b>Semana 2</b>', 'Quinta parcela, ateliê e o primeiro estilo', 'Ficou com a minha cara'],
-      ['<b>Semana 3</b>', 'Sexta parcela: o bloco vira Bairro', 'O meu está entre os bonitos'],
-      ['<b>Dia 30</b>', 'Sétima parcela, primeira coleção e parte da temporada', 'Quero terminar'],
+      ['<b>Dia 3</b>', 'Quarta parcela: o bloco vira Vila', 'Cresceu, e deu para ver'],
+      ['<b>Semana 1</b>', 'Quinta parcela, primeiras visitas e primeira ajuda recebida', 'Tem gente aqui'],
+      [
+        '<b>Semana 2</b>',
+        'Sexta parcela: o bloco vira Bairro. Ateliê e o primeiro estilo',
+        'Ficou com a minha cara',
+      ],
+      ['<b>Semana 3</b>', 'Sétima e oitava parcelas', 'O meu está entre os bonitos'],
+      ['<b>Dia 30</b>', 'Nona parcela em obra: o bloco vira Minicidade', 'Consegui'],
     ],
     'jornada',
-  )}<p class="linhas esp">Faltam ainda duas parcelas, por volta da sétima semana, e depois as temporadas, as coleções e as obras do centro continuam.</p>`,
+  )}<p class="linhas esp">Depois da nona parcela continuam as temporadas, as coleções, os estilos e as obras do centro.</p>`,
 
   dupla(
     'O que faz voltar',
@@ -330,7 +424,7 @@ const paginas = [
       [
         ['<b>Hoje</b>', 'Coletar, três tarefas de cuidado e duas ajudas', '5 min'],
         ['<b>Semana</b>', 'Uma meta com a cidade, uma no bloco e uma com o esquadrão', '15 min'],
-        ['<b>Temporada</b>', 'Trilha de 12 enfeites em 6 semanas', 'Sem pressa'],
+        ['<b>Temporada</b>', 'Trilha de 30 enfeites em 6 semanas, 5 por semana', 'Sem pressa'],
         ['<b>Longo prazo</b>', 'Minicidade, coleções e a cidade virar Metrópole', 'Meses'],
       ],
       'curta',
@@ -340,14 +434,45 @@ const paginas = [
     ['t-metas', 'metas do dia, da semana e da temporada'],
   ),
 
-  `${topo('Temporadas', 'Quatro por ano, com 6 semanas cada. Todas de graça.')}${cartoes('g4 altos temp', [
-    ['s-primavera', 'Primavera', 'Cerejeiras e canteiros'],
-    ['s-junina', 'Festa junina', 'Bandeirinhas e fogueira'],
-    ['s-inverno', 'Inverno', 'Telhado de neve e boneco'],
-    ['s-patria', 'Semana da Nação', 'Bandeiras e balões'],
-  ])}${lado(
-    `<h3>Como funciona</h3>${lista(['As metas do dia e da semana dão pontos na trilha.', 'São 12 enfeites. Quem joga três dias por semana consegue terminar.', 'O enfeite que a pessoa não pegou volta no ano seguinte.'])}`,
-    `<h3>Também na cidade</h3>${lista(['O centro se enfeita junto.', 'Cada temporada traz uma meta de todos. Se a cidade cumprir, a praça ganha um monumento que fica para sempre.'])}`,
+  `${topo('Temporadas: todos os prédios entram na festa', 'Quatro por ano, com 6 semanas cada. Todas de graça.')}${tiras(
+    [
+      ['tprimavera', 'Primavera', 'Árvores floridas e canteiros'],
+      ['tjunina', 'Festa junina', 'Bandeirinhas e fogueira'],
+      ['tinverno', 'Inverno', 'Neve nos telhados e no chão'],
+      ['tpatria', 'Semana da Nação', 'Bandeiras e balões'],
+    ],
+    'quatro',
+  )}<p class="linhas">A decoração chega sozinha em todos os blocos e sai no fim. Quem preferir pode desligar no próprio bloco.</p>`,
+
+  `${topo('A cidade inteira muda junto', 'Ruas, prédios do centro e blocos, ao mesmo tempo para todos.')}${cartoes(
+    'g2 fases',
+    [
+      ['cprimavera', 'Primavera', 'Um arco de flores na praça do Governo.'],
+      ['cjunina', 'Festa junina', 'A fogueira grande e cordões nas ruas.'],
+      ['cinverno', 'Inverno', 'Neve na cidade toda e a árvore gigante.'],
+      ['cpatria', 'Semana da Nação', 'A bandeira grande e balões.'],
+    ],
+  )}`,
+
+  `${topo('30 enfeites em 6 semanas: Festa junina', 'Cinco por semana. O último de cada semana pede uma meta com a cidade.')}${quadro(
+    'j',
+    JUNINA.map((l, i) => [`Semana ${i + 1}`, l]),
+    'cincoc',
+  )}`,
+
+  `${topo('As outras três trilhas', 'Também com 30 enfeites cada, cinco por semana.')}${tab(
+    ['', ...Object.keys(TRILHAS)],
+    TRILHAS.Primavera.map((_, i) => [`<b>${i + 1}ª semana</b>`, ...Object.values(TRILHAS).map((l) => l[i])]),
+    'trilhas',
+  )}${lado(
+    lista([
+      'As metas do dia e da semana dão os pontos da trilha.',
+      'Quem joga três dias por semana consegue os 30.',
+    ]),
+    lista([
+      'O enfeite que faltou volta no ano seguinte.',
+      'Se a cidade cumprir a meta de todos, a praça ganha um monumento que fica.',
+    ]),
   )}`,
 
   `${topo('Quem para de jogar não perde nada', 'E a cidade não fica cheia de blocos parados perto do centro.')}${tab(
@@ -390,7 +515,7 @@ const paginas = [
   `${topo('O dinheiro da cidade', 'As contas de uma pessoa, com os valores de exemplo deste plano.')}${tab(
     ['Conta', 'Valor', 'O que significa'],
     [
-      ['<b>Abrir as nove parcelas</b>', `Đ${N(TOTAL_D)}`, 'Vai para o Tesouro, em cerca de 7 semanas'],
+      ['<b>Abrir as nove parcelas</b>', `Đ${N(TOTAL_D)}`, 'Vai para o Tesouro, em cerca de um mês'],
       [
         '<b>Horta, olaria, ateliê e lojinha</b>',
         'Đ1.350',
@@ -404,24 +529,29 @@ const paginas = [
       [
         '<b>500 pessoas no máximo</b>',
         `Đ${N(DIA_D * 500)} por dia`,
-        'É o pior caso para o Tesouro, e precisa de simulação',
+        'É o pior caso para o Tesouro. O simulador diz se ele aguenta antes de ligar',
       ],
     ],
     'lim',
   )}${lado(
-    `<h3>O que protege a economia</h3>${lista(['O Đ do bloco conta no teto de Đ300 por dia.', 'Tijolo, muda e tinta não se vendem.', 'Não existe compra com dinheiro real.'])}`,
+    `<h3>O que protege a economia</h3>${lista([`O bloco tem o próprio limite: Đ${DIA_D} por dia, somado aos Đ300 do teto.`, 'Tijolo, muda e tinta não se vendem.', 'Não existe compra com dinheiro real.'])}`,
     `<h3>Antes de ligar</h3>${lista(['Simular 90 dias com 50 e com 500 pessoas, já com os salários das carreiras.', 'O bloco não paga IPI. As empresas continuam com os impostos de hoje.', 'A casa simples do kit, que hoje custa Đ500, sai de graça para quem chega.', 'Todos os valores ficam em Configuração.'])}`,
   )}`,
 
-  `<div class="larg c2 baixa">${topo('Quinhentos blocos no celular', 'O jogo não pode desenhar tudo ao mesmo tempo.')}${img('cresce-3', 'Cidade com cinco faixas de blocos')}${tab(
-    ['Distância', 'O que o celular desenha', 'Efeito'],
+  `<div class="item f1"><div>${topo('Carrega só quem você segue', 'Os outros aparecem como silhueta, para o mapa abrir rápido.')}${img('silhueta', 'Dois blocos completos no meio de silhuetas', 'larga silh')}${tab(
+    ['Bloco', 'O que o celular carrega'],
     [
-      ['<b>Seu bloco e os 8 em volta</b>', 'Completos, com gente e animação', 'O que você vê é bonito'],
-      ['<b>As faixas seguintes</b>', 'Uma versão simples de cada bloco', 'A cidade parece inteira'],
-      ['<b>O resto</b>', 'Nada, até você chegar perto', 'O celular não esquenta'],
+      ['<b>O seu, sempre</b>', 'Completo, com gente e animação'],
+      ['<b>De quem você segue, por perto</b>', 'Completo, até 8 ao mesmo tempo'],
+      ['<b>De quem você não segue</b>', 'Só a silhueta, com o botão Pedir para seguir'],
+      ['<b>Longe</b>', 'Silhueta, até você chegar perto'],
+      ['<b>O centro e a costa</b>', 'Completos para todos'],
     ],
     'curta',
-  )}<p class="linhas">Medi nos desenhos deste plano: nove blocos completos dão 127 mil triângulos, perto do limite de 150 mil que o projeto usa. Por isso esta parte entra logo na primeira etapa.</p></div>`,
+  )}${lista([
+    'O dono aceita o pedido, ou liga o aceite automático. Quem você já segue no Feed entra direto.',
+    'Nove blocos completos deram 127 mil triângulos nos desenhos, e o limite do projeto é 150 mil. A silhueta usa cerca de 120.',
+  ])}</div><figure>${img('t-seguir', 'Tela com o botão Pedir para seguir', 'fone')}</figure></div>`,
 
   `${topo('O caminho em sete etapas', 'Cada uma vai ao ar sozinha e já melhora o jogo.')}${cartoes(
     'g4 rota',
@@ -429,14 +559,14 @@ const paginas = [
       ['centro', '1. Cidade nova', 'Centro 4 × 2, costa, um bloco para cada um e a mudança.'],
       ['bloco-2', '2. Meu bloco', 'Parcelas, construções e coleta.'],
       ['bonito', '3. Dois índices', 'Cuidado, Saúde e a média da cidade.'],
-      ['visita', '4. Visitas', 'Curtir, ajudar e escolher quem entra.'],
+      ['visita', '4. Visitas', 'Seguir, curtir, ajudar e escolher quem entra.'],
       ['e-colonial', '5. Personalização', 'Estilos, cores, coleções e foto para o Feed.'],
       ['s-junina', '6. Metas e temporadas', 'Dia, semana, trilha e enfeites.'],
       ['cresce-3', '7. Cidade grande', 'Bloco da semana, monumentos e ajustes para 500 pessoas.'],
     ],
   )}`,
 
-  `${topo('O roadmap em detalhe', 'A etapa seguinte só começa quando a anterior passar na conferência.')}${tab(
+  `${topo('O roadmap em detalhe', 'Uma por vez: programar, simular, você testar, corrigir as falhas e só então a próxima.')}${tab(
     ['', 'Etapa', 'Depende de', 'Tamanho', 'Só avança quando'],
     [
       [
@@ -510,11 +640,15 @@ const paginas = [
       ],
       [
         '<b>O celular simples não aguenta</b>',
-        'Desenhar só o que está perto, desde a primeira etapa, e testar em aparelho de verdade',
+        'Silhueta para quem você não segue, desde a primeira etapa, e teste em aparelho de verdade',
       ],
       [
         '<b>Perder algo na mudança</b>',
         'Cópia do mapa, conferência antes e depois, e volta automática se algo não bater',
+      ],
+      [
+        '<b>Quem chega só vê silhuetas</b>',
+        'O centro aparece completo, e o jogo sugere três blocos com aceite automático para seguir no primeiro dia',
       ],
       ['<b>Cidade vazia no começo</b>', 'Faixas pequenas, que só abrem com 80% de ocupação'],
       [
@@ -527,20 +661,37 @@ const paginas = [
     'risco',
   )}`,
 
-  `${topo('O que preciso que você decida', 'São as escolhas que fiz para completar o plano. Se concordar com tudo, responda “pode seguir”.')}${tab(
-    ['Assunto', 'Minha recomendação', 'Sua resposta'],
+  `${topo('Suas respostas e o que falta', 'Oito escolhas estão fechadas, uma você mudou e quatro esperam a sua resposta.')}${tab(
+    ['Assunto', 'Como ficou', 'Situação'],
     [
-      ['Costa parada ao sul', 'A cidade cresce para três lados, e o porto nunca muda de lugar.'],
-      ['Começo do bloco', 'Duas parcelas abertas e um kit com a casa simples e 10 tijolos.'],
-      ['Preço das parcelas', `De Đ100 a Đ1.200, Đ${N(TOTAL_D)} no total, e ${TOTAL_T} tijolos.`],
-      ['Materiais do bloco', 'Tijolo, muda e tinta. Não se vendem.'],
-      ['Đ do bloco', `No máximo Đ${DIA_D} por dia, dentro do teto de Đ300.`],
-      ['Queda do cuidado', '8 pontos por dia, até 20. Para depois de 7 dias fora.'],
-      ['Efeito do bloco na empresa', '5% a mais com nota 70, 5% a menos abaixo de 40.'],
-      ['Saúde da cidade', '70% das obras do centro e 30% da média dos blocos.'],
-      ['Temporadas', 'Quatro por ano, de 6 semanas, sempre grátis.'],
-      ['Ordem', 'Sete etapas, uma por vez, começando pela cidade nova.'],
-    ].map((d) => [...d, '<span class="cx"></span>Concordo &nbsp;&nbsp; <span class="cx"></span>Mudar']),
+      [
+        'Costa, começo do bloco e materiais',
+        'Costa ao sul, duas parcelas com kit, e tijolo, muda e tinta que não se vendem.',
+        'Você concordou',
+      ],
+      [
+        'Preço das parcelas',
+        `De Đ100 a Đ1.200, Đ${N(TOTAL_D)} no total. O bloco inteiro abre em cerca de um mês.`,
+        'Você concordou',
+      ],
+      [
+        'Cuidado, empresa e Saúde da cidade',
+        '8 pontos por dia, 5% a mais ou a menos, e 70% com 30%.',
+        'Você concordou',
+      ],
+      ['Đ do bloco', `Até Đ${DIA_D} por dia, fora do teto de Đ300.`, 'Você mudou'],
+      ['Ordem', 'Uma etapa por vez, para achar as falhas e testar.', 'Você concordou'],
+    ].concat(
+      [
+        ['Temporadas', 'Quatro por ano, de 6 semanas, com 30 enfeites cada, sempre grátis.'],
+        [
+          'Tamanho do porto e do aeroporto',
+          'Aumenta sozinho e é só visual. O que rende continua vindo dos níveis.',
+        ],
+        ['Pedido para seguir', 'O dono aceita, ou liga o aceite automático.'],
+        ['Preço dos estilos', '1 tinta por prédio, ou 4 no bloco inteiro.'],
+      ].map((d) => [...d, '<span class="cx"></span>Concordo &nbsp;&nbsp; <span class="cx"></span>Mudar']),
+    ),
     'dec',
   )}<p class="linhas esp">Os valores são ponto de partida. O simulador pode pedir ajuste, e eu mostro antes de mudar.</p>`,
 ];
@@ -561,11 +712,14 @@ section:has(.capa){padding:0;background:#0b1018;color:#fff}.capa img{width:100%;
 table{width:100%;margin-top:6mm;border-collapse:collapse}td,th{padding:3.3mm 5mm 3.3mm 0;border-bottom:.25mm solid #d5dae2;text-align:left;vertical-align:top}th{font-size:10.5pt;color:#566174}
 .curta{margin-top:4mm}.curta td,.curta th{padding-top:1.5mm;padding-bottom:1.5mm}.f2 .curta{font-size:11.5pt}.f1 .curta td:last-child{white-space:nowrap}
 .etapas td:first-child{width:12mm;font-size:17pt;font-weight:800;line-height:1}.etapas td:nth-child(2){width:50mm;font-weight:700}.etapas td:nth-child(3){width:30mm}.etapas td:nth-child(4){width:26mm}
-.dec td,.dec th{padding-top:2.6mm;padding-bottom:2.6mm}.dec td:first-child{width:72mm;font-weight:700}.dec td:last-child{width:56mm;white-space:nowrap}.duas td:last-child{width:auto;white-space:normal}.duas{margin-top:4mm}.duas td,.duas th{padding-top:2.3mm;padding-bottom:2.3mm}
+.dec td,.dec th{padding-top:2.05mm;padding-bottom:2.05mm}.dec td:first-child{width:72mm;font-weight:700}.dec td:last-child{width:56mm;white-space:nowrap}.duas td:last-child{width:auto;white-space:normal}.duas{margin-top:4mm}.duas td,.duas th{padding-top:2.3mm;padding-bottom:2.3mm}
 .min td:first-child{width:62mm}.min td:nth-child(2){width:98mm}.min td{padding-top:3mm;padding-bottom:3mm}.lim td:first-child{width:66mm}.lim td:nth-child(2){width:110mm}.jornada td:first-child{width:58mm}.jornada td:last-child{width:72mm}.risco td:first-child{width:92mm}
 .dentro{display:grid;grid-template-columns:78mm 1fr;gap:7mm;margin-top:5mm}.dentro img{width:78mm;height:78mm;border-radius:4mm}.dentro table{margin:0}.dentro td,.dentro th{padding-top:1.1mm;padding-bottom:1.1mm;padding-right:3mm}.dentro+ul{margin-top:4mm}
 .larga{width:100%;height:58mm;border-radius:4mm;margin-top:4mm}
-.cx{display:inline-block;width:4mm;height:4mm;margin:0 1.5mm -.6mm 0;border:.45mm solid #1b2230;border-radius:1mm}</style><body>${paginas
+.tiras{display:grid;gap:3.5mm;margin-top:5mm}.tiras>div{display:grid;grid-template-columns:42mm 1fr;gap:5mm;align-items:center}.tiras p{font-size:11.5pt;line-height:1.35}.tiras img{width:100%;border-radius:3mm;height:33.5mm}.mar img{height:29.5mm}.mar{gap:2.5mm;margin-top:4mm}.tres{gap:6mm;margin-top:8mm}.tres>div{grid-template-columns:27mm 1fr}.tres p{font-size:14pt}.tres img{height:36.5mm}
+.quadro{display:grid;align-items:center;margin-top:4mm}.quadro h3{margin:0;font-size:12.5pt;line-height:1.25}.quadro img{width:100%;border-radius:2.5mm}.quadro figcaption{margin-top:.6mm;font-size:10.5pt;font-weight:500;line-height:1.2;text-align:left}.seisc{grid-template-columns:31mm repeat(6,1fr);gap:2.2mm 4mm}.seisc img{height:23.5mm}.cincoc{grid-template-columns:27mm repeat(5,1fr);gap:1.8mm 5mm}.cincoc img{height:19.5mm}
+.barra{display:flex;height:15mm;margin-top:3mm;border-radius:3mm;overflow:hidden;color:#fff;font-weight:700}.barra span{display:grid;place-items:center;flex-basis:0!important}.cor{display:inline-block;width:3.6mm;height:3.6mm;margin-right:2.5mm;border-radius:1mm}.soma{margin-top:4mm}.soma td,.soma th{padding-top:2.2mm;padding-bottom:2.2mm}.trilhas{font-size:11.5pt;margin-top:4mm}.trilhas td,.trilhas th{padding-top:2.2mm;padding-bottom:2.2mm}.trilhas td:first-child{width:28mm;white-space:nowrap}
+.mist{height:98mm}.silh{height:56mm}.item .silh~ul{margin-top:3mm}.cx{display:inline-block;width:4mm;height:4mm;margin:0 1.5mm -.6mm 0;border:.45mm solid #1b2230;border-radius:1mm}</style><body>${paginas
   .map(
     (p, i) =>
       `<section>${p}<footer><span>Nação Digital · Uma cidade, um bloco para cada cidadão · plano de 29/12/2026</span><span>${i + 1} de ${paginas.length}</span></footer></section>`,
