@@ -1762,7 +1762,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Avisos:** a escolha passou a ficar na conta e volta sozinha ao abrir o app; se o aparelho perdeu a permissão, o Início oferece ligar com um toque ([doc 36](36_AVISOS_NO_CELULAR.md), seção 7).
 - **Conferido:** testes e navegador, com a permissão e o envio simulados. Não foi possível repetir a atualização num celular de verdade.
 - **Onde:** `me.ts`, `session.tsx` (`useAvatarSrc`), `push.ts`, `push-resume.ts`, `PushReminder.tsx`. Migration `0068_avisos_lembrados`. Sem APK novo.
-- **Pendente:** autorização para a `main`; deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem; atualizar o app num Android com os avisos ligados.
+- **Enviado à `main`** em 29/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem; atualizar o app num Android com os avisos ligados.
 
 ---
 
