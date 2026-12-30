@@ -1766,6 +1766,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-30 — Plano da aba Governo
+
+- **Pedido do dono:** otimização, melhorias e evoluções da aba Governo. Lido como plano para aprovar.
+- **Decidido (dono):** o governo anda sozinho toda semana, com pausa; o povo vota só em obras e pesquisas; ministros nomeados por ele; participar rende medalhas e títulos, sem Đ.
+- **Feito:** PDF de 17 páginas e plano técnico em cinco etapas ([doc 61](61_PLANO_ABA_GOVERNO.md)). Nada mudou no jogo.
+- **Pendente:** aprovação do dono e oito pontos a confirmar.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

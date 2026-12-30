@@ -61,6 +61,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Feira Nacional: fases, peças, ajudas e dificuldade        | `docs/55_FEIRA_NACIONAL.md`                                              |
 | Balões da Praça e peças comuns dos mapas de fases         | `docs/56_BALOES_DA_PRACA.md`                                             |
 | Pesquisa por aba: perguntas, painel e nova rodada         | `docs/60_PESQUISA_POR_ABA.md`                                            |
+| Aba Governo: plano à espera de aprovação                  | `docs/61_PLANO_ABA_GOVERNO.md`                                           |
 | Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)   | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
 | Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)              | `docs/25_HOMOLOGACAO.md`                                                 |
