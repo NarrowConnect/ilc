@@ -1908,7 +1908,7 @@
   border-radius: 14px;
 }
 /* Texto claro sobre o amarelo não se lê. */
-.se-bin:nth-child(4) {
+.se-bin.b3 {
   color: #1b2230;
 }
 @keyframes se-hop {
@@ -2296,5 +2296,119 @@
   .on-note,
   .ind-say {
     animation: none;
+  }
+}
+
+/* Níveis 4 e 5 (doc 42, seção 11). */
+.fr-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold);
+  font-weight: 750;
+}
+.fr-doc dd svg {
+  color: #1f3a68;
+}
+.fr-doc dd.off,
+.fr-id img.off {
+  outline: 3px solid #d9343d;
+  outline-offset: 1px;
+  border-radius: 5px;
+}
+.se-bins.swap {
+  animation: se-swap 0.5s ease-out;
+}
+@keyframes se-swap {
+  from {
+    transform: scaleX(0.15);
+    opacity: 0.2;
+  }
+}
+.pl-card em {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: #1f3a68;
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+.tc-draw button.gone {
+  position: relative;
+}
+.tc-draw button.gone .tc-cash {
+  opacity: 0.28;
+}
+.tc-draw button.gone > small {
+  position: absolute;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 750;
+}
+.ct-lines .all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.ct-lines .all:not(.ok, .bad, .dim) {
+  background: #fff;
+  color: #1b2230;
+}
+@media (prefers-reduced-motion: reduce) {
+  .se-bins.swap {
+    animation: none;
+  }
+}
+
+/* Quatro defeitos na esteira: o nome vai embaixo da peça. */
+.li-rule.many > span:first-child {
+  display: none;
+}
+.li-rule.many span {
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1px;
+  text-align: center;
+}
+@media (max-width: 400px) {
+  .arc-hud {
+    gap: 6px;
+  }
+  .arc-chip {
+    padding: 0 9px;
+    gap: 5px;
+  }
+}
+@media (max-width: 350px) {
+  .arc-hud {
+    left: calc(var(--l) + 62px);
+    right: calc(var(--r) + 8px);
+    gap: 4px;
+  }
+  .arc-hud .arc-chip {
+    padding: 0 7px;
+    gap: 4px;
+  }
+  .arc-hud .arc-chip svg {
+    width: 17px;
+  }
+  .arc-hud .arc-chip small {
+    font-size: 12px;
+  }
+}
+/* Tela baixa com quatro provas: a cena cede lugar às frases. */
+@container (max-height: 700px) {
+  .ct-desk.four {
+    inset: 27cqh 0 0;
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .ct-desk.four .ct-proofs small {
+    display: none;
   }
 }

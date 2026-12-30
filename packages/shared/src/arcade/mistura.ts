@@ -12,7 +12,10 @@ export interface MisturaPublic {
   /** A mesma cor pode aparecer duas vezes. */
   repeat: boolean;
   formula: number[];
+  /** Testes disponíveis; sem o campo, são oito. */
+  tries?: number;
 }
+export const misturaTries = (p: MisturaPublic) => p.tries ?? MISTURA.tries;
 export function misturaCheck(formula: number[], guess: number[]): { right: number; near: number } {
   let right = 0;
   let both = 0;
@@ -35,16 +38,16 @@ export const mistura: ArcadeGame<MisturaPublic, null> = {
   maxSeconds: 240,
   setup(r, level) {
     const colors = level === 1 ? 5 : 6;
-    const repeat = level === 3;
+    const repeat = level >= 3;
     const formula: number[] = [];
     while (formula.length < MISTURA.slots) {
       const c = roll(r, colors);
       if (repeat || !formula.includes(c)) formula.push(c);
     }
-    return { pub: { colors, repeat, formula }, secret: null };
+    return { pub: { colors, repeat, formula, tries: [8, 8, 8, 7, 6][level - 1]! }, secret: null };
   },
   replay(pub, _secret, moves) {
-    const list = moveList(moves, MISTURA.tries);
+    const list = moveList(moves, misturaTries(pub));
     let best = 0;
     let solved = 0;
     list.forEach((m, i) => {

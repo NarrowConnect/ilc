@@ -20,14 +20,18 @@ export interface TrocoPublic {
   rounds: TrocoRound[];
   /** Corridas certas que valem a nota cheia. */
   goal: number;
+  /** Valores que acabaram na gaveta: a posição deles em `cash`. */
+  out?: number[];
 }
+export const trocoHas = (p: TrocoPublic, i: number) => !p.out?.includes(i);
 export const trocoDue = (q: TrocoRound) => q.paid - q.fare;
 /** Soma da bandeja: quantas peças há de cada valor. */
 export const trocoSum = (tray: readonly number[]) => tray.reduce((a, n, i) => a + n * TROCO.cash[i]!, 0);
-/** O troco com menos peças, para mostrar depois de um erro. */
-export function trocoBest(due: number): number[] {
+/** Um troco com poucas peças, para mostrar depois de um erro, sem usar o que acabou na gaveta. */
+export function trocoBest(due: number, gone: readonly number[] = []): number[] {
   const out: number[] = [];
   TROCO.cash.forEach((v, i) => {
+    if (gone.includes(i)) return;
     for (; due >= v; due -= v) out.push(i);
   });
   return out;
@@ -47,20 +51,25 @@ export const troco: ArcadeGame<TrocoPublic, null> = {
         [100, 9],
         [50, 9],
         [25, 9],
+        [25, 8],
+        [25, 8],
       ] as const
     )[level - 1]!;
+    // De Đ 10 a Đ 0,50: o que acaba sempre pode ser trocado por peças menores.
+    const all = [1, 2, 3, 4, 5];
+    const out = Array.from({ length: Math.max(0, level - 3) }, () => all.splice(roll(r, all.length), 1)[0]!);
     const rounds: TrocoRound[] = [];
     while (rounds.length < TROCO.rounds) {
       const paid = pick(r, level === 1 ? [1000, 2000] : level === 2 ? [1000, 2000, 5000] : [2000, 5000]);
       const least = paid / 4;
       const fare = least + roll(r, (paid - least) / step) * step;
-      // No nível 3, às vezes o passageiro junta o quebrado para facilitar.
-      const help = level === 3 && fare % 100 && r() < 0.5 ? fare % 100 : 0;
+      // Do nível 3 em diante, às vezes o passageiro junta o quebrado para facilitar.
+      const help = level >= 3 && fare % 100 && r() < 0.5 ? fare % 100 : 0;
       const due = paid + help - fare;
-      if (due === rounds.map(trocoDue).at(-1) || trocoBest(due).length > 6) continue;
+      if (due === rounds.map(trocoDue).at(-1) || trocoBest(due, out).length > (level > 3 ? 8 : 6)) continue;
       rounds.push({ fare, paid: paid + help });
     }
-    return { pub: { rounds, goal }, secret: null };
+    return { pub: { rounds, goal, ...(out.length ? { out } : {}) }, secret: null };
   },
   replay(pub, _secret, moves) {
     const list = moveList(moves, pub.rounds.length);
@@ -71,7 +80,8 @@ export const troco: ArcadeGame<TrocoPublic, null> = {
         TROCO.cash.map((): [number, number] => [0, TROCO.tray]),
       );
       const n = tray.reduce((a, b) => a + b, 0);
-      if (!n || n > TROCO.tray) throw new BadPlay('troco inválido');
+      if (!n || n > TROCO.tray || tray.some((k, j) => k && !trocoHas(pub, j)))
+        throw new BadPlay('troco inválido');
       pieces += n;
       if (trocoSum(tray) === trocoDue(pub.rounds[i]!)) hits++;
     });

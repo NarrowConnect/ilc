@@ -24,7 +24,7 @@ import type { Person } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
-const { ACORDO, ACORDO_STORIES, acordoReact } = arcade;
+const { ACORDO_STORIES, acordoReact, acordoTries } = arcade;
 /** O motivo da briga, em miniatura, no meio da mesa. A ordem segue ACORDO_STORIES. */
 const PROPS: ((g: THREE.Group) => void)[] = [
   (g) => {
@@ -208,7 +208,7 @@ export function Acordo({ board }: GameProps<arcade.AcordoPublic>) {
     setLast({ plan: p.join(), sides });
     table.current?.react(sides[0].mood, sides[1].mood, deal);
     play('carimbo');
-    if (deal || tries + 1 >= ACORDO.tries) {
+    if (deal || tries + 1 >= acordoTries(board)) {
       setEnd(deal ? 'Acordo fechado!' : 'Sem acordo hoje');
       setTimeout(() => play(deal ? 'venceu' : 'perdeu'), 250);
       timer.current = setTimeout(() => shell.finish(moves.current), 2000);
@@ -221,8 +221,8 @@ export function Acordo({ board }: GameProps<arcade.AcordoPublic>) {
     <>
       <div className="ca-half ac-half" ref={host} />
       <Hud>
-        <Chip icon={<Handshake size={20} />} note={`de ${ACORDO.tries}`}>
-          {Math.min(tries + (end ? 0 : 1), ACORDO.tries)}
+        <Chip icon={<Handshake size={20} />} note={`de ${acordoTries(board)}`}>
+          {Math.min(tries + (end ? 0 : 1), acordoTries(board))}
         </Chip>
         <Gap />
         <Clock seconds={150} always onEnd={() => shell.finish(moves.current)} />

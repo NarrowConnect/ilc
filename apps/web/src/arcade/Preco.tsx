@@ -254,7 +254,7 @@ export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
               {res.missed
                 ? `Faltou pão para ${res.missed} ${res.missed === 1 ? 'pessoa' : 'pessoas'}. Dava para cobrar mais.`
                 : res.left
-                  ? `Sobraram ${res.left}. Um preço menor chamaria mais gente.`
+                  ? `${res.left === 1 ? 'Sobrou 1' : `Sobraram ${res.left}`}${d.waste ? `, e isso custou ${dem(res.left * d.waste)}` : ''}. Um preço menor chamaria mais gente.`
                   : 'Vendeu tudo, na medida.'}
             </p>
             <p>
@@ -265,6 +265,7 @@ export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
           <div className="ca-card">
             <p>
               Os vizinhos cobram {dem(d.rivals[0])} e {dem(d.rivals[1])}
+              {d.waste ? `. Cada pão que sobrar custa ${dem(d.waste)}` : ''}
             </p>
             <div className="ca-step">
               <button aria-label="Baixar o preço" disabled={price <= PRECO.min} {...tap(() => step(-1))}>

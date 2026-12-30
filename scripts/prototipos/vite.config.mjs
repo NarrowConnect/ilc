@@ -6,10 +6,14 @@ export default {
   publicDir: web + 'public',
   cacheDir: '/tmp/vite-prototipos',
   resolve: {
-    alias: ['three', 'react', 'react-dom', 'lucide-react', '@fontsource-variable/archivo'].map((m) => ({
-      find: new RegExp(`^${m}(?=/|$)`),
-      replacement: `${web}node_modules/${m}`,
-    })),
+    alias: [
+      // As regras vêm da fonte: mudou o jogo, a página já mostra, sem construir o pacote.
+      { find: /^@nd\/shared$/, replacement: `${web}../../packages/shared/src/index.ts` },
+      ...['three', 'react', 'react-dom', 'lucide-react', '@fontsource-variable/archivo'].map((m) => ({
+        find: new RegExp(`^${m}(?=/|$)`),
+        replacement: `${web}node_modules/${m}`,
+      })),
+    ],
   },
   server: { port: 5190, fs: { allow: [web, web + '../..', '/tmp'] } },
 };

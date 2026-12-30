@@ -1,13 +1,13 @@
 import { arcade } from '@nd/shared';
-import { Bone, Star } from 'lucide-react';
+import { Bone, CheckCheck, Star } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { play } from '../spy/sound';
-import { buzz } from '../spy/tap';
+import { buzz, tap } from '../spy/tap';
 import { ball, box, cap, ease, flat, put, Scene3D, THREE } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
-const { RAIOX, RAIOX_PARTS } = arcade;
+const { RAIOX_FINE, RAIOX_PARTS, raioxTries } = arcade;
 /** O quadro de 100 por 150 das regras vira 4,7 por 7 na cena. */
 const K = 0.047;
 const FILM = '#0d1a2b';
@@ -217,6 +217,7 @@ class Lightbox implements Stage {
     return best;
   }
   mark(bone: number, ok: boolean) {
+    if (bone === RAIOX_FINE) return;
     const m = this.p.images[this.at]!;
     const b = RAIOX_PARTS[m.part].bones[bone] as arcade.RaioxBone;
     const { p } = along(b.line, ok ? m.at / 100 : 0.5);
@@ -232,7 +233,7 @@ class Lightbox implements Stage {
   dispose = () => this.s.dispose();
 }
 
-export function Raiox({ board }: GameProps<arcade.RaioxPublic>) {
+export function Raiox({ board, level }: GameProps<arcade.RaioxPublic>) {
   const shell = useShell();
   const [host, box3d] = useStage((el) => new Lightbox(el, board));
   const [at, setAt] = useState(0);
@@ -244,11 +245,15 @@ export function Raiox({ board }: GameProps<arcade.RaioxPublic>) {
   useEffect(() => () => clearTimeout(timer.current), []);
   const m = board.images[at]!;
   const part = RAIOX_PARTS[m.part];
-  const name = part.bones[m.broken]!.name;
-  const pick = (e: PointerEvent) => {
-    if (!shell.live || over) return;
+  const tries = raioxTries(board);
+  const fine = m.broken === RAIOX_FINE;
+  const name = fine ? '' : part.bones[m.broken]!.name;
+  const touch = (e: PointerEvent) => {
     const i = box3d.current?.pick(e) ?? -1;
-    if (i < 0 || tried.includes(i)) return;
+    if (i >= 0) answer(i);
+  };
+  const answer = (i: number) => {
+    if (!shell.live || over || tried.includes(i)) return;
     const list = [...tried, i];
     const ok = i === m.broken;
     moves.current[at] = list;
@@ -257,7 +262,7 @@ export function Raiox({ board }: GameProps<arcade.RaioxPublic>) {
     play(ok ? 'certo' : 'erro');
     if (ok) setHits(hits + 1);
     else buzz(60);
-    if (!ok && list.length < RAIOX.tries) return;
+    if (!ok && list.length < tries) return;
     if (!ok) box3d.current?.mark(m.broken, true);
     setOver(true);
     timer.current = setTimeout(
@@ -271,10 +276,10 @@ export function Raiox({ board }: GameProps<arcade.RaioxPublic>) {
       ok ? 1200 : 2200,
     );
   };
-  const left = RAIOX.tries - tried.length;
+  const left = tries - tried.length;
   return (
     <>
-      <div className="ca-host" ref={host} onPointerDown={pick} />
+      <div className="ca-host" ref={host} onPointerDown={touch} />
       <Hud>
         <Clock seconds={60} always onEnd={() => shell.finish(moves.current)} />
         <Chip icon={<Bone size={20} />} note={`de ${board.images.length}`}>
@@ -291,15 +296,28 @@ export function Raiox({ board }: GameProps<arcade.RaioxPublic>) {
           <p role="status">
             {over
               ? tried.at(-1) === m.broken
-                ? `Achou! A fratura está aqui: ${name}.`
-                : `Era aqui, no anel dourado: ${name}.`
+                ? fine
+                  ? 'Isso mesmo: não há fratura aqui.'
+                  : `Achou! A fratura está aqui: ${name}.`
+                : fine
+                  ? 'Aqui estava tudo inteiro.'
+                  : `Era aqui, no anel dourado: ${name}.`
               : tried.length
-                ? `Esse osso está inteiro. ${left === 1 ? 'Resta 1 tentativa.' : `Restam ${left} tentativas.`}`
+                ? `${tried.at(-1) === RAIOX_FINE ? 'Há uma fratura, sim.' : 'Esse osso está inteiro.'} ${left === 1 ? 'Resta 1 tentativa.' : `Restam ${left} tentativas.`}`
                 : m.thin
                   ? 'Procure um risco fino atravessando o osso e toque nele.'
                   : 'Toque no osso quebrado.'}
           </p>
         </div>
+        {level > 3 ? (
+          <button
+            className="ca-btn"
+            disabled={over || tried.includes(RAIOX_FINE)}
+            {...tap(() => answer(RAIOX_FINE))}
+          >
+            <CheckCheck size={20} /> Está tudo inteiro
+          </button>
+        ) : null}
       </div>
     </>
   );

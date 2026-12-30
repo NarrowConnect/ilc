@@ -1,6 +1,6 @@
 import { activitySessions, careerMembers, users, xpEvents, type Db } from '@nd/db';
 import { arcade, careerById, MINIGAME_PASS_SCORE } from '@nd/shared';
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, eq, inArray, max, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry } from './activities.js';
 import { grantXp } from './careers.js';
 import { DomainError } from './errors.js';
@@ -24,22 +24,37 @@ export interface ArcadeSecret {
 
 export const arcadeCode = (id: string) => `arcade.${id}`;
 
-/** O nível abre com nota alta no anterior; sai do histórico, então o cliente não escolhe. */
-export async function arcadeLevel(db: Db, userId: string, id: string): Promise<arcade.ArcadeLevel> {
-  // Em jogo com mapa, o nível é a fase aberta.
-  if (arcade.arcadeGame(id)?.phases) return (await phaseMap(db, userId, id)).open as arcade.ArcadeLevel;
-  const [r] = await db
-    .select({ top: sql<number | null>`max((${activitySessions.publicState}->>'level')::int)` })
+/** Melhor nota da pessoa em cada nível, do 1 ao 5, por jogo. Jogo nunca jogado não aparece. */
+export async function arcadeBests(db: Conn, userId: string, id?: string): Promise<Map<string, number[]>> {
+  const level = sql<number>`(${activitySessions.publicState}->>'level')::int`;
+  const codes = (id ? [id] : arcade.ALL_ARCADE.filter((g) => !g.phases).map((g) => g.id)).map(arcadeCode);
+  const rows = await db
+    .select({ code: activitySessions.activity, level, best: max(activitySessions.score) })
     .from(activitySessions)
     .where(
       and(
         eq(activitySessions.userId, userId),
-        eq(activitySessions.activity, arcadeCode(id)),
+        inArray(activitySessions.activity, codes),
         eq(activitySessions.status, 'completed'),
-        gte(activitySessions.score, arcade.ARCADE_LEVEL_UP_SCORE),
       ),
-    );
-  return Math.min(3, (r?.top ?? 0) + 1) as arcade.ArcadeLevel;
+    )
+    // Pela posição: a mesma expressão escrita duas vezes viraria dois parâmetros diferentes.
+    .groupBy(activitySessions.activity, sql`2`);
+  const out = new Map<string, number[]>();
+  for (const r of rows) {
+    const game = r.code.slice(arcadeCode('').length);
+    const list = out.get(game) ?? arcade.ARCADE_LEVELS.map(() => 0);
+    if (r.level >= 1 && r.level <= list.length) list[r.level - 1] = r.best ?? 0;
+    out.set(game, list);
+  }
+  return out;
+}
+
+/** Nível mais alto aberto: abre com nota alta no anterior e sai do histórico, nunca do aparelho. */
+export async function arcadeLevel(db: Db, userId: string, id: string): Promise<arcade.ArcadeLevel> {
+  // Em jogo com mapa, o nível é a fase aberta.
+  if (arcade.arcadeGame(id)?.phases) return (await phaseMap(db, userId, id)).open as arcade.ArcadeLevel;
+  return arcade.openLevel((await arcadeBests(db, userId, id)).get(id) ?? []);
 }
 
 /** Interruptor da Configuração. A administração entra mesmo desligado, para testar. */
@@ -67,15 +82,21 @@ export async function careerGameDone(db: Conn, userId: string, id: string, day: 
   return !!e;
 }
 
-/** Monta a partida no nível da pessoa. Os chamados da cidade usam os mesmos jogos (doc 53). */
+/**
+ * Monta a partida no nível escolhido entre os abertos; sem escolha, no mais alto. Os chamados da
+ * cidade usam os mesmos jogos (doc 53), com um nível máximo (`most`).
+ */
 export async function arcadeBoard(
   db: Db,
   userId: string,
   g: arcade.ArcadeGame,
   rng: arcade.Rand,
-  theme?: string,
+  { level: want, most = 5, theme }: { level?: number; most?: number; theme?: string } = {},
 ): Promise<{ public: ArcadePublic; secret: ArcadeSecret }> {
-  const level = await arcadeLevel(db, userId, g.id);
+  const open = Math.min(most, await arcadeLevel(db, userId, g.id));
+  if (want !== undefined && want > open)
+    throw new DomainError('LEVEL_LOCKED', 'Faça 80% no nível anterior para abrir este', 409);
+  const level = (want ?? open) as arcade.ArcadeLevel;
   const { pub, secret } = g.setup(rng, level, theme);
   return { public: { level, board: pub }, secret: { board: pub, key: secret } };
 }
@@ -142,7 +163,7 @@ function arcadeActivity(g: arcade.ArcadeGame): ActivityDefinition<ArcadePublic, 
           secret: { board, key: null },
         };
       }
-      return arcadeBoard(db, userId, g, rng);
+      return arcadeBoard(db, userId, g, rng, level === undefined ? {} : { level });
     },
     grade: (secret, submission) => arcadeGrade(g, secret, submission),
   };

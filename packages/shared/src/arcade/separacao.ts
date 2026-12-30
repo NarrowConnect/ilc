@@ -12,6 +12,8 @@ export const SEPARACAO = {
   items: 80,
   /** Quanto cada item tem a menos de tempo que o anterior. */
   faster: 6,
+  /** Itens entre uma troca de lugar das lixeiras e outra. */
+  turn: 8,
 };
 export const SEPARACAO_BINS = ['Papel', 'Plástico', 'Vidro', 'Metal', 'Orgânico'] as const;
 /** Cores oficiais da coleta seletiva no Brasil. */
@@ -41,7 +43,12 @@ export interface SeparacaoPublic {
   floor: number;
   /** Itens certos que valem a nota cheia. */
   goal: number;
+  /** Ordem das lixeiras na tela, trocada a cada `turn` itens; sem o campo, a de sempre. */
+  orders?: number[][];
 }
+/** Em que ordem as lixeiras aparecem para o item `i`. */
+export const separacaoOrder = (p: SeparacaoPublic, i: number): readonly number[] =>
+  p.orders?.[Math.floor(i / SEPARACAO.turn) % p.orders.length] ?? [0, 1, 2, 3, 4];
 /** Quanto tempo o item fica ao alcance, em centésimos. */
 export const separacaoTime = (p: SeparacaoPublic, i: number) =>
   Math.max(p.floor, p.first - i * SEPARACAO.faster);
@@ -61,6 +68,8 @@ export const separacao: ArcadeGame<SeparacaoPublic, null> = {
         [10, 420, 200, 24],
         [15, 360, 170, 28],
         [15, 300, 150, 32],
+        [15, 300, 150, 30],
+        [15, 260, 140, 33],
       ] as const
     )[level - 1]!;
     const items: number[] = [];
@@ -68,7 +77,19 @@ export const separacao: ArcadeGame<SeparacaoPublic, null> = {
       const k = roll(r, kinds);
       if (items[items.length - 1] !== k) items.push(k);
     }
-    return { pub: { items, first, floor, goal }, secret: null };
+    if (level < 4) return { pub: { items, first, floor, goal }, secret: null };
+    // As lixeiras trocam de lugar: a primeira ordem é a de sempre, e cada troca mexe em duas ou três.
+    const orders = [[0, 1, 2, 3, 4]];
+    while (orders.length < SEPARACAO.items / SEPARACAO.turn) {
+      const o = [...orders.at(-1)!];
+      for (let k = 0; k < level - 3; k++) {
+        const [a, b] = [roll(r, 5), roll(r, 4)];
+        const c = b < a ? b : b + 1;
+        [o[a], o[c]] = [o[c]!, o[a]!];
+      }
+      if (o.join() !== orders.at(-1)!.join()) orders.push(o);
+    }
+    return { pub: { items, first, floor, goal, orders }, secret: null };
   },
   replay(pub, _secret, moves) {
     const list = moveList(moves, pub.items.length);

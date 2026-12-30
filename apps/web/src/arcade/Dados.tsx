@@ -140,8 +140,8 @@ export function Dados({ board }: GameProps<arcade.DadosPublic>) {
         ? 'Aqui tudo batia com a tabela'
         : q.kind === 'difere'
           ? `${l}: o gráfico mostra ${q.bars[want]}, a tabela diz ${q.table![want]}`
-          : q.kind === 'queda'
-            ? `De ${q.labels[want - 1]} para ${l} caiu ${q.bars[want - 1]! - q.bars[want]!}`
+          : q.kind === 'queda' || q.kind === 'subida'
+            ? `De ${q.labels[want - 1]} para ${l} ${q.kind === 'queda' ? 'caiu' : 'subiu'} ${Math.abs(q.bars[want - 1]! - q.bars[want]!)}`
             : `${l} foge do ritmo dos outros dias`,
     );
     timer.current = setTimeout(

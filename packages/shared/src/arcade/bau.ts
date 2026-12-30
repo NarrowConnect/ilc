@@ -85,7 +85,13 @@ function cut(r: Rand, x: number, y: number, w: number, h: number, out: number[][
     cut(r, x, y + k, w, h - k, out);
   }
 }
-const SIZE: Record<number, [number, number, number]> = { 1: [5, 5, 0], 2: [5, 6, 1], 3: [6, 6, 2] };
+const SIZE: Record<number, [number, number, number]> = {
+  1: [5, 5, 0],
+  2: [5, 6, 1],
+  3: [6, 6, 2],
+  4: [6, 7, 3],
+  5: [7, 7, 3],
+};
 
 /** Toques: [qual das três caixas, girada?, coluna]. */
 export const bau: ArcadeGame<BauPublic, null> = {

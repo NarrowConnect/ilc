@@ -66,7 +66,7 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
     return u!.id;
   }
   /** Joga o Posto de Fronteira com `right` decisões certas. */
-  async function border(u: string, s0: number, right = 7) {
+  async function border(u: string, s0: number, right = 99) {
     const s = await startSession(db, registry, u, arcadeCode('fronteira'), { tz: TZ, now: at(s0) });
     const { board } = s.public as { board: arcade.FronteiraPublic };
     const moves = board.travelers.map((t, i) => {
@@ -137,7 +137,17 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
     expect(await arcadeLevel(db, u, 'fronteira')).toBe(2);
     expect(await arcadeLevel(db, u, 'obras')).toBe(1);
     for (const t of [200, 300, 400]) await border(u, t);
-    expect(await arcadeLevel(db, u, 'fronteira')).toBe(3);
+    expect(await arcadeLevel(db, u, 'fronteira')).toBe(5);
+  });
+
+  it('a pessoa escolhe entre os níveis que já abriu, e nenhum acima', async () => {
+    const u = await citizen();
+    await border(u, 0);
+    const start = (level: number) =>
+      startSession(db, registry, u, arcadeCode('fronteira'), { tz: TZ, now: at(100), level });
+    await expect(start(3)).rejects.toMatchObject({ code: 'LEVEL_LOCKED' });
+    expect(((await start(1)).public as ArcadePublic).level).toBe(1);
+    expect(((await start(2)).public as ArcadePublic).level).toBe(2);
   });
 
   it('conta a melhor nota anterior, só da mesma pessoa e do mesmo nível', async () => {

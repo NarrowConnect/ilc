@@ -210,7 +210,10 @@ export interface AcordoPublic {
   sides: [AcordoSide, AcordoSide];
   /** Soma que cada lado exige para aceitar. */
   limit: number;
+  /** Propostas disponíveis; sem o campo, são seis. */
+  tries?: number;
 }
+export const acordoTries = (p: AcordoPublic) => p.tries ?? ACORDO.tries;
 export const acordoSum = (s: AcordoSide, plan: number[]) => plan.reduce((a, o, t) => a + s.taste[t]![o]!, 0);
 /** Reação dos dois: quanto do limite foi atendido (100 aceita) e o assunto que mais incomoda. */
 export function acordoReact(p: AcordoPublic, plan: number[]) {
@@ -259,14 +262,17 @@ export const acordo: ArcadeGame<AcordoPublic, null> = {
       const fair = ACORDO_PLANS.map((p) => Math.min(acordoSum(sides[0], p), acordoSum(sides[1], p))).sort(
         (x, y) => y - x,
       );
-      const many = 5 - level;
+      const many = Math.max(1, 5 - level);
       // Empate no limite mudaria quantas saídas existem.
       if (fair[many - 1] === fair[many] || fair[many - 1]! < 62) continue;
-      return { pub: { story, sides, limit: fair[many - 1]! }, secret: null };
+      return {
+        pub: { story, sides, limit: fair[many - 1]!, tries: level === 5 ? 5 : ACORDO.tries },
+        secret: null,
+      };
     }
   },
   replay(pub, _secret, moves) {
-    const list = moveList(moves, ACORDO.tries);
+    const list = moveList(moves, acordoTries(pub));
     let done = 0;
     let best = 0;
     list.forEach((m, i) => {

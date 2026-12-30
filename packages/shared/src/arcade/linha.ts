@@ -2,7 +2,7 @@ import { BadPlay, clampScore, isInt, moveList, roll, type ArcadeGame } from './b
 
 /** Linha de Montagem (industrial): tirar da esteira as peças com defeito, com a esteira acelerando. */
 export const LINHA = { ms: 60_000, gap: 1.7, length: 12 };
-export const LINHA_FLAWS = ['', 'dente quebrado', 'ferrugem', 'sem furo'] as const;
+export const LINHA_FLAWS = ['', 'dente quebrado', 'ferrugem', 'sem furo', 'amassada'] as const;
 export interface LinhaPiece {
   /** 0: boa. Os demais seguem LINHA_FLAWS. */
   flaw: number;
@@ -24,7 +24,13 @@ export function linhaDist(p: LinhaPublic, ms: number): number {
 /** Posição da peça na esteira: 0 é a entrada; além de `length`, já saiu. */
 export const linhaAt = (p: LinhaPublic, i: number, ms: number) => linhaDist(p, ms) - i * LINHA.gap;
 
-const SPEED: Record<number, [number, number]> = { 1: [1.3, 2], 2: [1.5, 2.6], 3: [1.8, 3.2] };
+const SPEED: Record<number, [number, number]> = {
+  1: [1.3, 2],
+  2: [1.5, 2.6],
+  3: [1.8, 3.2],
+  4: [2, 3.6],
+  5: [2.2, 4],
+};
 /** Toques: as peças tiradas da esteira, em ordem. */
 export const linha: ArcadeGame<LinhaPublic, null> = {
   id: 'linha',
@@ -39,7 +45,7 @@ export const linha: ArcadeGame<LinhaPublic, null> = {
     const n = Math.floor((linhaDist({ speed, pieces: [] }, LINHA.ms) - LINHA.length) / LINHA.gap);
     // Uma em cada três ou quatro tem defeito, sem combinar um ritmo que dê para decorar.
     const pieces = Array.from({ length: n }, (_, i) => ({
-      flaw: i && r() < 0.3 ? 1 + roll(r, level === 1 ? 1 : level) : 0,
+      flaw: i && r() < 0.3 ? 1 + roll(r, Math.min(4, level)) : 0,
       x: roll(r, 61) - 30,
       r: roll(r, 360),
     }));

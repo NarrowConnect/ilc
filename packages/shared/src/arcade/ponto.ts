@@ -25,6 +25,8 @@ export interface PontoPublic {
   /** Desaceleração do freio macio e do freio todo: ônibus mais pesado demora mais. */
   soft: number;
   brake: number;
+  /** Pista molhada: só para a cena, porque o freio mais fraco já está em `soft` e `brake`. */
+  rain?: boolean;
 }
 /** 0: solto; 1: acelerar; 2: frear. */
 export type PontoPedal = 0 | 1 | 2;
@@ -96,11 +98,16 @@ export const ponto: ArcadeGame<PontoPublic, null> = {
         [1.6, 3.4, 7],
         [1.2, 3, 6],
         [0.9, 2.6, 5],
+        [0.8, 2.3, 4.4],
+        [0.65, 2.1, 4],
       ] as const
     )[level - 1]!;
     let at = 0;
-    const stops = Array.from({ length: 5 }, () => ({ at: (at += 40 + roll(r, 24)), people: 2 + roll(r, 4) }));
-    return { pub: { stops, zone, soft, brake }, secret: null };
+    const stops = Array.from({ length: level === 5 ? 6 : 5 }, () => ({
+      at: (at += 40 + roll(r, level === 5 ? 12 : 24)),
+      people: 2 + roll(r, 4),
+    }));
+    return { pub: { stops, zone, soft, brake, rain: level >= 4 }, secret: null };
   },
   replay(pub, _secret, moves) {
     const list = moveList(moves, 600);

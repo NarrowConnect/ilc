@@ -84,6 +84,8 @@ export interface ContradicaoCase {
   proofs: { fact: string; value: number }[];
   /** `fact` vazio: frase solta (número em CHAT), sobre a qual não há prova. */
   lines: { fact: string; value: number }[];
+  /** Do nível 4 em diante, a resposta pode ser "tudo bate". */
+  none?: boolean;
 }
 export interface ContradicaoPublic {
   cases: ContradicaoCase[];
@@ -96,32 +98,35 @@ export const contradicaoLine = (l: { fact: string; value: number }) => {
   const f = CONTRADICAO_FACTS[l.fact];
   return f ? f.says(f.values[l.value]!) : CHAT[l.value]!;
 };
-/** A frase que não bate com a prova. */
-export const contradicaoAnswer = (c: ContradicaoCase) =>
-  c.lines.findIndex((l) => c.proofs.some((p) => p.fact === l.fact && p.value !== l.value));
+/** A frase que não bate com a prova; igual à quantidade de frases quando tudo bate. */
+export const contradicaoAnswer = (c: ContradicaoCase) => {
+  const i = c.lines.findIndex((l) => c.proofs.some((p) => p.fact === l.fact && p.value !== l.value));
+  return i < 0 ? c.lines.length : i;
+};
 
 export const CONTRADICAO_CASES = 5;
-function draw(r: Rand, level: number, name: string): ContradicaoCase {
+function draw(r: Rand, level: number, name: string, honest: boolean): ContradicaoCase {
   const ids = Object.keys(CONTRADICAO_FACTS);
   const facts: string[] = [];
-  while (facts.length < Math.min(3, level + 1)) {
+  while (facts.length < (level === 5 ? 4 : Math.min(3, level + 1))) {
     const f = pick(r, ids);
     if (!facts.includes(f)) facts.push(f);
   }
   const proofs = facts.map((fact) => ({ fact, value: roll(r, CONTRADICAO_FACTS[fact]!.values.length) }));
-  const wrong = roll(r, proofs.length);
+  const wrong = honest ? -1 : roll(r, proofs.length);
   const lines = proofs.map((p, i) => {
     const n = CONTRADICAO_FACTS[p.fact]!.values.length;
     return i === wrong ? { fact: p.fact, value: (p.value + 1 + roll(r, n - 1)) % n } : { ...p };
   });
   const chat = roll(r, CHAT.length);
-  for (let k = 0; k < (level === 2 ? 1 : 2); k++) lines.push({ fact: '', value: (chat + k) % CHAT.length });
+  for (let k = 0; k < (level === 2 || level === 5 ? 1 : 2); k++)
+    lines.push({ fact: '', value: (chat + k) % CHAT.length });
   for (let i = lines.length - 1; i > 0; i--) {
     const j = roll(r, i + 1);
     [lines[i], lines[j]] = [lines[j]!, lines[i]!];
   }
   const look = { skin: roll(r, 4), hair: roll(r, 5), style: roll(r, 4), glasses: r() < 0.35 };
-  return { name, look, proofs, lines };
+  return { name, look, proofs, lines, ...(level > 3 ? { none: true } : {}) };
 }
 
 /** Toques: a frase escolhida em cada depoimento; null = não deu tempo. */
@@ -135,8 +140,10 @@ export const contradicao: ArcadeGame<ContradicaoPublic, null> = {
   maxSeconds: 120,
   setup(r, level) {
     const first = roll(r, NAMES.length);
+    // Em cima, um dos cinco depoimentos é todo verdadeiro.
+    const honest = level > 3 ? roll(r, CONTRADICAO_CASES) : -1;
     const cases = Array.from({ length: CONTRADICAO_CASES }, (_, i) =>
-      draw(r, level, NAMES[(first + i * 3) % NAMES.length]!),
+      draw(r, level, NAMES[(first + i * 3) % NAMES.length]!, i === honest),
     );
     return { pub: { cases }, secret: null };
   },
@@ -146,7 +153,7 @@ export const contradicao: ArcadeGame<ContradicaoPublic, null> = {
     let hits = 0;
     pub.cases.forEach((c, i) => {
       if (list[i] === null) return;
-      if (!isInt(list[i], 0, c.lines.length - 1)) throw new BadPlay('frase inválida');
+      if (!isInt(list[i], 0, c.lines.length - (c.none ? 0 : 1))) throw new BadPlay('frase inválida');
       if (list[i] === contradicaoAnswer(c)) hits++;
     });
     return {

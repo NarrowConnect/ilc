@@ -1,5 +1,5 @@
 import { arcade } from '@nd/shared';
-import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Car, Siren } from 'lucide-react';
+import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Bus, Car, Siren } from 'lucide-react';
 import { useState } from 'react';
 import { Mb } from '../world/models';
 import { play } from '../spy/sound';
@@ -7,9 +7,10 @@ import { buzz, tap } from '../spy/tap';
 import { bake, box, C, city, cyl, ease, flat, put, Scene3D, THREE, town, type Placed } from './kit';
 import { Chip, Gap, Hud, Tip } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
+import { onibusNovo } from '../world/service-models';
 import { officer } from './team';
 
-const { TRANSITO, transitoOpen, transitoStart, transitoTick } = arcade;
+const { TRANSITO, transitoOpen, transitoStart, transitoTick, transitoTotal } = arcade;
 /** De onde vem cada rua: norte, leste, sul, oeste. O carro anda no sentido contrário. */
 const FROM = [
   [0, -1],
@@ -153,8 +154,13 @@ class Crossing implements Stage {
     }
     const cars = COLORS.map(carShape);
     const amb = ambulanceShape();
+    // O modelo do ônibus anda para o leste; os carros daqui andam para a frente (z).
+    const bus = onibusNovo()
+      .build()
+      .rotateY(-Math.PI / 2)
+      .scale(1.05, 1.05, 0.82);
     p.cars.forEach(([, road, rush], i) => {
-      const mesh = new THREE.Mesh(rush ? amb : cars[(i * 5) % cars.length]!, city);
+      const mesh = new THREE.Mesh(rush === 1 ? amb : rush === 2 ? bus : cars[(i * 5) % cars.length]!, city);
       mesh.castShadow = true;
       mesh.visible = false;
       s.scene.add(mesh);
@@ -173,7 +179,7 @@ class Crossing implements Stage {
         const o = transitoTick(p, st);
         for (let i = arrived; i < st.next; i++) {
           this.rides.get(i)!.mesh.visible = true;
-          if (p.cars[i]![2]) play('sirene');
+          if (p.cars[i]![2] === 1) play('sirene');
         }
         if (o.went !== null) this.rides.get(o.went)!.mode = 1;
         for (const i of o.left) this.rides.get(i)!.mode = 2;
@@ -253,18 +259,19 @@ export function Transito({ board }: GameProps<arcade.TransitoPublic>) {
       {spots.map((s, i) => {
         const Icon = ICONS[i]!;
         const q = st?.queues[i] ?? [];
-        const rush = q.some((k) => board.cars[k]![2]);
+        const rush = q.some((k) => board.cars[k]![2] === 1);
+        const bus = q.some((k) => board.cars[k]![2] === 2);
         const on = st?.open === i;
         return (
           <button
             key={i}
             className={`tr-road ${on ? 'on' : ''} ${rush ? 'rush' : q.length >= TRANSITO.room - 1 ? 'full' : ''}`}
             style={{ left: s.x, top: s.y }}
-            aria-label={`Abrir a rua ${NAMES[i]}, ${q.length} na fila${rush ? ', com ambulância' : ''}`}
+            aria-label={`Abrir a rua ${NAMES[i]}, ${q.length} na fila${rush ? ', com ambulância' : bus ? ', com ônibus' : ''}`}
             aria-pressed={on}
             {...tap(() => shell.live && stage.current?.open(i))}
           >
-            {rush ? <Siren size={26} /> : <Icon size={28} fill="currentColor" />}
+            {rush ? <Siren size={26} /> : bus ? <Bus size={26} /> : <Icon size={28} fill="currentColor" />}
             <b>{q.length}</b>
           </button>
         );
@@ -274,7 +281,7 @@ export function Transito({ board }: GameProps<arcade.TransitoPublic>) {
           <b>{left}s</b>
         </div>
         <Gap />
-        <Chip icon={<Car size={20} />} note={`de ${board.cars.length}`}>
+        <Chip icon={<Car size={20} />} note={`de ${transitoTotal(board)}`}>
           {st?.passed ?? 0}
         </Chip>
       </Hud>

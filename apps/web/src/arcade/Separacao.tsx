@@ -7,7 +7,15 @@ import { bake, ball, box, C, cap, cyl, ease, mat, mesh, put, Scene3D, THREE } fr
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
-const { SEPARACAO, SEPARACAO_BINS, SEPARACAO_COLORS, SEPARACAO_ITEMS, separacaoBin, separacaoTime } = arcade;
+const {
+  SEPARACAO,
+  SEPARACAO_BINS,
+  SEPARACAO_COLORS,
+  SEPARACAO_ITEMS,
+  separacaoBin,
+  separacaoOrder,
+  separacaoTime,
+} = arcade;
 const glass = (c: string) => mat(c, { transparent: true, opacity: 0.86 });
 const PAPER = '#f6f1e2';
 const bottle = (g: THREE.Group, c: THREE.Material, h: number, r: number, neck: number) => {
@@ -121,7 +129,7 @@ class Belt implements Stage {
   private ribs: THREE.Object3D;
   private list: THREE.Object3D[];
   private ring: THREE.Mesh;
-  private flying: { o: THREE.Object3D; bin: number; ok: boolean; t: number }[] = [];
+  private flying: { o: THREE.Object3D; bin: number; at: number; ok: boolean; t: number }[] = [];
   /** Item da frente e o momento em que ele chega. */
   now = 0;
   private due = 0;
@@ -217,7 +225,7 @@ class Belt implements Stage {
     for (const f of this.flying) {
       f.t += dt / 420;
       const k = Math.min(1, f.t);
-      const x = f.bin < 0 ? 0 : (f.bin - 2) * 0.86;
+      const x = f.bin < 0 ? 0 : (f.at - 2) * 0.86;
       f.o.position.set(
         x * k,
         0.81 + Math.sin(k * Math.PI) * (f.bin < 0 ? 0.3 : 1.5) - k * 0.8,
@@ -238,7 +246,8 @@ class Belt implements Stage {
     this.moves.push([bin < 0 ? most : Math.min(wait, most), bin]);
     this.due += (this.moves.at(-1)![0] + SEPARACAO.gap) * 10;
     const ok = bin === separacaoBin(this.p.items[this.now]!);
-    this.flying.push({ o: this.list[this.now]!, bin, ok, t: 0 });
+    const at = separacaoOrder(this.p, this.now).indexOf(bin);
+    this.flying.push({ o: this.list[this.now]!, bin, at, ok, t: 0 });
     this.now++;
     this.tell(this.now, bin < 0);
     return ok;
@@ -312,16 +321,20 @@ export function Separacao({ board }: GameProps<arcade.SeparacaoPublic>) {
             <i ref={bar} />
           </span>
         </div>
-        <div className="se-bins">
-          {SEPARACAO_BINS.map((n, i) => (
+        {/* A chave refaz a entrada quando as lixeiras trocam de lugar. */}
+        <div
+          className={`se-bins ${board.orders && at >= SEPARACAO.turn ? 'swap' : ''}`}
+          key={board.orders ? Math.floor(at / SEPARACAO.turn) : 0}
+        >
+          {separacaoOrder(board, at).map((i) => (
             <button
-              key={n}
-              className={`se-bin ${note?.bin === i ? (note.ok ? 'ok' : 'here') : ''}`}
+              key={i}
+              className={`se-bin b${i} ${note?.bin === i ? (note.ok ? 'ok' : 'here') : ''}`}
               style={{ '--c': SEPARACAO_COLORS[i] } as React.CSSProperties}
               {...tap(() => pick(i))}
             >
               <i />
-              {n}
+              {SEPARACAO_BINS[i]}
             </button>
           ))}
         </div>

@@ -3,8 +3,8 @@ import { BadPlay, clampScore, moveList, pick, roll, tuple, type ArcadeGame } fro
 /** Entrega do Diário: correr em três faixas, desviar e entregar jornais. Passos de 1/60 s. */
 export const CORRIDA = { lanes: 3, tickMs: 1000 / 60, gap: 1000, air: 34, change: 7, falls: 3, slow: 45 };
 
-/** O que há em cada faixa: nada, cone (pular), faixa alta (abaixar), carrinho (desviar), jornal, caixa de correio. */
-export const CORRIDA_THINGS = ['livre', 'cone', 'barra', 'carrinho', 'jornal', 'correio'] as const;
+/** O que há em cada faixa: nada, cone (pular), faixa alta (abaixar), carrinho (desviar), jornal, caixa de correio, coração (desconta um tropeço). */
+export const CORRIDA_THINGS = ['livre', 'cone', 'barra', 'carrinho', 'jornal', 'correio', 'coracao'] as const;
 export type CorridaThing = (typeof CORRIDA_THINGS)[number];
 export interface CorridaPublic {
   /** Uma fileira a cada `gap` de distância. */
@@ -69,6 +69,7 @@ export function corridaTick(p: CorridaPublic, s: CorridaState): void {
       s.falls++;
       s.slow = CORRIDA.slow;
     } else if (what === 'jornal') s.papers++;
+    else if (what === 'coracao') s.falls = Math.max(0, s.falls - 1);
     else if (what === 'correio' && s.papers) {
       s.papers--;
       s.deliveries++;
@@ -88,7 +89,7 @@ export const corrida: ArcadeGame<CorridaPublic, null> = {
   maxSeconds: 130,
   setup(r, level) {
     const rows: CorridaThing[][] = [];
-    const total = [0, 70, 85, 100][level]!;
+    const total = [70, 85, 100, 115, 130][level - 1]!;
     let open = 1;
     for (let i = 0; i < total; i++) {
       const row: CorridaThing[] = ['livre', 'livre', 'livre'];
@@ -96,14 +97,16 @@ export const corrida: ArcadeGame<CorridaPublic, null> = {
       if (i >= 3 && i % 2) {
         // Sempre há passagem na faixa `open`, que anda no máximo uma casa por vez.
         open = Math.max(0, Math.min(2, open + roll(r, 3) - 1));
-        const full = r() < 0.25 * level;
+        const full = r() < Math.min(0.85, 0.25 * level);
         row.forEach((_, l) => {
           if (l === open) row[l] = full ? pick(r, ['cone', 'barra'] as const) : 'livre';
-          else if (r() < 0.45 + 0.12 * level) row[l] = pick(r, ['cone', 'barra', 'carrinho'] as const);
+          else if (r() < Math.min(0.9, 0.45 + 0.12 * level))
+            row[l] = pick(r, ['cone', 'barra', 'carrinho'] as const);
         });
       } else if (i >= 3) {
         const l = roll(r, 3);
-        row[l] = i % 8 === 6 ? 'correio' : 'jornal';
+        // Um coração a cada 24 fileiras, sempre na faixa de alguém que teria de sair do caminho livre.
+        row[l] = i % 8 === 6 ? 'correio' : i % 24 === 20 ? 'coracao' : 'jornal';
         if (row[l] === 'correio') {
           row[l] = 'livre';
           row[r() < 0.5 ? 0 : 2] = 'correio';
@@ -111,7 +114,10 @@ export const corrida: ArcadeGame<CorridaPublic, null> = {
       }
       rows.push(row);
     }
-    return { pub: { rows, v0: [0, 17, 19, 21][level]!, v1: [0, 25, 29, 33][level]! }, secret: null };
+    return {
+      pub: { rows, v0: [17, 19, 21, 23, 25][level - 1]!, v1: [25, 29, 33, 36, 39][level - 1]! },
+      secret: null,
+    };
   },
   replay(pub, _secret, moves) {
     const list = moveList(moves, 1500);

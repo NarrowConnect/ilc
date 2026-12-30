@@ -8,8 +8,21 @@ import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 import { bicycle, officer } from './team';
 
-const { PISTAS, PISTAS_MARKS, pistasAnswer, pistasText } = arcade;
+const { PISTAS_MARKS, pistasAnswer, pistasText, pistasTries } = arcade;
 const STEP = 1.55;
+/** O que se procura em cada história e o que a tela diz ao achar. */
+const STORY: Record<arcade.PistasTheme, { ask: string; found: string }> = {
+  bicicleta: { ask: 'Onde está a bicicleta?', found: 'Achou! A bicicleta volta para a dona.' },
+  ronda: { ask: 'Quem pediu a ronda?', found: 'É aqui! A ronda passa por esta porta hoje.' },
+  encomenda: { ask: 'De quem é a encomenda?', found: 'É aqui! A encomenda chegou ao dono.' },
+};
+function parcel() {
+  const g = new THREE.Group();
+  put(box(0.62, 0.46, 0.5, '#c99a63', 0.03), 0, 0.23, 0, g);
+  put(box(0.12, 0.47, 0.51, C.gold, 0.01), 0, 0.23, 0, g);
+  put(box(0.63, 0.47, 0.1, C.gold, 0.01), 0, 0.23, 0, g);
+  return g;
+}
 /** Prédio do Mundo e o tamanho dele na quadra. */
 const LOOK: Record<string, number> = {
   casa: 1.12,
@@ -110,7 +123,8 @@ class Block implements Stage {
     if (p.theme === 'bicicleta') {
       this.prize = bicycle();
       this.prize.scale.setScalar(1.15);
-    } else {
+    } else if (p.theme === 'encomenda') this.prize = parcel();
+    else {
       this.prize = officer();
       this.prize.scale.setScalar(0.62);
     }
@@ -159,6 +173,8 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
   useEffect(() => () => clearTimeout(timer.current), []);
   const c = board.cases[at]!;
   const want = pistasAnswer(board, c);
+  const tries = pistasTries(board);
+  const story = STORY[board.theme];
   const pick = (i: number) => {
     if (!shell.live || over || tried.includes(i)) return;
     const list = [...tried, i];
@@ -169,7 +185,7 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
     play(ok ? 'certo' : 'erro');
     if (ok) setHits(hits + 1);
     else buzz(60);
-    if (!ok && list.length < PISTAS.tries) return;
+    if (!ok && list.length < tries) return;
     if (!ok) block.current?.mark(want, true);
     setOver(true);
     timer.current = setTimeout(
@@ -211,7 +227,7 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
       </Hud>
       <div className="ca-foot wide">
         <div className="ca-card pi-card" key={at}>
-          <h3>{board.theme === 'bicicleta' ? 'Onde está a bicicleta?' : 'Quem pediu a ronda?'}</h3>
+          <h3>{story.ask}</h3>
           <ol>
             {c.clues.map((k, i) => (
               <li
@@ -227,12 +243,10 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
           <p role="status">
             {over
               ? last === want
-                ? board.theme === 'bicicleta'
-                  ? 'Achou! A bicicleta volta para a dona.'
-                  : 'É aqui! A ronda passa por esta porta hoje.'
+                ? story.found
                 : 'Era no lugar dourado.'
               : tried.length
-                ? `Não é aí. ${PISTAS.tries - tried.length === 1 ? 'Resta 1 tentativa.' : `Restam ${PISTAS.tries - tried.length} tentativas.`}`
+                ? `Não é aí. ${tries - tried.length === 1 ? 'Resta 1 tentativa.' : `Restam ${tries - tried.length} tentativas.`}`
                 : 'Toque no lugar que serve para as três pistas.'}
           </p>
         </div>

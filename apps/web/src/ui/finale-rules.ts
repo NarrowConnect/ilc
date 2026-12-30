@@ -1,3 +1,4 @@
+import { arcade } from '@nd/shared';
 /**
  * O que dizer no fim de uma partida (doc 45). Regra pura: o retorno é proporcional ao que a pessoa fez,
  * a comparação é só com ela mesma, e perder nunca vira bronca.
@@ -29,7 +30,7 @@ export function finaleOf(f: FinaleInput): Finale {
     const what = f.rounds ? 'acerto' : 'ponto';
     return n === 1 ? `Falta 1 ${what}` : `Faltam ${n} ${what}s`;
   };
-  const stars = !f.passed || f.score <= 0 ? 0 : f.score >= 95 ? 3 : f.score >= 80 ? 2 : 1;
+  const stars = !f.passed || f.score <= 0 ? 0 : (Math.max(1, arcade.scoreStars(f.score)) as 1 | 2 | 3);
   const levelUp = stars > 0 && f.levelUpScore !== undefined && f.score >= f.levelUpScore;
   const record = stars > 0 && f.previousBest !== null && f.score > f.previousBest;
   const next = !stars

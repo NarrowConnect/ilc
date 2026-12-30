@@ -1,5 +1,5 @@
 import { arcade } from '@nd/shared';
-import { Droplets, Flame } from 'lucide-react';
+import { Droplets, Flame, Waves } from 'lucide-react';
 import { useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
@@ -8,7 +8,7 @@ import { Chip, Gap, Hud, Tip } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 import { firefighter } from './team';
 
-const { FUMACA, fumacaStart, fumacaTick } = arcade;
+const { FUMACA_BLAST, fumacaBlast, fumacaReady, FUMACA, fumacaStart, fumacaTick } = arcade;
 const N = FUMACA.cols * FUMACA.rows;
 const DROPS = 46;
 const at = (c: number): [number, number, number] => [
@@ -29,6 +29,8 @@ class House implements Stage {
   private aim = new THREE.Vector3(0, 3, 0.1);
   private t = 0;
   private ended = false;
+  /** Até quando a água sai aberta, depois do jato forte. */
+  private burst = 0;
   private m4 = new THREE.Matrix4();
   constructor(
     host: HTMLElement,
@@ -176,12 +178,16 @@ class House implements Stage {
     this.drops.count = on ? DROPS : 0;
     for (let i = 0; i < this.drops.count; i++) {
       const k = (this.t / 520 + i / DROPS) % 1;
-      const j = Math.sin(i * 12.9) * 0.05 * (1 + k * 2.4);
+      const wide = this.t < this.burst ? 5 : 1;
+      const j = Math.sin(i * 12.9) * 0.05 * (1 + k * 2.4 * wide * wide);
       const x = this.hose.x + (this.aim.x - this.hose.x) * k + j;
       const y =
-        this.hose.y + (this.aim.y - this.hose.y) * k + Math.sin(k * Math.PI) * 0.7 + Math.cos(i * 7.7) * 0.05;
+        this.hose.y +
+        (this.aim.y - this.hose.y) * k +
+        Math.sin(k * Math.PI) * 0.7 +
+        Math.cos(i * 7.7) * 0.05 * (wide > 1 ? 1 + k * 22 : 1);
       const z = this.hose.z + (this.aim.z + 0.15 - this.hose.z) * k;
-      const big = 0.75 + k * 0.9;
+      const big = (0.75 + k * 0.9) * (wide > 1 ? 1.7 : 1);
       this.drops.setMatrixAt(i, this.m4.makeScale(big, big, big).setPosition(x, y, z));
     }
     this.drops.instanceMatrix.needsUpdate = true;
@@ -191,6 +197,18 @@ class House implements Stage {
     if (st.done || st.aim === c) return;
     st.aim = c;
     this.moves.push([st.tick, c]);
+    this.tell.tick();
+  }
+  /** Jato forte: a janela mirada e as vizinhas. */
+  blast() {
+    const st = this.state;
+    if (st.done || !fumacaReady(st)) return;
+    const out = st.out;
+    fumacaBlast(st);
+    this.moves.push([st.tick, FUMACA_BLAST]);
+    this.burst = this.t + 650;
+    play(st.out > out ? 'certo' : 'pasta');
+    buzz(40);
     this.tell.tick();
   }
   resize = () => this.s.resize();
@@ -205,6 +223,7 @@ export function Fumaca({ board }: GameProps<arcade.FumacaPublic>) {
     (el, sh) => new House(el, board, sh, { spots: setSpots, tick: () => redraw((n) => n + 1) }),
   );
   const st = stage.current?.state;
+  const ready = !!st && !st.done && fumacaReady(st);
   const left = Math.ceil(((FUMACA.ticks - (st?.tick ?? 0)) * FUMACA.tick) / 1000);
   return (
     <>
@@ -235,7 +254,20 @@ export function Fumaca({ board }: GameProps<arcade.FumacaPublic>) {
         <Chip icon={<Flame size={20} />}>{st?.heat.filter((h) => h > 0).length ?? 0}</Chip>
         <Chip icon={<Droplets size={20} />}>{st?.out ?? 0}</Chip>
       </Hud>
-      <Tip>Toque na janela com fogo. O jato fica nela até você mudar.</Tip>
+      {st?.out ? (
+        <div className="ca-foot">
+          <button
+            className={`ca-btn ${ready ? 'main' : ''}`}
+            disabled={!ready}
+            {...tap(() => shell.live && stage.current?.blast())}
+          >
+            <Waves size={20} />
+            {ready ? 'Jato forte' : `Jato forte: ${st.charge} de ${FUMACA.charge}`}
+          </button>
+        </div>
+      ) : (
+        <Tip>Toque na janela com fogo. O jato fica nela até você mudar.</Tip>
+      )}
     </>
   );
 }

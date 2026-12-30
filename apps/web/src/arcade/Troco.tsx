@@ -21,7 +21,7 @@ import {
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
-const { TROCO, trocoBest, trocoDue, trocoSum } = arcade;
+const { TROCO, trocoBest, trocoDue, trocoHas, trocoSum } = arcade;
 const EMPTY = TROCO.cash.map(() => 0);
 const SHIRTS = [C.orange, C.purple, C.roofTeal, C.roofBlue, C.pink, C.leafDark];
 const money = (c: number) => `Đ ${(c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
@@ -159,7 +159,7 @@ export function Troco({ board }: GameProps<arcade.TrocoPublic>) {
       cab.current?.yes();
     } else {
       buzz(60);
-      const best = trocoBest(due);
+      const best = trocoBest(due, board.out);
       setTray(TROCO.cash.map((_, i) => best.filter((b) => b === i).length));
     }
     timer.current = setTimeout(
@@ -211,8 +211,15 @@ export function Troco({ board }: GameProps<arcade.TrocoPublic>) {
         <div className="tc-draw">
           {TROCO.cash.map((v, i) =>
             v < least ? null : (
-              <button key={i} aria-label={`Pôr ${money(v)}`} {...tap(() => move(i, 1))}>
+              <button
+                key={i}
+                className={trocoHas(board, i) ? '' : 'gone'}
+                disabled={!trocoHas(board, i)}
+                aria-label={trocoHas(board, i) ? `Pôr ${money(v)}` : `${money(v)}, acabou`}
+                {...tap(() => move(i, 1))}
+              >
                 <Cash i={i} />
+                {trocoHas(board, i) ? null : <small>acabou</small>}
               </button>
             ),
           )}

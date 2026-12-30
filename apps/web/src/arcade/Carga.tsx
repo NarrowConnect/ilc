@@ -48,6 +48,19 @@ function truck(load: arcade.CargaLoad) {
         -0.12 + Math.floor(i / 3) * 0.5,
         c,
       ).scale.set(1, 0.85, 1.25);
+  else if (load === 'ovos')
+    // Três bandejas de papelão, com os ovos à vista.
+    for (let k = 0; k < 3; k++) {
+      put(box(0.86, 0.12, 0.46, '#b9a88a', 0.03), 0, 0.54, -0.12 + k * 0.5, c);
+      for (let i = 0; i < 8; i++)
+        put(
+          ball(0.1, (i + k) % 3 ? '#fff6e6' : '#dca874'),
+          -0.31 + (i % 4) * 0.205,
+          0.68,
+          -0.23 + k * 0.5 + Math.floor(i / 4) * 0.21,
+          c,
+        ).scale.y = 1.3;
+    }
   else for (let i = 0; i < 4; i++) put(box(0.05, 0.8, 1.35, C.glass, 0.01), -0.3 + i * 0.2, 0.87, 0.38, c);
   const body = bake(g);
   const cargo = bake(c);

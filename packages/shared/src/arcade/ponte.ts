@@ -97,7 +97,7 @@ export const ponteNeed = (p: Pick<PontePublic, 'tops' | 'rust' | 'load'>) =>
 export const ponteCost = (p: Pick<PontePublic, 'tops'>, sizes: number[]) =>
   ponteLengths(p).reduce((a, l, i) => a + l * sizes[i]!, 0);
 
-const SLACK: Record<number, number> = { 1: 1.5, 2: 1.38, 3: 1.28 };
+const SLACK: Record<number, number> = { 1: 1.5, 2: 1.38, 3: 1.28, 4: 1.2, 5: 1.14 };
 /** Toques: um item por teste, com a grossura (1 a 3) das 15 vigas. */
 export const ponte: ArcadeGame<PontePublic, null> = {
   id: 'ponte',

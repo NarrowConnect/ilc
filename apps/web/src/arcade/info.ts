@@ -5,7 +5,7 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   fronteira: [
     'Compare o passaporte, o pedido de entrada e a pessoa no balcão.',
     'Se algo quebra a regra do dia, recuse. Se está tudo certo, aprove.',
-    'São 7 pessoas em 90 segundos. Vale quantas decisões você acerta.',
+    'São 90 segundos para a fila toda. Vale quantas decisões você acerta.',
   ],
   obras: [
     'Toque para soltar o andar bem em cima do anterior. O que sobra para fora cai.',
@@ -25,7 +25,7 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   corrida: [
     'Deslize para os lados para trocar de faixa, para cima para pular e para baixo para abaixar.',
     'Pegue jornais e passe pela caixa de correio para entregar.',
-    'No terceiro tropeço, a corrida acaba.',
+    'No terceiro tropeço, a corrida acaba. O coração no caminho devolve uma chance.',
   ],
   carga: [
     'Jogue com o celular deitado: volante na esquerda, pedais na direita.',
@@ -33,8 +33,8 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'Batida, freada forte e curva fechada em velocidade estragam a carga.',
   ],
   dados: [
-    'Seis gráficos em 90 segundos. Toque na barra que a pergunta pede.',
-    'Pode ser a que não bate com a tabela, a que foge do padrão ou a maior queda.',
+    'São 90 segundos para todos os gráficos. Toque na barra que a pergunta pede.',
+    'Pode ser a que não bate com a tabela, a que foge do padrão ou a maior mudança.',
     'Os números são de exercício, não estatística oficial.',
   ],
   rede: [
@@ -63,7 +63,7 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'Dá para resolver sem chutar. No terceiro erro, a operação para.',
   ],
   mistura: [
-    'Descubra a ordem secreta de quatro frascos em até 8 testes.',
+    'Descubra a ordem secreta de quatro frascos com poucos testes.',
     'Luz verde: um frasco no lugar certo. Amarela: está na fórmula, mas em outro lugar.',
     'As luzes não dizem qual frasco é. Toque num frasco da estante para tirar.',
   ],
@@ -85,16 +85,16 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   acordo: [
     'Monte uma proposta com uma saída para cada assunto.',
     'A barra mostra quanto falta para cada vizinho aceitar e o que mais incomoda.',
-    'Você tem 6 propostas para achar o que serve aos dois.',
+    'O número de propostas é limitado: ache a que serve aos dois.',
   ],
   radar: [
-    'Identifique 10 contatos em 60 segundos: Amigo, Civil ou Desconhecido.',
+    'Em 60 segundos, identifique cada contato: Amigo, Civil ou Desconhecido.',
     'Confira a senha, a velocidade e, na tela, se ele voa dentro do corredor azul.',
     'Se algo não bate com as regras do alto, é Desconhecido. Aqui ninguém atira.',
   ],
   pistas: [
     'Três casos. Leia as três pistas e toque no lugar que serve para todas.',
-    'De primeira vale tudo. Você tem três tentativas em cada caso.',
+    'De primeira vale tudo. Cada tentativa a mais vale menos.',
     'Os pontos de referência aparecem com o nome no mapa.',
   ],
   transito: [
@@ -103,13 +103,13 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'Ambulância passa na frente da fila: abra a rua dela logo.',
   ],
   fumaca: [
-    'Toque numa janela para levar o jato até ela. Ele fica lá até você mudar.',
-    'Fogo sem água cresce e, cheio, passa para a janela ao lado.',
+    'Toque numa janela para levar o jato até ela. Fogo sem água cresce e passa para a janela ao lado.',
+    'Três focos apagados carregam o jato forte, que molha a janela mirada e as vizinhas.',
     'É uma casa de treino, vazia. Quanto antes apagar tudo, melhor a nota.',
   ],
   vistoria: [
-    'Ache os quatro riscos e toque neles.',
-    'O que está em ordem não conta. Cada toque errado tira 15 pontos.',
+    'Ache todos os riscos e toque neles.',
+    'O que está em ordem não conta, e cada toque errado tira pontos.',
     'No fim, a tela explica por que cada um é perigoso.',
   ],
   coleta: [
@@ -123,13 +123,13 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'São 60 segundos, e a esteira acelera. Item errado ou perdido desconta.',
   ],
   plantao: [
-    'Oito rodadas em 90 segundos. Toque em quem precisa ser atendido primeiro.',
+    'São 90 segundos. Em cada rodada, toque em quem precisa ser atendido primeiro.',
     'O caso com mais pressa vai antes. No empate, vai quem espera há mais tempo.',
     'É uma brincadeira, não orientação médica.',
   ],
   raiox: [
-    'Cinco imagens em 60 segundos. Toque no osso quebrado.',
-    'De primeira vale tudo. Você tem três tentativas em cada imagem.',
+    'São 60 segundos para todas as imagens. Toque no osso quebrado.',
+    'De primeira vale tudo. Cada tentativa a mais vale menos.',
     'É uma brincadeira, não orientação médica.',
   ],
   trajeto: [
@@ -152,6 +152,37 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'Toque nas notas e moedas para montar o troco. Toque na bandeja para tirar.',
     'Troco errado desconta meio ponto. O dinheiro é de brincadeira: nada sai da sua carteira.',
   ],
+};
+/** O que muda nos níveis 4 e 5; a tela de entrada mostra quando a pessoa escolhe um deles. */
+export const ARCADE_NEWS: Partial<Record<arcade.ArcadeId, string>> = {
+  fronteira: 'o selo do passaporte precisa ser igual ao selo do dia, e ele troca no meio do turno.',
+  obras: 'o prédio já começa mais estreito.',
+  corrida: 'o percurso é mais longo e mais rápido.',
+  carga: 'a carga pode ser de ovos, a mais frágil de todas.',
+  dados: 'a pergunta pode ser o dia em que o valor mais subiu.',
+  rede: 'a rede é maior.',
+  bau: 'o baú é maior, com três caixas frágeis.',
+  preco: 'pão que sobra custa dinheiro.',
+  contradicao: 'um dos depoimentos é todo verdadeiro. Nele, toque em “Tudo bate”.',
+  campo: 'o terreno tem mais minas.',
+  mistura: 'você tem menos testes.',
+  ponte: 'há mais vigas com ferrugem e menos material.',
+  linha: 'aparecem peças amassadas, e a esteira corre mais.',
+  banco: 'as notícias mexem mais com os preços e com o emprego.',
+  acordo: 'só uma proposta serve aos dois.',
+  radar: 'são mais contatos, e a senha troca no meio do turno.',
+  pistas: 'há pistas novas: “só pela quina” e “a dois passos”.',
+  transito: 'os ônibus demoram mais para passar e valem por três carros.',
+  fumaca: 'o fogo cresce mais depressa e aparece em mais janelas.',
+  vistoria: 'há mais riscos, e cada toque errado tira 20 pontos.',
+  coleta: 'as ruas com placa azul são de mão única.',
+  trajeto: 'as ruas com placa azul são de mão única.',
+  separacao: 'as lixeiras trocam de lugar a cada oito itens.',
+  plantao: 'na mesma pressa, criança, pessoa idosa e gestante passam na frente de quem espera.',
+  raiox: 'em algumas imagens não há fratura, e são duas tentativas.',
+  ponto: 'chove, e o ônibus demora mais para parar.',
+  indicacao: 'o passageiro pode pedir a terceira esquina, e o táxi anda mais rápido.',
+  troco: 'uma nota ou moeda acabou na gaveta: monte o troco com as outras.',
 };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** Resumo depois da partida, com os números que o servidor contou. */
@@ -189,7 +220,7 @@ export function arcadeSummary(id: arcade.ArcadeId, s: Record<string, number>): s
   if (id === 'pistas')
     return `${s.hits} de ${s.total} casos resolvidos${s.first ? `, ${s.first} de primeira` : ''}`;
   if (id === 'transito')
-    return `${s.passed} de ${s.total} carros passaram${s.rush ? `, ${s.quick} de ${s.rush} ${s.rush === 1 ? 'ambulância' : 'ambulâncias'} a tempo` : ''}`;
+    return `${s.passed} de ${s.total} no trânsito livre${s.rush ? `, ${s.quick} de ${s.rush} ${s.rush === 1 ? 'ambulância' : 'ambulâncias'} a tempo` : ''}`;
   if (id === 'fumaca')
     return s.left
       ? `${s.left} ${s.left === 1 ? 'janela ficou' : 'janelas ficaram'} com fogo`
@@ -211,7 +242,7 @@ export function arcadeSummary(id: arcade.ArcadeId, s: Record<string, number>): s
   if (id === 'troco')
     return `${s.hits === 1 ? 'Um troco certo' : `${s.hits} trocos certos`}${s.wrong ? `, ${plural(s.wrong, 'errado')}` : ''}`;
   if (id === 'raiox')
-    return `${s.hits} de ${s.total} fraturas achadas${s.first ? `, ${s.first} de primeira` : ''}`;
+    return `${s.hits} de ${s.total} imagens certas${s.first ? `, ${s.first} de primeira` : ''}`;
   return s.delivered
     ? `${s.cargo}% da carga inteira, em ${s.seconds} segundos`
     : 'A carga não chegou ao destino';

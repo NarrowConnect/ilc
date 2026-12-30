@@ -22,7 +22,7 @@ import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
 const { LINHA, LINHA_FLAWS, linhaAt } = arcade;
-/** Peça da linha: 0 boa, 1 dente quebrado, 2 ferrugem, 3 sem furo. */
+/** Peça da linha: 0 boa, 1 dente quebrado, 2 ferrugem, 3 sem furo, 4 amassada. */
 function gear(flaw: number) {
   const g = new THREE.Group();
   const c = flaw === 2 ? '#a9562c' : '#d5deea';
@@ -43,7 +43,10 @@ function gear(flaw: number) {
     put(cyl(0.27, 0.27, 0.22, flaw === 2 ? '#7d4326' : '#8390a6', 28), 0, 0, 0, g);
     put(cyl(0.15, 0.15, 0.23, '#1b2230', 22), 0, 0, 0, g);
   }
-  return bake(g);
+  const m = bake(g);
+  // Amassada: achatada de um lado, com os dentes tortos.
+  if (flaw === 4) m.geometry.scale(0.62, 1, 1.08);
+  return m;
 }
 const Z = (at: number) => at - 6.4;
 
@@ -108,7 +111,7 @@ class Belt implements Stage {
     for (let i = 0; i < 40; i++) put(box(2, 0.02, 0.07, '#4b5766', 0.005), 0, -0.02, 9 - i * 0.5, r);
     this.ribs.add(bake(r));
     s.scene.add(this.ribs);
-    const kinds = [0, 1, 2, 3].map(gear);
+    const kinds = [0, 1, 2, 3, 4].map(gear);
     this.items = p.pieces.map((q) => {
       const m = put(kinds[q.flaw]!.clone(), q.x / 100, 0.11, -20, s.scene);
       m.rotation.y = (q.r / 180) * Math.PI;
@@ -190,7 +193,7 @@ export function Linha({ board, level }: GameProps<arcade.LinhaPublic>) {
         say.current('Passou uma com defeito');
       }),
   );
-  const flaws = [1, 2, 3].slice(0, level);
+  const flaws = [1, 2, 3, 4].slice(0, level);
   const [photos] = useState(() =>
     sprites(
       flaws.map((f) => {
@@ -242,7 +245,7 @@ export function Linha({ board, level }: GameProps<arcade.LinhaPublic>) {
           {caught}
         </Chip>
       </Hud>
-      <div className="fr-rule li-rule">
+      <div className={`fr-rule li-rule ${flaws.length > 3 ? 'many' : ''}`}>
         <span>Tire:</span>
         {flaws.map((f, i) => (
           <span key={f}>

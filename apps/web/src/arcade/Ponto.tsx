@@ -33,6 +33,8 @@ const U = 0.32;
 const DOOR = 0.72;
 const HOUSES = ['casa', 'loja', 'sobrado', 'casa', 'casa_grande', 'loja', 'casa', 'residencial'];
 const SHIRTS = [C.orange, C.roofTeal, C.gold, C.red, C.purple];
+/** Altura da chuva, em unidades da cena. */
+const RAIN = 7;
 type Note = { mark: number; at: number } | null;
 
 /** A rua vista de lado: o ônibus fica quase parado na tela, e o bairro passa. */
@@ -45,6 +47,7 @@ class Street implements Stage {
   readonly moves: [number, arcade.PontoPedal][] = [];
   private pedal: arcade.PontoPedal = 0;
   private lean = 0;
+  private rain: THREE.InstancedMesh | null = null;
   private wasV = 0;
   private end = 0;
   constructor(
@@ -54,7 +57,11 @@ class Street implements Stage {
     private shell: () => Shell,
     private tell: (n: Note) => void,
   ) {
-    const s = (this.s = new Scene3D(host, { sky: ['#8fd0ee', '#e4f3ee'], shadow: 9, amb: 1.75 }));
+    const s = (this.s = new Scene3D(host, {
+      sky: p.rain ? ['#7e93a6', '#c3ced4'] : ['#8fd0ee', '#e4f3ee'],
+      shadow: 9,
+      amb: p.rain ? 1.45 : 1.75,
+    }));
     s.onSize = () =>
       s.fit(
         [0.1, 0.42, 1],
@@ -139,6 +146,23 @@ class Street implements Stage {
     pin.rotation.x = Math.PI;
     pin.castShadow = false;
     put(this.bus, 0, 0, 0.02, s.scene);
+    if (p.rain) {
+      const n = 130;
+      const drops = (this.rain = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.016, 0.42, 0.016),
+        flat('#dcecf5', 0.62),
+        n,
+      ));
+      const m = new THREE.Matrix4();
+      // A metade de cima repete a de baixo: quando a chuva volta ao começo, nada muda na tela.
+      for (let i = 0; i < n; i++) {
+        const k = i % (n / 2);
+        const y = ((k * 1.31) % RAIN) + (i < n / 2 ? 0 : RAIN);
+        drops.setMatrixAt(i, m.makeTranslation(((k * 0.77) % 13) - 5, y, ((k * 0.59) % 6) - 3));
+      }
+      drops.frustumCulled = false;
+      s.scene.add(drops);
+    }
     s.run((dt) => this.frame(dt));
   }
   private frame(dt: number) {
@@ -159,6 +183,7 @@ class Street implements Stage {
     const part = live && !st.doors ? ((ms * PONTO.hz) / 1000 - st.t) / PONTO.hz : 0;
     const x = (st.x + st.v * Math.max(0, Math.min(0.04, part))) * U;
     this.bus.position.x = x;
+    if (this.rain) this.rain.position.set(x, -((ms / 95) % RAIN), 0);
     s.scene.position.x = -x;
     s.light([x - 4 - x, 9, 7], [0, 0, 0]);
     // O ônibus mergulha para a frente quando freia.

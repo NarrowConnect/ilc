@@ -2,9 +2,22 @@ import { BadPlay, clampScore, moveList, pick, roll, tuple, type ArcadeGame } fro
 
 /**
  * Água na Fumaça (serviço dos bombeiros): uma casa de treino com nove janelas. O jato fica na janela tocada;
- * fogo sem água cresce e passa para a janela vizinha. Ninguém se machuca: a casa está vazia.
+ * fogo sem água cresce e passa para a janela vizinha. Três focos apagados carregam o jato forte, que molha a
+ * janela mirada e as vizinhas de uma vez. Ninguém se machuca: a casa está vazia.
  */
-export const FUMACA = { tick: 100, ticks: 500, cols: 3, rows: 3, full: 100, grow: 0.55, water: 4 };
+export const FUMACA = {
+  tick: 100,
+  ticks: 500,
+  cols: 3,
+  rows: 3,
+  full: 100,
+  grow: 0.55,
+  water: 4,
+  charge: 3,
+  blast: 5500,
+};
+/** O toque do jato forte, no lugar de uma janela. */
+export const FUMACA_BLAST = 9;
 export interface FumacaPublic {
   /** Passo em que cada foco começa e a janela. */
   fires: [number, number][];
@@ -25,6 +38,8 @@ export interface FumacaState {
   /** Soma do fogo em todos os passos. */
   total: number;
   out: number;
+  /** Focos apagados desde o último jato forte; com três, ele está pronto. */
+  charge: number;
   done: boolean;
 }
 const CELLS = FUMACA.cols * FUMACA.rows;
@@ -37,8 +52,10 @@ export const fumacaStart = (): FumacaState => ({
   burnt: Array<boolean>(CELLS).fill(false),
   total: 0,
   out: 0,
+  charge: 0,
   done: false,
 });
+export const fumacaReady = (s: FumacaState) => s.aim >= 0 && s.charge >= FUMACA.charge;
 export function fumacaNeighbours(c: number): number[] {
   const x = c % FUMACA.cols;
   const y = Math.floor(c / FUMACA.cols);
@@ -51,6 +68,19 @@ export function fumacaNeighbours(c: number): number[] {
     a! >= 0 && a! < FUMACA.cols && b! >= 0 && b! < FUMACA.rows ? [b! * FUMACA.cols + a!] : [],
   );
 }
+const wet = (s: FumacaState, c: number, by: number) => {
+  if (!s.heat[c]) return;
+  s.heat[c] = Math.max(0, s.heat[c]! - by);
+  if (s.heat[c]) return;
+  s.out++;
+  s.charge++;
+  s.burnt[c] = false;
+};
+/** Solta o jato forte. Os focos que ele apaga já contam para o próximo. */
+export function fumacaBlast(s: FumacaState) {
+  s.charge = 0;
+  for (const c of [s.aim, ...fumacaNeighbours(s.aim)]) wet(s, c, FUMACA.blast);
+}
 export function fumacaTick(p: FumacaPublic, s: FumacaState) {
   if (s.done) return;
   s.tick++;
@@ -60,13 +90,8 @@ export function fumacaTick(p: FumacaPublic, s: FumacaState) {
   }
   for (let c = 0; c < CELLS; c++) {
     if (!s.heat[c]) continue;
-    if (c === s.aim) {
-      s.heat[c] = Math.max(0, s.heat[c]! - FUMACA.water * 100);
-      if (!s.heat[c]) {
-        s.out++;
-        s.burnt[c] = false;
-      }
-    } else s.heat[c] = Math.min(10_000, s.heat[c]! + p.grow);
+    if (c === s.aim) wet(s, c, FUMACA.water * 100);
+    else s.heat[c] = Math.min(10_000, s.heat[c]! + p.grow);
     if (s.heat[c] === 10_000 && !s.burnt[c]) {
       // Cheia: passa o fogo para uma vizinha apagada, uma vez.
       s.burnt[c] = true;
@@ -83,7 +108,7 @@ export function fumacaScore(s: FumacaState): number {
   return clampScore(118 - s.total / 52_000 - left * 6);
 }
 
-/** Toques: [passo, janela], em ordem. */
+/** Toques: [passo, janela ou jato forte], em ordem. */
 export const fumaca: ArcadeGame<FumacaPublic, null> = {
   id: 'fumaca',
   title: 'Água na Fumaça',
@@ -92,7 +117,7 @@ export const fumaca: ArcadeGame<FumacaPublic, null> = {
   minSeconds: 10,
   maxSeconds: 65,
   setup(r, level) {
-    const n = [7, 8, 9][level - 1]!;
+    const n = [7, 8, 9, 11, 12][level - 1]!;
     const fires: FumacaPublic['fires'] = [];
     let last = -1;
     for (let i = 0; i < n; i++) {
@@ -106,7 +131,7 @@ export const fumaca: ArcadeGame<FumacaPublic, null> = {
     return {
       pub: {
         fires,
-        grow: [50, 65, 80][level - 1]!,
+        grow: [50, 65, 80, 92, 105][level - 1]!,
         wind: Array.from({ length: 12 }, () => pick(r, [0, 1, 2, 3])),
       },
       secret: null,
@@ -119,13 +144,15 @@ export const fumaca: ArcadeGame<FumacaPublic, null> = {
     for (const m of list) {
       const [tick, cell] = tuple(m, [
         [0, FUMACA.ticks - 1],
-        [0, CELLS - 1],
+        [0, FUMACA_BLAST],
       ]) as [number, number];
       if (tick < last) throw new BadPlay('toques fora de ordem');
       last = tick;
       while (s.tick < tick && !s.done) fumacaTick(pub, s);
       if (s.done) throw new BadPlay('o fogo já tinha acabado');
-      s.aim = cell;
+      if (cell < CELLS) s.aim = cell;
+      else if (fumacaReady(s)) fumacaBlast(s);
+      else throw new BadPlay('o jato forte ainda não carregou');
     }
     while (!s.done) fumacaTick(pub, s);
     return {

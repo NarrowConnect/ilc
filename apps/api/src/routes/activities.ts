@@ -2,6 +2,7 @@ import {
   answerRound,
   arcadeCode,
   leaveRound,
+  arcadeBests,
   arcadeLevel,
   arcadeOpen,
   careerGameDone,
@@ -109,6 +110,11 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
     const userId = req.user!.id;
     if (await arcadeOpen(ctx.db, userId)) {
       const baseRewardCents = await getNumber(ctx.db, REWARD_SETTING.minigame);
+      const bests = await arcadeBests(ctx.db, userId);
+      const levels = (id: string) => {
+        const best = bests.get(id) ?? arcade.ARCADE_LEVELS.map(() => 0);
+        return { level: arcade.openLevel(best), best };
+      };
       const news = await Promise.all(
         arcade.ARCADE_GAMES.map(async (g) => ({
           id: g.id,
@@ -125,8 +131,7 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
           ownCapCents: null,
           ownCapLeftCents: null,
           ready: true,
-          level: await arcadeLevel(ctx.db, userId, g.id),
-          ...(g.phases ? { phases: g.phases } : {}),
+          ...(g.phases ? { level: await arcadeLevel(ctx.db, userId, g.id), phases: g.phases } : levels(g.id)),
         })),
       );
       // Jogos de carreira (doc 43): quem está fora vê com cadeado.
@@ -147,7 +152,7 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
           ownCapCents: null,
           ownCapLeftCents: null,
           ready: true,
-          level: await arcadeLevel(ctx.db, userId, g.id),
+          ...levels(g.id),
           xp,
           career: { id: g.career!, name: careerById(g.career!)!.name },
           locked: !(await inCareer(ctx.db, userId, g.career!)),
@@ -160,7 +165,7 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
 
   app.post('/activities/:code/sessions', limited, async (req) => {
     const { code } = z.object({ code: z.string().min(1).max(80) }).parse(req.params);
-    // Só os jogos com mapa de fases leem `level`, e o servidor confere se a fase já abriu.
+    // `level` é a fase ou o nível escolhido; o servidor confere se já abriu.
     const { level } = z.object({ level: z.int().min(1).max(200).optional() }).parse(req.body ?? {});
     return startSession(ctx.db, ctx.activities, req.user!.id, code, { tz: ctx.tz, level });
   });

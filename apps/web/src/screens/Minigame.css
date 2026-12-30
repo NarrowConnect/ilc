@@ -16,6 +16,42 @@
   padding-left: 18px;
   line-height: 1.5;
 }
+.mg-levels > div {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.mg-levels button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-height: 62px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+.mg-levels button b {
+  font-size: 19px;
+  line-height: 1;
+}
+.mg-levels button:disabled {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.mg-levels button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+.mg-levels button[aria-pressed='true'] .fm-stars svg.on {
+  color: #b57d08;
+}
+.mg-levels p {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
 .mg-error {
   padding: 14px;
   border-radius: var(--r-sm);

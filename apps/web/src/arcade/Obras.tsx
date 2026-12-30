@@ -34,7 +34,7 @@ function floor(w: number, color: string) {
 
 class Tower implements Stage {
   private s: Scene3D;
-  private st = obrasStart();
+  private st: arcade.ObrasState;
   moves: number[] = [];
   /** Quando o andar atual apareceu no gancho, no relógio do jogo. */
   private from = 0;
@@ -52,6 +52,7 @@ class Tower implements Stage {
     private shell: () => Shell,
     private tell: (s: arcade.ObrasState, perfect: boolean) => void,
   ) {
+    this.st = obrasStart(p);
     const s = (this.s = new Scene3D(host, {
       sky: ['#5fb2e6', '#dff0f2'],
       shadow: 9,
@@ -227,7 +228,7 @@ class Tower implements Stage {
 
 export function Obras({ board }: GameProps<arcade.ObrasPublic>) {
   const shell = useShell();
-  const [st, setSt] = useState(obrasStart());
+  const [st, setSt] = useState(() => obrasStart(board));
   const [shout, setShout] = useState<{ id: number; text: string; note?: string } | null>(null);
   const [host, game] = useStage(
     (el, sh) =>

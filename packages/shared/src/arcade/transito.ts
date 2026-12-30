@@ -15,12 +15,15 @@ export const TRANSITO = {
   room: 6,
   /** Passos que a ambulância espera sem perder pontos. */
   rush: 45,
+  /** O ônibus vale por três carros e leva mais tempo para passar. */
+  bus: 3,
+  busGap: 9,
 };
 export const TRANSITO_ROADS = ['norte', 'leste', 'sul', 'oeste'] as const;
 export interface TransitoPublic {
   seed: number;
-  /** Passo em que cada carro chega, a rua, e se é ambulância (1). Em ordem. */
-  cars: [number, number, 0 | 1][];
+  /** Passo em que cada carro chega, a rua, e o que é: 0 carro, 1 ambulância, 2 ônibus. Em ordem. */
+  cars: [number, number, 0 | 1 | 2][];
 }
 export interface TransitoState {
   tick: number;
@@ -47,6 +50,8 @@ export const transitoStart = (): TransitoState => ({
   quick: 0,
   done: false,
 });
+/** Quanto cada um vale na conta de quem passou. */
+export const transitoWorth = (c: TransitoPublic['cars'][number]) => (c[2] === 2 ? TRANSITO.bus : 1);
 /** Abre uma rua. Tocar na que já está aberta não muda nada. */
 export function transitoOpen(s: TransitoState, road: number) {
   if (road === s.open) return;
@@ -62,10 +67,10 @@ export function transitoTick(p: TransitoPublic, s: TransitoState) {
     const [, road, rush] = p.cars[s.next]!;
     const q = s.queues[road]!;
     // Todos abrem espaço para a ambulância.
-    if (rush) q.unshift(s.next);
+    if (rush === 1) q.unshift(s.next);
     else if (q.length < TRANSITO.room) q.push(s.next);
     else {
-      s.lost++;
+      s.lost += transitoWorth(p.cars[s.next]!);
       out.left.push(s.next);
     }
     s.next++;
@@ -73,19 +78,20 @@ export function transitoTick(p: TransitoPublic, s: TransitoState) {
   if (s.open >= 0 && --s.wait <= 0) {
     const car = s.queues[s.open]!.shift();
     if (car !== undefined) {
-      s.passed++;
-      if (p.cars[car]![2] && s.tick - p.cars[car]![0] <= TRANSITO.rush) s.quick++;
-      s.wait = TRANSITO.gap;
+      s.passed += transitoWorth(p.cars[car]!);
+      if (p.cars[car]![2] === 1 && s.tick - p.cars[car]![0] <= TRANSITO.rush) s.quick++;
+      s.wait = p.cars[car]![2] === 2 ? TRANSITO.busGap : TRANSITO.gap;
       out.went = car;
     } else s.wait = 1;
   }
   if (s.tick >= TRANSITO.ticks) s.done = true;
   return out;
 }
+export const transitoTotal = (p: TransitoPublic) => p.cars.reduce((a, c) => a + transitoWorth(c), 0);
 export function transitoScore(p: TransitoPublic, s: TransitoState): number {
-  const rush = p.cars.filter((c) => c[2]).length;
+  const rush = p.cars.filter((c) => c[2] === 1).length;
   // Girar sem olhar já passa mais da metade dos carros: a nota mede o que vem depois disso.
-  const flow = Math.max(0, Math.min(1, (s.passed / p.cars.length - 0.6) / 0.32));
+  const flow = Math.max(0, Math.min(1, (s.passed / transitoTotal(p) - 0.6) / 0.32));
   return clampScore(flow * (rush ? 80 : 100) + (rush ? (s.quick / rush) * 20 : 0));
 }
 
@@ -100,7 +106,7 @@ export const transito: ArcadeGame<TransitoPublic, null> = {
   setup(r, level) {
     const seed = newSeed(r);
     const g = seeded(seed);
-    const total = [60, 66, 70][level - 1]!;
+    const total = [60, 66, 70, 66, 70][level - 1]!;
     const cars: TransitoPublic['cars'] = [];
     // Chegam em ondas: por alguns segundos, uma rua enche mais que as outras.
     let busy = roll(g, 4);
@@ -113,8 +119,12 @@ export const transito: ArcadeGame<TransitoPublic, null> = {
       const at = 1 + Math.floor((i / total) * (TRANSITO.ticks - 40)) + roll(g, 6);
       cars.push([at, g() < 0.72 ? busy : roll(g, 4), 0]);
     }
-    for (let i = 0; i < level; i++) {
-      const at = Math.floor(((i + 0.5) / level) * (TRANSITO.ticks - 110)) + roll(g, 40);
+    // Do nível 4 em diante, alguns dos carros são ônibus.
+    const buses = [0, 0, 0, 5, 7][level - 1]!;
+    for (let i = 0; i < buses; i++) cars[Math.floor(((i + 0.2 + g() * 0.6) / buses) * total)]![2] = 2;
+    const calls = Math.min(4, level);
+    for (let i = 0; i < calls; i++) {
+      const at = Math.floor(((i + 0.5) / calls) * (TRANSITO.ticks - 110)) + roll(g, 40);
       cars.push([at + 10, roll(g, 4), 1]);
     }
     cars.sort((a, b) => a[0] - b[0]);
@@ -135,11 +145,11 @@ export const transito: ArcadeGame<TransitoPublic, null> = {
       transitoOpen(s, road);
     }
     while (!s.done) transitoTick(pub, s);
-    const rush = pub.cars.filter((c) => c[2]).length;
+    const rush = pub.cars.filter((c) => c[2] === 1).length;
     return {
       score: transitoScore(pub, s),
       playMs: TRANSITO.ticks * TRANSITO.tick,
-      summary: { passed: s.passed, total: pub.cars.length, quick: s.quick, rush },
+      summary: { passed: s.passed, total: transitoTotal(pub), quick: s.quick, rush },
     };
   },
 };

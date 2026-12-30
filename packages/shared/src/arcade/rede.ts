@@ -104,7 +104,13 @@ function plan(r: Rand, w: number, h: number, source: number, homes: number[], tw
   return pipes;
 }
 
-const SIZE: Record<number, [number, number, number]> = { 1: [5, 5, 1], 2: [5, 6, 4], 3: [6, 7, 7] };
+const SIZE: Record<number, [number, number, number]> = {
+  1: [5, 5, 1],
+  2: [5, 6, 4],
+  3: [6, 7, 7],
+  4: [6, 8, 9],
+  5: [7, 9, 11],
+};
 export const REDE_TAPS = 400;
 /** Toques: a casa do tabuleiro girada, em ordem. */
 export const rede: ArcadeGame<RedePublic, RedeSecret> = {

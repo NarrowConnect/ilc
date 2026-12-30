@@ -116,7 +116,7 @@ export const banco: ArcadeGame<BancoPublic, null> = {
       const news = mix(r, [...BANCO_NEWS.keys()]);
       const p: BancoPublic = {
         start: { inf: 38 + roll(r, 25), jobs: 925 + roll(r, 20) },
-        force: [0, 10, 12, 14][level]!,
+        force: [10, 12, 14, 15, 16][level - 1]!,
         // Uma medida de graça sempre aparece, para ninguém ficar sem saída.
         rounds: news.map((n) => {
           const free = [0, 1, 4, 5][roll(r, 4)]!;

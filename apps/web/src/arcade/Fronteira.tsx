@@ -1,6 +1,6 @@
 import { arcade } from '@nd/shared';
-import { Check, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Anchor, Check, Leaf, Star, Sun, X, type LucideIcon } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import {
@@ -28,12 +28,23 @@ type Traveler = arcade.Traveler;
 const DAY_ZERO = Date.UTC(2025, 0, 1);
 const day = (n: number) =>
   new Date(DAY_ZERO + n * 86_400_000).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
-const RULE: Record<string, (t: Traveler) => string> = {
+/** O selo do dia: o desenho e o nome, na ordem de FRONTEIRA_SEALS. */
+const SEALS: LucideIcon[] = [Star, Leaf, Sun, Anchor];
+function Seal({ n, size = 17 }: { n: number; size?: number }) {
+  const Icon = SEALS[n]!;
+  return <Icon size={size} fill="currentColor" role="img" aria-label={arcade.FRONTEIRA_SEALS[n]!} />;
+}
+const RULE: Record<arcade.FronteiraRule, (t: Traveler) => ReactNode> = {
   validade: () => 'validade',
   nome: () => 'nome',
   numero: () => 'número',
   foto: () => 'foto',
   prazo: (t) => `permanência até ${t.maxDays} dias`,
+  selo: (t) => (
+    <span className="fr-seal">
+      selo <Seal n={t.seal} />
+    </span>
+  ),
 };
 const WHY: Record<string, string> = {
   validade: 'Passaporte vencido',
@@ -41,6 +52,7 @@ const WHY: Record<string, string> = {
   numero: 'Números diferentes',
   foto: 'Não é a pessoa da foto',
   prazo: 'Passou do prazo',
+  selo: 'Não é o selo do dia',
 };
 const SHIRTS = ['#3aa39a', '#f08a3c', '#9a7ad6', '#4f7fc4', '#5dbb57', '#e0524a', '#c9952a'];
 const body = (l: Traveler['look'], i: number) =>
@@ -169,7 +181,13 @@ export function Fronteira({ board }: GameProps<arcade.FronteiraPublic>) {
   useEffect(() => () => clearTimeout(timer.current), []);
   const t = board.travelers[at]!;
   const before = board.travelers[at - 1];
-  const changed = !!before && before.maxDays !== t.maxDays && t.rules.includes('prazo');
+  const changed =
+    !!before &&
+    ((before.maxDays !== t.maxDays && t.rules.includes('prazo')) ||
+      (before.seal !== t.seal && t.rules.includes('selo')));
+  /** Depois da decisão, o campo que não batia fica marcado nos papéis. */
+  const off = (...rules: arcade.FronteiraRule[]) =>
+    mark?.why && rules.includes(mark.why as arcade.FronteiraRule) ? 'off' : '';
 
   const decide = (yes: boolean) => {
     if (!shell.live || mark) return;
@@ -188,7 +206,7 @@ export function Fronteira({ board }: GameProps<arcade.FronteiraPublic>) {
         setAt(at + 1);
         setMark(null);
       },
-      ok ? 850 : 1500,
+      ok ? 850 : 2100,
     );
   };
 
@@ -204,7 +222,13 @@ export function Fronteira({ board }: GameProps<arcade.FronteiraPublic>) {
       </Hud>
       <div className={`fr-rule ${changed ? 'new' : ''}`}>
         <b>{changed ? 'A regra mudou agora' : `Hoje é ${day(board.today)}`}</b>
-        Confira: {t.rules.map((r) => RULE[r]!(t)).join(', ')}
+        Confira:{' '}
+        {t.rules.map((r, i) => (
+          <Fragment key={r}>
+            {i ? ', ' : ''}
+            {RULE[r](t)}
+          </Fragment>
+        ))}
         {changed ? `. Hoje é ${day(board.today)}` : ''}
       </div>
       <div className="fr-desk">
@@ -212,32 +236,42 @@ export function Fronteira({ board }: GameProps<arcade.FronteiraPublic>) {
           <section className="fr-doc">
             <h3>Passaporte</h3>
             <div className="fr-id">
-              <img src={photos[at]} alt="Foto do passaporte" />
+              <img src={photos[at]} alt="Foto do passaporte" className={off('foto')} />
               <dl style={{ padding: 0 }}>
                 <dt>País</dt>
                 <dd style={{ fontSize: 14 }}>{t.passport.country}</dd>
+                {t.rules.includes('selo') ? (
+                  <>
+                    <dt>Selo</dt>
+                    <dd className={off('selo')}>
+                      <Seal n={t.passport.seal} size={24} />
+                    </dd>
+                  </>
+                ) : null}
               </dl>
             </div>
             <dl>
               <dt>Nome</dt>
-              <dd>{t.passport.name}</dd>
+              <dd className={off('nome')}>{t.passport.name}</dd>
               <dt>Número</dt>
-              <dd>{t.passport.number}</dd>
+              <dd className={off('numero')}>{t.passport.number}</dd>
               <dt>Válido até</dt>
-              <dd>{day(t.passport.validUntil)}</dd>
+              <dd className={off('validade')}>{day(t.passport.validUntil)}</dd>
             </dl>
           </section>
           <section className="fr-doc req">
             <h3>Pedido de entrada</h3>
             <dl>
               <dt>Nome</dt>
-              <dd>{t.request.name}</dd>
+              <dd className={off('nome')}>{t.request.name}</dd>
               <dt>Passaporte</dt>
-              <dd>{t.request.number}</dd>
+              <dd className={off('numero')}>{t.request.number}</dd>
               <dt>Motivo</dt>
               <dd>{t.request.reason}</dd>
               <dt>Permanência</dt>
-              <dd>{t.request.days} dias</dd>
+              <dd className={off('prazo')}>
+                {t.request.days} {t.request.days === 1 ? 'dia' : 'dias'}
+              </dd>
             </dl>
           </section>
           {mark ? (

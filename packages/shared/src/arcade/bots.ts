@@ -29,17 +29,31 @@ import { dadosAnswer, type DadosPublic } from './dados.js';
 import { fronteiraCheck, type FronteiraPublic } from './fronteira.js';
 import { OBRAS, obrasDrop, obrasHook, obrasStart, type ObrasPublic } from './obras.js';
 import { PRECO, precoSell, type PrecoPublic } from './preco.js';
-import { ACORDO, ACORDO_PLANS, ACORDO_STORIES, acordoReact, acordoSum, type AcordoPublic } from './acordo.js';
+import {
+  ACORDO_PLANS,
+  ACORDO_STORIES,
+  acordoReact,
+  acordoSum,
+  acordoTries,
+  type AcordoPublic,
+} from './acordo.js';
 import { bancoBest, bancoCan, bancoStart, bancoStep, type BancoPublic } from './banco.js';
 import type { LinhaPublic } from './linha.js';
-import { MISTURA, misturaCheck, type MisturaPublic } from './mistura.js';
+import { MISTURA, misturaCheck, misturaTries, type MisturaPublic } from './mistura.js';
 import { PONTE, ponteCost, ponteWorst, type PontePublic } from './ponte.js';
 import { radarAnswer, type RadarPublic } from './radar.js';
-import { pistasAnswer, type PistasPublic } from './pistas.js';
+import { pistasAnswer, pistasTries, type PistasPublic } from './pistas.js';
 import { TRANSITO, transitoOpen, transitoStart, transitoTick, type TransitoPublic } from './transito.js';
-import { fumacaStart, fumacaTick, type FumacaPublic } from './fumaca.js';
-import { VISTORIA, type VistoriaPublic } from './vistoria.js';
-import { COLETA, coletaFar, coletaNext, type ColetaPublic } from './coleta.js';
+import {
+  FUMACA_BLAST,
+  fumacaBlast,
+  fumacaReady,
+  fumacaStart,
+  fumacaTick,
+  type FumacaPublic,
+} from './fumaca.js';
+import { vistoriaRisks, type VistoriaPublic } from './vistoria.js';
+import { COLETA, coletaFar, coletaNext, coletaTo, type ColetaPublic } from './coleta.js';
 import { SEPARACAO, separacaoBin, separacaoTime, type SeparacaoPublic } from './separacao.js';
 import { plantaoAnswer, type PlantaoPublic } from './plantao.js';
 import { type TrajetoPublic } from './trajeto.js';
@@ -54,7 +68,7 @@ import {
 } from './ponto.js';
 import { indicacaoAnswer, type IndicacaoPublic } from './indicacao.js';
 import { TROCO, trocoBest, trocoDue, type TrocoPublic } from './troco.js';
-import { RAIOX_PARTS, type RaioxPublic } from './raiox.js';
+import { RAIOX_PARTS, raioxTries, type RaioxPublic } from './raiox.js';
 import { redeTurn, type RedePublic, type RedeSecret } from './rede.js';
 
 export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: never) => unknown[]> = {
@@ -131,7 +145,7 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
         if (p.repeat || new Set(g).size === g.length) return g;
       }
     };
-    while (out.length < MISTURA.tries) {
+    while (out.length < misturaTries(p)) {
       // Quem presta atenção só testa o que ainda pode ser a resposta.
       const seen = r() < 0.15 + skill * 0.85 ? out : out.slice(-1);
       let g = mix();
@@ -190,7 +204,7 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
     const left = [...ACORDO_PLANS];
     const out: number[][] = [];
     const sum = (k: number, plan: number[]) => plan.reduce((a, o, t) => a + guess[k]![t]![o]!, 0);
-    while (out.length < ACORDO.tries) {
+    while (out.length < acordoTries(p)) {
       left.sort((a, b) => Math.min(sum(0, b), sum(1, b)) - Math.min(sum(0, a), sum(1, a)));
       const plan = left.splice(r() < skill ? 0 : roll(r, left.length), 1)[0]!;
       out.push(plan);
@@ -211,7 +225,7 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
       const want = pistasAnswer(p, c);
       const can = c.cells.flatMap((k, i) => (['casa', 'sobrado', 'loja'].includes(k) ? [i] : []));
       const out: number[] = [];
-      while (out.length < 3 && !out.includes(want)) {
+      while (out.length < pistasTries(p) && !out.includes(want)) {
         const left = can.filter((i) => !out.includes(i));
         out.push(r() < 0.1 + skill * 0.7 ? want : left[roll(r, left.length)]!);
       }
@@ -225,7 +239,7 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
     while (!s.done) {
       if (--think <= 0) {
         // Quem presta atenção abre a fila maior; quem se distrai gira sem olhar.
-        const rush = s.queues.findIndex((q) => q[0] !== undefined && p.cars[q[0]]![2]);
+        const rush = s.queues.findIndex((q) => q[0] !== undefined && p.cars[q[0]]![2] === 1);
         const long = s.queues.reduce((a, q, i) => (q.length > s.queues[a]!.length ? i : a), 0);
         const here = s.open < 0 ? 0 : s.queues[s.open]!.length;
         const smart = rush >= 0 ? rush : s.queues[long]!.length > here + 2 || !here ? long : s.open;
@@ -255,6 +269,17 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
           out.push([s.tick, go]);
           s.aim = go;
         }
+        // Com o jato forte pronto, espera haver fogo em volta.
+        if (
+          fumacaReady(s) &&
+          lit.length > 1 &&
+          s.heat[s.aim] &&
+          out.at(-1)![0] < s.tick &&
+          r() < 0.2 + skill
+        ) {
+          out.push([s.tick, FUMACA_BLAST]);
+          fumacaBlast(s);
+        }
         think = 4 + roll(r, 4 + Math.round((1 - skill) * 30));
       }
       fumacaTick(p, s);
@@ -266,7 +291,7 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
     const out: number[] = [];
     let hits = 0;
     p.items.forEach((it, i) => {
-      if (hits === VISTORIA.risks) return;
+      if (hits === vistoriaRisks(p)) return;
       if (r() > (it.risk ? 0.55 + skill * 0.4 : (1 - skill) * 0.45 + 0.02)) return;
       out.push(i);
       if (it.risk) hits++;
@@ -284,7 +309,7 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
         const far = coletaFar(p, at);
         const cost = (b: number) => far[b]! + r() * loose;
         const goal = [...left].map((b) => [cost(b), b] as const).sort((a, b) => a[0] - b[0])[0]![1];
-        const back = coletaFar(p, goal);
+        const back = coletaTo(p, goal);
         while (at !== goal && out.length < p.fuel) {
           const d = [0, 1, 2, 3].find((k) => {
             const to = coletaNext(p, at, k);
@@ -309,9 +334,9 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
       const left = new Set(p.stops);
       const out: number[] = [];
       let at = p.start;
-      const home = coletaFar(p, p.start);
+      const home = coletaTo(p, p.start);
       const walk = (goal: number, keep: boolean) => {
-        const back = coletaFar(p, goal);
+        const back = coletaTo(p, goal);
         while (at !== goal) {
           const d = [0, 1, 2, 3].find((k) => {
             const to = coletaNext(p, at, k);
@@ -377,11 +402,11 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
   troco(p: TrocoPublic, skill, r) {
     const out: number[][] = [];
     for (let t = 0; ;) {
-      const best = trocoBest(trocoDue(p.rounds[out.length]!));
+      const best = trocoBest(trocoDue(p.rounds[out.length]!), p.out);
       t += 2.2 + (1 - skill) * 3 + best.length * (0.75 + (1 - skill) * 0.6) + r();
       if (t > TROCO.time) return out;
       const tray = TROCO.cash.map((_, i) => best.filter((b) => b === i).length);
-      if (r() > 0.6 + skill * 0.36) tray[roll(r, 7)]!++;
+      if (r() > 0.6 + skill * 0.36) tray[6]!++;
       out.push(tray);
     }
   },
@@ -406,7 +431,7 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
   raiox: (p: RaioxPublic, skill, r) =>
     p.images.map((m) => {
       const out: number[] = [];
-      while (out.length < 3 && !out.includes(m.broken)) {
+      while (out.length < raioxTries(p) && !out.includes(m.broken)) {
         const left = RAIOX_PARTS[m.part].bones.map((_, i) => i).filter((i) => !out.includes(i));
         out.push(r() < 0.15 + skill * (m.thin ? 0.6 : 0.75) ? m.broken : left[roll(r, left.length)]!);
       }
@@ -417,7 +442,7 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
     p.travelers.map((t) => (r() < 0.5 + skill / 2 ? (fronteiraCheck(t, p.today) ? 0 : 1) : roll(r, 2))),
 
   obras(p: ObrasPublic, skill, r) {
-    let s = obrasStart();
+    let s = obrasStart(p);
     const out: number[] = [];
     while (!s.over && out.length < OBRAS.max) {
       // Espera a primeira passagem pelo meio e erra alguns passos, conforme a atenção.
@@ -527,7 +552,19 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
       if (asleep !== s.row) {
         const pass = (l: number) => row[l] !== 'carrinho';
         const value = (l: number) =>
-          row[l] === 'correio' ? 3 : row[l] === 'jornal' ? 2 : row[l] === 'livre' ? 1 : pass(l) ? 0 : -9;
+          row[l] === 'coracao'
+            ? s.falls
+              ? 4
+              : 1
+            : row[l] === 'correio'
+              ? 3
+              : row[l] === 'jornal'
+                ? 2
+                : row[l] === 'livre'
+                  ? 1
+                  : pass(l)
+                    ? 0
+                    : -9;
         const next = [0, 1, 2]
           .filter((l) => Math.abs(l - s.lane) <= 1)
           .sort((a, b) => value(b) - value(a))[0]!;

@@ -1766,6 +1766,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-30 — Mini jogos melhorados, um por um: protótipo para avaliar
+
+- **Pedido do dono:** analisar cada jogo e melhorar um por um. Depois, no mesmo dia: "faça um protótipo visual para avaliar primeiro".
+- **Protótipo:** página jogável com 31 melhorias, montada por `scripts/prototipos/melhorias.mjs`. São os 28 mini jogos em 3D e uma amostra dos quizzes, do Despacho e da Memória, com botões para aprovar, pedir mudança e copiar a avaliação.
+- **Na branch, à espera da avaliação:** cinco níveis no lugar de três, escolha entre os níveis já abertos (muda a decisão antiga de que a pessoa não escolhe o nível), estrelas pela nota e uma regra nova por jogo nos níveis 4 e 5. Prêmio e limite de partidas pagas não mudaram. Os Chamados seguem até o nível 3.
+- **Pendente:** a avaliação do dono; programar os quizzes, o Despacho e a Memória; atualizar os docs 10, 42, 43 e 57 e as Novidades; autorização para a main. O deploy pede a manutenção ligada, porque partidas abertas guardam o formato antigo.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

@@ -23,7 +23,7 @@ import {
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
-const { MISTURA, MISTURA_NAMES, misturaCheck } = arcade;
+const { MISTURA, MISTURA_NAMES, misturaCheck, misturaTries } = arcade;
 const COLORS = ['#e0524a', C.gold, '#4f7fc4', '#5dbb57', '#9a7ad6', C.orange];
 /** Cada cor tem um símbolo: ninguém depende só da cor. */
 const symbol = (n: number) =>
@@ -128,7 +128,11 @@ class Lab implements Stage {
   private hidden: THREE.Mesh[] = [];
   private ring: THREE.Mesh;
   private pop: { o: THREE.Object3D; k: number }[] = [];
-  constructor(host: HTMLElement) {
+  constructor(
+    host: HTMLElement,
+    /** Uma prateleira por teste. */
+    rows: number,
+  ) {
     const s = (this.s = new Scene3D(host, { sky: ['#dfeef0', '#9fc0c6'], shadow: 7 }));
     s.light([-4, 11, 12], [0, 4, 0]);
     s.onSize = () =>
@@ -146,7 +150,7 @@ class Lab implements Stage {
     const g = new THREE.Group();
     put(box(40, 40, 0.3, '#b7d0d4'), 0, 4, -1.1, g);
     put(box(3.7, 1, 0.6, C.navy, 0.1), -0.6, 8.4, -0.3, g);
-    for (let r = 0; r < MISTURA.tries; r++) put(box(5, 0.1, 0.9, '#a8764c', 0.03), 0, ROW(r) - 0.06, 0, g);
+    for (let r = 0; r < rows; r++) put(box(5, 0.1, 0.9, '#a8764c', 0.03), 0, ROW(r) - 0.06, 0, g);
     for (const x of [-2.5, 2.5]) put(box(0.12, 8, 0.95, '#8a5f3d', 0.03), x, 3.75, -0.05, g);
     s.scene.add(bake(g));
     for (let i = 0; i < MISTURA.slots; i++) {
@@ -154,7 +158,7 @@ class Lab implements Stage {
       q.castShadow = false;
       this.hidden.push(q);
     }
-    for (let r = 0; r < MISTURA.tries; r++)
+    for (let r = 0; r < rows; r++)
       this.cells.push(
         Array.from({ length: MISTURA.slots }, (_, c) => {
           const at = put(new THREE.Group(), COL(c), ROW(r), 0, s.scene);
@@ -217,8 +221,9 @@ class Lab implements Stage {
 const EMPTY = (): (number | null)[] => Array(MISTURA.slots).fill(null);
 export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
   const shell = useShell();
+  const most = misturaTries(board);
   const [host, lab] = useStage((el) => {
-    const l = new Lab(el);
+    const l = new Lab(el, most);
     l.row(0, EMPTY());
     return l;
   });
@@ -263,7 +268,7 @@ export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
     const { right, near } = misturaCheck(board.formula, g);
     lab.current?.result(tries, right, near);
     const won = right === MISTURA.slots;
-    if (won || tries + 1 >= MISTURA.tries) {
+    if (won || tries + 1 >= most) {
       setEnd(won ? 'Fórmula certa!' : 'Acabaram os testes');
       lab.current?.reveal(board.formula);
       play(won ? 'venceu' : 'perdeu');
@@ -286,8 +291,8 @@ export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
       <div className="ca-host" ref={host} onPointerDown={down} />
       <Hud>
         <Clock seconds={200} onEnd={() => shell.finish(moves.current)} />
-        <Chip icon={<FlaskConical size={20} />} note={`de ${MISTURA.tries}`}>
-          {Math.min(tries + 1, MISTURA.tries)}
+        <Chip icon={<FlaskConical size={20} />} note={`de ${most}`}>
+          {Math.min(tries + 1, most)}
         </Chip>
         <Gap />
         <div className="arc-chip mi-key">

@@ -1,8 +1,8 @@
 import { arcade, DECISIONS, EMBLEMS, type MinigameId } from '@nd/shared';
-import { ArrowLeft, ChevronLeft, Check, RotateCcw, ScrollText, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, Check, Lock, RotateCcw, ScrollText, Trophy, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
-import { ARCADE_RULES, arcadeSummary } from '../arcade/info';
+import { ARCADE_NEWS, ARCADE_RULES, arcadeSummary } from '../arcade/info';
 import { navigate, useBack } from '../router';
 import { money } from '../format';
 import { Button, Card, LoadFail, Spinner, ProgressBar } from '../ui';
@@ -12,7 +12,7 @@ import { BEAT, Count, FinaleView } from '../ui/Finale';
 import { useExplain } from '../ui/Hint';
 import { buzz, GAME_SCENES, play, useAmbient } from '../sound';
 import { useCountdown, useRounds, Verdict } from './rounds';
-import { PhaseMap, phaseFinale, phaseGifts, PhaseRanking, type PhaseMapInfo } from './PhaseMap';
+import { PhaseMap, phaseFinale, phaseGifts, PhaseRanking, Stars, type PhaseMapInfo } from './PhaseMap';
 import './Minigame.css';
 
 // Os jogos em 3D só baixam quando alguém começa uma partida.
@@ -38,8 +38,9 @@ export interface MinigameInfo {
   ownCapCents: number | null;
   ownCapLeftCents: number | null;
   ready: boolean;
-  /** Novos mini jogos: o nível em que a pessoa está neste jogo. */
+  /** Novos mini jogos: o nível mais alto aberto e a melhor nota em cada um, do 1 ao 5. */
   level?: arcade.ArcadeLevel;
+  best?: number[];
   /** Jogo com mapa de fases (Feira e Balões): quantas são; `level` é a fase aberta. */
   phases?: number;
   /** Jogo de carreira (doc 43): de quem é, quanto XP dá e se está fechado para a pessoa. */
@@ -312,7 +313,9 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
             today={today}
             error={error}
             busy={phase.step === 'starting'}
-            onStart={() => void start()}
+            pick={pick}
+            onPick={setPick}
+            onStart={() => void start(game.best ? (pick ?? game.level) : undefined)}
           />
         ) : null}
         {phase.step === 'play' && isQuiz(game.id) ? (
@@ -366,7 +369,8 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
             result={phase.result}
             map={map}
             onAgain={(next) => {
-              setPick(next ?? null);
+              // Quem estava no nível mais alto segue para o que abrir; quem escolheu outro continua nele.
+              setPick(next ?? (game.phases || pick === game.level ? null : pick));
               setPhase({ step: 'intro' });
               // Nível e prêmio do dia podem ter mudado com esta partida.
               api<{ items: MinigameInfo[] }>('/minigames')
@@ -386,15 +390,22 @@ function Intro({
   today,
   error,
   busy,
+  pick,
+  onPick,
   onStart,
 }: {
   game: MinigameInfo;
   today: { earnedCents: number; capCents: number } | null;
   error: string | null;
   busy: boolean;
+  /** Nível escolhido entre os abertos; nulo é o mais alto. */
+  pick: number | null;
+  onPick: (n: number) => void;
   onStart: () => void;
 }) {
   const explain = useExplain();
+  const level = pick ?? game.level ?? 1;
+  const news = game.best && level > 3 ? ARCADE_NEWS[game.id as arcade.ArcadeId] : undefined;
   const capLeft = game.ownCapLeftCents ?? (today ? Math.max(0, today.capCents - today.earnedCents) : null);
   const prize = game.career
     ? `${game.xp} XP de ${game.career.name}`
@@ -423,10 +434,16 @@ function Intro({
                   : ''}
         </p>
       </div>
+      {game.best ? <Levels best={game.best} open={game.level!} pick={level} onPick={onPick} /> : null}
       <ul className="mg-rules">
         {RULES[game.id].map((r) => (
           <li key={r}>{r}</li>
         ))}
+        {news ? (
+          <li>
+            <b>Novo neste nível:</b> {news}
+          </li>
+        ) : null}
         {game.career ? <li>Nota mínima de {game.passScore}% para valer o XP do dia.</li> : null}
         {game.rewardKind === 'democratas_por_nota' ? (
           <li>Nota mínima de {game.passScore}% para receber. O prêmio acompanha a nota.</li>
@@ -462,6 +479,45 @@ function Intro({
         <div className="mg-error">Este mini jogo ainda não tem conteúdo. Avise a administração.</div>
       )}
     </>
+  );
+}
+
+/** Os cinco níveis do jogo, com as estrelas de cada um. Só os abertos podem ser escolhidos. */
+function Levels({
+  best,
+  open,
+  pick,
+  onPick,
+}: {
+  best: number[];
+  open: number;
+  pick: number;
+  onPick: (n: number) => void;
+}) {
+  const mine = best[pick - 1]!;
+  return (
+    <section className="mg-levels" aria-label="Nível">
+      <div>
+        {best.map((n, i) => (
+          <button
+            key={i}
+            disabled={i >= open}
+            aria-pressed={pick === i + 1}
+            aria-label={i < open ? `Nível ${i + 1}, melhor nota ${n}%` : `Nível ${i + 1}, fechado`}
+            onClick={() => onPick(i + 1)}
+          >
+            <b>{i + 1}</b>
+            {i < open ? <Stars n={arcade.scoreStars(n)} size={13} /> : <Lock size={15} />}
+          </button>
+        ))}
+      </div>
+      <p>
+        {mine ? `Sua melhor nota no nível ${pick}: ${mine}%.` : `Nível ${pick}, ainda sem nota.`}
+        {pick === open && open < best.length
+          ? ` Com ${arcade.ARCADE_LEVEL_UP_SCORE}% você abre o nível ${open + 1}.`
+          : ''}
+      </p>
+    </section>
   );
 }
 
@@ -738,7 +794,10 @@ function Result({
         previousBest: result.previousBest,
         rounds: rounds?.length,
         // Só quem jogou no próprio nível abre o próximo.
-        levelUpScore: arc && played < 3 && played === game.level ? arcade.ARCADE_LEVEL_UP_SCORE : undefined,
+        levelUpScore:
+          arc && played < arcade.ARCADE_LEVELS.length && played === game.level
+            ? arcade.ARCADE_LEVEL_UP_SCORE
+            : undefined,
       });
   const gifts = phased ? phaseGifts(game.id, phased, map) : [];
   const parcels = result.accelerators?.units ?? 0;

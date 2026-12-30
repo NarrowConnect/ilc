@@ -7,7 +7,7 @@ import { bake, ball, beam, box, C, cap, cyl, flat, mesh, put, Scene3D, sign, THR
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
-const { VISTORIA, VISTORIA_ITEMS } = arcade;
+const { VISTORIA_ITEMS, vistoriaRisks } = arcade;
 type Item = arcade.VistoriaItemId;
 type P3 = [number, number, number];
 const DARK = '#2c3442';
@@ -350,8 +350,10 @@ export function Vistoria({ board }: GameProps<arcade.VistoriaPublic>) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const tree = board.theme === 'gato';
+  const total = vistoriaRisks(board);
+  const word = ['quatro', 'cinco', 'seis'][total - 4]!;
   const hits = marked.filter((i) => board.items[i]!.risk).length;
-  const over = hits >= VISTORIA.risks;
+  const over = hits >= total;
   const pick = (i: number) => {
     if (!shell.live || over || marked.includes(i)) return;
     const list = [...marked, i];
@@ -359,7 +361,7 @@ export function Vistoria({ board }: GameProps<arcade.VistoriaPublic>) {
     setMarked(list);
     play(ok ? 'certo' : 'erro');
     if (!ok) buzz(60);
-    if (ok && hits + 1 >= VISTORIA.risks) timer.current = setTimeout(() => shell.finish(list), 1900);
+    if (ok && hits + 1 >= total) timer.current = setTimeout(() => shell.finish(list), 1900);
   };
   const last = marked[marked.length - 1];
   const it = last === undefined ? null : board.items[last]!;
@@ -385,7 +387,7 @@ export function Vistoria({ board }: GameProps<arcade.VistoriaPublic>) {
       <Hud>
         <Clock seconds={60} always onEnd={() => shell.finish(marked)} />
         <Gap />
-        <Chip icon={<ShieldAlert size={20} />} note={`de ${VISTORIA.risks}`}>
+        <Chip icon={<ShieldAlert size={20} />} note={`de ${total}`}>
           {hits}
         </Chip>
       </Hud>
@@ -412,8 +414,8 @@ export function Vistoria({ board }: GameProps<arcade.VistoriaPublic>) {
                   ? 'Galho grosso, inteiro e com folhas aguenta a escada.'
                   : 'Procure o que está quebrado, bloqueado, vazando ou solto.'
                 : tree
-                  ? 'Marque os quatro: seco, rachado ou fino demais.'
-                  : 'São quatro riscos. Toque em cada um.'}
+                  ? `Marque os ${word}: seco, rachado ou fino demais.`
+                  : `São ${word} riscos. Toque em cada um.`}
           </p>
         </div>
       </div>
