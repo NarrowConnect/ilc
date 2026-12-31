@@ -402,3 +402,8 @@
   font-size: 14px;
   font-weight: 700;
 }
+
+/* Obra do bairro à vista no pé do mapa (doc 62) */
+.world-banner.site-strip {
+  padding: 0;
+}

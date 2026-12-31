@@ -18,6 +18,14 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'obra-a-vista',
+    art: 'obras',
+    title: 'Trabalhe na obra do bairro',
+    text: 'A obra em andamento agora aparece no pé do Mundo. Cumpra uma missão e dê o seu dia.',
+    route: '/bairro#obra',
+    needs: 'bairro',
+  },
+  {
     id: 'avisos-lembrados',
     art: 'cidade',
     title: 'Seus avisos continuam ligados',

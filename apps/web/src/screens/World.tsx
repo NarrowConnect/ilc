@@ -60,6 +60,7 @@ import { TopBar } from '../shell';
 import { Button, Card, Field, LoadFail, Sheet, Spinner, Tabs, useToast } from '../ui';
 import { Act, ConfirmButton, useExplain, useHold, type HintInfo } from '../ui/Hint';
 import { VoteChip, voteOf } from '../ui/VoteCall';
+import { SiteStrip } from '../ui/WorkDay';
 import { useToday } from '../today';
 import { firmKind } from '../world/models';
 import { kindThumbs } from '../world/thumbs';
@@ -211,7 +212,8 @@ const PAGE_ICON: Record<string, ReactNode> = {
 export default function World() {
   const { me } = useSession();
   const isAdmin = me?.user.roles.includes('admin') ?? false;
-  const vote = voteOf(useToday('/mundo'));
+  const today = useToday('/mundo');
+  const vote = voteOf(today);
   const toast = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<WorldView | null>(null);
@@ -1054,6 +1056,10 @@ export default function World() {
           </div>
         ) : null}
 
+        {today?.site && objects?.length && !pending && !tool && !choosing && !page && !pop ? (
+          <SiteStrip site={today.site} />
+        ) : null}
+
         {pop && at ? (
           <Popover x={at.x} y={at.y} onClose={() => (pop.type === 'confirm' ? endTool() : setPop(null))}>
             {pop.type === 'object' ? objectPop(selected ?? pop.obj) : null}
@@ -1166,11 +1172,19 @@ export default function World() {
                   ? 'Fechado. Abra em Administrar'
                   : land.town.voting
                     ? 'Escolha a próxima obra'
-                    : land.town.works.some((w) => !w.done)
-                      ? 'Atributos e a obra em andamento'
+                    : land.town.works.some((w) => !w.done) || land.town.upgrading.length
+                      ? 'Ajude na obra em andamento'
                       : 'Atributos e obras prontas'
               }
-              onClick={() => navigate(land.town.voting ? '/bairro#votacao' : '/bairro')}
+              onClick={() =>
+                navigate(
+                  land.town.voting
+                    ? '/bairro#votacao'
+                    : land.town.works.some((w) => !w.done) || land.town.upgrading.length
+                      ? '/bairro#obra'
+                      : '/bairro',
+                )
+              }
             />
           ) : null}
           {techs.length ? (

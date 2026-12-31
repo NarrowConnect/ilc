@@ -3032,3 +3032,17 @@ button.trait {
     animation: none;
   }
 }
+
+/* Missões: para onde vai o trabalho de hoje (doc 62) */
+.site-card {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}

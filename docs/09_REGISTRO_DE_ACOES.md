@@ -1787,6 +1787,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-31 — Obra do bairro e trabalho à vista
+
+- **Pedido do dono:** "ajudar nas obras" e "trabalhar" estão ocultos; fazer uma varredura e aprimorar.
+- **Feito:** faixa da obra no pé do Mundo, trabalhar na obra como próximo passo do Início, Trabalhar antes do material na tela da obra, a obra no alto das Missões e a linha Trabalhar hoje no Cidadão ([doc 62](62_MECANICAS_A_VISTA.md)).
+- **Escolha nossa:** a faixa some depois que a pessoa usa o dia. O Início não ganhou cartão novo.
+- **Onde:** `core/town.ts`, `core/today.ts`, `core/plan.ts`, `ui/WorkDay.tsx`, `World.tsx`, `Town.tsx`, `Careers.tsx` e `Citizen.tsx`. Sem migration e sem APK novo.
+- **Pendente:** o dono avaliar a proposta para as outras mecânicas (doc 62, seção 4) e autorizar a `main`; depois, deploy de `ilc-api` e `ilc`, nessa ordem.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

@@ -57,6 +57,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | **Guia de continuidade (conversa nova começa aqui)**      | `docs/48_GUIA_DE_CONTINUIDADE.md`                                        |
 | Miniaturas do bairro, promoção e serviços militares       | `docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`                           |
 | Revisão da experiência do jogador e atalhos do Mundo      | `docs/50_REVISAO_DE_UX.md`                                               |
+| Mecânicas à vista: obra, trabalho e o que falta mostrar   | `docs/62_MECANICAS_A_VISTA.md`                                           |
 | Constituição para ler e hino                              | `docs/54_CONSTITUICAO_E_HINO.md`                                         |
 | Feira Nacional: fases, peças, ajudas e dificuldade        | `docs/55_FEIRA_NACIONAL.md`                                              |
 | Balões da Praça e peças comuns dos mapas de fases         | `docs/56_BALOES_DA_PRACA.md`                                             |

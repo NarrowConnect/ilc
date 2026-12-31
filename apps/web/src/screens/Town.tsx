@@ -3,7 +3,6 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
-  ChevronRight,
   Clock,
   Factory,
   GraduationCap,
@@ -27,6 +26,7 @@ import { play } from '../sound';
 import { Button, Card, Field, LoadFail, Pill, ProgressBar, Spinner, Tabs, Toggle, useToast } from '../ui';
 import { celebrate } from '../ui/celebrate';
 import { ConfirmButton, useExplain } from '../ui/Hint';
+import { WorkDay } from '../ui/WorkDay';
 import { siteKind } from '../world/models';
 import { kindThumbs } from '../world/thumbs';
 import { ATTR_ICONS, attrInfo, givesText, signedPct, type CityAttribute, type Gives } from './city-parts';
@@ -449,6 +449,7 @@ function Site({
       return 'Seu dia de trabalho entrou na obra';
     });
 
+  const canWork = today === 'pronto' && w.done.work < w.needs.work;
   const want: TownMaterial = w.needs.tabua > w.done.tabua ? 'tabua' : 'aco';
   const rows: [string, number, number, string][] = [
     [PRODUCTS.tabua.name, w.done.tabua, w.needs.tabua, ''],
@@ -501,6 +502,17 @@ function Site({
         </Card>
       ) : null}
 
+      {w.done.work < w.needs.work ? (
+        <section className="stack">
+          <h3 className="sec">Trabalhar na obra</h3>
+          <WorkDay
+            day={today === 'obra' || today === 'projeto' ? 'usado' : today}
+            busy={busy}
+            run={workDay}
+          />
+        </section>
+      ) : null}
+
       {w.needs.tabua > w.done.tabua || w.needs.aco > w.done.aco ? (
         <section className="stack">
           <h3 className="sec">Entregar material</h3>
@@ -543,6 +555,7 @@ function Site({
                     />
                   </Field>
                   <ConfirmButton
+                    variant={canWork ? 'secondary' : 'primary'}
                     disabled={busy || !valid}
                     info={{
                       icon: <PackageCheck />,
@@ -574,41 +587,6 @@ function Site({
           <Button block variant="secondary" onClick={() => navigate(`/recursos#${want}`)}>
             <ShoppingBasket size={20} /> Comprar recursos do dia
           </Button>
-        </section>
-      ) : null}
-
-      {w.done.work < w.needs.work ? (
-        <section className="stack">
-          <h3 className="sec">Trabalhar na obra</h3>
-          {today === 'pronto' ? (
-            <ConfirmButton
-              variant={best ? 'secondary' : 'primary'}
-              disabled={busy}
-              info={{
-                icon: <Hammer />,
-                title: 'Dar o dia de hoje à obra',
-                text: 'Sua missão de hoje vale um dia de trabalho. Ele vai para esta obra ou para um projeto nacional, não para os dois.',
-                action: { label: 'Trabalhar na obra', run: workDay },
-              }}
-            >
-              Dar o meu dia de trabalho
-            </ConfirmButton>
-          ) : today === 'sem_missao' ? (
-            <div className="list">
-              <button className="it" onClick={() => navigate('/carreiras')}>
-                <GraduationCap size={22} color="var(--muted)" />
-                <span className="grow">Cumpra hoje uma missão da sua carreira para trabalhar aqui.</span>
-                <ChevronRight size={18} color="var(--muted)" />
-              </button>
-            </div>
-          ) : (
-            <p className="row" style={{ margin: 0 }}>
-              <Check size={20} color="var(--ok)" />
-              {today === 'obra'
-                ? 'Seu dia de hoje já está na obra. Volte amanhã.'
-                : 'Seu dia de hoje foi para um projeto nacional.'}
-            </p>
-          )}
         </section>
       ) : null}
 

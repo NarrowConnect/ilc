@@ -49,6 +49,8 @@ export interface TodayData {
   items: TodayItem[];
   badges: { governo: number; conflito: number; cidadao: number };
   notifications: number;
+  /** Obra do bairro que aceita ajuda agora; a API antiga não manda. */
+  site?: { name: string; done: number; need: number; day: 'usado' | 'pronto' | 'sem_missao' } | null;
   /** Partes do jogo que a administração já abriu; a API antiga não manda. */
   open?: string[];
 }

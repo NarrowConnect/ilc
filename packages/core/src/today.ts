@@ -176,7 +176,7 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
           kind: 'missao',
           title: `Missão pronta: ${it.title}`,
           detail: `Resgate ${it.xp} XP de trabalho`,
-          route: '/carreiras',
+          route: `/carreiras#missoes/${career}`,
           deadline: null,
         });
     // Promoção pronta. Quem já está na fila não tem o que fazer: a vaga sai sozinha.
@@ -285,6 +285,8 @@ export async function todayForYou(db: Db, userId: string, isAdmin: boolean, tz: 
   const notifications = await feedNotificationCount(db, userId);
   return {
     items,
+    /** Obra do bairro que aceita ajuda agora: sempre à vista no Mundo e em Missões, mesmo sem pendência. */
+    site: town.site,
     /** Avisos de curtida e comentário ainda não lidos (sino do Início). */
     notifications,
     /** Contadores do menu de baixo, por aba. Início não tem: ele mostra a lista inteira. */
