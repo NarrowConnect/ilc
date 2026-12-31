@@ -1742,6 +1742,17 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-31 — Jogo aberto por atalho não fechava
+
+- **Relato do dono:** depois do XP diário da carreira militar, o Vigia do Radar ficava "travando e saindo".
+- **Causa:** o jogo aberto por atalho (o Treino do Conflito, por exemplo) deixava `#radar` no endereço. Ao fechar, a tela Jogos lia o atalho de novo e reabria o jogo, sem fim. Valia para todo jogo aberto por atalho e não dependia do XP.
+- **Feito:** o atalho é lido uma vez e apagado do endereço. Fechar leva a Jogos, e voltar de novo leva à tela de antes ([doc 35](35_LAYOUT_REFINADO.md), seção 4).
+- **Conferido:** defeito repetido no navegador antes da correção e ausente depois, com Radar, Campo Seguro, Quiz Constitucional e Feira, pelo voltar do Android (imitado), pelo do navegador, pela seta e por "Sair sem prêmio".
+- **Onde:** `takeHash()` em `back.ts` e `router.ts`; `Games.tsx`. Sem migration e sem APK novo.
+- **Pendente:** autorização do dono para a `main`; depois, deploy só do `ilc`.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

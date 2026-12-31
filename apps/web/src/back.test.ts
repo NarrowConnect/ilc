@@ -150,6 +150,22 @@ describe('botão voltar', () => {
     expect(nav.press(true)).toBe('sair');
   });
 
+  it('o atalho do endereço vale uma vez: fechar o jogo e voltar não o traz de novo', () => {
+    const b = browser();
+    const nav = createBack(b.win);
+    nav.navigate('/conflito');
+    nav.navigate('/jogos#radar');
+    expect(nav.takeHash()).toBe('radar');
+    layer(nav, 'jogo', []);
+    settle();
+    expect(nav.press(false)).toBe('fechou');
+    settle();
+    expect([b.url(), nav.takeHash()]).toEqual(['/jogos', '']);
+    nav.press(false);
+    settle();
+    expect(b.url()).toBe('/conflito');
+  });
+
   it('tela aberta direto por um aviso volta para o Início', () => {
     const b = browser();
     b.win.history.replaceState(null, '', '/justica');
