@@ -1830,7 +1830,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** protótipo tocável com oito telas e uma prancha de peças no Claude Design, e 14 quadros em camadas editáveis no Figma ([doc 64](64_IDENTIDADE_VISUAL.md)).
 - **Escolha nossa:** a ideia da repartição, com papel, carimbo e selo, em que cada ação deixa uma marca. Parte do Despacho, que o dono aprovou.
 - **Onde:** `scripts/prototipos/identidade/`. Nada mudou no aplicativo.
-- **Pendente:** o dono dizer se a direção serve; medir em celular fraco.
+- **Resposta do dono:** ficou muito longe do low poly.
+
+## 2026-12-31 — Identidade visual: dez estilos low poly
+
+- **Pedido do dono:** dez estilos que combinem com o low poly, para decidir.
+- **Feito:** uma página para tocar, com a tela Início e a obra do posto de saúde em cada estilo ([doc 64](64_IDENTIDADE_VISUAL.md), seção 0). As peças são os modelos do próprio mapa, com outro material.
+- **Onde:** `scripts/prototipos/identidade3d/`. Nada mudou no aplicativo.
+- **Pendente:** o dono escolher um estilo, ou misturar; depois, desenhar as outras telas; medir em celular fraco.
 
 ## Próximos passos (em ordem)
 

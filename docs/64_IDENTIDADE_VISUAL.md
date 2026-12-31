@@ -10,6 +10,30 @@ Pedido do dono em 31/12/2026: um design único para todos os elementos do jogo, 
 ![Telas](assets/identidade/telas.jpg)
 ![Peças](assets/identidade/pecas.jpg)
 
+## 0. Segunda rodada: dez estilos low poly (31/12/2026)
+
+O dono achou a proposta de papel **muito longe do low poly** do mapa e pediu dez estilos que combinem, para escolher. **As seções 1 a 4 valem só para a proposta de papel, que ele recusou.**
+
+- Para tocar e comparar no celular: [página dos dez estilos](https://claude.ai/artifact/3pfTGL5pR6AYmdmNrw5QjT)
+- Fonte: `scripts/prototipos/identidade3d/` (`pecas3d.mjs` fotografa as peças com os modelos, as cores e a luz do Mundo; `estilos.mjs` desenha cada estilo; `pagina.mjs` monta a página).
+
+![Dez estilos](assets/identidade/dez-estilos.jpg)
+
+| Nº | Estilo | Ideia | Ponto forte |
+| -- | ------ | ----- | ----------- |
+| 1 | Maquete | As telas são blocos da mesma cidade, com espessura e sombra. | É a que mais parece uma continuação do mapa. |
+| 2 | Ilhas no céu | Cada parte do jogo é uma ilha que flutua, com as informações em volta. | Leve, com muito céu e espaço livre. |
+| 3 | Pedra lapidada | Botões e cartões são joias facetadas que brilham quando você toca. | O mais chamativo para prêmio e conquista. |
+| 4 | Origami | Tudo é papel dobrado. As telas desdobram e as casas nascem de uma dobra. | O mais delicado, com jeito de feito à mão. |
+| 5 | Tabuleiro | O jogo vira um tabuleiro de madeira, com peças pintadas e um caminho a seguir. | As regras ficam fáceis de entender. O dia é uma trilha. |
+| 6 | Blocos de encaixe | Tudo é brinquedo de montar. Cada toque encaixa uma peça com um estalo. | O mais divertido, ótimo para obra e construção. |
+| 7 | Azulejo de Brasília | Painéis de azulejo em azul, branco e amarelo, com prédios em poucas cores. | O mais brasileiro e o mais diferente de outros jogos. |
+| 8 | Planta que ganha vida | O que falta fazer é só um desenho técnico. O que você conclui ganha cor e volume. | Mostra o progresso sem precisar de texto. |
+| 9 | Medalha esmaltada | Metal dourado em relevo e esmalte, sobre o fundo escuro. | O mais perto do visual de hoje. É a mudança mais suave. |
+| 10 | Vidro sobre a cidade | A cidade fica sempre à vista, e as telas são lâminas de vidro por cima. | O mapa vira a estrela de todas as telas. |
+
+Nossa recomendação: a **Maquete** como base, com a ideia da **Planta** para o que ainda falta fazer. Falta o dono escolher.
+
 ## 1. A ideia
 
 O jogo vira a mesa de trabalho de uma repartição da Nação. Tudo é papel, carimbo, selo, tijolo e pasta de arquivo. **Cada ação deixa uma marca** no papel.
