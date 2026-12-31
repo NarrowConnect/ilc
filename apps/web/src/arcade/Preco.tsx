@@ -22,7 +22,8 @@ import {
   walk,
 } from './kit';
 import type { Person } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { PRAISE_TOP, praiseOf, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { PRECO } = arcade;
@@ -234,6 +235,7 @@ function Forecast({ d, price, help }: { d: arcade.PrecoDay; price: number; help?
 
 export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
   const shell = useShell();
+  const [praise, say] = usePraise();
   const [host, market] = useStage((el) => new Market(el));
   const [at, setAt] = useState(0);
   const [price, setPrice] = useState(450);
@@ -261,7 +263,11 @@ export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
     setNotes([...notes, arcade.precoGrade(d, price)]);
     market.current?.sell(d, r);
     play('sino');
-    timer.current = setTimeout(() => play(arcade.precoGrade(d, price) >= 60 ? 'certo' : 'erro'), 1500);
+    const grade = arcade.precoGrade(d, price);
+    timer.current = setTimeout(() => {
+      play(grade >= 60 ? 'certo' : 'erro');
+      say(praiseOf(grade));
+    }, 1500);
   };
   const next = () => {
     if (!shell.live) return;
@@ -290,6 +296,7 @@ export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
           {notes.length ? Math.round(notes.reduce((a, n) => a + n, 0) / notes.length) : 0}
         </Chip>
       </Hud>
+      <Pop note={praise} top={PRAISE_TOP} />
       <div className="ca-sky">
         <Sky size={18} />
         <span>

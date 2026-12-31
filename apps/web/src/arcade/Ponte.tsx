@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, ball, box, C, cyl, ease, mesh, put, Scene3D, sign, THREE, town } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { praiseOf, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 import { motor } from '../sound';
 
@@ -241,6 +242,7 @@ class Span implements Stage {
 
 export function Ponte({ board }: GameProps<arcade.PontePublic>) {
   const shell = useShell();
+  const [praise, cheer] = usePraise();
   const [host, span] = useStage((el) => new Span(el, board));
   const [sizes, setSizes] = useState<number[]>(() => PONTE_BEAMS.map(() => 1));
   const [tests, setTests] = useState(0);
@@ -313,16 +315,24 @@ export function Ponte({ board }: GameProps<arcade.PontePublic>) {
     setTests(n);
     span.current.go(sizes, (ok) => {
       if (ok || n >= PONTE.tests) {
+        if (ok) {
+          // A mesma conta do servidor: material de sobra e testes a mais tiram pontos.
+          const how = praiseOf(arcade.ponte.replay(board, null, moves.current).score);
+          cheer(how, how === 'perfeito' ? undefined : 'Menos material e menos testes valem mais');
+        }
         setSay(ok ? 'A ponte aguentou!' : 'Acabaram os testes');
         play(ok ? 'venceu' : 'perdeu');
         timer.current = setTimeout(() => shell.finish(moves.current), 1700);
         return;
       }
       setBusy(false);
+      const weak = arcade.ponteNeed(board).filter((need, i) => sizes[i]! < need).length;
       setSay(
-        (board.tips ?? 0) > 2
-          ? 'Vermelha: engrosse até o que está escrito. Azul: pode afinar'
-          : 'Vermelha: passou de 100%, engrosse. Azul: pode afinar',
+        weak < 4
+          ? `Quase! ${weak > 1 ? `Só ${weak} vigas cederam` : 'Só uma viga cedeu'}. Engrosse ${weak > 1 ? 'as vermelhas' : 'a vermelha'}`
+          : (board.tips ?? 0) > 2
+            ? 'Vermelha: engrosse até o que está escrito. Azul: pode afinar'
+            : 'Vermelha: passou de 100%, engrosse. Azul: pode afinar',
       );
     });
   };
@@ -338,6 +348,7 @@ export function Ponte({ board }: GameProps<arcade.PontePublic>) {
         <Chip icon={<Truck size={20} />}>{board.load.toFixed(1).replace('.', ',')} t</Chip>
         <Chip note={`de ${PONTE.tests}`}>Teste {Math.min(PONTE.tests, busy ? tests : tests + 1)}</Chip>
       </Hud>
+      <Pop note={praise} />
       <div className="po-foot">
         <div className="po-key">
           <span>

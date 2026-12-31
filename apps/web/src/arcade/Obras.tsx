@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, ease, flat, lerp, PARTY, put, Scene3D, Sparks, THREE, town } from './kit';
-import { Chip, Clock, Gap, Hud, Tip } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop, Tip } from './Shell';
+import { PRAISE_TOP, praiseCut, usePraise, type Praise } from './praise';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
-const { OBRAS, obrasDrop, obrasHook, obrasStart } = arcade;
+const { OBRAS, obrasDrop, obrasHook, obrasPerfect, obrasStart } = arcade;
 const U = 3.1 / OBRAS.width;
 const H = 1.09;
 const DEEP = 2.7;
@@ -41,7 +42,15 @@ class Tower implements Stage {
   private hook: THREE.Mesh;
   private crane = new THREE.Group();
   private guide: THREE.Mesh;
-  private drop: { m: THREE.Mesh; y: number; t: number; miss: boolean; x: number } | null = null;
+  private drop: {
+    m: THREE.Mesh;
+    y: number;
+    t: number;
+    miss: boolean;
+    x: number;
+    how: Praise;
+    late: boolean;
+  } | null = null;
   private bits: { m: THREE.Mesh; vx: number; vy: number; r: number }[] = [];
   private y = 0;
   private wide = 1;
@@ -53,7 +62,7 @@ class Tower implements Stage {
     host: HTMLElement,
     private p: arcade.ObrasPublic,
     private shell: () => Shell,
-    private tell: (s: arcade.ObrasState, perfect: boolean) => void,
+    private tell: (s: arcade.ObrasState, how: Praise | null, late: boolean) => void,
   ) {
     this.st = obrasStart(p);
     const s = (this.s = new Scene3D(host, {
@@ -139,13 +148,16 @@ class Tower implements Stage {
     this.moves.push(tick);
     const st = (this.st = obrasDrop(this.p, old, tick));
     const miss = st.floors === old.floors;
+    const how = praiseCut(st.cut, obrasPerfect(this.p, old.floors), old.w);
+    // Passou do meio para o lado em que ia: era para soltar antes.
+    const late = (x - old.x) * (x - obrasHook(this.p, old.floors, tick - 1)) > 0;
     this.from = now + OBRAS.settle * OBRAS.tickMs;
-    this.drop = { m: this.hook, y, t: 0, miss, x: x * U };
+    this.drop = { m: this.hook, y, t: 0, miss, x: x * U, how, late };
     play('tecla');
   }
   /** O andar encostou: corta a sobra, comemora ou deixa cair. */
   private land() {
-    const { m, y, miss, x } = this.drop!;
+    const { m, y, miss, x, how, late } = this.drop!;
     const st = this.st;
     const scene = this.s.scene;
     const color = PAINT[(st.floors + (miss ? 0 : 3)) % 4]!;
@@ -153,7 +165,7 @@ class Tower implements Stage {
       this.bits.push({ m, vx: x > 0 ? 1.6 : -1.6, vy: 0, r: x > 0 ? -1.8 : 1.8 });
       play('erro');
       buzz(120);
-      this.tell(st, false);
+      this.tell(st, null, late);
       setTimeout(() => this.shell().finish(this.moves), 1100);
       return;
     }
@@ -177,7 +189,7 @@ class Tower implements Stage {
     buzz(perfect ? 25 : 12);
     this.bump = 1;
     this.cheer(st, y, perfect);
-    this.tell(st, perfect);
+    this.tell(st, how, late);
     if (st.over) setTimeout(() => this.shell().finish(this.moves), 900);
     else this.hook = this.lift();
   }
@@ -263,17 +275,29 @@ class Tower implements Stage {
 export function Obras({ board }: GameProps<arcade.ObrasPublic>) {
   const shell = useShell();
   const [st, setSt] = useState(() => obrasStart(board));
-  const [shout, setShout] = useState<{ id: number; text: string; note?: string; hot?: boolean } | null>(null);
+  const [praise, say] = usePraise();
+  const [shout, setShout] = useState<{
+    id: number;
+    text: string;
+    note?: string;
+    hot?: boolean;
+  } | null>(null);
   const [host, game] = useStage(
     (el, sh) =>
-      new Tower(el, board, sh, (s, perfect) => {
+      new Tower(el, board, sh, (s, how, late) => {
         setSt(s);
         if (s.floors === OBRAS.target) {
           setShout({ id: s.floors, text: 'Prédio pronto!', note: 'Continue subindo se quiser', hot: true });
           play('venceu');
           return;
         }
-        if (!perfect) return;
+        if (!how) return;
+        if (how !== 'perfeito') {
+          setShout(null);
+          say(how, late ? 'Solte um pouco antes' : 'Solte um pouco depois');
+          return;
+        }
+        say(null);
         const left = OBRAS.streak - (s.streak % OBRAS.streak);
         setShout({
           id: s.floors,
@@ -302,6 +326,7 @@ export function Obras({ board }: GameProps<arcade.ObrasPublic>) {
           {st.perfects}
         </Chip>
       </Hud>
+      <Pop note={praise} top={PRAISE_TOP} />
       {shout ? (
         <div className={`arc-shout ${shout.hot ? 'hot' : ''}`} key={shout.id}>
           {shout.text}

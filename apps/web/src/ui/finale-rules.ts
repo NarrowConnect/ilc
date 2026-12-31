@@ -41,18 +41,20 @@ export function finaleOf(f: FinaleInput): Finale {
       ? `${points(f.levelUpScore - f.score)} para abrir o próximo nível`
       : stars < 3
         ? `${points((stars === 1 ? 80 : 95) - f.score)} para ${stars + 1} estrelas`
-        : null;
+        : f.score < 100
+          ? `${points(100 - f.score)} para o perfeito`
+          : null;
   const title = !stars
     ? f.passScore - f.score <= 20
-      ? 'Foi por pouco'
+      ? 'Quase!'
       : 'Valeu o treino'
     : f.score === 100
       ? 'Perfeito!'
       : stars === 3
-        ? 'Excelente!'
+        ? 'Quase perfeito!'
         : stars === 2
           ? 'Muito bem!'
-          : 'Conseguiu!';
+          : 'Bom!';
   return {
     stars,
     title,

@@ -5,6 +5,7 @@ import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, ease, flat, put, Scene3D, sign, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud, Tip } from './Shell';
+import { PRAISE, praiseOf } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const COLORS = ['#c08850', C.roofBlue, '#e58a3c', C.purple, C.roofTeal];
@@ -276,6 +277,7 @@ export function Bau({ board }: GameProps<arcade.BauPublic>) {
     truck.current!.set(last, turns.current);
   };
   const stuck = !over.current && arcade.bauStuck(board, st);
+  const how = praiseOf(arcade.bauScore(arcade.bauFill(board, st)));
   const fill = Math.round(arcade.bauFill(board, st) * 100);
   const broken = st.placed.some((o) => o.broken);
   return (
@@ -297,7 +299,7 @@ export function Bau({ board }: GameProps<arcade.BauPublic>) {
       </Hud>
       {over.current ? (
         <div className="arc-shout">
-          {fill === 100 ? 'Baú cheio!' : 'Baú fechado'}
+          {how ? PRAISE[how].text : 'Baú fechado'}
           <small>{broken ? 'Uma caixa frágil amassou' : `${fill}% ocupado`}</small>
         </div>
       ) : (

@@ -19,7 +19,8 @@ import {
   THREE,
   type Person,
 } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { PRAISE_TOP, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { PLANTAO_CASES, PLANTAO_FIRST, PLANTAO_NAMES, PLANTAO_RUSH, plantaoAnswer, plantaoRush } = arcade;
@@ -173,6 +174,7 @@ class Room implements Stage {
 
 export function Plantao({ board }: GameProps<arcade.PlantaoPublic>) {
   const shell = useShell();
+  const [praise, say] = usePraise();
   const [host, room] = useStage((el) => new Room(el, board));
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -199,6 +201,7 @@ export function Plantao({ board }: GameProps<arcade.PlantaoPublic>) {
     play(ok ? 'certo' : 'erro');
     if (ok) setHits(hits + 1);
     else buzz(60);
+    if (!ok && plantaoRush(list[i]!) === plantaoRush(best)) say('pouco', 'A pressa era a mesma', 'Quase!');
     timer.current = setTimeout(
       () => {
         if (at + 1 >= board.rounds.length) return shell.finish(moves.current);
@@ -218,6 +221,7 @@ export function Plantao({ board }: GameProps<arcade.PlantaoPublic>) {
         <Gap />
         <Chip icon={<HeartPulse size={20} />}>{hits}</Chip>
       </Hud>
+      <Pop note={praise} top={PRAISE_TOP} />
       <div className="ca-foot wide">
         <div className="pl-ask" role="status">
           {picked === null

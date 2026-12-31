@@ -1824,6 +1824,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega.
 - **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, com a manutenção ligada; teste em celular; imagens novas dos emblemas da Memória, na próxima etapa.
 
+## 2026-12-31 — Mini jogos: "Bom", "Quase" e "Perfeito"
+
+- **Pedido do dono:** quando a pessoa não fizer perfeito, mostrar um meio-termo nos jogos em que for possível, para aumentar a busca pelo perfeito.
+- **Feito:** aviso na jogada em 12 jogos e título em mais degraus no fim de todas as partidas, com quanto falta para o perfeito ([doc 45](45_MICROINTERACOES.md)). Nota e prêmio não mudaram.
+- **Conferido:** telas em 384 e 320 px e toques ao acaso nos 28 jogos, no nível 5, sem erro. A rodada de toques ao acaso da entrega anterior abriu sempre o Mestre de Obras, por falha do roteiro de teste; esta foi a primeira que passou por todos.
+- **Onde:** `arcade/praise.ts`, 12 telas de `arcade`, `finale-rules.ts` e `PhaseMap.tsx`. Só o site: sem API, sem migration e sem APK novo.
+- **Pendente:** autorização do dono para a `main`; deploy do `ilc`; teste em celular.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

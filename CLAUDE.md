@@ -152,7 +152,7 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Foto de pessoa:** sempre por `Round` ou `useAvatarSrc`, nunca com o endereço montado à mão.
 - **Avisos no celular** (doc 36): só o worker envia, a partir do que já aconteceu. Nunca leve saldo nem texto de outra pessoa. Assunto novo entra em `PUSH_TOPICS`.
 - **Som** (doc 44): botões, abas e avisos já soam sozinhos. Momento importante chama `play()`, tela viva usa `useAmbient()`, e jogo novo entra em `GAME_SCENES`. Nunca toque áudio fora de `src/sound`. A única gravação é o hino (doc 54). Pergunta nova no Quiz Constitucional precisa estar em `constitution-text.ts`.
-- **Microinterações** (doc 45): `Button` e `Spinner` já mostram trabalho e falha sozinhos; falha nunca vira lista vazia. Fim de jogo usa `FinaleView`, `celebrate()` só para conquista de verdade e vibração só por `buzz()`.
+- **Microinterações** (doc 45): `Button` e `Spinner` já mostram trabalho e falha sozinhos; falha nunca vira lista vazia. Fim de jogo usa `FinaleView`, `celebrate()` só para conquista de verdade e vibração só por `buzz()`. Jogada com meio-termo de verdade na regra usa `usePraise()` (`arcade/praise.ts`); nunca invente um "quase".
 - **Manutenção** (doc 51): rota nova já nasce fechada durante a manutenção. A tela é a de `src/maintenance.ts`; partida ao vivo usa `holdMaintenance()`.
 - **Novidades** (doc 51, seção 6): entrega que o jogador percebe ganha um item em `NEWS`, em `apps/web/src/changelog.ts`. O que depende de o admin abrir leva `needs`.
 - **Tarefa que conta avisa na hora** (doc 50): gravação nova que cumpra uma área do plano entra em `movesPlan`, em `net.ts`. Atalho para o Mundo leva ao lugar certo: `/mundo#terreno`, `/mundo#produzir`, `/mundo#empresa/<id>/<aba>` ou `/mundo#pesquisa/<id>`.

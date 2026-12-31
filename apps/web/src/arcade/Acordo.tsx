@@ -21,7 +21,8 @@ import {
   town,
 } from './kit';
 import type { Person } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { PRAISE, PRAISE_TOP, praiseOf, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { ACORDO_STORIES, acordoReact, acordoTries } = arcade;
@@ -187,6 +188,7 @@ class Table implements Stage {
 
 export function Acordo({ board }: GameProps<arcade.AcordoPublic>) {
   const shell = useShell();
+  const [praise, say] = usePraise();
   const story = ACORDO_STORIES[board.story]!;
   const [host, table] = useStage((el) => new Table(el, board));
   const [plan, setPlan] = useState<(number | null)[]>([null, null, null]);
@@ -197,6 +199,7 @@ export function Acordo({ board }: GameProps<arcade.AcordoPublic>) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const ready = !plan.includes(null) && !end;
+  const done = end && last?.sides.every((s) => s.ok) ? praiseOf(arcade.ACORDO_SCORE[tries - 1]!) : null;
   const same = last?.plan === plan.join();
   const propose = () => {
     if (!shell.live || !ready || same) return;
@@ -214,6 +217,8 @@ export function Acordo({ board }: GameProps<arcade.AcordoPublic>) {
       timer.current = setTimeout(() => shell.finish(moves.current), 2000);
     } else {
       setTimeout(() => play('pista'), 250);
+      const open = sides.findIndex((s) => !s.ok);
+      if (sides.some((s) => s.ok)) say('pouco', `Só falta agradar a ${board.sides[open]!.name}`, 'Quase!');
       buzz(30);
     }
   };
@@ -227,7 +232,14 @@ export function Acordo({ board }: GameProps<arcade.AcordoPublic>) {
         <Gap />
         <Clock seconds={150} always onEnd={() => shell.finish(moves.current)} />
       </Hud>
-      {end ? <div className="arc-shout ac-shout">{end}</div> : null}
+      {end ? (
+        <div className="arc-shout ac-shout">
+          {end}
+          {done ? <small>{PRAISE[done].text}</small> : null}
+        </div>
+      ) : (
+        <Pop note={praise} top={PRAISE_TOP} />
+      )}
       <div className="ct-desk ac-desk">
         <div className="ac-sides">
           {board.sides.map((s, i) => {

@@ -6,6 +6,7 @@ import { buzz } from '../spy/tap';
 import { ball, bake, box, C, cyl, ease, flat, put, Scene3D, THREE, town, type Placed } from './kit';
 import { cargaRoute, routeLength, type P2 } from './route';
 import { Chip, Clock, Gap, Hud } from './Shell';
+import { PRAISE, praiseOf } from './praise';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 import { motor } from '../sound';
 
@@ -320,10 +321,12 @@ export function Carga({ board }: GameProps<arcade.CargaPublic>) {
       ),
   );
   const [shout, setShout] = useState<string | null>(null);
+  const whole = Math.floor(st.cargo / 10);
+  const how = st.stage === 2 ? praiseOf(whole) : null;
   useEffect(() => {
     if (!st.stage) return;
-    setShout(st.stage === 1 ? 'Carga no caminhão!' : 'Entregue!');
-  }, [st.stage]);
+    setShout(st.stage === 1 ? 'Carga no caminhão!' : how ? PRAISE[how].text : 'Entregue!');
+  }, [st.stage, how]);
   // Teclado, para quem abre no computador.
   useEffect(() => {
     const on = new Set<string>();
@@ -381,6 +384,7 @@ export function Carga({ board }: GameProps<arcade.CargaPublic>) {
       {shout ? (
         <div className="arc-shout" key={shout}>
           {shout}
+          {st.stage === 2 ? <small>{whole}% da carga chegou inteira</small> : null}
         </div>
       ) : null}
       <Meter meter={meter} loaded={st.stage === 1} />

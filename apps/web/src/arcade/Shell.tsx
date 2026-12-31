@@ -264,13 +264,13 @@ export interface PopNote {
   id: number;
   text: string;
   small?: string;
-  tone?: 'ok' | 'bad' | 'gold';
+  tone?: 'ok' | 'bad' | 'gold' | 'soft';
 }
 export function Pop({ note, top }: { note: PopNote | null; top?: string }) {
   if (!note) return null;
   return (
     <div
-      className={`arc-pop ${note.tone ?? 'ok'}`}
+      className={`arc-pop ${note.tone ?? 'ok'} ${note.small ? 'more' : ''}`}
       key={note.id}
       role="status"
       style={top ? ({ '--pop': top } as CSSProperties) : undefined}

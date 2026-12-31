@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, ease, flat, put, Scene3D, sign, THREE, town } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { PRAISE_TOP, praiseTry, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 import { bicycle, officer } from './team';
 
@@ -180,6 +181,7 @@ class Block implements Stage {
 
 export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
   const shell = useShell();
+  const [praise, say] = usePraise();
   const [spots, setSpots] = useState<{ x: number; y: number }[]>([]);
   const [host, block] = useStage((el) => new Block(el, board, setSpots));
   const [at, setAt] = useState(0);
@@ -202,8 +204,10 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
     setTried(list);
     block.current?.mark(i, ok);
     play(ok ? 'certo' : 'erro');
-    if (ok) setHits(hits + 1);
-    else buzz(60);
+    if (ok) {
+      setHits(hits + 1);
+      say(praiseTry(list.length), list.length > 1 ? `Na ${list.length}ª tentativa` : 'De primeira');
+    } else buzz(60);
     if (!ok && list.length < tries) return;
     if (!ok) block.current?.mark(want, true);
     setOver(true);
@@ -245,6 +249,7 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
         <Gap />
         <Chip icon={<Star size={20} />}>{hits}</Chip>
       </Hud>
+      <Pop note={praise} top={PRAISE_TOP} />
       <div className="ca-foot wide">
         <div className="ca-card pi-card" key={at}>
           <h3>{story.ask}</h3>

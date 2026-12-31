@@ -18,6 +18,13 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'quase-perfeito',
+    art: 'obras',
+    title: 'Falta pouco para o perfeito',
+    text: 'Agora os jogos dizem se a jogada foi boa, quase perfeita ou perfeita. Vá atrás dos 100%.',
+    route: '/jogos',
+  },
+  {
     id: 'cinco-niveis',
     art: 'memoria',
     title: 'Cinco níveis nos mini jogos',

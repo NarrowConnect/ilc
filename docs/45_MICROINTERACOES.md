@@ -44,8 +44,36 @@ As estrelas só mostram a nota: não pagam nada e não ficam guardadas.
 | Meta próxima | Uma frase só, com o passo mais perto: "Falta 1 acerto para 2 estrelas" |
 | Comparação consigo | "Seu novo recorde", contado pelo servidor no mesmo jogo e nível. Nunca contra outras pessoas |
 | Progresso visível | A barra do dia parte de onde estava e avança com o prêmio |
-| Erro sem punição | "Foi por pouco" ou "Valeu o treino", com o que faltou |
+| Erro sem punição | "Quase!" ou "Valeu o treino", com o que faltou |
 | Ponto natural de parada | Com o prêmio do dia completo, o botão dourado passa a ser **Concluir**, e não Jogar de novo |
+
+### Entre o erro e o perfeito (31/12/2026)
+
+Pedido do dono: dar um meio-termo a quem não faz perfeito, para a pessoa buscar o perfeito.
+
+**No fim da partida**, em todos os jogos: "Valeu o treino", "Quase!" (até 20 pontos do mínimo), "Bom!" (60), "Muito bem!" (80), "Quase perfeito!" (95) e "Perfeito!" (só com 100). Com três estrelas e menos de 100, a tela diz quantos pontos faltam para o perfeito.
+
+**Na jogada**, nos 12 jogos em que a regra mede a distância até o perfeito:
+
+| Jogo | O que é medido |
+| --- | --- |
+| Mestre de Obras | O que sobrou para fora, com "Solte um pouco antes" ou "depois" |
+| Ponto a Ponto | A distância da porta até o meio da faixa; freada brusca é "Quase!" |
+| Raio-X e Siga as Pistas | Em qual tentativa acertou |
+| Preço Justo e Mesa do Banco | A nota do dia ou da rodada |
+| Mistura Certa | Falta um frasco, ou só a ordem; no fim, quantos testes usou |
+| Acordo na Mesa | Só um vizinho não aceitou; no fim, quantas propostas usou |
+| Ponte Firme | Até três vigas cederam; no fim, material e testes gastos |
+| Plantão Médico | Errou, mas a pressa era a mesma |
+| Rota da Carga | Quanto da carga chegou inteira |
+| Carga Encaixada | Quanto do baú foi ocupado |
+
+- **Onde:** `apps/web/src/arcade/praise.ts` (`usePraise`, `praiseOf`) e o `Pop` da casca. Jogo novo com jogada graduada usa os dois.
+- **Fora:** jogos em que a jogada só pode estar certa ou errada. Ali o "quase" seria inventado.
+- Nota, prêmio e regras não mudaram.
+- **Corrigido junto:** com movimento reduzido, a palavra no meio da cena sumia antes de dar para ler.
+
+![Avisos nas jogadas](assets/melhoria-dos-jogos/elogios.jpg)
 
 ### O que ficou de fora de propósito
 

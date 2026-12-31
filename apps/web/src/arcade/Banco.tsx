@@ -41,7 +41,8 @@ import {
   town,
   type Person,
 } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { PRAISE_TOP, praiseOf, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { BANCO, BANCO_MOVES, BANCO_NEWS, bancoCan, bancoGrade, bancoStart, bancoStep } = arcade;
@@ -217,6 +218,7 @@ const verdict = (s: arcade.BancoState) => {
 
 export function Banco({ board }: GameProps<arcade.BancoPublic>) {
   const shell = useShell();
+  const [praise, say] = usePraise();
   const [st, setSt] = useState(() => bancoStart(board));
   const [host, desk] = useStage((el) => new Desk(el, bancoStart(board)));
   const [at, setAt] = useState(0);
@@ -239,6 +241,7 @@ export function Banco({ board }: GameProps<arcade.BancoPublic>) {
     setLog([...log, bancoGrade(next)]);
     if (bancoGrade(next) === 100) desk.current?.party();
     desk.current?.set(next);
+    say(praiseOf(bancoGrade(next)));
     const good = bancoGrade(next) >= 80;
     play('carimbo');
     setTimeout(() => play(good ? 'certo' : 'erro'), 250);
@@ -263,6 +266,7 @@ export function Banco({ board }: GameProps<arcade.BancoPublic>) {
         </Chip>
         <Chip icon={<Star size={20} />}>{Math.round(sum / BANCO.rounds)}</Chip>
       </Hud>
+      <Pop note={praise} top={PRAISE_TOP} />
       <div className="ct-desk bc-desk" key={at}>
         <ol className="bc-days" aria-label="Rodadas">
           {board.rounds.map((_, i) => (

@@ -184,10 +184,13 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .arc-count,
-  .arc-shout {
+  .arc-count {
     animation-duration: 0.01s;
     animation-timing-function: step-end;
+  }
+  /* A palavra aparece parada e some: sem isso, sumia antes de dar para ler. */
+  .arc-shout {
+    animation: arc-pop-calm 1.4s forwards;
   }
 }
 @media (max-width: 360px) {
@@ -2459,6 +2462,13 @@
 .arc-pop.gold {
   background: #f1bf3b;
   color: #1b2230;
+}
+.arc-pop.soft {
+  background: #2c3a4f;
+}
+/* Com explicação, fica o tempo de ler. */
+.arc-pop.more {
+  animation-duration: 1.7s;
 }
 .arc-pop small {
   display: block;

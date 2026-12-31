@@ -24,6 +24,7 @@ import {
   type Placed,
 } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
+import { PRAISE, praiseStop } from './praise';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
 const { PONTO, pontoOver, pontoStart, pontoTick } = arcade;
@@ -35,7 +36,7 @@ const HOUSES = ['casa', 'loja', 'sobrado', 'casa', 'casa_grande', 'loja', 'casa'
 const SHIRTS = [C.orange, C.roofTeal, C.gold, C.red, C.purple];
 /** Altura da chuva, em unidades da cena. */
 const RAIN = 7;
-type Note = { mark: number; at: number } | null;
+type Note = { mark: number; at: number; text: string } | null;
 
 /** A rua vista de lado: o ônibus fica quase parado na tela, e o bairro passa. */
 class Street implements Stage {
@@ -208,7 +209,13 @@ class Street implements Stage {
     );
     play(m ? 'certo' : 'erro');
     if (m < 2) buzz(60);
-    this.tell({ mark: m, at: i });
+    // O tranco vale metade; na faixa, diz o quanto a porta chegou perto do meio.
+    const how = praiseStop(this.state.x - this.p.stops[i]!.at, this.p.zone);
+    this.tell({
+      mark: m,
+      at: i,
+      text: m === 2 ? PRAISE[how].text : m ? 'Quase! Freada brusca' : 'Passou do ponto',
+    });
   }
   press(k: arcade.PontoPedal) {
     if (!this.shell().live || k === this.pedal || pontoOver(this.p, this.state)) return;
@@ -221,7 +228,6 @@ class Street implements Stage {
   dispose = () => this.s.dispose();
 }
 
-const SAY = ['Passou do ponto', 'Freada brusca', 'Parou na faixa'];
 export function Ponto({ board, level }: GameProps<arcade.PontoPublic>) {
   const shell = useShell();
   const [note, setNote] = useState<Note>(null);
@@ -284,7 +290,7 @@ export function Ponto({ board, level }: GameProps<arcade.PontoPublic>) {
       </div>
       {note ? (
         <div className={`on-note m${note.mark}`} key={note.at} role="status">
-          {SAY[note.mark]}
+          {note.text}
         </div>
       ) : null}
       <div className="ca-foot wide">

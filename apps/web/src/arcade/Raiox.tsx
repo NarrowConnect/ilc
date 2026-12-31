@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { ball, box, cap, ease, flat, put, Scene3D, THREE } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { PRAISE_TOP, praiseTry, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { RAIOX_FINE, RAIOX_PARTS, raioxTries } = arcade;
@@ -235,6 +236,7 @@ class Lightbox implements Stage {
 
 export function Raiox({ board, level }: GameProps<arcade.RaioxPublic>) {
   const shell = useShell();
+  const [praise, say] = usePraise();
   const [host, box3d] = useStage((el) => new Lightbox(el, board));
   const [at, setAt] = useState(0);
   const [tried, setTried] = useState<number[]>([]);
@@ -260,8 +262,10 @@ export function Raiox({ board, level }: GameProps<arcade.RaioxPublic>) {
     setTried(list);
     box3d.current?.mark(i, ok);
     play(ok ? 'certo' : 'erro');
-    if (ok) setHits(hits + 1);
-    else buzz(60);
+    if (ok) {
+      setHits(hits + 1);
+      say(praiseTry(list.length), list.length > 1 ? `Na ${list.length}ª tentativa` : 'De primeira');
+    } else buzz(60);
     if (!ok && list.length < tries) return;
     if (!ok) box3d.current?.mark(m.broken, true);
     setOver(true);
@@ -288,6 +292,7 @@ export function Raiox({ board, level }: GameProps<arcade.RaioxPublic>) {
         <Gap />
         <Chip icon={<Star size={20} />}>{hits}</Chip>
       </Hud>
+      <Pop note={praise} top={PRAISE_TOP} />
       <div className="ca-foot wide">
         <div className="ca-card rx-card" key={at}>
           <h3>

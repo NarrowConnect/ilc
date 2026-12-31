@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, drawn, ease, flat, mesh, put, Scene3D, sign, sprites, THREE } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { PRAISE, PRAISE_TOP, praiseOf, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { MISTURA, MISTURA_NAMES, misturaCheck, misturaMarks, misturaTries } = arcade;
@@ -211,8 +212,10 @@ class Lab implements Stage {
 }
 
 const EMPTY = (): (number | null)[] => Array(MISTURA.slots).fill(null);
+const WON = 'Fórmula certa!';
 export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
   const shell = useShell();
+  const [praise, say] = usePraise();
   const most = misturaTries(board);
   const [host, lab] = useStage((el) => {
     const l = new Lab(el, most);
@@ -238,6 +241,7 @@ export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const full = !mix.includes(null);
+  const solved = end === WON ? praiseOf(arcade.MISTURA_SCORE[tries]!) : null;
   const show = (m: (number | null)[]) => {
     setMix(m);
     lab.current?.row(tries, m);
@@ -261,13 +265,16 @@ export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
     lab.current?.result(tries, misturaMarks(board.formula, g));
     const won = right === MISTURA.slots;
     if (won || tries + 1 >= most) {
-      setEnd(won ? 'Fórmula certa!' : 'Acabaram os testes');
+      setEnd(won ? WON : 'Acabaram os testes');
       lab.current?.reveal(board.formula);
       play(won ? 'venceu' : 'perdeu');
       timer.current = setTimeout(() => shell.finish(moves.current), 2300);
       return;
     }
     play(right + near ? 'pista' : 'erro');
+    if (right === MISTURA.slots - 1) say('pouco', 'Só um frasco está errado', 'Quase!');
+    else if (right + near === MISTURA.slots) say('pouco', 'As cores são essas, falta a ordem', 'Quase!');
+    else if (right === 2) say('bom', 'Dois já estão no lugar');
     buzz(25);
     setTries(tries + 1);
     setMix(EMPTY());
@@ -294,7 +301,15 @@ export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
           <small>troque</small>
         </div>
       </Hud>
-      {end ? <div className="arc-shout">{end}</div> : null}
+      {end ? (
+        <div className="arc-shout">
+          {end}
+          {solved && solved !== 'perfeito' ? <small>{PRAISE[solved].text} Use menos testes</small> : null}
+          {solved === 'perfeito' ? <small>Perfeito!</small> : null}
+        </div>
+      ) : (
+        <Pop note={praise} top={PRAISE_TOP} />
+      )}
       <div className="ca-foot wide">
         <div className="mi-shelf">
           {photos.map((src, n) => (
