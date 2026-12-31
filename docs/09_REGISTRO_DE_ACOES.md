@@ -1777,6 +1777,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-31 — Travadas no Infiltrados
+
+- **Relato do dono:** trava ao andar e ao iniciar uma ação, com resposta de 40 ms; enviou vídeo.
+- **Causa:** não era a rede. A correção de posição entrava inteira num quadro a cada 100 ms, e o atraso era contado a mais. Ao abrir uma tarefa, o mapa disputava a placa de vídeo com a janela (suspeita, a confirmar no celular).
+- **Feito:** correção espalhada pelos quadros, mapa em ritmo lento com janela aberta, placas e acessórios prontos no começo, e partida sem refazer a tela a cada segundo ([doc 39](39_PLANO_JOGO_ESPIOES.md), seção 0.10).
+- **Conferido:** vídeo medido quadro a quadro, simulação de rede, teste novo que falha no código antigo, e partida com jogadores de teste no navegador.
+- **Pendente:** autorização do dono para a `main`; deploy só do `ilc`; jogar no celular dele.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

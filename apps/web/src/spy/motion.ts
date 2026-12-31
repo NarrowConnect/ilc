@@ -46,12 +46,26 @@ export class Others {
   }
 }
 
-/** O meu boneco anda na hora e é corrigido de leve pela posição que o servidor calculou. */
+/** Em quanto tempo a diferença para o servidor é desfeita. */
+const EASE_S = 0.6;
+/**
+ * O servidor aplica a direção nova ao intervalo inteiro em que ela chega: em média, meio retrato antes
+ * da hora. Este desconto na ida e volta deixa a minha conta igual à dele.
+ */
+const AHEAD_MS = 40;
+
+/**
+ * O meu boneco anda na hora e é corrigido pela posição que o servidor calculou. A correção se espalha
+ * pelos quadros: aplicada de uma vez, ela vira um tranco a cada retrato.
+ */
 export class Me {
   pos: SpyPoint;
   /** Portas fechadas por sabotagem: valem como parede também aqui. */
   closed: SpyClosed = new Set();
   private past: { at: number; x: number; y: number }[] = [];
+  /** O que ainda falta corrigir. */
+  private ex = 0;
+  private ey = 0;
 
   constructor(first: SpyPoint) {
     this.pos = first;
@@ -59,29 +73,37 @@ export class Me {
 
   step(dx: number, dy: number, seconds: number, now: number) {
     this.pos = spyStep(this.pos, dx, dy, seconds, this.closed);
+    const k = 1 - Math.exp(-seconds / EASE_S);
+    const cx = this.ex * k;
+    const cy = this.ey * k;
+    if (cx || cy) {
+      const next = spyMove(this.pos, cx, cy, this.closed);
+      const mx = next.x - this.pos.x;
+      const my = next.y - this.pos.y;
+      this.pos = next;
+      this.ex -= cx;
+      this.ey -= cy;
+      for (const p of this.past) {
+        p.x += mx;
+        p.y += my;
+      }
+    }
     this.past.push({ at: now, ...this.pos });
     while (this.past.length > 2 && this.past[1]!.at < now - 2000) this.past.shift();
   }
 
-  /** `lag`: há quanto tempo o servidor estava no ponto que mandou. */
-  correct([x, y]: [number, number], now: number, lag: number) {
+  /** `ping`: ida e volta da rede, que diz a idade da posição que chegou. */
+  correct([x, y]: [number, number], now: number, ping: number) {
+    const lag = Math.max(0, ping - AHEAD_MS);
     let then = this.past[0];
     for (const p of this.past) if (p.at <= now - lag) then = p;
     if (!then) return void (this.pos = { x, y });
-    const ex = x - then.x;
-    const ey = y - then.y;
-    if (Math.hypot(ex, ey) > SNAP) {
+    this.ex = x - then.x;
+    this.ey = y - then.y;
+    if (Math.hypot(this.ex, this.ey) > SNAP) {
       this.pos = { x, y };
       this.past = [];
-      return;
-    }
-    const next = spyMove(this.pos, ex * 0.15, ey * 0.15, this.closed);
-    const mx = next.x - this.pos.x;
-    const my = next.y - this.pos.y;
-    this.pos = next;
-    for (const p of this.past) {
-      p.x += mx;
-      p.y += my;
+      this.ex = this.ey = 0;
     }
   }
 }
