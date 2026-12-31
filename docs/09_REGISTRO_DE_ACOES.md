@@ -1794,7 +1794,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Decidido (dono):** nada de faixa nem de fila de atalhos por cima do mapa; a obra fica só dentro do menu novo.
 - **Escolha nossa:** o botão novo ocupa o lugar do antigo Lugares, que virou um item do menu. O Início não ganhou cartão novo.
 - **Onde:** `core/town.ts`, `core/today.ts`, `core/plan.ts`, `CityMenu.tsx`, `ui/WorkDay.tsx`, `shell.tsx`, `World.tsx`, `Town.tsx`, `Careers.tsx` e `Citizen.tsx`. Sem migration e sem APK novo.
-- **Pendente:** autorização para a `main`; depois, deploy de `ilc-api` e `ilc`, nessa ordem.
+- **Main:** enviada em 31/12/2026 com autorização do dono no cartão (só esta entrega).
+- **Pendente:** deploy de `ilc-api` e `ilc`, nessa ordem.
 
 ---
 
