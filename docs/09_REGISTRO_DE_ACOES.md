@@ -1790,10 +1790,11 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 ## 2026-12-31 — Obra do bairro e trabalho à vista
 
 - **Pedido do dono:** "ajudar nas obras" e "trabalhar" estão ocultos; fazer uma varredura e aprimorar.
-- **Feito:** faixa da obra no pé do Mundo, trabalhar na obra como próximo passo do Início, Trabalhar antes do material na tela da obra, a obra no alto das Missões e a linha Trabalhar hoje no Cidadão ([doc 62](62_MECANICAS_A_VISTA.md)).
-- **Escolha nossa:** a faixa some depois que a pessoa usa o dia. O Início não ganhou cartão novo.
-- **Onde:** `core/town.ts`, `core/today.ts`, `core/plan.ts`, `ui/WorkDay.tsx`, `World.tsx`, `Town.tsx`, `Careers.tsx` e `Citizen.tsx`. Sem migration e sem APK novo.
-- **Pendente:** o dono avaliar a proposta para as outras mecânicas (doc 62, seção 4) e autorizar a `main`; depois, deploy de `ilc-api` e `ilc`, nessa ordem.
+- **Feito:** no Mundo, um botão com o símbolo do governo abre o menu da cidade, com a obra e os atalhos; folha Mais em três grupos; Enfeitar no popup do terreno; trabalhar na obra como próximo passo do Início; a obra no alto das Missões; e a linha Trabalhar hoje no Cidadão ([doc 62](62_MECANICAS_A_VISTA.md)).
+- **Decidido (dono):** nada de faixa nem de fila de atalhos por cima do mapa; a obra fica só dentro do menu novo.
+- **Escolha nossa:** o botão novo ocupa o lugar do antigo Lugares, que virou um item do menu. O Início não ganhou cartão novo.
+- **Onde:** `core/town.ts`, `core/today.ts`, `core/plan.ts`, `CityMenu.tsx`, `ui/WorkDay.tsx`, `shell.tsx`, `World.tsx`, `Town.tsx`, `Careers.tsx` e `Citizen.tsx`. Sem migration e sem APK novo.
+- **Pendente:** autorização para a `main`; depois, deploy de `ilc-api` e `ilc`, nessa ordem.
 
 ---
 

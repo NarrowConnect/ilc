@@ -386,7 +386,7 @@
 - [x] Valores e regras das etapas 1 a 5. *(24/12/2026)*
 - [x] Questionário dos jogadores e painel da administração. *(24/12/2026)*
 - [x] Pesquisa por aba no lugar do questionário (29/12/2026, [doc 60](60_PESQUISA_POR_ABA.md)).
-- [x] Obra do bairro e trabalho à vista (31/12/2026, [doc 62](62_MECANICAS_A_VISTA.md)). Outras mecânicas: proposta à espera do dono.
+- [x] Menu da cidade, folha Mais em grupos e trabalho à vista (31/12/2026, [doc 62](62_MECANICAS_A_VISTA.md)).
 - [x] Simulações de 16, 30, 54, 120 e 365 dias. *(24/12/2026)*
 - [ ] Sete dias de teste com 6 a 10 pessoas e checklist de 12 itens.
 - [ ] Exames com dificuldade por patente, 12 ramos de pesquisa e contratos.

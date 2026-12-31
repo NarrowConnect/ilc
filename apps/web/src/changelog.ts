@@ -20,9 +20,9 @@ export const NEWS: readonly NewsItem[] = [
   {
     id: 'obra-a-vista',
     art: 'obras',
-    title: 'Trabalhe na obra do bairro',
-    text: 'A obra em andamento agora aparece no pé do Mundo. Cumpra uma missão e dê o seu dia.',
-    route: '/bairro#obra',
+    title: 'Um menu para a cidade',
+    text: 'No Mundo, toque no símbolo do governo: obra, chamados, recursos e lugares.',
+    route: '/mundo',
     needs: 'bairro',
   },
   {

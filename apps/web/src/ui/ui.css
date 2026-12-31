@@ -3033,6 +3033,23 @@ button.trait {
   }
 }
 
+.door-group .sec {
+  margin: 14px 0 8px;
+}
+.door-group:first-of-type .sec {
+  margin-top: 0;
+}
+@media (max-width: 350px) {
+  .doors button {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .doors .thumb {
+    width: 40px !important;
+    height: 40px !important;
+  }
+}
+
 /* Missões: para onde vai o trabalho de hoje (doc 62) */
 .site-card {
   display: grid;

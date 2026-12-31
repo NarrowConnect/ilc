@@ -5,8 +5,8 @@ import { ProgressBar } from '.';
 import { ConfirmButton } from './Hint';
 import { NextStep } from './NextStep';
 
-type Site = NonNullable<TodayData['site']>;
-const left = (s: Site) =>
+export type Site = NonNullable<TodayData['site']>;
+export const left = (s: Site) =>
   s.done < s.need ? `${s.done} de ${s.need} dias de trabalho` : 'Falta entregar material';
 
 /** Trabalhar na obra do bairro: o botão quando dá, ou o que falta fazer antes, com o caminho. */
@@ -48,25 +48,6 @@ export function WorkDay({ day, busy, run }: { day: Site['day']; busy: boolean; r
         </span>
         <ChevronRight size={18} color="var(--muted)" />
       </button>
-    </div>
-  );
-}
-
-/** Faixa no pé do Mundo: a obra aberta e o botão de ajudar. Sai depois que a pessoa usa o dia. */
-export function SiteStrip({ site }: { site: Site }) {
-  if (site.day === 'usado') return null;
-  const ready = site.day === 'pronto' && site.done < site.need;
-  return (
-    <div className="world-banner site-strip">
-      <NextStep
-        step={{
-          icon: <HardHat size={24} />,
-          title: `Obra: ${site.name}`,
-          detail: ready ? 'Seu dia de trabalho está pronto' : left(site),
-          label: ready ? 'Trabalhar' : 'Ajudar',
-          run: () => navigate('/bairro#obra'),
-        }}
-      />
     </div>
   );
 }

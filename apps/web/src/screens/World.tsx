@@ -60,7 +60,7 @@ import { TopBar } from '../shell';
 import { Button, Card, Field, LoadFail, Sheet, Spinner, Tabs, useToast } from '../ui';
 import { Act, ConfirmButton, useExplain, useHold, type HintInfo } from '../ui/Hint';
 import { VoteChip, voteOf } from '../ui/VoteCall';
-import { SiteStrip } from '../ui/WorkDay';
+import { CityMenu, CityMenuButton, useCityMenu } from './CityMenu';
 import { useToday } from '../today';
 import { firmKind } from '../world/models';
 import { kindThumbs } from '../world/thumbs';
@@ -214,6 +214,7 @@ export default function World() {
   const isAdmin = me?.user.roles.includes('admin') ?? false;
   const today = useToday('/mundo');
   const vote = voteOf(today);
+  const menu = useCityMenu(today);
   const toast = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<WorldView | null>(null);
@@ -722,7 +723,7 @@ export default function World() {
     viewRef.current?.setPaused(!!page);
   }, [page]);
   // Nenhum avião começa a passar por cima de um popup, de uma folha ou de uma ferramenta.
-  const quiet = !!(pop || page || tool || choosing || places || news);
+  const quiet = !!(menu.open || pop || page || tool || choosing || places || news);
   useEffect(() => {
     viewRef.current?.setQuiet(quiet);
   }, [quiet]);
@@ -919,11 +920,7 @@ export default function World() {
         }
         right={
           <>
-            {!tool && !choosing && objects?.length ? (
-              <button className="iconbtn" aria-label="Lugares do bairro" onClick={() => setPlaces(true)}>
-                <MapIcon size={20} />
-              </button>
-            ) : null}
+            {!tool && !choosing && objects?.length ? <CityMenuButton menu={menu} /> : null}
             <button
               className="iconbtn"
               aria-label={tool ? 'Girar peça' : 'Girar a vista'}
@@ -1056,8 +1053,14 @@ export default function World() {
           </div>
         ) : null}
 
-        {today?.site && objects?.length && !pending && !tool && !choosing && !page && !pop ? (
-          <SiteStrip site={today.site} />
+        {objects?.length && !tool && !choosing && !page ? (
+          <CityMenu
+            menu={menu}
+            town={land.town.open}
+            port={land.port.open && land.port.level > 0}
+            airport={land.port.open && land.port.airLevel > 0}
+            onPlaces={() => setPlaces(true)}
+          />
         ) : null}
 
         {pop && at ? (
@@ -1492,6 +1495,14 @@ export default function World() {
             about="Tudo sobre este lugar: o que é, de quem é e o que dá para fazer nele."
             onClick={() => open('info')}
           />
+          {plot?.mine ? (
+            <PopAction
+              icon={<Armchair size={18} />}
+              label="Enfeitar"
+              about="Ponha no terreno os enfeites e os móveis que você tem."
+              onClick={() => navigate('/enfeites')}
+            />
+          ) : null}
           {k.minigames?.length === 1 ? (
             <PopAction
               icon={<Gamepad2 size={18} />}
