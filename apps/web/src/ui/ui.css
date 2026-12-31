@@ -1465,7 +1465,7 @@ body {
   background: var(--bg);
 }
 
-/* Questionário da Alpha (doc 40) */
+/* Pesquisa por aba (doc 60) */
 .survey-invite {
   display: flex;
   flex-wrap: wrap;
@@ -1476,6 +1476,27 @@ body {
 }
 .survey-invite .grow {
   flex: 1 1 170px;
+}
+.survey-tab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+.survey-tab b {
+  display: block;
+  font-size: 20px;
+}
+.survey-unused {
+  width: 100%;
+  margin-top: 8px;
+}
+.survey-foot {
+  display: flex;
+  gap: 10px;
+}
+.survey-foot .btn:last-child {
+  flex: 1;
 }
 .survey-q {
   border: 0;

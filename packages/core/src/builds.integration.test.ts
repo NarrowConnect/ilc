@@ -185,6 +185,12 @@ describe.skipIf(!baseUrl)('aceleradores e obras no terreno (integração)', () =
       idempotencyKey: 'seed-tabua-f58',
     });
     expect((await myBuilds(db, u, at(7 * H)))[0]!.materialsOwned.tabua).toBe(150);
+    // O que entra na empresa soma na hora para a casa; o que vai para um anúncio de venda sai da conta.
+    await db.insert(stockEntries).values([
+      { companyId: co.id, product: 'tabua', qty: 30, reason: 'compra', idempotencyKey: 'mais-tabua-f58' },
+      { companyId: co.id, product: 'tabua', qty: -30, reason: 'reserva', idempotencyKey: 'anuncio-f58' },
+    ]);
+    expect((await myBuilds(db, u, at(7 * H)))[0]!.materialsOwned.tabua).toBe(150);
     const before = await balanceOf(db, (await citizenAccountId(db, u))!);
     const b = await startBuild(db, u, st!.plotId, at(7 * H));
     expect(b.toLevel).toBe(2);

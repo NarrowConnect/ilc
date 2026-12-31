@@ -2,6 +2,7 @@ import { splitMentions, type FeedMention } from '@nd/shared';
 import { useEffect, useRef, useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { api } from '../api';
 import { navigate } from '../router';
+import { Round } from './Round';
 
 /** Texto com as menções em link para o perfil. */
 export function MentionText({ text, mentions }: { text: string; mentions: FeedMention[] }) {
@@ -110,13 +111,7 @@ export function MentionField({ value, onText, multiline, ...rest }: Props) {
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => pick(p)}
             >
-              <span className="ig-avatar" style={{ width: 28, height: 28 }}>
-                {p.hasAvatar ? (
-                  <img src={`/api/v1/media/avatar/${p.userId}`} alt="" />
-                ) : (
-                  p.nickname.charAt(0).toUpperCase()
-                )}
-              </span>
+              <Round p={p} size={28} />
               {p.nickname}
             </button>
           ))}

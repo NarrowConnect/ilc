@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ALPHA_CHECKLIST,
-  ALPHA_KEYS,
-  PRICE_PLAN_KEYS,
-  SURVEY,
-  surveyAnswersSchema,
-  surveyDue,
-} from './alpha.js';
+import { ALPHA_CHECKLIST, ALPHA_KEYS, PRICE_PLAN_KEYS, SURVEY } from './alpha.js';
 import {
   buybackPrice,
   buyTotal,
@@ -135,20 +128,8 @@ describe('Alpha 1.0: valores das etapas (doc 40)', () => {
 });
 
 describe('questionário e checklist da Alpha', () => {
-  const ok = { diversao: 'Sim', velocidade: 'Lenta', continuaria: 'Talvez', nota: 8 };
-  it('8 perguntas; escolhas e nota obrigatórias, textos opcionais', () => {
+  it('as 8 perguntas guardadas e os 12 itens do checklist continuam legíveis', () => {
     expect(SURVEY.questions).toHaveLength(8);
     expect(ALPHA_CHECKLIST).toHaveLength(12);
-    const first = SURVEY.questions[0] as { id: string; options: readonly string[] };
-    const answers = { ...ok, [first.id]: first.options[0]! };
-    expect(surveyAnswersSchema.safeParse(answers).success).toBe(true);
-    expect(surveyAnswersSchema.safeParse({ ...answers, nota: 11 }).success).toBe(false);
-    expect(surveyAnswersSchema.safeParse({ ...answers, extra: 'x' }).success).toBe(false);
-    const { nota: _nota, ...without } = answers;
-    expect(surveyAnswersSchema.safeParse(without).success).toBe(false);
-  });
-  it('convida a cada dois dias de uso, contando da última resposta', () => {
-    expect([1, 2, 3].map((d) => surveyDue(d, 0, 2))).toEqual([false, true, true]);
-    expect([3, 4].map((d) => surveyDue(d, 2, 2))).toEqual([false, true]);
   });
 });

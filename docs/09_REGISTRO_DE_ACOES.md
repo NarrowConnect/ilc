@@ -1742,6 +1742,30 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-29 — Pesquisa por aba no lugar do questionário da Alpha
+
+- **Pedido do dono:** pesquisa de satisfação sobre cada aba, com múltipla escolha e espaço para ideias, depois de 10 dias de jogo; tirar o formulário da Alpha.
+- **Decidido (dono):** contam os dias em que a pessoa jogou, e a validação é a nota de 0 a 10, por aba e geral, sem prêmio.
+- **Feito:** a pesquisa no Início, o painel **Mais → Pesquisa por aba** com a nota geral ao lado da nota da Alpha, e o fim do formulário antigo. As respostas dos testadores continuam guardadas ([doc 60](60_PESQUISA_POR_ABA.md)).
+- **Escolha nossa:** cada pessoa responde uma vez, e "Mais" conta como aba.
+- **Atenção:** os dias de jogo são gravados desde 22/12/2026, então os primeiros convites saem a partir de 31/12/2026.
+- **Onde:** `shared/tab-survey.ts`, `core/tab-survey.ts`, `Survey.tsx` e `SurveyAdmin.tsx`. Migration `0067_pesquisa_por_aba`; parâmetros `survey.tabs_open` e `survey.after_days`. Sem APK novo.
+- **Enviado à `main`** em 29/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
+## 2026-12-29 — Foto do perfil, estoque da casa e avisos que ficam ligados
+
+- **Pedido do dono:** a foto nova demora a aparecer para quem trocou; ver se casa e empresa dividem o estoque; e os avisos do celular se desligam ao atualizar o app.
+- **Foto:** o endereço era sempre o mesmo e o aparelho guardava a anterior por até 4 minutos. Agora cada foto tem endereço próprio, a pessoa vê a sua na hora, e a tela do perfil mostra a escolhida antes de o envio terminar. Para os outros, a troca ainda pode levar até 4 minutos.
+- **Estoque:** já era compartilhado, sem defeito. A casa usa o estoque das empresas do dono; o que está anunciado à venda não conta. A tela da obra passou a dizer isso ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 11). Regra igual.
+- **Avisos:** a escolha passou a ficar na conta e volta sozinha ao abrir o app; se o aparelho perdeu a permissão, o Início oferece ligar com um toque ([doc 36](36_AVISOS_NO_CELULAR.md), seção 7).
+- **Conferido:** testes e navegador, com a permissão e o envio simulados. Não foi possível repetir a atualização num celular de verdade.
+- **Onde:** `me.ts`, `session.tsx` (`useAvatarSrc`), `push.ts`, `push-resume.ts`, `PushReminder.tsx`. Migration `0068_avisos_lembrados`. Sem APK novo.
+- **Enviado à `main`** em 29/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem; atualizar o app num Android com os avisos ligados.
+
+---
+
 ## 2026-12-31 — Jogo aberto por atalho não fechava
 
 - **Relato do dono:** depois do XP diário da carreira militar, o Vigia do Radar ficava "travando e saindo".

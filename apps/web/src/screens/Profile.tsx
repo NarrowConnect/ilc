@@ -1,5 +1,5 @@
 import { Bell, Camera, ChevronRight, LogOut, MessageCircle, User } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Privacy } from '../api';
 import { date, OCCUPATION } from '../format';
 import { useSession } from '../session';
@@ -94,6 +94,9 @@ export function Profile() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // A foto escolhida aparece na hora, antes de chegar ao servidor.
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => () => void (picked && URL.revokeObjectURL(picked)), [picked]);
   const [maps, setMaps] = useState(qualityChoice);
   if (!me?.profile) return null;
   const p = me.profile;
@@ -110,12 +113,14 @@ export function Profile() {
   async function upload(f: File) {
     const fd = new FormData();
     fd.append('file', f);
+    setPicked(URL.createObjectURL(f));
     setUploading(true);
     try {
       await api('/me/avatar', { form: fd });
       await reload();
       toast('Foto atualizada', 'ok');
     } catch (e) {
+      setPicked(null);
       toast(e instanceof ApiError ? e.message : 'Falha no envio', 'danger');
     } finally {
       setUploading(false);
@@ -140,7 +145,7 @@ export function Profile() {
             aria-label="Trocar foto"
             disabled={uploading}
           >
-            <Avatar src={p.avatarUrl} size={76}>
+            <Avatar src={picked ?? p.avatarUrl} size={76}>
               <User />
             </Avatar>
             <span className="cam">
@@ -152,7 +157,12 @@ export function Profile() {
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
             hidden
-            onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              // Sem limpar, escolher a mesma foto de novo não faz nada.
+              e.target.value = '';
+              if (f) void upload(f);
+            }}
           />
           <div>
             <div className="h" style={{ fontSize: 20 }}>

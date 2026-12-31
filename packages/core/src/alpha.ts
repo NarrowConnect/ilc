@@ -1,4 +1,4 @@
-import { alphaChecks, auditLog, settings, surveyAnswers, technologies, userDays, type Db } from '@nd/db';
+import { alphaChecks, auditLog, settings, surveyAnswers, technologies, type Db } from '@nd/db';
 import {
   ALPHA_CHECKLIST,
   ALPHA_GENERAL,
@@ -9,21 +9,18 @@ import {
   SEED_TECHS,
   SURVEY,
   SURVEY_ID,
-  surveyAnswersSchema,
-  surveyDue,
   type AlphaCheck,
   type RankRules,
   type SurveyAnswers,
 } from '@nd/shared';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
 import { DomainError } from './errors.js';
 import type { Tx } from './ledger.js';
 import { cancelOrdersOutOfBand } from './market.js';
-import { getSettings } from './settings.js';
 import { gameDate } from './time.js';
 
-/** Alpha 1.0 (doc 40): valores definidos nas etapas, questionário dos jogadores e checklist. */
+/** Alpha 1.0 (doc 40): valores definidos nas etapas, respostas guardadas do questionário e checklist. */
 
 const MARK = 'alpha.applied';
 const catalog = new Map(DEFAULT_SETTINGS.map((d) => [d.key, d]));
@@ -57,8 +54,8 @@ async function setValue(
 
 /**
  * Grava nos parâmetros e nas pesquisas os valores das Etapas 1 a 5, uma única vez por banco. Depois
- * disso, o administrador volta a poder ajustar tudo pela Configuração. O dia da aplicação é o começo
- * do primeiro período fiscal e da contagem do questionário.
+ * disso, o administrador volta a poder ajustar tudo pela Configuração. O dia da aplicação é o começo do
+ * primeiro período fiscal.
  */
 export async function applyAlphaConfig(
   db: Db,
@@ -76,7 +73,6 @@ export async function applyAlphaConfig(
     for (const key of ALPHA_KEYS) if (await setValue(tx, key, catalog.get(key)!.value, 'aprovado')) changed++;
     const today = gameDate(opts.now ?? new Date(), opts.tz);
     await setValue(tx, 'tax.period_anchor', today, null);
-    await setValue(tx, 'survey.start_day', today, null);
 
     // Níveis de complexidade das pesquisas. Projetos já financiados seguem com a meta com que começaram.
     for (const t of SEED_TECHS) {
@@ -216,61 +212,7 @@ export async function alphaConfigDiff(db: Db) {
     }));
 }
 
-// ───────────── questionário ─────────────
-
-async function surveyState(db: Db | Tx, userId: string) {
-  const s = await getSettings(db, ['survey.enabled', 'survey.every_days', 'survey.start_day']);
-  const [days] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(userDays)
-    .where(
-      and(eq(userDays.userId, userId), sql`${userDays.day} >= ${s['survey.start_day'] as string}::date`),
-    );
-  const [last] = await db
-    .select({
-      n: sql<number>`coalesce(max(${surveyAnswers.usageDays}), 0)::int`,
-      times: sql<number>`count(*)::int`,
-    })
-    .from(surveyAnswers)
-    .where(and(eq(surveyAnswers.userId, userId), eq(surveyAnswers.survey, SURVEY_ID)));
-  const usageDays = days?.n ?? 0;
-  const everyDays = s['survey.every_days'] as number;
-  const enabled = s['survey.enabled'] === 1;
-  return {
-    enabled,
-    everyDays,
-    usageDays,
-    answered: last?.times ?? 0,
-    due: enabled && surveyDue(usageDays, last?.n ?? 0, everyDays),
-  };
-}
-
-/** Convite do questionário: aparece a cada tantos dias de uso e nunca bloqueia o jogo. */
-export const mySurvey = (db: Db, userId: string) => surveyState(db, userId);
-
-/** Guarda a avaliação. Não dá nem tira Đ, XP ou pontos cívicos. */
-export async function answerSurvey(db: Db, userId: string, input: unknown): Promise<void> {
-  const parsed = surveyAnswersSchema.safeParse(input);
-  if (!parsed.success)
-    throw new DomainError('BAD_SURVEY', parsed.error.issues[0]?.message ?? 'Respostas inválidas', 400);
-  await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'survey:' + userId}))`);
-    const state = await surveyState(tx, userId);
-    if (!state.enabled) throw new DomainError('SURVEY_OFF', 'O questionário não está aberto agora.', 409);
-    if (!state.due)
-      throw new DomainError(
-        'SURVEY_DONE',
-        'Você já respondeu. O próximo questionário aparece em breve.',
-        409,
-      );
-    await tx.insert(surveyAnswers).values({
-      userId,
-      survey: SURVEY_ID,
-      usageDays: state.usageDays,
-      answers: parsed.data,
-    });
-  });
-}
+// ───────────── questionário (encerrado: só a leitura das respostas guardadas; o novo é tab-survey.ts) ─────────────
 
 /** Resultado para a administração. As respostas saem sem nome: só a data e os dias de uso. */
 export async function surveyResults(db: Db) {

@@ -18,6 +18,20 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'avisos-lembrados',
+    art: 'cidade',
+    title: 'Seus avisos continuam ligados',
+    text: 'O jogo agora lembra da sua escolha quando o app é atualizado. Confira os assuntos.',
+    route: '/avisos',
+  },
+  {
+    id: 'pesquisa-abas',
+    art: 'cidade',
+    title: 'Dê nota a cada aba do jogo',
+    text: 'Depois de alguns dias de jogo, a pesquisa aparece no Início. Conte o que mudar.',
+    route: '/',
+  },
+  {
     id: 'onibus-taxi',
     art: 'indicacao',
     title: 'Dirija o ônibus e o táxi',

@@ -21,6 +21,7 @@ import { Maintenance, MaintenanceStrip } from './screens/Maintenance';
 import { MaintenanceAdmin } from './screens/MaintenanceAdmin';
 import { Medals } from './screens/Medals';
 import { Plan } from './screens/Plan';
+import { SurveyAdmin } from './screens/SurveyAdmin';
 import { AlphaAdmin } from './screens/AlphaAdmin';
 import { Alerts } from './screens/Alerts';
 import { Profile } from './screens/Profile';
@@ -235,6 +236,9 @@ function Screens({ path, tries }: { path: string; tries: number }) {
         break;
       case '/admin/alpha':
         screen = me.user.roles.includes('admin') ? <AlphaAdmin /> : <Home />;
+        break;
+      case '/admin/pesquisa':
+        screen = me.user.roles.includes('admin') ? <SurveyAdmin /> : <Home />;
         break;
       case '/admin/manutencao':
         screen = me.user.roles.includes('admin') ? <MaintenanceAdmin /> : <Home />;

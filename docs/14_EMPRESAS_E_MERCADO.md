@@ -233,6 +233,7 @@ Resposta recomendada da Q5.3: **Extrativista** (madeira e ferro) e **Industrial*
 - `cnp.build_levels` ganhou `materials: { produto: qty }` por nível (vazio = só Đ). Padrões `ilustrativo`: nível 1 só Đ (a primeira casa não exige empresa); nível 2 pede 100 un. de tábua; nível 3 pede 200 de tábua e 40 kg de aço. A migration `0018` aplica isso aos bancos que já têm a lista gravada, sem mexer em nível que o admin já editou.
 - `startBuild` consome o material **antes** de cobrar o Đ, na mesma transação: sai do estoque das empresas do dono, na ordem de criação (a escolha de empresa só importa quando o limite de empresas subir), com `stock_entries` negativas de motivo `obra` e chave `build:<obra>:<produto>:<empresa>`. Falta de estoque: `MATERIALS_MISSING` (422) e nada é cobrado.
 - `GET /builds` devolve `materialsOwned` (estoque somado do dono). `PlotBuild.tsx` mostra cada material com o que o cidadão tem e bloqueia "Começar obra" sem estoque.
+- **Estoque da casa (conferido em 29/12/2026):** a casa não tem estoque próprio. Ela soma o de todas as empresas do dono, e o que está anunciado à venda não conta. A tela da obra diz isso.
 - Admin: Configuração → Obras tem o campo "Materiais" (`tabua:100, aco:40`) em cada nível.
 - Teste: `builds.integration.test.ts` (sem estoque → `MATERIALS_MISSING`; com empresa e estoque → consome 100 de tábua e cobra o Đ).
 

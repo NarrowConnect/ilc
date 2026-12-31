@@ -6,7 +6,7 @@ Versão de teste **Nação Digital — Alpha 1.0**. Este documento reúne o que 
 
 - Todo valor das etapas está no catálogo `packages/shared/src/settings.ts` como `aprovado`. A lista das 81 chaves é `ALPHA_KEYS` (`packages/shared/src/alpha.ts`).
 - Na **primeira vez** que o servidor novo sobe, `applyAlphaConfig` grava esses valores por cima do que houver no banco, com antes e depois na auditoria. Isso acontece uma vez só. Depois, a administração volta a poder mudar tudo em Configuração.
-- O dia dessa primeira subida é o começo do primeiro período fiscal e da contagem do questionário.
+- O dia dessa primeira subida é o começo do primeiro período fiscal.
 - **Mais → Alpha 1.0 → Valores** lista o que alguém mudou depois. Assim dá para saber se um teste usou os valores planejados.
 
 ## 2. O que mudou no jogo
@@ -44,6 +44,8 @@ Versão de teste **Nação Digital — Alpha 1.0**. Este documento reúne o que 
 - O efetivo da DG vem da população: 100.000 × 60% × 1% = **600 pontos**. Divisões prontas e em treinamento ocupam essa capacidade.
 
 ## 3. Questionário dos jogadores
+
+> **Encerrado em 29/12/2026.** A [pesquisa por aba](60_PESQUISA_POR_ABA.md) entrou no lugar. As respostas continuam em Mais → Alpha 1.0 → Respostas; os parâmetros abaixo não existem mais.
 
 - As 8 perguntas do documento, com o texto original. Escolhas e nota são obrigatórias; os textos podem ficar em branco.
 - O convite aparece no Início a cada **dois dias de uso**: dias em que a pessoa abriu o aplicativo, não dias do calendário. "Agora não" esconde o convite até o dia seguinte.

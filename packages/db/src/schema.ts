@@ -2348,10 +2348,10 @@ export const pushPrefs = pgTable('push_prefs', {
   userId: uuid('user_id')
     .primaryKey()
     .references(() => users.id),
-  off: text('off')
-    .array()
-    .notNull()
-    .default(sql`'{}'::text[]`),
+  /** Nulo: a pessoa ainda não escolheu assuntos, valem os que nascem desligados. */
+  off: text('off').array(),
+  /** Ligou os avisos e não desligou. É da conta: sobrevive ao aparelho que perdeu o registro (doc 36). */
+  wanted: boolean('wanted').notNull().default(false),
 });
 
 /** Fila de avisos. A chave impede o mesmo aviso de sair duas vezes. */
@@ -2579,7 +2579,7 @@ export const spyReports = pgTable(
   (t) => [index('spy_reports_created_idx').on(t.createdAt), index('spy_reports_link_idx').on(t.linkId)],
 );
 
-// ───────────── Alpha 1.0: questionário e checklist (doc 40) ─────────────
+// ───────────── Pesquisas dos jogadores (docs 40 e 60) e checklist da Alpha (doc 40) ─────────────
 
 /** Respostas do questionário dos jogadores. Só inserção; só a administração lê. */
 export const surveyAnswers = pgTable(
@@ -2592,7 +2592,7 @@ export const surveyAnswers = pgTable(
     survey: text('survey').notNull(),
     /** Dias de uso da pessoa quando respondeu. */
     usageDays: integer('usage_days').notNull(),
-    answers: jsonb('answers').$type<Record<string, string | number>>().notNull(),
+    answers: jsonb('answers').$type<object>().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .default(sql`now()`),

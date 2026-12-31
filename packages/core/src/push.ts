@@ -107,6 +107,10 @@ export async function savePushDevice(db: Db, userId: string, d: PushDeviceInput)
           createdAt: sql`case when ${pushDevices.userId} = ${userId} then ${pushDevices.createdAt} else now() end`,
         },
       });
+    await tx
+      .insert(pushPrefs)
+      .values({ userId, wanted: true })
+      .onConflictDoUpdate({ target: pushPrefs.userId, set: { wanted: true } });
     const keep = tx
       .select({ id: pushDevices.id })
       .from(pushDevices)
@@ -117,14 +121,25 @@ export async function savePushDevice(db: Db, userId: string, d: PushDeviceInput)
   });
 }
 
-export async function removePushDevice(db: Db, userId: string, token: string) {
-  await db.delete(pushDevices).where(and(eq(pushDevices.userId, userId), eq(pushDevices.token, token)));
+/** `keep`: a pessoa só saiu da conta. Sem isso ela desligou, e a conta esquece quando não sobra aparelho. */
+export async function removePushDevice(db: Db, userId: string, token: string, keep = false) {
+  await db.transaction(async (tx) => {
+    await tx.delete(pushDevices).where(and(eq(pushDevices.userId, userId), eq(pushDevices.token, token)));
+    if (keep) return;
+    const [left] = await tx.select({ n: count() }).from(pushDevices).where(eq(pushDevices.userId, userId));
+    if (!left!.n) await tx.update(pushPrefs).set({ wanted: false }).where(eq(pushPrefs.userId, userId));
+  });
 }
 
 export async function pushSettings(db: Db, userId: string) {
   const [prefs] = await db.select().from(pushPrefs).where(eq(pushPrefs.userId, userId));
   const [n] = await db.select({ n: count() }).from(pushDevices).where(eq(pushDevices.userId, userId));
-  return { off: (prefs?.off ?? PUSH_OFF_BY_DEFAULT) as PushTopic[], devices: n!.n, rules: await rulesOf(db) };
+  return {
+    off: (prefs?.off ?? PUSH_OFF_BY_DEFAULT) as PushTopic[],
+    wanted: prefs?.wanted ?? false,
+    devices: n!.n,
+    rules: await rulesOf(db),
+  };
 }
 
 export async function setPushTopics(db: Db, userId: string, off: PushTopic[]) {

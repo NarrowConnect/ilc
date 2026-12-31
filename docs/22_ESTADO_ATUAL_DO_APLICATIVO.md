@@ -108,8 +108,8 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 ### 3.10f Alpha 1.0 (doc 40)
 
 - Valores das etapas 1 a 5 do rebalanceamento de 23/12/2026, gravados uma vez e auditados: teto de Đ300 por dia, folha das empresas só sobre o lucro, impostos a cada 30 dias, vagas de pesquisa e efetivo vindo da população.
-- Questionário de 8 perguntas a cada dois dias de uso, sem efeito no jogo. A administração lê sem nomes.
-- Painel **Alpha 1.0** com respostas, checklist de 12 itens e valores fora dos documentos.
+- Questionário de 8 perguntas encerrado em 29/12/2026. No lugar entrou a **pesquisa por aba** (doc 60): depois de 10 dias jogados, nota de 0 a 10, o que gostou, o que não gostou e ideias para cada aba, sem prêmio. A administração lê sem nomes em **Mais → Pesquisa por aba**.
+- Painel **Alpha 1.0** com as respostas guardadas, checklist de 12 itens e valores fora dos documentos.
 
 ### 3.11 Operação
 - **Worker (11 jobs):** heartbeat, renda diária (PRBC), expiração de sessões, conclusão de obras e de ciclos, fechamento diário com ILE, população, retrato da economia, pesquisa, IPI mensal e backup.

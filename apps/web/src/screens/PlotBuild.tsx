@@ -278,6 +278,11 @@ export function PlotBuild({
               />
             ))}
           </div>
+          {materials.length ? (
+            <p className="sm" style={{ margin: '0 0 12px' }}>
+              Casa e empresa usam o mesmo estoque. O que está anunciado à venda não conta.
+            </p>
+          ) : null}
           <ConfirmButton
             disabled={busy}
             info={{
