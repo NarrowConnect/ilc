@@ -411,6 +411,7 @@
 
 - [x] Quatro perguntas respondidas e plano visual entregue (29/12/2026)
 - [x] Versão 2, com os cinco comentários do dono (29/12/2026)
+- [x] Versão 3, com 20 ideias para o dono escolher (31/12/2026)
 - [ ] Os dez pontos a confirmar (doc 59, seção 2)
 - [ ] Etapas 1 a 6
 

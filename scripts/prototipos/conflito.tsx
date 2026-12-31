@@ -304,6 +304,113 @@ const TELAS: Record<string, () => ReactNode> = {
       <p className="txt">Cada um recebe o seu prêmio inteiro e perde só da própria tropa.</p>
     </Tela>
   ),
+  pelotao: () => (
+    <Tela t="Os Brasas" sub="Infantaria, veteranos" pe={<Button block>Levar para a batalha</Button>}>
+      <img className="cena" src={src('i-1')} alt="" style={{ height: 190 }} />
+      <div className="fila">
+        <div>
+          <Star size={20} />
+          <span className="grow">
+            <b>Nível 4 de 5</b>
+          </span>
+          <small>18 de 25 batalhas</small>
+        </div>
+        <Barra n={72} cor="var(--gold)" />
+      </div>
+      <h3>Sargento Brasa</h3>
+      <p className="txt">
+        <b>Teimoso.</b> Segura a posição por mais tempo, mas demora para recuar.
+      </p>
+      <h3>Marcas</h3>
+      <div className="duas">
+        <span>
+          <Bomb size={24} />
+          Ponte do Vale
+        </span>
+        <span>
+          <Lock size={24} />
+          Prendeu o Muralha
+        </span>
+      </div>
+      <dl className="conta">
+        <div>
+          <dt>Batalhas</dt>
+          <dd>18</dd>
+        </div>
+        <div>
+          <dt>Vitórias</dt>
+          <dd>13</dd>
+        </div>
+        <div>
+          <dt>Feridos agora</dt>
+          <dd>1, volta em 40 min</dd>
+        </div>
+      </dl>
+    </Tela>
+  ),
+  coronel: () => (
+    <Tela t="Coronel Neblina" sub="Já fugiu de você 2 vezes" pe={<Button block>Ir atrás dele</Button>}>
+      <img className="cena" src={src('k-neblina')} alt="" style={{ height: 230 }} />
+      <h3>O que os batedores descobriram</h3>
+      {(
+        [
+          ['CloudFog', 'Usa fumaça', 'Esconde a tropa no começo'],
+          ['TreePine', 'Prefere floresta', 'Espera você passar e ataca de lado'],
+          ['Eye', 'Ponto fraco', 'Com torre ou balão, a emboscada falha'],
+        ] as const
+      ).map(([i, a, b]) => (
+        <div className="ln" key={a}>
+          <span className="ic">
+            <Ico n={i} />
+          </span>
+          <span style={{ flex: 1 }}>
+            <b>{a}</b>
+            <small>{b}</small>
+          </span>
+        </div>
+      ))}
+      <div className="ln" style={{ opacity: 0.55 }}>
+        <span className="ic">
+          <Lock size={22} />
+        </span>
+        <span style={{ flex: 1 }}>
+          <b>Ainda não sabemos</b>
+          <small>Vença mais uma vez para descobrir</small>
+        </span>
+      </div>
+      <p className="obs">Da última vez, ele levou a sua bandeira. Prendendo ele, você pega de volta.</p>
+    </Tela>
+  ),
+  operacao: () => (
+    <Tela t="Operação Ponte do Vale" sub="Termina domingo" pe={<Button block>Jogar a batalha 3</Button>}>
+      <img className="cena" src={src('i-13')} alt="" style={{ height: 170 }} />
+      {(
+        [
+          ['1', 'Buscar o mapa', 'Feito. Você já conhece o caminho', 2],
+          ['2', 'Explodir a ponte', 'Feito. O reforço não chega mais', 2],
+          ['3', 'Calar a artilharia', 'Agora. Sem ela, a 5 fica mais fácil', 1],
+          ['4', 'Retirar os moradores', 'Abre depois da 3', 0],
+          ['5', 'Prender o Trovão', 'A última. Vale um troféu', 0],
+        ] as const
+      ).map(([n, a, b, e]) => (
+        <div
+          className={`tropa ${e === 1 ? 'on' : e ? '' : 'off'}`}
+          key={n}
+          style={{ gridTemplateColumns: '42px 1fr auto' }}
+        >
+          <span className={`mais ${e ? '' : 'cinza'}`} style={{ width: 42, height: 42 }}>
+            {e === 2 ? <Check size={22} /> : e ? <Swords size={22} /> : <Lock size={18} />}
+          </span>
+          <span>
+            <b>
+              {n}. {a}
+            </b>
+            <small style={{ display: 'block' }}>{b}</small>
+          </span>
+        </div>
+      ))}
+    </Tela>
+  ),
   aviso: () => (
     <div className="cheia bloqueio">
       <img src={src('m-frente')} alt="" />

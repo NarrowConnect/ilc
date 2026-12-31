@@ -37,8 +37,31 @@ const inf = T.tropa('infantaria');
 const bli = T.tropa('blindada');
 const dias = Math.round(T.ARVORE_XP / 80);
 
+const SIT = { ja: 'Recomendo já', depois: 'Depois do teste', talvez: 'Talvez' };
+const ideias = T.IDEIAS.flatMap((g) => g.itens).map(([nome, texto, sit, antiga], i) => ({
+  n: i + 1,
+  nome,
+  texto,
+  sit,
+  antiga,
+}));
+const novas = ideias.filter((i) => !i.antiga).length;
+const NUM_JA = ideias.filter((i) => i.sit === 'ja').map((i) => i.n);
+const parte = (n, t, sub, i) =>
+  `<div class="capa parte">${img(i)}<div><p>Parte ${n}</p><h1>${t}</h1><p class="sub">${sub}</p></div></div>`;
+
 const paginas = [
   `<div class="capa">${img('capa')}<div><h1>Conflito: comande a sua própria tropa</h1><p class="sub">Plano para aprovar. Você treina pelotões, marcha pelo mapa e comanda a batalha ao vivo. Nada disto está no jogo ainda.</p></div></div>`,
+
+  `${topo('O que mudou na versão 3', `O plano da versão 2 continua inteiro. Entraram ${ideias.length} ideias, com um desenho de cada.`)}<div class="partes3">${[
+    ['h-batalha', 'O plano', 'Quartel, mapa, batalha e árvore, com os seus ajustes.', 'PARTE1'],
+    ['i-7', `${ideias.length} ideias para aprimorar`, `As oito de 30/12 e ${novas} novas.`, 'PARTE2'],
+    ['r-depois', 'Etapas e escolhas', 'A ordem de fazer e o que depende de você.', 'PARTE3'],
+  ]
+    .map(([i, t, d, p]) => `<div>${img(i)}<h3>${t}</h3><p>${d}</p><p class="pag">${p}</p></div>`)
+    .join(
+      '',
+    )}</div><p class="linhas"><b>Tem pouco tempo?</b> Veja só a parte 2. A folha para marcar as ideias está na página FOLHA.</p>`,
 
   `${topo('O que você já decidiu', 'O plano inteiro parte destas respostas.')}${tab(
     ['Assunto', 'Sua decisão', 'O que isso muda'],
@@ -513,6 +536,118 @@ const paginas = [
     'tela',
   )}<p class="linhas">Dá para pular e rever depois. Tropa nova ganha uma dica curta na primeira vez.</p>`,
 
+  parte(
+    2,
+    `${ideias.length} ideias para aprimorar`,
+    `Oito vieram em 30/12, e ${novas} são novas. Nenhuma entra sem você marcar.`,
+    'i-20',
+  ),
+
+  ...T.IDEIAS.map((g, k) => {
+    const l = ideias.slice(k * 4, k * 4 + 4);
+    return `${topo(g.tema, g.sub)}<div class="g g2 ideias">${l
+      .map(
+        (i) =>
+          `<div>${img(`i-${i.n}`, i.nome)}<div><h3><span>${i.n}</span>${i.nome}</h3><p>${i.texto}</p><p class="sit ${i.sit}">${SIT[i.sit]}</p></div></div>`,
+      )
+      .join('')}</div>`;
+  }),
+
+  fones(
+    'De perto: o pelotão com história',
+    'Ideia 1. O mesmo pelotão luta, aprende e coleciona marcas.',
+    `${lista([
+      '<b>Nome e bandeira</b> são escolhidos por você, em listas prontas. Assim não há nome ofensivo.',
+      '<b>Cinco níveis.</b> Cada batalha conta, e o ganho por nível é pequeno, até 10% no total.',
+      '<b>O sargento</b> tem um jeito, bom e ruim ao mesmo tempo. Ele fala no rádio durante a batalha.',
+      '<b>As marcas</b> lembram os seus feitos, como a ponte que caiu ou o coronel que você prendeu.',
+      '<b>Se o pelotão cair,</b> o sargento sempre se salva e forma outro. A história continua.',
+    ])}<h3>Seis jeitos de sargento</h3>${tab(
+      ['Teimoso', 'Ligeiro', 'Cuidadoso'],
+      [
+        ['Segura mais, recua devagar', 'Anda mais, aguenta menos', 'Perde menos gente, ataca menos'],
+        ['<b>Esperto</b>', '<b>Barulhento</b>', '<b>Paizão</b>'],
+        [
+          'Vê armadilha, erra mais tiro',
+          'Assusta o inimigo, é visto de longe',
+          'Feridos voltam antes, treino mais lento',
+        ],
+      ],
+      'curta igual jeitos',
+    )}`,
+    ['s-pelotao', 'Ficha do pelotão'],
+  ),
+
+  `${topo('De perto: os seis coronéis', 'Ideia 5. Cada um luta de um jeito e pede uma resposta diferente.')}${cartoes(
+    T.CORONEIS.map(([k, n, jeito, resp]) => [
+      `k-${k}`,
+      n,
+      `${jeito}.<br><b>Como vencer:</b> ${resp.toLowerCase()}.`,
+    ]),
+    'g3 objetivos',
+  )}`,
+
+  fones(
+    'De perto: ir atrás de um coronel',
+    'Ele foge, volta mais forte e traz a sua bandeira junto.',
+    `<ol class="passo4">${[
+      ['Aparece', 'Entra em uma província e fica lá por alguns dias.'],
+      ['Você descobre', 'Cada batalha contra ele revela um costume e, por fim, o ponto fraco.'],
+      ['Ele foge', 'Se você vence sem cercar, ele escapa. Volta com mais tropa e fala do último encontro.'],
+      ['Você prende', 'Aí ele sai da guerra por uma semana, e o quepe vai para os seus troféus.'],
+    ]
+      .map(([a, b]) => `<li><b>${a}</b>${b}</li>`)
+      .join(
+        '',
+      )}</ol><p class="linhas">Cada cidadão tem a própria história com os coronéis. Prender um deles não tira a chance dos outros.</p><p class="linhas">Os coronéis são personagens inventados, sem ligação com pessoas reais.</p>`,
+    ['s-coronel', 'Ficha do coronel'],
+  ),
+
+  fones(
+    'De perto: a operação da semana',
+    'Ideia 13. Uma história curta, que termina com um grande objetivo.',
+    `${tab(
+      ['O que você fez', 'O que muda depois'],
+      [
+        ['Explodiu a ponte', 'O reforço inimigo não chega, mas o seu comboio dá a volta'],
+        ['Tomou o rádio', 'Você ouve o plano dele e vê as emboscadas'],
+        ['Salvou os moradores', 'Eles abrem um atalho na última batalha'],
+        ['Perdeu uma batalha', 'A operação segue, com o caminho mais difícil'],
+      ],
+      'curta',
+    )}${lista([
+      'São cinco batalhas, no seu ritmo, de segunda a domingo.',
+      'Quem começa no meio da semana tem os mesmos dias para terminar.',
+      'O prêmio é um troféu e um enfeite, sem Đ. As batalhas usam as mesmas três com prêmio por dia.',
+    ])}`,
+    ['s-operacao', 'Operação da semana'],
+  ),
+
+  `${topo('De perto: reconstruir a província', 'Ideia 16. A guerra acaba, e o lugar volta a ter vida.')}<div class="g g2 dois antes">${[
+    ['r-antes', 'Logo depois da batalha'],
+    ['r-depois', 'Quando todos ajudam'],
+  ]
+    .map(([i, t]) => `<div>${img(i, t)}<h3>${t}</h3></div>`)
+    .join('')}</div>${tab(
+    ['Quem ajuda', 'O que se vê', 'O que a nação ganha', 'Por que é bom'],
+    [
+      [
+        'Todos os cidadãos doam tábua, aço e pão',
+        'Casa, posto e escola voltam, um por um, com os moradores',
+        'A província produz material para a próxima campanha',
+        'Dá um destino útil aos recursos, mesmo em tempo de paz',
+      ],
+    ],
+    'curta igual',
+  )}`,
+
+  parte(
+    3,
+    'Etapas e escolhas',
+    'A ordem de fazer, o cuidado com celular simples e o que depende de você.',
+    'r-depois',
+  ),
+
   `${topo('Tem que rodar em celular simples', 'O seu S25 Ultra não serve de medida, então cada etapa passa por um Android simples.')}${tab(
     ['', 'Celular forte', 'Celular simples'],
     [
@@ -528,7 +663,24 @@ const paginas = [
     'Se a internet cair, a batalha pausa e espera até 2 minutos. Em grupo, os pelotões se defendem.',
   ])}`,
 
-  `${topo('Seis etapas, uma por vez', 'Cada uma termina jogável, para você testar antes da próxima.')}${tab(['', 'Etapa', 'O que entra', 'O que testar'], T.ETAPAS, 'etapas')}<p class="linhas">Cada etapa nasce desligada, e você abre quando quiser. A primeira já dá motivo para gastar recursos, e a segunda mostra se a batalha é divertida.</p>`,
+  `${topo('Seis etapas, uma por vez', 'Cada uma termina jogável, para você testar antes da próxima.')}${tab(['', 'Etapa', 'O que entra', 'O que testar'], T.ETAPAS, 'etapas')}<p class="linhas">Cada etapa nasce desligada, e você abre quando quiser. <b>A ordem mudou:</b> agora a batalha vem antes do quartel. Se comandar não for divertido, ajustamos cedo, antes de construir o resto. ${conf}</p>`,
+
+  `${topo('Quais ideias entram?', `Marque ou responda com os números. A minha sugestão para já: ${NUM_JA.slice(0, -1).join(', ')} e ${NUM_JA.at(-1)}.`)}<div class="folha">${[
+    0, 10,
+  ]
+    .map(
+      (a) =>
+        `<table><tr><th></th><th>Ideia</th><th>Já</th><th>Depois</th><th>Não</th></tr>${ideias
+          .slice(a, a + 10)
+          .map(
+            (i) =>
+              `<tr class="${i.sit}"><td>${i.n}</td><td>${i.nome}</td>${'<td><span class="cx"></span></td>'.repeat(3)}</tr>`,
+          )
+          .join('')}</table>`,
+    )
+    .join(
+      '',
+    )}</div><p class="linhas"><b>Por que só cinco agora?</b> Elas dão apego, um rival, um motivo para voltar e um destino para os recursos. As outras ficam melhores depois que você jogar a primeira batalha e disser o que faltou.</p>`,
 
   `${topo('Dez pontos para você confirmar', 'Usei a minha sugestão em todos. É só dizer o número e o que mudar.')}${tab(
     ['', 'Assunto', 'O que está no plano', ''],
@@ -547,6 +699,14 @@ const paginas = [
     'dec',
   )}<p class="linhas"><b>Já ajustado a seu pedido:</b> compra sem limite para a tropa, tela da batalha, 12 objetivos, terrenos por dentro e quatro linhas por caminho.</p><p class="linhas">Os números são de exemplo. Antes de ligar, passam pelo simulador, e eu mostro o que precisar mudar.</p>`,
 ];
+
+const acha = (t) => paginas.findIndex((p) => p.includes(t)) + 1;
+const [p2, p3] = [acha('<p>Parte 2</p>'), acha('<p>Parte 3</p>')];
+paginas[1] = paginas[1]
+  .replace('PARTE1', `Páginas 3 a ${p2 - 1}`)
+  .replace('PARTE2', `Páginas ${p2} a ${p3 - 1}`)
+  .replace('PARTE3', `Páginas ${p3} a ${paginas.length}`)
+  .replace('FOLHA', acha('<h2>Quais ideias entram?'));
 
 const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Conflito: comande a sua própria tropa</title><style>${font}
 @page{size:297mm 210mm;margin:0}*{box-sizing:border-box;margin:0}body{font:400 13pt/1.42 A,sans-serif;color:#1b2230;-webkit-print-color-adjust:exact}
@@ -568,10 +728,17 @@ table{width:100%;margin-top:6mm;border-collapse:collapse}td,th{padding:3.6mm 6mm
 .patentes td{padding-top:5mm;padding-bottom:5mm;font-size:14pt}.patentes td:first-child{font-weight:700;width:40mm}.patentes td:nth-child(2){width:58mm;white-space:nowrap}.pts{display:inline-flex;gap:1.2mm;margin-right:1.5mm}.pts i{width:4.6mm;height:4.6mm;border-radius:1.2mm;background:#d99a1c}
 .etapas td:first-child{width:12mm;font-size:17pt;font-weight:800;line-height:1}.etapas td:nth-child(2){width:52mm;font-weight:700}.etapas td:nth-child(4){width:76mm}
 .dec{margin-top:4mm;font-size:12.3pt}.dec td,.dec th{padding-top:2.35mm;padding-bottom:2.35mm}.dec td:first-child{width:10mm;font-weight:800}.dec td:nth-child(2){width:46mm;font-weight:700}.dec td:last-child{width:54mm;white-space:nowrap;padding-right:0}
+.parte img{height:146mm;object-position:50% 60%}.parte h1{margin-top:1mm}.parte>div{padding:9mm 16mm}.parte>div>p:first-child{font-size:14pt;font-weight:700;color:#f0c75a}
+.partes3{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;margin-top:8mm}.partes3 img{width:100%;height:62mm;border-radius:4mm}.partes3 h3{margin-top:4mm;font-size:16pt}.partes3 .pag{margin-top:2mm;font-weight:700;color:#1f5fd0}.partes3+.linhas{margin-top:9mm}
+.ideias{gap:5mm 9mm;margin-top:4.5mm}.ideias>div>img{height:49mm}.ideias h3{display:flex;align-items:center;gap:2.5mm;margin-top:2.2mm;font-size:15pt}.ideias h3 span{display:grid;place-items:center;width:7.5mm;height:7.5mm;border-radius:50%;background:#1f3a68;color:#fff;font-size:11pt}.ideias p{font-size:12pt}.ideias .sit{margin-top:1mm}
+.sit{font-weight:700;font-size:11pt!important}.sit.ja{color:#1b7a4b}.sit.depois{color:#1f5fd0}.sit.talvez{color:#667085}
+.passo4{margin-top:6mm;padding:0;list-style:none;counter-reset:n}.passo4 li{position:relative;margin-top:4.5mm;padding-left:13mm;counter-increment:n}.passo4 li::before{content:counter(n);position:absolute;left:0;top:.5mm;display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;background:#1f3a68;color:#fff;font-weight:800}.passo4 b{display:block}
+.antes img{height:80mm!important}.jeitos td{padding-top:1mm!important;padding-bottom:1mm!important}
+.folha{display:grid;grid-template-columns:1fr 1fr;gap:12mm}.folha table{margin-top:4mm}.folha td,.folha th{padding:2.7mm 2mm 2.7mm 0}.folha td:first-child{width:10mm;font-weight:800}.folha td:nth-child(n+3),.folha th:nth-child(n+3){width:15mm;text-align:center}.folha .ja td:nth-child(2){font-weight:700}.folha .ja td:nth-child(3) .cx{background:#cdebd9}
 .selo{display:inline-block;padding:.2mm 2.2mm;border-radius:2mm;background:#ffe9b8;color:#5c3d00;font-size:10pt;font-weight:700;white-space:nowrap}.cx{display:inline-block;width:4mm;height:4mm;margin:0 1.5mm -.6mm 0;border:.45mm solid #1b2230;border-radius:1mm}</style><body>${paginas
   .map(
     (p, i) =>
-      `<section>${p}<footer><span>Nação Digital · Conflito mais interativo · versão 2 · 29/12/2026</span><span>${i + 1} de ${paginas.length}</span></footer></section>`,
+      `<section>${p}<footer><span>Nação Digital · Conflito mais interativo · versão 3 · 31/12/2026</span><span>${i + 1} de ${paginas.length}</span></footer></section>`,
   )
   .join('')}</body></html>`;
 

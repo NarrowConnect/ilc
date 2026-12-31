@@ -402,31 +402,32 @@ export const TOTAL_H = TODAS.length;
 export const JA_TEM = TODAS.filter((i) => i[0].endsWith('*')).length;
 export const VIRADAS_H = CAMINHOS.reduce((a, c) => a + c.linhas.length, 0);
 
+// Versão 3: a batalha vem antes do quartel, porque ela é a parte que precisa provar que diverte.
 export const ETAPAS = [
   [
     '1',
-    'Quartel e treino',
-    'Quartel em 3D, infantaria, batedores e socorristas, fila de treino e gasto de recursos',
-    'Treinar é gostoso? O gasto está justo?',
+    'Primeira batalha',
+    'Um campo, pelotões emprestados, dois objetivos, pausa e tutorial. Ainda sem gasto',
+    'Comandar é divertido? Roda no celular simples?',
   ],
   [
     '2',
-    'Primeira batalha',
-    'Campo ao vivo com pausa, dois objetivos, resultado e tutorial',
-    'Dá para comandar com o dedo? Roda no celular simples?',
+    'Quartel e treino',
+    'Quartel em 3D, fila de treino, gasto de recursos e pelotão com história',
+    'Treinar é gostoso? O gasto está justo?',
   ],
   [
     '3',
     'Mapa vivo e guerra',
-    'Marcha visível, frente da província e efeito da vitória na guerra',
+    'Marcha, frente da província e reconstrução depois da vitória',
     'O jogador sente que ajudou a nação?',
   ],
   ['4', 'Árvore grande', 'As 85 habilidades, quatro linhas em cada caminho', 'Há mais de um caminho bom?'],
   [
     '5',
-    'Objetivos e tropas novas',
-    'Mais dez objetivos, veículos e os 18 campos dos seis terrenos',
-    'As batalhas ficam diferentes entre si?',
+    'Coronéis e operações',
+    'Seis coronéis, operação da semana, mais dez objetivos, veículos e os 18 campos',
+    'A pessoa volta para a próxima batalha?',
   ],
   [
     '6',
@@ -434,4 +435,132 @@ export const ETAPAS = [
     'Chamar até dois amigos na hora, com aviso no celular',
     'A batalha continua boa se alguém cair?',
   ],
+];
+
+/** As vinte ideias: [nome, texto, situação]. `ja` é a recomendação para o plano; `antiga` veio na mensagem de 30/12. */
+export const IDEIAS = [
+  {
+    tema: 'A sua tropa',
+    sub: 'Para você gostar dela, e não só usar.',
+    itens: [
+      [
+        'Pelotão com história',
+        'Nome, bandeira, marcas das vitórias e um sargento com jeito próprio.',
+        'ja',
+        true,
+      ],
+      [
+        'Quartel com vida',
+        'Os soldados descansam, jogam bola e festejam. Toque em um, e ele conta algo da última batalha.',
+        'depois',
+      ],
+      ['Mascote', 'Um cachorro que você batiza. Ele fareja armadilhas e avisa. Nunca se machuca.', 'depois'],
+      [
+        'Sala de troféus',
+        'Bandeiras, quepes e medalhas que você conquistou. Quem visita o seu perfil pode ver.',
+        'depois',
+      ],
+    ],
+  },
+  {
+    tema: 'O inimigo',
+    sub: 'Para cada batalha ter alguém do outro lado.',
+    itens: [
+      [
+        'Coronéis conhecidos',
+        'Seis, cada um com um estilo. Eles fogem, voltam e lembram de você.',
+        'ja',
+        true,
+      ],
+      [
+        'Inimigo que aprende',
+        'Se você só usa blindados, ele põe barreiras. Repetir a mesma tática deixa de funcionar.',
+        'depois',
+      ],
+      ['Chefão de aço', 'Um trem blindado que atravessa o campo. Você derruba uma parte por vez.', 'depois'],
+      [
+        'Defender a sua base',
+        'Você monta muros e armadilhas e resiste ao ataque. Só acontece quando você aceita.',
+        'talvez',
+        true,
+      ],
+    ],
+  },
+  {
+    tema: 'Dentro da batalha',
+    sub: 'Para nenhuma luta ser igual à outra.',
+    itens: [
+      [
+        'Escolhas no meio',
+        'Uma família pede ajuda. Desviar custa tempo, mas traz um aliado.',
+        'depois',
+        true,
+      ],
+      [
+        'Apoio da cidade',
+        'O aeroporto manda caixas de paraquedas. Quanto melhor o bairro, melhor o apoio.',
+        'depois',
+      ],
+      ['Campo que reage', 'Muro cai, árvore tomba e fecha a estrada, fogo se espalha com o vento.', 'depois'],
+      [
+        'Ver de perto',
+        'Dois toques no pelotão, e a câmera desce até ele. Outro toque volta para cima.',
+        'ja',
+      ],
+    ],
+  },
+  {
+    tema: 'Motivo para voltar',
+    sub: 'Para amanhã ter algo que hoje não tinha.',
+    itens: [
+      ['Operação da semana', 'Cinco batalhas ligadas. O que você faz em uma muda a próxima.', 'ja', true],
+      [
+        'Desafio do dia',
+        'Mesmo campo e mesma tropa para todos. Ganha quem joga melhor, não quem tem mais.',
+        'depois',
+        true,
+      ],
+      [
+        'Mapa com segredos',
+        'Os batedores acham ruínas, atalhos e baús com peças entre uma batalha e outra.',
+        'depois',
+      ],
+      [
+        'Reconstruir a província',
+        'Depois da vitória, todos doam tábua e aço. As casas voltam, e os moradores também.',
+        'ja',
+      ],
+    ],
+  },
+  {
+    tema: 'Com os outros',
+    sub: 'Tudo opcional, e ninguém perde nada para outro jogador.',
+    itens: [
+      ['Meta do esquadrão', 'O grupo de amigos soma vitórias para abrir uma frente.', 'depois', true],
+      [
+        'Rever a batalha',
+        'Um filme de 30 segundos com os melhores momentos, para publicar se quiser.',
+        'talvez',
+        true,
+      ],
+      [
+        'Treino com tinta',
+        'Você contra um amigo, com bolinhas de tinta. Não gasta tropa nem dá prêmio.',
+        'talvez',
+      ],
+      [
+        'Desfile da vitória',
+        'Tomou a província? Os pelotões de quem ajudou desfilam no Mundo por um dia.',
+        'depois',
+      ],
+    ],
+  },
+];
+export const CORONEIS = [
+  ['muralha', 'Muralha', 'Fecha tudo e espera', 'Corte o rádio e o suprimento'],
+  ['neblina', 'Neblina', 'Fumaça e emboscada', 'Suba uma torre ou o balão'],
+  ['trovao', 'Trovão', 'Canhões de longe', 'Chegue por trás, a pé'],
+  ['ferrugem', 'Ferrugem', 'Muitos veículos', 'Barreiras e engenheiros'],
+  ['pressa', 'Pressa', 'Ataca no primeiro minuto', 'Segure, e ele fica sem tropa'],
+  ['espelho', 'Espelho', 'Copia a sua última vitória', 'Mude de tática'],
 ];

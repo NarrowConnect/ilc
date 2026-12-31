@@ -1,6 +1,6 @@
 # 59 — Conflito mais interativo: plano
 
-**Situação:** versão 2 do PDF, com 41 páginas e os cinco comentários do dono, entregue em 29/12/2026. À espera dele. Nada foi programado no jogo. O PDF é [`prototipo/Conflito_mais_interativo.pdf`](prototipo/Conflito_mais_interativo.pdf). O Conflito de hoje está no [doc 33](33_CONFLITO.md).
+**Situação:** versão 3 do PDF, com 55 páginas e 20 ideias para aprimorar, entregue em 31/12/2026. À espera dele. Nada foi programado no jogo. O PDF é [`prototipo/Conflito_mais_interativo.pdf`](prototipo/Conflito_mais_interativo.pdf). O Conflito de hoje está no [doc 33](33_CONFLITO.md).
 
 ![Capa](assets/conflito-novo/capa.jpg)
 
@@ -56,6 +56,19 @@ As oito tropas, os custos, as patentes, as 85 habilidades e as etapas estão em 
 
 ![Árvore](assets/conflito-novo/s-arvorona.jpg)
 
+### As 20 ideias (31/12/2026)
+
+O dono pediu mais ideias e o PDF remontado. As ideias estão em `IDEIAS`, em `textos-conflito.mjs`, com a nossa recomendação. **Nenhuma está aprovada.** Recomendadas para já: 1 (pelotão com história), 5 (coronéis conhecidos), 12 (ver de perto), 13 (operação da semana) e 16 (reconstruir a província).
+
+- **Regras para todas:** sem Đ como prêmio, sem perda para outro jogador, nomes de pelotão em listas prontas, coronéis inventados.
+- **Coronel e operação** são estado de cada cidadão, no servidor. A província reconstruída é da nação, com doação no molde das obras coletivas.
+- **Apoio da cidade** (10) lê os índices do bairro e o nível do aeroporto; não cria pedido de avião.
+- **Desafio do dia** (14) usa a mesma semente para todos e uma tropa fixa, fora do estoque do jogador.
+
+![Coronéis](assets/conflito-novo/i-5.jpg)
+
+![Província reconstruída](assets/conflito-novo/r-depois.jpg)
+
 ## 4. Notas técnicas para quando houver autorização
 
 - **O servidor manda.** Sozinho: o servidor sorteia a semente e guarda a sessão; o celular manda as ordens com o tempo de cada uma, e o servidor refaz a batalha com a mesma regra pura (em `packages/shared`), de passo fixo. O prêmio sai dessa conta. A regra não pode depender de `Math.random`, do relógio nem de funções que variem entre aparelhos.
@@ -66,12 +79,14 @@ As oito tropas, os custos, as patentes, as 85 habilidades e as etapas estão em 
 - **Terreno:** altura, água, cobertura e passagem são dados do campo em `packages/shared`, lidos pela regra e pela cena. `conflito-terrenos.ts` só desenha.
 - **Efeito na guerra:** `war.tick` lê a soma da província; a vitória do jogador nunca escreve direto nas divisões.
 - **Avisos:** `servico` e `batalha` já existem em `PUSH_TOPICS`; o convite é assunto novo e não leva nome de pessoa.
-- **Cenas:** as peças de `conflito-pecas.ts` usam o `Scene3D` do app e servem de ponto de partida. Medir num Android simples já na etapa 2.
-- **Economia:** simular o consumo de pão, tábua, aço e máquinas antes de abrir a etapa 1 (doc 19).
+- **Cenas:** as peças de `conflito-pecas.ts` usam o `Scene3D` do app e servem de ponto de partida. Medir num Android simples já na etapa da batalha.
+- **Economia:** simular o consumo de pão, tábua, aço e máquinas antes de abrir a etapa do quartel (doc 19).
 
 ## 5. Etapas
 
-Uma por vez, cada uma desligada até o dono abrir: (1) quartel e treino; (2) primeira batalha e tutorial; (3) mapa vivo e efeito na guerra; (4) árvore grande; (5) objetivos, tropas e terrenos; (6) convite.
+Uma por vez, cada uma desligada até o dono abrir: (1) primeira batalha e tutorial, com pelotões emprestados e sem gasto; (2) quartel, treino e pelotão com história; (3) mapa vivo, efeito na guerra e reconstrução; (4) árvore grande; (5) coronéis, operações, objetivos, tropas e terrenos; (6) convite.
+
+Na versão 3, a batalha passou para antes do quartel, para saber cedo se comandar é divertido. É sugestão nossa, à espera dele.
 
 ## 6. Refazer o PDF
 

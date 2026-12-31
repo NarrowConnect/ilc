@@ -1755,6 +1755,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-31 — Versão 3 do plano do Conflito: 20 ideias
+
+- **Pedido (dono):** gerar mais ideias para aprimorar o Conflito e remontar o PDF.
+- **Feito:** PDF com 55 páginas em três partes; 20 ideias com um desenho cada, sendo 12 novas; páginas de perto do pelotão com história, dos seis coronéis, da operação da semana e da província reconstruída; folha para marcar as ideias ([doc 59](59_PLANO_CONFLITO_INTERATIVO.md), seção 3). Cenas em `conflito-ideias.ts`. Nada mudou no jogo.
+- **Mudança sugerida:** a primeira batalha vem antes do quartel.
+- **Pendente:** quais ideias entram, a ordem das etapas, os dez pontos e a autorização para programar.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
