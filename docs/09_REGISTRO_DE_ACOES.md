@@ -1846,6 +1846,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** 21 telas do jogo copiadas dele rodando, com os mesmos botões, em dez visuais (11 a 20), e o botão "Como é hoje" para comparar ([doc 64](64_IDENTIDADE_VISUAL.md), seção 0).
 - **Onde:** `scripts/prototipos/identidade3d/`. Nada mudou no aplicativo.
 - **Pendente:** o dono escolher; depois, as telas que ficaram fora da prova; medir em celular fraco.
+- **Resposta do dono:** ficou com o 11, o 12 e o 19 e pediu as telas atuais nesses três.
+
+## 2026-12-31 — Identidade visual: todas as telas nos estilos 11, 12 e 19
+
+- **Pedido do dono:** uma versão das telas atuais nos três estilos que escolheu, para validar.
+- **Feito:** 58 telas do jogo, agora com empresa, partidas, Quartel, porto, perfil, entrada e publicação, em uma página que troca de estilo na mesma tela ([doc 64](64_IDENTIDADE_VISUAL.md), seção 00). Cada área tem uma paisagem 3D própria.
+- **Onde:** `scripts/prototipos/identidade3d/`. Nada mudou no aplicativo.
+- **Pendente:** o dono escolher um, ou dia e noite juntos; depois, levar ao aplicativo; medir em celular fraco.
 
 ## Próximos passos (em ordem)
 

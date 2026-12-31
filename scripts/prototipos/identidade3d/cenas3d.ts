@@ -602,16 +602,17 @@ function gabinete() {
 }
 /** O caminho do dia: estrada em curvas com um lugar em cada parada. */
 const PARADAS: [string, number, number, number][] = [
-  ['escola', 105, 1040, 1.9],
-  ['museu', 285, 880, 1.8],
-  ['fabrica', 105, 715, 1.7],
-  ['obra', 285, 550, 1.8],
-  ['quartel', 105, 385, 2],
-  ['praca', 285, 225, 1.8],
+  ['escola', 105, 1200, 1.9],
+  ['estadio', 285, 1040, 1.9],
+  ['fabrica', 105, 880, 1.7],
+  ['mercado', 285, 715, 1.8],
+  ['quartel', 105, 550, 2],
+  ['congresso', 285, 385, 1.9],
+  ['casa_grande', 105, 225, 1.5],
 ];
 function jornada() {
   semente = 77;
-  const [w, h, u] = [390, 1200, 74];
+  const [w, h, u] = [390, 1360, 74];
   const dir = V(0, 0.8, 0.6);
   const cam = doAlto(w, h, u, V(0, 0, 0), dir);
   const chao = (px: number, py: number) => V((px - w / 2) / u, 0, (py - h / 2) / u / 0.8);
@@ -655,7 +656,7 @@ function jornada() {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
   const curva = new THREE.CatmullRomCurve3([
-    chao(195, 1250),
+    chao(195, 1410),
     ...PARADAS.map(([, x, y]) => chao(x + (x < 195 ? 62 : -62), y + 42)),
     chao(195, 120),
     chao(195, -60),
@@ -692,20 +693,19 @@ function jornada() {
   for (const [k, x, y, s] of PARADAS) {
     const p = chao(x, y - 12);
     m.add(cy(1.02, 1.08, 0.12, 8).rotateY(0.39), '#fbf3dc', p.x, 0.02, p.z);
-    if (k !== 'obra') m.piece(game(k, s * 0.94).translate(p.x, 0.09, p.z));
-    else m.piece(game('site:posto_saude:1', s * 0.94).translate(p.x, 0.09, p.z));
+    m.piece(game(k, s * 0.94).translate(p.x, 0.09, p.z));
   }
-  for (let i = 0; i < 90; i++) {
-    const [x, y] = [10 + rnd() * 370, 40 + rnd() * 1140];
+  for (let i = 0; i < 110; i++) {
+    const [x, y] = [10 + rnd() * 370, 40 + rnd() * 1300];
     const p = chao(x, y);
     const longe = PARADAS.every(([, a, b]) => Math.hypot(a - x, b - y) > 96);
     let perto = 9;
     for (let k = 0; k <= 90; k++) perto = Math.min(perto, curva.getPoint(k / 90).distanceTo(p));
     if (!longe || perto < 0.62) continue;
-    if (y > 790) m.tree(p.x, p.z, 1 + rnd() * 0.5);
-    else if (y > 460 && i % 3)
+    if (y > 960) m.tree(p.x, p.z, 1 + rnd() * 0.5);
+    else if (y > 640 && i % 3)
       m.add(new THREE.IcosahedronGeometry(0.14 + rnd() * 0.12, 0), C.stoneDark, p.x, 0.06, p.z);
-    else if (y > 460)
+    else if (y > 640)
       m.cyl(0.07, 0.08, 0.5, C.leafDark, p.x, 0, p.z, 6)
         .box(0.24, 0.08, 0.08, C.leafDark, p.x + 0.08, 0.22, p.z)
         .box(0.07, 0.2, 0.08, C.leafDark, p.x + 0.2, 0.24, p.z);
@@ -713,6 +713,124 @@ function jornada() {
   }
   return cena([g, m.build()], { w, h, cam, luz: DIA, alcance: 13 });
 }
+/** Uma vista por área do jogo: a rua na altura dos olhos, com o prédio daquele assunto no meio. */
+const VISTAS: Record<string, [string, number, number, number][]> = {
+  casa: [
+    ['escola', 3, -2.9, -1.6],
+    ['casa', 1.5, -0.4, -0.7],
+    ['sobrado', 1.5, 1.4, -1],
+    ['loja', 1.5, 3.2, -0.7],
+    ['residencial', 1.7, 4.9, -2],
+    ['residencial', 1.7, 0.6, -3.2],
+  ],
+  cidade: [
+    ['posto_saude', 2.2, -3.6, -1],
+    ['mercado', 2.8, -0.9, -1.5],
+    ['coreto', 1.5, 1.4, -0.5],
+    ['museu', 2.8, 3.8, -1.6],
+    ['escritorio', 1.4, 1.7, -3.2],
+    ['residencial', 1.6, -5, -3],
+  ],
+  empresa: [
+    ['fabrica', 3.2, -2.8, -1.4],
+    ['armazem', 2.4, 0.4, -1.2],
+    ['fazenda', 3, 3.6, -1.4],
+    ['caixa_dagua', 0.9, 1.6, -2.8],
+  ],
+  jogos: [
+    ['estadio', 3.6, -2.6, -2],
+    ['feira', 2.4, 0.7, -0.8],
+    ['teatro', 2.8, 3.6, -1.6],
+    ['quadra', 1.8, -4.8, -0.2],
+  ],
+  conflito: [
+    ['quartel', 5, 0, -2.2],
+    ['posto_xerife', 1.6, -4.2, -0.8],
+    ['armazem', 1.9, 4.3, -1],
+  ],
+  governo: [
+    ['congresso', 4.6, 0, -2.6],
+    ['tribunal', 2.4, -3.9, -1.2],
+    ['banco_central', 2.3, 3.8, -1.2],
+  ],
+  cidadao: [
+    ['casa_grande', 2.4, 0.2, -1],
+    ['sobrado', 1.5, -2.2, -1],
+    ['casa', 1.5, 2.6, -0.8],
+    ['biblioteca', 2.4, -4.3, -1.8],
+    ['universidade', 2.8, 4.8, -2.2],
+  ],
+};
+function vista(nome: string, luz: Luz) {
+  semente = 31 + nome.length * 7;
+  const [w, h] = [390, 210];
+  const m = new Mb();
+  m.box(60, 0.1, 40, C.grass, 0, -0.1, -10);
+  // Morros facetados ao fundo, a calçada e a rua na frente.
+  const morro = luz.noite ? ['#26327a', '#2c3a88', '#222c6c'] : ['#8ccf9a', '#7cc08c', '#9ad8a6'];
+  for (let i = 0; i < 13; i++)
+    m.cone(1.9 + rnd() * 1.1, 1.5 + rnd() * 1.5, morro[i % 3]!, -10.8 + i * 1.8, 0, -9 - rnd() * 2, 5);
+  m.box(40, 0.05, 0.5, '#f1e7cf', 0, 0, 0.75).box(40, 0.03, 1.5, '#69758a', 0, 0, 1.75);
+  for (let i = 0; i < 16; i++) m.box(0.42, 0.02, 0.07, C.white, -8 + i * 1.05, 0.03, 1.72);
+  const l: G[] = [];
+  for (const [k, s, x, z] of VISTAS[nome]!) {
+    let g: G;
+    try {
+      g = game(k, s);
+    } catch {
+      g = game('sobrado', s * 0.6);
+    }
+    l.push(g.translate(x, 0, z));
+  }
+  for (let i = 0; i < 22; i++) {
+    const [x, z] = [-6.4 + rnd() * 12.8, -3.6 - rnd() * 2.4];
+    if (i % 2) m.pine(x, z, 2.3 + rnd());
+    else m.tree(x, z, 2 + rnd());
+  }
+  for (const x of [-5.5, -1.7, 2.3, 5.4]) m.tree(x + rnd() * 0.3, 0.3, 1.5);
+  const carros = [S.taxi, S.onibusNovo, S.coletor, S.ambulance];
+  [-3.2, 2.4].forEach((x, i) =>
+    l.push(
+      carros[(nome.length + i * 3) % 4]!()
+        .build()
+        .scale(1.1, 1.1, 1.1)
+        .translate(x, 0.04, 1.5 + i * 0.45),
+    ),
+  );
+  const cam = new THREE.PerspectiveCamera(20, w / h, 0.1, 120);
+  cam.position.set(0, 3.1, 14.5);
+  cam.lookAt(0, 1.62, 0);
+  cam.updateMatrixWorld();
+  return cena([m.build(), ...l], { w, h, cam, luz, alcance: 10, qual: 0.78 }, (cen) => {
+    if (luz.noite) {
+      const lua = new THREE.Mesh(
+        new THREE.CircleGeometry(0.75, 9),
+        new THREE.MeshBasicMaterial({ color: '#ffe9a8' }),
+      );
+      lua.position.set(4.6, 4.6, -12);
+      cen.add(lua);
+      const estrela = new THREE.MeshBasicMaterial({ color: '#cdd6ff' });
+      for (let i = 0; i < 26; i++) {
+        const e = new THREE.Mesh(new THREE.CircleGeometry(0.035 + rnd() * 0.03, 4), estrela);
+        e.position.set(-9 + rnd() * 18, 3 + rnd() * 4, -13);
+        cen.add(e);
+      }
+    } else {
+      const nuvem = new Mb();
+      for (const [x, y] of [
+        [-4.6, 4.5],
+        [1.4, 5.1],
+        [5.4, 4.3],
+      ] as const)
+        for (const [i, r] of [0.42, 0.62, 0.45].entries())
+          nuvem.add(new THREE.IcosahedronGeometry(r, 0), C.white, x + (i - 1) * 0.62, y, -12);
+      cen.add(new THREE.Mesh(nuvem.build(), mat));
+    }
+  });
+}
+const vistas = (luz: Luz) => ({
+  img: Object.fromEntries(Object.keys(VISTAS).map((n) => [n, vista(n, luz)])),
+});
 /** O chão da arena: praça em perspectiva, com a cidade em volta e luz de fim de tarde. */
 function arena() {
   semente = 9;
@@ -798,6 +916,8 @@ Object.assign(window, {
     tarde: () => ({ img: { casa: tarde() } }),
     gabinete: () => ((q) => ({ ...q, img: { casa: q.img } }))(gabinete()),
     jornada: () => ({ img: { casa: jornada() } }),
+    vista_dia: () => vistas({ ...DIA, ceu: ['#8fd0f7', '#d9eefc', '#d9eefc'] }),
+    vista_noite: () => vistas({ ...NOITE, ceu: ['#0b0f33', '#232c74', '#3a4596'] }),
     arena: () => ((q) => ({ ...q, img: { casa: q.img } }))(arena()),
   },
   avulsas,

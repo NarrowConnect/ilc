@@ -1,5 +1,6 @@
 """Prepara as imagens da página dos estilos 11 a 20 (doc 64).
-Uso: python3 fotos-telas.py <pasta das telas capturadas> <pasta de saída>"""
+Uso: python3 fotos-telas.py <pasta das telas capturadas> <pasta de saída> <pasta das peças 3D>"""
+import json
 import os
 import re
 import sys
@@ -7,7 +8,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-telas, saida = sys.argv[1:3]
+telas, saida, pecas = sys.argv[1:4]
 fonte = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../apps/web/src/art')
 os.makedirs(saida, exist_ok=True)
 
@@ -25,16 +26,19 @@ def gibi(im):
     return Image.fromarray(cor.astype('uint8')).filter(ImageFilter.SMOOTH)
 
 
-mapas = {n: Image.open(f'{telas}/cv-{n}.png').convert('RGB') for n in ('mundo-dia', 'mundo-tarde', 'mundo-noite', 'conflito')}
-mapas['mundo-gibi'] = gibi(mapas['mundo-dia'])
-mapas['conflito-gibi'] = gibi(mapas['conflito'])
+mapas = {f[3:-4]: Image.open(f'{telas}/{f}').convert('RGB') for f in os.listdir(telas) if f.startswith('cv-')}
+if 'mundo-tarde' in mapas:  # só a prova dos dez estilos usa o mapa em quadrinhos
+    mapas['mundo-gibi'] = gibi(mapas['mundo-dia'])
+    mapas['conflito-gibi'] = gibi(mapas['conflito'])
 for n, im in mapas.items():
     im.save(f'{saida}/m_{n}.webp', quality=66, method=6)
 
-usadas = set()
+usadas, emblemas = set(), set()
 for f in os.listdir(telas):
     if f.endswith('.html'):
-        usadas |= set(re.findall(r'/src/art/([\w/-]+)\.webp', open(f'{telas}/{f}').read()))
+        h = open(f'{telas}/{f}').read()
+        usadas |= set(re.findall(r'/src/art/([\w/-]+)\.webp', h))
+        emblemas |= set(re.findall(r'src="/emblemas/([\w-]+)\.webp', h))
 for n in usadas:
     im = Image.open(f'{fonte}/{n}.webp')
     lado = 230 if n.startswith('mini/') else 700
@@ -43,3 +47,12 @@ for n in usadas:
 im = Image.open(os.path.join(fonte, '../../public/logo.png'))
 im.thumbnail((90, 90))
 im.save(f'{saida}/a_logo.webp', quality=80)
+for n in emblemas:
+    im = Image.open(os.path.join(fonte, f'../../public/emblemas/{n}.webp'))
+    im.thumbnail((180, 180))
+    im.save(f'{saida}/a_emblema_{n}.webp', quality=78, method=6)
+# O escudo do Conflito vem da folha de peças 3D.
+q = json.load(open(f'{pecas}/folha.json'))['lugar']['shield']
+im = Image.open(f'{pecas}/folha.webp').crop([int(v * 2) for v in (q['x'], q['y'], q['x'] + q['w'], q['y'] + q['h'])])
+im.thumbnail((90, 90))
+im.save(f'{saida}/a_escudo.webp', quality=86, method=6)

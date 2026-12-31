@@ -10,6 +10,19 @@ Pedido do dono em 31/12/2026: um design único para todos os elementos do jogo, 
 ![Telas](assets/identidade/telas.jpg)
 ![Peças](assets/identidade/pecas.jpg)
 
+## 00. Quarta rodada: os três escolhidos, em todas as telas (31/12/2026)
+
+O dono ficou com o **11 (Cidade aberta)**, o **12 (Noite acesa)** e o **19 (Caminho do dia)** e pediu uma versão das telas atuais nesses três, para validar. Continua protótipo: nada mudou no aplicativo.
+
+- Para tocar e comparar no celular: [o jogo nos estilos 11, 12 e 19](https://claude.ai/artifact/YSP25miXuttTYt2HHv1Ecn). Os botões do alto trocam o estilo na mesma tela, e "Hoje" mostra o visual atual. As setas passam pelas telas e o nome da tela abre a lista.
+- São 58 telas e a folha Mais: entrada, Início, publicação, comentários e avisos; Mundo, bairro, porto, aeroporto e recursos; a empresa (cinco abas); jogos e cinco partidas (Quiz, Despacho, Memória, Obras e Feira); Conflito e o Quartel; Governo, projetos e justiça; Cidadão, perfil, carteira, carreiras, medalhas e esquadrão.
+- Cada área ganhou uma paisagem própria em 3D, com os prédios do jogo (`VISTAS` e `PARADAS`, em `cenas3d.ts`). As telas começam até 100 pontos mais abaixo por causa dela; ela rola junto com o conteúdo.
+- Fora da prova: as outras partidas, a ronda do Infiltrados e as telas de administração. O mapa e os jogos em 3D são fotos, sem movimento.
+
+![Estilos 11, 12 e 19](assets/identidade/tres-estilos-telas-atuais.jpg)
+
+Nossa recomendação: a **Cidade aberta** de dia e a **Noite acesa** como o mesmo jogo à noite, porque as duas usam a mesma cidade. Falta o dono decidir.
+
 ## 0. Terceira rodada: dez estilos nas telas reais (31/12/2026)
 
 O dono não gostou muito dos dez primeiros e pediu mais dez. Depois pediu que fossem aplicados **nas telas atuais**, porque nas provas anteriores as funções pareciam diferentes. **Aqui as telas são as do jogo de hoje**, copiadas dele rodando com dados de exemplo. Só o visual muda: botões, textos e ordem são os mesmos.
@@ -33,9 +46,9 @@ O dono não gostou muito dos dez primeiros e pediu mais dez. Depois pediu que fo
 | 19 | Caminho do dia | Clima de jogo de fases, com botões macios. |
 | 20 | Arena | Roxo e amarelo, peças inclinadas e o personagem no alto. |
 
-Nossa recomendação: a **Cidade aberta** (11). Falta o dono escolher.
+Nossa recomendação: a **Cidade aberta** (11). O dono ficou com o 11, o 12 e o 19.
 
-Como refazer, em `scripts/prototipos/identidade3d/`: `pecas3d.mjs` com `cenas` gera as paisagens; `capta-telas.mjs` copia as telas do jogo local; `fotos-telas.py` prepara as imagens; `vestes.mjs` guarda o visual de cada estilo, só em CSS sobre as classes do app; `pagina2.mjs` monta a página.
+Como refazer, em `scripts/prototipos/identidade3d/`: `pecas3d.mjs` com `cenas` gera as paisagens; `capta-telas.mjs` copia as telas do jogo local; `fotos-telas.py` prepara as imagens; `vestes.mjs` guarda o visual de cada estilo, só em CSS sobre as classes do app; `pagina2.mjs` monta a página (três estilos por padrão; `ESTILOS` escolhe outros).
 
 ## 0.1. Segunda rodada: dez estilos low poly (31/12/2026)
 
