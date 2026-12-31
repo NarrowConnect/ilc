@@ -10,7 +10,34 @@ Pedido do dono em 31/12/2026: um design único para todos os elementos do jogo, 
 ![Telas](assets/identidade/telas.jpg)
 ![Peças](assets/identidade/pecas.jpg)
 
-## 0. Segunda rodada: dez estilos low poly (31/12/2026)
+## 0. Terceira rodada: dez estilos nas telas reais (31/12/2026)
+
+O dono não gostou muito dos dez primeiros e pediu mais dez. Depois pediu que fossem aplicados **nas telas atuais**, porque nas provas anteriores as funções pareciam diferentes. **Aqui as telas são as do jogo de hoje**, copiadas dele rodando com dados de exemplo. Só o visual muda: botões, textos e ordem são os mesmos.
+
+- Para tocar e comparar no celular: [página dos estilos 11 a 20](https://claude.ai/artifact/8CQ63nnfjoRHf1a1Jwijuu). O botão "Como é hoje" mostra a mesma tela no visual atual.
+- Telas na prova: Início, Plano do dia, Jogos, Nosso bairro e a obra, Mundo (com o menu da cidade, a Escola e o terreno), Conflito, Governo (seis abas), Cidadão, Carteira, Carreiras, Chamados, Medalhas e a folha Mais.
+- Fora da prova: as partidas dos mini jogos, Infiltrados, empresas, criação de post e telas de administração. O mapa é uma foto da cidade em 3D, sem movimento.
+
+![Estilos 11 a 20](assets/identidade/dez-estilos-telas-reais.jpg)
+
+| Nº | Estilo | Ideia |
+| -- | ------ | ----- |
+| 11 | Cidade aberta | A cidade de dia no alto das telas, com botões grandes e redondos. |
+| 12 | Noite acesa | A cidade à noite. A luz amarela mostra onde tocar. |
+| 13 | Horizonte | Fim de tarde na tela inteira, letras grandes e quase nenhuma caixa. |
+| 14 | Vitrine | Fundo pastel que muda de cor em cada tela, com muito espaço. |
+| 15 | Baralho da nação | Tudo vira carta, com moldura branca e fundo facetado. |
+| 16 | Quadrinhos | Página de gibi, com contorno preto e a cidade desenhada. |
+| 17 | Blocos de cor | Blocos de cores fortes e letras enormes. |
+| 18 | Seu gabinete | Mesa de madeira, fichas de papel e a janela no alto. |
+| 19 | Caminho do dia | Clima de jogo de fases, com botões macios. |
+| 20 | Arena | Roxo e amarelo, peças inclinadas e o personagem no alto. |
+
+Nossa recomendação: a **Cidade aberta** (11). Falta o dono escolher.
+
+Como refazer, em `scripts/prototipos/identidade3d/`: `pecas3d.mjs` com `cenas` gera as paisagens; `capta-telas.mjs` copia as telas do jogo local; `fotos-telas.py` prepara as imagens; `vestes.mjs` guarda o visual de cada estilo, só em CSS sobre as classes do app; `pagina2.mjs` monta a página.
+
+## 0.1. Segunda rodada: dez estilos low poly (31/12/2026)
 
 O dono achou a proposta de papel **muito longe do low poly** do mapa e pediu dez estilos que combinem, para escolher. **As seções 1 a 4 valem só para a proposta de papel, que ele recusou.**
 
@@ -32,7 +59,7 @@ O dono achou a proposta de papel **muito longe do low poly** do mapa e pediu dez
 | 9 | Medalha esmaltada | Metal dourado em relevo e esmalte, sobre o fundo escuro. | O mais perto do visual de hoje. É a mudança mais suave. |
 | 10 | Vidro sobre a cidade | A cidade fica sempre à vista, e as telas são lâminas de vidro por cima. | O mapa vira a estrela de todas as telas. |
 
-Nossa recomendação: a **Maquete** como base, com a ideia da **Planta** para o que ainda falta fazer. Falta o dono escolher.
+Nossa recomendação: a **Maquete** como base, com a ideia da **Planta** para o que ainda falta fazer. **Resposta do dono: não gostou muito; pediu mais dez.**
 
 ## 1. A ideia
 

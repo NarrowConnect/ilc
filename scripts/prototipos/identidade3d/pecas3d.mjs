@@ -29,7 +29,7 @@ try {
     p.on('pageerror', (e) => console.log('ERRO', e.message));
     p.on('console', (m) => m.type() === 'error' && console.log('ERRO', m.text()));
     await p.goto('http://localhost:5190/identidade3d/pecas3d.html');
-    await p.waitForFunction(() => document.title === 'pronto', null, { timeout: 40000 });
+    await p.waitForFunction(() => document.title === 'pronto', null, { timeout: 15000 });
     return p;
   };
   const grava = (n, url) => fs.writeFileSync(path.join(out, n), Buffer.from(url.split(',')[1], 'base64'));
@@ -65,6 +65,20 @@ try {
     grava(`${nome}.webp`, img);
     fs.writeFileSync(path.join(out, `${nome}.json`), JSON.stringify({ w: W / 2, h: (y + alto) / 2, lugar }));
   };
+  const cenas = async (vez) => {
+    const p = await abre();
+    const l = process.argv[4]?.split(',') ?? (await p.evaluate(() => Object.keys(window.cenas)));
+    for (const [i, n] of l.entries()) {
+      if (i % 2 !== vez) continue;
+      const { img, ...dados } = await p.evaluate((x) => window.cenas[x](), n);
+      for (const [k, u] of Object.entries(img)) grava(`c_${n}_${k}.webp`, u);
+      fs.writeFileSync(path.join(out, `c_${n}.json`), JSON.stringify(dados));
+    }
+  };
+  const avulsas = async () => {
+    const p = await abre();
+    await folha(p, 'e_avulsas', await p.evaluate(() => window.avulsas()));
+  };
   const estilos = async (vez) => {
     const p = await abre();
     const l = await p.evaluate(() => window.estilos);
@@ -80,7 +94,11 @@ try {
     for (const n of await p.evaluate(() => window.fundos))
       grava(`f_${n}.webp`, await p.evaluate((x) => window.land(x), n));
   };
-  await Promise.all([pecas(), fundos(), estilos(0), estilos(1)]);
+  await Promise.all(
+    process.argv[3] === 'cenas'
+      ? [cenas(0), cenas(1), avulsas()]
+      : [pecas(), fundos(), estilos(0), estilos(1)],
+  );
   await b.close();
 } finally {
   process.kill(-s.pid);

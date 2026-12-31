@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { C, Mb, modelGeometry } from '../../../apps/web/src/world/models';
 
-type G = THREE.BufferGeometry;
+export type G = THREE.BufferGeometry;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 renderer.shadowMap.enabled = true;
@@ -297,7 +297,7 @@ const flat = (f: (m: Mb) => void) => {
 };
 const cy = (a: number, b: number, h: number, n: number) => new THREE.CylinderGeometry(a, b, h, n);
 /** nome: [largura na tela, montador, jeito]. `f` = de frente; `i` = de cima, como no mapa. */
-type Dir = 'f' | 'i' | 'q';
+export type Dir = 'f' | 'i' | 'q';
 const P: Record<string, [number, () => Mb | G, Dir]> = {
   n_inicio: [56, () => new Mb().piece(game('casa', 1.2)), 'i'],
   n_mundo: [56, () => area('arvore', 0, 1.5), 'i'],
@@ -1146,4 +1146,4 @@ Object.assign(window, {
   fundos: Object.keys(LANDS),
   land,
 });
-document.title = 'pronto';
+export { area, coin, DIRS, facet, game, gemStar, mat, poly, renderer, shoot, slab, stages, V };

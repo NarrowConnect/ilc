@@ -1838,6 +1838,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** uma página para tocar, com a tela Início e a obra do posto de saúde em cada estilo ([doc 64](64_IDENTIDADE_VISUAL.md), seção 0). As peças são os modelos do próprio mapa, com outro material.
 - **Onde:** `scripts/prototipos/identidade3d/`. Nada mudou no aplicativo.
 - **Pendente:** o dono escolher um estilo, ou misturar; depois, desenhar as outras telas; medir em celular fraco.
+- **Resposta do dono:** não gostou muito; pediu mais dez.
+
+## 2026-12-31 — Identidade visual: mais dez estilos, nas telas reais
+
+- **Pedido do dono:** mais dez estilos e, em seguida, aplicá-los nas telas atuais, porque as funções das provas pareciam diferentes.
+- **Feito:** 21 telas do jogo copiadas dele rodando, com os mesmos botões, em dez visuais (11 a 20), e o botão "Como é hoje" para comparar ([doc 64](64_IDENTIDADE_VISUAL.md), seção 0).
+- **Onde:** `scripts/prototipos/identidade3d/`. Nada mudou no aplicativo.
+- **Pendente:** o dono escolher; depois, as telas que ficaram fora da prova; medir em celular fraco.
 
 ## Próximos passos (em ordem)
 
