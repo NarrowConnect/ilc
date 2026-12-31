@@ -1821,7 +1821,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Achado nas telas e corrigido:** o papel do pedido anterior ficava acima do novo; em tela baixa, a partida abria rolada; e os cinco níveis passavam da margem em 320 px.
 - **Escolhas nossas:** doc 63, seção 8.
 - **Onde:** `core/minigames.ts`, `core/seen.ts`, `core/arcade.ts`, `core/careers.ts`, `shared/memoria.ts`, `shared/minigames.ts`, `Minigame.tsx` e `Dados.tsx`. Sem migration e sem APK novo.
-- **Pendente:** autorização do dono para a `main`; deploy de `ilc-api`, `ilc-worker` e `ilc`, com a manutenção ligada; teste em celular; imagens novas dos emblemas da Memória, na próxima etapa.
+- **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega.
+- **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, com a manutenção ligada; teste em celular; imagens novas dos emblemas da Memória, na próxima etapa.
 
 ## Próximos passos (em ordem)
 
