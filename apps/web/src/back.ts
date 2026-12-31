@@ -80,6 +80,13 @@ export function createBack(win: Win) {
 
   return {
     navigate,
+    /** Lê o `#atalho` do endereço e o apaga: voltar, fechar ou atualizar a tela não abre de novo. */
+    takeHash(): string {
+      const { location, history } = win;
+      const hash = location.hash.slice(1);
+      if (hash) history.replaceState(history.state, '', location.pathname);
+      return hash;
+    },
     /** Registra uma janela aberta. Devolve a função que a retira. */
     open(run: () => void) {
       const layer = { run };

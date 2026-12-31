@@ -28,15 +28,7 @@ import {
   Zap,
   WifiOff,
 } from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useBack } from '../router';
 import { Button, Sheet } from '../ui';
 import { ArquivoView } from './arquivo-scene';
@@ -134,7 +126,6 @@ export default function Match({
   const [broken, setBroken] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [hint, setHint] = useState(true);
-  const { ping } = useSyncExternalStore(debugStore.subscribe, debugStore.get);
   const hosting = room.you === room.host;
   useBack(true, () => setLeaving(true));
 
@@ -163,6 +154,8 @@ export default function Match({
     setSabotaging(false);
     setReach(NONE);
   }, [onRound]);
+  const covered = !!task || map || sabotaging || leaving;
+  useEffect(() => view.current?.setCovered(covered), [covered]);
   const closeTask = useCallback(() => setTask(null), []);
   const doneTask = useCallback(
     (id: string) => {
@@ -343,7 +336,12 @@ export default function Match({
       v.dispose();
     };
   }, [frames]);
-  useEffect(() => view.current?.setPing(ping), [ping]);
+  // Direto na cena: quadros e resposta mudam a cada segundo, e a partida não pode ser refeita por isso.
+  useEffect(() => {
+    const tell = () => view.current?.setPing(debugStore.get().ping);
+    tell();
+    return debugStore.subscribe(tell);
+  }, []);
   useEffect(() => view.current?.resize(), [turned]);
   useEffect(() => {
     view.current?.setPeople(

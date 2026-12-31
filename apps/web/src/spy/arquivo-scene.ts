@@ -36,6 +36,9 @@ const POSES = ['parado', 'marcha'] as const;
 /** A luz entra um pouco na parede, para a face dela aparecer. */
 const BLEED = 0.7;
 const FAR = 60;
+/** Com uma janela por cima, o mapa quase não se vê: espera ela abrir e depois se redesenha devagar. */
+const COVERED_WAIT_MS = 350;
+const COVERED_MS = 100;
 const PALE = new THREE.Color('#b9c8e8');
 const seatOf = (id: number) => id % 100;
 
@@ -247,6 +250,8 @@ export class ArquivoView {
   private sight = SPY_SIGHT;
   private sightTo = SPY_SIGHT;
   private dolls = new Map<number, Doll>();
+  /** Placas prontas, por pessoa: quem sai e volta à vista usa a mesma. */
+  private plates = new Map<string, THREE.Sprite>();
   private ring: THREE.Mesh;
   private cages: THREE.InstancedMesh;
   private marks: THREE.InstancedMesh;
@@ -260,7 +265,10 @@ export class ArquivoView {
   private seat = 0;
   private names = new Map<number, { name: string; look: SpyLook }>();
   private dir = { x: 0, y: 0 };
-  private lag = 180;
+  private ping = 100;
+  private covered = false;
+  /** Antes desta hora, com janela por cima, o mapa não é redesenhado. */
+  private drawAt = 0;
   private raf = 0;
   private last = performance.now();
   private disposed = false;
@@ -353,6 +361,8 @@ export class ArquivoView {
             m.count = 0;
             m.frustumCulled = false;
             m.renderOrder = 7;
+            // A cor já nasce aqui: criada no primeiro uso, ela refaz o desenho no meio da ronda.
+            m.setColorAt(0, PALE);
             this.scene.add(m);
             return m;
           };
@@ -361,6 +371,7 @@ export class ArquivoView {
             this.meshes.set(`${rank}-${pose}`, { body: make(s.body), team: make(s.team), n: 0 });
           }
         }
+        this.warm();
       })
       .catch(() => spyLog('Os bonecos não carregaram'));
     this.resize();
@@ -370,6 +381,26 @@ export class ArquivoView {
   setPeople(seat: number, names: Map<number, { name: string; look: SpyLook }>) {
     this.seat = seat;
     this.names = names;
+    this.warm();
+  }
+  /** Deixa pronto antes da ronda tudo o que surgiria no meio dela: placas, acessórios e materiais. */
+  private warm() {
+    for (const [who, { name, look }] of this.names) {
+      this.renderer.initTexture(this.plate(who, name, who === this.seat).material.map!);
+      for (const piece of lookPieces(look)) this.extra(piece);
+    }
+    this.renderer.compile(this.scene, this.camera);
+  }
+  private plate(who: number, name: string, me: boolean) {
+    const key = `${who}|${me}|${name}`;
+    let s = this.plates.get(key);
+    if (!s) {
+      s = plate(who, name, me);
+      s.visible = false;
+      this.scene.add(s);
+      this.plates.set(key, s);
+    }
+    return s;
   }
   /** Tarefas que faltam, e se a pessoa já está fora de ação. */
   setSpots(spots: SpyPoint[], observing: boolean) {
@@ -387,14 +418,19 @@ export class ArquivoView {
   setDir(x: number, y: number) {
     this.dir = { x, y };
   }
+  /** Uma janela cobre o mapa: a placa de vídeo fica livre para ela. */
+  setCovered(on: boolean) {
+    if (on && !this.covered) this.drawAt = performance.now() + COVERED_WAIT_MS;
+    this.covered = on;
+  }
   /** Ida e volta da rede: diz a idade da posição que chega. */
   setPing(ms: number | null) {
-    this.lag = (ms ?? 100) + 60;
+    this.ping = ms ?? 100;
   }
   frame(f: SpyFrame) {
     const now = performance.now();
     this.others.push(f, now);
-    if (this.me) this.me.correct(f.me, now, this.lag);
+    if (this.me) this.me.correct(f.me, now, this.ping);
     else {
       this.me = new Me({ x: f.me[0], y: f.me[1] });
       this.me.closed = this.closed;
@@ -409,6 +445,8 @@ export class ArquivoView {
     const half = VIEW_H / 2;
     Object.assign(this.camera, { left: (-half * w) / h, right: (half * w) / h, top: half, bottom: -half });
     this.camera.updateProjectionMatrix();
+    // Mudar o tamanho apaga o desenho.
+    this.drawAt = 0;
   }
 
   private loop = (now: number) => {
@@ -420,6 +458,10 @@ export class ArquivoView {
     if (!this.me) return;
     this.me.step(this.dir.x, this.dir.y, dt, now);
     const p = this.me.pos;
+    if (this.covered) {
+      if (now < this.drawAt) return;
+      this.drawAt = now + COVERED_MS;
+    }
     const seen = this.others.at(now);
     seen.set(this.seat + (this.observing ? SPY_OBSERVER : 0), p);
     this.place(seen, dt, now);
@@ -494,7 +536,7 @@ export class ArquivoView {
   private place(seen: Map<number, SpyPoint>, dt: number, now: number) {
     for (const [seat, d] of this.dolls)
       if (!seen.has(seat)) {
-        this.drop(d);
+        d.plate.visible = false;
         this.dolls.delete(seat);
       }
     for (const x of this.meshes.values()) x.n = 0;
@@ -511,20 +553,20 @@ export class ArquivoView {
       const { name, look } = this.names.get(who) ?? { name: '', look: SPY_LOOK };
       let d = this.dolls.get(seat);
       if (d && d.name !== name) {
-        this.drop(d);
+        d.plate.visible = false;
         this.dolls.delete(seat);
         d = undefined;
       }
       if (!d) {
         d = {
-          plate: plate(who, name, who === this.seat && !held),
+          plate: this.plate(who, name, who === this.seat && !held),
           name,
           ...p,
           angle: 0,
           walked: 0,
           movedAt: 0,
         };
-        this.scene.add(d.plate);
+        d.plate.visible = true;
         this.dolls.set(seat, d);
       }
       const dx = p.x - d.x;
@@ -590,6 +632,8 @@ export class ArquivoView {
       const mesh = new THREE.InstancedMesh(piece.geometry(), this.figureMat, 24);
       mesh.frustumCulled = false;
       mesh.renderOrder = 7;
+      mesh.count = 0;
+      mesh.setColorAt(0, PALE);
       this.scene.add(mesh);
       this.extras.set(piece.key, (x = { mesh, n: 0 }));
     }
@@ -622,17 +666,14 @@ export class ArquivoView {
     this.dark.geometry.setDrawRange(0, n * 6);
   }
 
-  private drop(d: Doll) {
-    this.scene.remove(d.plate);
-    d.plate.material.map?.dispose();
-    d.plate.material.dispose();
-  }
-
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     setFps(null);
-    this.dolls.forEach((d) => this.drop(d));
+    this.plates.forEach((s) => {
+      s.material.map?.dispose();
+      s.material.dispose();
+    });
     this.scene.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
     });

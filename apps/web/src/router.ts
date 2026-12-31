@@ -16,6 +16,9 @@ export function navigate(to: string, replace = false) {
 /** Volta como o botão do celular: fecha a janela de cima ou vai à tela anterior. */
 export const pressBack = nav.press;
 
+/** Atalho do endereço (`/jogos#radar`), lido uma vez só. Chame ao montar a tela, antes de abrir janelas. */
+export const takeHash = nav.takeHash;
+
 /** Enquanto `open`, o botão voltar chama `onBack` em vez de trocar de tela. Toda janela por cima usa isto. */
 export function useBack(open: boolean, onBack: () => void) {
   const run = useRef(onBack);
