@@ -59,6 +59,7 @@ import {
   moveStock,
   openCompany,
   placeObject,
+  planForYou,
   removeObject,
   startRun,
   stockOf,
@@ -275,14 +276,24 @@ describe.skipIf(!baseUrl)('bairro vivo (integração)', () => {
     const { id: project } = await createProject(db, admin, { title: 'Ponte nacional', goal: 50 });
     const work = (u: string, d: number) => giveWorkDay(db, u, w!.id, TZ, at(d));
     expect(await codeOf(work(ana, 2))).toBe('MISSION_REQUIRED');
+    // A obra fica à vista mesmo para quem ainda não pode trabalhar nela.
+    const siteOf = async (u: string) => (await todayForYou(db, u, false, TZ, at(2))).site;
+    expect(await siteOf(ana)).toEqual({ name: 'Posto de saúde', done: 0, need: 8, day: 'sem_missao' });
     await mission(ana, 2);
     expect((await see(ana, 2)).today).toBe('pronto');
     expect((await todayForYou(db, ana, false, TZ, at(2))).items.map((i) => i.id)).toContain(`obra:${w!.id}`);
+    expect(await siteOf(ana)).toMatchObject({ day: 'pronto' });
+    // Com o dia pronto, trabalhar é a próxima ação; sem ele, nunca é.
+    const nextOf = async (u: string) =>
+      (await planForYou(db, u, (await todayForYou(db, u, false, TZ, at(2))).items, TZ, at(2))).next.route;
+    expect(await nextOf(ana)).toBe('/bairro#obra');
+    expect(await nextOf(bia)).not.toBe('/bairro#obra');
     const both = await Promise.all([
       codeOf(work(ana, 2)),
       codeOf(contributeToProject(db, ana, project, TZ, at(2))),
     ]);
     expect(both.sort()).toEqual(['ALREADY_CONTRIBUTED', 'ok']);
+    expect(await siteOf(ana)).toMatchObject({ day: 'usado' });
     // Sobram dias para a obra (8 pedidos), um por pessoa e dia.
     let day = 3;
     while ((await see(ana, day)).work!.done.work < 8) {
@@ -294,6 +305,7 @@ describe.skipIf(!baseUrl)('bairro vivo (integração)', () => {
     }
     expect(await codeOf(work(caio, day))).toBe('WORK_FULL');
     expect((await see(ana, day)).work).toMatchObject({ full: true, stage: 3 });
+    expect((await todayForYou(db, caio, false, TZ, at(day))).site).toBeNull();
   });
 
   it('termina só depois do prazo, dá XP uma vez, põe o nome de quem deixa e devolve a sobra', async () => {

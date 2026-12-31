@@ -402,3 +402,57 @@
   font-size: 14px;
   font-weight: 700;
 }
+
+/* Menu da cidade: um botão só no mapa, que abre a obra e os atalhos (doc 62) */
+.city-menu-btn {
+  position: relative;
+}
+.city-menu-btn .nav-badge {
+  top: -5px;
+  right: -5px;
+}
+.city-menu-back {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+.city-menu {
+  position: absolute;
+  top: calc(66px + var(--safe-top));
+  right: calc(12px + var(--safe-right));
+  z-index: 6;
+  width: min(340px, calc(100vw - 24px));
+  padding: 8px;
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(4, 8, 15, 0.5);
+}
+.city-menu .next-step {
+  padding: 8px;
+  background: none;
+}
+.city-menu nav {
+  display: grid;
+  gap: 2px;
+}
+.city-menu nav button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-height: 62px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.city-menu nav svg {
+  color: var(--muted);
+}
+.city-menu .nav-ico {
+  position: relative;
+}

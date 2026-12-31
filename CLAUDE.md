@@ -57,6 +57,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | **Guia de continuidade (conversa nova começa aqui)**      | `docs/48_GUIA_DE_CONTINUIDADE.md`                                        |
 | Miniaturas do bairro, promoção e serviços militares       | `docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`                           |
 | Revisão da experiência do jogador e atalhos do Mundo      | `docs/50_REVISAO_DE_UX.md`                                               |
+| Mecânicas à vista: menu da cidade, Mais e trabalho        | `docs/62_MECANICAS_A_VISTA.md`                                           |
 | Constituição para ler e hino                              | `docs/54_CONSTITUICAO_E_HINO.md`                                         |
 | Feira Nacional: fases, peças, ajudas e dificuldade        | `docs/55_FEIRA_NACIONAL.md`                                              |
 | Balões da Praça e peças comuns dos mapas de fases         | `docs/56_BALOES_DA_PRACA.md`                                             |
@@ -137,7 +138,7 @@ pnpm dev                             # api :3000, web :5173, worker
 
 ## 5. Interface (padrões já aprovados)
 
-- **Menu de baixo:** Início · Mundo · Conflito · Governo · Cidadão · Mais (doc 27). Tela nova entra numa dessas áreas; o que sobra vai para a folha **Mais**. Pendências aparecem como contador (`GET /today`) e em "Para você hoje", que abre pela linha do plano no Início.
+- **Menu de baixo:** Início · Mundo · Conflito · Governo · Cidadão · Mais (doc 27). Tela nova entra numa dessas áreas; o que sobra vai para a folha **Mais**, num dos três grupos de `DOORS`. No Mundo, atalho novo entra no menu da cidade (`CityMenu.tsx`), nunca solto por cima do mapa (doc 62). Pendências aparecem como contador (`GET /today`) e em "Para você hoje", que abre pela linha do plano no Início.
 - **Ícones que se explicam** (doc 27): prefira ícone com número a texto. Use `Stat` e `Act` de `apps/web/src/ui/Hint.tsx`: toque longo explica; ação com consequência abre a janela de detalhes com confirmação; bloqueada, diz o motivo. Botão largo com confirmação: `ConfirmButton`. Nunca use `confirm()` do navegador.
 - **Criar conteúdo no Feed:** botão **+** abre a criação em tela cheia, com câmera ou galeria, textos por cima (`Overlays`) e menções (`MentionField`, `MentionText`). Janela de baixo é sempre `Sheet` (`title`, `tall`). A foto entra inteira (`Framed`) e cortar é opção do editor: posts em 1:1, 4:5, 4:3 ou 16:9; stories em 9:16. Área de edição é sempre `Stage`; prévia e arquivo final usam as contas de `photo-edit.ts`; texto é dado, nunca queimado na imagem (doc 28, seção 9).
 - **App (APK):** a janela do Android ignora downloads. Para baixar algo dentro do app, use um plugin nativo (`ApkUpdaterPlugin`), nunca só um link (doc 11, seção 9).

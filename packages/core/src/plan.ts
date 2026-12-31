@@ -204,6 +204,11 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
     const it = kinds.flatMap((k) => items.filter((i) => i.kind === k))[0];
     return it ? { ...ITEM_STEP[it.kind], title: it.title, detail: it.detail, route: it.route } : null;
   };
+  // Só o dia de trabalho pronto: a votação da próxima obra já tem a própria chamada no Início.
+  const work = items.find((i) => i.route === '/bairro#obra');
+  const workStep: NextStep | null = work
+    ? { ...ITEM_STEP.bairro, label: 'Trabalhar', title: work.title, detail: work.detail, route: work.route }
+    : null;
   const fromJourney = (): NextStep | null => {
     const i = steps.findIndex((s) => !s.done);
     if (i < 0) return null;
@@ -256,6 +261,7 @@ export async function planForYou(db: Db, userId: string, items: TodayItem[], tz:
       : null) ??
     fromItem('empresa') ??
     fromItem('votacao') ??
+    workStep ??
     (learnable
       ? {
           icon: 'brilho',

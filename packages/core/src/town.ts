@@ -1069,7 +1069,7 @@ const ministryBalance = async (db: Db) => {
 /** Pendências do dia: votação sem o seu voto e dia de trabalho pronto para a obra. */
 export async function townTodo(db: Db, userId: string, tz: string, now = new Date()) {
   const cfg = await townConfig(db);
-  if (!cfg.open) return { poll: null, work: null };
+  if (!cfg.open) return { poll: null, work: null, site: null };
   const day = gameDate(now, tz);
   const [poll] = await db.select().from(townPolls).where(eq(townPolls.status, 'aberta'));
   const voted =
@@ -1080,18 +1080,29 @@ export async function townTodo(db: Db, userId: string, tz: string, now = new Dat
       and(eq(townPollVoters.pollId, poll.id), eq(townPollVoters.userId, userId)),
     )) > 0;
   const w = await runningWork(db);
-  const canWork =
-    w?.status === 'em_obra' &&
-    w.doneWork < w.needWork &&
-    (await readyCareers(db, userId, day)).length > 0 &&
-    !(await db.$count(townWorkDays, and(eq(townWorkDays.userId, userId), eq(townWorkDays.day, day)))) &&
-    !(await db.$count(
-      projectContributions,
-      and(eq(projectContributions.userId, userId), eq(projectContributions.day, day)),
-    ));
+  const running = w?.status === 'em_obra' && !full(w) ? w : null;
+  const used =
+    !!running &&
+    ((await db.$count(townWorkDays, and(eq(townWorkDays.userId, userId), eq(townWorkDays.day, day)))) > 0 ||
+      (await db.$count(
+        projectContributions,
+        and(eq(projectContributions.userId, userId), eq(projectContributions.day, day)),
+      )) > 0);
+  const ready = !!running && !used && (await readyCareers(db, userId, day)).length > 0;
+  const needsWork = !!running && running.doneWork < running.needWork;
+  const name = running ? (townWork(running.work)?.name ?? running.work) : '';
   return {
     poll: voted ? null : { id: poll!.id, endsAt: poll!.endsAt },
-    work: canWork ? { id: w!.id, name: townWork(w!.work)?.name ?? w!.work } : null,
+    work: running && ready && needsWork ? { id: running.id, name } : null,
+    /** A obra que aceita ajuda agora e o que falta para esta pessoa trabalhar nela. */
+    site: running
+      ? {
+          name,
+          done: running.doneWork,
+          need: running.needWork,
+          day: used ? ('usado' as const) : ready ? ('pronto' as const) : ('sem_missao' as const),
+        }
+      : null,
   };
 }
 

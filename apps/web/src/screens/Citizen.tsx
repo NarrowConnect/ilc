@@ -6,6 +6,7 @@ import {
   Flag,
   GraduationCap,
   Hammer,
+  HardHat,
   Info,
   Medal,
   Scale,
@@ -44,6 +45,9 @@ export function Citizen() {
   const ind = me.indicators;
   const isAdmin = me.user.roles.includes('admin');
   const pend = (kind: string) => today?.items.filter((i) => i.kind === kind).length ?? 0;
+  // Quem já tem carreira vai direto às missões do dia.
+  const area = today?.plan.daily.areas.find((a) => a.id === 'trabalho');
+  const working = !!area && !area.locked;
 
   const Row = ({
     to,
@@ -123,12 +127,15 @@ export function Citizen() {
         <DailyPanel />
 
         <div className="list">
+          {working ? (
+            <Row to="/carreiras#missoes" Icon={HardHat} label="Trabalhar hoje" n={pend('missao')} />
+          ) : null}
           <Row
             to="/carreiras"
             Icon={GraduationCap}
             label="Carreiras"
             n={
-              pend('missao') +
+              (working ? 0 : pend('missao')) +
               (today?.items.filter((i) => i.kind === 'promocao' && i.route === '/carreiras').length ?? 0)
             }
           />

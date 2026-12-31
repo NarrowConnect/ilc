@@ -1787,6 +1787,18 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-31 — Obra do bairro e trabalho à vista
+
+- **Pedido do dono:** "ajudar nas obras" e "trabalhar" estão ocultos; fazer uma varredura e aprimorar.
+- **Feito:** no Mundo, um botão com o símbolo do governo abre o menu da cidade, com a obra e os atalhos; folha Mais em três grupos; Enfeitar no popup do terreno; trabalhar na obra como próximo passo do Início; a obra no alto das Missões; e a linha Trabalhar hoje no Cidadão ([doc 62](62_MECANICAS_A_VISTA.md)).
+- **Decidido (dono):** nada de faixa nem de fila de atalhos por cima do mapa; a obra fica só dentro do menu novo.
+- **Escolha nossa:** o botão novo ocupa o lugar do antigo Lugares, que virou um item do menu. O Início não ganhou cartão novo.
+- **Onde:** `core/town.ts`, `core/today.ts`, `core/plan.ts`, `CityMenu.tsx`, `ui/WorkDay.tsx`, `shell.tsx`, `World.tsx`, `Town.tsx`, `Careers.tsx` e `Citizen.tsx`. Sem migration e sem APK novo.
+- **Main:** enviada em 31/12/2026 com autorização do dono no cartão (só esta entrega).
+- **Pendente:** deploy de `ilc-api` e `ilc`, nessa ordem.
+
+---
+
 ## 2026-12-30 — Mini jogos melhorados, um por um: protótipo para avaliar
 
 - **Pedido do dono:** analisar cada jogo e melhorar um por um. Depois, no mesmo dia: "faça um protótipo visual para avaliar primeiro".
