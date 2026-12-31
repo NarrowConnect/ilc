@@ -445,3 +445,67 @@ export function walk(p: Person, t: number, k = 1) {
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 /** Aproxima de `b` no mesmo ritmo em qualquer taxa de quadros. */
 export const ease = (a: number, b: number, dt: number, ms: number) => b + (a - b) * Math.exp(-dt / ms);
+
+/** Faíscas coloridas de comemoração: saltam de um ponto, caem e somem. Quem pediu menos movimento não vê. */
+export class Sparks {
+  private mesh: THREE.InstancedMesh;
+  private bits: { p: THREE.Vector3; v: THREE.Vector3; life: number; size: number }[] = [];
+  private next = 0;
+  private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  constructor(
+    scene: THREE.Scene,
+    private size = 0.09,
+    private most = 90,
+  ) {
+    this.mesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+      most,
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+    for (let i = 0; i < most; i++) {
+      this.mesh.setColorAt(i, new THREE.Color('#ffffff'));
+      this.bits.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, size: 0 });
+    }
+    scene.add(this.mesh);
+  }
+  burst(at: THREE.Vector3 | [number, number, number], colors: string[], n = 24, force = 4) {
+    if (this.calm) return;
+    const from = Array.isArray(at) ? new THREE.Vector3(...at) : at;
+    for (let i = 0; i < n; i++) {
+      const b = this.bits[this.next]!;
+      const a = Math.random() * Math.PI * 2;
+      const out = (0.35 + Math.random() * 0.65) * force;
+      b.p.copy(from);
+      b.v.set(Math.cos(a) * out * 0.7, (0.5 + Math.random() * 0.8) * force, Math.sin(a) * out * 0.7);
+      b.life = 1;
+      b.size = this.size * (0.7 + Math.random() * 0.8);
+      this.mesh.setColorAt(this.next, new THREE.Color(colors[i % colors.length]!));
+      this.next = (this.next + 1) % this.most;
+    }
+    this.mesh.instanceColor!.needsUpdate = true;
+  }
+  /** A cada quadro. `fall` é o peso: mais alto em cena pequena. */
+  step(dt: number, fall = 9) {
+    if (!this.bits.some((b) => b.life > 0)) {
+      this.mesh.count = 0;
+      return;
+    }
+    this.mesh.count = this.most;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const s = dt / 1000;
+    this.bits.forEach((b, i) => {
+      b.life = Math.max(0, b.life - s / 0.95);
+      b.v.y -= fall * s;
+      b.p.addScaledVector(b.v, s);
+      const k = b.size * Math.min(1, b.life * 2.2);
+      q.setFromEuler(new THREE.Euler(b.life * 9 + i, b.life * 7, i));
+      this.mesh.setMatrixAt(i, m.compose(b.p, q, new THREE.Vector3(k, k, k)));
+    });
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+/** Cores de festa, para as faíscas. */
+export const PARTY = ['#f1bf3b', '#e2654c', '#4f9fe0', '#5dbb57', '#ffffff'];

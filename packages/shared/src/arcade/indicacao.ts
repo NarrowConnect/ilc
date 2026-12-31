@@ -40,18 +40,50 @@ export interface IndicacaoPublic {
   /** Segundos de uma esquina à outra e o tempo a mais para ler o pedido, em ms. */
   pace: number;
   read: number;
+  /** Mostra o nome da próxima esquina, para aprender o jogo (níveis 1 a 3). */
+  guide?: boolean;
 }
 const SIDE = { 0: 'esquerda', 2: 'direita' } as const;
-/** "a padaria" vira "na esquina da padaria" e "pela padaria". */
-const at = (place: number) => `na esquina d${INDICACAO_PLACES[place]![1]}`;
+/** "a padaria" vira "na padaria" e "pela padaria"; "os bombeiros", "nos bombeiros". */
+const at = (place: number) => `n${INDICACAO_PLACES[place]![1]}`;
 const by = (place: number) => `pel${INDICACAO_PLACES[place]![1]}`;
 export function indicacaoText(q: IndicacaoRide): string {
   const [a, b] = q.turns.map((t) => SIDE[t]);
   if (q.kind === 'em') return `Vire à ${a} ${at(q.places[0]!)}.`;
-  if (q.kind === 'segunda') return `Vire à ${a} na segunda esquina.`;
-  if (q.kind === 'terceira') return `Vire à ${a} na terceira esquina.`;
-  if (q.kind === 'depois') return `Passe ${by(q.places[0]!)} e vire à ${a} na esquina seguinte.`;
-  return `Vire à ${a} ${at(q.places[0]!)}. Depois, vire à ${b} ${at(q.places[1]!)}.`;
+  if (q.kind === 'segunda') return `Vire à ${a} na 2ª esquina.`;
+  if (q.kind === 'terceira') return `Vire à ${a} na 3ª esquina.`;
+  if (q.kind === 'depois') return `Passe ${by(q.places[0]!)} e vire à ${a} na próxima esquina.`;
+  return `Vire à ${a} ${at(q.places[0]!)} e depois à ${b} ${at(q.places[1]!)}.`;
+}
+/** O mesmo pedido em passos, para o desenho: o lugar, ou o número da esquina, e o que fazer nela. */
+export interface IndicacaoStep {
+  /** Lugar da placa; -1 quando o que vale é contar as esquinas. */
+  place: number;
+  /** Quantas esquinas contar, a partir do passo anterior ou do começo da corrida. */
+  count: number;
+  way: IndicacaoWay;
+  /** Em que esquina da corrida o passo acontece. */
+  corner: number;
+}
+export function indicacaoSteps(q: IndicacaoRide): IndicacaoStep[] {
+  const where = (p: number) => q.corners.findIndex((c) => c.place === p);
+  if (q.kind === 'segunda' || q.kind === 'terceira') {
+    const n = q.kind === 'segunda' ? 2 : 3;
+    return Array.from({ length: n }, (_, i) => ({
+      place: -1,
+      count: i + 1,
+      way: i === n - 1 ? q.turns[0]! : 1,
+      corner: i,
+    }));
+  }
+  if (q.kind === 'depois') {
+    const i = where(q.places[0]!);
+    return [
+      { place: q.places[0]!, count: 0, way: 1, corner: i },
+      { place: -1, count: 1, way: q.turns[0]!, corner: i + 1 },
+    ];
+  }
+  return q.places.map((p, k) => ({ place: p, count: 0, way: q.turns[k]!, corner: where(p) }));
 }
 /** O caminho certo de uma corrida, esquina por esquina. */
 export function indicacaoAnswer(q: IndicacaoRide): IndicacaoWay[] {
@@ -103,11 +135,11 @@ export const indicacao: ArcadeGame<IndicacaoPublic, null> = {
   setup(r, level) {
     const [kinds, extra, pace, read] = (
       [
-        [['em', 'em', 'segunda'], 2, 3600, 2200],
-        [['em', 'segunda', 'depois', 'dois'], 2, 3000, 2200],
-        [['depois', 'segunda', 'dois', 'dois'], 2, 2500, 2100],
-        [['depois', 'terceira', 'dois', 'dois'], 2, 2200, 2000],
-        [['depois', 'terceira', 'dois', 'dois'], 3, 1900, 1900],
+        [['em', 'em', 'segunda'], 2, 4200, 3200],
+        [['em', 'segunda', 'depois', 'dois'], 2, 3700, 3000],
+        [['depois', 'segunda', 'dois', 'dois'], 2, 3200, 2800],
+        [['depois', 'terceira', 'dois', 'dois'], 2, 2700, 2500],
+        [['depois', 'terceira', 'dois', 'dois'], 3, 2300, 2300],
       ] as const
     )[level - 1]!;
     const rides: IndicacaoRide[] = [];
@@ -119,7 +151,7 @@ export const indicacao: ArcadeGame<IndicacaoPublic, null> = {
       if (left < 0) break;
       rides.push(next);
     }
-    return { pub: { rides, pace, read }, secret: null };
+    return { pub: { rides, pace, read, ...(level < 4 ? { guide: true } : {}) }, secret: null };
   },
   replay(pub, _secret, moves) {
     const want = pub.rides.flatMap(indicacaoAnswer);

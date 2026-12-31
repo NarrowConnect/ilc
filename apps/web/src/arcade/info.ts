@@ -3,7 +3,7 @@ import type { arcade } from '@nd/shared';
 /** Instruções curtas da tela de entrada (doc 42). */
 export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   fronteira: [
-    'Compare o passaporte, o pedido de entrada e a pessoa no balcão.',
+    'Compare os dois papéis, linha por linha: a foto do passaporte com quem chegou, o nome e o número.',
     'Se algo quebra a regra do dia, recuse. Se está tudo certo, aprove.',
     'São 90 segundos para a fila toda. Vale quantas decisões você acerta.',
   ],
@@ -30,7 +30,7 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   carga: [
     'Jogue com o celular deitado: volante na esquerda, pedais na direita.',
     'Siga a seta até a carga, pare na área marcada e leve ao destino.',
-    'Batida, freada forte e curva fechada em velocidade estragam a carga.',
+    'No medidor, verde é seguro. No amarelo, não freie forte; no vermelho, não faça curva fechada.',
   ],
   dados: [
     'São 90 segundos para todos os gráficos. Toque na barra que a pergunta pede.',
@@ -45,12 +45,12 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   bau: [
     'Toque na caixa para girar e arraste para dentro do baú.',
     'Escolha entre as três da calçada. Caixa solta não volta.',
-    'Nada pode ficar em cima de caixa frágil.',
+    'Caixa frágil não aguenta peso. A sombra fica vermelha quando algo vai amassar, e dá para desfazer.',
   ],
   preco: [
     'Escolha o preço do pão em cada um dos 7 dias.',
     'Olhe o tempo, quantos pães há e o preço dos vizinhos.',
-    'Caro demais sobra; barato demais acaba cedo. Não mexe na economia do jogo.',
+    'Caro demais sobra; barato demais acaba cedo. No fim do dia aparece o melhor preço. Não mexe na economia do jogo.',
   ],
   contradicao: [
     'Cinco depoimentos, cada um com suas provas.',
@@ -64,13 +64,13 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   ],
   mistura: [
     'Descubra a ordem secreta de quatro frascos com poucos testes.',
-    'Luz verde: um frasco no lugar certo. Amarela: está na fórmula, mas em outro lugar.',
-    'As luzes não dizem qual frasco é. Toque num frasco da estante para tirar.',
+    'Embaixo de cada frasco testado: ✓ está no lugar certo, ↔ está na fórmula em outro lugar, ✕ não entra.',
+    'As marcas seguem a ordem do teste. Toque num frasco da estante para tirar.',
   ],
   ponte: [
     'Toque numa viga para trocar a grossura, de 1 a 3, sem passar do material.',
-    'Mande o caminhão. Viga vermelha não aguentou; a com ferrugem aguenta metade.',
-    'São 3 testes. Vale mais a ponte firme com pouco material e poucos testes.',
+    'Teste com o caminhão. Vermelha, engrosse; azul, pode afinar. A com ferrugem aguenta metade.',
+    'São 4 testes. O botão Dica pisca a viga que mais precisa de você.',
   ],
   linha: [
     'As peças passam na esteira por 60 segundos, cada vez mais rápido.',
@@ -90,12 +90,12 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   radar: [
     'Em 60 segundos, identifique cada contato: Amigo, Civil ou Desconhecido.',
     'Confira a senha, a velocidade e, na tela, se ele voa dentro do corredor azul.',
-    'Se algo não bate com as regras do alto, é Desconhecido. Aqui ninguém atira.',
+    'Se algo não bate com as regras do alto, é Desconhecido. Quando a senha muda, o aviso aparece no meio da tela.',
   ],
   pistas: [
     'Três casos. Leia as três pistas e toque no lugar que serve para todas.',
     'De primeira vale tudo. Cada tentativa a mais vale menos.',
-    'Os pontos de referência aparecem com o nome no mapa.',
+    'Toque numa pista para ver no mapa o ponto de que ela fala. Só um lugar serve.',
   ],
   transito: [
     'Toque numa rua para abrir. As outras três esperam.',
@@ -104,7 +104,7 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   ],
   fumaca: [
     'Toque numa janela para levar o jato até ela. Fogo sem água cresce e passa para a janela ao lado.',
-    'Três focos apagados carregam o jato forte, que molha a janela mirada e as vizinhas.',
+    'Fogo apagado desliga a mangueira. Três apagados carregam o jato forte, que molha uma janela e as vizinhas.',
     'É uma casa de treino, vazia. Quanto antes apagar tudo, melhor a nota.',
   ],
   vistoria: [
@@ -114,13 +114,13 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
   ],
   coleta: [
     'Arraste o dedo pelas ruas, ou toque numa esquina, para levar o caminhão.',
-    'Recolha todos os sacos antes que o combustível acabe. Cada quadra gasta 1, e metade dos sacos ainda dá nota zero.',
+    'Recolha todos os sacos antes que o combustível acabe. Cada quadra gasta 1.',
     'Rua com cavalete está em obra: procure outro caminho.',
   ],
   separacao: [
     'Toque na lixeira certa para o item que está na frente.',
     'Papel é azul, plástico é vermelho, vidro é verde, metal é amarelo e orgânico é marrom.',
-    'São 60 segundos, e a esteira acelera. Item errado ou perdido desconta.',
+    'Objeto novo passa mais devagar, para dar tempo de pensar. Item errado ou perdido desconta.',
   ],
   plantao: [
     'São 90 segundos. Em cada rodada, toque em quem precisa ser atendido primeiro.',
@@ -143,12 +143,12 @@ export const ARCADE_RULES: Record<arcade.ArcadeId, string[]> = {
     'Freou tarde, o ônibus dá um tranco e o ponto vale metade. Tarde demais, ele passa direto.',
   ],
   indicacao: [
-    'O passageiro explica o caminho por lugares da cidade. As placas mostram cada um.',
+    'O passageiro diz onde virar. Os cartões mostram cada passo, com a mesma placa que está na rua.',
     'Em cada esquina, escolha a rua antes de o táxi chegar. Sem escolher, ele segue em frente.',
     'Errou? Continue dali: a próxima esquina ainda vale.',
   ],
   troco: [
-    'Veja o valor da corrida e quanto o passageiro deu. A diferença é o troco.',
+    'Some dinheiro ao valor da corrida até chegar no que o passageiro deu. Essa soma é o troco.',
     'Toque nas notas e moedas para montar o troco. Toque na bandeja para tirar.',
     'Troco errado desconta meio ponto. O dinheiro é de brincadeira: nada sai da sua carteira.',
   ],
@@ -171,7 +171,7 @@ export const ARCADE_NEWS: Partial<Record<arcade.ArcadeId, string>> = {
   banco: 'as notícias mexem mais com os preços e com o emprego.',
   acordo: 'só uma proposta serve aos dois.',
   radar: 'são mais contatos, e a senha troca no meio do turno.',
-  pistas: 'há pistas novas: “só pela quina” e “a dois passos”.',
+  pistas: 'há pistas novas: “na diagonal” e “a duas casas”.',
   transito: 'os ônibus demoram mais para passar e valem por três carros.',
   fumaca: 'o fogo cresce mais depressa e aparece em mais janelas.',
   vistoria: 'há mais riscos, e cada toque errado tira 20 pontos.',

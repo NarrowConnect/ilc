@@ -97,7 +97,7 @@ export const radar: ArcadeGame<RadarPublic, null> = {
   career: 'militar',
   grade: 3,
   minSeconds: 8,
-  maxSeconds: 75,
+  maxSeconds: 80,
   setup(r, level) {
     const [ux, uy] = pick(r, LANES);
     const base = {

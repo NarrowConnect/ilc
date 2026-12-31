@@ -3,7 +3,7 @@ import { Search, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
-import { bake, box, C, ease, put, Scene3D, sign, THREE, town } from './kit';
+import { bake, box, C, ease, flat, put, Scene3D, sign, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 import { bicycle, officer } from './team';
@@ -49,6 +49,7 @@ class Block implements Stage {
   private tiles: THREE.Mesh[][] = [];
   private prize: THREE.Object3D;
   private at = 0;
+  private ring: THREE.Mesh;
   private found: THREE.Vector3 | null = null;
   private t = 0;
   constructor(host: HTMLElement, p: arcade.PistasPublic, tell: (s: { x: number; y: number }[]) => void) {
@@ -129,6 +130,14 @@ class Block implements Stage {
       this.prize.scale.setScalar(0.62);
     }
     this.prize.visible = false;
+    this.ring = put(
+      new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.08, 8, 40).rotateX(Math.PI / 2), flat('#f1bf3b')),
+      0,
+      0.1,
+      0,
+      s.scene,
+    );
+    this.ring.castShadow = this.ring.visible = false;
     s.scene.add(this.prize);
     s.onSize();
     s.run((dt) => {
@@ -137,6 +146,7 @@ class Block implements Stage {
         c.position.x = ease(c.position.x, i < this.at ? -14 : i > this.at ? 14 : 0, dt, 150);
         c.visible = Math.abs(c.position.x) < 12;
       });
+      this.ring.scale.setScalar(1 + Math.sin(this.t / 170) * 0.07);
       this.prize.visible = !!this.found;
       if (this.found) {
         this.prize.position.copy(this.found);
@@ -152,7 +162,15 @@ class Block implements Stage {
     const [x, z] = this.where(i);
     this.found = new THREE.Vector3(x, 0, z + 0.25);
   }
+  /** Acende o ponto de referência de uma pista; -1 apaga. */
+  look(i: number) {
+    this.ring.visible = i >= 0;
+    if (i < 0) return;
+    const [x, z] = this.where(i);
+    this.ring.position.set(x, 0.1, z);
+  }
   next(i: number) {
+    this.look(-1);
     this.at = i;
     this.found = null;
   }
@@ -168,6 +186,7 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
   const [tried, setTried] = useState<number[]>([]);
   const [hits, setHits] = useState(0);
   const [over, setOver] = useState(false);
+  const [look, setLook] = useState<number | null>(null);
   const moves = useRef<number[][]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -193,6 +212,7 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
         if (at + 1 >= board.cases.length) return shell.finish(moves.current);
         setOver(false);
         setTried([]);
+        setLook(null);
         setAt(at + 1);
         block.current?.next(at + 1);
       },
@@ -236,7 +256,18 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
                   !over && last !== undefined && !arcade.pistasFits(board.w, c.cells, last, k) ? 'no' : ''
                 }
               >
-                {pistasText(k)}
+                {/* Tocar na pista mostra no mapa o ponto de que ela fala. */}
+                <button
+                  aria-pressed={look === i}
+                  {...tap(() => {
+                    const on = look === i ? null : i;
+                    setLook(on);
+                    block.current?.look(on === null || k.t === 'lugar' ? -1 : c.cells.indexOf(k.mark));
+                    play('tecla');
+                  })}
+                >
+                  {pistasText(k)}
+                </button>
               </li>
             ))}
           </ol>
@@ -247,7 +278,7 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
                 : 'Era no lugar dourado.'
               : tried.length
                 ? `Não é aí. ${tries - tried.length === 1 ? 'Resta 1 tentativa.' : `Restam ${tries - tried.length} tentativas.`}`
-                : 'Toque no lugar que serve para as três pistas.'}
+                : 'Só um lugar serve para as três. Toque numa pista para ver o ponto dela.'}
           </p>
         </div>
       </div>

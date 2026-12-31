@@ -9,6 +9,8 @@ export const TRANSITO = {
   ticks: 450,
   /** Tempo entre fechar uma rua e a outra andar. */
   change: 7,
+  /** Passos que um carro leva até chegar à faixa. */
+  reach: 8,
   /** Um carro a cada tantos passos na rua aberta. */
   gap: 5,
   /** Fila cheia: o próximo carro desiste. */
@@ -76,7 +78,9 @@ export function transitoTick(p: TransitoPublic, s: TransitoState) {
     s.next++;
   }
   if (s.open >= 0 && --s.wait <= 0) {
-    const car = s.queues[s.open]!.shift();
+    const q = s.queues[s.open]!;
+    // Só passa quem já chegou à faixa: ninguém cruza a rua que acabou de abrir.
+    const car = q.length && s.tick - p.cars[q[0]!]![0] >= TRANSITO.reach ? q.shift() : undefined;
     if (car !== undefined) {
       s.passed += transitoWorth(p.cars[car]!);
       if (p.cars[car]![2] === 1 && s.tick - p.cars[car]![0] <= TRANSITO.rush) s.quick++;

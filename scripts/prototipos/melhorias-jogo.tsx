@@ -24,10 +24,17 @@ function App() {
   const [level, setLevel] = useState(Number(nivel));
   const [seed, setSeed] = useState(Number(semente));
   const [end, setEnd] = useState<{ score: number; text: string } | null>(null);
+  // Derrotas seguidas neste nível: na terceira, o jogo oferece o anterior.
+  const [lost, setLost] = useState(0);
   const again = (l: number) => {
+    if (l !== level || lost >= arcade.ARCADE_FALL) setLost(0);
     setEnd(null);
     setLevel(l);
     setSeed((s) => s + 1);
+  };
+  const finish = (e: { score: number; text: string }) => {
+    setLost((n) => (e.score < 60 ? n + 1 : 0));
+    setEnd(e);
   };
   if (end) {
     const f = finaleOf({
@@ -41,7 +48,14 @@ function App() {
       <main className="fim">
         <FinaleView f={f} score={() => `${end.score}%`} detail={`Nível ${level}. ${end.text}`} />
         <div className="fim-b">
-          {level < 5 ? (
+          {lost >= arcade.ARCADE_FALL && level > 1 ? (
+            <>
+              <p>O nível {level} está difícil? Treine um pouco no anterior.</p>
+              <button className="ouro" onClick={() => again(level - 1)}>
+                Jogar o nível {level - 1}
+              </button>
+            </>
+          ) : level < 5 ? (
             <button className="ouro" onClick={() => again(level + 1)}>
               Jogar o nível {level + 1}
             </button>
@@ -60,7 +74,7 @@ function App() {
         level={level}
         seed={seed}
         onQuit={() => tell('fechar')}
-        onEnd={(score, text) => setEnd({ score, text })}
+        onEnd={(score, text) => finish({ score, text })}
       />
     );
   const g = arcade.arcadeGame(id)!;
@@ -70,7 +84,7 @@ function App() {
       g={g}
       level={level}
       seed={seed}
-      onEnd={(score, text) => setEnd({ score, text })}
+      onEnd={(score, text) => finish({ score, text })}
     />
   );
 }

@@ -43,21 +43,22 @@ export function bauLand(p: BauPublic, s: BauState, slot: number, turn: number, x
   const y = Math.max(...s.top.slice(x, x + w));
   return y + h > p.h ? null : { box: i, x, y, w, h, broken: false };
 }
+/** Caixas frágeis que ficariam embaixo desta: a tela avisa antes de soltar. */
+export const bauCrush = (p: BauPublic, s: BauState, at: BauPlaced): number[] =>
+  s.placed
+    .filter(
+      (o) =>
+        !o.broken && p.boxes[o.box]!.fragile && o.y + o.h === at.y && o.x < at.x + at.w && at.x < o.x + o.w,
+    )
+    .map((o) => o.box);
 export function bauDrop(p: BauPublic, s: BauState, slot: number, turn: number, x: number): BauState | null {
   const at = bauLand(p, s, slot, turn, x);
   if (!at) return null;
+  // Peso encostado em cima de caixa frágil a amassa.
+  const crush = bauCrush(p, s, at);
   return {
     left: s.left.filter((_, k) => k !== slot),
-    placed: [
-      ...s.placed.map((o) => ({
-        ...o,
-        // Peso encostado em cima de caixa frágil a amassa.
-        broken:
-          o.broken ||
-          (p.boxes[o.box]!.fragile && o.y + o.h === at.y && o.x < at.x + at.w && at.x < o.x + o.w),
-      })),
-      at,
-    ],
+    placed: [...s.placed.map((o) => ({ ...o, broken: o.broken || crush.includes(o.box) })), at],
     top: s.top.map((t, c) => (c >= at.x && c < at.x + at.w ? at.y + at.h : t)),
   };
 }

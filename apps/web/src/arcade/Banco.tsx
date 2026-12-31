@@ -1,9 +1,46 @@
 import { arcade } from '@nd/shared';
-import { Coins, Landmark, Star } from 'lucide-react';
+import {
+  Coins,
+  Factory,
+  Fuel,
+  HardHat,
+  Hourglass,
+  Landmark,
+  Luggage,
+  Ship,
+  ShoppingBag,
+  Star,
+  TrendingDown,
+  TrendingUp,
+  Vault,
+  Wallet,
+  Wheat,
+  WheatOff,
+  type LucideIcon,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
-import { bake, ball, box, C, cyl, drawn, ease, mesh, put, Scene3D, sign, THREE, town } from './kit';
+import {
+  bake,
+  ball,
+  box,
+  C,
+  cyl,
+  drawn,
+  ease,
+  HAIRS,
+  mesh,
+  person,
+  put,
+  Scene3D,
+  sign,
+  SKINS,
+  Sparks,
+  THREE,
+  town,
+  type Person,
+} from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
@@ -13,8 +50,31 @@ const pct = (n: number) => `${(n / 10).toFixed(1).replace('.', ',')}%`;
 const INF = (n: number) => Math.max(0, Math.min(1, n / 100));
 const JOBS = (n: number) => Math.max(0, Math.min(1, (n - 840) / 150));
 
+/** Desenho e cor de cada notícia e de cada medida, na ordem das regras. */
+const NEWS_LOOK: [LucideIcon, string][] = [
+  [WheatOff, '#c4572f'],
+  [Wheat, '#2f8a57'],
+  [Factory, '#6b4aa8'],
+  [ShoppingBag, '#c43f6e'],
+  [Fuel, '#a83f35'],
+  [Ship, '#2f5fb3'],
+  [Luggage, '#1f7568'],
+  [Wallet, '#8a6420'],
+];
+const MOVE_LOOK: [LucideIcon, string][] = [
+  [TrendingUp, '#c4572f'],
+  [TrendingDown, '#2f8a57'],
+  [Ship, '#2f5fb3'],
+  [HardHat, '#b67a12'],
+  [Vault, '#6b4aa8'],
+  [Hourglass, '#5a6780'],
+];
+
 class Desk implements Stage {
   private s: Scene3D;
+  private folk: { p: Person; mood: number; to: number }[] = [];
+  private coins: THREE.Mesh[] = [];
+  private sparks: Sparks;
   private dials: { needle: THREE.Group; text: ReturnType<typeof sign>; at: number; to: number }[] = [];
   constructor(host: HTMLElement, st: arcade.BancoState) {
     const s = (this.s = new Scene3D(host, { sky: ['#7fc3ea', '#eef3e8'], shadow: 7 }));
@@ -23,9 +83,9 @@ class Desk implements Stage {
       s.fit(
         [0, 0.22, 1],
         [
-          [-2.2, 0, 0],
-          [2.2, 2.2, 0],
-          [0, 2.75, 0],
+          [-2.35, 0, 0.6],
+          [2.35, 2.2, 0.6],
+          [0, 2.6, 0],
         ],
         62,
         12,
@@ -81,8 +141,40 @@ class Desk implements Stage {
     };
     dial(-1.08, 'Inflação', INF(st.inf), [INF(BANCO.inflation[0]), INF(BANCO.inflation[1])]);
     dial(1.08, 'Emprego', JOBS(st.jobs), [JOBS(BANCO.jobs), 1]);
+    // Quem sente a economia: o padeiro, pelos preços, e o operário, pelo emprego.
+    [
+      { x: -2.02, shirt: '#fbfaf6', hat: '#fbfaf6', i: 0 },
+      { x: 2.02, shirt: C.orange, hat: C.gold, i: 3 },
+    ].forEach(({ x, shirt, hat, i }) => {
+      const o = person({
+        skin: SKINS[i % SKINS.length]!,
+        hair: HAIRS[i % HAIRS.length]!,
+        style: 0,
+        shirt,
+        pants: '#3b4a66',
+      });
+      put(cyl(0.3, i ? 0.32 : 0.25, i ? 0.16 : 0.3, hat), 0, 0.3, 0, o.joints.head);
+      put(o, x, -0.02, 0.75, s.scene).scale.setScalar(0.82);
+      this.folk.push({ p: o, mood: 0, to: 0 });
+    });
+    // A reserva em cima da mesa: uma moeda grande por ponto.
+    for (let i = 0; i < 5; i++) {
+      const c = put(cyl(0.27, 0.27, 0.1, C.gold, 28), 0, 0.06 + i * 0.115, 1.05, s.scene);
+      put(cyl(0.2, 0.2, 0.11, C.goldDark, 28), 0, 0, 0, c);
+      this.coins.push(c);
+    }
+    this.sparks = new Sparks(s.scene, 0.07, 60);
     this.set(st);
-    s.run((dt) => {
+    s.run((dt, now) => {
+      this.sparks.step(dt, 6);
+      this.folk.forEach((f, i) => {
+        f.mood = ease(f.mood, f.to, dt, 200);
+        const up = Math.max(0, f.mood);
+        // Contente, pula de braços erguidos; preocupado, abaixa a cabeça.
+        f.p.position.y = -0.02 + Math.abs(Math.sin(now / 190 + i)) * 0.13 * up;
+        f.p.joints.arms.forEach((a, k) => (a.rotation.z = (k ? 1 : -1) * (0.12 + up * 2.3)));
+        f.p.joints.head.rotation.x = Math.max(0, -f.mood) * 0.5;
+      });
       for (const d of this.dials) {
         d.at = ease(d.at, d.to, dt, 260);
         d.needle.rotation.z = Math.PI * (1 - d.at);
@@ -90,10 +182,16 @@ class Desk implements Stage {
     });
   }
   set(st: arcade.BancoState) {
+    const ok = [st.inf >= BANCO.inflation[0] && st.inf <= BANCO.inflation[1], st.jobs >= BANCO.jobs];
+    this.folk.forEach((f, i) => (f.to = ok[i] ? 1 : -1));
+    this.coins.forEach((c, i) => (c.visible = i < st.reserve));
     this.dials[0]!.to = INF(st.inf);
     this.dials[1]!.to = JOBS(st.jobs);
     this.dials[0]!.text.set(pct(st.inf));
     this.dials[1]!.text.set(pct(st.jobs));
+  }
+  party() {
+    for (const x of [-1.08, 1.08]) this.sparks.burst([x, 1.6, 0.4], ['#f1bf3b', '#4fae6a', '#ffffff'], 18, 3);
   }
   resize = () => this.s.resize();
   dispose = () => this.s.dispose();
@@ -123,12 +221,14 @@ export function Banco({ board }: GameProps<arcade.BancoPublic>) {
   const [host, desk] = useStage((el) => new Desk(el, bancoStart(board)));
   const [at, setAt] = useState(0);
   const [sum, setSum] = useState(0);
+  const [log, setLog] = useState<number[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
   const moves = useRef<number[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const round = board.rounds[at]!;
   const news = BANCO_NEWS[round.news]!;
+  const Paper = NEWS_LOOK[round.news]![0];
   const choose = (m: number) => {
     if (!shell.live || picked !== null || !bancoCan(st, m)) return;
     const next = bancoStep(board, st, at, m);
@@ -136,6 +236,8 @@ export function Banco({ board }: GameProps<arcade.BancoPublic>) {
     setPicked(m);
     setSt(next);
     setSum(sum + bancoGrade(next));
+    setLog([...log, bancoGrade(next)]);
+    if (bancoGrade(next) === 100) desk.current?.party();
     desk.current?.set(next);
     const good = bancoGrade(next) >= 80;
     play('carimbo');
@@ -162,8 +264,20 @@ export function Banco({ board }: GameProps<arcade.BancoPublic>) {
         <Chip icon={<Star size={20} />}>{Math.round(sum / BANCO.rounds)}</Chip>
       </Hud>
       <div className="ct-desk bc-desk" key={at}>
+        <ol className="bc-days" aria-label="Rodadas">
+          {board.rounds.map((_, i) => (
+            <li
+              key={i}
+              className={
+                i < log.length ? (log[i]! >= 80 ? 'ok' : log[i]! >= 50 ? 'so' : 'bad') : i === at ? 'now' : ''
+              }
+            />
+          ))}
+        </ol>
         <section className="bc-news">
-          <small>Diário Oficial</small>
+          <span className="ico" style={{ background: NEWS_LOOK[round.news]![1] }}>
+            <Paper size={30} />
+          </span>
           <h3>{news.title}</h3>
           <p>
             <Push name="Preços" by={(news.inf * board.force) / 10} />
@@ -171,12 +285,19 @@ export function Banco({ board }: GameProps<arcade.BancoPublic>) {
           </p>
         </section>
         <p className="ct-who" role="status">
-          {picked === null ? 'O que o banco faz agora?' : <b>{verdict(st)}</b>}
+          {picked === null ? (
+            'O que o banco faz agora?'
+          ) : (
+            <b className={log.at(-1)! >= 80 ? 'up' : 'low'}>
+              {verdict(st)}: {Math.round(log.at(-1)!)} pontos
+            </b>
+          )}
         </p>
         <div className="ct-lines">
           {round.options.map((m) => {
             const o = BANCO_MOVES[m]!;
             const can = bancoCan(st, m) || picked === m;
+            const [Icon, color] = MOVE_LOOK[m]!;
             return (
               <button
                 key={m}
@@ -184,6 +305,9 @@ export function Banco({ board }: GameProps<arcade.BancoPublic>) {
                 className={picked === m ? 'on' : picked !== null || !can ? 'dim' : ''}
                 {...tap(() => choose(m))}
               >
+                <i className="ico" style={{ background: color }}>
+                  <Icon size={26} />
+                </i>
                 <b>{o.title}</b>
                 <small>{can ? o.note : 'Sem reserva para isso'}</small>
                 <span>

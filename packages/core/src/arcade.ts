@@ -1,6 +1,6 @@
 import { activitySessions, careerMembers, users, xpEvents, type Db } from '@nd/db';
 import { arcade, careerById, MINIGAME_PASS_SCORE } from '@nd/shared';
-import { and, eq, inArray, max, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, max, sql } from 'drizzle-orm';
 import type { ActivityDefinition, ActivityRegistry } from './activities.js';
 import { grantXp } from './careers.js';
 import { DomainError } from './errors.js';
@@ -50,6 +50,33 @@ export async function arcadeBests(db: Conn, userId: string, id?: string): Promis
   return out;
 }
 
+/** Últimas partidas de cada jogo, da mais antiga para a mais nova: dizem se a pessoa está falhando muito. */
+export async function arcadeRecent(db: Conn, userId: string, id?: string) {
+  const codes = (id ? [id] : arcade.ALL_ARCADE.filter((g) => !g.phases).map((g) => g.id)).map(arcadeCode);
+  const rows = await db
+    .select({
+      code: activitySessions.activity,
+      level: sql<number>`(${activitySessions.publicState}->>'level')::int`,
+      score: activitySessions.score,
+    })
+    .from(activitySessions)
+    .where(
+      and(
+        eq(activitySessions.userId, userId),
+        inArray(activitySessions.activity, codes),
+        eq(activitySessions.status, 'completed'),
+      ),
+    )
+    .orderBy(desc(activitySessions.startedAt))
+    .limit(id ? 12 : 200);
+  const out = new Map<string, { level: number; score: number }[]>();
+  for (const r of rows.reverse()) {
+    const game = r.code.slice(arcadeCode('').length);
+    out.set(game, [...(out.get(game) ?? []), { level: r.level, score: r.score ?? 0 }].slice(-12));
+  }
+  return out;
+}
+
 /** Nível mais alto aberto: abre com nota alta no anterior e sai do histórico, nunca do aparelho. */
 export async function arcadeLevel(db: Db, userId: string, id: string): Promise<arcade.ArcadeLevel> {
   // Em jogo com mapa, o nível é a fase aberta.
@@ -93,10 +120,19 @@ export async function arcadeBoard(
   rng: arcade.Rand,
   { level: want, most = 5, theme }: { level?: number; most?: number; theme?: string } = {},
 ): Promise<{ public: ArcadePublic; secret: ArcadeSecret }> {
-  const open = Math.min(most, await arcadeLevel(db, userId, g.id));
+  const top = await arcadeLevel(db, userId, g.id);
+  const open = Math.min(most, top);
   if (want !== undefined && want > open)
     throw new DomainError('LEVEL_LOCKED', 'Faça 80% no nível anterior para abrir este', 409);
-  const level = (want ?? open) as arcade.ArcadeLevel;
+  // Sem escolha, o nível oferecido: ele desce um quando a pessoa falha muito.
+  const offer = async () =>
+    g.phases
+      ? top
+      : arcade.offerLevel(
+          (await arcadeBests(db, userId, g.id)).get(g.id) ?? [],
+          (await arcadeRecent(db, userId, g.id)).get(g.id) ?? [],
+        );
+  const level = (want ?? Math.min(open, await offer())) as arcade.ArcadeLevel;
   const { pub, secret } = g.setup(rng, level, theme);
   return { public: { level, board: pub }, secret: { board: pub, key: secret } };
 }

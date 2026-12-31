@@ -41,6 +41,8 @@ export interface MinigameInfo {
   /** Novos mini jogos: o nível mais alto aberto e a melhor nota em cada um, do 1 ao 5. */
   level?: arcade.ArcadeLevel;
   best?: number[];
+  /** O nível que o jogo oferece: um abaixo do mais alto quando a pessoa falha muito nele. */
+  offer?: arcade.ArcadeLevel;
   /** Jogo com mapa de fases (Feira e Balões): quantas são; `level` é a fase aberta. */
   phases?: number;
   /** Jogo de carreira (doc 43): de quem é, quanto XP dá e se está fechado para a pessoa. */
@@ -57,14 +59,16 @@ const corrects = (id: AnyGame) => isQuiz(id) || id === 'despacho';
 export function rewardSummary(g: MinigameInfo): string {
   if (g.locked) return `Abre na carreira ${g.career!.name}`;
   if (g.xp !== undefined)
-    return g.paidLeft ? `Nível ${g.level}, ${g.xp} XP hoje` : 'XP de hoje garantido. Dá para treinar';
+    return g.paidLeft
+      ? `Nível ${g.offer ?? g.level}, ${g.xp} XP hoje`
+      : 'XP de hoje garantido. Dá para treinar';
   const base =
     g.rewardKind === 'democratas_por_acerto'
       ? `${g.rounds} perguntas, ${money(g.perHitCents)} por acerto`
       : g.rewardKind === 'aceleradores'
         ? `${g.rounds} perguntas, 1 acelerador por acerto`
         : g.level
-          ? `${g.phases ? `Fase ${g.level} de ${g.phases}` : `Nível ${g.level}`}, até ${money(g.baseRewardCents)}`
+          ? `${g.phases ? `Fase ${g.level} de ${g.phases}` : `Nível ${g.offer ?? g.level}`}, até ${money(g.baseRewardCents)}`
           : `${g.rounds} rodadas, até ${money(g.baseRewardCents)}`;
   if (g.paidLeft === null) return base;
   return g.paidLeft ? base : 'Já valeu hoje. Dá para treinar';
@@ -315,7 +319,7 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
             busy={phase.step === 'starting'}
             pick={pick}
             onPick={setPick}
-            onStart={() => void start(game.best ? (pick ?? game.level) : undefined)}
+            onStart={() => void start(game.best ? (pick ?? game.offer ?? game.level) : undefined)}
           />
         ) : null}
         {phase.step === 'play' && isQuiz(game.id) ? (
@@ -370,7 +374,7 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
             map={map}
             onAgain={(next) => {
               // Quem estava no nível mais alto segue para o que abrir; quem escolheu outro continua nele.
-              setPick(next ?? (game.phases || pick === game.level ? null : pick));
+              setPick(next ?? (game.phases || pick === (game.offer ?? game.level) ? null : pick));
               setPhase({ step: 'intro' });
               // Nível e prêmio do dia podem ter mudado com esta partida.
               api<{ items: MinigameInfo[] }>('/minigames')
@@ -404,7 +408,7 @@ function Intro({
   onStart: () => void;
 }) {
   const explain = useExplain();
-  const level = pick ?? game.level ?? 1;
+  const level = pick ?? game.offer ?? game.level ?? 1;
   const news = game.best && level > 3 ? ARCADE_NEWS[game.id as arcade.ArcadeId] : undefined;
   const capLeft = game.ownCapLeftCents ?? (today ? Math.max(0, today.capCents - today.earnedCents) : null);
   const prize = game.career
@@ -434,7 +438,15 @@ function Intro({
                   : ''}
         </p>
       </div>
-      {game.best ? <Levels best={game.best} open={game.level!} pick={level} onPick={onPick} /> : null}
+      {game.best ? (
+        <Levels
+          best={game.best}
+          open={game.level!}
+          offer={game.offer ?? game.level!}
+          pick={level}
+          onPick={onPick}
+        />
+      ) : null}
       <ul className="mg-rules">
         {RULES[game.id].map((r) => (
           <li key={r}>{r}</li>
@@ -486,11 +498,13 @@ function Intro({
 function Levels({
   best,
   open,
+  offer,
   pick,
   onPick,
 }: {
   best: number[];
   open: number;
+  offer: number;
   pick: number;
   onPick: (n: number) => void;
 }) {
@@ -517,6 +531,12 @@ function Levels({
           ? ` Com ${arcade.ARCADE_LEVEL_UP_SCORE}% você abre o nível ${open + 1}.`
           : ''}
       </p>
+      {offer < open ? (
+        <p>
+          O nível {offer + 1} está difícil? Voltamos ao {offer} para você pegar o ritmo. Com{' '}
+          {arcade.ARCADE_LEVEL_UP_SCORE}% você sobe de novo.
+        </p>
+      ) : null}
     </section>
   );
 }

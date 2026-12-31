@@ -3,7 +3,7 @@ import { Building2, Check, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
-import { bake, box, C, cyl, ease, flat, lerp, put, Scene3D, THREE, town } from './kit';
+import { bake, box, C, cyl, ease, flat, lerp, PARTY, put, Scene3D, Sparks, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud, Tip } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
@@ -46,6 +46,9 @@ class Tower implements Stage {
   private y = 0;
   private wide = 1;
   private bump = 0;
+  private sparks: Sparks;
+  /** Anéis de luz que abrem no andar encaixado. */
+  private waves: { m: THREE.Mesh; t: number }[] = [];
   constructor(
     host: HTMLElement,
     private p: arcade.ObrasPublic,
@@ -109,6 +112,7 @@ class Tower implements Stage {
     s.scene.add(this.crane);
     this.guide = new THREE.Mesh(new THREE.BoxGeometry(1, 0.02, DEEP), flat('#fff', 0.4));
     s.scene.add(this.guide);
+    this.sparks = new Sparks(s.scene, 0.15, 160);
     this.hook = this.lift();
     s.onSize = () => this.aim(0);
     this.y = 1.2;
@@ -172,11 +176,41 @@ class Tower implements Stage {
     play(perfect ? 'certo' : 'pasta');
     buzz(perfect ? 25 : 12);
     this.bump = 1;
+    this.cheer(st, y, perfect);
     this.tell(st, perfect);
     if (st.over) setTimeout(() => this.shell().finish(this.moves), 900);
     else this.hook = this.lift();
   }
+  /** Festa do andar: maior a cada perfeito seguido, e a maior de todas na nota cheia. */
+  private cheer(st: arcade.ObrasState, y: number, perfect: boolean) {
+    const [x, w] = [st.x * U, st.w * U];
+    const front = DEEP / 2 + 0.1;
+    if (st.floors === OBRAS.target)
+      for (const k of [-1, 0, 1]) this.sparks.burst([x + k * 1.4, y + 1.4, front], PARTY, 50, 8);
+    else if (perfect) {
+      const n = 10 + Math.min(4, st.streak) * 5;
+      for (const k of [-1, 1]) this.sparks.burst([x + (k * w) / 2, y + 0.4, front], PARTY, n, 5);
+    } else this.sparks.burst([x, y + 0.1, front], ['#d9cdb8', '#c4b69c'], 8, 2);
+    if (!perfect) return;
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.2, 0.1, DEEP + 0.2),
+      flat(st.streak >= 3 ? '#f1bf3b' : '#ffffff', 0.85),
+    );
+    m.position.set(x, y + 0.05, 0);
+    this.s.scene.add(m);
+    this.waves.push({ m, t: 0 });
+  }
   private frame(dt: number) {
+    this.sparks.step(dt);
+    this.waves = this.waves.filter((w) => {
+      w.t += dt / 480;
+      w.m.scale.set(1 + w.t * 0.45, 1, 1 + w.t * 0.45);
+      (w.m.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - w.t);
+      if (w.t < 1) return true;
+      this.s.scene.remove(w.m);
+      w.m.geometry.dispose();
+      return false;
+    });
     const live = this.shell().live;
     if (this.drop && (live || this.st.over)) {
       const d = this.drop;
@@ -229,16 +263,22 @@ class Tower implements Stage {
 export function Obras({ board }: GameProps<arcade.ObrasPublic>) {
   const shell = useShell();
   const [st, setSt] = useState(() => obrasStart(board));
-  const [shout, setShout] = useState<{ id: number; text: string; note?: string } | null>(null);
+  const [shout, setShout] = useState<{ id: number; text: string; note?: string; hot?: boolean } | null>(null);
   const [host, game] = useStage(
     (el, sh) =>
       new Tower(el, board, sh, (s, perfect) => {
         setSt(s);
+        if (s.floors === OBRAS.target) {
+          setShout({ id: s.floors, text: 'Prédio pronto!', note: 'Continue subindo se quiser', hot: true });
+          play('venceu');
+          return;
+        }
         if (!perfect) return;
         const left = OBRAS.streak - (s.streak % OBRAS.streak);
         setShout({
           id: s.floors,
-          text: 'Perfeito!',
+          text: s.streak > 1 ? `Perfeito! x${s.streak}` : 'Perfeito!',
+          hot: s.streak >= OBRAS.streak,
           note:
             left === OBRAS.streak
               ? 'A largura voltou um pouco'
@@ -263,7 +303,7 @@ export function Obras({ board }: GameProps<arcade.ObrasPublic>) {
         </Chip>
       </Hud>
       {shout ? (
-        <div className="arc-shout" key={shout.id}>
+        <div className={`arc-shout ${shout.hot ? 'hot' : ''}`} key={shout.id}>
           {shout.text}
           {shout.note ? <small>{shout.note}</small> : null}
         </div>

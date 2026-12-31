@@ -2,7 +2,7 @@ import { BadPlay, clampScore, moveList, roll, tuple, type ArcadeGame } from './b
 
 /**
  * Mistura Certa (cientista): descobrir a ordem secreta de quatro frascos. A cada teste, o laboratório
- * diz quantos estão no lugar e quantos estão na fórmula, mas fora do lugar.
+ * diz, frasco por frasco, se está no lugar, se está na fórmula em outro lugar ou se não entra.
  */
 export const MISTURA = { slots: 4, tries: 8 };
 export const MISTURA_NAMES = ['Vermelho', 'Amarelo', 'Azul', 'Verde', 'Roxo', 'Laranja'];
@@ -24,8 +24,19 @@ export function misturaCheck(formula: number[], guess: number[]): { right: numbe
     both += Math.min(formula.filter((x) => x === c).length, guess.filter((x) => x === c).length);
   return { right, near: both - right };
 }
+/** Resposta frasco por frasco, na ordem do teste: 2 no lugar, 1 na fórmula mas em outro lugar, 0 fora dela. */
+export function misturaMarks(formula: number[], guess: number[]): (0 | 1 | 2)[] {
+  const out = guess.map((n, i): 0 | 1 | 2 => (formula[i] === n ? 2 : 0));
+  const left = formula.filter((n, i) => guess[i] !== n);
+  guess.forEach((n, i) => {
+    if (out[i] || !left.includes(n)) return;
+    out[i] = 1;
+    left.splice(left.indexOf(n), 1);
+  });
+  return out;
+}
 /** Nota por teste em que a fórmula saiu. */
-export const MISTURA_SCORE = [100, 100, 100, 100, 90, 78, 66, 55];
+export const MISTURA_SCORE = [100, 100, 95, 85, 75, 66, 60, 55];
 
 /** Toques: as misturas testadas, cada uma com quatro cores. */
 export const mistura: ArcadeGame<MisturaPublic, null> = {
@@ -44,7 +55,7 @@ export const mistura: ArcadeGame<MisturaPublic, null> = {
       const c = roll(r, colors);
       if (repeat || !formula.includes(c)) formula.push(c);
     }
-    return { pub: { colors, repeat, formula, tries: [8, 8, 8, 7, 6][level - 1]! }, secret: null };
+    return { pub: { colors, repeat, formula, tries: [6, 6, 6, 5, 5][level - 1]! }, secret: null };
   },
   replay(pub, _secret, moves) {
     const list = moveList(moves, misturaTries(pub));

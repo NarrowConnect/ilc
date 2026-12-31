@@ -39,7 +39,7 @@ import {
 } from './acordo.js';
 import { bancoBest, bancoCan, bancoStart, bancoStep, type BancoPublic } from './banco.js';
 import type { LinhaPublic } from './linha.js';
-import { MISTURA, misturaCheck, misturaTries, type MisturaPublic } from './mistura.js';
+import { MISTURA, misturaCheck, misturaMarks, misturaTries, type MisturaPublic } from './mistura.js';
 import { PONTE, ponteCost, ponteWorst, type PontePublic } from './ponte.js';
 import { radarAnswer, type RadarPublic } from './radar.js';
 import { pistasAnswer, pistasTries, type PistasPublic } from './pistas.js';
@@ -150,13 +150,7 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
       const seen = r() < 0.15 + skill * 0.85 ? out : out.slice(-1);
       let g = mix();
       for (let k = 0; k < 4000; k++, g = mix())
-        if (
-          seen.every((o) => {
-            const [a, b] = [misturaCheck(p.formula, o), misturaCheck(g, o)];
-            return a.right === b.right && a.near === b.near;
-          })
-        )
-          break;
+        if (seen.every((o) => misturaMarks(p.formula, o).join() === misturaMarks(g, o).join())) break;
       out.push(g);
       if (misturaCheck(p.formula, g).right === MISTURA.slots) break;
     }
@@ -270,13 +264,7 @@ export const bots: Record<string, (pub: never, skill: number, r: Rand, secret: n
           s.aim = go;
         }
         // Com o jato forte pronto, espera haver fogo em volta.
-        if (
-          fumacaReady(s) &&
-          lit.length > 1 &&
-          s.heat[s.aim] &&
-          out.at(-1)![0] < s.tick &&
-          r() < 0.2 + skill
-        ) {
+        if (fumacaReady(s) && lit.length > 1 && (out.at(-1)?.[0] ?? -1) < s.tick && r() < 0.2 + skill) {
           out.push([s.tick, FUMACA_BLAST]);
           fumacaBlast(s);
         }

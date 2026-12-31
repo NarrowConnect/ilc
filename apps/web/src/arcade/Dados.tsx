@@ -13,7 +13,7 @@ const W = 4;
 class Chart implements Stage {
   private s: Scene3D;
   private g = new THREE.Group();
-  private bars: { m: THREE.Mesh; day: THREE.Mesh; h: number; at: number }[] = [];
+  private bars: { m: THREE.Mesh; day: THREE.Mesh; tag: THREE.Mesh; h: number; at: number }[] = [];
   private t = 0;
   constructor(host: HTMLElement) {
     const s = (this.s = new Scene3D(host, { sky: ['#7fc3ea', '#e9f4ee'], shadow: 5 }));
@@ -56,7 +56,7 @@ class Chart implements Stage {
         b.m.scale.y = Math.max(0.01, b.h * (1 - (1 - k) ** 3));
         b.m.position.y = b.m.scale.y / 2;
         b.m.position.z = ease(b.m.position.z, b.at, dt, 90);
-        b.day.position.z = b.m.position.z + 0.27;
+        b.day.position.z = b.tag.position.z = b.m.position.z + 0.27;
       });
     });
   }
@@ -87,7 +87,16 @@ class Chart implements Stage {
       const m = put(box(step * 0.74, 1, 0.5, C.roofBlue, 0.02), x, 0, 0, this.g);
       const day = put(sign(q.labels[i]!, step * 0.74, 0.22, { size: 82 }), x, 0.17, 0.27, this.g);
       day.castShadow = false;
-      return { m, day, h: v * k, at: 0 };
+      // O número fica logo acima do dia: ninguém precisa medir a barra com os olhos.
+      const tag = put(
+        sign(String(v), Math.min(step * 0.9, 0.62), 0.34, { size: 170, bg: '#1b2f52' }),
+        x,
+        0.47,
+        0.27,
+        this.g,
+      );
+      tag.castShadow = false;
+      return { m, day, tag, h: v * k, at: 0 };
     });
   }
   private x(i: number, n: number) {

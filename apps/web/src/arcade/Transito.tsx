@@ -4,8 +4,23 @@ import { useState } from 'react';
 import { Mb } from '../world/models';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
-import { bake, box, C, city, cyl, ease, flat, put, Scene3D, THREE, town, type Placed } from './kit';
-import { Chip, Gap, Hud, Tip } from './Shell';
+import {
+  bake,
+  box,
+  C,
+  city,
+  cyl,
+  ease,
+  flat,
+  put,
+  PARTY,
+  Scene3D,
+  Sparks,
+  THREE,
+  town,
+  type Placed,
+} from './kit';
+import { Chip, Gap, Hud, Pop, Tip, type PopNote } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 import { onibusNovo } from '../world/service-models';
 import { officer } from './team';
@@ -20,7 +35,10 @@ const FROM = [
 ] as const;
 const COLORS = ['#e2654c', '#4f7fc4', '#f1bf3b', '#fbfaf6', '#3aa39a', '#9a7ad6'];
 const STOP = 1.35;
-const GAP = 0.86;
+/** Espaço livre entre um veículo e outro. */
+const GAP = 0.18;
+/** Onde cada rua começa a aparecer. */
+const FAR = [8, 5.6, 8, 5.6];
 
 const wheels = (m: Mb, z: number) => {
   for (const s of [-1, 1]) for (const k of [-1, 1]) m.box(0.07, 0.14, 0.14, C.dark, s * 0.17, 0.02, k * z);
@@ -52,6 +70,10 @@ interface Ride {
   road: number;
   /** Distância do meio do cruzamento, na rua de chegada (negativa depois de passar). */
   d: number;
+  /** Comprimento, para ninguém encostar em ninguém. */
+  long: number;
+  /** A ambulância anda pelo meio da rua, ao lado da fila. */
+  rush: boolean;
   /** 0 na fila, 1 passando, 2 desistiu. */
   mode: 0 | 1 | 2;
 }
@@ -65,11 +87,17 @@ class Crossing implements Stage {
   private cop = officer();
   private lights: THREE.MeshBasicMaterial[] = [];
   private ended = false;
+  private sparks: Sparks;
+  private hop = 0;
   constructor(
     host: HTMLElement,
     private p: arcade.TransitoPublic,
     private shell: () => Shell,
-    private tell: { spots: (s: { x: number; y: number }[]) => void; tick: () => void },
+    private tell: {
+      spots: (s: { x: number; y: number }[]) => void;
+      tick: () => void;
+      note: (n: Omit<PopNote, 'id'>) => void;
+    },
   ) {
     const s = (this.s = new Scene3D(host, { sky: ['#cfe9f5', '#a9d3ea'], shadow: 8, amb: 1.7 }));
     s.light([-5, 11, 6]);
@@ -118,8 +146,8 @@ class Crossing implements Stage {
           g,
         );
     }
-    put(cyl(0.34, 0.38, 0.14, C.white, 28), 0, 0.02, 0, g);
-    put(cyl(0.345, 0.345, 0.05, C.red, 28), 0, 0.03, 0, g);
+    put(cyl(0.23, 0.26, 0.14, C.white, 28), 0, 0.02, 0, g);
+    put(cyl(0.235, 0.235, 0.05, C.red, 28), 0, 0.03, 0, g);
     s.scene.add(bake(g));
     const kinds = ['casa', 'loja', 'sobrado', 'arvore', 'casa', 'arvore', 'loja', 'pinheiro', 'sobrado'];
     const around: Placed[] = [];
@@ -164,26 +192,66 @@ class Crossing implements Stage {
       mesh.castShadow = true;
       mesh.visible = false;
       s.scene.add(mesh);
-      this.rides.set(i, { mesh, road, d: 9.5, mode: 0 });
+      mesh.geometry.computeBoundingBox();
+      const { max, min } = mesh.geometry.boundingBox!;
+      this.rides.set(i, {
+        mesh,
+        road,
+        d: FAR[road]!,
+        long: max.z - min.z,
+        rush: rush === 1,
+        mode: 0,
+      });
     });
+    this.sparks = new Sparks(s.scene, 0.11);
     s.onSize();
     s.run((dt) => this.frame(dt));
   }
+  /** Alguém passou: festa pequena por carro, maior ao esvaziar a rua ou salvar a ambulância. */
+  private pass(i: number, quick: number) {
+    const { state: st, p } = this;
+    const r = this.rides.get(i)!;
+    r.mode = 1;
+    const saved = st.quick > quick;
+    const clear = !st.queues[r.road]!.length && ++this.row >= 3;
+    this.sparks.burst([0, 1.1, 0], PARTY, saved ? 40 : clear ? 26 : 4, saved ? 4.5 : 3);
+    this.hop = 1;
+    if (r.rush)
+      this.tell.note(
+        saved
+          ? { text: 'Ambulância passou!', small: 'Bem na hora', tone: 'gold' }
+          : { text: 'Ambulância atrasada', tone: 'bad' },
+      );
+    else if (clear) this.tell.note({ text: 'Rua livre!', tone: 'ok' });
+    else if (p.cars[i]![2] === 2) this.tell.note({ text: 'Ônibus: vale 3', tone: 'ok' });
+    if (saved || clear) play('certo');
+    if (clear) this.row = 0;
+    else this.row += st.queues[r.road]!.length ? 1 : 0;
+  }
+  /** Carros seguidos da mesma rua, para o aviso de rua livre. */
+  private row = 0;
   private frame(dt: number) {
+    this.sparks.step(dt);
+    this.hop = ease(this.hop, 0, dt, 170);
+    this.cop.position.y = 0.12 + this.hop * 0.12;
     const { state: st, p } = this;
     if (this.shell().live) {
       const want = Math.floor(this.shell().clock() / TRANSITO.tick);
       let changed = false;
       while (st.tick < want && !st.done) {
         const arrived = st.next;
+        const quick = st.quick;
         const o = transitoTick(p, st);
         for (let i = arrived; i < st.next; i++) {
           this.rides.get(i)!.mesh.visible = true;
           if (p.cars[i]![2] === 1) play('sirene');
         }
-        if (o.went !== null) this.rides.get(o.went)!.mode = 1;
+        if (o.went !== null) this.pass(o.went, quick);
         for (const i of o.left) this.rides.get(i)!.mode = 2;
-        if (o.left.length) buzz(30);
+        if (o.left.length) {
+          buzz(30);
+          this.tell.note({ text: 'Rua cheia!', small: 'Um motorista desistiu', tone: 'bad' });
+        }
         changed = true;
       }
       if (changed) this.tell.tick();
@@ -192,25 +260,30 @@ class Crossing implements Stage {
         this.shell().finish(this.moves);
       }
     }
-    st.queues.forEach((q, road) =>
-      q.forEach((i, k) => {
+    // Cada um segue quem vai na frente na mesma faixa, sem encostar e sem dar ré.
+    st.queues.forEach((q, road) => {
+      const ends = [STOP + 0.1, STOP - 0.2];
+      for (const [i, r] of this.rides)
+        if (r.road === road && r.mode === 1 && !q.includes(i))
+          ends[+r.rush] = Math.max(ends[+r.rush]!, r.d + r.long / 2 + GAP);
+      for (const i of q) {
         const r = this.rides.get(i)!;
-        r.road = road;
-        r.d = Math.max(STOP + 0.45 + k * GAP, r.d - dt * 0.0062);
-        // Quem abre espaço para a ambulância recua um pouco.
-        if (r.d < STOP + 0.4 + k * GAP) r.d = STOP + 0.45 + k * GAP;
-      }),
-    );
+        const to = ends[+r.rush]! + r.long / 2;
+        r.d = Math.min(r.d, Math.max(to, r.d - dt * 0.0078));
+        ends[+r.rush] = Math.max(r.d, to) + r.long / 2 + GAP;
+      }
+    });
     for (const [i, r] of this.rides) {
-      if (r.mode) r.d -= dt * (r.mode === 1 ? 0.0052 : -0.004);
-      if (r.d < -9 || (r.mode === 2 && r.d > 9.5)) {
+      if (r.mode) r.d -= dt * (r.mode === 1 ? 0.0064 : -0.004);
+      if (r.d < -9 || (r.mode === 2 && r.d > FAR[r.road]! + 1)) {
         this.s.scene.remove(r.mesh);
         this.rides.delete(i);
         continue;
       }
       const [fx, fz] = FROM[r.road]!;
       // Mão da direita; quem desiste volta pela outra.
-      const side = r.mode === 2 ? -0.42 : 0.42;
+      // A ambulância vem pelo meio e entra na faixa antes de cruzar.
+      const side = r.mode === 2 ? -0.42 : r.rush ? 0.42 * Math.min(1, Math.max(0, (1.2 - r.d) / 0.45)) : 0.42;
       r.mesh.position.set(fx * r.d + fz * side, -0.04, fz * r.d - fx * side);
       r.mesh.rotation.y = Math.atan2(-fx, -fz) + (r.mode === 2 ? Math.PI : 0);
     }
@@ -234,6 +307,7 @@ class Crossing implements Stage {
     const st = this.state;
     if (st.done || st.open === road) return;
     transitoOpen(st, road);
+    this.row = 0;
     this.moves.push([st.tick, road]);
     play('tecla');
     this.tell.tick();
@@ -248,8 +322,14 @@ export function Transito({ board }: GameProps<arcade.TransitoPublic>) {
   const shell = useShell();
   const [spots, setSpots] = useState<{ x: number; y: number }[]>([]);
   const [, redraw] = useState(0);
+  const [note, setNote] = useState<(Omit<PopNote, 'id'> & { id: number }) | null>(null);
   const [host, stage] = useStage(
-    (el, sh) => new Crossing(el, board, sh, { spots: setSpots, tick: () => redraw((n) => n + 1) }),
+    (el, sh) =>
+      new Crossing(el, board, sh, {
+        spots: setSpots,
+        tick: () => redraw((n) => n + 1),
+        note: (n) => setNote((o) => ({ ...n, id: (o?.id ?? 0) + 1 })),
+      }),
   );
   const st = stage.current?.state;
   const left = Math.ceil(((TRANSITO.ticks - (st?.tick ?? 0)) * TRANSITO.tick) / 1000);
@@ -285,6 +365,7 @@ export function Transito({ board }: GameProps<arcade.TransitoPublic>) {
           {st?.passed ?? 0}
         </Chip>
       </Hud>
+      <Pop note={note} top="calc(var(--t) + 100px)" />
       <Tip>Toque numa seta para abrir a rua. O número é a fila.</Tip>
     </>
   );

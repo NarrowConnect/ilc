@@ -3,27 +3,11 @@ import { Delete, FlaskConical } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
-import {
-  bake,
-  ball,
-  box,
-  C,
-  cyl,
-  drawn,
-  ease,
-  flat,
-  mat,
-  mesh,
-  put,
-  Scene3D,
-  sign,
-  sprites,
-  THREE,
-} from './kit';
+import { bake, box, C, cyl, drawn, ease, flat, mesh, put, Scene3D, sign, sprites, THREE } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
-const { MISTURA, MISTURA_NAMES, misturaCheck, misturaTries } = arcade;
+const { MISTURA, MISTURA_NAMES, misturaCheck, misturaMarks, misturaTries } = arcade;
 const COLORS = ['#e0524a', C.gold, '#4f7fc4', '#5dbb57', '#9a7ad6', C.orange];
 /** Cada cor tem um símbolo: ninguém depende só da cor. */
 const symbol = (n: number) =>
@@ -118,7 +102,9 @@ function flaskKit() {
   };
 }
 const ROW = (r: number) => 6.9 - r;
-const COL = (c: number) => -1.95 + c * 0.9;
+const COL = (c: number) => -1.62 + c * 1.08;
+const MARK = ['#4b566a', '#ffd45e', '#58d08a'];
+const SIGN = ['✕', '↔', '✓'];
 
 /** Estante com os oito testes e o quadro da fórmula. */
 class Lab implements Stage {
@@ -149,7 +135,7 @@ class Lab implements Stage {
     s.onSize();
     const g = new THREE.Group();
     put(box(40, 40, 0.3, '#b7d0d4'), 0, 4, -1.1, g);
-    put(box(3.7, 1, 0.6, C.navy, 0.1), -0.6, 8.4, -0.3, g);
+    put(box(4.6, 1, 0.6, C.navy, 0.1), 0, 8.4, -0.3, g);
     for (let r = 0; r < rows; r++) put(box(5, 0.1, 0.9, '#a8764c', 0.03), 0, ROW(r) - 0.06, 0, g);
     for (const x of [-2.5, 2.5]) put(box(0.12, 8, 0.95, '#8a5f3d', 0.03), x, 3.75, -0.05, g);
     s.scene.add(bake(g));
@@ -191,13 +177,19 @@ class Lab implements Stage {
     this.ring.visible = next >= 0;
     if (next >= 0) this.ring.position.set(COL(next), ROW(r) + 0.4, 0.4);
   }
-  result(r: number, right: number, near: number) {
-    put(box(0.76, 0.76, 0.16, '#2c3442', 0.08), 1.9, ROW(r) + 0.42, 0.05, this.s.scene);
-    for (let i = 0; i < MISTURA.slots; i++) {
-      const on = i < right + near;
-      const l = ball(0.125, on ? flat(i < right ? '#58d08a' : '#ffd45e') : mat('#4b566a'));
-      put(l, 1.72 + (i % 2) * 0.36, ROW(r) + 0.6 - Math.floor(i / 2) * 0.36, 0.15, this.s.scene);
-    }
+  /** Uma etiqueta embaixo de cada frasco, na mesma ordem do teste. */
+  result(r: number, marks: number[]) {
+    marks.forEach((m, i) => {
+      const l = put(
+        sign(SIGN[m]!, 0.92, 0.27, { bg: MARK[m]!, color: m ? '#14202b' : '#ffffff', size: 150 }),
+        COL(i),
+        ROW(r) - 0.08,
+        0.5,
+        this.s.scene,
+      );
+      l.castShadow = false;
+      this.pop.push({ o: l, k: 0.2 });
+    });
   }
   reveal(formula: number[]) {
     this.ring.visible = false;
@@ -211,7 +203,7 @@ class Lab implements Stage {
   pick(e: { clientX: number; clientY: number }, r: number) {
     const q = this.s.touch(e, [0, 0, 1], 0.2);
     if (!q || Math.abs(q.y - ROW(r) - 0.4) > 0.65) return -1;
-    const c = Math.round((q.x - COL(0)) / 0.9);
+    const c = Math.round((q.x - COL(0)) / 1.08);
     return c >= 0 && c < MISTURA.slots ? c : -1;
   }
   resize = () => this.s.resize();
@@ -266,7 +258,7 @@ export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
     const g = mix as number[];
     moves.current.push(g);
     const { right, near } = misturaCheck(board.formula, g);
-    lab.current?.result(tries, right, near);
+    lab.current?.result(tries, misturaMarks(board.formula, g));
     const won = right === MISTURA.slots;
     if (won || tries + 1 >= most) {
       setEnd(won ? 'Fórmula certa!' : 'Acabaram os testes');
@@ -296,10 +288,10 @@ export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
         </Chip>
         <Gap />
         <div className="arc-chip mi-key">
-          <i style={{ background: '#58d08a' }} />
+          <i style={{ background: MARK[2] }}>✓</i>
           <small>no lugar</small>
-          <i style={{ background: '#ffd45e' }} />
-          <small>fora dele</small>
+          <i style={{ background: MARK[1] }}>↔</i>
+          <small>troque</small>
         </div>
       </Hud>
       {end ? <div className="arc-shout">{end}</div> : null}

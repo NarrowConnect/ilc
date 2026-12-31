@@ -5,7 +5,7 @@ import { BadPlay, clampScore, moveList, pick, roll, tuple, type ArcadeGame } fro
  * brincadeira: nada sai nem entra na carteira de ninguém. Valores em centavos.
  */
 export const TROCO = {
-  time: 60,
+  time: 75,
   /** Notas e moedas da gaveta, da maior para a menor. */
   cash: [2000, 1000, 500, 200, 100, 50, 25] as const,
   rounds: 30,
@@ -20,6 +20,8 @@ export interface TrocoPublic {
   rounds: TrocoRound[];
   /** Corridas certas que valem a nota cheia. */
   goal: number;
+  /** Mostra a conta andando: a corrida mais a bandeja, até o que o passageiro deu (níveis 1 a 3). */
+  guide?: boolean;
   /** Valores que acabaram na gaveta: a posição deles em `cash`. */
   out?: number[];
 }
@@ -49,10 +51,10 @@ export const troco: ArcadeGame<TrocoPublic, null> = {
     const [step, goal] = (
       [
         [100, 9],
+        [100, 9],
         [50, 9],
-        [25, 9],
-        [25, 8],
-        [25, 8],
+        [50, 9],
+        [50, 9],
       ] as const
     )[level - 1]!;
     // De Đ 10 a Đ 0,50: o que acaba sempre pode ser trocado por peças menores.
@@ -60,16 +62,23 @@ export const troco: ArcadeGame<TrocoPublic, null> = {
     const out = Array.from({ length: Math.max(0, level - 3) }, () => all.splice(roll(r, all.length), 1)[0]!);
     const rounds: TrocoRound[] = [];
     while (rounds.length < TROCO.rounds) {
-      const paid = pick(r, level === 1 ? [1000, 2000] : level === 2 ? [1000, 2000, 5000] : [2000, 5000]);
-      const least = paid / 4;
+      const paid = pick(r, level === 1 ? [1000] : level < 4 ? [1000, 2000] : [1000, 2000, 5000]);
+      const least = Math.ceil(paid / 400) * 100;
       const fare = least + roll(r, (paid - least) / step) * step;
-      // Do nível 3 em diante, às vezes o passageiro junta o quebrado para facilitar.
-      const help = level >= 3 && fare % 100 && r() < 0.5 ? fare % 100 : 0;
+      // No nível 5, às vezes o passageiro junta o quebrado para facilitar.
+      const help = level === 5 && fare % 100 && r() < 0.5 ? fare % 100 : 0;
       const due = paid + help - fare;
-      if (due === rounds.map(trocoDue).at(-1) || trocoBest(due, out).length > (level > 3 ? 8 : 6)) continue;
+      if (
+        due === rounds.map(trocoDue).at(-1) ||
+        trocoBest(due, out).length > (level > 3 ? 7 : level > 1 ? 5 : 4)
+      )
+        continue;
       rounds.push({ fare, paid: paid + help });
     }
-    return { pub: { rounds, goal, ...(out.length ? { out } : {}) }, secret: null };
+    return {
+      pub: { rounds, goal, ...(level < 4 ? { guide: true } : {}), ...(out.length ? { out } : {}) },
+      secret: null,
+    };
   },
   replay(pub, _secret, moves) {
     const list = moveList(moves, pub.rounds.length);

@@ -29,7 +29,8 @@ textarea:focus-visible {
   cursor: default;
 }
 .topo,
-nav,
+.parte,
+.prontos,
 .lista {
   max-width: 1240px;
   margin: 0 auto;
@@ -65,13 +66,38 @@ h1 {
 .topo li b {
   color: var(--text);
 }
-nav {
+.parte {
+  margin-block: 30px 12px;
+  font-size: 22px;
+  font-weight: 760;
+}
+.dados .pediu {
+  color: var(--gold-2);
+}
+.dados ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-left: 18px;
+  color: #cfd6e0;
+  font-size: 15px;
+}
+.prontos {
+  padding-bottom: 130px;
+}
+.prontos .parte {
+  padding: 0;
+}
+.prontos p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.prontos div {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding-block: 22px 16px;
 }
-nav button {
+.prontos button {
   padding: 0 16px;
 }
 [aria-pressed='true'] {
@@ -82,7 +108,6 @@ nav button {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr));
   gap: 16px;
-  padding-bottom: 120px;
 }
 .cartao {
   display: grid;
@@ -114,7 +139,7 @@ nav button {
   display: grid;
   gap: 9px;
 }
-h2 {
+h3 {
   margin: 2px 0 0;
   font-size: 19px;
   font-weight: 750;

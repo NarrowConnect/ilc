@@ -70,7 +70,7 @@ async function page(entry, title, about) {
 const lista = await page(
   'melhorias.tsx',
   'Protótipo dos jogos melhorados',
-  'Protótipo jogável de 31 mini jogos em 3D, com cinco níveis cada. A pessoa vê a tela e a novidade de cada jogo, joga no nível que quiser, marca se aprova ou quer mudar e copia a avaliação. Fundo escuro com botões dourados.',
+  'Protótipo jogável dos 18 mini jogos que mudaram depois da avaliação. Cada cartão mostra o que foi pedido e o que mudou, com cinco níveis para jogar, voto e cópia da avaliação. Os aprovados ficam no fim.',
 );
 const jogo = await page(
   'melhorias-jogo.tsx',

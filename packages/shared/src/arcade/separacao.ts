@@ -11,7 +11,9 @@ export const SEPARACAO = {
   gap: 35,
   items: 80,
   /** Quanto cada item tem a menos de tempo que o anterior. */
-  faster: 6,
+  faster: 4,
+  /** Item que aparece pela primeira vez fica mais tempo: em por cento do normal. */
+  fresh: 160,
   /** Itens entre uma troca de lugar das lixeiras e outra. */
   turn: 8,
 };
@@ -43,6 +45,8 @@ export interface SeparacaoPublic {
   floor: number;
   /** Itens certos que valem a nota cheia. */
   goal: number;
+  /** Quem demora na primeira vez de um item vê a lixeira certa piscar (níveis 1 e 2). */
+  teach?: boolean;
   /** Ordem das lixeiras na tela, trocada a cada `turn` itens; sem o campo, a de sempre. */
   orders?: number[][];
 }
@@ -51,8 +55,17 @@ export const separacaoOrder = (p: SeparacaoPublic, i: number): readonly number[]
   p.orders?.[Math.floor(i / SEPARACAO.turn) % p.orders.length] ?? [0, 1, 2, 3, 4];
 /** Quanto tempo o item fica ao alcance, em centésimos. */
 export const separacaoTime = (p: SeparacaoPublic, i: number) =>
-  Math.max(p.floor, p.first - i * SEPARACAO.faster);
+  Math.floor(
+    (Math.max(p.floor, p.first - i * SEPARACAO.faster) * (separacaoFresh(p, i) ? SEPARACAO.fresh : 100)) /
+      100,
+  );
+/** O item aparece pela primeira vez na partida? */
+export const separacaoFresh = (p: SeparacaoPublic, i: number) => p.items.indexOf(p.items[i]!) === i;
 export const separacaoBin = (item: number): number => SEPARACAO_ITEMS[item]![1];
+
+/** Embaralha os nomes, para o começo não ter sempre os mesmos objetos nem só uma lixeira. */
+const MIXED = [0, 2, 4, 6, 8, 1, 3, 5, 7, 9, 12, 10, 13, 11, 14];
+const spread = (items: number[]) => items.map((k) => MIXED[k]!);
 
 /** Toques: [tempo que o item ficou na frente, lixeira]; -1 quando ninguém separou. */
 export const separacao: ArcadeGame<SeparacaoPublic, null> = {
@@ -65,19 +78,21 @@ export const separacao: ArcadeGame<SeparacaoPublic, null> = {
   setup(r, level) {
     const [kinds, first, floor, goal] = (
       [
-        [10, 420, 200, 24],
-        [15, 360, 170, 28],
-        [15, 300, 150, 32],
-        [15, 300, 150, 30],
-        [15, 260, 140, 33],
+        [10, 600, 340, 17],
+        [15, 540, 300, 19],
+        [15, 480, 260, 22],
+        [15, 460, 250, 22],
+        [15, 400, 220, 25],
       ] as const
     )[level - 1]!;
     const items: number[] = [];
     while (items.length < SEPARACAO.items) {
-      const k = roll(r, kinds);
+      // Os objetos chegam aos poucos: dá para aprender um antes do seguinte.
+      const k = roll(r, level < 4 ? Math.min(kinds, 4 + Math.floor(items.length / 3)) : kinds);
       if (items[items.length - 1] !== k) items.push(k);
     }
-    if (level < 4) return { pub: { items, first, floor, goal }, secret: null };
+    const teach = level < 3 ? { teach: true } : {};
+    if (level < 4) return { pub: { items: spread(items), first, floor, goal, ...teach }, secret: null };
     // As lixeiras trocam de lugar: a primeira ordem é a de sempre, e cada troca mexe em duas ou três.
     const orders = [[0, 1, 2, 3, 4]];
     while (orders.length < SEPARACAO.items / SEPARACAO.turn) {

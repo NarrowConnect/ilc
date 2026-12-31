@@ -85,21 +85,37 @@ export function pistasFits(w: number, cells: PistasCase['cells'], at: number, c:
       return Math.abs(dx) + Math.abs(dy) === 2;
   }
 }
+/**
+ * O lugar serve para a pista em alguma leitura dela? Quem lê "encosta" pode contar as quinas, e "dois
+ * passos" pode ser só em linha reta. Um caso só vale quando a resposta é uma só em qualquer leitura.
+ */
+function pistasLoose(w: number, cells: PistasCase['cells'], at: number, c: PistasClue): boolean {
+  if (pistasFits(w, cells, at, c)) return true;
+  if (c.t === 'lugar' || !isPlace(cells[at]!)) return false;
+  const m = cells.indexOf(c.mark);
+  const dx = Math.abs((at % w) - (m % w));
+  const dy = Math.abs(Math.floor(at / w) - Math.floor(m / w));
+  if (c.t === 'lado' || c.t === 'quina') return Math.max(dx, dy) === 1;
+  if (c.t === 'duas') return Math.max(dx, dy) === 2 || dx + dy === 3;
+  return false;
+}
+export const pistasMaybe = (w: number, cells: PistasCase['cells'], clues: readonly PistasClue[]) =>
+  cells.flatMap((_, i) => (clues.every((c) => pistasLoose(w, cells, i, c)) ? [i] : []));
 export function pistasText(c: PistasClue): string {
   if (c.t === 'lugar') return `É ${PISTAS_PLACES[c.kind]}`;
   const of = PISTAS_MARKS[c.mark];
   const to = of.replace(/^d/, '');
   return {
-    lado: `Encosta n${to}`,
-    longe: `Não encosta n${to}`,
+    lado: `Fica ao lado ${of}`,
+    longe: `Não fica ao lado ${of}`,
     linha: `Fica na mesma linha ${of}`,
     coluna: `Fica na mesma coluna ${of}`,
     esquerda: `Fica mais à esquerda que ${to}`,
     direita: `Fica mais à direita que ${to}`,
     acima: `Fica mais para cima que ${to}`,
     abaixo: `Fica mais para baixo que ${to}`,
-    quina: `Encosta n${to} só pela quina`,
-    duas: `Fica a dois passos ${of}`,
+    quina: `Fica na diagonal ${of}`,
+    duas: `Fica a duas casas ${of}`,
   }[c.t];
 }
 /** Lugares que servem para todas as pistas. Num caso montado, é sempre um só. */
@@ -131,7 +147,10 @@ function makeCase(r: Rand, w: number, h: number, marks: number, more: boolean): 
     for (let k = 0; k < 60; k++) {
       const clues = [pick(r, good), pick(r, good), pick(r, good)] as PistasCase['clues'];
       if (new Set(clues.map((c) => JSON.stringify(c))).size < 3) continue;
-      if (pistasLeft(w, cells, clues).length !== 1) continue;
+      if (pistasLeft(w, cells, clues).length !== 1 || pistasMaybe(w, cells, clues).length !== 1) continue;
+      // "Não encosta" com o lugar na quina deixaria dúvida.
+      if (clues.some((c) => c.t === 'longe' && pistasFits(w, cells, target, { t: 'quina', mark: c.mark })))
+        continue;
       // Toda pista precisa ajudar: com duas delas ainda sobra mais de um lugar.
       const need = clues.every(
         (_, i) =>
@@ -158,9 +177,9 @@ export const pistas: ArcadeGame<PistasPublic, null> = {
     const [w, h, marks] = (
       [
         [4, 4, 3],
+        [4, 4, 4],
         [4, 5, 4],
         [5, 5, 5],
-        [5, 6, 5],
         [5, 6, 5],
       ] as const
     )[level - 1]!;
@@ -170,7 +189,7 @@ export const pistas: ArcadeGame<PistasPublic, null> = {
         w,
         h,
         cases: Array.from({ length: PISTAS.cases }, () => makeCase(r, w, h, marks, level >= 4)),
-        tries: level === 5 ? 2 : PISTAS.tries,
+        tries: PISTAS.tries,
       },
       secret: null,
     };

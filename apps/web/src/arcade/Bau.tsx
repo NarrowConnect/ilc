@@ -1,6 +1,6 @@
 import { arcade } from '@nd/shared';
-import { Package, PackageCheck } from 'lucide-react';
-import { useRef, useState, type PointerEvent } from 'react';
+import { Package, PackageCheck, Undo2 } from 'lucide-react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, ease, flat, put, Scene3D, sign, THREE, town } from './kit';
@@ -14,6 +14,8 @@ class Truck implements Stage {
   private s: Scene3D;
   private boxes: { g: THREE.Group; x: number; y: number; k: number; r: number; z: number; shake: number }[];
   private ghost: THREE.Mesh;
+  /** Faixa do alto do baú até o lugar da caixa. */
+  private drop: THREE.Mesh;
   held = -1;
   constructor(
     host: HTMLElement,
@@ -57,14 +59,16 @@ class Truck implements Stage {
       ]),
     );
     this.ghost = put(
-      new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.7), flat('#ffffff', 0.45)),
+      new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.7), flat('#6bea9c', 0.6)),
       0,
       0,
       0,
       s.scene,
     );
     this.ghost.castShadow = false;
-    this.ghost.visible = false;
+    this.drop = put(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flat('#6bea9c', 0.2)), 0, 0, 0, s.scene);
+    this.drop.castShadow = this.drop.receiveShadow = false;
+    this.ghost.visible = this.drop.visible = false;
     this.boxes = p.boxes.map((b) => {
       const g = new THREE.Group();
       put(box(b.w - 0.06, b.h - 0.06, 1, b.fragile ? '#8fc7e0' : COLORS[b.color]!, 0.06), 0, 0, 0, g);
@@ -110,11 +114,12 @@ class Truck implements Stage {
       }
       const o = st.placed.find((x) => x.box === i)!;
       Object.assign(b, { x: o.x + o.w / 2, y: o.y + o.h / 2, k: 1, z: 0 });
-      if (o.broken && !b.g.userData.broken) {
-        b.g.userData.broken = true;
-        b.shake = 400;
-        (b.g.children[0] as THREE.Mesh).material = new THREE.MeshLambertMaterial({ color: '#77818f' });
-      }
+      if (o.broken === !!b.g.userData.broken) return;
+      b.g.userData.broken = o.broken;
+      if (o.broken) b.shake = 400;
+      (b.g.children[0] as THREE.Mesh).material = new THREE.MeshLambertMaterial({
+        color: o.broken ? '#77818f' : '#8fc7e0',
+      });
     });
   }
   turn(i: number, k: number) {
@@ -132,15 +137,37 @@ class Truck implements Stage {
     this.held = i;
     Object.assign(this.boxes[i]!, { x, y, k: 1, z: 1.1 });
   }
-  shade(at: arcade.BauPlaced | null) {
-    this.ghost.visible = !!at;
+  /** Mostra onde a caixa vai parar: verde quando está bom, vermelho quando amassa uma frágil. */
+  shade(at: arcade.BauPlaced | null, crush = false) {
+    this.ghost.visible = this.drop.visible = !!at;
     if (!at) return;
+    for (const m of [this.ghost, this.drop])
+      (m.material as THREE.MeshBasicMaterial).color.set(crush ? '#ff5a4f' : '#6bea9c');
+    const y = at.y + at.h;
+    this.drop.position.set(at.x + at.w / 2, (y + this.p.h) / 2, -0.35);
+    this.drop.scale.set(at.w - 0.06, Math.max(0.01, this.p.h - y), 1);
     this.ghost.position.set(at.x + at.w / 2, at.y + at.h / 2, 0);
     this.ghost.scale.set(at.w - 0.06, at.h - 0.06, 1);
   }
   resize = () => this.s.resize();
   dispose = () => this.s.dispose();
 }
+
+const SEEN = 'nd.bau.fragil';
+const seen = () => {
+  try {
+    return !!localStorage.getItem(SEEN);
+  } catch {
+    return false;
+  }
+};
+const learned = () => {
+  try {
+    localStorage.setItem(SEEN, '1');
+  } catch {
+    // Sem memória no aparelho, a explicação volta na próxima vez.
+  }
+};
 
 export function Bau({ board }: GameProps<arcade.BauPublic>) {
   const shell = useShell();
@@ -161,7 +188,20 @@ export function Bau({ board }: GameProps<arcade.BauPublic>) {
     y: number;
     moved: boolean;
     to: arcade.BauPlaced | null;
+    /** Coluna atual, que só troca quando o dedo passa bem da divisa. */
+    col: number;
   }>(null);
+  const [warn, setWarn] = useState(false);
+  const past = useRef<arcade.BauState[]>([]);
+  // Na primeira caixa frágil da vida, uma explicação curta com o relógio parado.
+  const [teach, setTeach] = useState(false);
+  const softNow = st.left.slice(0, arcade.BAU_VIEW).some((i) => board.boxes[i]!.fragile);
+  useEffect(() => {
+    if (!shell.live || !softNow || seen()) return;
+    learned();
+    shell.hold(true);
+    setTeach(true);
+  }, [shell, softNow]);
   const end = (wait = 0) => {
     if (over.current) return;
     over.current = true;
@@ -173,12 +213,12 @@ export function Bau({ board }: GameProps<arcade.BauPublic>) {
     const id = now.current.left[slot];
     if (id === undefined) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { slot, box: id, x: e.clientX, y: e.clientY, moved: false, to: null };
+    drag.current = { slot, box: id, x: e.clientX, y: e.clientY, moved: false, to: null, col: -9 };
   };
   const move = (e: PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 9) return;
     d.moved = true;
     const q = truck.current?.point(e);
     if (!q) return;
@@ -187,10 +227,14 @@ export function Bau({ board }: GameProps<arcade.BauPublic>) {
     const [w, h] = turn ? [b.h, b.w] : [b.w, b.h];
     // A caixa fica acima do dedo, para dar para ver onde ela vai.
     truck.current!.hold(d.box, q.x, q.y + h / 2 + 0.5);
-    const x = Math.max(0, Math.min(board.w - w, Math.round(q.x - w / 2)));
-    const near = q.y > -1.6 && q.x > -1 && q.x < board.w + 1;
-    d.to = near ? arcade.bauLand(board, now.current, d.slot, turn, x) : null;
-    truck.current!.shade(d.to);
+    const raw = q.x - w / 2;
+    if (Math.abs(raw - d.col) > 0.68) d.col = Math.round(raw);
+    d.col = Math.max(0, Math.min(board.w - w, d.col));
+    const near = q.y > -1.9 && q.x > -1.6 && q.x < board.w + 1.6;
+    d.to = near ? arcade.bauLand(board, now.current, d.slot, turn, d.col) : null;
+    const crush = !!d.to && arcade.bauCrush(board, now.current, d.to).length > 0;
+    truck.current!.shade(d.to, crush);
+    setWarn(crush);
   };
   const up = () => {
     const d = drag.current;
@@ -198,6 +242,7 @@ export function Bau({ board }: GameProps<arcade.BauPublic>) {
     drag.current = null;
     const t = truck.current!;
     t.held = -1;
+    setWarn(false);
     t.shade(null);
     if (!d.moved) {
       turns.current[d.box]!++;
@@ -206,19 +251,31 @@ export function Bau({ board }: GameProps<arcade.BauPublic>) {
     } else if (d.to && shell.live) {
       const turn = turns.current[d.box]! % 2;
       const was = now.current.placed.filter((o) => o.broken).length;
+      past.current.push(now.current);
       now.current = arcade.bauDrop(board, now.current, d.slot, turn, d.to.x)!;
       moves.current.push([d.slot, turn, d.to.x]);
       const bad = now.current.placed.filter((o) => o.broken).length > was;
       play(bad ? 'erro' : 'carimbo');
       buzz(bad ? 80 : 15);
       setSt(now.current);
-      if (!now.current.left.length || arcade.bauStuck(board, now.current)) {
+      if (!now.current.left.length) {
         if (arcade.bauFill(board, now.current) > 0.8) play('venceu');
         end(1300);
       }
     } else if (d.moved) play('erro');
     t.set(now.current, turns.current);
   };
+  /** Tira a última caixa: errar o encaixe não estraga a partida. */
+  const undo = () => {
+    const last = past.current.pop();
+    if (!last || !shell.live || over.current) return;
+    moves.current.pop();
+    now.current = last;
+    play('chave');
+    setSt(last);
+    truck.current!.set(last, turns.current);
+  };
+  const stuck = !over.current && arcade.bauStuck(board, st);
   const fill = Math.round(arcade.bauFill(board, st) * 100);
   const broken = st.placed.some((o) => o.broken);
   return (
@@ -243,13 +300,60 @@ export function Bau({ board }: GameProps<arcade.BauPublic>) {
           {fill === 100 ? 'Baú cheio!' : 'Baú fechado'}
           <small>{broken ? 'Uma caixa frágil amassou' : `${fill}% ocupado`}</small>
         </div>
-      ) : fill >= 80 ? (
-        <button className="arc-end" {...tap(() => end())}>
-          <PackageCheck size={20} /> Fechar o baú
-        </button>
       ) : (
-        <Tip>Toque para girar, arraste para encaixar</Tip>
+        <>
+          {warn ? (
+            <div className="bau-warn">Aí a caixa frágil amassa</div>
+          ) : stuck ? (
+            <div className="bau-warn calm">Não cabe mais nada. Desfaça ou feche o baú</div>
+          ) : null}
+          {st.placed.length ? (
+            <div className="bau-act">
+              <button className="ca-btn" {...tap(undo)}>
+                <Undo2 size={20} /> Desfazer
+              </button>
+              {fill >= 60 || stuck ? (
+                <button className="ca-btn main" {...tap(() => end())}>
+                  <PackageCheck size={20} /> Fechar o baú
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <Tip top>Toque na caixa para girar. Arraste para o baú</Tip>
+          )}
+        </>
       )}
+      {teach ? (
+        <div className="bau-teach" role="dialog" aria-label="Caixa frágil">
+          <div>
+            <h3>Chegou uma caixa frágil</h3>
+            <div className="pair">
+              <figure className="yes">
+                <i className="soft">FRÁGIL</i>
+                <i className="hard" />
+                <figcaption>Certo: a frágil por cima</figcaption>
+              </figure>
+              <figure className="no">
+                <i className="hard" />
+                <i className="soft">FRÁGIL</i>
+                <figcaption>Errado: peso em cima amassa</figcaption>
+              </figure>
+            </div>
+            <p>
+              Deixe a frágil para o fim ou perto do teto. Se a sombra ficar vermelha, escolha outro lugar.
+            </p>
+            <button
+              className="ca-btn main"
+              {...tap(() => {
+                setTeach(false);
+                shell.hold(false);
+              })}
+            >
+              Entendi
+            </button>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

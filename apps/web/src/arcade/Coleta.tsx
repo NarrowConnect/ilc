@@ -5,8 +5,8 @@ import { play } from '../spy/sound';
 import { buzz } from '../spy/tap';
 import { coletor } from '../world/service-models';
 import { at, blocks, cornerAt, frameBlocks, STEP, straight } from './bairro';
-import { bake, ball, C, city, cyl, flat, put, Scene3D, THREE } from './kit';
-import { Chip, Clock, Gap, Hud, Tip } from './Shell';
+import { bake, ball, C, city, cyl, flat, PARTY, put, Scene3D, Sparks, THREE } from './kit';
+import { Chip, Clock, Gap, Hud, Pop, Tip } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
 const { coletaNext } = arcade;
@@ -30,6 +30,7 @@ class Streets implements Stage {
   private bags = new Map<number, THREE.Mesh>();
   private trail: THREE.InstancedMesh;
   private goal: THREE.Mesh;
+  private sparks: Sparks;
   /** Onde o caminhão está, para onde vai e o que já foi pedido. */
   private here: number;
   private from: number;
@@ -76,6 +77,7 @@ class Streets implements Stage {
     );
     this.trail.frustumCulled = false;
     s.scene.add(this.trail);
+    this.sparks = new Sparks(s.scene, 0.2);
     this.place();
     s.run((dt) => this.frame(dt));
   }
@@ -109,6 +111,7 @@ class Streets implements Stage {
   }
   private frame(dt: number) {
     this.t += dt;
+    this.sparks.step(dt);
     for (const [c, b] of this.bags) b.scale.y = 1.25 + Math.sin(this.t / 260 + c) * 0.07;
     if (!this.shell().live) return;
     if (this.k < 1) {
@@ -133,6 +136,8 @@ class Streets implements Stage {
     this.s.scene.remove(b);
     this.bags.delete(this.here);
     play('certo');
+    const [x, z] = at(this.here);
+    this.sparks.burst([x, 0.6, z], PARTY, 20, 5);
     if (!this.bags.size) this.queue = [];
     this.tell(this.bags.size, this.p.fuel - this.moves.length);
   }
@@ -167,7 +172,13 @@ export function Coleta({ board }: GameProps<arcade.ColetaPublic>) {
         setFuel(f);
       }),
   );
-  const go = (e: PointerEvent) => shell.live && e.buttons && stage.current?.reach(e);
+  // A dica sai assim que a pessoa começa: nada fica por cima do caminhão.
+  const [moved, setMoved] = useState(false);
+  const go = (e: PointerEvent) => {
+    if (!shell.live || !e.buttons) return;
+    setMoved(true);
+    stage.current?.reach(e);
+  };
   return (
     <>
       <div className="ca-host" ref={host} onPointerDown={go} onPointerMove={go} />
@@ -186,7 +197,20 @@ export function Coleta({ board }: GameProps<arcade.ColetaPublic>) {
           {total - bags}
         </Chip>
       </Hud>
-      <Tip>Arraste o dedo pelas ruas para levar o caminhão até os sacos.</Tip>
+      <Pop
+        top="calc(var(--t) + 92px)"
+        note={
+          total - bags
+            ? {
+                id: bags,
+                text: bags ? 'Recolhido!' : 'Bairro limpo!',
+                small: bags ? (bags === 1 ? 'Falta 1 saco' : `Faltam ${bags} sacos`) : undefined,
+                tone: bags ? 'ok' : 'gold',
+              }
+            : null
+        }
+      />
+      {moved ? null : <Tip top>Arraste o dedo pelas ruas. O caminhão vai atrás.</Tip>}
     </>
   );
 }

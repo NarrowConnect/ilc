@@ -4,17 +4,21 @@ import { arcade } from '@nd/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../apps/web/src/tokens.css';
-import { EXTRAS, MELHORIAS, type Melhoria } from './melhorias-textos';
+import { EXTRAS, MELHORIAS, PEDIDOS, type Pedido } from './melhorias-textos';
 import './melhorias.css';
 
 declare const TELAS: Record<string, string>;
-const GROUPS = ['Todos', 'Cidade', 'Carreiras', 'Perguntas e cartas'] as const;
+const TIPOS = [
+  ['mudar', 'Você pediu para mudar'],
+  ['ajuste', 'Aprovados, com o ajuste que você pediu'],
+] as const;
+const PRONTOS = MELHORIAS.filter((m) => !PEDIDOS.some((p) => p.id === m.id));
 const NIVEIS = [1, 2, 3, 4, 5];
 const name = (id: string) => EXTRAS[id] ?? arcade.arcadeGame(id)!.title;
 const lying = (id: string) => !EXTRAS[id] && !!arcade.arcadeGame(id)!.landscape;
 
 type Nota = { voto?: 'sim' | 'mudar'; texto?: string };
-const KEY = 'melhorias-dos-jogos';
+const KEY = 'melhorias-dos-jogos-2';
 const saved = (): Record<string, Nota> => {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Nota>;
@@ -24,13 +28,13 @@ const saved = (): Record<string, Nota> => {
 };
 
 function App() {
-  const [group, setGroup] = useState<(typeof GROUPS)[number]>('Todos');
   const [notes, setNotes] = useState(saved);
   const [play, setPlay] = useState<{ id: string; level: number; seed: number } | null>(null);
   const [copied, setCopied] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
-  const list = MELHORIAS.filter((m) => group === 'Todos' || m.grupo === group);
-  const rated = MELHORIAS.filter((m) => notes[m.id]?.voto || notes[m.id]?.texto?.trim());
+  const open = (id: string, level: number) =>
+    setPlay({ id, level, seed: 1 + Math.floor(Math.random() * 9999) });
+  const rated = PEDIDOS.filter((m) => notes[m.id]?.voto || notes[m.id]?.texto?.trim());
   const note = (id: string, n: Nota) => {
     const all = { ...notes, [id]: { ...notes[id], ...n } };
     setNotes(all);
@@ -43,7 +47,7 @@ function App() {
   };
   const report = useMemo(
     () =>
-      ['Minha avaliação dos jogos:']
+      ['Minha avaliação das mudanças:']
         .concat(
           rated.map((m) => {
             const n = notes[m.id]!;
@@ -68,46 +72,50 @@ function App() {
     <>
       <header className="topo">
         <div>
-          <h1>Protótipo dos jogos melhorados</h1>
+          <h1>O que mudou nos jogos</h1>
           <p>
-            São {MELHORIAS.length} melhorias para jogar e avaliar. Nada disso está no jogo oficial ainda. Aqui
-            todos os níveis estão abertos e nada vale Đ.
+            Os {PEDIDOS.length} jogos que você comentou, prontos para jogar de novo. Nada disso está no jogo
+            oficial ainda, e aqui nada vale Đ.
           </p>
         </div>
-        <ul>
-          <li>
-            <b>5 níveis</b> no lugar de 3, nos mini jogos
-          </li>
-          <li>
-            <b>Escolha do nível</b> entre os que a pessoa já abriu
-          </li>
-          <li>
-            <b>Uma regra nova</b> nos níveis 4 e 5
-          </li>
-        </ul>
+        <p>
+          <b>Vale para todos os mini jogos:</b> três derrotas seguidas no mesmo nível oferecem o nível
+          anterior. O nível mais alto continua aberto.
+        </p>
       </header>
-      <nav>
-        {GROUPS.map((g) => (
-          <button key={g} aria-pressed={g === group} onClick={() => setGroup(g)}>
-            {g}
-          </button>
-        ))}
-      </nav>
-      <section className="lista">
-        {list.map((m) => (
-          <Cartao
-            key={m.id}
-            m={m}
-            n={notes[m.id] ?? {}}
-            onNote={(n) => note(m.id, n)}
-            onPlay={(level) => setPlay({ id: m.id, level, seed: 1 + Math.floor(Math.random() * 9999) })}
-          />
-        ))}
+      {TIPOS.map(([tipo, title]) => (
+        <section key={tipo}>
+          <h2 className="parte">{title}</h2>
+          <div className="lista">
+            {PEDIDOS.filter((p) => p.tipo === tipo).map((p) => (
+              <Cartao
+                key={p.id}
+                m={p}
+                n={notes[p.id] ?? {}}
+                onNote={(n) => note(p.id, n)}
+                onPlay={(level) => open(p.id, level)}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+      <section className="prontos">
+        <h2 className="parte">Aprovados sem mudança</h2>
+        <p>
+          Estes seguem como você aprovou. As novas imagens dos emblemas da Memória ficam para a próxima etapa.
+        </p>
+        <div>
+          {PRONTOS.map((m) => (
+            <button key={m.id} onClick={() => open(m.id, 1)}>
+              {name(m.id)}
+            </button>
+          ))}
+        </div>
       </section>
       <footer className="envio">
         <div>
           <b>
-            {rated.length} de {MELHORIAS.length} avaliados
+            {rated.length} de {PEDIDOS.length} avaliados
           </b>
           <span role="status">{copied || 'No fim, copie e cole na conversa.'}</span>
         </div>
@@ -129,42 +137,33 @@ function Cartao({
   onNote,
   onPlay,
 }: {
-  m: Melhoria;
+  m: Pedido;
   n: Nota;
   onNote: (n: Nota) => void;
   onPlay: (l: number) => void;
 }) {
   const flat = lying(m.id);
-  const levels = m.id !== 'quiz';
   return (
     <article className={`cartao ${flat ? 'deitado' : ''}`}>
-      <button className="tela" onClick={() => onPlay(m.dificil ? 4 : 1)} aria-label={`Jogar ${name(m.id)}`}>
+      <button className="tela" onClick={() => onPlay(m.nivel)} aria-label={`Jogar ${name(m.id)}`}>
         <img src={TELAS[m.id]} alt="" />
       </button>
       <div className="dados">
-        <h2>{name(m.id)}</h2>
-        {m.sempre ? <p>{m.sempre}</p> : null}
-        {m.dificil ? (
-          <p>
-            <b>Níveis 4 e 5.</b> {m.dificil}
-          </p>
-        ) : null}
-        {levels ? (
-          <div className="niveis" role="group" aria-label={`Jogar ${name(m.id)} no nível`}>
-            <span>Jogar no nível</span>
-            {NIVEIS.map((l) => (
-              <button key={l} aria-label={`Nível ${l}`} onClick={() => onPlay(l)}>
-                {l}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="niveis">
-            <button className="largo" onClick={() => onPlay(1)}>
-              Jogar a amostra
+        <h3>{name(m.id)}</h3>
+        <p className="pediu">Você pediu: {m.pediu.charAt(0).toLowerCase() + m.pediu.slice(1)}.</p>
+        <ul>
+          {m.mudou.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <div className="niveis" role="group" aria-label={`Jogar ${name(m.id)} no nível`}>
+          <span>Jogar no nível</span>
+          {NIVEIS.map((l) => (
+            <button key={l} aria-label={`Nível ${l}`} onClick={() => onPlay(l)}>
+              {l}
             </button>
-          </div>
-        )}
+          ))}
+        </div>
         <div className="voto">
           <button aria-pressed={n.voto === 'sim'} onClick={() => onNote({ voto: 'sim' })}>
             Aprovo

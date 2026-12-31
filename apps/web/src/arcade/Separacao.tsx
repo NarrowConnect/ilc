@@ -1,10 +1,10 @@
 import { arcade } from '@nd/shared';
-import { Recycle } from 'lucide-react';
+import { Flame, Recycle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
-import { bake, ball, box, C, cap, cyl, ease, mat, mesh, put, Scene3D, THREE } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { bake, ball, box, C, cap, cyl, ease, mat, mesh, PARTY, put, Scene3D, Sparks, THREE } from './kit';
+import { Chip, Clock, Gap, Hud, Pop, type PopNote } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
 const {
@@ -13,6 +13,7 @@ const {
   SEPARACAO_COLORS,
   SEPARACAO_ITEMS,
   separacaoBin,
+  separacaoFresh,
   separacaoOrder,
   separacaoTime,
 } = arcade;
@@ -129,6 +130,7 @@ class Belt implements Stage {
   private ribs: THREE.Object3D;
   private list: THREE.Object3D[];
   private ring: THREE.Mesh;
+  private sparks: Sparks;
   private flying: { o: THREE.Object3D; bin: number; at: number; ok: boolean; t: number }[] = [];
   /** Item da frente e o momento em que ele chega. */
   now = 0;
@@ -200,9 +202,11 @@ class Belt implements Stage {
       o.visible = false;
       return o;
     });
+    this.sparks = new Sparks(s.scene, 0.12);
     s.run((dt) => this.frame(dt));
   }
   private frame(dt: number) {
+    this.sparks.step(dt);
     const { live, clock } = this.shell();
     const ms = clock();
     if (live && ms - this.due >= separacaoTime(this.p, this.now) * 10) this.sort(-1);
@@ -233,9 +237,18 @@ class Belt implements Stage {
       );
       f.o.rotation.x += dt / 160;
       f.o.scale.setScalar(1.12 * (1 - k * 0.45));
-      if (k === 1) f.o.visible = false;
+      if (k === 1) {
+        f.o.visible = false;
+        if (f.ok)
+          this.sparks.burst([x, 0.7, FRONT + 1.7], [SEPARACAO_COLORS[f.bin]!, ...PARTY.slice(3)], 14, 3.2);
+      }
     }
     this.flying = this.flying.filter((f) => f.t < 1);
+  }
+  /** Quem demora na primeira vez de um objeto ganha a dica da lixeira. */
+  slow(): boolean {
+    const wait = this.shell().clock() - this.due;
+    return !!this.p.teach && separacaoFresh(this.p, this.now) && wait > 2600;
   }
   /** Manda o item da frente para uma lixeira; -1: ninguém separou. */
   sort(bin: number): boolean | null {
@@ -260,6 +273,9 @@ export function Separacao({ board }: GameProps<arcade.SeparacaoPublic>) {
   const shell = useShell();
   const [at, setAt] = useState(0);
   const [hits, setHits] = useState(0);
+  const [run, setRun] = useState(0);
+  const [help, setHelp] = useState(false);
+  const [pop, setPop] = useState<PopNote | null>(null);
   const [note, setNote] = useState<{ text: string; bin: number; ok: boolean } | null>(null);
   const bar = useRef<HTMLElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -269,6 +285,10 @@ export function Separacao({ board }: GameProps<arcade.SeparacaoPublic>) {
     timer.current = setTimeout(() => setNote(null), ok ? 350 : 1000);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    const t = setInterval(() => setHelp(!!belt.current?.slow()), 200);
+    return () => clearInterval(t);
+  });
   const where = (i: number) => {
     const k = SEPARACAO_ITEMS[board.items[i]!]!;
     return `${k[0]}: ${SEPARACAO_BINS[k[1]]}`;
@@ -282,7 +302,9 @@ export function Separacao({ board }: GameProps<arcade.SeparacaoPublic>) {
         sh,
         (n, missed) => {
           setAt(n);
+          setHelp(false);
           if (!missed) return;
+          setRun(0);
           play('erro');
           lost.current(n - 1);
         },
@@ -298,9 +320,15 @@ export function Separacao({ board }: GameProps<arcade.SeparacaoPublic>) {
     play(ok ? 'certo' : 'erro');
     if (ok) {
       setHits((n) => n + 1);
+      setRun(run + 1);
+      if ((run + 1) % 5 === 0) {
+        setPop({ id: i, text: `${run + 1} seguidos!`, tone: 'gold' });
+        play('pista');
+      }
       say('', bin, true);
     } else {
       buzz(60);
+      setRun(0);
       say(where(i), separacaoBin(board.items[i]!), false);
     }
   };
@@ -310,13 +338,18 @@ export function Separacao({ board }: GameProps<arcade.SeparacaoPublic>) {
       <Hud>
         <Clock seconds={SEPARACAO.time / 100} always onEnd={() => shell.finish(belt.current?.moves ?? [])} />
         <Gap />
-        <Chip icon={<Recycle size={20} />} note="certos">
+        {run > 1 ? <Chip icon={<Flame size={20} />}>{run}</Chip> : null}
+        <Chip icon={<Recycle size={20} />} note={`de ${board.goal}`}>
           {hits}
         </Chip>
       </Hud>
+      <Pop note={pop} top="34cqh" />
       <div className="se-foot">
         <div className={`se-name ${note && !note.ok ? 'bad' : ''}`}>
           <b role="status">{note && !note.ok ? note.text : SEPARACAO_ITEMS[board.items[at]!]![0]}</b>
+          {separacaoFresh(board, at) && !(note && !note.ok) ? (
+            <small>{help ? 'Olhe a lixeira que pisca' : 'Objeto novo: pense com calma'}</small>
+          ) : null}
           <span>
             <i ref={bar} />
           </span>
@@ -329,7 +362,7 @@ export function Separacao({ board }: GameProps<arcade.SeparacaoPublic>) {
           {separacaoOrder(board, at).map((i) => (
             <button
               key={i}
-              className={`se-bin b${i} ${note?.bin === i ? (note.ok ? 'ok' : 'here') : ''}`}
+              className={`se-bin b${i} ${note?.bin === i ? (note.ok ? 'ok' : 'here') : ''} ${help && separacaoBin(board.items[at]!) === i ? 'hint' : ''}`}
               style={{ '--c': SEPARACAO_COLORS[i] } as React.CSSProperties}
               {...tap(() => pick(i))}
             >

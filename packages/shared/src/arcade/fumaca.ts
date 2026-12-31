@@ -23,6 +23,8 @@ export interface FumacaPublic {
   fires: [number, number][];
   /** Quanto o fogo cresce por passo, em centésimos. */
   grow: number;
+  /** Para quantas janelas ele passa de uma vez; sem o campo, uma. */
+  jump?: number;
   /** Para que lado o fogo passa quando a janela enche, por ordem de acontecer. */
   wind: number[];
 }
@@ -55,7 +57,10 @@ export const fumacaStart = (): FumacaState => ({
   charge: 0,
   done: false,
 });
-export const fumacaReady = (s: FumacaState) => s.aim >= 0 && s.charge >= FUMACA.charge;
+export const fumacaReady = (s: FumacaState) => s.charge >= FUMACA.charge && s.heat.some((h) => h > 0);
+/** Onde o jato forte cai: na janela mirada ou, com a mangueira desligada, na que tem mais fogo. */
+export const fumacaTarget = (s: FumacaState) =>
+  s.aim >= 0 ? s.aim : s.heat.reduce((a, h, i) => (h > s.heat[a]! ? i : a), 0);
 export function fumacaNeighbours(c: number): number[] {
   const x = c % FUMACA.cols;
   const y = Math.floor(c / FUMACA.cols);
@@ -75,11 +80,14 @@ const wet = (s: FumacaState, c: number, by: number) => {
   s.out++;
   s.charge++;
   s.burnt[c] = false;
+  // Fogo apagado: a mangueira desliga e espera a próxima janela.
+  if (c === s.aim) s.aim = -1;
 };
 /** Solta o jato forte. Os focos que ele apaga já contam para o próximo. */
 export function fumacaBlast(s: FumacaState) {
   s.charge = 0;
-  for (const c of [s.aim, ...fumacaNeighbours(s.aim)]) wet(s, c, FUMACA.blast);
+  const at = fumacaTarget(s);
+  for (const c of [at, ...fumacaNeighbours(at)]) wet(s, c, FUMACA.blast);
 }
 export function fumacaTick(p: FumacaPublic, s: FumacaState) {
   if (s.done) return;
@@ -95,8 +103,10 @@ export function fumacaTick(p: FumacaPublic, s: FumacaState) {
     if (s.heat[c] === 10_000 && !s.burnt[c]) {
       // Cheia: passa o fogo para uma vizinha apagada, uma vez.
       s.burnt[c] = true;
-      const free = fumacaNeighbours(c).filter((n) => !s.heat[n]);
-      if (free.length) s.heat[free[p.wind[s.spread++ % p.wind.length]! % free.length]!] = 2500;
+      for (let k = 0; k < (p.jump ?? 1); k++) {
+        const free = fumacaNeighbours(c).filter((n) => !s.heat[n]);
+        if (free.length) s.heat[free[p.wind[s.spread++ % p.wind.length]! % free.length]!] = 2500;
+      }
     }
     s.total += s.heat[c]!;
   }
@@ -117,21 +127,25 @@ export const fumaca: ArcadeGame<FumacaPublic, null> = {
   minSeconds: 10,
   maxSeconds: 65,
   setup(r, level) {
-    const n = [7, 8, 9, 11, 12][level - 1]!;
+    const n = [8, 11, 13, 14, 16][level - 1]!;
+    // Os focos vêm em levas: a cada leva, mais de uma janela acende junto.
+    const wave = [2, 3, 3, 3, 4][level - 1]!;
     const fires: FumacaPublic['fires'] = [];
     let last = -1;
     for (let i = 0; i < n; i++) {
-      // Dois no começo; depois, sempre longe do anterior.
+      // Longe do anterior: o jato forte precisa de escolha.
       let c = roll(r, CELLS);
       while (c === last || (last >= 0 && fumacaNeighbours(last).includes(c))) c = roll(r, CELLS);
       last = c;
-      fires.push([i < 2 ? 3 : 20 + Math.round(((i - 1) / n) * 330) + roll(r, 25), c]);
+      const turn = Math.floor(i / wave);
+      fires.push([turn ? 10 + Math.round(((turn * wave) / n) * 340) + roll(r, 14) : 3, c]);
     }
     fires.sort((a, b) => a[0] - b[0]);
     return {
       pub: {
         fires,
-        grow: [50, 65, 80, 92, 105][level - 1]!,
+        grow: [66, 86, 100, 112, 122][level - 1]!,
+        jump: level > 2 ? 2 : 1,
         wind: Array.from({ length: 12 }, () => pick(r, [0, 1, 2, 3])),
       },
       secret: null,

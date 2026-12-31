@@ -126,11 +126,11 @@ export const coleta: ArcadeGame<ColetaPublic, null> = {
   setup(r, level) {
     const [bags, closed, spare, single] = (
       [
-        [8, 3, 5, 0],
-        [10, 6, 3, 0],
-        [12, 9, 2, 0],
-        [12, 8, 3, 6],
-        [13, 9, 2, 9],
+        [6, 2, 6, 0],
+        [8, 4, 6, 0],
+        [9, 6, 5, 0],
+        [10, 6, 4, 4],
+        [11, 8, 4, 6],
       ] as const
     )[level - 1]!;
     const start = (COLETA.rows - 1) * COLETA.cols + roll(r, COLETA.cols);
@@ -154,8 +154,8 @@ export const coleta: ArcadeGame<ColetaPublic, null> = {
     const total = pub.bags.length;
     const hits = total - left.size;
     return {
-      // Rodar sem rumo já passa por metade dos sacos: a nota conta dali para cima.
-      score: clampScore(((2 * hits) / total - 1) * 100),
+      // Rodar sem rumo já passa por um terço dos sacos: a nota conta dali para cima.
+      score: clampScore(((1.5 * hits) / total - 0.5) * 100),
       playMs: list.length * 200,
       summary: { hits, total, spare: pub.fuel - list.length },
     };

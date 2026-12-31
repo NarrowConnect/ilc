@@ -156,17 +156,20 @@ class Queue implements Stage {
 export function Fronteira({ board }: GameProps<arcade.FronteiraPublic>) {
   const shell = useShell();
   const [host, queue] = useStage((el) => new Queue(el, board.travelers));
-  const photos = useMemo(() => {
+  // Dois retratos do mesmo tamanho e com a mesma roupa: só o rosto pode ser diferente.
+  const faces = useMemo(() => {
     try {
       return sprites(
-        board.travelers.map((t, i) => {
-          const g = new THREE.Group();
-          const p = body(t.passport.photo, i + 3);
-          p.position.y = -1.62;
-          g.add(p);
-          return g;
-        }),
-        160,
+        board.travelers.flatMap((t, i) =>
+          [t.passport.photo, t.look].map((look) => {
+            const g = new THREE.Group();
+            const p = body(look, i);
+            p.position.y = -1.62;
+            g.add(p);
+            return g;
+          }),
+        ),
+        200,
         0.42,
       );
     } catch {
@@ -235,21 +238,10 @@ export function Fronteira({ board }: GameProps<arcade.FronteiraPublic>) {
         <div className={`fr-docs ${mark ? 'out' : ''}`} key={at}>
           <section className="fr-doc">
             <h3>Passaporte</h3>
-            <div className="fr-id">
-              <img src={photos[at]} alt="Foto do passaporte" className={off('foto')} />
-              <dl style={{ padding: 0 }}>
-                <dt>País</dt>
-                <dd style={{ fontSize: 14 }}>{t.passport.country}</dd>
-                {t.rules.includes('selo') ? (
-                  <>
-                    <dt>Selo</dt>
-                    <dd className={off('selo')}>
-                      <Seal n={t.passport.seal} size={24} />
-                    </dd>
-                  </>
-                ) : null}
-              </dl>
-            </div>
+            <figure className={off('foto')}>
+              <img src={faces[at * 2]} alt="Foto do passaporte" />
+              <figcaption>Foto</figcaption>
+            </figure>
             <dl>
               <dt>Nome</dt>
               <dd className={off('nome')}>{t.passport.name}</dd>
@@ -257,21 +249,38 @@ export function Fronteira({ board }: GameProps<arcade.FronteiraPublic>) {
               <dd className={off('numero')}>{t.passport.number}</dd>
               <dt>Válido até</dt>
               <dd className={off('validade')}>{day(t.passport.validUntil)}</dd>
+              {t.rules.includes('selo') ? (
+                <>
+                  <dt>Selo</dt>
+                  <dd className={off('selo')}>
+                    <Seal n={t.passport.seal} size={21} />
+                  </dd>
+                </>
+              ) : (
+                <>
+                  <dt>País</dt>
+                  <dd>{t.passport.country}</dd>
+                </>
+              )}
             </dl>
           </section>
           <section className="fr-doc req">
-            <h3>Pedido de entrada</h3>
+            <h3>No balcão</h3>
+            <figure className={off('foto')}>
+              <img src={faces[at * 2 + 1]} alt="Quem está no balcão" />
+              <figcaption>Quem chegou</figcaption>
+            </figure>
             <dl>
               <dt>Nome</dt>
               <dd className={off('nome')}>{t.request.name}</dd>
-              <dt>Passaporte</dt>
+              <dt>Número</dt>
               <dd className={off('numero')}>{t.request.number}</dd>
-              <dt>Motivo</dt>
-              <dd>{t.request.reason}</dd>
-              <dt>Permanência</dt>
+              <dt>Vai ficar</dt>
               <dd className={off('prazo')}>
                 {t.request.days} {t.request.days === 1 ? 'dia' : 'dias'}
               </dd>
+              <dt>Motivo</dt>
+              <dd>{t.request.reason}</dd>
             </dl>
           </section>
           {mark ? (

@@ -5,6 +5,7 @@ import {
   arcadeBests,
   arcadeLevel,
   arcadeOpen,
+  arcadeRecent,
   careerGameDone,
   inCareer,
   finishSession,
@@ -110,10 +111,14 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
     const userId = req.user!.id;
     if (await arcadeOpen(ctx.db, userId)) {
       const baseRewardCents = await getNumber(ctx.db, REWARD_SETTING.minigame);
-      const bests = await arcadeBests(ctx.db, userId);
+      const [bests, recent] = await Promise.all([arcadeBests(ctx.db, userId), arcadeRecent(ctx.db, userId)]);
       const levels = (id: string) => {
         const best = bests.get(id) ?? arcade.ARCADE_LEVELS.map(() => 0);
-        return { level: arcade.openLevel(best), best };
+        return {
+          level: arcade.openLevel(best),
+          offer: arcade.offerLevel(best, recent.get(id) ?? []),
+          best,
+        };
       };
       const news = await Promise.all(
         arcade.ARCADE_GAMES.map(async (g) => ({

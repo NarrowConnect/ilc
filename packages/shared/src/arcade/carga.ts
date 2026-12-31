@@ -70,6 +70,17 @@ export function cargaOffRoad(x: number, y: number): number {
   const out = (v: number) => Math.max(0, -v, v - max);
   return Math.min(Math.max(line(x), out(y)), Math.max(line(y), out(x)));
 }
+/**
+ * Quanto a carga balança agora: em 1 ou mais, ela está se perdendo. É a mesma conta do dano em
+ * `cargaTick`, para o medidor da tela nunca mentir.
+ */
+export function cargaRisk(s: CargaState): number {
+  const steer = Math.abs(s.steer);
+  // Volante pouco virado só avisa: quem perde carga é a curva fechada.
+  const turn = steer >= 3 ? s.speed / 17 : Math.min(0.95, ((steer / 3) * s.speed) / 17);
+  const brake = s.pedal < 0 ? s.speed / 14 : 0;
+  return Math.max(0, turn, brake, s.crashed ? 1.3 : 0);
+}
 export function cargaTick(p: CargaPublic, s: CargaState): void {
   const load = CARGA_LOADS[p.load];
   const loaded = s.stage === 1;

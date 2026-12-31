@@ -17,6 +17,26 @@ export const scoreStars = (score: number): 0 | 1 | 2 | 3 =>
 export const openLevel = (best: readonly number[]): ArcadeLevel =>
   Math.min(5, best.reduce((top, n, i) => (n >= ARCADE_LEVEL_UP_SCORE ? i + 1 : top), 0) + 1) as ArcadeLevel;
 
+/** Derrotas seguidas no mesmo nível que fazem o jogo voltar a oferecer o anterior. */
+export const ARCADE_FALL = 3;
+/**
+ * Nível que o jogo oferece ao abrir. Começa no mais alto aberto; três partidas seguidas abaixo de 60 nele
+ * descem um, e uma nota alta sobe de novo. Nada se perde: o nível mais alto segue aberto para quem quiser.
+ * `recent` vem da partida mais antiga para a mais nova.
+ */
+export function offerLevel(best: readonly number[], recent: readonly { level: number; score: number }[]) {
+  const open = openLevel(best);
+  let level: number = open;
+  let miss = 0;
+  for (const r of recent) {
+    if (r.level !== level) continue;
+    if (r.score >= 60) miss = 0;
+    else if (++miss === ARCADE_FALL && level > 1) [level, miss] = [level - 1, 0];
+    if (r.score >= ARCADE_LEVEL_UP_SCORE && level < open) level++;
+  }
+  return level as ArcadeLevel;
+}
+
 /** Toque que a regra não permite: o aparelho verdadeiro nunca envia um. */
 export class BadPlay extends Error {}
 
