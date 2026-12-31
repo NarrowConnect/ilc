@@ -1830,7 +1830,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** aviso na jogada em 12 jogos e título em mais degraus no fim de todas as partidas, com quanto falta para o perfeito ([doc 45](45_MICROINTERACOES.md)). Nota e prêmio não mudaram.
 - **Conferido:** telas em 384 e 320 px e toques ao acaso nos 28 jogos, no nível 5, sem erro. A rodada de toques ao acaso da entrega anterior abriu sempre o Mestre de Obras, por falha do roteiro de teste; esta foi a primeira que passou por todos.
 - **Onde:** `arcade/praise.ts`, 12 telas de `arcade`, `finale-rules.ts` e `PhaseMap.tsx`. Só o site: sem API, sem migration e sem APK novo.
-- **Pendente:** autorização do dono para a `main`; deploy do `ilc`; teste em celular.
+- **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega.
+- **Pendente:** deploy do `ilc`; teste em celular.
 
 ## Próximos passos (em ordem)
 
