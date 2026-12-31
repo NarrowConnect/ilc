@@ -1773,7 +1773,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Feito:** o atalho é lido uma vez e apagado do endereço. Fechar leva a Jogos, e voltar de novo leva à tela de antes ([doc 35](35_LAYOUT_REFINADO.md), seção 4).
 - **Conferido:** defeito repetido no navegador antes da correção e ausente depois, com Radar, Campo Seguro, Quiz Constitucional e Feira, pelo voltar do Android (imitado), pelo do navegador, pela seta e por "Sair sem prêmio".
 - **Onde:** `takeHash()` em `back.ts` e `router.ts`; `Games.tsx`. Sem migration e sem APK novo.
-- **Pendente:** autorização do dono para a `main`; depois, deploy só do `ilc`.
+- **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy só do `ilc` e conferir no celular dele.
 
 ---
 
