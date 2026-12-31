@@ -2,11 +2,13 @@
 
 O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está como eles foram construídos.
 
+> **Desde 31/12/2026** os jogos têm cinco níveis, regras novas e escolha de nível. Onde houver diferença, vale o [doc 63](63_NIVEIS_DOS_MINI_JOGOS.md).
+
 ## 1. Situação
 
 | Parte | Estado |
 | --- | --- |
-| Regras dos seis jogos, com três níveis cada | Pronto |
+| Regras dos seis jogos, com cinco níveis cada | Pronto |
 | Conferência no servidor (refaz a partida e dá a nota) | Pronto |
 | Jogador automático que mede a dificuldade | Pronto |
 | Telas em 3D, sons e efeitos | Pronto (24/12/2026) |
@@ -21,7 +23,7 @@ O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está
 
 ## 2. Como funciona
 
-1. O aparelho pede a partida. O servidor escolhe o nível pelo histórico da pessoa, sorteia e guarda o tabuleiro.
+1. O aparelho pede a partida. O servidor confere o nível escolhido pelo histórico da pessoa, sorteia e guarda o tabuleiro.
 2. A pessoa joga no aparelho, sem falar com o servidor durante a partida.
 3. O aparelho envia **só os toques**, nunca a nota.
 4. O servidor refaz a partida com as mesmas regras e calcula a nota.
@@ -31,7 +33,7 @@ O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está
 - **Mesma conta em qualquer aparelho:** passos fixos de tempo e nada de seno ou ângulo calculado na hora, que variam entre celulares. O caminhão usa uma tabela arredondada.
 - **Toque impossível** (trocar produtos que não combinam, soltar andar depois do fim) invalida o envio.
 - **Partida rápida demais:** se os toques somam 30 segundos de jogo e chegam em 10, a partida é recusada.
-- **Nível seguinte:** abre com nota 80 ou mais no nível atual. São três por jogo.
+- **Nível seguinte:** abre com nota 80 ou mais no nível atual. São cinco por jogo.
 
 ## 3. Cada jogo
 
@@ -58,6 +60,8 @@ O plano e as ideias estão no [doc 41](41_PLANO_NOVOS_MINI_JOGOS.md). Aqui está
 **No Posto de Fronteira, a resposta certa fica só no servidor**, mas os dados para descobri-la estão nos documentos, como em qualquer jogo de achar o erro. Países e nomes são fictícios. Foto errada muda só penteado e óculos, nunca a cor da pele.
 
 ## 4. Dificuldade medida
+
+Números da entrega de 24/12/2026. Os atuais, com os cinco níveis, estão no [doc 63](63_NIVEIS_DOS_MINI_JOGOS.md), seção 6.
 
 Nota média do jogador automático em 100 partidas por nível: **atento / distraído**. A nota mínima é 60.
 
@@ -95,7 +99,7 @@ Para medir de novo, em `packages/shared`: `ARCADE_TABLE=1 pnpm exec vitest run -
 ## 6. Decisões tomadas na entrega (o dono pode mudar)
 
 - Os jogos novos dividem as cinco partidas pagas por dia com o Despacho e a Memória, a Đ20 × nota. Assim não entra Đ novo na economia e não foi preciso criar parâmetro.
-- A pessoa não escolhe o nível: joga sempre o mais alto que abriu.
+- A pessoa não escolhia o nível. Desde 31/12/2026, escolhe entre os que já abriu.
 - Os balões especiais e as caixas da Feira, que tinham ficado para depois, entraram com as fases ([doc 55](55_FEIRA_NACIONAL.md) e [doc 56](56_BALOES_DA_PRACA.md)).
 - A carga da própria empresa na Rota continua fora, à espera de aprovação separada.
 - Os jogos entram abertos a todos, com o interruptor `arcade.open` para fechar sem reimplantar.

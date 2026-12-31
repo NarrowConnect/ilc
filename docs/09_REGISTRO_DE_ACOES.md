@@ -1812,7 +1812,16 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Para mudar.** Siga a Indicação (curvas suaves, falas curtas e cartões com a placa), Separação Certa (objeto novo mais lento, lixeira que pisca), Troco Certo (valores inteiros e barra da soma), Dados da Nação (número no pé da barra), Carga Encaixada (sombra verde ou vermelha, Desfazer e explicação da caixa frágil), Preço Justo (previsão e melhor preço do dia), Mistura Certa (marcas na ordem do teste), Ponte Firme (botão Dica e 4 testes), Mesa do Banco (visual) e Vigia do Radar (aviso no centro).
 - **Com ajuste.** Posto de Fronteira (dois retratos iguais lado a lado), Mestre de Obras (festa no encaixe perfeito), Rota da Carga (medidor em `cargaRisk`, com a mesma conta do dano), Siga as Pistas (`pistasMaybe`: um lugar só em qualquer leitura), Trânsito Livre (veículos sem encostar), Água na Fumaça (focos em levas e mangueira que desliga) e Coleta Nacional (mais fácil).
 - **Volta de nível.** `offerLevel()` em `packages/shared/src/arcade/base.ts`: três derrotas seguidas no nível oferecem o anterior, em todos os mini jogos. Nada que já abriu se fecha.
-- **Pendente.** A avaliação do dono sobre as mudanças; programar Quizzes, Despacho e Memória, hoje só amostra; atualizar os docs 10, 42, 43 e 57 e as Novidades na entrega final; novas imagens dos emblemas da Memória, que ele deixou para a próxima etapa.
+- **Situação.** Avaliado pelo dono no mesmo dia; veja a entrada seguinte.
+
+## 2026-12-31 — Mini jogos: aprovados e programados
+
+- **Decidido (dono):** tudo aprovado, menos os números dos Dados da Nação, grandes demais. "Pode seguir pra desenvolvimentos".
+- **Feito:** números menores nas barras; quizzes que não repetem pergunta recente e Quiz Diário com 100 perguntas; Despacho com papel, carimbo, 38 casos e a resposta "Falta documento"; Memória com cartas que viram, cores e trocas de lugar. Despacho e Memória ganharam os cinco níveis ([doc 63](63_NIVEIS_DOS_MINI_JOGOS.md)).
+- **Achado nas telas e corrigido:** o papel do pedido anterior ficava acima do novo; em tela baixa, a partida abria rolada; e os cinco níveis passavam da margem em 320 px.
+- **Escolhas nossas:** doc 63, seção 8.
+- **Onde:** `core/minigames.ts`, `core/seen.ts`, `core/arcade.ts`, `core/careers.ts`, `shared/memoria.ts`, `shared/minigames.ts`, `Minigame.tsx` e `Dados.tsx`. Sem migration e sem APK novo.
+- **Pendente:** autorização do dono para a `main`; deploy de `ilc-api`, `ilc-worker` e `ilc`, com a manutenção ligada; teste em celular; imagens novas dos emblemas da Memória, na próxima etapa.
 
 ## Próximos passos (em ordem)
 

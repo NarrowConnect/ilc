@@ -1,4 +1,5 @@
-import { registerArcade } from './arcade.js';
+import { pickLevel, registerArcade } from './arcade.js';
+import { drawFresh, seenTexts, shuffle } from './seen.js';
 import { registerIncidents } from './incidents.js';
 import { registerCareerActivities } from './careers.js';
 import { copaActivity } from './copa.js';
@@ -10,8 +11,11 @@ import {
   COPA_BANK,
   DAILY_QUIZ_BANK,
   DECISIONS,
+  DESPACHO_LEVELS,
   DESPACHO_BANK,
   EMBLEMS,
+  MEMORIA_LEVELS,
+  memoriaSwap,
   MINIGAME_REWARD,
   MINIGAMES,
   QUIZ_BANK,
@@ -23,38 +27,27 @@ import {
   type QuizItem,
 } from '@nd/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import type { ActivityDefinition, ActivityRegistry, QuizSecret, Rng } from './activities.js';
+import type { ActivityDefinition, ActivityRegistry, QuizSecret } from './activities.js';
 import { getNumber } from './settings.js';
 import { DomainError } from './errors.js';
 import { convoyActivity, messageActivity, routeActivity, touchActivity } from './war.js';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
-function shuffle<T>(rng: Rng, list: readonly T[]): T[] {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j]!, a[i]!];
-  }
-  return a;
-}
-
-/** Sorteia `n` itens ativos do banco. A ordem do banco é fixa (por id), então a semente decide a partida. */
-async function drawItems<T>(db: Db, game: ContentGame, n: number, rng: Rng): Promise<T[]> {
+const noContent = () =>
+  new DomainError(
+    'MINIGAME_NO_CONTENT',
+    'Este mini jogo ainda não tem conteúdo suficiente. Avise a administração.',
+    409,
+  );
+/** Itens ativos do banco. A ordem é fixa (por id), então a semente e o que já saiu decidem a partida. */
+async function activeItems<T>(db: Db, game: ContentGame): Promise<T[]> {
   const rows = await db
     .select({ payload: minigameItems.payload })
     .from(minigameItems)
     .where(and(eq(minigameItems.game, game), eq(minigameItems.active, true)))
     .orderBy(asc(minigameItems.id));
-  if (rows.length < n)
-    throw new DomainError(
-      'MINIGAME_NO_CONTENT',
-      'Este mini jogo ainda não tem conteúdo suficiente. Avise a administração.',
-      409,
-    );
-  return shuffle(rng, rows)
-    .slice(0, n)
-    .map((r) => r.payload as T);
+  return rows.map((r) => r.payload as T);
 }
 
 const badSubmission = () => new DomainError('BAD_SUBMISSION', 'Resposta da partida em formato inválido', 400);
@@ -75,7 +68,8 @@ const percent = (right: number, total: number) => Math.round((right / total) * 1
 
 export interface QuizPublic {
   secondsPerRound: number;
-  rounds: { question: string; options: string[] }[];
+  /** `topic` e `fresh` (a pessoa nunca viu) são só do que a tela mostra em volta da pergunta. */
+  rounds: { question: string; options: string[]; topic?: string; fresh?: boolean }[];
 }
 
 function makeQuiz(id: 'quiz' | 'quiz_diario'): ActivityDefinition<QuizPublic, QuizSecret> {
@@ -90,13 +84,22 @@ function makeQuiz(id: 'quiz' | 'quiz_diario'): ActivityDefinition<QuizPublic, Qu
     minSeconds: m.minSeconds,
     maxSeconds: minigameSeconds(id),
     dailyLimitSetting: rule.dailyLimit,
-    async start(rng, { db }) {
-      const items = await drawItems<QuizItem>(db, id, m.rounds, rng);
+    async start(rng, { db, userId }) {
+      const all = await activeItems<QuizItem>(db, id);
+      if (all.length < m.rounds) throw noContent();
+      const seen = await seenTexts(db, userId, m.code);
+      const items = drawFresh(rng, all, m.rounds, (q) => q.question, seen);
       const pub: QuizPublic['rounds'] = [];
       const secret: QuizSecret['rounds'] = [];
       for (const it of items) {
         const order = shuffle(rng, [0, 1, 2, 3]);
-        pub.push({ question: it.question, options: order.map((i) => it.options[i]!) });
+        pub.push({
+          question: it.question,
+          options: order.map((i) => it.options[i]!),
+          ...(it.topic ? { topic: it.topic } : {}),
+          // Na primeira partida tudo é novo: o selo só ajuda quem já jogou.
+          ...(seen.length && !seen.includes(it.question) ? { fresh: true } : {}),
+        });
         secret.push({ correct: order.indexOf(it.correct), explanation: it.explanation });
       }
       return { public: { secondsPerRound: m.secondsPerRound, rounds: pub }, secret: { rounds: secret } };
@@ -134,6 +137,9 @@ export const dailyQuizActivity = makeQuiz('quiz_diario');
 // ─────────────────────────── Despacho ───────────────────────────
 
 export interface DespachoPublic {
+  level: number;
+  /** O que dá para responder neste nível, na ordem de DECISIONS. */
+  choices: number;
   secondsPerRound: number;
   cases: { title: string; request: string; facts: string[]; rule: string }[];
 }
@@ -158,11 +164,31 @@ export const despachoActivity: ActivityDefinition<DespachoPublic, DespachoSecret
   },
   minSeconds: MINIGAMES.despacho.minSeconds,
   maxSeconds: minigameSeconds('despacho'),
-  async start(rng, { db }) {
-    const items = await drawItems<DespachoItem>(db, 'despacho', MINIGAMES.despacho.rounds, rng);
+  async start(rng, { db, userId, level: want }) {
+    const level = await pickLevel(db, userId, 'despacho', want);
+    const { seconds, missing } = DESPACHO_LEVELS[level - 1]!;
+    const all = await activeItems<DespachoItem>(db, 'despacho');
+    const seen = await seenTexts(db, userId, MINIGAMES.despacho.code);
+    const draw = (list: DespachoItem[], n: number) => {
+      if (list.length < n) throw noContent();
+      return drawFresh(rng, list, n, (c) => c.title, seen);
+    };
+    const lacks = (c: DespachoItem) => c.decision === 'completar';
+    // Pode vir um a mais do que o do nível: contar os casos não entrega a resposta.
+    const pool = all.filter(lacks);
+    const some = Math.min(pool.length, missing && missing + Math.floor(rng() * 2));
+    const items = shuffle(rng, [
+      ...draw(pool, some),
+      ...draw(
+        all.filter((c) => !lacks(c)),
+        MINIGAMES.despacho.rounds - some,
+      ),
+    ]);
     return {
       public: {
-        secondsPerRound: MINIGAMES.despacho.secondsPerRound,
+        level,
+        choices: missing ? 3 : 2,
+        secondsPerRound: seconds,
         cases: items.map(({ title, request, facts, rule }) => ({ title, request, facts, rule })),
       },
       secret: {
@@ -195,12 +221,19 @@ export const despachoActivity: ActivityDefinition<DespachoPublic, DespachoSecret
 // ─────────────────────────── Memória ────────────────────────────
 
 export interface MemoriaPublic {
+  level: number;
   seconds: number;
-  /** As 16 cartas, cada uma com o id do emblema. */
+  /** Semente das trocas de lugar e a cada quantas jogadas acontecem (0 = nunca). */
+  seed: number;
+  every: number;
+  /** As cartas, cada uma com o id do emblema. */
   cards: string[];
 }
 interface MemoriaSecret {
   cards: string[];
+  seed: number;
+  every: number;
+  slack: number;
 }
 
 /**
@@ -217,14 +250,20 @@ export const memoriaActivity: ActivityDefinition<MemoriaPublic, MemoriaSecret> =
   dailyLimitScope: 'source',
   minSeconds: MINIGAMES.memoria.minSeconds,
   maxSeconds: minigameSeconds('memoria'),
-  start(rng) {
-    const ids = EMBLEMS.slice(0, MINIGAMES.memoria.rounds).map((e) => e.id as string);
+  async start(rng, { db, userId, level: want }) {
+    const level = await pickLevel(db, userId, 'memoria', want);
+    const { pairs, seconds, every, slack } = MEMORIA_LEVELS[level - 1]!;
+    const ids = shuffle(rng, EMBLEMS)
+      .slice(0, pairs)
+      .map((e) => e.id as string);
     const cards = shuffle(rng, [...ids, ...ids]);
-    return { public: { seconds: minigameSeconds('memoria'), cards }, secret: { cards } };
+    const seed = Math.floor(rng() * 1e9);
+    return { public: { level, seconds, seed, every, cards }, secret: { cards, seed, every, slack } };
   },
   grade(secret, submission) {
     const flips = (submission as { flips?: unknown } | null)?.flips;
-    const n = secret.cards.length;
+    const cards = [...secret.cards];
+    const n = cards.length;
     if (!Array.isArray(flips) || flips.length % 2 !== 0 || flips.length > n * 10) throw badSubmission();
     const matched = new Set<number>();
     let moves = 0;
@@ -235,11 +274,13 @@ export const memoriaActivity: ActivityDefinition<MemoriaPublic, MemoriaSecret> =
         Number.isInteger(v) && (v as number) >= 0 && (v as number) < n;
       if (!valid(a) || !valid(b) || a === b || matched.has(a) || matched.has(b)) throw badSubmission();
       moves++;
-      if (secret.cards[a] === secret.cards[b]) matched.add(a).add(b);
+      if (cards[a] === cards[b]) matched.add(a).add(b);
+      const swap = memoriaSwap(secret.seed, moves, secret.every, n, matched);
+      if (swap) [cards[swap[0]], cards[swap[1]]] = [cards[swap[1]]!, cards[swap[0]]!];
     }
     const pairs = matched.size / 2;
     return {
-      score: memoryScore(pairs, moves, n / 2),
+      score: memoryScore(pairs, moves, n / 2, secret.slack),
       feedback: { pairs, moves, totalPairs: n / 2 },
     };
   },
@@ -393,17 +434,14 @@ export async function loadMinigameBank(db: Db, actorId: string | null): Promise<
 }
 
 /**
- * Na subida, carrega o banco inicial quando algum jogo ainda não tem nenhum item
- * (primeira subida, ou um jogo novo como o Quiz Diário em 18/12/2026). Como a carga é
- * idempotente pelo código, os jogos que já têm conteúdo não mudam.
+ * Na subida, carrega o que falta do banco inicial: jogo sem nenhum item ou perguntas novas que vieram na
+ * versão. Como a carga é idempotente pelo código, item editado ou desativado pelo admin não muda.
  */
 export async function seedMinigameBankIfEmpty(db: Db): Promise<number> {
-  const rows = await db
-    .select({ game: minigameItems.game, n: sql<number>`count(*)::int` })
-    .from(minigameItems)
-    .groupBy(minigameItems.game);
-  const have = new Set(rows.filter((r) => r.n > 0).map((r) => r.game));
-  return CONTENT_GAMES.every((g) => have.has(g)) ? 0 : loadMinigameBank(db, null);
+  const rows = await db.select({ code: minigameItems.code }).from(minigameItems);
+  const have = new Set(rows.map((r) => r.code));
+  const bank = [...QUIZ_BANK, ...DAILY_QUIZ_BANK, ...COPA_BANK, ...DESPACHO_BANK];
+  return bank.every((q) => have.has(q.code)) ? 0 : loadMinigameBank(db, null);
 }
 
 /** Quantos itens ativos cada jogo tem: a tela usa para avisar quando falta conteúdo. */

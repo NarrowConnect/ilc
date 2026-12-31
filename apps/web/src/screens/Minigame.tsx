@@ -1,5 +1,26 @@
-import { arcade, DECISIONS, EMBLEMS, type MinigameId } from '@nd/shared';
-import { ArrowLeft, ChevronLeft, Check, Lock, RotateCcw, ScrollText, Trophy, X } from 'lucide-react';
+import {
+  arcade,
+  DECISION_LABEL,
+  DECISIONS,
+  EMBLEMS,
+  MEMORIA_PEEK_MS,
+  MINIGAMES,
+  memoriaSwap,
+  type Decision,
+  type MinigameId,
+} from '@nd/shared';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  Check,
+  FileQuestion,
+  Flame,
+  Lock,
+  RotateCcw,
+  ScrollText,
+  Trophy,
+  X,
+} from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
 import { ARCADE_NEWS, ARCADE_RULES, arcadeSummary } from '../arcade/info';
@@ -51,6 +72,8 @@ export interface MinigameInfo {
   locked?: boolean;
 }
 
+/** Jogo em 3D, aberto pela casca própria. Os quatro dos prédios jogam nesta tela. */
+const is3d = (id: AnyGame): id is arcade.ArcadeId => !(id in MINIGAMES);
 const isQuiz = (id: AnyGame) => id === 'quiz' || id === 'quiz_diario';
 /** Jogos que mostram o resultado de cada resposta: parar no meio entrega o que já foi respondido. */
 const corrects = (id: AnyGame) => isQuiz(id) || id === 'despacho';
@@ -83,13 +106,17 @@ export interface Session<P> {
 }
 export interface QuizPub {
   secondsPerRound: number;
-  rounds: { question: string; options: string[] }[];
+  rounds: { question: string; options: string[]; topic?: string; fresh?: boolean }[];
 }
 interface DespachoPub {
+  /** Quantas respostas este nível tem, na ordem de DECISIONS. */
+  choices: number;
   secondsPerRound: number;
   cases: { title: string; request: string; facts: string[]; rule: string }[];
 }
 interface MemoriaPub {
+  seed: number;
+  every: number;
   seconds: number;
   cards: string[];
 }
@@ -165,16 +192,23 @@ const RULES: Record<AnyGame, string[]> = {
     'Você vê na hora se acertou, com a explicação.',
   ],
   despacho: [
-    '5 processos chegam à sua mesa. Leia o pedido, os fatos e a norma.',
-    'Decida: deferir ou indeferir. 45 segundos por processo.',
+    '5 pedidos chegam à sua mesa. Leia o papel e a regra que decide o caso.',
+    'Carimbe: deferir ou indeferir. O tempo por pedido diminui nos níveis de cima.',
     'Você vê na hora se acertou, com a explicação.',
   ],
   memoria: [
-    'Encontre os 8 pares de emblemas dos ministérios.',
-    '90 segundos. Até 12 jogadas vale nota máxima; cada jogada a mais desconta.',
+    'As cartas aparecem abertas por um instante. Guarde os lugares e encontre os pares.',
+    'Cada emblema tem uma cor. São 8 cartas no nível 1 e 16 nos níveis 4 e 5.',
+    'Com poucas jogadas a nota é máxima; cada jogada a mais desconta.',
   ],
 };
 
+/** O que muda nos níveis 4 e 5. */
+const LEVEL_NEWS: Partial<Record<AnyGame, string>> = {
+  ...ARCADE_NEWS,
+  despacho: 'uma terceira resposta. Quando falta um documento, o pedido volta para a pessoa completar.',
+  memoria: 'de tempos em tempos, duas cartas fechadas trocam de lugar.',
+};
 const emblemName = (id: string) => EMBLEMS.find((e) => e.id === id)?.name ?? id;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -276,12 +310,10 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
     });
   };
 
-  useAmbient(
-    game.level ? GAME_SCENES[game.id as arcade.ArcadeId] : game.id === 'despacho' ? 'reparticao' : 'sala',
-  );
+  useAmbient(is3d(game.id) ? GAME_SCENES[game.id] : game.id === 'despacho' ? 'reparticao' : 'sala');
 
   // Na partida dos novos jogos, o voltar é da casca deles: pausa.
-  useBack(!(phase.step === 'play' && game.level), leave);
+  useBack(!(phase.step === 'play' && is3d(game.id)), leave);
 
   return (
     <div className="world-page mg" role="dialog" aria-label={game.title}>
@@ -342,7 +374,7 @@ export function MinigamePage({ game: opened, onClose }: { game: MinigameInfo; on
             onDone={(s) => finish(phase.session, s)}
           />
         ) : null}
-        {phase.step === 'play' && game.level ? (
+        {phase.step === 'play' && is3d(game.id) ? (
           <Suspense
             fallback={
               <Card className="mg-center">
@@ -409,7 +441,7 @@ function Intro({
 }) {
   const explain = useExplain();
   const level = pick ?? game.offer ?? game.level ?? 1;
-  const news = game.best && level > 3 ? ARCADE_NEWS[game.id as arcade.ArcadeId] : undefined;
+  const news = game.best && level > 3 ? LEVEL_NEWS[game.id] : undefined;
   const capLeft = game.ownCapLeftCents ?? (today ? Math.max(0, today.capCents - today.earnedCents) : null);
   const prize = game.career
     ? `${game.xp} XP de ${game.career.name}`
@@ -420,7 +452,7 @@ function Intro({
         : `Até ${money(game.baseRewardCents)}`;
   return (
     <>
-      <Art id={MINIGAME_ART[game.id]} bleed height={230} />
+      <Art id={MINIGAME_ART[game.id]} bleed height={game.best ? 160 : 230} />
       <div>
         <h2 className="title">{prize}</h2>
         <p className="muted" style={{ margin: '6px 0 0' }}>
@@ -547,18 +579,31 @@ function Timer({
   step,
   steps,
   total,
+  run = 0,
 }: {
   left: number;
+  /** Acertos seguidos: aparecem a partir do segundo. */
+  run?: number;
   label: ReactNode;
   total: number;
   /** Com `steps`, a barra mostra as rodadas; sem, mostra o tempo que falta. */
   step?: number;
   steps?: number;
 }) {
+  // Tela baixa: a abertura ou a correção rolou a página, e a rodada nova precisa aparecer desde o começo.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.closest('.mg')?.scrollTo(0, 0);
+  }, [step]);
   return (
-    <div className="mg-timer">
+    <div className="mg-timer" ref={box}>
       <div className="between">
         <span className="sm">{label}</span>
+        {run > 1 ? (
+          <span className="mg-run" key={run} role="status">
+            <Flame size={17} /> {run} seguidos
+          </span>
+        ) : null}
         <b className={`mid ${left < 6 ? 'low' : ''}`} role="timer">
           {Math.ceil(left)}
         </b>
@@ -595,7 +640,7 @@ export function QuizPlay({
   timed?: boolean;
 }) {
   const { rounds, secondsPerRound } = session.public;
-  const { i, left, picked, check, busy, last, answer, next } = useRounds({
+  const { i, left, picked, check, run, busy, last, answer, next } = useRounds({
     sessionId: session.sessionId,
     count: rounds.length,
     seconds: secondsPerRound,
@@ -603,11 +648,6 @@ export function QuizPlay({
     timed,
     onDone: (answers) => onDone({ answers }),
   });
-  // Tela baixa: a correção rolou a página, e a pergunta nova precisa aparecer desde o começo.
-  const top = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (i > 0) top.current?.scrollIntoView({ block: 'nearest' });
-  }, [i]);
   const r = rounds[i]!;
   return (
     <>
@@ -617,10 +657,15 @@ export function QuizPlay({
         label={`Pergunta ${i + 1} de ${rounds.length}`}
         step={i}
         steps={rounds.length}
+        run={run}
       />
-      <h2 className="mg-q" ref={top}>
-        {r.question}
-      </h2>
+      {r.topic || r.fresh ? (
+        <div className="mg-tags">
+          {r.topic ? <span>{r.topic}</span> : null}
+          {r.fresh ? <span className="new">Nova para você</span> : null}
+        </div>
+      ) : null}
+      <h2 className="mg-q">{r.question}</h2>
       <div className="mg-options">
         {r.options.map((o, k) => {
           const mark = !check ? '' : k === check.correct ? 'right' : k === check.chosen ? 'wrong' : 'off';
@@ -649,6 +694,12 @@ export function QuizPlay({
   );
 }
 
+/** Texto do carimbo de cada decisão. */
+const STAMP: Record<Decision, string> = {
+  deferir: 'Deferido',
+  indeferir: 'Indeferido',
+  completar: 'Falta documento',
+};
 function DespachoPlay({
   session,
   onDone,
@@ -658,52 +709,54 @@ function DespachoPlay({
   onDone: (s: unknown) => void;
   onAnswered: () => void;
 }) {
-  const { cases, secondsPerRound } = session.public;
-  const { i, left, check, busy, last, answer, next } = useRounds({
+  const { cases, secondsPerRound, choices } = session.public;
+  const { i, left, picked, check, run, busy, last, answer, next } = useRounds({
     sessionId: session.sessionId,
     count: cases.length,
     seconds: secondsPerRound,
     onAnswered,
     onDone: (answers) => onDone({ answers }),
   });
-  const decide = (v: (typeof DECISIONS)[number]) => {
+  const decide = (v: Decision) => {
     play('carimbo');
     answer(DECISIONS.indexOf(v));
   };
   const c = cases[i]!;
+  const stamp = picked === null ? null : DECISIONS[picked]!;
   return (
     <>
       <Timer
         left={left}
         total={secondsPerRound}
-        label={`Processo ${i + 1} de ${cases.length}`}
+        label={`Pedido ${i + 1} de ${cases.length}`}
         step={i}
         steps={cases.length}
+        run={run}
       />
-      <Card className="mg-case">
-        <h2 style={{ fontSize: 20 }}>{c.title}</h2>
+      <article className="mg-paper" key={`papel-${i}`}>
+        <h2>{c.title}</h2>
         <p>{c.request}</p>
-        <div className="sm mg-label">Fatos</div>
         <ul>
           {c.facts.map((f) => (
             <li key={f}>{f}</li>
           ))}
         </ul>
-        <div className="mg-rule">
-          <div className="sm mg-label">Norma</div>
+        <p className="rule">
+          <b>A regra</b>
           {c.rule}
-        </div>
-      </Card>
+        </p>
+        {stamp ? <span className={`mg-stamp ${stamp}`}>{STAMP[stamp]}</span> : null}
+      </article>
       {check ? (
         <Verdict
           key={i}
           check={{
             ...check,
-            explanation: `${check.right ? '' : `O certo era ${DECISIONS[check.correct]}. `}${check.explanation}`,
+            explanation: `${check.right ? '' : `O certo era: ${DECISION_LABEL[DECISIONS[check.correct]!].toLowerCase()}. `}${check.explanation}`,
           }}
           last={last}
           onNext={next}
-          nextLabel="Próximo processo"
+          nextLabel="Próximo pedido"
         />
       ) : (
         <div className="mg-decide">
@@ -713,18 +766,53 @@ function DespachoPlay({
           <Button data-som="proprio" disabled={busy} onClick={() => decide('deferir')}>
             <Check size={16} /> Deferir
           </Button>
+          {choices > 2 ? (
+            <Button
+              className="mg-lack"
+              variant="secondary"
+              data-som="proprio"
+              disabled={busy}
+              onClick={() => decide('completar')}
+            >
+              <FileQuestion size={16} /> Falta documento
+            </Button>
+          ) : null}
         </div>
       )}
     </>
   );
 }
 
+/** Os emblemas são todos dourados: a cor da carta ajuda a guardar cada um. */
+const CARD_COLOR: Record<string, string> = {
+  'banco-central': '#e8b23a',
+  ciencia: '#4aa3df',
+  defesa: '#6f8f3c',
+  educacao: '#e2703a',
+  inteligencia: '#7a5fc0',
+  prosperidade: '#2f9d6a',
+  saude: '#d6455a',
+  verdade: '#2bb0a8',
+};
 function MemoriaPlay({ session, onDone }: { session: Session<MemoriaPub>; onDone: (s: unknown) => void }) {
-  const { cards, seconds } = session.public;
+  const { cards, seconds, seed, every } = session.public;
+  const n = cards.length;
+  /** Que carta está em cada lugar. As trocas mudam esta ordem, igual ao que o servidor refaz. */
+  const [order, setOrder] = useState(() => cards.map((_, i) => i));
   const [open, setOpen] = useState<number[]>([]);
-  const [matched, setMatched] = useState<Set<number>>(new Set());
+  const [matched, setMatched] = useState<ReadonlySet<number>>(new Set());
+  const [swapped, setSwapped] = useState<number[]>([]);
+  const [peek, setPeek] = useState(true);
   const flips = useRef<number[]>([]);
+  const busy = useRef(false);
   const done = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const later = (f: () => void, ms: number) => void timers.current.push(setTimeout(f, ms));
+  useEffect(() => {
+    const t = setTimeout(() => setPeek(false), MEMORIA_PEEK_MS);
+    const list = timers.current;
+    return () => [t, ...list].forEach(clearTimeout);
+  }, []);
   const end = useCallback(() => {
     if (done.current) return;
     done.current = true;
@@ -735,47 +823,92 @@ function MemoriaPlay({ session, onDone }: { session: Session<MemoriaPub>; onDone
   const left = useCountdown(seconds, session.sessionId, end);
   const moves = Math.floor(flips.current.length / 2);
 
-  const flip = (k: number) => {
-    if (open.length === 2 || open.includes(k) || matched.has(k) || done.current) return;
+  const flip = (place: number) => {
+    if (busy.current || peek || open.includes(place) || matched.has(place) || done.current) return;
     play('pasta');
-    flips.current.push(k);
-    const next = [...open, k];
-    setOpen(next);
-    if (next.length < 2) return;
-    const [a, b] = next as [number, number];
-    if (cards[a] === cards[b]) {
-      const m = new Set(matched).add(a).add(b);
-      setMatched(m);
-      play('certo');
-      buzz(15);
-      setOpen([]);
-      if (m.size === cards.length) setTimeout(end, 400);
-    } else setTimeout(() => setOpen([]), 700);
+    flips.current.push(place);
+    const now = [...open, place];
+    setOpen(now);
+    if (now.length < 2) return;
+    busy.current = true;
+    const [a, b] = now as [number, number];
+    const pair = cards[order[a]!] === cards[order[b]!];
+    const all = pair ? new Set(matched).add(a).add(b) : matched;
+    later(
+      () => {
+        if (pair) {
+          setMatched(all);
+          play('certo');
+          buzz(15);
+        }
+        setOpen([]);
+        if (all.size === n) return later(end, 500);
+        const swap = memoriaSwap(seed, flips.current.length / 2, every, n, all);
+        if (!swap) {
+          busy.current = false;
+          return;
+        }
+        const [p, q] = swap;
+        play('feita');
+        setSwapped(swap);
+        setOrder((o) => o.map((c, k) => (k === p ? o[q]! : k === q ? o[p]! : c)));
+        later(() => {
+          setSwapped([]);
+          busy.current = false;
+        }, 800);
+      },
+      pair ? 380 : 800,
+    );
   };
 
+  const cols = n > 12 ? 4 : n > 8 ? 3 : 2;
+  const rows = n / cols;
   return (
     <>
       <Timer
         left={left}
         total={seconds}
-        label={`${matched.size / 2} de ${cards.length / 2} pares, ${moves} jogadas`}
+        label={`${matched.size / 2} de ${n / 2} pares, ${moves} ${moves === 1 ? 'jogada' : 'jogadas'}`}
       />
-      <div className="mg-grid">
-        {cards.map((id, k) => {
-          const up = open.includes(k) || matched.has(k);
+      <div
+        className="mg-deck"
+        style={{
+          aspectRatio: `${cols} / ${rows * 1.12}`,
+          maxWidth: `calc((100dvh - 290px) * ${(cols / (rows * 1.12)).toFixed(3)})`,
+        }}
+      >
+        {cards.map((id, card) => {
+          const place = order.indexOf(card);
+          const up = peek || open.includes(place) || matched.has(place);
           return (
             <button
-              key={k}
+              key={card}
               data-som="proprio"
-              className={`mg-card ${up ? 'up' : ''} ${matched.has(k) ? 'ok' : ''}`}
-              aria-label={up ? emblemName(id) : `Carta ${k + 1}`}
-              onClick={() => flip(k)}
+              className={`${up ? 'up' : ''} ${matched.has(place) ? 'ok' : ''} ${swapped.includes(place) ? 'swap' : ''}`}
+              style={{
+                width: `${100 / cols}%`,
+                height: `${100 / rows}%`,
+                left: `${((place % cols) * 100) / cols}%`,
+                top: `${(Math.floor(place / cols) * 100) / rows}%`,
+              }}
+              aria-label={up ? emblemName(id) : `Carta ${place + 1}`}
+              onClick={() => flip(place)}
             >
-              {up ? <img src={`/emblemas/${id}.webp`} alt="" /> : <span>Đ</span>}
+              <span>
+                <i>Đ</i>
+                <img src={`/emblemas/${id}.webp`} alt="" style={{ background: CARD_COLOR[id] }} />
+              </span>
             </button>
           );
         })}
       </div>
+      <p className="mg-say" role="status">
+        {peek
+          ? 'Olhe bem as cartas.'
+          : swapped.length
+            ? 'Duas cartas trocaram de lugar!'
+            : 'Ache os pares com poucas jogadas.'}
+      </p>
     </>
   );
 }
@@ -801,8 +934,7 @@ function Result({
   const rounds = useMemo(() => (Array.isArray(result.feedback) ? result.feedback : null), [result.feedback]);
   const data = !Array.isArray(result.feedback) ? result.feedback : null;
   const memo = data && 'totalPairs' in data ? data : null;
-  const arc =
-    game.level && data ? arcadeSummary(game.id as arcade.ArcadeId, data as Record<string, number>) : null;
+  const arc = is3d(game.id) && data ? arcadeSummary(game.id, data as Record<string, number>) : null;
   const played = (session.public as { level?: number }).level ?? 0;
   const phased = game.phases && data ? (data as Record<string, number>) : null;
   const f = phased
@@ -815,7 +947,7 @@ function Result({
         rounds: rounds?.length,
         // Só quem jogou no próprio nível abre o próximo.
         levelUpScore:
-          arc && played < arcade.ARCADE_LEVELS.length && played === game.level
+          game.best && played < arcade.ARCADE_LEVELS.length && played === game.level
             ? arcade.ARCADE_LEVEL_UP_SCORE
             : undefined,
       });
@@ -834,7 +966,7 @@ function Result({
     <>
       <FinaleView
         f={f}
-        quiet={!!game.level}
+        quiet={is3d(game.id)}
         {...(phased ? { levelUpText: 'Próxima fase aberta' } : {})}
         art={<GameThumb id={game.id} />}
         score={(skip) =>
@@ -953,7 +1085,7 @@ function Review({
   const label = (v: number | string | null, k: number) => {
     if (v === null) return 'Sem resposta';
     if (quiz) return quiz.rounds[k]!.options[v as number] ?? '–';
-    return v === 'deferir' ? 'Deferir' : 'Indeferir';
+    return DECISION_LABEL[v as Decision];
   };
   return (
     <Card title="Correção">

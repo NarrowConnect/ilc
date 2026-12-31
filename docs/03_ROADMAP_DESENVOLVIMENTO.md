@@ -408,6 +408,8 @@
 - [x] Preços, demanda e oferta novos, e equipe completa com +60% de produção por 20% do lucro (25/12/2026, [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md), etapa 1).
 - [x] Níveis e habilidades dos funcionários: Automático, Produção e Rapidez (25/12/2026, doc 46, etapa 2).
 - [x] Venda explicada: recibo, lista "Suas vendas" e marcos (25/12/2026, [doc 14, seção 12](14_EMPRESAS_E_MERCADO.md)); falta o dono validar ([doc 46, seção 9](46_PLANO_FUNCIONARIOS_E_PRECOS.md)).
+- [x] Cinco níveis e melhorias em 31 jogos, avaliadas pelo dono num protótipo (31/12/2026, [doc 63](63_NIVEIS_DOS_MINI_JOGOS.md)). Falta a `main`.
+- [ ] Imagens novas dos emblemas da Memória: próxima etapa.
 
 ## Decisões pendentes, por fase em que bloqueiam
 

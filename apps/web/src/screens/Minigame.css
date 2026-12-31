@@ -18,14 +18,15 @@
 }
 .mg-levels > div {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
 }
 .mg-levels button {
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 5px;
+  padding: 0;
   min-height: 62px;
   border: 0;
   border-radius: var(--r-sm);
@@ -132,25 +133,6 @@
   opacity: 0.6;
 }
 
-.mg-case p {
-  margin: var(--s2) 0;
-  line-height: 1.45;
-}
-.mg-case ul {
-  margin: 4px 0 var(--s3);
-  padding-left: 18px;
-  line-height: 1.45;
-}
-.mg-label {
-  font-weight: 650;
-  color: var(--text);
-}
-.mg-rule {
-  padding: 12px 14px;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  line-height: 1.45;
-}
 .mg-decide {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -161,38 +143,6 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-}
-
-.mg-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--s2);
-}
-.mg-card {
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  padding: 4px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: 28px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.15s;
-}
-.mg-card.up {
-  background: #f4efe1;
-  transform: rotateY(0) scale(1.02);
-}
-.mg-card.ok {
-  box-shadow: 0 0 0 3px var(--ok);
-}
-.mg-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 
 .mg-score {
@@ -321,9 +271,6 @@
 .game-tile.dim .thumb {
   opacity: 0.45;
 }
-.mg-card.ok {
-  animation: won 0.32s ease-out;
-}
 .mg-opt.on {
   animation: rise-in 0.16s ease-out;
 }
@@ -379,4 +326,189 @@
 .mg-verdict p {
   margin: 6px 0 0;
   line-height: 1.45;
+}
+
+/* Acertos seguidos, tema e pergunta nova. */
+.mg-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--gold-2);
+  font-weight: 700;
+  animation: mg-hop 0.35s ease-out;
+}
+@keyframes mg-hop {
+  40% {
+    transform: scale(1.22);
+  }
+}
+.mg-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mg-tags span {
+  padding: 4px 11px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 14px;
+  font-weight: 650;
+}
+.mg-tags .new {
+  background: #174330;
+  color: #a7ecc6;
+}
+
+/* Despacho: o pedido é um papel que leva carimbo. */
+.mg-paper {
+  position: relative;
+  padding: 18px 18px 74px;
+  border-radius: 6px;
+  background: #fbf6e8;
+  color: #1b2230;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  line-height: 1.45;
+  animation: mg-page 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes mg-page {
+  from {
+    opacity: 0;
+    transform: translateY(30px) rotate(2deg);
+  }
+}
+.mg-paper h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+.mg-paper p,
+.mg-paper ul {
+  margin: 0 0 12px;
+}
+.mg-paper ul {
+  padding-left: 20px;
+}
+.mg-paper .rule {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #e9e0c8;
+}
+.mg-paper .rule b {
+  display: block;
+}
+.mg-stamp {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  padding: 5px 13px;
+  border: 4px solid;
+  border-radius: 8px;
+  background: rgba(251, 246, 232, 0.82);
+  font-size: 23px;
+  font-weight: 820;
+  line-height: 1.2;
+  transform: rotate(-8deg);
+  animation: mg-stamp 0.24s cubic-bezier(0.3, 0, 0.7, 1);
+}
+.mg-stamp.deferir {
+  color: #1c7a49;
+}
+.mg-stamp.indeferir {
+  color: #b52a32;
+}
+.mg-stamp.completar {
+  color: #1f4f9b;
+}
+@keyframes mg-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-8deg) scale(2.3);
+  }
+}
+.mg-decide .mg-lack {
+  grid-column: 1 / -1;
+}
+
+/* Memória: as cartas viram e, nos níveis de cima, trocam de lugar. */
+.mg-deck {
+  position: relative;
+  width: 100%;
+  margin: auto;
+}
+.mg-deck button {
+  position: absolute;
+  padding: 4px;
+  border: 0;
+  background: none;
+  perspective: 700px;
+  transition:
+    left 0.65s ease-in-out,
+    top 0.65s ease-in-out;
+}
+.mg-deck span {
+  display: block;
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.36s ease;
+}
+.mg-deck .up span {
+  transform: rotateY(180deg);
+}
+.mg-deck i,
+.mg-deck img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  backface-visibility: hidden;
+}
+.mg-deck i {
+  display: grid;
+  place-items: center;
+  border: 4px solid #35527f;
+  background: #22395f;
+  color: var(--gold);
+  font-size: 32px;
+  font-style: normal;
+  font-weight: 780;
+}
+.mg-deck img {
+  padding: 8%;
+  object-fit: contain;
+  transform: rotateY(180deg);
+}
+.mg-deck .ok img {
+  box-shadow: inset 0 0 0 4px var(--ok);
+}
+.mg-deck .swap {
+  z-index: 2;
+}
+.mg-deck .swap i {
+  border-color: var(--gold);
+}
+.mg-say {
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mg-run,
+  .mg-paper,
+  .mg-stamp {
+    animation: none;
+  }
+  .mg-deck button,
+  .mg-deck span {
+    transition-duration: 0.01s;
+  }
+}
+/* Pedido comprido em tela baixa: os carimbos ficam sempre à mão, sem rolar com o tempo correndo. */
+.mg-paper + .mg-decide {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 8px 0 calc(12px + var(--safe-bottom));
+  background: var(--bg);
 }

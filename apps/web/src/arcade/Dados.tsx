@@ -88,13 +88,7 @@ class Chart implements Stage {
       const day = put(sign(q.labels[i]!, step * 0.74, 0.22, { size: 82 }), x, 0.17, 0.27, this.g);
       day.castShadow = false;
       // O número fica logo acima do dia: ninguém precisa medir a barra com os olhos.
-      const tag = put(
-        sign(String(v), Math.min(step * 0.9, 0.62), 0.34, { size: 170, bg: '#1b2f52' }),
-        x,
-        0.47,
-        0.27,
-        this.g,
-      );
+      const tag = put(sign(String(v), step * 0.74, 0.24, { size: 112 }), x, 0.42, 0.27, this.g);
       tag.castShadow = false;
       return { m, day, tag, h: v * k, at: 0 };
     });

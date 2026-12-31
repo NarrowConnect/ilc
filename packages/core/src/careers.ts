@@ -31,6 +31,7 @@ import { careerSkillRules, careerSkillsOf, perksOf } from './career-skills.js';
 import { careerChange } from './career-change.js';
 import { mySalary } from './career-salary.js';
 import { DomainError } from './errors.js';
+import { drawFresh, seenTexts, shuffle } from './seen.js';
 import { RESEARCH_ACTIVITY_CODE } from './research-activity.js';
 import type { Tx } from './ledger.js';
 import { grantReward, lockUserRewards } from './rewards.js';
@@ -181,15 +182,6 @@ interface ExamSecret {
   rounds: { correct: number; explanation: string }[];
 }
 
-const shuffle = <T>(rng: Rng, list: T[]): T[] => {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j]!, a[i]!];
-  }
-  return a;
-};
-
 async function memberOf(db: Conn, userId: string, career: string) {
   const [m] = await db
     .select()
@@ -198,7 +190,7 @@ async function memberOf(db: Conn, userId: string, career: string) {
   return m ?? null;
 }
 
-async function drawQuestions(db: Db, career: string, n: number, rng: Rng) {
+async function drawQuestions(db: Db, career: string, n: number, rng: Rng, seen: string[] = []) {
   const rows = await db
     .select()
     .from(careerQuestions)
@@ -207,7 +199,7 @@ async function drawQuestions(db: Db, career: string, n: number, rng: Rng) {
     throw new DomainError('CAREER_NO_CONTENT', 'Esta carreira ainda não tem perguntas suficientes', 409);
   const pub: ExamPublic['rounds'] = [];
   const secret: ExamSecret['rounds'] = [];
-  for (const q of shuffle(rng, rows).slice(0, n)) {
+  for (const q of drawFresh(rng, rows, n, (r) => r.question, seen)) {
     const order = shuffle(
       rng,
       q.options.map((_, i) => i),
@@ -311,7 +303,14 @@ function examActivity(
         await checkRetry(db, userId, career.id, 'promocao', now);
       }
       const n = isQuiz ? rounds : await getNumber(db, 'careers.exam_questions');
-      const { pub, secret } = await drawQuestions(db, career.id, n, rng);
+      const { pub, secret } = await drawQuestions(
+        db,
+        career.id,
+        n,
+        rng,
+        // No Quiz Profissional, a pergunta vista há pouco não volta; prova e exame sorteiam do banco inteiro.
+        isQuiz ? await seenTexts(db, userId, CAREER_ACTIVITY.quiz(career.id)) : [],
+      );
       // Prova e exame dividem o tempo total entre as questões, que o admin pode mudar em número.
       const secondsPerRound = isQuiz ? perRound : Math.max(5, Math.floor(EXAM_SECONDS / n));
       return { public: { secondsPerRound, rounds: pub }, secret: { rounds: secret } };

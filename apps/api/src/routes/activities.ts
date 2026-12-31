@@ -29,6 +29,7 @@ import {
   MINIGAME_PASS_SCORE,
   MINIGAME_REWARD,
   MINIGAMES,
+  hasLevels,
   minigameSeconds,
   type MinigameId,
 } from '@nd/shared';
@@ -69,6 +70,17 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
     const globalCap = await getNumber(ctx.db, 'economy.daily_reward_cap');
     const globalEarned = await earnedOn(ctx.db, req.user!.id, day);
     const perHit = await getNumber(ctx.db, 'rewards.quiz_daily_per_hit');
+    const userId = req.user!.id;
+    // Nível aberto, nível oferecido e melhor nota em cada um, nos jogos que têm cinco níveis.
+    const [bests, recent] = await Promise.all([arcadeBests(ctx.db, userId), arcadeRecent(ctx.db, userId)]);
+    const levels = (id: string) => {
+      const best = bests.get(id) ?? arcade.ARCADE_LEVELS.map(() => 0);
+      return {
+        level: arcade.openLevel(best),
+        offer: arcade.offerLevel(best, recent.get(id) ?? []),
+        best,
+      };
+    };
     const items = await Promise.all(
       (Object.keys(MINIGAMES) as MinigameId[]).map(async (id) => {
         const m = MINIGAMES[id];
@@ -104,22 +116,13 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
                   ),
                 ),
           ready: !hasContent || stats[id as keyof typeof stats] >= m.rounds,
+          ...(hasLevels(id) ? levels(id) : {}),
         };
       }),
     );
     // Novos mini jogos (doc 42): mesma fonte, mesmo limite de partidas pagas, com nível.
-    const userId = req.user!.id;
     if (await arcadeOpen(ctx.db, userId)) {
       const baseRewardCents = await getNumber(ctx.db, REWARD_SETTING.minigame);
-      const [bests, recent] = await Promise.all([arcadeBests(ctx.db, userId), arcadeRecent(ctx.db, userId)]);
-      const levels = (id: string) => {
-        const best = bests.get(id) ?? arcade.ARCADE_LEVELS.map(() => 0);
-        return {
-          level: arcade.openLevel(best),
-          offer: arcade.offerLevel(best, recent.get(id) ?? []),
-          best,
-        };
-      };
       const news = await Promise.all(
         arcade.ARCADE_GAMES.map(async (g) => ({
           id: g.id,

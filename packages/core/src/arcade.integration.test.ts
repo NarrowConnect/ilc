@@ -150,6 +150,23 @@ describe.skipIf(!baseUrl)('novos mini jogos no motor (integração)', () => {
     expect(((await start(2)).public as ArcadePublic).level).toBe(2);
   });
 
+  it('três derrotas seguidas: o jogo começa no nível anterior, mas o de cima segue aberto', async () => {
+    const u = await citizen();
+    await border(u, 0);
+    const lose = () => border(u, 100 + n++ * 100, 1);
+    let n = 0;
+    const next = async (level?: number) =>
+      (
+        (await startSession(db, registry, u, arcadeCode('fronteira'), { tz: TZ, now: at(5000), level }))
+          .public as ArcadePublic
+      ).level;
+    for (let i = 0; i < 2; i++) expect((await lose()).passed).toBe(false);
+    expect(await next()).toBe(2);
+    await lose();
+    expect(await next()).toBe(1);
+    expect(await next(2)).toBe(2);
+  });
+
   it('conta a melhor nota anterior, só da mesma pessoa e do mesmo nível', async () => {
     const u = await citizen();
     expect((await border(u, 0, 4)).previousBest).toBeNull();

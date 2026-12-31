@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MEMORIA_LEVELS, MEMORIA_PEEK_MS } from './memoria.js';
 
 /**
  * Mini jogos do Mundo: cada um é aberto por um prédio e usa o motor de atividades da Fase 2.
@@ -48,7 +49,7 @@ export const MINIGAMES = {
     source: 'minigame',
     rounds: 8,
     secondsPerRound: 0,
-    minSeconds: 12,
+    minSeconds: 8,
   },
 } as const;
 
@@ -82,8 +83,22 @@ export const MINIGAME_REWARD: Record<
 };
 /** Tempo para ler se acertou e a explicação, entre uma pergunta e outra. Não sai do tempo de responder. */
 export const QUIZ_READ_SECONDS = 20;
-/** Prazo total da memória (as outras usam rodadas × segundos por rodada). */
-export const MEMORY_SECONDS = 90;
+/** Jogos dos prédios com cinco níveis, abertos com as mesmas regras dos jogos em 3D (doc 42). */
+export const LEVEL_MINIGAMES = ['despacho', 'memoria'] as const;
+export type LevelMinigame = (typeof LEVEL_MINIGAMES)[number];
+export const hasLevels = (id: string): id is LevelMinigame =>
+  (LEVEL_MINIGAMES as readonly string[]).includes(id);
+/** Despacho: segundos por processo e quantos dos cinco são de documento faltando, por nível. */
+export const DESPACHO_LEVELS = [
+  { seconds: 45, missing: 0 },
+  { seconds: 42, missing: 0 },
+  { seconds: 36, missing: 0 },
+  { seconds: 45, missing: 1 },
+  { seconds: 36, missing: 2 },
+] as const;
+/** Prazo da memória no nível mais longo, com a olhada do começo (as outras usam rodadas × segundos). */
+export const MEMORY_SECONDS =
+  Math.max(...MEMORIA_LEVELS.map((l) => l.seconds)) + Math.ceil(MEMORIA_PEEK_MS / 1000);
 
 export function minigameSeconds(id: MinigameId): number {
   return id === 'memoria' ? MEMORY_SECONDS : MINIGAMES[id].rounds * MINIGAMES[id].secondsPerRound;
@@ -112,8 +127,14 @@ export const quizItemSchema = z.object({
 });
 export type QuizItem = z.infer<typeof quizItemSchema>;
 
-export const DECISIONS = ['deferir', 'indeferir'] as const;
+/** `completar` só vale nos níveis 4 e 5. A ordem é a resposta enviada: opção nova entra no fim. */
+export const DECISIONS = ['deferir', 'indeferir', 'completar'] as const;
 export type Decision = (typeof DECISIONS)[number];
+export const DECISION_LABEL: Record<Decision, string> = {
+  deferir: 'Deferir',
+  indeferir: 'Indeferir',
+  completar: 'Falta documento',
+};
 
 export const despachoItemSchema = z.object({
   title: line(100),
@@ -149,10 +170,11 @@ export const EMBLEMS = [
 
 /**
  * Nota da memória a partir das jogadas: cada jogada vira duas cartas.
- * 8 pares em até 12 jogadas = 100; cada jogada extra tira 4 pontos; par que faltou tira 12,5.
+ * 8 pares em até 12 jogadas = 100; cada jogada extra tira 4 pontos; par que faltou tira 12,5. Com menos
+ * pares, a folga diminui e a jogada extra pesa mais, na mesma proporção. `slack` são jogadas livres a mais.
  */
-export function memoryScore(pairsFound: number, moves: number, pairs = 8): number {
+export function memoryScore(pairsFound: number, moves: number, pairs = 8, slack = 0): number {
   const base = (pairsFound / pairs) * 100;
-  const extra = Math.max(0, moves - (pairs + 4));
-  return Math.max(0, Math.min(100, Math.round(base - extra * 4)));
+  const extra = Math.max(0, moves - (pairs * 1.5 + slack));
+  return Math.max(0, Math.min(100, Math.round(base - extra * (32 / pairs))));
 }

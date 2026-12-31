@@ -52,6 +52,8 @@ Todos pagam como mini jogo comum: `rewards.minigame`, dentro de `limits.minigame
 | 3 | Coleta e saúde | `0065_coleta_e_saude` | Na `main` em 28/12/2026 |
 | 4 | Ônibus e táxi | `0066_onibus_e_taxi` | Na `main` em 28/12/2026 |
 
+> **Desde 31/12/2026** os jogos têm cinco níveis, regras novas e escolha de nível. Onde houver diferença, vale o [doc 63](63_NIVEIS_DOS_MINI_JOGOS.md).
+
 ### Etapa 1: aviões por nível e posts automáticos
 
 - **Aviões:** os modelos estão em `world/aircraft.ts` (`FLEET`, por nível). `Airfield` recebe o nível, e no III as vagas ficam mais afastadas (`gatesOf`). O avião da faixa (`plane.ts`) troca no voo seguinte à subida de nível. A cor continua sendo a do país do pedido. Só visual.

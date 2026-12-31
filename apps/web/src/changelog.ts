@@ -18,6 +18,20 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'cinco-niveis',
+    art: 'memoria',
+    title: 'Cinco níveis nos mini jogos',
+    text: 'Escolha o nível e descubra uma regra nova nos níveis 4 e 5 de cada jogo.',
+    route: '/jogos',
+  },
+  {
+    id: 'quizzes-novos',
+    art: 'escola',
+    title: 'Mais perguntas nos quizzes',
+    text: 'O Quiz Diário tem 100 perguntas, e as que você viu há pouco não voltam.',
+    route: '/jogos#quiz_diario',
+  },
+  {
     id: 'obra-a-vista',
     art: 'obras',
     title: 'Um menu para a cidade',

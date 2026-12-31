@@ -61,6 +61,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Constituição para ler e hino                              | `docs/54_CONSTITUICAO_E_HINO.md`                                         |
 | Feira Nacional: fases, peças, ajudas e dificuldade        | `docs/55_FEIRA_NACIONAL.md`                                              |
 | Balões da Praça e peças comuns dos mapas de fases         | `docs/56_BALOES_DA_PRACA.md`                                             |
+| Cinco níveis e regras novas dos mini jogos                | `docs/63_NIVEIS_DOS_MINI_JOGOS.md`                                       |
 | Pesquisa por aba: perguntas, painel e nova rodada         | `docs/60_PESQUISA_POR_ABA.md`                                            |
 | Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)   | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
 | Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |
@@ -210,7 +211,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Mundo piloto **aprovado**, com editor, popup e tela completa;
   - terrenos dos cidadãos (CNP) no mapa;
   - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`); tudo que tem formato de quiz ou prova corrige na hora por `instantFeedback`, com `useRounds` e `Verdict` na tela (doc 10);
-  - 18 mini jogos em 3D nos prédios (docs 42 e 57), com três níveis e o interruptor `arcade.open`; jogo novo entra em `ARCADE_GAMES` e ganha miniatura em `art/mini`, e a tela nunca tem regra própria;
+  - 18 mini jogos em 3D nos prédios (docs 42, 57 e 63), com cinco níveis, que a pessoa escolhe entre os abertos, e o interruptor `arcade.open`; jogo novo entra em `ARCADE_GAMES` e ganha miniatura em `art/mini`, e a tela nunca tem regra própria;
   - Feira Nacional com mapa de 40 fases (doc 55): `ArcadeGame.phases` faz o `level` ser a fase; vencer vale sempre 100 e as estrelas saem dos pontos; ajudas só se ganham jogando, nunca com Đ;
   - Balões da Praça com mapa de 40 fases (doc 56): tocar na fila escolhe o balão, especiais se juntam; jogo novo com fases usa `phases.ts`, `phase-book.tsx`, `phase-ui.tsx` e `PhaseMap.tsx`, nunca cópia;
   - dois jogos por carreira (doc 43), em `CAREER_GAMES`: só para quem está nela, rendem XP e cumprem a missão, nunca pagam Đ por partida;
