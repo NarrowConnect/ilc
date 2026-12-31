@@ -60,6 +60,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/60_PESQUISA_POR_ABA.md`](docs/60_PESQUISA_POR_ABA.md)                                   | Pesquisa por aba: perguntas, painel da administração e como abrir outra rodada                      |
 | [`docs/62_MECANICAS_A_VISTA.md`](docs/62_MECANICAS_A_VISTA.md)                                 | Menu da cidade no Mundo, folha Mais em grupos e trabalho à vista                                    |
 | [`docs/63_NIVEIS_DOS_MINI_JOGOS.md`](docs/63_NIVEIS_DOS_MINI_JOGOS.md)                         | Cinco níveis e regras novas dos mini jogos                                                          |
+| [`docs/64_IDENTIDADE_VISUAL.md`](docs/64_IDENTIDADE_VISUAL.md)                                 | Identidade visual própria: protótipo (proposta)                                                     |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                                       | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

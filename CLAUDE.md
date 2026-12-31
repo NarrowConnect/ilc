@@ -62,6 +62,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Feira Nacional: fases, peças, ajudas e dificuldade        | `docs/55_FEIRA_NACIONAL.md`                                              |
 | Balões da Praça e peças comuns dos mapas de fases         | `docs/56_BALOES_DA_PRACA.md`                                             |
 | Cinco níveis e regras novas dos mini jogos                | `docs/63_NIVEIS_DOS_MINI_JOGOS.md`                                       |
+| Identidade visual própria: protótipo (proposta)           | `docs/64_IDENTIDADE_VISUAL.md`                                           |
 | Pesquisa por aba: perguntas, painel e nova rodada         | `docs/60_PESQUISA_POR_ABA.md`                                            |
 | Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)   | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
 | Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |

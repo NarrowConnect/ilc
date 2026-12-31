@@ -1824,6 +1824,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega.
 - **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, com a manutenção ligada; teste em celular; imagens novas dos emblemas da Memória, na próxima etapa.
 
+## 2026-12-31 — Identidade visual própria: protótipo
+
+- **Pedido do dono:** usar o Figma e o Claude Design para criar um design único, que pareça feito à mão em cada interface, interação e ação. Por agora, só um protótipo.
+- **Feito:** protótipo tocável com oito telas e uma prancha de peças no Claude Design, e 14 quadros em camadas editáveis no Figma ([doc 64](64_IDENTIDADE_VISUAL.md)).
+- **Escolha nossa:** a ideia da repartição, com papel, carimbo e selo, em que cada ação deixa uma marca. Parte do Despacho, que o dono aprovou.
+- **Onde:** `scripts/prototipos/identidade/`. Nada mudou no aplicativo.
+- **Pendente:** o dono dizer se a direção serve; medir em celular fraco.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

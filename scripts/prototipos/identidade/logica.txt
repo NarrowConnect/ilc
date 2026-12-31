@@ -1,0 +1,65 @@
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const s = p.start || 'inicio';
+    this.state = { t: s, selos: [1, 0, 1, 0, 0, 1], like: 0, carta: 1, tele: 0, obra: s === 'mundo' ? 1 : 0, tij: 5, tr: 0, gov: 0, op: null, voto: 0, bal: 0, lacre: 0, ok: 0, ponto: 0, pasta: 2, caso: 0, fase: '', hit: '', est: [0, 0, 0], fim: 0, festa: 0 };
+    this.ts = [];
+  }
+  componentWillUnmount() { this.ts.forEach(clearTimeout); }
+  dep(ms, f) { this.ts.push(setTimeout(f, ms)); }
+  toque(n) { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} }
+  ir(t, mais) { this.setState({ t, tele: 0, tr: 0, bal: 0, festa: 0, ...(mais || {}) }); }
+  julga(q) {
+    const s = this.state; if (s.fase || s.hit) return;
+    this.setState({ hit: q });
+    this.dep(310, () => { const certo = (this.state.caso === 1 ? 'B' : 'A') === q; this.toque(certo ? 35 : [30, 40, 30]);
+      const est = this.state.est.slice(); if (certo) est[this.state.caso] = 1; this.setState({ fase: certo ? 'certo' : 'erro', mk: q, est }); });
+    this.dep(640, () => this.setState({ hit: '' }));
+  }
+  renderVals() {
+    const s = this.state, on = (c) => (c ? 'on' : ''), vai = (c) => (c ? 'vai' : ''), v = {};
+    const telas = ['inicio', 'plano', 'mundo', 'conflito', 'governo', 'cidadao', 'mais', 'jogo'];
+    telas.forEach((t) => { v['t_' + t] = s.t === t; v[t] = () => this.ir(t); });
+    v.mundo = () => this.ir('mundo', { obra: 0 });
+    v.jogo = () => this.ir('jogo', { caso: 0, fase: '', hit: '', est: [0, 0, 0], fim: 0 });
+    v.irVotar = () => this.ir('governo', { gov: 0 }); v.irObra = () => this.ir('mundo', { obra: 1 });
+    v.sair = () => this.ir('plano'); v.nada = () => this.toque(8);
+    v.comMenu = s.t !== 'jogo';
+    ['inicio', 'mundo', 'conflito', 'governo', 'cidadao', 'mais'].forEach((t, i) => { v['n' + i] = on(s.t === t || (t === 'inicio' && s.t === 'plano')); });
+    // avisos
+    v.temCarta = !!s.carta; v.tele = on(s.tele); v.telegrama = () => this.setState({ tele: 1 }); v.fechaTele = () => this.setState({ tele: 0, carta: 0 });
+    v.like = on(s.like); v.likes = 12 + s.like; v.curtir = () => { this.toque(20); this.setState({ like: s.like ? 0 : 1 }); };
+    // selos
+    v.feitos = s.selos.filter(Boolean).length; v.completo = v.feitos === 6; v.festa = s.festa ? 'solta' : '';
+    s.selos.forEach((x, i) => { v['s' + i] = on(x); v['selo' + i] = () => { if (s.selos[i]) return; if (i === 1) return v.jogo(); this.toque(30); const n = s.selos.slice(); n[i] = 1; this.setState({ selos: n, festa: n.every(Boolean) ? 1 : 0 }); }; });
+    // obra
+    v.semObra = !s.obra; v.obra = !!s.obra; v.abreObra = () => this.setState({ obra: 1, tr: 0 }); v.fechaObra = () => this.setState({ obra: 0 });
+    for (let i = 0; i < 8; i++) v['b' + i] = on(i < s.tij);
+    v.postos = s.tij; v.faltaTijolo = s.tij < 8; v.pronta = s.tij >= 8; v.pronto = on(s.sel); v.tranco = s.tr ? 'tranco' : ''; v.festaObra = s.sel ? 'solta' : '';
+    v.tijolo = () => { if (s.tij > 7) return; const n = s.tij + 1; this.setState({ tij: n, tr: 0 }); this.dep(20, () => this.setState({ tr: 1 })); this.dep(240, () => this.toque(25)); if (n === 8) this.dep(620, () => { this.toque(45); this.setState({ sel: 1 }); }); };
+    v.refazObra = () => this.setState({ tij: 5, sel: 0, tr: 0 });
+    // ordem
+    v.lacre = vai(s.lacre); v.fechado = !s.lacre; v.aberto = s.lacre === 2 && !s.ok; v.foiCumprido = !!s.ok; v.cumprido = on(s.ok);
+    v.rompe = () => { if (s.lacre) return; this.toque(30); this.setState({ lacre: 1 }); this.dep(850, () => this.setState({ lacre: 2 })); };
+    v.cumpre = () => { this.toque(40); this.setState({ ok: 1 }); }; v.refazOrdem = () => this.setState({ lacre: 0, ok: 0 });
+    // governo
+    [0, 1, 2].forEach((i) => { v['gov' + i] = () => this.setState({ gov: i, bal: 0 }); v['gc' + i] = s.gov === i ? '#A4CDEE' : ['#6F9CC6', '#6793BD', '#7BA7CF'][i]; v['gv' + i] = s.gov === i; v['op' + i] = () => { if (!s.voto) { this.toque(12); this.setState({ op: i, bal: 0 }); } }; v['x' + i] = on(s.op === i); });
+    v.vota = vai(s.voto === 1); v.naoVotou = s.voto < 2; v.votou = s.voto === 2; v.semEscolha = s.op === null && s.voto < 2; v.escolheu = s.op !== null && s.voto < 2;
+    v.balanco = s.bal ? 'nega' : ''; v.balanca = () => { this.setState({ bal: 0 }); this.dep(20, () => this.setState({ bal: 1 })); };
+    v.votar = () => { if (s.voto) return; this.setState({ voto: 1 }); this.dep(520, () => this.toque(30)); this.dep(800, () => this.setState({ voto: 2 })); }; v.refazVoto = () => this.setState({ voto: 0, op: null });
+    // cidadão
+    v.furo = on(s.ponto); v.semPonto = !s.ponto; v.comPonto = !!s.ponto; v.saldo = s.ponto ? '580' : '570'; v.festaPonto = s.ponto ? 'solta' : '';
+    v.ponto = () => { this.toque(35); this.setState({ ponto: 1 }); }; v.refazPonto = () => this.setState({ ponto: 0 });
+    // pastas: 0 atrás, 2 na frente; puxar uma desce as que estão na frente
+    [0, 1, 2].forEach((i) => { v['py' + i] = i > s.pasta ? 304 : 0; v['po' + i] = i === s.pasta ? 1 : 0; v['pasta' + i] = () => { this.toque(12); this.setState({ pasta: i }); }; });
+    // despacho
+    v.jogando = !s.fim; v.fimJogo = !!s.fim; [0, 1, 2].forEach((i) => { v['c' + i] = s.caso === i; v['e' + i] = on(s.est[i]); });
+    v.hA = vai(s.hit === 'A'); v.hB = vai(s.hit === 'B'); v.deferir = () => this.julga('A'); v.indeferir = () => this.julga('B');
+    v.mA = on(s.fase && s.mk === 'A'); v.mB = on(s.fase && s.mk === 'B'); v.julgado = !!s.fase && !s.hit; v.abalo = s.fase === 'erro' ? 'nega' : s.fase ? 'tranco' : ''; v.festaJogo = s.fase === 'certo' ? 'solta' : '';
+    v.nota = s.fase === 'certo' ? 'Isso! Bem despachado.' : s.caso === 1 ? 'Faltava a assinatura.' : 'Estava tudo completo.'; v.corNota = s.fase === 'certo' ? '#A6D6A4' : '#F3AEBB';
+    v.seguinte = s.caso < 2 ? 'Próximo pedido' : 'Ver o resultado'; v.proximo = () => { if (s.hit) return; s.caso < 2 ? this.setState({ caso: s.caso + 1, fase: '' }) : this.setState({ fim: 1, fase: '' }); };
+    const n = s.est.filter(Boolean).length; v.titulo = ['Quase!', 'Boa!', 'Muito bom!', 'Perfeito!'][n]; v.resumo = n + (n === 1 ? ' pedido certo' : ' pedidos certos') + ' em 3.';
+    v.selaJogo = () => { const x = s.selos.slice(); x[1] = 0; this.ir('plano', { selos: x }); this.dep(420, () => { this.toque(30); const y = this.state.selos.slice(); y[1] = 1; this.setState({ selos: y, festa: y.every(Boolean) ? 1 : 0 }); }); }; v.deNovo = v.jogo;
+    return v;
+  }
+}
