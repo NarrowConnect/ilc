@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { BusFront, Check, Eraser, Route } from 'lucide-react';
 import { useState, type PointerEvent } from 'react';
+import { motor, hit } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { onibusNovo } from '../world/service-models';
@@ -107,6 +108,7 @@ class Lines implements Stage {
     for (const [c, o] of this.stops)
       (o.plate.material as THREE.MeshBasicMaterial).color.set(on.has(c) ? '#8fd6a8' : '#ffffff');
   }
+  private engine = motor();
   private frame(dt: number) {
     this.t += dt;
     let i = 0;
@@ -114,6 +116,7 @@ class Lines implements Stage {
     if (this.ride < 0) return;
     const was = Math.floor(this.ride);
     this.ride += dt / PACE;
+    this.engine.set(this.ride < this.path.length ? 0.45 : null);
     const path = this.path;
     const k = Math.min(path.length - 1, this.ride);
     const n = Math.min(path.length - 2, Math.floor(k));
@@ -125,7 +128,7 @@ class Lines implements Stage {
       const stop = this.stops.get(path[Math.floor(k)]!);
       if (stop?.folk.visible) {
         stop.folk.visible = false;
-        play('certo');
+        hit();
       }
     }
     if (this.ride > path.length + 3) this.shell().finish(this.moves);
@@ -168,7 +171,10 @@ class Lines implements Stage {
     this.tip.visible = false;
   }
   resize = () => this.s.resize();
-  dispose = () => this.s.dispose();
+  dispose = () => {
+    this.engine.stop();
+    this.s.dispose();
+  };
 }
 
 export function Trajeto({ board }: GameProps<arcade.TrajetoPublic>) {

@@ -94,6 +94,55 @@ const paper: Happening = {
   every: [4, 10],
   make: ({ hiss }, at) => hiss(3200, at, rnd(0.18, 0.4), 0.014, { to: 2200, q: 0.5 }),
 };
+const crackle: Happening = {
+  every: [0.55, 1.4],
+  make: ({ hiss }, at) => {
+    for (let i = 0, t = at; i < 4; i++, t += rnd(0.03, 0.2)) hiss(rnd(1200, 3200), t, 0.02, 0.06, { q: 2 });
+  },
+};
+/** Seta do carro: liga por alguns segundos e apaga. */
+const blinker: Happening = {
+  every: [7, 13],
+  make: ({ note }, at) => {
+    for (let i = 0; i < 6; i++) note(i % 2 ? 1050 : 1350, at + i * 0.36, 0.022, 'square', 0.012);
+  },
+};
+/** Sinal de parada pedido por um passageiro. */
+const stopBell: Happening = {
+  every: [14, 28],
+  make: ({ note }, at) => [1047, 2889].forEach((f, i) => note(f, at, 0.5, 'sine', 0.022 / (i * 2 + 1))),
+};
+const heartbeat: Happening = {
+  every: [1.1, 1.1],
+  make: ({ note }, at) => note(988, at, 0.07, 'sine', 0.009),
+};
+const steps: Happening = {
+  every: [5, 11],
+  make: ({ hiss }, at) => {
+    for (let i = 0; i < 5; i++) hiss(900, at + i * 0.42, 0.045, 0.03, { q: 1.5 });
+  },
+};
+const farSiren: Happening = {
+  every: [12, 24],
+  make: ({ note }, at) => {
+    for (let i = 0; i < 6; i++) note(i % 2 ? 494 : 622, at + i * 0.42, 0.42, 'sine', 0.009);
+  },
+};
+/** Compressor do caminhão de lixo. */
+const crusher: Happening = {
+  every: [8, 16],
+  make: ({ note, hiss }, at) => {
+    note(170, at, 1.3, 'sawtooth', 0.012, 235);
+    hiss(2600, at + 1.35, 0.35, 0.03, { to: 1300 });
+  },
+};
+const lorry: Happening = {
+  every: [5, 11],
+  make: ({ hiss, note }, at) => {
+    hiss(620, at, 2.4, 0.05, { to: 360 });
+    note(120, at, 2.2, 'sawtooth', 0.01, 88);
+  },
+};
 const typing: Happening = {
   every: [3, 8],
   make: ({ hiss }, at) => {
@@ -176,6 +225,14 @@ export type SceneId =
   | 'agua'
   | 'radar'
   | 'arquivo'
+  | 'onibus'
+  | 'taxi'
+  | 'estrada'
+  | 'cruzamento'
+  | 'madrugada'
+  | 'incendio'
+  | 'hospital'
+  | 'doca'
   | 'guerra'
   | 'guerraSeca'
   | 'guerraChuva'
@@ -217,6 +274,40 @@ export const SCENES: Record<SceneId, Scene> = {
   },
   radar: { layers: [room(0.024)], hum: [98, 0.008], events: [sweep, radio] },
   arquivo: { layers: [room(0.03)], hum: [62, 0.012], events: [drip, creak, { ...paper, every: [9, 20] }] },
+  onibus: {
+    layers: [{ filter: 'bandpass', f: 420, q: 0.6, vol: 0.035, sway: [0.31, 0.3] }],
+    hum: [92, 0.012],
+    events: [stopBell, { ...voice, every: [4, 10] }],
+  },
+  taxi: {
+    layers: [{ filter: 'bandpass', f: 480, q: 0.6, vol: 0.03, sway: [0.21, 0.35] }],
+    hum: [104, 0.009],
+    events: [blinker, radio, { ...horn, every: [14, 30] }],
+  },
+  estrada: { layers: [wind(0.04, 560), { filter: 'lowpass', f: 240, vol: 0.04 }], events: [lorry, bird] },
+  cruzamento: {
+    layers: [
+      { filter: 'lowpass', f: 260, vol: 0.05 },
+      { filter: 'bandpass', f: 560, q: 0.8, vol: 0.02, sway: [0.17, 0.5] },
+    ],
+    events: [{ ...car, every: [2.5, 6] }, { ...horn, every: [5, 13] }, voice],
+  },
+  madrugada: {
+    layers: [wind(0.022, 340)],
+    events: [crusher, { ...cricket, every: [1.6, 3.4] }, { ...bird, every: [7, 15] }],
+  },
+  incendio: {
+    layers: [
+      { filter: 'bandpass', f: 1700, q: 0.4, vol: 0.022, sway: [0.4, 0.25] },
+      { filter: 'lowpass', f: 420, vol: 0.05, sway: [0.7, 0.4] },
+    ],
+    events: [crackle, crackle, farSiren],
+  },
+  hospital: { layers: [room(0.022), crowd(0.012)], events: [heartbeat, steps, { ...voice, every: [6, 14] }] },
+  doca: {
+    layers: [wind(0.02), sea],
+    events: [{ ...lorry, every: [9, 18] }, { ...hammer, every: [8, 16] }, voice],
+  },
   guerra: { layers: [wind(0.045, 380), sea], events: [drums, { ...bird, every: [14, 30] }] },
   guerraSeca: { layers: [wind(0.07, 560), sea], events: [drums] },
   guerraChuva: {
@@ -237,10 +328,10 @@ export const GAME_SCENES: Record<arcade.ArcadeId, SceneId> = {
   feira: 'feira',
   baloes: 'praca',
   corrida: 'rua',
-  carga: 'rua',
+  carga: 'estrada',
   dados: 'laboratorio',
   rede: 'agua',
-  bau: 'fabrica',
+  bau: 'doca',
   preco: 'feira',
   contradicao: 'sala',
   campo: 'campo',
@@ -251,17 +342,17 @@ export const GAME_SCENES: Record<arcade.ArcadeId, SceneId> = {
   acordo: 'sala',
   radar: 'radar',
   pistas: 'cidadeDia',
-  transito: 'rua',
-  fumaca: 'agua',
+  transito: 'cruzamento',
+  fumaca: 'incendio',
   vistoria: 'fabrica',
-  coleta: 'rua',
+  coleta: 'madrugada',
   separacao: 'fabrica',
-  plantao: 'sala',
+  plantao: 'hospital',
   raiox: 'laboratorio',
-  trajeto: 'rua',
-  ponto: 'rua',
-  indicacao: 'rua',
-  troco: 'rua',
+  trajeto: 'praca',
+  ponto: 'onibus',
+  indicacao: 'taxi',
+  troco: 'taxi',
 };
 export const cityScene = (hour: number): SceneId => (hour >= 6 && hour < 18.5 ? 'cidadeDia' : 'cidadeNoite');
 /** Com batalha no mapa, ouve-se a artilharia; sem ela, o tempo da temporada. */
@@ -442,7 +533,7 @@ export function useHymnCut(on: boolean) {
 /** A cena que toca agora, para a conferência. */
 export const nowPlaying = () => playing?.id ?? null;
 
-/** Motor do caminhão: o tom sobe com a velocidade. `set(null)` cala. */
+/** Motor do caminhão, do ônibus e do táxi: o tom sobe com a velocidade. `set(null)` cala. */
 export function motor() {
   let on: { o: OscillatorNode; g: GainNode; b: Bus } | null = null;
   return {
@@ -455,7 +546,8 @@ export function motor() {
         const g = b.ctx.createGain();
         o.type = 'sawtooth';
         w.type = 'lowpass';
-        w.frequency.value = 360;
+        // O alto-falante do celular não faz o grave: são os harmônicos que contam que há um motor.
+        w.frequency.value = 900;
         g.gain.value = 0;
         o.connect(w).connect(g).connect(b.fx);
         o.start();

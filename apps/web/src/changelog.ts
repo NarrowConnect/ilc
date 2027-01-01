@@ -18,6 +18,13 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'sons-dos-jogos',
+    art: 'feira',
+    title: 'Sons novos nos mini jogos',
+    text: 'Ouça a diferença entre bom, quase e perfeito, e o tom que sobe a cada acerto seguido.',
+    route: '/jogos',
+  },
+  {
     id: 'quase-perfeito',
     art: 'obras',
     title: 'Falta pouco para o perfeito',

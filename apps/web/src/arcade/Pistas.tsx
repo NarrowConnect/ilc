@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Search, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, ease, flat, put, Scene3D, sign, THREE, town } from './kit';
@@ -203,7 +204,8 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
     moves.current[at] = list;
     setTried(list);
     block.current?.mark(i, ok);
-    play(ok ? 'certo' : 'erro');
+    if (!ok) miss();
+    else hit(praiseTry(list.length));
     if (ok) {
       setHits(hits + 1);
       say(praiseTry(list.length), list.length > 1 ? `Na ${list.length}ª tentativa` : 'De primeira');

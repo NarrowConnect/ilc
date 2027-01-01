@@ -8,7 +8,7 @@ import { cargaRoute, routeLength, type P2 } from './route';
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { PRAISE, praiseOf } from './praise';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
-import { motor } from '../sound';
+import { hit, motor } from '../sound';
 
 const { CARGA, CARGA_LOADS, cargaStart, cargaTick, cargaRisk } = arcade;
 /** Uma quadra tem 7 metros de cena. */
@@ -246,7 +246,7 @@ class Drive implements Stage {
         buzz(120);
       }
       if (s.stage !== this.old.stage) {
-        play('certo');
+        hit();
         buzz(40);
         this.route();
       }

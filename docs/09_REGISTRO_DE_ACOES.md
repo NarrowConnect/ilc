@@ -1833,6 +1833,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega.
 - **Pendente:** deploy do `ilc`; teste em celular.
 
+## 2026-12-31 — Sons novos dos mini jogos
+
+- **Pedido do dono:** perguntou se os sons precisavam de revisão e, com a lista em mãos, pediu para criá-los.
+- **Feito:** som próprio para "Quase!", "Foi por pouco", "Bom", "Quase perfeito" e "Perfeito"; acertos seguidos sobem de tom; cada jogo acerta com o seu material; tique nos últimos segundos; carimbo, erro, encaixe e desabamento mais fortes no celular; oito fundos novos e motor em mais quatro jogos ([doc 44](44_SONS.md), seção 8).
+- **Corrigido junto:** a Mesa do Banco mostrava "Bom!" e tocava o som de erro nas notas de 60 a 79.
+- **Onde:** `sound/hits.ts`, `effects.ts`, `ambient.ts`, telas de `arcade`, `rounds.tsx` e `Minigame.tsx`. Só o site: sem API, sem migration e sem APK novo.
+- **Conferido:** volume medido em simulação de alto-falante pequeno e toques ao acaso nos 30 jogos, sem erro. Ninguém ouviu ainda em celular.
+- **Pendente:** o dono ouvir na página de comparação; autorização para a `main`; deploy do `ilc`.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

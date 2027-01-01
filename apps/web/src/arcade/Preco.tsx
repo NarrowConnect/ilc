@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Cloud, CloudRain, Croissant, Minus, Newspaper, Plus, Star, Sun, Users } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { tap } from '../spy/tap';
 import {
@@ -265,8 +266,10 @@ export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
     play('sino');
     const grade = arcade.precoGrade(d, price);
     timer.current = setTimeout(() => {
-      play(grade >= 60 ? 'certo' : 'erro');
-      say(praiseOf(grade));
+      const how = praiseOf(grade);
+      if (how && how !== 'pouco') hit(how);
+      else miss(how === 'pouco');
+      say(how);
     }, 1500);
   };
   const next = () => {

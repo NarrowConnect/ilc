@@ -1,7 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Check, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { play } from '../spy/sound';
+import { hit, miss } from '../sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, ball, beam, box, C, cap, cyl, flat, mesh, put, Scene3D, sign, THREE } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
@@ -359,7 +359,8 @@ export function Vistoria({ board }: GameProps<arcade.VistoriaPublic>) {
     const list = [...marked, i];
     const ok = board.items[i]!.risk;
     setMarked(list);
-    play(ok ? 'certo' : 'erro');
+    if (ok) hit();
+    else miss();
     if (!ok) buzz(60);
     if (ok && hits + 1 >= total) timer.current = setTimeout(() => shell.finish(list), 1900);
   };

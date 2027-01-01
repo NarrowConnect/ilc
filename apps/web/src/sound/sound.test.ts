@@ -3,6 +3,7 @@ import { SERVICE_IDS } from '@nd/shared';
 import { cityScene, GAME_SCENES, SCENES, SERVICE_SCENES, warScene } from './ambient';
 import { SOUNDS } from './effects';
 import { readPrefs, type Pen } from './engine';
+import { drawHit, GAME_VOICES, lift, nextRun, tickSound, VOICES, type How, type Voice } from './hits';
 
 const store = (o: Record<string, string>) => ({ getItem: (k: string) => o[k] ?? null });
 /** Anota o que cada som pede ao aparelho: valor fora do que ele aceita quebraria só no celular. */
@@ -77,5 +78,34 @@ describe('som do aplicativo (doc 44)', () => {
     expect(warScene('tempestades', 0)).toBe('guerraChuva');
     expect(warScene('tempestades', 2)).toBe('batalha');
     expect(warScene(undefined, 0)).toBe('guerra');
+  });
+  it('acerto de qualquer material é curto, mesmo no tom mais alto', () => {
+    for (const voice of Object.keys(VOICES) as Voice[])
+      for (const how of ['certo', 'perfeito', 'quase', 'bom', 'pouco'] as How[]) {
+        const { calls, pen } = spy();
+        drawHit(pen, voice, how, 99);
+        sane(calls);
+        expect(Math.max(...calls.map((c) => c.at + c.len)), `${voice} ${how}`).toBeLessThan(1);
+      }
+    expect(Object.keys(GAME_VOICES).sort()).toEqual(Object.keys(GAME_SCENES).sort());
+  });
+  it('acertos seguidos sobem de tom até uma oitava; o "bom" segura e o "foi por pouco" recomeça', () => {
+    const tones = [0, 1, 2, 3, 4, 5, 6, 7].map(lift);
+    expect(tones).toEqual([...tones].sort((a, b) => a - b));
+    expect([lift(0), lift(7), lift(50)]).toEqual([1, 2, 2]);
+    expect((['certo', 'perfeito', 'quase', 'bom', 'pouco'] as How[]).map((h) => nextRun(3, h))).toEqual([
+      4, 4, 4, 3, 0,
+    ]);
+  });
+  it('o tempo só soa no fim, e muda nos três últimos segundos', () => {
+    expect([30, 11, 10, 4, 3, 1, 0].map((s) => tickSound(s, 10))).toEqual([
+      null,
+      null,
+      'tique',
+      'tique',
+      'tiqueFinal',
+      'tiqueFinal',
+      null,
+    ]);
   });
 });

@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Check, House } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { hit } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, ball, box, C, cyl, ease, flat, mesh, put, Scene3D, THREE, town } from './kit';
@@ -156,7 +157,7 @@ export function Rede({ board }: GameProps<arcade.RedePublic>) {
     play('chave');
     buzz(8);
     const f = arcade.redeFlow(board, pipes.current);
-    if (f.homes.filter(Boolean).length > homes) play('certo');
+    if (f.homes.filter(Boolean).length > homes) hit();
     setFlow(f);
     if (arcade.redeDone(f)) {
       over.current = true;

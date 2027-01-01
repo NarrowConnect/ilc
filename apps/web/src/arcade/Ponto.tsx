@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { ChevronsRight, MapPin, OctagonMinus, Users } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { motor, hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz } from '../spy/tap';
 import { onibusNovo } from '../world/service-models';
@@ -166,6 +167,7 @@ class Street implements Stage {
     }
     s.run((dt) => this.frame(dt));
   }
+  private engine = motor();
   private frame(dt: number) {
     const { p, state: st, s } = this;
     const { live, clock } = this.shell();
@@ -184,6 +186,7 @@ class Street implements Stage {
     const part = live && !st.doors ? ((ms * PONTO.hz) / 1000 - st.t) / PONTO.hz : 0;
     const x = (st.x + st.v * Math.max(0, Math.min(0.04, part))) * U;
     this.bus.position.x = x;
+    this.engine.set(live && !this.end ? Math.min(1, st.v / PONTO.max) : null);
     if (this.rain) this.rain.position.set(x, -((ms / 95) % RAIN), 0);
     s.scene.position.x = -x;
     s.light([x - 4 - x, 9, 7], [0, 0, 0]);
@@ -207,10 +210,14 @@ class Street implements Stage {
     (this.zones[i]!.material as THREE.MeshBasicMaterial).color.set(
       m === 2 ? '#43d17a' : m ? '#f08a3c' : '#d4463e',
     );
-    play(m ? 'certo' : 'erro');
-    if (m < 2) buzz(60);
+
     // O tranco vale metade; na faixa, diz o quanto a porta chegou perto do meio.
     const how = praiseStop(this.state.x - this.p.stops[i]!.at, this.p.zone);
+    if (m === 1) play('freada');
+    else if (m) play('ar');
+    if (m) hit(m === 2 ? how : 'pouco');
+    else miss();
+    if (m < 2) buzz(60);
     this.tell({
       mark: m,
       at: i,
@@ -225,7 +232,10 @@ class Street implements Stage {
     this.moves.push([this.state.t, k]);
   }
   resize = () => this.s.resize();
-  dispose = () => this.s.dispose();
+  dispose = () => {
+    this.engine.stop();
+    this.s.dispose();
+  };
 }
 
 export function Ponto({ board, level }: GameProps<arcade.PontoPublic>) {

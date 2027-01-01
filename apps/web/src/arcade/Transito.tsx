@@ -2,6 +2,7 @@ import { arcade } from '@nd/shared';
 import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Bus, Car, Siren } from 'lucide-react';
 import { useState } from 'react';
 import { Mb } from '../world/models';
+import { hit } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import {
@@ -224,7 +225,7 @@ class Crossing implements Stage {
       );
     else if (clear) this.tell.note({ text: 'Rua livre!', tone: 'ok' });
     else if (p.cars[i]![2] === 2) this.tell.note({ text: 'Ônibus: vale 3', tone: 'ok' });
-    if (saved || clear) play('certo');
+    if (saved || clear) hit();
     if (clear) this.row = 0;
     else this.row += st.queues[r.road]!.length ? 1 : 0;
   }

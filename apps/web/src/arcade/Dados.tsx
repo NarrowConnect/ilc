@@ -1,7 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Check, CheckCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { play } from '../spy/sound';
+import { hit, miss } from '../sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, ease, put, Scene3D, sign, THREE, town } from './kit';
 import { Chip, Clock, Gap, Hud } from './Shell';
@@ -134,7 +134,8 @@ export function Dados({ board }: GameProps<arcade.DadosPublic>) {
     moves.current[at] = i;
     chart.current?.mark(want, true);
     if (!ok) chart.current?.mark(i, false);
-    play(ok ? 'certo' : 'erro');
+    if (ok) hit();
+    else miss();
     buzz(ok ? 12 : 60);
     if (ok) setHits(hits + 1);
     const l = q.labels[want];

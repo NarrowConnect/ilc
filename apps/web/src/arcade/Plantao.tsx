@@ -1,7 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Clock3, HeartPulse } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { play } from '../spy/sound';
+import { hit, miss } from '../sound';
 import { buzz, tap } from '../spy/tap';
 import {
   bake,
@@ -198,10 +198,12 @@ export function Plantao({ board }: GameProps<arcade.PlantaoPublic>) {
     moves.current.push(i);
     setPicked(i);
     room.current?.call(want);
-    play(ok ? 'certo' : 'erro');
+    const near = !ok && plantaoRush(list[i]!) === plantaoRush(best);
+    if (ok) hit();
+    else miss(near);
     if (ok) setHits(hits + 1);
     else buzz(60);
-    if (!ok && plantaoRush(list[i]!) === plantaoRush(best)) say('pouco', 'A pressa era a mesma', 'Quase!');
+    if (near) say('pouco', 'A pressa era a mesma', 'Quase!');
     timer.current = setTimeout(
       () => {
         if (at + 1 >= board.rounds.length) return shell.finish(moves.current);

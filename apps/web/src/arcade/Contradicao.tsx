@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { CheckCheck, Gavel, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, ease, HAIRS, person, put, Scene3D, SKINS, THREE } from './kit';
@@ -108,7 +109,7 @@ export function Contradicao({ board }: GameProps<arcade.ContradicaoPublic>) {
     moves.current[at] = i;
     setPicked(i);
     play('carimbo');
-    setTimeout(() => play(ok ? 'certo' : 'erro'), 140);
+    setTimeout(() => (ok ? hit() : miss()), 140);
     if (ok) {
       setHits(hits + 1);
       if (i < c.lines.length) court.current?.caught();

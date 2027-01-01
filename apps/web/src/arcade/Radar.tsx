@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Check, CircleHelp, KeyRound, Plane, Shield } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, ball, box, C, cyl, drawn, ease, flat, mesh, put, Scene3D, sign, THREE } from './kit';
@@ -178,7 +179,8 @@ export function Radar({ board }: GameProps<arcade.RadarPublic>) {
     moves.current.push(k);
     setPicked(k);
     scope.current?.mark(at, want);
-    play(ok ? 'certo' : 'erro');
+    if (ok) hit();
+    else miss();
     if (ok) setHits(hits + 1);
     else buzz(60);
     timer.current = setTimeout(

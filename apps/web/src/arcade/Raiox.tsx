@@ -1,7 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Bone, CheckCheck, Star } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { play } from '../spy/sound';
+import { hit, miss } from '../sound';
 import { buzz, tap } from '../spy/tap';
 import { ball, box, cap, ease, flat, put, Scene3D, THREE } from './kit';
 import { Chip, Clock, Gap, Hud, Pop } from './Shell';
@@ -261,7 +261,8 @@ export function Raiox({ board, level }: GameProps<arcade.RaioxPublic>) {
     moves.current[at] = list;
     setTried(list);
     box3d.current?.mark(i, ok);
-    play(ok ? 'certo' : 'erro');
+    if (!ok) miss();
+    else hit(praiseTry(list.length));
     if (ok) {
       setHits(hits + 1);
       say(praiseTry(list.length), list.length > 1 ? `Na ${list.length}ª tentativa` : 'De primeira');

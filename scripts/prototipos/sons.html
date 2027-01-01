@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sons novos dos jogos</title>
+    <meta
+      name="claude:search"
+      content="Página para ouvir os sons novos dos mini jogos da Nação Digital. A pessoa toca em botões para comparar o som de antes com o de agora, ouvir acertos seguidos subindo de tom, a contagem dos últimos segundos e o acerto e o fundo de cada jogo. Fundo escuro com teclas coloridas, como uma mesa de som."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1018;
+        --key: #232d3d;
+        --text: #f2f4f7;
+        --soft: #a3aebe;
+        --gold: #e5bc4b;
+        --ok: #6bd39a;
+        --bad: #ff8d8f;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.5 Archivo,
+          Arial,
+          sans-serif;
+        overflow-x: clip;
+      }
+      main {
+        max-width: 920px;
+        margin: auto;
+        padding: 28px 16px 56px;
+      }
+      h1 {
+        font-size: clamp(32px, 9vw, 52px);
+        line-height: 1.05;
+        font-weight: 850;
+        font-stretch: 88%;
+        margin: 0 0 10px;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.15;
+        margin: 52px 0 6px;
+      }
+      p {
+        margin: 0 0 16px;
+        color: var(--soft);
+        max-width: 62ch;
+      }
+      button {
+        font:
+          600 15px/1.2 Archivo,
+          Arial,
+          sans-serif;
+        color: var(--text);
+        background: var(--key);
+        border: 0;
+        border-radius: 12px;
+        min-height: 46px;
+        padding: 8px 14px;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:active {
+        transform: scale(0.96);
+      }
+      button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 2px;
+      }
+      .pads {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+        gap: 10px;
+        margin-top: 20px;
+      }
+      .pad {
+        min-height: 104px;
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 14px;
+        border-radius: 16px;
+        color: #0b1018;
+      }
+      .pad b {
+        font-size: 20px;
+        font-weight: 800;
+        line-height: 1.05;
+      }
+      .pad small {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .erro {
+        background: #ff8d8f;
+      }
+      .porPouco {
+        background: #ff9d73;
+      }
+      .pouco {
+        background: #f0b04a;
+      }
+      .bom {
+        background: #a9cf76;
+      }
+      .quase {
+        background: #6bd39a;
+      }
+      .perfeito {
+        background: #f3d27a;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 0;
+        border-top: 1px solid #232d3d;
+      }
+      li div {
+        flex: 1 1 170px;
+      }
+      li small {
+        display: block;
+        color: var(--soft);
+        font-size: 14px;
+      }
+      [data-now],
+      [data-new] {
+        background: #f2f4f7;
+        color: #0b1018;
+      }
+      [aria-pressed='true'] {
+        background: var(--ok);
+        color: #0b1018;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      #run {
+        display: flex;
+        gap: 5px;
+        align-items: end;
+        height: 46px;
+      }
+      #run i {
+        width: 14px;
+        border-radius: 4px;
+        background: var(--key);
+      }
+      #run i.on {
+        background: var(--gold);
+      }
+      #left {
+        font-size: 40px;
+        font-weight: 850;
+        font-variant-numeric: tabular-nums;
+      }
+      #left.low {
+        color: var(--bad);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button:active {
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Ouça o quanto faltou para o perfeito</h1>
+      <p>Aumente o volume do celular e toque nas teclas. Antes, quase todo acerto tinha o mesmo som.</p>
+      <div class="pads" id="hows"></div>
+      <h2>Acertos seguidos sobem de tom</h2>
+      <p>Toque em Acertar várias vezes. Um erro volta ao começo.</p>
+      <div class="row">
+        <button id="right">Acertar</button><button id="wrong">Errar</button>
+        <div id="run"></div>
+      </div>
+      <h2>Os últimos 10 segundos</h2>
+      <p>O relógio passa a fazer tique, e os três segundos finais são mais agudos.</p>
+      <div class="row"><button id="time">Ouvir</button><span id="left">0:10</span></div>
+      <h2>Sons que quase sumiam no celular</h2>
+      <p>Eram graves demais para um alto-falante pequeno. Compare os dois.</p>
+      <ul id="fix"></ul>
+      <h2>Cada jogo com o seu som</h2>
+      <p>
+        O acerto usa o material do jogo: madeira, metal, água, moeda, sineta. Alguns jogos também têm fundo
+        novo; toque de novo para parar.
+      </p>
+      <ul id="games"></ul>
+    </main>
+    <script>
+      /*CODIGO*/
+    </script>
+  </body>
+</html>

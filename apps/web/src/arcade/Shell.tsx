@@ -48,7 +48,7 @@ import { Ponto } from './Ponto';
 import { Indicacao } from './Indicacao';
 import { Troco } from './Troco';
 import { ShellContext, useShell, type GameProps } from './shell-context';
-import { useAmbient } from '../sound';
+import { startHits, useAmbient, useLastSeconds } from '../sound';
 import './arcade.css';
 
 const GAMES: Record<string, ComponentType<GameProps<never>>> = {
@@ -137,6 +137,10 @@ export default function ArcadePlay({
   );
 
   useAmbient(paused ? 'silencio' : null);
+  useEffect(() => {
+    startHits(id);
+    return () => startHits();
+  }, [id]);
 
   const sent = useRef(false);
   const finish = useCallback(
@@ -302,6 +306,7 @@ export function Clock({ seconds, always, onEnd }: { seconds: number; always?: bo
     }, 200);
     return () => clearInterval(t);
   }, [live, clock, seconds]);
+  useLastSeconds(live ? left : null);
   if (!always && left > 30) return null;
   return (
     <div className={`arc-chip ${left <= 10 ? 'low' : ''}`} role="timer">

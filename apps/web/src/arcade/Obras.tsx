@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Building2, Check, Trophy } from 'lucide-react';
 import { useState } from 'react';
+import { hit, miss as wrong } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, ease, flat, lerp, PARTY, put, Scene3D, Sparks, THREE, town } from './kit';
@@ -163,7 +164,7 @@ class Tower implements Stage {
     const color = PAINT[(st.floors + (miss ? 0 : 3)) % 4]!;
     if (miss) {
       this.bits.push({ m, vx: x > 0 ? 1.6 : -1.6, vy: 0, r: x > 0 ? -1.8 : 1.8 });
-      play('erro');
+      wrong();
       buzz(120);
       this.tell(st, null, late);
       setTimeout(() => this.shell().finish(this.moves), 1100);
@@ -185,7 +186,8 @@ class Tower implements Stage {
         this.bits.push({ m: b, vx: side * 1.3, vy: 0.4, r: -side * 2.4 });
       }
     } else m.position.set(st.x * U, y, 0);
-    play(perfect ? 'certo' : 'pasta');
+    play('pasta');
+    hit(how);
     buzz(perfect ? 25 : 12);
     this.bump = 1;
     this.cheer(st, y, perfect);

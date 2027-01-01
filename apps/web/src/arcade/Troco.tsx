@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Check, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import {
@@ -173,7 +174,8 @@ export function Troco({ board }: GameProps<arcade.TrocoPublic>) {
     const ok = trocoSum(tray) === due;
     moves.current.push(tray);
     setDone(ok);
-    play(ok ? 'certo' : 'erro');
+    if (ok) hit();
+    else miss();
     if (ok) {
       setHits(hits + 1);
       cab.current?.yes();

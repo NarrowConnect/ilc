@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Delete, FlaskConical } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, drawn, ease, flat, mesh, put, Scene3D, sign, sprites, THREE } from './kit';
@@ -271,7 +272,8 @@ export function Mistura({ board }: GameProps<arcade.MisturaPublic>) {
       timer.current = setTimeout(() => shell.finish(moves.current), 2300);
       return;
     }
-    play(right + near ? 'pista' : 'erro');
+    if (right === MISTURA.slots - 1 || right + near === MISTURA.slots) miss(true);
+    else play(right + near ? 'pista' : 'erro');
     if (right === MISTURA.slots - 1) say('pouco', 'Só um frasco está errado', 'Quase!');
     else if (right + near === MISTURA.slots) say('pouco', 'As cores são essas, falta a ordem', 'Quase!');
     else if (right === 2) say('bom', 'Dois já estão no lugar');

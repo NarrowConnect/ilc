@@ -2,7 +2,7 @@ import { QUIZ_READ_SECONDS } from '@nd/shared';
 import { Check, Clock, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { buzz, play } from '../sound';
+import { buzz, hit, miss, startHits, useLastSeconds } from '../sound';
 import { Button, glide } from '../ui';
 import './Minigame.css';
 
@@ -81,6 +81,7 @@ export function useRounds({
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
+    startHits();
     return () => {
       alive.current = false;
     };
@@ -116,12 +117,14 @@ export function useRounds({
     const r = await checkRound(sessionId, i, v);
     if (!alive.current) return;
     if (!r) return go(i);
-    play(r.right ? 'certo' : 'erro');
+    if (r.right) hit();
+    else miss();
     if (!r.right) buzz([30, 40, 30]);
     setCheck(r);
     setRun((n) => (r.right ? n + 1 : 0));
   };
   const left = useCountdown(seconds, i, () => void send(onTimeout?.() ?? null, 0));
+  useLastSeconds(frozen === null ? left : null, 3);
   return {
     i,
     left: frozen ?? left,

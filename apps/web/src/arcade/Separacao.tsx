@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Flame, Recycle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, ball, box, C, cap, cyl, ease, mat, mesh, PARTY, put, Scene3D, Sparks, THREE } from './kit';
@@ -305,7 +306,7 @@ export function Separacao({ board }: GameProps<arcade.SeparacaoPublic>) {
           setHelp(false);
           if (!missed) return;
           setRun(0);
-          play('erro');
+          miss();
           lost.current(n - 1);
         },
         () => bar.current,
@@ -317,7 +318,8 @@ export function Separacao({ board }: GameProps<arcade.SeparacaoPublic>) {
     const i = b.now;
     const ok = b.sort(bin);
     if (ok === null) return;
-    play(ok ? 'certo' : 'erro');
+    if (ok) hit();
+    else miss();
     if (ok) {
       setHits((n) => n + 1);
       setRun(run + 1);

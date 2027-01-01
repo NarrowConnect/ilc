@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Fuel, Trash2 } from 'lucide-react';
 import { useState, type PointerEvent } from 'react';
+import { motor, hit } from '../sound';
 import { play } from '../spy/sound';
 import { buzz } from '../spy/tap';
 import { coletor } from '../world/service-models';
@@ -34,6 +35,7 @@ class Streets implements Stage {
   /** Onde o caminhão está, para onde vai e o que já foi pedido. */
   private here: number;
   private from: number;
+  private engine = motor();
   private k = 1;
   private queue: number[] = [];
   private head: number;
@@ -111,6 +113,7 @@ class Streets implements Stage {
   }
   private frame(dt: number) {
     this.t += dt;
+    this.engine.set(this.shell().live && !this.end ? (this.k < 1 ? 0.5 : 0.1) : null);
     this.sparks.step(dt);
     for (const [c, b] of this.bags) b.scale.y = 1.25 + Math.sin(this.t / 260 + c) * 0.07;
     if (!this.shell().live) return;
@@ -135,7 +138,7 @@ class Streets implements Stage {
     if (!b) return;
     this.s.scene.remove(b);
     this.bags.delete(this.here);
-    play('certo');
+    hit();
     const [x, z] = at(this.here);
     this.sparks.burst([x, 0.6, z], PARTY, 20, 5);
     if (!this.bags.size) this.queue = [];
@@ -157,7 +160,10 @@ class Streets implements Stage {
     play('tecla');
   }
   resize = () => this.s.resize();
-  dispose = () => this.s.dispose();
+  dispose = () => {
+    this.engine.stop();
+    this.s.dispose();
+  };
 }
 
 export function Coleta({ board }: GameProps<arcade.ColetaPublic>) {

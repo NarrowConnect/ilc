@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { ArrowUp, CornerUpLeft, CornerUpRight, Check } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { motor, hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { taxi } from '../world/service-models';
@@ -245,11 +246,13 @@ class Ride implements Stage {
       face: this.face,
     };
   }
+  private engine = motor();
   private frame(dt: number) {
     const { list, s } = this;
     const { live, clock } = this.shell();
     const ms = clock();
     const c = list[this.at];
+    this.engine.set(live && c ? 0.5 : null);
     if (c && c.ride !== this.shown) {
       this.shown = c.ride;
       this.tell.corner(this.at, c.ride);
@@ -260,7 +263,8 @@ class Ride implements Stage {
         this.locked = true;
         this.moves.push(this.choice);
         const ok = this.choice === c.want;
-        play(ok ? 'certo' : 'erro');
+        if (ok) hit();
+        else miss();
         if (!ok) buzz(60);
         this.tell.mark(ok, c.want);
       }
@@ -317,6 +321,7 @@ class Ride implements Stage {
   }
   resize = () => this.s.resize();
   dispose = () => {
+    this.engine.stop();
     for (const g of this.kinds)
       g.traverse((o) => o instanceof THREE.Mesh && (o.geometry as THREE.BufferGeometry).dispose());
     this.s.dispose();

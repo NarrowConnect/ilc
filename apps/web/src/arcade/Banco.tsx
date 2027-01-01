@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import {
@@ -241,10 +242,11 @@ export function Banco({ board }: GameProps<arcade.BancoPublic>) {
     setLog([...log, bancoGrade(next)]);
     if (bancoGrade(next) === 100) desk.current?.party();
     desk.current?.set(next);
-    say(praiseOf(bancoGrade(next)));
-    const good = bancoGrade(next) >= 80;
+    const how = praiseOf(bancoGrade(next));
+    say(how);
+    const good = bancoGrade(next) >= 60;
     play('carimbo');
-    setTimeout(() => play(good ? 'certo' : 'erro'), 250);
+    setTimeout(() => (good ? hit(how!) : miss(how === 'pouco')), 250);
     if (!good) buzz(50);
     timer.current = setTimeout(() => {
       if (at + 1 >= BANCO.rounds) return shell.finish(moves.current);

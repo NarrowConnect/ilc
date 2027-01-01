@@ -31,7 +31,7 @@ import { Art, GameThumb, type ArtId } from '../ui/Art';
 import { finaleOf } from '../ui/finale-rules';
 import { BEAT, Count, FinaleView } from '../ui/Finale';
 import { useExplain } from '../ui/Hint';
-import { buzz, GAME_SCENES, play, useAmbient } from '../sound';
+import { buzz, GAME_SCENES, hit, play, startHits, useAmbient, useLastSeconds } from '../sound';
 import { useCountdown, useRounds, Verdict } from './rounds';
 import { PhaseMap, phaseFinale, phaseGifts, PhaseRanking, Stars, type PhaseMapInfo } from './PhaseMap';
 import './Minigame.css';
@@ -821,6 +821,8 @@ function MemoriaPlay({ session, onDone }: { session: Session<MemoriaPub>; onDone
     onDone({ flips: f });
   }, [onDone]);
   const left = useCountdown(seconds, session.sessionId, end);
+  useLastSeconds(done.current ? null : left);
+  useEffect(() => startHits(), []);
   const moves = Math.floor(flips.current.length / 2);
 
   const flip = (place: number) => {
@@ -838,9 +840,9 @@ function MemoriaPlay({ session, onDone }: { session: Session<MemoriaPub>; onDone
       () => {
         if (pair) {
           setMatched(all);
-          play('certo');
+          hit();
           buzz(15);
-        }
+        } else startHits();
         setOpen([]);
         if (all.size === n) return later(end, 500);
         const swap = memoriaSwap(seed, flips.current.length / 2, every, n, all);

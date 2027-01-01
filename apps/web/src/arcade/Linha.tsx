@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Check, X } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz } from '../spy/tap';
 import {
@@ -188,7 +189,7 @@ export function Linha({ board, level }: GameProps<arcade.LinhaPublic>) {
   const [host, belt] = useStage(
     (el, sh) =>
       new Belt(el, board, sh, () => {
-        play('erro');
+        miss();
         setLost((n) => n + 1);
         say.current('Passou uma com defeito');
       }),
@@ -216,10 +217,10 @@ export function Linha({ board, level }: GameProps<arcade.LinhaPublic>) {
     play('lanca');
     if (board.pieces[g.i]!.flaw) {
       setCaught((n) => n + 1);
-      play('certo');
+      hit();
       buzz(15);
     } else {
-      play('erro');
+      miss();
       buzz(70);
       say.current('Essa estava boa');
     }

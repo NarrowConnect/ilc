@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Droplets, Flame, Waves } from 'lucide-react';
 import { useState } from 'react';
+import { hit } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, box, C, cyl, ease, flat, mesh, put, Scene3D, sign, Sparks, THREE, town } from './kit';
@@ -145,7 +146,7 @@ class House implements Stage {
         const lit = [...st.heat];
         fumacaTick(this.p, st);
         if (st.out > out) {
-          play('certo');
+          hit();
           lit.forEach((h, i) => h && !st.heat[i] && this.steam(i));
         }
         if (st.spread > spread) {
@@ -225,7 +226,8 @@ class House implements Stage {
     lit.forEach((h, i) => h && !st.heat[i] && this.steam(i));
     this.moves.push([st.tick, FUMACA_BLAST]);
     this.burst = this.t + 650;
-    play(st.out > out ? 'certo' : 'pasta');
+    play('jato');
+    if (st.out > out) hit();
     buzz(40);
     this.tell.tick();
   }

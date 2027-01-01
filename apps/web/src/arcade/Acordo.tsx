@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Handshake } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import {
@@ -216,9 +217,10 @@ export function Acordo({ board }: GameProps<arcade.AcordoPublic>) {
       setTimeout(() => play(deal ? 'venceu' : 'perdeu'), 250);
       timer.current = setTimeout(() => shell.finish(moves.current), 2000);
     } else {
-      setTimeout(() => play('pista'), 250);
+      const near = sides.some((s) => s.ok);
+      setTimeout(() => (near ? miss(true) : play('pista')), 250);
       const open = sides.findIndex((s) => !s.ok);
-      if (sides.some((s) => s.ok)) say('pouco', `Só falta agradar a ${board.sides[open]!.name}`, 'Quase!');
+      if (near) say('pouco', `Só falta agradar a ${board.sides[open]!.name}`, 'Quase!');
       buzz(30);
     }
   };

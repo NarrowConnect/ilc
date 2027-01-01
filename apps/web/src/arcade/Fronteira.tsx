@@ -1,6 +1,7 @@
 import { arcade } from '@nd/shared';
 import { Anchor, Check, Leaf, Star, Sun, X, type LucideIcon } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { hit, miss } from '../sound';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import {
@@ -200,7 +201,7 @@ export function Fronteira({ board }: GameProps<arcade.FronteiraPublic>) {
     setMark({ yes, right: ok, why: broken });
     if (ok) setRight(right + 1);
     play('carimbo');
-    setTimeout(() => play(ok ? 'certo' : 'erro'), 140);
+    setTimeout(() => (ok ? hit() : miss()), 140);
     if (!ok) buzz(60);
     queue.current?.decide(yes);
     timer.current = setTimeout(
