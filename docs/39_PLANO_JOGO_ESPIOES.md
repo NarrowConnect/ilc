@@ -218,6 +218,17 @@ A tela **Meu soldado** abre nos Infiltrados e no Conflito (aba Evolução). O so
 - **Banco:** migration `0047` (`spy_looks.items`). O acessório único de antes continua valendo e vira item da cabeça ou das costas (`wholeLook`).
 - **Decisões tomadas na entrega (o dono pode mudar):** boné e mochila passaram a ser livres; as metas de cada item; no mapa de guerra as tropas continuam com o visual da nação.
 
+### 0.10 Trancos ao andar e ao abrir tarefa
+
+Relato do dono em 31/12/2026, com vídeo do celular e 40 ms de resposta. Medido no vídeo, quadro a quadro:
+
+- **Tranco a cada 100 ms ao sair do lugar ou virar.** O servidor avisa a posição 10 vezes por segundo, e o celular aplicava a correção inteira num quadro só. O atraso da rede também era contado a mais (`ping + 60`), então quase toda virada gerava correção. Agora ela se espalha pelos quadros (`EASE_S`) e o atraso desconta o meio retrato que o servidor adianta (`AHEAD_MS`). Na simulação, o maior tranco caiu de 6,5 para menos de 0,5 pixel por quadro.
+- **Parada de cerca de 0,1 s ao abrir uma tarefa**, nas duas primeiras. O processador quase não trabalha nessa hora; a suspeita é a placa de vídeo, que desenhava o mapa inteiro por trás da janela. Agora, com janela aberta, o mapa espera 0,35 s e depois se redesenha 10 vezes por segundo (`setCovered`). **Só o celular confirma.**
+- **Peças criadas no meio da ronda:** placas de nome, acessórios e materiais passam a ficar prontos no começo (`warm`).
+- **Tela refeita sem motivo:** o medidor de quadros refazia a partida inteira a cada segundo. Não refaz mais.
+
+Regra: nada que mude várias vezes por segundo passa pelo React em `Match.tsx`, e correção de posição nunca é aplicada de uma vez. Teste em `motion.test.ts`. Só o serviço `ilc`; a `ilc-salas` não muda.
+
 ## 1. O jogo
 
 De 5 a 10 cidadãos guardam o **Arquivo Nacional** por uma noite. A maioria é **Democrata**; 1 ou 2 são **infiltrados** de uma nação rival. A partida dura de 6 a 10 minutos.

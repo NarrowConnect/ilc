@@ -190,7 +190,10 @@ function incidentActivityDef(def: IncidentDef): ActivityDefinition<CallPublic, A
         );
       if (!i || !(await incidentConfig(db)).open)
         throw new DomainError('INCIDENT_CLOSED', 'Este chamado já foi resolvido ou terminou', 409);
-      const b = await arcadeBoard(db, userId, g, rng, def.theme);
+      const b = await arcadeBoard(db, userId, g, rng, {
+        most: arcade.ARCADE_CALL_LEVEL,
+        ...(def.theme ? { theme: def.theme } : {}),
+      });
       return { public: { ...b.public, incidentId: i.id }, secret: b.secret };
     },
     grade: (secret, submission) => arcadeGrade(g, secret, submission),

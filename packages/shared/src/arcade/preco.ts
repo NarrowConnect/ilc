@@ -4,7 +4,7 @@ import { BadPlay, clampScore, isInt, moveList, pick, roll, type ArcadeGame } fro
  * Preço Justo (economista): escolher o preço do pão a cada dia. É um exercício: não mexe no Mercado
  * Nacional nem na economia do jogo. Preços em centavos.
  */
-export const PRECO = { days: 7, min: 200, max: 800, step: 25 };
+export const PRECO = { days: 7, min: 200, max: 800, step: 25, miss: 0.5 };
 export const PRECO_SKY = { sol: 'Sol', nublado: 'Nublado', chuva: 'Chuva' } as const;
 export const PRECO_NEWS = {
   festa: 'Festa na praça: muito mais gente na rua',
@@ -20,9 +20,13 @@ export interface PrecoDay {
   news: keyof typeof PRECO_NEWS | null;
   /** Gente que passaria com o preço igual ao dos vizinhos. */
   crowd: number;
+  /** Quanto custa cada pão que sobra, do nível 4 em diante. */
+  waste?: number;
 }
 export interface PrecoPublic {
   days: PrecoDay[];
+  /** O que a tela conta antes de abrir: 2 gente e caixa, 1 só a gente; sem o campo, só mais ou menos gente. */
+  help?: 1 | 2;
 }
 const SKY_CROWD = { sol: 40, nublado: 30, chuva: 18 };
 const NEWS_CROWD = { festa: 1.6, feriado: 0.55, excursao: 1.4 };
@@ -35,16 +39,21 @@ export function precoWant(d: PrecoDay, price: number): number {
 export function precoSell(d: PrecoDay, price: number) {
   const want = precoWant(d, price);
   const sold = Math.min(want, d.stock);
-  return { want, sold, left: d.stock - sold, missed: want - sold, cash: sold * price };
+  const left = d.stock - sold;
+  return { want, sold, left, missed: want - sold, cash: sold * price - left * (d.waste ?? 0) };
 }
 export function precoBest(d: PrecoDay): number {
-  let best = 0;
+  let best = -Infinity;
   for (let p = PRECO.min; p <= PRECO.max; p += PRECO.step) best = Math.max(best, precoSell(d, p).cash);
   return best;
 }
-/** Nota do dia: 65% do melhor resultado possível vale zero; o melhor vale 100. */
-export const precoGrade = (d: PrecoDay, price: number) =>
-  Math.max(0, (precoSell(d, price).cash / precoBest(d) - 0.65) / 0.35) * 100;
+/** Nota do dia: metade do melhor resultado possível vale zero; o melhor vale 100. */
+export function precoGrade(d: PrecoDay, price: number): number {
+  // A perda é medida contra o melhor dia sem contar a sobra: dia fraco não vira tudo ou nada.
+  const { waste, ...plain } = d;
+  const lost = (precoBest(d) - precoSell(d, price).cash) / (waste ? precoBest(plain) : precoBest(d));
+  return Math.max(0, 1 - lost / PRECO.miss) * 100;
+}
 
 /** Toques: o preço de cada dia, em passos de 25 centavos a partir do mínimo. */
 export const preco: ArcadeGame<PrecoPublic, null> = {
@@ -59,7 +68,7 @@ export const preco: ArcadeGame<PrecoPublic, null> = {
     const days = Array.from({ length: PRECO.days }, (_, i): PrecoDay => {
       const sky = pick(r, ['sol', 'sol', 'nublado', 'chuva'] as const);
       const news =
-        level > 1 && i && r() < (level === 2 ? 0.25 : 0.45)
+        level > 1 && i && r() < [0, 0.25, 0.45, 0.55, 0.7][level - 1]!
           ? pick(r, ['festa', 'feriado', 'excursao'] as const)
           : null;
       const near = 350 + roll(r, level === 1 ? 5 : 9) * 25;
@@ -72,9 +81,10 @@ export const preco: ArcadeGame<PrecoPublic, null> = {
         rivals: [near, near + gap],
         news,
         crowd: Math.round(crowd),
+        ...(level > 3 ? { waste: level === 4 ? 100 : 200 } : {}),
       };
     });
-    return { pub: { days }, secret: null };
+    return { pub: { days, ...(level === 1 ? { help: 2 } : level < 4 ? { help: 1 } : {}) }, secret: null };
   },
   replay(pub, _secret, moves) {
     const list = moveList(moves, pub.days.length);

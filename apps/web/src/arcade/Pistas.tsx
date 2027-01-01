@@ -3,13 +3,27 @@ import { Search, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
-import { bake, box, C, ease, put, Scene3D, sign, THREE, town } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { bake, box, C, ease, flat, put, Scene3D, sign, THREE, town } from './kit';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { PRAISE_TOP, praiseTry, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 import { bicycle, officer } from './team';
 
-const { PISTAS, PISTAS_MARKS, pistasAnswer, pistasText } = arcade;
+const { PISTAS_MARKS, pistasAnswer, pistasText, pistasTries } = arcade;
 const STEP = 1.55;
+/** O que se procura em cada história e o que a tela diz ao achar. */
+const STORY: Record<arcade.PistasTheme, { ask: string; found: string }> = {
+  bicicleta: { ask: 'Onde está a bicicleta?', found: 'Achou! A bicicleta volta para a dona.' },
+  ronda: { ask: 'Quem pediu a ronda?', found: 'É aqui! A ronda passa por esta porta hoje.' },
+  encomenda: { ask: 'De quem é a encomenda?', found: 'É aqui! A encomenda chegou ao dono.' },
+};
+function parcel() {
+  const g = new THREE.Group();
+  put(box(0.62, 0.46, 0.5, '#c99a63', 0.03), 0, 0.23, 0, g);
+  put(box(0.12, 0.47, 0.51, C.gold, 0.01), 0, 0.23, 0, g);
+  put(box(0.63, 0.47, 0.1, C.gold, 0.01), 0, 0.23, 0, g);
+  return g;
+}
 /** Prédio do Mundo e o tamanho dele na quadra. */
 const LOOK: Record<string, number> = {
   casa: 1.12,
@@ -36,6 +50,7 @@ class Block implements Stage {
   private tiles: THREE.Mesh[][] = [];
   private prize: THREE.Object3D;
   private at = 0;
+  private ring: THREE.Mesh;
   private found: THREE.Vector3 | null = null;
   private t = 0;
   constructor(host: HTMLElement, p: arcade.PistasPublic, tell: (s: { x: number; y: number }[]) => void) {
@@ -110,11 +125,20 @@ class Block implements Stage {
     if (p.theme === 'bicicleta') {
       this.prize = bicycle();
       this.prize.scale.setScalar(1.15);
-    } else {
+    } else if (p.theme === 'encomenda') this.prize = parcel();
+    else {
       this.prize = officer();
       this.prize.scale.setScalar(0.62);
     }
     this.prize.visible = false;
+    this.ring = put(
+      new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.08, 8, 40).rotateX(Math.PI / 2), flat('#f1bf3b')),
+      0,
+      0.1,
+      0,
+      s.scene,
+    );
+    this.ring.castShadow = this.ring.visible = false;
     s.scene.add(this.prize);
     s.onSize();
     s.run((dt) => {
@@ -123,6 +147,7 @@ class Block implements Stage {
         c.position.x = ease(c.position.x, i < this.at ? -14 : i > this.at ? 14 : 0, dt, 150);
         c.visible = Math.abs(c.position.x) < 12;
       });
+      this.ring.scale.setScalar(1 + Math.sin(this.t / 170) * 0.07);
       this.prize.visible = !!this.found;
       if (this.found) {
         this.prize.position.copy(this.found);
@@ -138,7 +163,15 @@ class Block implements Stage {
     const [x, z] = this.where(i);
     this.found = new THREE.Vector3(x, 0, z + 0.25);
   }
+  /** Acende o ponto de referência de uma pista; -1 apaga. */
+  look(i: number) {
+    this.ring.visible = i >= 0;
+    if (i < 0) return;
+    const [x, z] = this.where(i);
+    this.ring.position.set(x, 0.1, z);
+  }
   next(i: number) {
+    this.look(-1);
     this.at = i;
     this.found = null;
   }
@@ -148,17 +181,21 @@ class Block implements Stage {
 
 export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
   const shell = useShell();
+  const [praise, say] = usePraise();
   const [spots, setSpots] = useState<{ x: number; y: number }[]>([]);
   const [host, block] = useStage((el) => new Block(el, board, setSpots));
   const [at, setAt] = useState(0);
   const [tried, setTried] = useState<number[]>([]);
   const [hits, setHits] = useState(0);
   const [over, setOver] = useState(false);
+  const [look, setLook] = useState<number | null>(null);
   const moves = useRef<number[][]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const c = board.cases[at]!;
   const want = pistasAnswer(board, c);
+  const tries = pistasTries(board);
+  const story = STORY[board.theme];
   const pick = (i: number) => {
     if (!shell.live || over || tried.includes(i)) return;
     const list = [...tried, i];
@@ -167,9 +204,11 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
     setTried(list);
     block.current?.mark(i, ok);
     play(ok ? 'certo' : 'erro');
-    if (ok) setHits(hits + 1);
-    else buzz(60);
-    if (!ok && list.length < PISTAS.tries) return;
+    if (ok) {
+      setHits(hits + 1);
+      say(praiseTry(list.length), list.length > 1 ? `Na ${list.length}ª tentativa` : 'De primeira');
+    } else buzz(60);
+    if (!ok && list.length < tries) return;
     if (!ok) block.current?.mark(want, true);
     setOver(true);
     timer.current = setTimeout(
@@ -177,6 +216,7 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
         if (at + 1 >= board.cases.length) return shell.finish(moves.current);
         setOver(false);
         setTried([]);
+        setLook(null);
         setAt(at + 1);
         block.current?.next(at + 1);
       },
@@ -209,9 +249,10 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
         <Gap />
         <Chip icon={<Star size={20} />}>{hits}</Chip>
       </Hud>
+      <Pop note={praise} top={PRAISE_TOP} />
       <div className="ca-foot wide">
         <div className="ca-card pi-card" key={at}>
-          <h3>{board.theme === 'bicicleta' ? 'Onde está a bicicleta?' : 'Quem pediu a ronda?'}</h3>
+          <h3>{story.ask}</h3>
           <ol>
             {c.clues.map((k, i) => (
               <li
@@ -220,20 +261,29 @@ export function Pistas({ board }: GameProps<arcade.PistasPublic>) {
                   !over && last !== undefined && !arcade.pistasFits(board.w, c.cells, last, k) ? 'no' : ''
                 }
               >
-                {pistasText(k)}
+                {/* Tocar na pista mostra no mapa o ponto de que ela fala. */}
+                <button
+                  aria-pressed={look === i}
+                  {...tap(() => {
+                    const on = look === i ? null : i;
+                    setLook(on);
+                    block.current?.look(on === null || k.t === 'lugar' ? -1 : c.cells.indexOf(k.mark));
+                    play('tecla');
+                  })}
+                >
+                  {pistasText(k)}
+                </button>
               </li>
             ))}
           </ol>
           <p role="status">
             {over
               ? last === want
-                ? board.theme === 'bicicleta'
-                  ? 'Achou! A bicicleta volta para a dona.'
-                  : 'É aqui! A ronda passa por esta porta hoje.'
+                ? story.found
                 : 'Era no lugar dourado.'
               : tried.length
-                ? `Não é aí. ${PISTAS.tries - tried.length === 1 ? 'Resta 1 tentativa.' : `Restam ${PISTAS.tries - tried.length} tentativas.`}`
-                : 'Toque no lugar que serve para as três pistas.'}
+                ? `Não é aí. ${tries - tried.length === 1 ? 'Resta 1 tentativa.' : `Restam ${tries - tried.length} tentativas.`}`
+                : 'Só um lugar serve para as três. Toque numa pista para ver o ponto dela.'}
           </p>
         </div>
       </div>

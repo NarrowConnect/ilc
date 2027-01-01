@@ -2,8 +2,10 @@ import {
   answerRound,
   arcadeCode,
   leaveRound,
+  arcadeBests,
   arcadeLevel,
   arcadeOpen,
+  arcadeRecent,
   careerGameDone,
   inCareer,
   finishSession,
@@ -27,6 +29,7 @@ import {
   MINIGAME_PASS_SCORE,
   MINIGAME_REWARD,
   MINIGAMES,
+  hasLevels,
   minigameSeconds,
   type MinigameId,
 } from '@nd/shared';
@@ -67,6 +70,17 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
     const globalCap = await getNumber(ctx.db, 'economy.daily_reward_cap');
     const globalEarned = await earnedOn(ctx.db, req.user!.id, day);
     const perHit = await getNumber(ctx.db, 'rewards.quiz_daily_per_hit');
+    const userId = req.user!.id;
+    // Nível aberto, nível oferecido e melhor nota em cada um, nos jogos que têm cinco níveis.
+    const [bests, recent] = await Promise.all([arcadeBests(ctx.db, userId), arcadeRecent(ctx.db, userId)]);
+    const levels = (id: string) => {
+      const best = bests.get(id) ?? arcade.ARCADE_LEVELS.map(() => 0);
+      return {
+        level: arcade.openLevel(best),
+        offer: arcade.offerLevel(best, recent.get(id) ?? []),
+        best,
+      };
+    };
     const items = await Promise.all(
       (Object.keys(MINIGAMES) as MinigameId[]).map(async (id) => {
         const m = MINIGAMES[id];
@@ -102,11 +116,11 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
                   ),
                 ),
           ready: !hasContent || stats[id as keyof typeof stats] >= m.rounds,
+          ...(hasLevels(id) ? levels(id) : {}),
         };
       }),
     );
     // Novos mini jogos (doc 42): mesma fonte, mesmo limite de partidas pagas, com nível.
-    const userId = req.user!.id;
     if (await arcadeOpen(ctx.db, userId)) {
       const baseRewardCents = await getNumber(ctx.db, REWARD_SETTING.minigame);
       const news = await Promise.all(
@@ -125,8 +139,7 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
           ownCapCents: null,
           ownCapLeftCents: null,
           ready: true,
-          level: await arcadeLevel(ctx.db, userId, g.id),
-          ...(g.phases ? { phases: g.phases } : {}),
+          ...(g.phases ? { level: await arcadeLevel(ctx.db, userId, g.id), phases: g.phases } : levels(g.id)),
         })),
       );
       // Jogos de carreira (doc 43): quem está fora vê com cadeado.
@@ -147,7 +160,7 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
           ownCapCents: null,
           ownCapLeftCents: null,
           ready: true,
-          level: await arcadeLevel(ctx.db, userId, g.id),
+          ...levels(g.id),
           xp,
           career: { id: g.career!, name: careerById(g.career!)!.name },
           locked: !(await inCareer(ctx.db, userId, g.career!)),
@@ -160,7 +173,7 @@ export async function activityRoutes(app: FastifyInstance, ctx: DomainContext & 
 
   app.post('/activities/:code/sessions', limited, async (req) => {
     const { code } = z.object({ code: z.string().min(1).max(80) }).parse(req.params);
-    // Só os jogos com mapa de fases leem `level`, e o servidor confere se a fase já abriu.
+    // `level` é a fase ou o nível escolhido; o servidor confere se já abriu.
     const { level } = z.object({ level: z.int().min(1).max(200).optional() }).parse(req.body ?? {});
     return startSession(ctx.db, ctx.activities, req.user!.id, code, { tz: ctx.tz, level });
   });

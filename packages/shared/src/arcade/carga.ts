@@ -17,6 +17,7 @@ export const CARGA_LOADS = {
   tabua: { name: 'Tábuas', brake: 9, turn: 7, crash: 180 },
   trigo: { name: 'Trigo', brake: 10, turn: 14, crash: 220 },
   vidro: { name: 'Vidro', brake: 18, turn: 10, crash: 350 },
+  ovos: { name: 'Ovos', brake: 24, turn: 20, crash: 450 },
 } as const;
 export type CargaLoad = keyof typeof CARGA_LOADS;
 export type Spot = [number, number];
@@ -68,6 +69,17 @@ export function cargaOffRoad(x: number, y: number): number {
   };
   const out = (v: number) => Math.max(0, -v, v - max);
   return Math.min(Math.max(line(x), out(y)), Math.max(line(y), out(x)));
+}
+/**
+ * Quanto a carga balança agora: em 1 ou mais, ela está se perdendo. É a mesma conta do dano em
+ * `cargaTick`, para o medidor da tela nunca mentir.
+ */
+export function cargaRisk(s: CargaState): number {
+  const steer = Math.abs(s.steer);
+  // Volante pouco virado só avisa: quem perde carga é a curva fechada.
+  const turn = steer >= 3 ? s.speed / 17 : Math.min(0.95, ((steer / 3) * s.speed) / 17);
+  const brake = s.pedal < 0 ? s.speed / 14 : 0;
+  return Math.max(0, turn, brake, s.crashed ? 1.3 : 0);
 }
 export function cargaTick(p: CargaPublic, s: CargaState): void {
   const load = CARGA_LOADS[p.load];
@@ -129,7 +141,15 @@ export const carga: ArcadeGame<CargaPublic, null> = {
     // Pontos no meio de uma quadra de rua horizontal, para sempre haver onde encostar.
     const spot = (): Spot => [roll(r, max) * 1000 + 500, roll(r, max + 1) * 1000];
     const far = ([a, b]: Spot, [c, d]: Spot) => Math.abs(a - c) + Math.abs(b - d);
-    const [lo, hi] = [[], [3000, 5000], [4000, 7000], [4000, 9000]][level] as [number, number];
+    const [lo, hi] = (
+      [
+        [3000, 5000],
+        [4000, 7000],
+        [4000, 9000],
+        [4000, 9000],
+        [5000, 9000],
+      ] as const
+    )[level - 1]!;
     const from = (o: Spot): Spot => {
       for (;;) {
         const s = spot();
@@ -140,7 +160,12 @@ export const carga: ArcadeGame<CargaPublic, null> = {
     const b = from(a);
     return {
       pub: {
-        load: pick(r, [[], ['tabua'], ['tabua', 'trigo'], ['trigo', 'vidro']][level] as CargaLoad[]),
+        load: pick(
+          r,
+          ([['tabua'], ['tabua', 'trigo'], ['trigo', 'vidro'], ['vidro', 'ovos'], ['ovos']] as CargaLoad[][])[
+            level - 1
+          ]!,
+        ),
         start: { x: a[0], y: a[1], heading: b[0] >= a[0] ? 0 : 2048 },
         stops: [b, from(b)],
       },

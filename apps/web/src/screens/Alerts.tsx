@@ -5,7 +5,7 @@ import type { PushTopic } from '@nd/shared';
 import { api, ApiError } from '../api';
 import { IosSteps } from '../IosInstall';
 import { useApkUpdate } from '../InstallBanner';
-import { dropPush, enablePush, pushOn, pushSupport, type PushSupport } from '../push';
+import { dropPush, enablePush, pushMoved, pushOn, pushSupport, type PushSupport } from '../push';
 import { TopBar } from '../shell';
 import { Button, Spinner, Toggle, useToast } from '../ui';
 
@@ -35,6 +35,8 @@ export function Alerts() {
       .catch(() => setSupport('sem-suporte'));
   }, []);
   useEffect(load, [load]);
+  // Ao abrir o app, os avisos podem voltar sozinhos com esta tela já aberta.
+  useEffect(() => pushMoved.on(() => setOn(pushOn())), []);
 
   const fail = (e: unknown, text: string) => toast(e instanceof ApiError ? e.message : text, 'danger');
 

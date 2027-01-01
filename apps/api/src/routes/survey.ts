@@ -5,13 +5,14 @@ import {
   mySurvey,
   setAlphaCheck,
   surveyResults,
+  tabSurveyResults,
 } from '@nd/core';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DomainContext } from '../context.js';
 import type { AuthGuards } from '../plugins/auth.js';
 
-/** Questionário da Alpha para os jogadores (doc 40). */
+/** Pesquisa por aba para os jogadores (doc 60). */
 export async function surveyRoutes(app: FastifyInstance, ctx: DomainContext & { guards: AuthGuards }) {
   app.get('/survey', { preHandler: ctx.guards.citizen }, async (req) => mySurvey(ctx.db, req.user!.id));
   app.post(
@@ -24,8 +25,9 @@ export async function surveyRoutes(app: FastifyInstance, ctx: DomainContext & { 
   );
 }
 
-/** Painel da Alpha: resultado do questionário, checklist e valores fora dos documentos. Só administração. */
+/** Painéis da pesquisa por aba e da Alpha: resultado, respostas guardadas, checklist e valores fora dos documentos. Só administração. */
 export async function alphaAdminRoutes(app: FastifyInstance, ctx: DomainContext) {
+  app.get('/survey', async () => tabSurveyResults(ctx.db));
   app.get('/alpha', async () => ({
     survey: await surveyResults(ctx.db),
     checklist: await alphaChecklist(ctx.db),

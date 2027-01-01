@@ -118,7 +118,13 @@ export function campoSafe(p: CampoPublic, s: CampoState): number[] {
   return [...safe].filter((c) => campoCan(p, s, c));
 }
 
-const SIZE: Record<number, [number, number, number]> = { 1: [6, 7, 8], 2: [6, 8, 11], 3: [7, 9, 15] };
+const SIZE: Record<number, [number, number, number]> = {
+  1: [6, 7, 8],
+  2: [6, 8, 11],
+  3: [7, 9, 15],
+  4: [7, 9, 17],
+  5: [7, 10, 20],
+};
 /** Toques: as casas abertas, em ordem. */
 export const campo: ArcadeGame<CampoPublic, null> = {
   id: 'campo',

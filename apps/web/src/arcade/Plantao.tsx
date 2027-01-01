@@ -19,10 +19,11 @@ import {
   THREE,
   type Person,
 } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { PRAISE_TOP, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
-const { PLANTAO_CASES, PLANTAO_NAMES, PLANTAO_RUSH, plantaoAnswer, plantaoRush } = arcade;
+const { PLANTAO_CASES, PLANTAO_FIRST, PLANTAO_NAMES, PLANTAO_RUSH, plantaoAnswer, plantaoRush } = arcade;
 const SHIRTS = [C.orange, C.purple, C.roofTeal, C.roofBlue, C.pink, C.leafDark, C.gold];
 /** Braços de cada queixa: esquerdo e direito, para a frente. */
 const ARMS: Record<number, [number, number]> = {
@@ -40,12 +41,13 @@ const ARMS: Record<number, [number, number]> = {
 function patient(p: arcade.PlantaoPatient): Person {
   const o = person({
     skin: SKINS[p.look % SKINS.length]!,
-    hair: HAIRS[Math.floor(p.look / 4) % HAIRS.length]!,
+    hair: p.first === 'idoso' ? '#eceae6' : HAIRS[Math.floor(p.look / 4) % HAIRS.length]!,
     shirt: SHIRTS[Math.floor(p.look / 7) % SHIRTS.length]!,
     pants: '#3b4a66',
     style: Math.floor(p.look / 9) % 4,
   });
   const { arms, legs, head, body } = o.joints;
+  if (p.first === 'gestante') put(ball(0.24, SHIRTS[Math.floor(p.look / 7) % SHIRTS.length]!), 0, 1, 0.2, o);
   for (const l of legs) l.rotation.x = -1.45;
   const [a, b] = ARMS[p.case] ?? [-0.6, -0.6];
   arms[0].rotation.x = a;
@@ -121,7 +123,7 @@ class Room implements Stage {
           put(box(1.15, 1, 0.13, '#4f7fc4', 0.05), x, 1.1, -1.05, base);
           for (const a of [-0.45, 0.45]) put(box(0.08, 0.55, 0.7, C.metal), x + a, 0.27, -0.6, base);
           const o = put(patient(who), x, 0.02, -0.5, row);
-          o.scale.setScalar(1.12);
+          o.scale.setScalar(who.first === 'crianca' ? 0.86 : 1.12);
           return o;
         }),
       );
@@ -172,6 +174,7 @@ class Room implements Stage {
 
 export function Plantao({ board }: GameProps<arcade.PlantaoPublic>) {
   const shell = useShell();
+  const [praise, say] = usePraise();
   const [host, room] = useStage((el) => new Room(el, board));
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -182,7 +185,13 @@ export function Plantao({ board }: GameProps<arcade.PlantaoPublic>) {
   const list = board.rounds[at]!;
   const want = plantaoAnswer(list);
   const best = list[want]!;
-  const tie = list.filter((p) => plantaoRush(p) === plantaoRush(best)).length > 1;
+  const same = list.filter((p) => plantaoRush(p) === plantaoRush(best));
+  const why =
+    same.length < 2
+      ? PLANTAO_RUSH[plantaoRush(best)].toLowerCase()
+      : best.first && same.some((p) => !p.first)
+        ? `mesma pressa, e ${PLANTAO_FIRST[best.first].toLowerCase()} passa na frente`
+        : 'mesma pressa, mas espera há mais tempo';
   const pick = (i: number) => {
     if (!shell.live || picked !== null) return;
     const ok = i === want;
@@ -192,6 +201,7 @@ export function Plantao({ board }: GameProps<arcade.PlantaoPublic>) {
     play(ok ? 'certo' : 'erro');
     if (ok) setHits(hits + 1);
     else buzz(60);
+    if (!ok && plantaoRush(list[i]!) === plantaoRush(best)) say('pouco', 'A pressa era a mesma', 'Quase!');
     timer.current = setTimeout(
       () => {
         if (at + 1 >= board.rounds.length) return shell.finish(moves.current);
@@ -211,13 +221,14 @@ export function Plantao({ board }: GameProps<arcade.PlantaoPublic>) {
         <Gap />
         <Chip icon={<HeartPulse size={20} />}>{hits}</Chip>
       </Hud>
+      <Pop note={praise} top={PRAISE_TOP} />
       <div className="ca-foot wide">
         <div className="pl-ask" role="status">
           {picked === null
             ? 'Quem precisa ser atendido primeiro?'
             : picked === want
               ? `Certo. ${PLANTAO_RUSH[plantaoRush(best)]}.`
-              : `${PLANTAO_NAMES[best.name]} primeiro: ${tie ? 'mesma pressa, mas espera há mais tempo' : PLANTAO_RUSH[plantaoRush(best)].toLowerCase()}.`}
+              : `${PLANTAO_NAMES[best.name]} primeiro: ${why}.`}
         </div>
         <div className={`pl-list n${list.length}`} key={at}>
           {list.map((p, i) => (
@@ -227,7 +238,10 @@ export function Plantao({ board }: GameProps<arcade.PlantaoPublic>) {
               disabled={picked !== null}
               {...tap(() => pick(i))}
             >
-              <b>{PLANTAO_NAMES[p.name]}</b>
+              <b>
+                {PLANTAO_NAMES[p.name]}
+                {p.first ? <em>{PLANTAO_FIRST[p.first]}</em> : null}
+              </b>
               <span>{PLANTAO_CASES[p.case]![0]}</span>
               <small>
                 <Clock3 size={14} aria-label="Espera há" /> {p.wait} min

@@ -385,6 +385,8 @@
 
 - [x] Valores e regras das etapas 1 a 5. *(24/12/2026)*
 - [x] Questionário dos jogadores e painel da administração. *(24/12/2026)*
+- [x] Pesquisa por aba no lugar do questionário (29/12/2026, [doc 60](60_PESQUISA_POR_ABA.md)).
+- [x] Menu da cidade, folha Mais em grupos e trabalho à vista (31/12/2026, [doc 62](62_MECANICAS_A_VISTA.md)).
 - [x] Simulações de 16, 30, 54, 120 e 365 dias. *(24/12/2026)*
 - [ ] Sete dias de teste com 6 a 10 pessoas e checklist de 12 itens.
 - [ ] Exames com dificuldade por patente, 12 ramos de pesquisa e contratos.
@@ -406,6 +408,8 @@
 - [x] Preços, demanda e oferta novos, e equipe completa com +60% de produção por 20% do lucro (25/12/2026, [doc 46](46_PLANO_FUNCIONARIOS_E_PRECOS.md), etapa 1).
 - [x] Níveis e habilidades dos funcionários: Automático, Produção e Rapidez (25/12/2026, doc 46, etapa 2).
 - [x] Venda explicada: recibo, lista "Suas vendas" e marcos (25/12/2026, [doc 14, seção 12](14_EMPRESAS_E_MERCADO.md)); falta o dono validar ([doc 46, seção 9](46_PLANO_FUNCIONARIOS_E_PRECOS.md)).
+- [x] Cinco níveis e melhorias em 31 jogos, avaliadas pelo dono num protótipo (31/12/2026, [doc 63](63_NIVEIS_DOS_MINI_JOGOS.md)). Na `main` em 31/12/2026.
+- [ ] Imagens novas dos emblemas da Memória: próxima etapa.
 
 ## Cidade com um bloco por cidadão ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md))
 

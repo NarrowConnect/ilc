@@ -17,18 +17,21 @@ export interface RadarContact {
   y: number;
   dx: number;
   dy: number;
+  /** Senha que vale na hora deste contato, quando ela troca no meio do turno. */
+  today?: number;
 }
 export interface RadarPublic {
   code: number;
-  /** A altura só entra na regra no nível 3. */
+  /** A altura entra na regra do nível 3 em diante. */
   heights: boolean;
   /** Direção do corredor (vetor em milésimos) e sua distância do centro. */
   lane: { ux: number; uy: number; off: number; half: number };
   contacts: RadarContact[];
 }
+export const radarCode = (p: RadarPublic, c: RadarContact) => c.today ?? p.code;
 /** 0 amigo, 1 civil, 2 desconhecido. */
 export function radarAnswer(p: RadarPublic, c: RadarContact): number {
-  if (c.says === 0) return c.code === p.code ? 0 : 2;
+  if (c.says === 0) return c.code === radarCode(p, c) ? 0 : 2;
   if (c.says === 1)
     return c.inside && c.speed <= RADAR.speed && (!p.heights || c.height >= RADAR.height) ? 1 : 2;
   return 2;
@@ -37,7 +40,7 @@ export function radarAnswer(p: RadarPublic, c: RadarContact): number {
 export function radarWhy(p: RadarPublic, c: RadarContact): string {
   if (radarAnswer(p, c) !== 2) return c.says ? 'Rota e velocidade de civil' : 'A senha confere';
   if (c.says === 2) return 'Não respondeu ao chamado';
-  if (c.says === 0) return `A senha de hoje é ${p.code}`;
+  if (c.says === 0) return `A senha agora é ${radarCode(p, c)}`;
   if (!c.inside) return 'Civil não sai do corredor azul';
   if (c.speed > RADAR.speed) return `Civil voa até ${RADAR.speed} km/h`;
   return `Civil voa acima de ${RADAR.height} m`;
@@ -94,20 +97,28 @@ export const radar: ArcadeGame<RadarPublic, null> = {
   career: 'militar',
   grade: 3,
   minSeconds: 8,
-  maxSeconds: 75,
+  maxSeconds: 80,
   setup(r, level) {
     const [ux, uy] = pick(r, LANES);
     const base = {
       code: 21 + roll(r, 60),
-      heights: level === 3,
+      heights: level >= 3,
       lane: { ux, uy, off: (r() < 0.5 ? -1 : 1) * (120 + roll(r, 120)), half: 170 },
     };
     const kinds = [0, 0, 0, 1, 1, 1, 2, 2, 2, 2];
+    if (level >= 4) kinds.push(0, 1);
+    if (level === 5) kinds.push(2, 2);
     for (let i = kinds.length - 1; i > 0; i--) {
       const j = roll(r, i + 1);
       [kinds[i], kinds[j]] = [kinds[j]!, kinds[i]!];
     }
-    return { pub: { ...base, contacts: kinds.map((k) => contact(r, base, k)) }, secret: null };
+    // Do nível 4 em diante, a senha troca na metade do turno.
+    const later = 21 + ((base.code - 21 + 7 + roll(r, 40)) % 60);
+    const contacts = kinds.map((k, i) => {
+      if (level < 4 || i < kinds.length / 2) return contact(r, base, k);
+      return { ...contact(r, { ...base, code: later }, k), today: later };
+    });
+    return { pub: { ...base, contacts }, secret: null };
   },
   replay(pub, _secret, moves) {
     const list = moveList(moves, pub.contacts.length);
@@ -117,9 +128,9 @@ export const radar: ArcadeGame<RadarPublic, null> = {
       if (m === radarAnswer(pub, pub.contacts[i]!)) hits++;
     });
     return {
-      score: clampScore((hits / RADAR.contacts) * 100),
+      score: clampScore((hits / pub.contacts.length) * 100),
       playMs: list.length * 700,
-      summary: { hits, total: RADAR.contacts },
+      summary: { hits, total: pub.contacts.length },
     };
   },
 };

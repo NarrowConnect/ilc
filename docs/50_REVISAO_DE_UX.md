@@ -11,7 +11,7 @@ Pedido do dono em 27/12/2026: revisar o jogo inteiro para ficar mais intuitivo e
 | --- | --- |
 | Fazia a tarefa e nada dizia se contou | Um aviso no alto diz o que contou, quanto falta e o que vem depois. Tocar leva até lá |
 | "Comece a sua casa" abria o mapa, e só | O passo abre direto o terreno. Avisos de empresa abrem a empresa, na aba certa |
-| No Mundo, era preciso adivinhar em quais prédios tocar | Balões mostram onde há jogo com prêmio hoje, a empresa parada e o terreno sem obra. O botão de mapa abre a lista de lugares |
+| No Mundo, era preciso adivinhar em quais prédios tocar | Balões mostram onde há jogo com prêmio hoje, a empresa parada e o terreno sem obra. A lista de lugares fica no menu da cidade ([doc 62](62_MECANICAS_A_VISTA.md)) |
 | Depois do cadastro, caía num Feed vazio | O botão principal leva a escolher o terreno, e o popup já oferece construir |
 | O Início mostrava o próximo passo numa linha fina | Quem está nos primeiros passos vê a próxima ação grande, com explicação e o andamento |
 | Não sabia por que Trabalhar e Servir não andavam | A área aparece com cadeado e diz o que a abre |

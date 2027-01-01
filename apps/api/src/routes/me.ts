@@ -37,7 +37,9 @@ export async function meRoutes(app: FastifyInstance, ctx: DomainContext & { guar
   const { guards } = ctx;
 
   async function avatarUrl(userId: string, key: string | null, google: string | null) {
-    if (key && ctx.r2) return ctx.r2.publicUrl(key) ?? `/api/v1/media/avatar/${userId}`;
+    // Cada foto tem chave nova. Com ela no endereço, o aparelho não mostra a anterior que guardou.
+    if (key && ctx.r2)
+      return ctx.r2.publicUrl(key) ?? `/api/v1/media/avatar/${userId}?v=${key.split('/').pop()!.slice(0, 8)}`;
     return google;
   }
 
@@ -215,7 +217,7 @@ export async function meRoutes(app: FastifyInstance, ctx: DomainContext & { guar
           .update(profiles)
           .set({ avatarKey: img.key, updatedAt: sql`now()` })
           .where(eq(profiles.userId, req.user!.id));
-        return { avatarUrl: img.url ?? `/api/v1/media/avatar/${req.user!.id}` };
+        return { avatarUrl: await avatarUrl(req.user!.id, img.key, null) };
       } catch (e) {
         if (e instanceof ImageRejected) throw new ApiError(400, 'IMAGE_REJECTED', e.message);
         throw e;

@@ -1,5 +1,5 @@
 import { arcade } from '@nd/shared';
-import { Check, CircleHelp, Plane, Shield } from 'lucide-react';
+import { Check, CircleHelp, KeyRound, Plane, Shield } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
@@ -7,7 +7,7 @@ import { bake, ball, box, C, cyl, drawn, ease, flat, mesh, put, Scene3D, sign, T
 import { Chip, Clock, Gap, Hud } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
-const { RADAR, RADAR_KINDS, radarAnswer, radarWhy } = arcade;
+const { RADAR, RADAR_KINDS, radarAnswer, radarCode, radarWhy } = arcade;
 const R = 1.8;
 const TONES = ['#7df0b0', '#9ad4ff', '#ffb0a6'];
 
@@ -170,6 +170,8 @@ export function Radar({ board }: GameProps<arcade.RadarPublic>) {
   useEffect(() => () => clearTimeout(timer.current), []);
   const c = board.contacts[at]!;
   const want = radarAnswer(board, c);
+  // A senha acabou de trocar.
+  const turned = at > 0 && radarCode(board, c) !== radarCode(board, board.contacts[at - 1]!);
   const answer = (k: number) => {
     if (!shell.live || picked !== null) return;
     const ok = k === want;
@@ -185,7 +187,10 @@ export function Radar({ board }: GameProps<arcade.RadarPublic>) {
         setPicked(null);
         setAt(at + 1);
         scope.current?.next(at + 1);
-        play('sonar');
+        const [a, b] = [board.contacts[at]!, board.contacts[at + 1]!];
+        const swap = radarCode(board, a) !== radarCode(board, b);
+        play(swap ? 'sirene' : 'sonar');
+        if (swap) buzz(140);
       },
       ok ? 800 : 2100,
     );
@@ -199,15 +204,25 @@ export function Radar({ board }: GameProps<arcade.RadarPublic>) {
     <>
       <div className="ca-host" ref={host} />
       <Hud>
-        <Clock seconds={60} always onEnd={() => shell.finish(moves.current)} />
+        <Clock seconds={65} always onEnd={() => shell.finish(moves.current)} />
         <Gap />
-        <Chip icon={<Check size={20} />} note={`de ${RADAR.contacts}`}>
+        <Chip icon={<Check size={20} />} note={`de ${board.contacts.length}`}>
           {hits}
         </Chip>
       </Hud>
-      <div className="fr-rule ra-rule">
+      {turned && picked === null ? (
+        <div className="ra-alert" key={at} role="alert">
+          <KeyRound size={34} />
+          <small>A senha mudou!</small>
+          <b>
+            <s>{radarCode(board, board.contacts[at - 1]!)}</s> {radarCode(board, c)}
+          </b>
+        </div>
+      ) : null}
+      <div className={`fr-rule ra-rule ${turned ? 'new' : ''}`}>
         <span>
-          <b>Amigo</b>senha {board.code}
+          <b>Amigo</b>
+          {turned ? 'nova senha' : 'senha'} {radarCode(board, c)}
         </span>
         <span>
           <b>Civil</b>no corredor azul, até {RADAR.speed} km/h

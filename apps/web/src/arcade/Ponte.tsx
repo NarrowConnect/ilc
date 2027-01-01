@@ -1,17 +1,37 @@
 import { arcade } from '@nd/shared';
-import { Hammer, Truck } from 'lucide-react';
+import { Hammer, Lightbulb, Truck } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { bake, ball, box, C, cyl, ease, mesh, put, Scene3D, sign, THREE, town } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { praiseOf, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 import { motor } from '../sound';
 
-const { PONTE, PONTE_BEAMS, ponteCost, ponteNodes, ponteStress, ponteWorst } = arcade;
+const {
+  PONTE,
+  PONTE_BEAMS,
+  ponteCost,
+  ponteNeed,
+  ponteNodes,
+  ponteSpare,
+  ponteStress,
+  ponteTip,
+  ponteWorst,
+} = arcade;
 const THICK = [0, 0.05, 0.085, 0.125];
-const TONE = { new: '#dfe6ee', rust: '#8f4d25', ok: '#4fae6a', edge: '#e5b53a', bad: '#d9534b' };
+const TONE = {
+  new: '#dfe6ee',
+  rust: '#8f4d25',
+  ok: '#4fae6a',
+  edge: '#e5b53a',
+  bad: '#d9534b',
+  spare: '#5aa9e6',
+};
 const tone = (use: number) => (use > 1 + 1e-6 ? 'bad' : use > 0.85 ? 'edge' : 'ok');
+/** Nome de cada grossura, do 1 ao 3. */
+const NAME = ['', 'fina', 'média', 'grossa'];
 const SIDE = 0.78;
 const RUN = 4200;
 
@@ -110,7 +130,7 @@ class Span implements Stage {
         return put(c, (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, z, this.bridge);
       });
       const tag = put(
-        sign('', 0.68, 0.3, { size: 84, bg: '#7d1f24' }),
+        sign('', 0.86, 0.3, { size: 60, bg: '#7d1f24' }),
         (p1[0] + p2[0]) / 2,
         (p1[1] + p2[1]) / 2,
         SIDE + 0.2,
@@ -127,6 +147,14 @@ class Span implements Stage {
         const k = ease(b.m[0]!.scale.x, b.r, dt, 60);
         b.m.forEach((m) => m.scale.set(k, 1, k));
       });
+      if (this.blink) {
+        const { i } = this.blink;
+        const on = (this.blink.t -= dt) > 0;
+        const k = on ? 1.7 + Math.sin(now / 90) * 0.7 : 1;
+        this.beams[i]!.m.forEach((m) => m.scale.set(m.scale.x * k, 1, m.scale.z * k));
+        this.beams[i]!.mats.emissive.set(on ? '#7a5a00' : '#000000');
+        if (!on) this.blink = null;
+      }
       this.drive(dt, now);
       this.bridge.position.y = ease(this.bridge.position.y, this.sag, dt, 90);
     });
@@ -163,12 +191,15 @@ class Span implements Stage {
   }
   /** Depois do teste: a cor e a medida de cada viga no pior momento. */
   private read(sizes: number[]) {
+    const need = ponteNeed(this.p);
     ponteWorst(this.p).forEach((w, i) => {
       const use = w / sizes[i]!;
       const b = this.beams[i]!;
-      b.mats.color.set(TONE[tone(use)]);
-      b.tag.visible = use > 1 + 1e-6;
-      if (b.tag.visible) b.tag.set(`${Math.ceil(use * 100)}%`);
+      const bad = use > 1 + 1e-6;
+      b.mats.color.set(TONE[!bad && sizes[i]! > need[i]! ? 'spare' : tone(use)]);
+      // Nos três primeiros níveis, a grossura que resolve; depois, quanto a viga sofreu.
+      b.tag.visible = bad;
+      if (bad) b.tag.set((this.p.tips ?? 0) > 2 ? NAME[need[i]!]! : `${Math.ceil(use * 100)}%`);
     });
   }
   size(i: number, n: number) {
@@ -177,6 +208,11 @@ class Span implements Stage {
     b.tag.visible = false;
     b.mats.color.set(this.p.rust.includes(i) ? TONE.rust : TONE.new);
   }
+  /** Faz piscar a viga da dica. */
+  point(i: number) {
+    this.blink = { i, t: 2600 };
+  }
+  private blink: { i: number; t: number } | null = null;
   go(sizes: number[], done: (ok: boolean) => void) {
     this.beams.forEach((b) => (b.tag.visible = false));
     this.trip = { t: 1, sizes, fail: null, back: 0, done };
@@ -206,6 +242,7 @@ class Span implements Stage {
 
 export function Ponte({ board }: GameProps<arcade.PontePublic>) {
   const shell = useShell();
+  const [praise, cheer] = usePraise();
   const [host, span] = useStage((el) => new Span(el, board));
   const [sizes, setSizes] = useState<number[]>(() => PONTE_BEAMS.map(() => 1));
   const [tests, setTests] = useState(0);
@@ -215,6 +252,32 @@ export function Ponte({ board }: GameProps<arcade.PontePublic>) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const used = Math.round((ponteCost(board, sizes) / board.budget) * 100);
+  const [tips, setTips] = useState(board.tips ?? 0);
+  /** Dica: pisca uma viga e diz o que fazer com ela. */
+  const tip = () => {
+    if (!shell.live || busy || !tips || !span.current) return;
+    const t = ponteTip(board, sizes);
+    const extra = ponteSpare(board, sizes);
+    // Sem material para o reforço, a dica certa é onde economizar.
+    const cost = (k: number, v: number) =>
+      ponteCost(
+        board,
+        sizes.map((s, i) => (i === k ? v : s)),
+      );
+    const thin = extra >= 0 && (!t || cost(t.beam, t.size) > board.budget);
+    if (!t && !thin) {
+      setSay('Todas estão firmes. Pode testar!');
+      return;
+    }
+    setTips(tips - 1);
+    span.current.point(thin ? extra : t!.beam);
+    play('pista');
+    setSay(
+      thin
+        ? 'A viga que pisca está mais grossa do que precisa: afine'
+        : `A viga que pisca precisa ser ${NAME[t!.size]}`,
+    );
+  };
   const press = (e: PointerEvent<HTMLDivElement>) => {
     if (!shell.live || busy || !span.current) return;
     let at = { clientX: e.clientX, clientY: e.clientY };
@@ -252,13 +315,25 @@ export function Ponte({ board }: GameProps<arcade.PontePublic>) {
     setTests(n);
     span.current.go(sizes, (ok) => {
       if (ok || n >= PONTE.tests) {
+        if (ok) {
+          // A mesma conta do servidor: material de sobra e testes a mais tiram pontos.
+          const how = praiseOf(arcade.ponte.replay(board, null, moves.current).score);
+          cheer(how, how === 'perfeito' ? undefined : 'Menos material e menos testes valem mais');
+        }
         setSay(ok ? 'A ponte aguentou!' : 'Acabaram os testes');
         play(ok ? 'venceu' : 'perdeu');
         timer.current = setTimeout(() => shell.finish(moves.current), 1700);
         return;
       }
       setBusy(false);
-      setSay('Vermelho passou do limite. O número diz quanto a viga sofreu');
+      const weak = arcade.ponteNeed(board).filter((need, i) => sizes[i]! < need).length;
+      setSay(
+        weak < 4
+          ? `Quase! ${weak > 1 ? `Só ${weak} vigas cederam` : 'Só uma viga cedeu'}. Engrosse ${weak > 1 ? 'as vermelhas' : 'a vermelha'}`
+          : (board.tips ?? 0) > 2
+            ? 'Vermelha: engrosse até o que está escrito. Azul: pode afinar'
+            : 'Vermelha: passou de 100%, engrosse. Azul: pode afinar',
+      );
     });
   };
   return (
@@ -273,6 +348,7 @@ export function Ponte({ board }: GameProps<arcade.PontePublic>) {
         <Chip icon={<Truck size={20} />}>{board.load.toFixed(1).replace('.', ',')} t</Chip>
         <Chip note={`de ${PONTE.tests}`}>Teste {Math.min(PONTE.tests, busy ? tests : tests + 1)}</Chip>
       </Hud>
+      <Pop note={praise} />
       <div className="po-foot">
         <div className="po-key">
           <span>
@@ -291,8 +367,22 @@ export function Ponte({ board }: GameProps<arcade.PontePublic>) {
             <i style={{ background: TONE.bad }} />
             Reforçar
           </span>
+          <span>
+            <i style={{ background: TONE.spare }} />
+            Pode afinar
+          </span>
         </div>
-        <p role="status">{say ?? (busy ? 'Observe a cor das vigas' : 'Toque numa viga para engrossar')}</p>
+        <p role="status">
+          {say ??
+            (busy
+              ? 'Observe a cor das vigas'
+              : 'Toque na viga: fina, média, grossa. Reforce as com ferrugem')}
+        </p>
+        {board.tips ? (
+          <button className="ca-btn po-tip" disabled={busy || !tips} {...tap(tip)}>
+            <Lightbulb size={19} /> Dica <small>{tips}</small>
+          </button>
+        ) : null}
         <button className="ca-btn main" disabled={busy} {...tap(test)}>
           Testar
         </button>

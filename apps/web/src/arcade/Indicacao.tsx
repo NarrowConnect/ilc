@@ -1,19 +1,22 @@
 import { arcade } from '@nd/shared';
 import { ArrowUp, CornerUpLeft, CornerUpRight, Check } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
 import { taxi } from '../world/service-models';
 import { bake, box, C, city, ease, flat, put, Scene3D, sign, THREE, town, type Placed } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 
-const { INDICACAO_NAMES, INDICACAO_PLACES, indicacaoAnswer, indicacaoText } = arcade;
+const { INDICACAO_NAMES, INDICACAO_PLACES, indicacaoAnswer, indicacaoSteps, indicacaoText } = arcade;
 /** De uma esquina à outra, na cena. */
 const LEN = 15;
-/** Onde a escolha é travada, na fração do caminho até a esquina. */
-const LOCK = 0.86;
-const BEND = 2.1;
+/** A curva começa e acaba a esta distância do meio da esquina; a escolha vale até ela começar. */
+const BEND = 2.7;
+const LOCK = 1 - (BEND + 0.15) / LEN;
+/** Onde o táxi encosta para trocar de passageiro, depois da esquina, e em quanto tempo. */
+const PARK = 5.4;
+const BRAKE = 1300;
 const LABEL = ['PADARIA', 'ESCOLA', 'BANCO', 'MERCADO', 'MUSEU', 'HOSPITAL', 'LOJA', 'BOMBEIROS'];
 const HOMES = ['casa', 'sobrado', 'casa', 'loja', 'casa_grande', 'sobrado', 'casa'];
 
@@ -22,7 +25,8 @@ interface Corner {
   place: number;
   side: 0 | 1;
   want: arcade.IndicacaoWay;
-  /** Quando o táxi sai da esquina anterior e quando chega nesta, em ms. */
+  /** Quando o táxi deixa a esquina anterior, quando arranca e quando chega nesta, em ms. */
+  since: number;
   from: number;
   to: number;
 }
@@ -30,9 +34,30 @@ function corners(p: arcade.IndicacaoPublic): Corner[] {
   let t = 0;
   return p.rides.flatMap((q, ride) => {
     const want = indicacaoAnswer(q);
-    t += p.read;
-    return q.corners.map((c, i) => ({ ride, ...c, want: want[i]!, from: t, to: (t += p.pace) }));
+    return q.corners.map((c, i) => {
+      const since = t;
+      if (!i) t += p.read;
+      return { ride, ...c, want: want[i]!, since, from: t, to: (t += p.pace) };
+    });
   });
+}
+
+/** Curva suave de `a` a `b` com as velocidades das pontas: sem tranco ao encostar nem ao arrancar. */
+const glide = (k: number, a: number, va: number, b: number, vb: number) =>
+  a * (2 * k ** 3 - 3 * k * k + 1) +
+  va * (k ** 3 - 2 * k * k + k) +
+  b * (3 * k * k - 2 * k ** 3) +
+  vb * (k ** 3 - k * k);
+/** Quanto do trecho até a esquina `c` o táxi já andou, de 0 a LEN. */
+function run(c: Corner, ms: number, first: boolean): number {
+  const pace = c.to - c.from;
+  const k = Math.max(0, Math.min(1, (ms - c.from) / pace));
+  if (c.since === c.from) return LEN * k;
+  // Corrida nova: chega à esquina, encosta, espera o passageiro e arranca.
+  if (ms >= c.from) return glide(k, PARK, 0, LEN, LEN);
+  if (first) return PARK;
+  const b = Math.min(1, (ms - c.since) / BRAKE);
+  return glide(b, 0, (LEN / pace) * BRAKE, PARK, 0);
 }
 
 /** A quadra até a esquina, de costas para +Z: a rua, as casas e o lugar que o passageiro pode citar. */
@@ -105,12 +130,17 @@ class Ride implements Stage {
   private spot = new THREE.Vector3(0, 0, -LEN);
   private face = 0;
   private before: { spot: THREE.Vector3; face: number } | null = null;
+  /** As quadras são montadas antes de começar: nenhuma trava a direção no meio do caminho. */
+  private kinds: THREE.Group[];
   private made: THREE.Group[] = [];
   private ways: THREE.Group[] = [];
+  /** Ruas que o táxi não pegou: somem só quando já ficaram para trás. */
+  private gone: THREE.Group[] = [];
   private arrows: THREE.Mesh[] = [];
-  private turn = 0;
+  private blinks: THREE.Mesh[] = [];
   private locked = false;
   private yaw = 0;
+  private heading = 0;
   private choice: arcade.IndicacaoWay = 1;
   private shown = -1;
   readonly moves: arcade.IndicacaoWay[] = [];
@@ -120,7 +150,7 @@ class Ride implements Stage {
     private shell: () => Shell,
     private tell: {
       corner: (i: number, ride: number) => void;
-      mark: (ok: boolean, want: number, ride: number) => void;
+      mark: (ok: boolean, want: number) => void;
     },
   ) {
     const s = (this.s = new Scene3D(host, {
@@ -147,66 +177,73 @@ class Ride implements Stage {
       this.arrows.push(m);
       s.scene.add(m);
     }
+    // Setas do táxi: piscam do lado escolhido.
+    for (const k of [-1, 1])
+      for (const x of [-1, 1]) {
+        const m = put(box(0.07, 0.07, 0.05, flat('#ffb02e'), 0.01), x * 0.3, 0.2, k * 0.13, this.cab);
+        m.userData.side = k;
+        m.castShadow = false;
+        this.blinks.push(m);
+      }
+    this.kinds = this.list.map((c, i) => block(c, i + 1));
+    this.kinds.push(block({ ...this.list[0]!, place: -1 }, 0));
     this.made.push(this.build(-1, 0, new THREE.Vector3(0, -0.004, 0)), this.build(0, 0, this.spot));
     this.look();
-    this.place(0);
+    const o = this.path(PARK);
+    this.cab.position.copy(o.at);
+    this.yaw = this.heading = this.face;
     s.run((dt) => this.frame(dt));
   }
   private dir = (face: number) => new THREE.Vector3(-Math.sin(face), 0, -Math.cos(face));
-  /** Monta a quadra da esquina `i`, ou uma comum, na rua que sai da esquina atual na direção `face`. */
-  private build(i: number, face: number, spot: THREE.Vector3, from?: THREE.Group) {
-    const c = this.list[i] ?? { ...this.list[0]!, place: -1 };
+  /** Põe a quadra da esquina `i`, ou uma comum, na rua que sai da esquina atual na direção `face`. */
+  private build(i: number, face: number, spot: THREE.Vector3) {
     // A mesma quadra pode aparecer nas três ruas: a cópia divide a geometria.
-    const g = from?.clone() ?? block(c, i + 1);
+    const g = (this.list[i] ? this.kinds[i]! : this.kinds.at(-1)!).clone();
     g.position.copy(spot);
     g.rotation.y = face;
     this.s.scene.add(g);
     return g;
   }
-  /** A próxima quadra nas três ruas. A que o táxi não pegar some na curva. */
+  /** A próxima quadra nas três ruas. */
   private look() {
-    let first: THREE.Group | undefined;
     this.ways = [0, 1, 2].map((w) => {
       const face = this.face - ((w - 1) * Math.PI) / 2;
-      return (first = this.build(
-        this.at + 1,
-        face,
-        this.spot.clone().addScaledVector(this.dir(face), LEN),
-        first,
-      ));
+      return this.build(this.at + 1, face, this.spot.clone().addScaledVector(this.dir(face), LEN));
     });
   }
   private enter(way: number) {
-    this.ways.forEach((g, w) => w !== way && this.s.scene.remove(g));
+    this.gone.push(...this.ways.filter((_, w) => w !== way));
     this.made.push(this.ways[way]!);
-    while (this.made.length > 3) {
-      const old = this.made.shift()!;
-      this.s.scene.remove(old);
-      old.traverse((o) => o instanceof THREE.Mesh && (o.geometry as THREE.BufferGeometry).dispose());
-    }
+    while (this.made.length > 3) this.s.scene.remove(this.made.shift()!);
   }
-  /** Põe o táxi no caminho; `u` vai de 0 (esquina de trás) a 1 (esquina da frente). */
-  private place(u: number) {
-    const d = this.dir(this.face);
-    const lane = (f: number) => new THREE.Vector3(Math.cos(f), 0, -Math.sin(f)).multiplyScalar(0.95);
-    const far = LEN * (1 - u);
-    const o = this.cab.position;
-    let face = this.face;
-    const gone = LEN * u;
-    if (this.before && gone < BEND && this.before.face !== this.face) {
-      // Curva: da mão da rua antiga à mão da nova, em volta da esquina.
-      const a = this.before.spot.clone().add(lane(this.before.face));
-      const b = this.before.spot.clone().addScaledVector(d, BEND).add(lane(this.face));
-      const k = gone / BEND;
-      const mid = a.clone().addScaledVector(this.dir(this.before.face), BEND * 0.4);
-      o.copy(a)
+  /** Mão da direita de uma rua. */
+  private lane = (f: number) => new THREE.Vector3(Math.cos(f), 0, -Math.sin(f)).multiplyScalar(0.95);
+  /** Lugar e rumo do táxi a `d` da esquina de trás. A curva sai de uma mão e entra na outra sem quina. */
+  private path(d: number): { at: THREE.Vector3; face: number } {
+    const bend = (spot: THREE.Vector3, f0: number, f1: number, k: number) => {
+      const mid = spot.clone().add(this.lane(f0)).add(this.lane(f1));
+      const a = spot.clone().addScaledVector(this.dir(f0), -BEND).add(this.lane(f0));
+      const b = spot.clone().addScaledVector(this.dir(f1), BEND).add(this.lane(f1));
+      const at = a
         .multiplyScalar((1 - k) ** 2)
         .addScaledVector(mid, 2 * k * (1 - k))
         .addScaledVector(b, k * k);
-      face = this.before.face + (this.face - this.before.face) * k;
-    } else o.copy(this.spot).addScaledVector(d, -far).add(lane(this.face));
-    o.y = 0.03;
-    this.cab.rotation.y = face + Math.PI / 2;
+      return { at, face: f0 + (f1 - f0) * (k * k * (3 - 2 * k)) };
+    };
+    if (this.before && d < BEND && this.before.face !== this.face)
+      return bend(this.before.spot, this.before.face, this.face, 0.5 + d / (2 * BEND));
+    const left = LEN - d;
+    if (this.locked && this.choice !== 1 && left < BEND)
+      return bend(
+        this.spot,
+        this.face,
+        this.face - ((this.choice - 1) * Math.PI) / 2,
+        (BEND - left) / (2 * BEND),
+      );
+    return {
+      at: this.spot.clone().addScaledVector(this.dir(this.face), -left).add(this.lane(this.face)),
+      face: this.face,
+    };
   }
   private frame(dt: number) {
     const { list, s } = this;
@@ -217,33 +254,42 @@ class Ride implements Stage {
       this.shown = c.ride;
       this.tell.corner(this.at, c.ride);
     }
-    let u = c ? Math.max(0, Math.min(1, (ms - c.from) / (c.to - c.from))) : 1;
+    let d = c ? run(c, ms, !this.at) : LEN;
     if (live && c) {
-      if (!this.locked && u >= LOCK) {
+      if (!this.locked && d >= LOCK * LEN) {
         this.locked = true;
         this.moves.push(this.choice);
         const ok = this.choice === c.want;
         play(ok ? 'certo' : 'erro');
         if (!ok) buzz(60);
-        this.tell.mark(ok, c.want, c.ride);
+        this.tell.mark(ok, c.want);
       }
-      if (u >= 1) {
-        this.turn = this.moves.at(-1)! - 1;
+      if (ms >= c.to) {
+        const way = this.moves.at(-1)!;
         this.before = { spot: this.spot.clone(), face: this.face };
-        this.face -= (this.turn * Math.PI) / 2;
+        this.face -= ((way - 1) * Math.PI) / 2;
         this.spot.addScaledVector(this.dir(this.face), LEN);
         this.at++;
         this.locked = false;
         this.choice = 1;
         if (this.at >= list.length) return this.shell().finish(this.moves);
-        this.enter(this.turn + 1);
+        this.enter(way);
         this.look();
         if (list[this.at]!.ride === c.ride) this.tell.corner(this.at, c.ride);
-        u = 0;
+        d = run(list[this.at]!, ms, false);
       }
     }
-    // Entre corridas o táxi encosta; o começo e o fim de cada trecho são suaves só na parada.
-    this.place(u);
+    if (this.gone.length && d > BEND + 1.5 && d < LEN - BEND)
+      for (const g of this.gone.splice(0)) s.scene.remove(g);
+    const { at, face } = this.path(d);
+    // O carro acompanha o caminho com um tico de atraso: a velocidade nunca muda de repente.
+    const cab = this.cab.position;
+    cab.set(ease(cab.x, at.x, dt, 70), 0.03, ease(cab.z, at.z, dt, 70));
+    this.heading = ease(this.heading, face, dt, 70);
+    this.cab.rotation.y = this.heading + Math.PI / 2;
+    this.blinks.forEach((m) => {
+      m.visible = this.choice !== 1 && m.userData.side === this.choice - 1 && ms % 640 < 380;
+    });
     this.arrows.forEach((m, i) => {
       const f = this.face - ((i - 1) * Math.PI) / 2;
       m.position.copy(this.spot).addScaledVector(this.dir(f), 3.1);
@@ -251,10 +297,9 @@ class Ride implements Stage {
       m.rotation.y = f;
       (m.material as THREE.MeshBasicMaterial).color.set(this.choice === i ? C.gold : '#ffffff');
       m.scale.setScalar(this.choice === i ? 1.35 : 1);
-      m.visible = !!c;
+      m.visible = !!c && !this.locked;
     });
-    const to = this.face;
-    this.yaw = ease(this.yaw, to, dt, 210);
+    this.yaw = ease(this.yaw, face, dt, 240);
     const back = this.dir(this.yaw);
     // A câmera fica entre o táxi e o meio da rua, para as placas dos dois lados caberem.
     const o = this.cab.position
@@ -271,7 +316,11 @@ class Ride implements Stage {
     return true;
   }
   resize = () => this.s.resize();
-  dispose = () => this.s.dispose();
+  dispose = () => {
+    for (const g of this.kinds)
+      g.traverse((o) => o instanceof THREE.Mesh && (o.geometry as THREE.BufferGeometry).dispose());
+    this.s.dispose();
+  };
 }
 
 const WAYS = [
@@ -279,26 +328,30 @@ const WAYS = [
   [ArrowUp, 'Em frente'],
   [CornerUpRight, 'Direita'],
 ] as const;
+const TURN = ['à esquerda', 'em frente', 'à direita'];
 export function Indicacao({ board }: GameProps<arcade.IndicacaoPublic>) {
   const shell = useShell();
-  const [ride, setRide] = useState(0);
+  const [{ ride, corner }, setAt] = useState({ ride: 0, corner: 0 });
   const [way, setWay] = useState<number>(1);
   const [hits, setHits] = useState(0);
-  const [bad, setBad] = useState<{ ride: number; want: number } | null>(null);
+  const [mark, setMark] = useState<{ id: number; ok: boolean; want: number } | null>(null);
+  const starts = useRef<number[]>([]);
   const [host, stage] = useStage(
     (el, sh) =>
       new Ride(el, board, sh, {
-        corner: (_, r) => {
-          setRide(r);
+        corner: (i, r) => {
+          starts.current[r] ??= i;
+          setAt({ ride: r, corner: i - starts.current[r] });
           setWay(1);
         },
-        mark: (ok, want, r) => {
+        mark: (ok, want) => {
           if (ok) setHits((n) => n + 1);
-          setBad(ok ? null : { ride: r, want });
+          setMark((m) => ({ id: (m?.id ?? 0) + 1, ok, want }));
         },
       }),
   );
   const q = board.rides[ride]!;
+  const here = q.corners[corner]?.place ?? -1;
   return (
     <>
       <div className="ca-host" ref={host} />
@@ -308,13 +361,40 @@ export function Indicacao({ board }: GameProps<arcade.IndicacaoPublic>) {
         <Chip icon={<Check size={20} />}>{hits}</Chip>
       </Hud>
       <div className="ind-say" key={ride} role="status">
-        <small>{INDICACAO_NAMES[q.who]}, no banco de trás</small>
+        <small>{INDICACAO_NAMES[q.who]} pede:</small>
         <b>{indicacaoText(q)}</b>
-        {bad?.ride === ride ? (
-          <span>Aquela era {['à esquerda', 'em frente', 'à direita'][bad.want]}. Siga daqui.</span>
-        ) : null}
+        <ol className="ind-steps">
+          {indicacaoSteps(q).map((x, i) => {
+            const Icon = WAYS[x.way]![0];
+            return (
+              <li key={i} className={corner > x.corner ? 'done' : corner === x.corner ? 'now' : ''}>
+                <Icon size={26} />
+                {x.place >= 0 ? (
+                  <span className="plate">{LABEL[x.place]}</span>
+                ) : (
+                  <span>{q.kind === 'depois' ? 'próxima esquina' : `${x.count}ª esquina`}</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       </div>
+      <Pop
+        top="47cqh"
+        note={
+          mark && {
+            id: mark.id,
+            text: mark.ok ? 'Isso!' : `Era ${TURN[mark.want]}`,
+            tone: mark.ok ? 'ok' : 'bad',
+          }
+        }
+      />
       <div className="ca-foot wide">
+        {board.guide ? (
+          <p className="ind-next">
+            Chegando: <b>{here < 0 ? `${corner + 1}ª esquina, sem placa` : LABEL[here]}</b>
+          </p>
+        ) : null}
         <div className="ind-act">
           {WAYS.map(([Icon, name], i) => (
             <button

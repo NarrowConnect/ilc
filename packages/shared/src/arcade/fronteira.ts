@@ -7,6 +7,7 @@ export const FRONTEIRA_RULES = {
   numero: 'O número do passaporte precisa ser igual nos dois documentos.',
   foto: 'A foto precisa ser da pessoa no balcão.',
   prazo: 'A visita não pode passar do limite de dias.',
+  selo: 'O selo do passaporte precisa ser igual ao selo do dia.',
 } as const;
 export type FronteiraRule = keyof typeof FRONTEIRA_RULES;
 
@@ -19,12 +20,23 @@ export interface TravelerLook {
 }
 export interface Traveler {
   look: TravelerLook;
-  passport: { name: string; country: string; number: string; validUntil: number; photo: TravelerLook };
+  passport: {
+    name: string;
+    country: string;
+    number: string;
+    validUntil: number;
+    photo: TravelerLook;
+    seal: number;
+  };
   request: { name: string; number: string; reason: string; days: number };
   /** Regras em vigor para esta pessoa: podem mudar no meio do turno. */
   rules: FronteiraRule[];
   maxDays: number;
+  /** Selo que vale no momento em que a pessoa chega. */
+  seal: number;
 }
+/** Desenhos do selo do dia. */
+export const FRONTEIRA_SEALS = ['Estrela', 'Folha', 'Sol', 'Âncora'] as const;
 export interface FronteiraPublic {
   /** Dia de hoje, contado como `validUntil`. */
   today: number;
@@ -35,7 +47,8 @@ export interface FronteiraSecret {
   broken: (FronteiraRule | null)[];
 }
 
-export const FRONTEIRA_TRAVELERS = 7;
+/** Pessoas na fila, por nível. O tempo é o mesmo: em cima, cada uma recebe menos segundos. */
+export const FRONTEIRA_TRAVELERS = [7, 7, 7, 8, 9] as const;
 const FIRST = ['Téo', 'Lina', 'Caio', 'Nara', 'Ravi', 'Dora', 'Beto', 'Iara', 'Gael', 'Mila', 'Otto', 'Zeca'];
 const LAST = ['Marin', 'Prado', 'Valente', 'Serra', 'Campos', 'Luz', 'Ferraz', 'Moura', 'Pires', 'Rocha'];
 const ALMOST: Record<string, string> = {
@@ -56,6 +69,8 @@ const LEVEL_RULES: Record<number, FronteiraRule[]> = {
   1: ['validade', 'nome'],
   2: ['validade', 'nome', 'numero', 'foto'],
   3: ['validade', 'nome', 'numero', 'foto', 'prazo'],
+  4: ['validade', 'nome', 'numero', 'foto', 'selo'],
+  5: ['validade', 'nome', 'numero', 'foto', 'prazo', 'selo'],
 };
 
 function traveler(
@@ -63,6 +78,7 @@ function traveler(
   today: number,
   rules: FronteiraRule[],
   maxDays: number,
+  seal: number,
   broken: FronteiraRule | null,
 ): Traveler {
   const last = pick(r, LAST);
@@ -77,10 +93,12 @@ function traveler(
       number,
       validUntil: today + 20 + roll(r, 900),
       photo: { ...look },
+      seal,
     },
     request: { name: `${first} ${last}`, number, reason: pick(r, REASONS), days: 1 + roll(r, maxDays) },
     rules,
     maxDays,
+    seal,
   };
   if (broken === 'validade') t.passport.validUntil = today - 1 - roll(r, 300);
   if (broken === 'nome') t.request.name = `${first} ${ALMOST[last]!}`;
@@ -91,6 +109,7 @@ function traveler(
   }
   if (broken === 'foto')
     t.passport.photo = { ...look, style: (look.style + 1 + roll(r, 3)) % 4, glasses: !look.glasses };
+  if (broken === 'selo') t.passport.seal = (seal + 1 + roll(r, 3)) % 4;
   if (broken === 'prazo') t.request.days = maxDays + 1 + roll(r, 10);
   return t;
 }
@@ -104,6 +123,7 @@ export function fronteiraCheck(t: Traveler, today: number): FronteiraRule | null
     numero: p.number !== q.number,
     foto: p.photo.style !== a.style || p.photo.glasses !== a.glasses || p.photo.hair !== a.hair,
     prazo: q.days > t.maxDays,
+    selo: p.seal !== t.seal,
   };
   return t.rules.find((k) => bad[k]) ?? null;
 }
@@ -119,17 +139,22 @@ export const fronteira: ArcadeGame<FronteiraPublic, FronteiraSecret> = {
   setup(r, level) {
     const today = 1000 + roll(r, 300);
     const rules = LEVEL_RULES[level]!;
-    // Entre 3 e 4 recusas em 7: chutar sempre a mesma resposta não chega à nota mínima.
-    const no = 3 + roll(r, 2);
-    const refuse = Array.from({ length: FRONTEIRA_TRAVELERS }, (_, i) => i < no);
+    // Recusas em cerca de metade da fila: chutar sempre a mesma resposta não chega à nota mínima.
+    const people = FRONTEIRA_TRAVELERS[level - 1]!;
+    const no = Math.floor(people / 2) + (people % 2 ? roll(r, 2) : 0);
+    const refuse = Array.from({ length: people }, (_, i) => i < no);
+    const seal = roll(r, 4);
     for (let i = refuse.length - 1; i > 0; i--) {
       const j = roll(r, i + 1);
       [refuse[i], refuse[j]] = [refuse[j]!, refuse[i]!];
     }
     const travelers = refuse.map((bad, i) => {
-      // No nível 3 o limite de dias cai no meio do turno.
-      const maxDays = level === 3 && i >= 4 ? 10 : 30;
-      return traveler(r, today, rules, maxDays, bad ? pick(r, rules) : null);
+      // Do nível 3 em diante, o limite de dias cai no meio do turno.
+      const late = i >= 4;
+      const maxDays = (level === 3 || level === 5) && late ? 10 : 30;
+      // Do nível 4 em diante, o selo do dia também troca.
+      const now = level >= 4 && late ? (seal + 1) % 4 : seal;
+      return traveler(r, today, rules, maxDays, now, bad ? pick(r, rules) : null);
     });
     return { pub: { today, travelers }, secret: { broken: travelers.map((t) => fronteiraCheck(t, today)) } };
   },

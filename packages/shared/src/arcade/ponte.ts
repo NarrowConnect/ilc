@@ -4,7 +4,7 @@ import { BadPlay, clampScore, moveList, roll, tuple, type ArcadeGame } from './b
  * Ponte Firme (engenheiro): escolher a grossura de cada viga de uma treliça, com material limitado,
  * e mandar o caminhão. As forças são de verdade: equilíbrio de cada nó, com o peso em cada ponto.
  */
-export const PONTE = { tests: 3, sizes: 3, span: 1.6 };
+export const PONTE = { tests: 4, sizes: 3, span: 1.6 };
 export interface PontePublic {
   /** Altura dos quatro nós de cima. */
   tops: number[];
@@ -14,6 +14,8 @@ export interface PontePublic {
   load: number;
   /** Material disponível, em metros de viga fina. */
   budget: number;
+  /** Quantas dicas a pessoa pode pedir. */
+  tips?: number;
 }
 /** Nós 0 a 4: pista, da esquerda para a direita. Nós 5 a 8: parte de cima. */
 export function ponteNodes(p: Pick<PontePublic, 'tops'>): [number, number][] {
@@ -97,7 +99,22 @@ export const ponteNeed = (p: Pick<PontePublic, 'tops' | 'rust' | 'load'>) =>
 export const ponteCost = (p: Pick<PontePublic, 'tops'>, sizes: number[]) =>
   ponteLengths(p).reduce((a, l, i) => a + l * sizes[i]!, 0);
 
-const SLACK: Record<number, number> = { 1: 1.5, 2: 1.38, 3: 1.28 };
+/** A viga que mais precisa de reforço agora e a grossura que resolve; nula quando está tudo firme. */
+export function ponteTip(p: PontePublic, sizes: number[]): { beam: number; size: number } | null {
+  const [worst, need] = [ponteWorst(p), ponteNeed(p)];
+  let beam = -1;
+  worst.forEach((w, i) => {
+    if (sizes[i]! < need[i]! && (beam < 0 || w / sizes[i]! > worst[beam]! / sizes[beam]!)) beam = i;
+  });
+  return beam < 0 ? null : { beam, size: need[beam]! };
+}
+/** Uma viga mais grossa do que precisa: afinar devolve material. */
+export const ponteSpare = (p: PontePublic, sizes: number[]) => {
+  const need = ponteNeed(p);
+  return sizes.findIndex((s, i) => s > need[i]!);
+};
+
+const SLACK: Record<number, number> = { 1: 1.7, 2: 1.58, 3: 1.46, 4: 1.34, 5: 1.22 };
 /** Toques: um item por teste, com a grossura (1 a 3) das 15 vigas. */
 export const ponte: ArcadeGame<PontePublic, null> = {
   id: 'ponte',
@@ -112,7 +129,7 @@ export const ponte: ArcadeGame<PontePublic, null> = {
     for (;;) {
       const tops = [0, 1, 2, 3].map(() => (level === 1 ? 1.5 : 1.1 + roll(r, 5) * 0.2));
       const rust: number[] = [];
-      while (rust.length < level) {
+      while (rust.length < Math.max(1, level - 1)) {
         const b = roll(r, N);
         if (!rust.includes(b)) rust.push(b);
       }
@@ -123,7 +140,7 @@ export const ponte: ArcadeGame<PontePublic, null> = {
       const budget = Math.round(ponteCost({ tops }, need) * SLACK[level]! * 10) / 10;
       // Engrossar tudo nunca pode ser a saída.
       if (budget > ponteCost({ tops }, Array(N).fill(3)) * 0.92) continue;
-      return { pub: { tops, rust, load, budget }, secret: null };
+      return { pub: { tops, rust, load, budget, tips: [5, 4, 3, 2, 2][level - 1]! }, secret: null };
     }
   },
   replay(pub, _secret, moves) {
@@ -144,7 +161,7 @@ export const ponte: ArcadeGame<PontePublic, null> = {
     });
     const waste = used / least - 1;
     return {
-      score: clampScore(held ? 100 - waste * 120 - (held - 1) * 8 : ((sound - 8) / (N - 8)) * 50),
+      score: clampScore(held ? 100 - waste * 70 - (held - 1) * 6 : ((sound - 8) / (N - 8)) * 50),
       playMs: list.length * 1500,
       summary: { held, tests: list.length, used: Math.round((used / pub.budget) * 100), sound },
     };

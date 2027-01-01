@@ -56,9 +56,10 @@ export const PLAN_AREAS: AreaDef[] = [
     id: 'trabalho',
     icon: 'capacete',
     title: 'Trabalhar',
-    short: 'Missão da carreira',
-    description: 'Resgate uma missão da sua carreira ou contribua com um projeto nacional.',
-    route: '/carreiras',
+    short: 'Missão ou obra',
+    description:
+      'Resgate uma missão da sua carreira. Com ela cumprida, dê o seu dia à obra do bairro ou a um projeto nacional.',
+    route: '/carreiras#missoes',
   },
   {
     id: 'nacao',

@@ -18,6 +18,49 @@ export type NewsArea = 'mapa' | 'bairro' | 'comercio' | 'iphone';
 
 export const NEWS: readonly NewsItem[] = [
   {
+    id: 'quase-perfeito',
+    art: 'obras',
+    title: 'Falta pouco para o perfeito',
+    text: 'Agora os jogos dizem se a jogada foi boa, quase perfeita ou perfeita. Vá atrás dos 100%.',
+    route: '/jogos',
+  },
+  {
+    id: 'cinco-niveis',
+    art: 'memoria',
+    title: 'Cinco níveis nos mini jogos',
+    text: 'Escolha o nível e descubra uma regra nova nos níveis 4 e 5 de cada jogo.',
+    route: '/jogos',
+  },
+  {
+    id: 'quizzes-novos',
+    art: 'escola',
+    title: 'Mais perguntas nos quizzes',
+    text: 'O Quiz Diário tem 100 perguntas, e as que você viu há pouco não voltam.',
+    route: '/jogos#quiz_diario',
+  },
+  {
+    id: 'obra-a-vista',
+    art: 'obras',
+    title: 'Um menu para a cidade',
+    text: 'No Mundo, toque no símbolo do governo: obra, chamados, recursos e lugares.',
+    route: '/mundo',
+    needs: 'bairro',
+  },
+  {
+    id: 'avisos-lembrados',
+    art: 'cidade',
+    title: 'Seus avisos continuam ligados',
+    text: 'O jogo agora lembra da sua escolha quando o app é atualizado. Confira os assuntos.',
+    route: '/avisos',
+  },
+  {
+    id: 'pesquisa-abas',
+    art: 'cidade',
+    title: 'Dê nota a cada aba do jogo',
+    text: 'Depois de alguns dias de jogo, a pesquisa aparece no Início. Conte o que mudar.',
+    route: '/',
+  },
+  {
     id: 'onibus-taxi',
     art: 'indicacao',
     title: 'Dirija o ônibus e o táxi',

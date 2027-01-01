@@ -33,12 +33,13 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
-import { navigate } from '../router';
+import { navigate, takeHash } from '../router';
 import { money } from '../format';
 import { TopBar } from '../shell';
 import { refreshToday, useToday } from '../today';
 import { Button, Card, Pill, ProgressBar, Spinner, useToast } from '../ui';
 import { Act, ConfirmButton, Stat, useExplain } from '../ui/Hint';
+import { SiteCard } from '../ui/WorkDay';
 import { RankClock, type RankDays } from '../ui/RankClock';
 import { CAREER_ART } from './career-art';
 import { CareerMove, type CareerChangeInfo } from './CareerMove';
@@ -138,6 +139,15 @@ export function Careers() {
       }),
     [],
   );
+  // `#missoes` ou `#missoes/<carreira>`: abre as missões de hoje da carreira pedida, ou da primeira ativa.
+  const [wanted, setWanted] = useState(takeHash);
+  useEffect(() => {
+    if (!data || !wanted.startsWith('missoes')) return;
+    setWanted('');
+    const mine = data.items.filter((c) => c.member?.status === 'ativo');
+    const c = mine.find((x) => x.id === wanted.split('/')[1]) ?? mine[0];
+    if (c) setSub({ career: c, view: 'missions' });
+  }, [data, wanted]);
   const load = useCallback(() => {
     api<Data>('/careers').then(setData);
     void loadGames().catch(() => setGames([]));
@@ -986,6 +996,7 @@ function Missions({
   onClose: () => void;
 }) {
   const toast = useToast();
+  const today = useToday();
   const [items, setItems] = useState<MissionItem[] | null>(null);
   const load = useCallback(() => {
     api<{ items: MissionItem[] }>(`/careers/${career.id}/missions`).then((r) => setItems(r.items));
@@ -1014,52 +1025,57 @@ function Missions({
         {!items ? (
           <Spinner />
         ) : (
-          <Card className="list">
-            {items.map((m) => (
-              <div className="it" key={m.id} style={{ alignItems: 'flex-start' }}>
-                <div className="grow">
-                  <div className="h">{m.title}</div>
-                  <div className="sm">{m.description}</div>
-                  <ProgressBar
-                    value={m.have}
-                    max={m.target}
-                    label="Progresso"
-                    right={`${m.have}/${m.target}`}
-                  />
-                  <div className="sm" style={{ marginTop: 6 }}>
-                    {m.blocked ??
-                      ([m.xp ? `+${m.xp} XP` : '', m.rewardCents ? money(m.rewardCents) : '']
-                        .filter(Boolean)
-                        .join(' e ') ||
-                        'Conta para a promoção')}
-                  </div>
-                  {m.games?.length && !m.ready && !m.claimed ? (
-                    <div className="sm">
-                      Ou ganhe uma partida de{' '}
-                      {m.games.map((g, i) => (
-                        <span key={g.id}>
-                          {i ? ' ou ' : ''}
-                          <button className="linkish" onClick={() => onGame(g.id)}>
-                            {g.title}
-                          </button>
-                        </span>
-                      ))}
+          <>
+            {today?.site && today.site.done < today.site.need ? (
+              <SiteCard site={today.site} waiting={items.some((m) => m.ready && !m.claimed)} />
+            ) : null}
+            <Card className="list">
+              {items.map((m) => (
+                <div className="it" key={m.id} style={{ alignItems: 'flex-start' }}>
+                  <div className="grow">
+                    <div className="h">{m.title}</div>
+                    <div className="sm">{m.description}</div>
+                    <ProgressBar
+                      value={m.have}
+                      max={m.target}
+                      label="Progresso"
+                      right={`${m.have}/${m.target}`}
+                    />
+                    <div className="sm" style={{ marginTop: 6 }}>
+                      {m.blocked ??
+                        ([m.xp ? `+${m.xp} XP` : '', m.rewardCents ? money(m.rewardCents) : '']
+                          .filter(Boolean)
+                          .join(' e ') ||
+                          'Conta para a promoção')}
                     </div>
-                  ) : null}
+                    {m.games?.length && !m.ready && !m.claimed ? (
+                      <div className="sm">
+                        Ou ganhe uma partida de{' '}
+                        {m.games.map((g, i) => (
+                          <span key={g.id}>
+                            {i ? ' ou ' : ''}
+                            <button className="linkish" onClick={() => onGame(g.id)}>
+                              {g.title}
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                  {m.claimed ? (
+                    <Pill tone="ok">Cumprida</Pill>
+                  ) : (
+                    <Button
+                      variant={m.ready ? 'primary' : 'secondary'}
+                      onClick={() => (m.ready ? claim(m.id) : m.route ? navigate(m.route) : onQuiz())}
+                    >
+                      {m.ready ? 'Resgatar' : m.route ? 'Ir' : 'Jogar'}
+                    </Button>
+                  )}
                 </div>
-                {m.claimed ? (
-                  <Pill tone="ok">Cumprida</Pill>
-                ) : (
-                  <Button
-                    variant={m.ready ? 'primary' : 'secondary'}
-                    onClick={() => (m.ready ? claim(m.id) : m.route ? navigate(m.route) : onQuiz())}
-                  >
-                    {m.ready ? 'Resgatar' : m.route ? 'Ir' : 'Jogar'}
-                  </Button>
-                )}
-              </div>
-            ))}
-          </Card>
+              ))}
+            </Card>
+          </>
         )}
       </main>
     </>

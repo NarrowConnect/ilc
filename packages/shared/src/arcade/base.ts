@@ -4,10 +4,38 @@
  * o mesmo resultado em qualquer aparelho: soma, produto, divisão, raiz e tabelas arredondadas.
  */
 export type Rand = () => number;
-export type ArcadeLevel = 1 | 2 | 3;
-export const ARCADE_LEVELS: ArcadeLevel[] = [1, 2, 3];
+export type ArcadeLevel = 1 | 2 | 3 | 4 | 5;
+export const ARCADE_LEVELS: ArcadeLevel[] = [1, 2, 3, 4, 5];
+/** Os chamados da cidade param aqui: neles a pessoa não escolhe o nível. */
+export const ARCADE_CALL_LEVEL: ArcadeLevel = 3;
 /** Nota que abre o nível seguinte do mesmo jogo. */
 export const ARCADE_LEVEL_UP_SCORE = 80;
+/** Estrelas de uma nota: passou, abriu o nível seguinte, quase perfeito. */
+export const scoreStars = (score: number): 0 | 1 | 2 | 3 =>
+  score >= 95 ? 3 : score >= ARCADE_LEVEL_UP_SCORE ? 2 : score >= 60 ? 1 : 0;
+/** Nível mais alto aberto, dadas as melhores notas do nível 1 ao 5. */
+export const openLevel = (best: readonly number[]): ArcadeLevel =>
+  Math.min(5, best.reduce((top, n, i) => (n >= ARCADE_LEVEL_UP_SCORE ? i + 1 : top), 0) + 1) as ArcadeLevel;
+
+/** Derrotas seguidas no mesmo nível que fazem o jogo voltar a oferecer o anterior. */
+export const ARCADE_FALL = 3;
+/**
+ * Nível que o jogo oferece ao abrir. Começa no mais alto aberto; três partidas seguidas abaixo de 60 nele
+ * descem um, e uma nota alta sobe de novo. Nada se perde: o nível mais alto segue aberto para quem quiser.
+ * `recent` vem da partida mais antiga para a mais nova.
+ */
+export function offerLevel(best: readonly number[], recent: readonly { level: number; score: number }[]) {
+  const open = openLevel(best);
+  let level: number = open;
+  let miss = 0;
+  for (const r of recent) {
+    if (r.level !== level) continue;
+    if (r.score >= 60) miss = 0;
+    else if (++miss === ARCADE_FALL && level > 1) [level, miss] = [level - 1, 0];
+    if (r.score >= ARCADE_LEVEL_UP_SCORE && level < open) level++;
+  }
+  return level as ArcadeLevel;
+}
 
 /** Toque que a regra não permite: o aparelho verdadeiro nunca envia um. */
 export class BadPlay extends Error {}
@@ -32,7 +60,7 @@ export interface ArcadeGame<Pub = unknown, Secret = unknown> {
   career?: string;
   grade: 1 | 2 | 3 | 4 | 5;
   landscape?: boolean;
-  /** Jogo com mapa de fases: quantas são. Nele, `level` é o número da fase, e não o nível de 1 a 3. */
+  /** Jogo com mapa de fases: quantas são. Nele, `level` é o número da fase, e não o nível de 1 a 5. */
   phases?: number;
   minSeconds: number;
   maxSeconds: number;

@@ -2,6 +2,8 @@
 
 Os jogos do app antigo voltam como **mini jogos curtos dentro do Mundo**. Cada um abre por um prédio e usa o motor de recompensas da Fase 2 ([`06`](06_FASE2_MOTOR_RECOMPENSAS.md)).
 
+> **Desde 31/12/2026** os jogos têm cinco níveis, regras novas e escolha de nível. Onde houver diferença, vale o [doc 63](63_NIVEIS_DOS_MINI_JOGOS.md).
+
 ## Decisões do dono (17/12/2026)
 
 | Tema      | Decisão                                                                                                                                                                                               |
@@ -16,9 +18,9 @@ Decisão do dono: seguir o PDF *Sistema Nacional de Quizzes* ([doc 12](12_QUIZZE
 
 | Jogo | Código | Conteúdo | Paga | Partidas que valem por dia |
 |---|---|---|---|---|
-| **Quiz Diário** | `minigame.quiz_diario` | Conhecimentos gerais: Geografia, História, Português, Matemática, Ciências e Cultura. Banco inicial de 42 perguntas reais (`daily-quiz-bank.ts`) | **Đ10 por acerto** (`rewards.quiz_daily_per_hit`), sem nota mínima; até Đ50 com 5 perguntas | 1 (`limits.quiz_diario_per_day`) |
+| **Quiz Diário** | `minigame.quiz_diario` | Conhecimentos gerais: Geografia, História, Português, Matemática, Ciências e Cultura. Banco inicial de 100 perguntas reais (`daily-quiz-bank.ts`) | **Đ10 por acerto** (`rewards.quiz_daily_per_hit`), sem nota mínima; até Đ50 com 5 perguntas | 1 (`limits.quiz_diario_per_day`) |
 | **Quiz Constitucional** | `minigame.quiz` | A Constituição fictícia (o banco que já existia) | **1 acelerador universal por acerto**, sem Đ ([doc 13](13_OBRAS_E_ACELERADORES.md)) | 1 (`limits.quiz_constitucional_per_day`) |
-| Despacho e Memória | sem mudança | — | Đ20 × nota, com nota ≥ 60% | sem limite próprio (só o teto diário) |
+| Despacho e Memória | cinco níveis ([doc 63](63_NIVEIS_DOS_MINI_JOGOS.md)) | — | Đ20 × nota, com nota ≥ 60% | sem limite próprio (só o teto diário) |
 
 - **Treino:** depois das partidas que valem no dia, a pessoa pode seguir jogando. A partida é marcada `practice` (`activity_sessions.practice`): não paga Đ nem acelerador, mas conta para a renda complementar do dia. A tela avisa antes ("Partidas que ainda valem hoje") e no resultado (selo "Treino").
 - **Teto próprio (decisão do dono, 18/12/2026):** o Quiz Diário tem a fonte `quiz_diario` e o teto `rewards.quiz_daily_cap` (Đ50). **Não conta no teto diário geral** de Đ120: um cidadão pode ganhar até Đ50 no Quiz Diário mais Đ120 nos outros jogos. A tela de início mostra "Ainda pode ganhar hoje neste quiz", e o resultado mostra "Ganho hoje neste quiz".
@@ -67,15 +69,15 @@ Pedidos do dono: saber se acertou ou errou antes de seguir para a próxima pergu
 ## Segurança (o servidor manda)
 
 - O gabarito fica em `activity_sessions.secret_state`. A resposta de `POST /activities/:code/sessions` não traz `correct`, `decision` nem `explanation`.
-- O cliente envia só `{ answers }` (Quiz), `{ decisions }` (Despacho) ou `{ flips }` (Memória). Valor, nota e tempo vêm do servidor.
+- O cliente envia só `{ answers }` (Quiz), `{ answers }` (Despacho) ou `{ flips }` (Memória). Valor, nota e tempo vêm do servidor.
 - Uma resposta malformada é recusada com `BAD_SUBMISSION`. Sem itens ativos suficientes, o jogo avisa com `MINIGAME_NO_CONTENT`.
 - **Limitação conhecida da Memória:** o tabuleiro vai para o aparelho, para as cartas virarem na hora. O servidor refaz cada jogada enviada (cartas válidas, sem repetir par já achado), mas um cliente adulterado consegue jogar perfeito. Quem limita o ganho é o tempo mínimo e o teto diário. Se for preciso, uma versão futura vira as cartas pelo servidor, uma jogada por vez.
 
 ## Conteúdo e administração
 
 - Tabela `minigame_items` (migration `0009`): `game` (`quiz` | `despacho`), `code` (único, só nos itens do banco inicial), `payload` (jsonb validado por zod), `active`, autor e datas.
-- Regras puras e esquemas em `packages/shared/src/minigames.ts`; o banco inicial em `packages/shared/src/minigame-bank.ts` (42 perguntas e 22 processos).
-- **Na primeira subida** do servidor, com a tabela vazia, o banco inicial é carregado sozinho (auditoria com ator `system`).
+- Regras puras e esquemas em `packages/shared/src/minigames.ts`; o banco inicial em `packages/shared/src/minigame-bank.ts` (42 perguntas e 38 processos).
+- **A cada subida** do servidor, os itens do banco inicial que faltam entram sozinhos, sem mexer nos editados nem nos desativados (auditoria com ator `system`).
 - Rotas de admin (todas vão para `audit_log` com antes e depois):
   - `GET /admin/minigames/items?game=`;
   - `POST /admin/minigames/items` `{ game, payload }`;

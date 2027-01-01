@@ -43,6 +43,7 @@ import { api, type Announcement } from '../api';
 import { when } from '../format';
 import { navigate } from '../router';
 import { AppUpdatePrompt, InstallPrompt } from '../InstallBanner';
+import { PushReminder } from '../PushReminder';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Round } from '../ui/Round';
@@ -122,6 +123,7 @@ export function Home() {
       <main className="page">
         <AppUpdatePrompt />
         <InstallPrompt />
+        <PushReminder />
         <SurveyInvite />
         <Feed
           version={version}

@@ -33,7 +33,27 @@ import {
   raiox,
   RAIOX_PARTS,
   separacao,
+  separacaoFresh,
   separacaoTime,
+  misturaMarks,
+  offerLevel,
+  pistas,
+  pistasLeft,
+  pistasMaybe,
+  fumacaStart,
+  fumacaBlast,
+  fumacaReady,
+  fumacaTick,
+  FUMACA,
+  cargaRisk,
+  cargaStart,
+  cargaTick,
+  type CargaPublic,
+  type FumacaPublic,
+  transitoOpen,
+  transitoStart,
+  transitoTick,
+  TRANSITO,
 } from './index.js';
 import { bots } from './bots.js';
 import { indicacaoAnswer, indicacaoText, type IndicacaoPublic } from './indicacao.js';
@@ -115,6 +135,77 @@ describe('novos mini jogos: regras (doc 41)', () => {
     expect([...per.values()]).toEqual([2, 2, 2, 2, 2, 2]);
   });
 
+  it('três derrotas seguidas oferecem o nível anterior, sem fechar o que já abriu', () => {
+    const lost = (n: number, level: number, score = 30) =>
+      Array.from({ length: n }, () => ({ level, score }));
+    const best = [90, 85, 40];
+    expect(offerLevel(best, [])).toBe(3);
+    expect(offerLevel(best, lost(2, 3))).toBe(3);
+    expect(offerLevel(best, lost(3, 3))).toBe(2);
+    // Passar no meio zera a conta; ir muito bem embaixo sobe de novo.
+    expect(offerLevel(best, [...lost(2, 3), ...lost(1, 3, 65), ...lost(2, 3)])).toBe(3);
+    expect(offerLevel(best, [...lost(3, 3), ...lost(1, 2, 90)])).toBe(3);
+    expect(offerLevel([], lost(9, 1))).toBe(1);
+  });
+
+  it('Siga as Pistas: um lugar só serve, em qualquer jeito de ler a pista', () => {
+    for (let i = 1; i <= 60; i++) {
+      const { pub } = pistas.setup(seeded(i * 13), ((i % 5) + 1) as 1);
+      for (const c of pub.cases) {
+        expect(pistasLeft(pub.w, c.cells, c.clues)).toHaveLength(1);
+        expect(pistasMaybe(pub.w, c.cells, c.clues)).toEqual(pistasLeft(pub.w, c.cells, c.clues));
+      }
+    }
+  });
+
+  it('Mistura Certa: as marcas seguem a ordem do teste', () => {
+    expect(misturaMarks([0, 1, 2, 3], [0, 2, 5, 3])).toEqual([2, 1, 0, 2]);
+  });
+
+  it('Água na Fumaça: fogo apagado desliga a mangueira, e o jato forte acha o maior fogo', () => {
+    const { pub } = ALL_ARCADE.find((g) => g.id === 'fumaca')!.setup(seeded(3), 3);
+    const s = fumacaStart();
+    s.heat[4] = 100;
+    s.heat[0] = 9000;
+    s.aim = 4;
+    while (s.heat[4]) fumacaTick(pub as FumacaPublic, s);
+    expect(s.aim).toBe(-1);
+    s.charge = FUMACA.charge;
+    expect(fumacaReady(s)).toBe(true);
+    const before = s.heat[0]!;
+    fumacaBlast(s);
+    expect(s.heat[0]!).toBeLessThan(before);
+  });
+
+  it('Rota da Carga: o medidor passa de 1 quando a carga perde, e só então', () => {
+    const p: CargaPublic = {
+      load: 'ovos',
+      start: { x: 500, y: 0, heading: 0 },
+      stops: [
+        [500, 0],
+        [4500, 0],
+      ],
+    };
+    for (const steer of [0, 2, 3, 4])
+      for (const pedal of [-1, 0, 1])
+        for (let speed = 0; speed <= 26; speed++) {
+          const s = { ...cargaStart(p), stage: 1 as const, steer, pedal, speed };
+          // O pedal muda a velocidade antes da curva: perto do limite, meio passo de folga.
+          if (Math.abs(speed - 17) < 1.3 || speed === 14) continue;
+          const risk = cargaRisk(s);
+          cargaTick(p, s);
+          expect(s.cargo < 1000, `${steer} ${pedal} ${speed}`).toBe(risk >= 1);
+        }
+  });
+
+  it('Trânsito Livre: só passa quem já chegou à faixa', () => {
+    const s = transitoStart();
+    const p = { seed: 1, cars: [[1, 0, 0]] as [number, number, 0][] };
+    transitoOpen(s, 0);
+    while (!s.passed) transitoTick(p, s);
+    expect(s.tick).toBeGreaterThanOrEqual(1 + TRANSITO.reach);
+  });
+
   it('Mistura Certa: conta cor repetida uma vez só', () => {
     expect(misturaCheck([0, 1, 2, 3], [0, 2, 1, 5])).toEqual({ right: 1, near: 2 });
     expect(misturaCheck([0, 0, 1, 2], [0, 3, 0, 0])).toEqual({ right: 1, near: 1 });
@@ -160,9 +251,13 @@ describe('novos mini jogos: regras (doc 41)', () => {
 
   it('Separação Certa: a esteira acelera, e ninguém ganha tempo nem deixa passar antes da hora', () => {
     const pub = separacao.setup(seeded(4), 3).pub;
-    expect(separacaoTime(pub, 40)).toBe(pub.floor);
-    expect(separacaoTime(pub, 5)).toBeLessThan(separacaoTime(pub, 0));
-    expect(() => separacao.replay(pub, null, [[pub.first + 1, 0]])).toThrow(BadPlay);
+    const known = (i: number) => !separacaoFresh(pub, i);
+    const late = pub.items.findLastIndex((_, i) => known(i));
+    expect(separacaoTime(pub, late)).toBe(pub.floor);
+    // Objeto que aparece pela primeira vez fica mais tempo: é hora de aprender o que ele é.
+    expect(separacaoFresh(pub, 0)).toBe(true);
+    expect(separacaoTime(pub, 0)).toBeGreaterThan(pub.first);
+    expect(() => separacao.replay(pub, null, [[separacaoTime(pub, 0) + 1, 0]])).toThrow(BadPlay);
     expect(() => separacao.replay(pub, null, [[10, -1]])).toThrow(BadPlay);
     // Sempre a mesma lixeira não passa.
     const same = pub.items.slice(0, 30).map((): [number, number] => [100, 0]);
@@ -282,14 +377,14 @@ describe('novos mini jogos: regras (doc 41)', () => {
       corners: [4, 0, 1].map((place) => ({ place, side: 0 as const })),
     });
     const say = (q: ReturnType<typeof ride>) => [indicacaoText(q), indicacaoAnswer(q)];
-    expect(say(ride('em', [0], [2]))).toEqual(['Vire à direita na esquina da padaria.', [1, 2, 1]]);
-    expect(say(ride('segunda', [], [0]))).toEqual(['Vire à esquerda na segunda esquina.', [1, 0, 1]]);
+    expect(say(ride('em', [0], [2]))).toEqual(['Vire à direita na padaria.', [1, 2, 1]]);
+    expect(say(ride('segunda', [], [0]))).toEqual(['Vire à esquerda na 2ª esquina.', [1, 0, 1]]);
     expect(say(ride('depois', [0], [0]))).toEqual([
-      'Passe pela padaria e vire à esquerda na esquina seguinte.',
+      'Passe pela padaria e vire à esquerda na próxima esquina.',
       [1, 1, 0],
     ]);
     expect(say(ride('dois', [4, 1], [2, 0]))).toEqual([
-      'Vire à direita na esquina do museu. Depois, vire à esquerda na esquina da escola.',
+      'Vire à direita no museu e depois à esquerda na escola.',
       [2, 1, 0],
     ]);
     const g = ALL_ARCADE.find((x) => x.id === 'indicacao')!;

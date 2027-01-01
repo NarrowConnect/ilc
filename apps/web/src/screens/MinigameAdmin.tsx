@@ -20,7 +20,7 @@ interface DespachoPayload {
   request: string;
   facts: string[];
   rule: string;
-  decision: 'deferir' | 'indeferir';
+  decision: 'deferir' | 'indeferir' | 'completar';
   explanation: string;
 }
 interface Item {
@@ -315,6 +315,7 @@ function DespachoForm({
         >
           <option value="deferir">Deferir</option>
           <option value="indeferir">Indeferir</option>
+          <option value="completar">Falta documento (níveis 4 e 5)</option>
         </select>
       </Field>
       <Field label="Explicação (aparece na correção)">

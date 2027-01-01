@@ -55,6 +55,7 @@ Pedido do dono em 23/12/2026. Antes, nenhuma janela conhecia o botão voltar: el
 - **No Início do app Android**, o primeiro toque avisa "Toque em voltar de novo para sair" e o segundo guarda o app, sem encerrar a sessão.
 - **Tela aberta direto por um aviso** volta para o Início.
 - O gesto do Android, o voltar do navegador e o do app instalado no iPhone seguem a mesma regra.
+- **Atalho que abre uma janela** (`/jogos#radar`) é lido com `takeHash()`, que o apaga do endereço. Se ele ficar lá, fechar a janela a abre de novo.
 - **Barra de botões do Android:** os stories e o editor de texto da foto agora terminam acima dela.
 
 **Janela nova por cima da tela:** `Sheet`, `PageShell`, `Popover` e `TopBar` com função em `back` já cuidam disso. Qualquer outra chama `useBack(aberta, fechar)`, de `apps/web/src/router.ts`. Nunca use `history` direto. A regra fica em `back.ts`, com testes em `back.test.ts`.

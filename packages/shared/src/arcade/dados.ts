@@ -8,6 +8,7 @@ export const DADOS_KINDS = {
   difere: 'Toque na barra que não bate com a tabela',
   estranho: 'Toque na barra que foge do padrão',
   queda: 'Toque no dia em que o valor mais caiu',
+  subida: 'Toque no dia em que o valor mais subiu',
 } as const;
 export type DadosKind = keyof typeof DADOS_KINDS;
 export interface DadosRound {
@@ -18,13 +19,12 @@ export interface DadosRound {
   bars: number[];
   /** Só em `difere`. */
   table: number[] | null;
-  /** A resposta pode ser "tudo confere" (nível 3). */
+  /** A resposta pode ser "tudo confere" (do nível 3 em diante). */
   none: boolean;
 }
 export interface DadosPublic {
   rounds: DadosRound[];
 }
-export const DADOS_ROUNDS = 6;
 const DAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const THEMES: [string, string, number, number][] = [
   ['Preço do pão', 'Đ', 8, 24],
@@ -57,11 +57,12 @@ export function dadosAnswer(r: DadosRound): number {
     return i < 0 ? n : i;
   }
   if (r.kind === 'queda') return best(n, (i) => (i ? r.bars[i - 1]! - r.bars[i]! : -1e9));
+  if (r.kind === 'subida') return best(n, (i) => (i ? r.bars[i]! - r.bars[i - 1]! : -1e9));
   return best(n, (i) => -residue(r.bars, i));
 }
 
 function round(r: Rand, kind: DadosKind, level: number): DadosRound {
-  const n = 4 + level;
+  const n = Math.min(DAYS.length, 4 + level);
   const [title, unit, lo, hi] = pick(r, THEMES);
   const labels = DAYS.slice(0, n);
   for (;;) {
@@ -74,26 +75,30 @@ function round(r: Rand, kind: DadosKind, level: number): DadosRound {
       const step = ((r() < 0.5 ? -1 : 1) * (0.02 + r() * 0.05) * 5) / n;
       bars = labels.map((_, i) => flat(start + step * i + (r() - 0.5) * 0.03));
       want = roll(r, n);
-      const jump = Math.round(span * (level === 1 ? 0.42 : level === 2 ? 0.3 : 0.23));
+      const jump = Math.round(span * (level === 1 ? 0.42 : level === 2 ? 0.3 : level === 3 ? 0.23 : 0.2));
       bars[want]! += bars[want]! - jump < 2 || r() < 0.6 ? jump : -jump;
       const base = { kind, title, unit, labels, bars, table: null, none: false };
       if (dadosAnswer(base) === want) return base;
-    } else if (kind === 'queda') {
+    } else if (kind === 'queda' || kind === 'subida') {
+      const up = kind === 'subida' ? -1 : 1;
       bars = labels.map(() => flat(r()));
       const falls = bars
         .slice(1)
-        .map((b, i) => bars[i]! - b)
+        .map((b, i) => (bars[i]! - b) * up)
         .sort((a, b) => b - a);
       // A maior queda precisa ser vista a olho: uma folga clara para a segunda.
-      if (falls[0]! > span * 0.25 && falls[0]! - falls[1]! > span * (level === 3 ? 0.08 : 0.14))
+      if (falls[0]! > span * 0.25 && falls[0]! - falls[1]! > span * (level >= 3 ? 0.08 : 0.14))
         return { kind, title, unit, labels, bars, table: null, none: false };
     } else {
       const table = labels.map(() => flat(0.15 + r() * 0.75));
       bars = [...table];
-      const none = level === 3;
+      const none = level >= 3;
       want = none && r() < 0.35 ? n : roll(r, n);
       if (want < n) {
-        const d = Math.max(3, Math.round(span * (level === 1 ? 0.3 : level === 2 ? 0.2 : 0.15)));
+        const d = Math.max(
+          3,
+          Math.round(span * (level === 1 ? 0.3 : level === 2 ? 0.2 : level === 3 ? 0.15 : 0.11)),
+        );
         bars[want]! += bars[want]! - d < 2 || r() < 0.5 ? d : -d;
       }
       return { kind, title, unit, labels, bars, table, none };
@@ -113,6 +118,9 @@ export const dados: ArcadeGame<DadosPublic, null> = {
   setup(r, level) {
     const kinds: DadosKind[] = ['difere', 'estranho', 'difere', level > 1 ? 'queda' : 'estranho'];
     kinds.push(level > 1 ? 'queda' : 'difere', 'estranho');
+    // Do nível 4 em diante, a pergunta pode ser a maior subida; no 5, há um gráfico a mais.
+    if (level >= 4) kinds[3] = 'subida';
+    if (level === 5) kinds.push('subida');
     const rounds = kinds.map((k) => round(r, k, level));
     return { pub: { rounds }, secret: null };
   },

@@ -73,7 +73,7 @@ Todos os números abaixo são **provisórios** e vão para `settings`.
 
 | Modalidade | Situação | Onde |
 |---|---|---|
-| Quiz Diário | **Pronto.** Đ10 por acerto, sem nota mínima, 1 partida paga por dia, banco de 42 perguntas, editável no admin | [doc 10](10_MINI_JOGOS.md), `packages/core/src/minigames.ts` (`dailyQuizActivity`) |
+| Quiz Diário | **Pronto.** Đ10 por acerto, sem nota mínima, 1 partida paga por dia, banco de 100 perguntas, sem repetir as recentes, editável no admin | [doc 10](10_MINI_JOGOS.md), `packages/core/src/minigames.ts` (`dailyQuizActivity`) |
 | Quiz Constitucional | **Pronto.** O quiz antigo agora paga 1 acelerador universal por acerto, 1 partida por dia | `quizActivity` em `minigames.ts` |
 | Aceleradores proporcionais | **Prontos.** Parcela = 1/15 da duração original, no máximo 5 por projeto (1/3), inventário append-only | [doc 13](13_OBRAS_E_ACELERADORES.md) |
 | Quiz Profissional, Exame de Promoção e Copa | Prontos (docs 21 e 31) | — |

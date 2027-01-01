@@ -4,7 +4,9 @@ import { BadPlay, clampScore, isInt, moveList, newSeed, seeded, type ArcadeGame 
 export const OBRAS = {
   width: 1000,
   reach: 1150,
+  /** Folga do encaixe perfeito: a menor, e quantos passos do andar que está descendo. */
   perfect: 28,
+  ease: 1.6,
   streak: 3,
   regain: 90,
   target: 20,
@@ -18,6 +20,8 @@ export interface ObrasPublic {
   /** Velocidade do primeiro andar e quanto cresce a cada um, em milésimos por passo. */
   speed: number;
   accel: number;
+  /** Largura do primeiro andar. */
+  width: number;
 }
 export interface ObrasState {
   /** Centro e largura do topo. */
@@ -31,9 +35,9 @@ export interface ObrasState {
   cut: number;
   ticks: number;
 }
-export const obrasStart = (): ObrasState => ({
+export const obrasStart = (pub: ObrasPublic): ObrasState => ({
   x: 0,
-  w: OBRAS.width,
+  w: pub.width,
   floors: 0,
   perfects: 0,
   streak: 0,
@@ -42,9 +46,15 @@ export const obrasStart = (): ObrasState => ({
   ticks: 0,
 });
 
+/** Quanto o andar anda por passo. */
+export const obrasPace = (pub: ObrasPublic, floor: number) => pub.speed + pub.accel * Math.min(floor, 30);
+/** Distância do meio que ainda é perfeita: cresce com a velocidade, para caber no tempo de um dedo. */
+export const obrasPerfect = (pub: ObrasPublic, floor: number) =>
+  Math.max(OBRAS.perfect, obrasPace(pub, floor) * OBRAS.ease);
+
 /** Posição do andar no gancho, `tick` passos depois de aparecer: vai e volta em linha reta. */
 export function obrasHook(pub: ObrasPublic, floor: number, tick: number): number {
-  const v = pub.speed + pub.accel * Math.min(floor, 30);
+  const v = obrasPace(pub, floor);
   const span = OBRAS.reach * 2;
   const side = seeded(pub.seed + floor * 977)() < 0.5 ? -1 : 1;
   const p = (tick * v) % (span * 2);
@@ -58,10 +68,10 @@ export function obrasDrop(pub: ObrasPublic, s: ObrasState, tick: number): ObrasS
   const n = { ...s, ticks: s.ticks + tick + OBRAS.settle, cut: 0 };
   if (Math.abs(d) >= s.w) return { ...n, over: true, streak: 0 };
   n.floors++;
-  if (Math.abs(d) <= OBRAS.perfect) {
+  if (Math.abs(d) <= obrasPerfect(pub, s.floors)) {
     n.perfects++;
     n.streak++;
-    if (n.streak % OBRAS.streak === 0) n.w = Math.min(OBRAS.width, n.w + OBRAS.regain);
+    if (n.streak % OBRAS.streak === 0) n.w = Math.min(pub.width, n.w + OBRAS.regain);
   } else {
     n.streak = 0;
     n.cut = d;
@@ -81,11 +91,16 @@ export const obras: ArcadeGame<ObrasPublic, null> = {
   minSeconds: 8,
   maxSeconds: 180,
   setup: (r, level) => ({
-    pub: { seed: newSeed(r), speed: [0, 15, 19, 23][level]!, accel: [0, 0.5, 0.7, 0.9][level]! },
+    pub: {
+      seed: newSeed(r),
+      speed: [15, 19, 23, 25, 27][level - 1]!,
+      accel: [0.5, 0.7, 0.9, 1, 1.1][level - 1]!,
+      width: [1000, 1000, 1000, 800, 650][level - 1]!,
+    },
     secret: null,
   }),
   replay(pub, _secret, moves) {
-    let s = obrasStart();
+    let s = obrasStart(pub);
     for (const m of moveList(moves, OBRAS.max + 1)) {
       if (!isInt(m, 1, 60 * 60)) throw new BadPlay('toque inválido');
       s = obrasDrop(pub, s, m);

@@ -60,6 +60,14 @@ const MAKE: Record<string, () => THREE.Group> = {
     put(paper(), 0, 0, 0, g).rotation.z = 0.7;
     return g;
   },
+  coracao() {
+    const g = new THREE.Group();
+    for (const k of [-1, 1]) put(ball(0.27, C.red), k * 0.2, 0.2, 0, g).scale.z = 0.7;
+    const tip = put(mesh(new THREE.ConeGeometry(0.43, 0.62, 24), C.red), 0, -0.14, 0, g);
+    tip.rotation.x = Math.PI;
+    tip.scale.z = 0.62;
+    return g;
+  },
   correio() {
     const g = new THREE.Group();
     put(box(0.14, 1, 0.14, C.wood), 0, 0.5, 0, g);
@@ -146,7 +154,11 @@ class Run implements Stage {
         if (what === 'livre') return;
         const o = new THREE.Mesh(geo[what]!.geometry, geo[what]!.material);
         o.castShadow = true;
-        o.position.set((lane - 1) * LANE, what === 'jornal' ? 0.85 : 0, -(row + 1) * STEP);
+        o.position.set(
+          (lane - 1) * LANE,
+          what === 'jornal' ? 0.85 : what === 'coracao' ? 0.95 : 0,
+          -(row + 1) * STEP,
+        );
         o.visible = false;
         this.track.add(o);
         this.things.push({ o, row, lane, what });
@@ -203,6 +215,9 @@ class Run implements Stage {
       this.shake = 1;
       play('erro');
       buzz(110);
+    } else if (t?.what === 'coracao') {
+      t.o.scale.setScalar(0.001);
+      play(s.falls < before.falls ? 'certo' : 'feita');
     } else if (s.papers > before.papers) {
       if (t) t.o.scale.setScalar(0.001);
       play('feita');
@@ -248,7 +263,7 @@ class Run implements Stage {
     for (const x of this.things) {
       const z = x.o.position.z + this.track.position.z;
       x.o.visible = z > -58 && z < 9;
-      if (x.what === 'jornal') x.o.rotation.y = now / 380;
+      if (x.what === 'jornal' || x.what === 'coracao') x.o.rotation.y = now / 380;
     }
     const moving = live && !s.done;
     const h = this.hero;

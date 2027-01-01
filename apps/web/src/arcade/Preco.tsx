@@ -1,6 +1,6 @@
 import { arcade } from '@nd/shared';
-import { Cloud, CloudRain, Croissant, Minus, Newspaper, Plus, Sun } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Cloud, CloudRain, Croissant, Minus, Newspaper, Plus, Star, Sun, Users } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { play } from '../spy/sound';
 import { tap } from '../spy/tap';
 import {
@@ -22,7 +22,8 @@ import {
   walk,
 } from './kit';
 import type { Person } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
+import { PRAISE_TOP, praiseOf, usePraise } from './praise';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
 const { PRECO } = arcade;
@@ -185,13 +186,62 @@ class Market implements Stage {
   dispose = () => this.s.dispose();
 }
 
+/** O que decide o dia, lado a lado: quanta gente vem com este preço e quantos pães há. */
+function Forecast({ d, price, help }: { d: arcade.PrecoDay; price: number; help?: 1 | 2 }) {
+  const { want, cash } = arcade.precoSell(d, price);
+  const mean = (d.rivals[0] + d.rivals[1]) / 2;
+  const top = Math.max(d.stock, Math.round(d.crowd * 1.4), want);
+  const bar = (n: number) => ({ width: `${(n / top) * 100}%` });
+  const text = !help
+    ? price > mean * 1.04
+      ? 'Mais caro que os vizinhos: vem menos gente'
+      : price < mean * 0.96
+        ? 'Mais barato que os vizinhos: vem mais gente'
+        : 'Igual aos vizinhos: vem o movimento normal'
+    : want > d.stock
+      ? 'Vai faltar pão: dá para subir o preço'
+      : want < d.stock
+        ? 'Vai sobrar pão: veja se vale baixar'
+        : 'Gente e pão na medida';
+  return (
+    <div className="pr-look">
+      {help ? (
+        <div>
+          <Users size={17} />
+          <span>
+            <i style={bar(want)} />
+          </span>
+          <b>{want} pessoas</b>
+        </div>
+      ) : null}
+      <div className="bread">
+        <Croissant size={17} />
+        <span>
+          <i style={bar(d.stock)} />
+        </span>
+        <b>{d.stock} pães</b>
+      </div>
+      <p>
+        {text}
+        {help === 2 ? (
+          <>
+            . Caixa: <b>{dem(cash)}</b>
+          </>
+        ) : null}
+      </p>
+    </div>
+  );
+}
+
 export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
   const shell = useShell();
+  const [praise, say] = usePraise();
   const [host, market] = useStage((el) => new Market(el));
   const [at, setAt] = useState(0);
   const [price, setPrice] = useState(450);
   const [res, setRes] = useState<ReturnType<typeof arcade.precoSell> | null>(null);
   const [cash, setCash] = useState(0);
+  const [notes, setNotes] = useState<number[]>([]);
   const moves = useRef<number[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const d = board.days[at]!;
@@ -210,9 +260,14 @@ export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
     moves.current.push((price - PRECO.min) / PRECO.step);
     setRes(r);
     setCash(cash + r.cash);
+    setNotes([...notes, arcade.precoGrade(d, price)]);
     market.current?.sell(d, r);
     play('sino');
-    timer.current = setTimeout(() => play(arcade.precoGrade(d, price) >= 60 ? 'certo' : 'erro'), 1500);
+    const grade = arcade.precoGrade(d, price);
+    timer.current = setTimeout(() => {
+      play(grade >= 60 ? 'certo' : 'erro');
+      say(praiseOf(grade));
+    }, 1500);
   };
   const next = () => {
     if (!shell.live) return;
@@ -221,6 +276,15 @@ export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
     setAt(at + 1);
   };
   const best = res ? arcade.precoBest(d) : 0;
+  const r100 = res ? Math.round(arcade.precoGrade(d, price)) : 0;
+  // O preço certo mais perto do escolhido: quem errou vê para que lado era.
+  const ideal = useMemo(() => {
+    const all = Array.from(
+      { length: (PRECO.max - PRECO.min) / PRECO.step + 1 },
+      (_, i) => PRECO.min + i * PRECO.step,
+    ).filter((v) => arcade.precoSell(d, v).cash === arcade.precoBest(d));
+    return all.reduce((a, v) => (Math.abs(v - price) < Math.abs(a - price) ? v : a));
+  }, [d, price]);
   return (
     <>
       <div className="ca-host" ref={host} />
@@ -228,10 +292,11 @@ export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
         <Clock seconds={180} onEnd={() => shell.finish(moves.current)} />
         <Chip note={`de ${board.days.length}`}>Dia {at + 1}</Chip>
         <Gap />
-        <Chip icon={<Croissant size={20} />} note="pães">
-          {res ? res.left : d.stock}
+        <Chip icon={<Star size={20} />} note="média">
+          {notes.length ? Math.round(notes.reduce((a, n) => a + n, 0) / notes.length) : 0}
         </Chip>
       </Hud>
+      <Pop note={praise} top={PRAISE_TOP} />
       <div className="ca-sky">
         <Sky size={18} />
         <span>
@@ -254,18 +319,23 @@ export function Preco({ board }: GameProps<arcade.PrecoPublic>) {
               {res.missed
                 ? `Faltou pão para ${res.missed} ${res.missed === 1 ? 'pessoa' : 'pessoas'}. Dava para cobrar mais.`
                 : res.left
-                  ? `Sobraram ${res.left}. Um preço menor chamaria mais gente.`
+                  ? `${res.left === 1 ? 'Sobrou 1' : `Sobraram ${res.left}`}${d.waste ? `, e isso custou ${dem(res.left * d.waste)}` : ''}. Um preço menor chamaria mais gente.`
                   : 'Vendeu tudo, na medida.'}
             </p>
             <p>
-              Melhor resultado possível: {dem(best)}. Caixa da semana: {dem(cash)}
+              {r100 >= 100
+                ? 'Era o melhor preço do dia!'
+                : `O melhor preço era ${dem(ideal)}: ${dem(best)} no caixa.`}{' '}
+              Nota do dia: <b className={r100 >= 60 ? 'up' : 'low'}>{r100}</b>
             </p>
           </div>
         ) : (
           <div className="ca-card">
             <p>
               Os vizinhos cobram {dem(d.rivals[0])} e {dem(d.rivals[1])}
+              {d.waste ? `. Cada pão que sobrar custa ${dem(d.waste)}` : ''}
             </p>
+            <Forecast d={d} price={price} help={board.help} />
             <div className="ca-step">
               <button aria-label="Baixar o preço" disabled={price <= PRECO.min} {...tap(() => step(-1))}>
                 <Minus size={22} />

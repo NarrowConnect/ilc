@@ -1763,6 +1763,97 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2026-12-29 — Pesquisa por aba no lugar do questionário da Alpha
+
+- **Pedido do dono:** pesquisa de satisfação sobre cada aba, com múltipla escolha e espaço para ideias, depois de 10 dias de jogo; tirar o formulário da Alpha.
+- **Decidido (dono):** contam os dias em que a pessoa jogou, e a validação é a nota de 0 a 10, por aba e geral, sem prêmio.
+- **Feito:** a pesquisa no Início, o painel **Mais → Pesquisa por aba** com a nota geral ao lado da nota da Alpha, e o fim do formulário antigo. As respostas dos testadores continuam guardadas ([doc 60](60_PESQUISA_POR_ABA.md)).
+- **Escolha nossa:** cada pessoa responde uma vez, e "Mais" conta como aba.
+- **Atenção:** os dias de jogo são gravados desde 22/12/2026, então os primeiros convites saem a partir de 31/12/2026.
+- **Onde:** `shared/tab-survey.ts`, `core/tab-survey.ts`, `Survey.tsx` e `SurveyAdmin.tsx`. Migration `0067_pesquisa_por_aba`; parâmetros `survey.tabs_open` e `survey.after_days`. Sem APK novo.
+- **Enviado à `main`** em 29/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem.
+
+---
+
+## 2026-12-29 — Foto do perfil, estoque da casa e avisos que ficam ligados
+
+- **Pedido do dono:** a foto nova demora a aparecer para quem trocou; ver se casa e empresa dividem o estoque; e os avisos do celular se desligam ao atualizar o app.
+- **Foto:** o endereço era sempre o mesmo e o aparelho guardava a anterior por até 4 minutos. Agora cada foto tem endereço próprio, a pessoa vê a sua na hora, e a tela do perfil mostra a escolhida antes de o envio terminar. Para os outros, a troca ainda pode levar até 4 minutos.
+- **Estoque:** já era compartilhado, sem defeito. A casa usa o estoque das empresas do dono; o que está anunciado à venda não conta. A tela da obra passou a dizer isso ([doc 14](14_EMPRESAS_E_MERCADO.md), seção 11). Regra igual.
+- **Avisos:** a escolha passou a ficar na conta e volta sozinha ao abrir o app; se o aparelho perdeu a permissão, o Início oferece ligar com um toque ([doc 36](36_AVISOS_NO_CELULAR.md), seção 7).
+- **Conferido:** testes e navegador, com a permissão e o envio simulados. Não foi possível repetir a atualização num celular de verdade.
+- **Onde:** `me.ts`, `session.tsx` (`useAvatarSrc`), `push.ts`, `push-resume.ts`, `PushReminder.tsx`. Migration `0068_avisos_lembrados`. Sem APK novo.
+- **Enviado à `main`** em 29/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem; atualizar o app num Android com os avisos ligados.
+
+---
+
+## 2026-12-31 — Jogo aberto por atalho não fechava
+
+- **Relato do dono:** depois do XP diário da carreira militar, o Vigia do Radar ficava "travando e saindo".
+- **Causa:** o jogo aberto por atalho (o Treino do Conflito, por exemplo) deixava `#radar` no endereço. Ao fechar, a tela Jogos lia o atalho de novo e reabria o jogo, sem fim. Valia para todo jogo aberto por atalho e não dependia do XP.
+- **Feito:** o atalho é lido uma vez e apagado do endereço. Fechar leva a Jogos, e voltar de novo leva à tela de antes ([doc 35](35_LAYOUT_REFINADO.md), seção 4).
+- **Conferido:** defeito repetido no navegador antes da correção e ausente depois, com Radar, Campo Seguro, Quiz Constitucional e Feira, pelo voltar do Android (imitado), pelo do navegador, pela seta e por "Sair sem prêmio".
+- **Onde:** `takeHash()` em `back.ts` e `router.ts`; `Games.tsx`. Sem migration e sem APK novo.
+- **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy só do `ilc` e conferir no celular dele.
+
+---
+
+## 2026-12-31 — Travadas no Infiltrados
+
+- **Relato do dono:** trava ao andar e ao iniciar uma ação, com resposta de 40 ms; enviou vídeo.
+- **Causa:** não era a rede. A correção de posição entrava inteira num quadro a cada 100 ms, e o atraso era contado a mais. Ao abrir uma tarefa, o mapa disputava a placa de vídeo com a janela (suspeita, a confirmar no celular).
+- **Feito:** correção espalhada pelos quadros, mapa em ritmo lento com janela aberta, placas e acessórios prontos no começo, e partida sem refazer a tela a cada segundo ([doc 39](39_PLANO_JOGO_ESPIOES.md), seção 0.10).
+- **Conferido:** vídeo medido quadro a quadro, simulação de rede, teste novo que falha no código antigo, e partida com jogadores de teste no navegador.
+- **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega. **Pendente:** deploy só do `ilc` e jogar no celular dele.
+
+---
+
+## 2026-12-31 — Obra do bairro e trabalho à vista
+
+- **Pedido do dono:** "ajudar nas obras" e "trabalhar" estão ocultos; fazer uma varredura e aprimorar.
+- **Feito:** no Mundo, um botão com o símbolo do governo abre o menu da cidade, com a obra e os atalhos; folha Mais em três grupos; Enfeitar no popup do terreno; trabalhar na obra como próximo passo do Início; a obra no alto das Missões; e a linha Trabalhar hoje no Cidadão ([doc 62](62_MECANICAS_A_VISTA.md)).
+- **Decidido (dono):** nada de faixa nem de fila de atalhos por cima do mapa; a obra fica só dentro do menu novo.
+- **Escolha nossa:** o botão novo ocupa o lugar do antigo Lugares, que virou um item do menu. O Início não ganhou cartão novo.
+- **Onde:** `core/town.ts`, `core/today.ts`, `core/plan.ts`, `CityMenu.tsx`, `ui/WorkDay.tsx`, `shell.tsx`, `World.tsx`, `Town.tsx`, `Careers.tsx` e `Citizen.tsx`. Sem migration e sem APK novo.
+- **Main:** enviada em 31/12/2026 com autorização do dono no cartão (só esta entrega).
+- **Pendente:** deploy de `ilc-api` e `ilc`, nessa ordem.
+
+---
+
+## 2026-12-30 — Mini jogos melhorados, um por um: protótipo para avaliar
+
+- **Pedido do dono:** analisar cada jogo e melhorar um por um. Depois, no mesmo dia: "faça um protótipo visual para avaliar primeiro".
+- **Protótipo:** página jogável com 31 melhorias, montada por `scripts/prototipos/melhorias.mjs`. São os 28 mini jogos em 3D e uma amostra dos quizzes, do Despacho e da Memória, com botões para aprovar, pedir mudança e copiar a avaliação.
+- **Na branch, à espera da avaliação:** cinco níveis no lugar de três, escolha entre os níveis já abertos (muda a decisão antiga de que a pessoa não escolhe o nível), estrelas pela nota e uma regra nova por jogo nos níveis 4 e 5. Prêmio e limite de partidas pagas não mudaram. Os Chamados seguem até o nível 3.
+- **Pendente:** a avaliação do dono; programar os quizzes, o Despacho e a Memória; atualizar os docs 10, 42, 43 e 57 e as Novidades; autorização para a main. O deploy pede a manutenção ligada, porque partidas abertas guardam o formato antigo.
+
+## 2026-12-31 — Mini jogos: mudanças pedidas na avaliação do dono
+
+- **Pedido.** O dono avaliou os 31 jogos do protótipo: 10 para mudar, 8 aprovados com ajuste e 13 aprovados. Depois pediu um protótipo com as mudanças. A `main` não foi autorizada.
+- **Para mudar.** Siga a Indicação (curvas suaves, falas curtas e cartões com a placa), Separação Certa (objeto novo mais lento, lixeira que pisca), Troco Certo (valores inteiros e barra da soma), Dados da Nação (número no pé da barra), Carga Encaixada (sombra verde ou vermelha, Desfazer e explicação da caixa frágil), Preço Justo (previsão e melhor preço do dia), Mistura Certa (marcas na ordem do teste), Ponte Firme (botão Dica e 4 testes), Mesa do Banco (visual) e Vigia do Radar (aviso no centro).
+- **Com ajuste.** Posto de Fronteira (dois retratos iguais lado a lado), Mestre de Obras (festa no encaixe perfeito), Rota da Carga (medidor em `cargaRisk`, com a mesma conta do dano), Siga as Pistas (`pistasMaybe`: um lugar só em qualquer leitura), Trânsito Livre (veículos sem encostar), Água na Fumaça (focos em levas e mangueira que desliga) e Coleta Nacional (mais fácil).
+- **Volta de nível.** `offerLevel()` em `packages/shared/src/arcade/base.ts`: três derrotas seguidas no nível oferecem o anterior, em todos os mini jogos. Nada que já abriu se fecha.
+- **Situação.** Avaliado pelo dono no mesmo dia; veja a entrada seguinte.
+
+## 2026-12-31 — Mini jogos: aprovados e programados
+
+- **Decidido (dono):** tudo aprovado, menos os números dos Dados da Nação, grandes demais. "Pode seguir pra desenvolvimentos".
+- **Feito:** números menores nas barras; quizzes que não repetem pergunta recente e Quiz Diário com 100 perguntas; Despacho com papel, carimbo, 38 casos e a resposta "Falta documento"; Memória com cartas que viram, cores e trocas de lugar. Despacho e Memória ganharam os cinco níveis ([doc 63](63_NIVEIS_DOS_MINI_JOGOS.md)).
+- **Achado nas telas e corrigido:** o papel do pedido anterior ficava acima do novo; em tela baixa, a partida abria rolada; e os cinco níveis passavam da margem em 320 px.
+- **Escolhas nossas:** doc 63, seção 8.
+- **Onde:** `core/minigames.ts`, `core/seen.ts`, `core/arcade.ts`, `core/careers.ts`, `shared/memoria.ts`, `shared/minigames.ts`, `Minigame.tsx` e `Dados.tsx`. Sem migration e sem APK novo.
+- **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega.
+- **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, com a manutenção ligada; teste em celular; imagens novas dos emblemas da Memória, na próxima etapa.
+
+## 2026-12-31 — Mini jogos: "Bom", "Quase" e "Perfeito"
+
+- **Pedido do dono:** quando a pessoa não fizer perfeito, mostrar um meio-termo nos jogos em que for possível, para aumentar a busca pelo perfeito.
+- **Feito:** aviso na jogada em 12 jogos e título em mais degraus no fim de todas as partidas, com quanto falta para o perfeito ([doc 45](45_MICROINTERACOES.md)). Nota e prêmio não mudaram.
+- **Conferido:** telas em 384 e 320 px e toques ao acaso nos 28 jogos, no nível 5, sem erro. A rodada de toques ao acaso da entrega anterior abriu sempre o Mestre de Obras, por falha do roteiro de teste; esta foi a primeira que passou por todos.
+- **Onde:** `arcade/praise.ts`, 12 telas de `arcade`, `finale-rules.ts` e `PhaseMap.tsx`. Só o site: sem API, sem migration e sem APK novo.
+- **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega.
+- **Pendente:** deploy do `ilc`; teste em celular.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

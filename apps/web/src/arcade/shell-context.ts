@@ -10,6 +10,8 @@ export interface Shell {
   finish: (moves: unknown[]) => void;
   /** O aparelho não abriu a cena 3D. */
   fail: () => void;
+  /** Para o relógio enquanto a pessoa lê uma explicação do próprio jogo. */
+  hold: (on: boolean) => void;
   /** Tela girada (jogo deitado com o celular em pé). */
   turned: boolean;
 }

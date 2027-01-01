@@ -42,7 +42,7 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 ### 3.4 Mini jogos e quizzes (docs 10, 12, 42)
 - Em quizzes, provas, exames, Copa, Análise de Dados, Despacho e desafios do Conflito, cada resposta mostra na hora se acertou, com a explicação.
 - **Quiz Diário** (Escola; conhecimentos gerais; Đ10 por acerto; teto próprio de Đ50), **Quiz Constitucional** (Escola; paga aceleradores universais), **Despacho de Processos** (Ministério) e **Memória dos Emblemas** (Museu).
-- **Seis novos mini jogos em 3D** (doc 42), com nota conferida no servidor e três níveis; a Feira Nacional (doc 55) e os Balões da Praça (doc 56) têm mapa de 40 fases, estrelas e ajudas ganhas jogando: Posto de Fronteira (Ministério), Mestre de Obras (Residencial), Feira Nacional (Mercado), Balões da Praça (Praça), Entrega do Diário (Diário) e Rota da Carga (Fábrica). Depois vieram os jogos dos serviços da cidade (doc 57): polícia, bombeiros, coleta, saúde, ônibus e táxi.
+- **Seis novos mini jogos em 3D** (doc 42), com nota conferida no servidor e cinco níveis (doc 63); a Feira Nacional (doc 55) e os Balões da Praça (doc 56) têm mapa de 40 fases, estrelas e ajudas ganhas jogando: Posto de Fronteira (Ministério), Mestre de Obras (Residencial), Feira Nacional (Mercado), Balões da Praça (Praça), Entrega do Diário (Diário) e Rota da Carga (Fábrica). Depois vieram os jogos dos serviços da cidade (doc 57): polícia, bombeiros, coleta, saúde, ônibus e táxi.
 - **Dois jogos para cada carreira** (doc 43), liberados ao entrar: Dados da Nação e Mistura Certa (cientista), Rede da Cidade e Ponte Firme (engenheiro), Carga Encaixada e Linha de Montagem (industrial), Preço Justo e Mesa do Banco (economista), Contradição e Acordo na Mesa (jurista), Campo Seguro e Vigia do Radar (militar). Rendem XP e cumprem a missão do dia, sem pagar Đ por partida.
 - **Sons em todo o app** (doc 44): ambiente no Mundo, no Conflito e nos jogos, sons de momentos e de toque, com chaves e volume em Perfil.
 - **Microinterações e conquista** (doc 45): toda peça responde ao toque, falha de rede oferece tentar de novo e o fim de partida mostra estrelas, prêmio, recorde pessoal e o próximo passo.
@@ -108,8 +108,8 @@ A Nação Digital é uma simulação nacional da **Democracia Gerenciada (DG)** 
 ### 3.10f Alpha 1.0 (doc 40)
 
 - Valores das etapas 1 a 5 do rebalanceamento de 23/12/2026, gravados uma vez e auditados: teto de Đ300 por dia, folha das empresas só sobre o lucro, impostos a cada 30 dias, vagas de pesquisa e efetivo vindo da população.
-- Questionário de 8 perguntas a cada dois dias de uso, sem efeito no jogo. A administração lê sem nomes.
-- Painel **Alpha 1.0** com respostas, checklist de 12 itens e valores fora dos documentos.
+- Questionário de 8 perguntas encerrado em 29/12/2026. No lugar entrou a **pesquisa por aba** (doc 60): depois de 10 dias jogados, nota de 0 a 10, o que gostou, o que não gostou e ideias para cada aba, sem prêmio. A administração lê sem nomes em **Mais → Pesquisa por aba**.
+- Painel **Alpha 1.0** com as respostas guardadas, checklist de 12 itens e valores fora dos documentos.
 
 ### 3.11 Operação
 - **Worker (11 jobs):** heartbeat, renda diária (PRBC), expiração de sessões, conclusão de obras e de ciclos, fechamento diário com ILE, população, retrato da economia, pesquisa, IPI mensal e backup.

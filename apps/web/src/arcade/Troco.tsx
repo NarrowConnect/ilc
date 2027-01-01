@@ -18,10 +18,10 @@ import {
   town,
   type Person,
 } from './kit';
-import { Chip, Clock, Gap, Hud } from './Shell';
+import { Chip, Clock, Gap, Hud, Pop } from './Shell';
 import { useShell, useStage, type GameProps, type Stage } from './shell-context';
 
-const { TROCO, trocoBest, trocoDue, trocoSum } = arcade;
+const { TROCO, trocoBest, trocoDue, trocoHas, trocoSum } = arcade;
 const EMPTY = TROCO.cash.map(() => 0);
 const SHIRTS = [C.orange, C.purple, C.roofTeal, C.roofBlue, C.pink, C.leafDark];
 const money = (c: number) => `Đ ${(c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
@@ -128,6 +128,26 @@ const Cash = ({ i, n }: { i: number; n?: number }) => (
   </span>
 );
 
+/** A conta de cabeça de quem dá troco: parte do preço e vai somando até chegar no que recebeu. */
+function Sum({ q, tray }: { q: arcade.TrocoRound; tray: number }) {
+  const now = q.fare + tray;
+  const over = now > q.paid;
+  return (
+    <div className={`tc-sum ${now === q.paid ? 'ok' : over ? 'over' : ''}`} role="status">
+      <span>
+        <i style={{ width: `${(q.fare / q.paid) * 100}%` }} />
+        <i className="add" style={{ width: `${(Math.min(tray, trocoDue(q)) / q.paid) * 100}%` }} />
+      </span>
+      <b>
+        {money(q.fare)} + {money(tray)} = {money(now)}
+      </b>
+      <small>
+        {now === q.paid ? 'Bateu! Pode entregar' : over ? 'Passou: tire um pouco' : `até ${money(q.paid)}`}
+      </small>
+    </div>
+  );
+}
+
 export function Troco({ board }: GameProps<arcade.TrocoPublic>) {
   const shell = useShell();
   const [host, cab] = useStage((el) => new Cab(el));
@@ -159,7 +179,7 @@ export function Troco({ board }: GameProps<arcade.TrocoPublic>) {
       cab.current?.yes();
     } else {
       buzz(60);
-      const best = trocoBest(due);
+      const best = trocoBest(due, board.out);
       setTray(TROCO.cash.map((_, i) => best.filter((b) => b === i).length));
     }
     timer.current = setTimeout(
@@ -183,6 +203,14 @@ export function Troco({ board }: GameProps<arcade.TrocoPublic>) {
           {hits}
         </Chip>
       </Hud>
+      <Pop
+        top="30cqh"
+        note={
+          done === null
+            ? null
+            : { id: at, text: done ? 'Troco certo!' : `Era ${money(due)}`, tone: done ? 'ok' : 'bad' }
+        }
+      />
       <div className="tc-foot">
         <div className="tc-ask">
           <span>
@@ -208,11 +236,19 @@ export function Troco({ board }: GameProps<arcade.TrocoPublic>) {
           </div>
           <b>{money(trocoSum(tray))}</b>
         </div>
+        {board.guide ? <Sum q={q} tray={trocoSum(tray)} /> : null}
         <div className="tc-draw">
           {TROCO.cash.map((v, i) =>
             v < least ? null : (
-              <button key={i} aria-label={`Pôr ${money(v)}`} {...tap(() => move(i, 1))}>
+              <button
+                key={i}
+                className={trocoHas(board, i) ? '' : 'gone'}
+                disabled={!trocoHas(board, i)}
+                aria-label={trocoHas(board, i) ? `Pôr ${money(v)}` : `${money(v)}, acabou`}
+                {...tap(() => move(i, 1))}
+              >
                 <Cash i={i} />
+                {trocoHas(board, i) ? null : <small>acabou</small>}
               </button>
             ),
           )}

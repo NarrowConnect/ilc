@@ -1,8 +1,8 @@
 import { Lock, Settings2, Zap } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { money } from '../format';
-import { navigate } from '../router';
+import { navigate, takeHash } from '../router';
 import { useSession } from '../session';
 import { TopBar } from '../shell';
 import { Button, Spinner } from '../ui';
@@ -82,12 +82,16 @@ export function Games() {
   const [playing, setPlaying] = useState<MinigameInfo | null>(null);
   const [today, setToday] = useState<{ earnedCents: number; capCents: number } | null>(null);
 
+  // Atalho de outras telas: /jogos#campo já abre o jogo. Vale uma vez só, senão fechar o jogo o reabre.
+  const asked = useRef('');
+
   const load = () => {
+    asked.current ||= takeHash();
     api<{ items: MinigameInfo[] }>('/minigames')
       .then((r) => {
         setGames(r.items);
-        // Atalho de outras telas: /jogos#campo já abre o jogo.
-        const g = r.items.find((x) => `#${x.id}` === location.hash);
+        const g = r.items.find((x) => x.id === asked.current);
+        asked.current = '';
         if (g?.ready && !g.locked) setPlaying((p) => p ?? g);
       })
       .catch(() => {});
@@ -187,7 +191,6 @@ export function Games() {
           game={playing}
           onClose={() => {
             setPlaying(null);
-            if (location.hash) navigate('/jogos');
             load();
           }}
         />

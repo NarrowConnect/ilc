@@ -66,14 +66,12 @@ export function AlphaAdmin() {
 
 function Answers({ survey }: { survey: Data['survey'] }) {
   if (!survey.total)
-    return (
-      <div className="empty">
-        Ninguém respondeu ainda. O convite aparece no Início a cada dois dias de uso de cada pessoa.
-      </div>
-    );
+    return <div className="empty">Ninguém respondeu este questionário enquanto ele esteve aberto.</div>;
+  // O questionário saiu do jogo (doc 60): aqui ficam as respostas guardadas.
   const texts = SURVEY.questions.filter((q) => q.kind === 'text');
   return (
     <>
+      <p className="sm">Este questionário foi encerrado. As respostas ficam guardadas aqui.</p>
       <div className="figures">
         <div>
           <b>{survey.averageScore?.toLocaleString('pt-BR') ?? '–'}</b>

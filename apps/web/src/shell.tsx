@@ -11,20 +11,27 @@ import {
   Gamepad2,
   Globe2,
   Hammer,
+  HardHat,
   GraduationCap,
   Home,
   Landmark,
   Menu,
   Scale,
+  Ship,
+  ShoppingBasket,
+  Siren,
   Smartphone,
   Sparkles,
+  Star,
   SlidersHorizontal,
   Swords,
   Target,
   Trophy,
   User,
   UserRound,
+  Users,
   VenetianMask,
+  Vote,
   Wallet,
   Wrench,
   CalendarDays,
@@ -93,49 +100,118 @@ export const NAV = [
   },
 ] as const;
 
-/** Lugares para ir, com foto, no alto da folha Mais. */
-const DOORS: { path: string; label: string; about: string; art: ArtId; Icon: typeof Home }[] = [
+interface Door {
+  path: string;
+  label: string;
+  about: string;
+  art: ArtId;
+  Icon: typeof Home;
+  /** Só aparece quando a administração já abriu esta parte. */
+  needs?: 'bairro' | 'comercio';
+}
+/** Lugares para ir, com foto, no alto da folha Mais: três grupos pelo que a pessoa quer fazer (doc 62). */
+const DOORS: { title: string; doors: Door[] }[] = [
   {
-    path: '/jogos',
-    label: 'Jogos',
-    about: 'Todos os jogos em um lugar só, com o que ainda paga hoje.',
-    art: 'museu',
-    Icon: Gamepad2,
+    title: 'Construir a cidade',
+    doors: [
+      {
+        path: '/bairro',
+        label: 'Nosso bairro',
+        about: 'Os índices da cidade, a obra em andamento e a votação da próxima.',
+        art: 'obras',
+        Icon: Hammer,
+        needs: 'bairro',
+      },
+      {
+        path: '/ocorrencias',
+        label: 'Chamados',
+        about: 'Pedidos da cidade que qualquer cidadão atende e que somam nos índices.',
+        art: 'gato',
+        Icon: Siren,
+        needs: 'bairro',
+      },
+      {
+        path: '/recursos',
+        label: 'Recursos',
+        about: 'A sua cota diária de tábua, aço e outros recursos.',
+        art: 'fabrica',
+        Icon: ShoppingBasket,
+      },
+      {
+        path: '/porto',
+        label: 'Porto',
+        about: 'Navios e trem que compram o que as empresas produzem.',
+        art: 'carga',
+        Icon: Ship,
+        needs: 'comercio',
+      },
+    ],
   },
   {
-    path: '/infiltrados',
-    label: 'Infiltrados',
-    about: 'Partida em grupo: ache os espiões no Arquivo, ou seja um deles.',
-    art: 'tropa',
-    Icon: VenetianMask,
+    title: 'Crescer',
+    doors: [
+      {
+        path: '/carreiras',
+        label: 'Carreiras',
+        about: 'Admissão, missões, Biblioteca, exame e promoção.',
+        art: 'escola',
+        Icon: GraduationCap,
+      },
+      {
+        path: '/copa',
+        label: 'Copa',
+        about: 'Prova nacional com classificação e Hall dos vencedores.',
+        art: 'ciencia',
+        Icon: Trophy,
+      },
+      {
+        path: '/jogos',
+        label: 'Jogos',
+        about: 'Todos os jogos em um lugar só, com o que ainda paga hoje.',
+        art: 'museu',
+        Icon: Gamepad2,
+      },
+      {
+        path: '/infiltrados',
+        label: 'Infiltrados',
+        about: 'Partida em grupo: ache os espiões no Arquivo, ou seja um deles.',
+        art: 'tropa',
+        Icon: VenetianMask,
+      },
+    ],
   },
   {
-    path: '/carreiras',
-    label: 'Carreiras',
-    about: 'Admissão, missões, Biblioteca, exame e promoção.',
-    art: 'escola',
-    Icon: GraduationCap,
-  },
-  {
-    path: '/copa',
-    label: 'Copa',
-    about: 'Prova nacional com classificação e Hall dos vencedores.',
-    art: 'ciencia',
-    Icon: Trophy,
-  },
-  {
-    path: '/governo#eventos',
-    label: 'Eventos',
-    about: 'Eventos da Democracia: veja a agenda e inscreva-se.',
-    art: 'orla',
-    Icon: CalendarDays,
-  },
-  {
-    path: '/projetos',
-    label: 'Projetos',
-    about: 'Metas que todos cumprem juntos com o trabalho das carreiras.',
-    art: 'praca',
-    Icon: Hammer,
+    title: 'Participar',
+    doors: [
+      {
+        path: '/governo#votacao',
+        label: 'Votação',
+        about: 'Consultas e pesquisas em que a nação decide, com voto secreto.',
+        art: 'congresso',
+        Icon: Vote,
+      },
+      {
+        path: '/projetos',
+        label: 'Projetos',
+        about: 'Metas que todos cumprem juntos com o trabalho das carreiras.',
+        art: 'praca',
+        Icon: HardHat,
+      },
+      {
+        path: '/esquadrao',
+        label: 'Esquadrão',
+        about: 'O seu grupo de amigos, com uma meta por semana.',
+        art: 'frente',
+        Icon: Users,
+      },
+      {
+        path: '/governo#eventos',
+        label: 'Eventos',
+        about: 'Eventos da Democracia: veja a agenda e inscreva-se.',
+        art: 'orla',
+        Icon: CalendarDays,
+      },
+    ],
   },
 ];
 const MORE = [
@@ -173,9 +249,15 @@ const MORE_ADMIN = [
   },
   { path: '/moderacao', label: 'Moderação', about: 'Denúncias do Feed e dos Infiltrados.', Icon: Flag },
   {
+    path: '/admin/pesquisa',
+    label: 'Pesquisa por aba',
+    about: 'Nota de cada aba, o que os jogadores gostam e as ideias deles.',
+    Icon: Star,
+  },
+  {
     path: '/admin/alpha',
     label: 'Alpha 1.0',
-    about: 'Respostas do questionário e checklist de validação.',
+    about: 'Respostas guardadas do questionário e checklist de validação.',
     Icon: ClipboardList,
   },
   {
@@ -327,14 +409,21 @@ export function BottomNav({ path }: { path: string }) {
         </button>
       </nav>
       <Sheet open={more} onClose={() => setMore(false)} title="Mais">
-        <div className="doors">
-          {DOORS.map(({ path: p, label, about, art, Icon }) => (
-            <NavItem key={p} about={about} label={label} icon={<Icon />} onClick={() => go(p)}>
-              <Thumb id={art} size={52} />
-              {label}
-            </NavItem>
-          ))}
-        </div>
+        {DOORS.map(({ title, doors }) => (
+          <section key={title} className="door-group">
+            <h3 className="sec">{title}</h3>
+            <div className="doors">
+              {doors
+                .filter((d) => !d.needs || today?.open?.includes(d.needs))
+                .map(({ path: p, label, about, art, Icon }) => (
+                  <NavItem key={p} about={about} label={label} icon={<Icon />} onClick={() => go(p)}>
+                    <Thumb id={art} size={52} />
+                    {label}
+                  </NavItem>
+                ))}
+            </div>
+          </section>
+        ))}
         <div className="list" style={{ marginTop: 12 }}>
           {MORE.map(({ path: p, label, about, Icon }) => (
             <NavItem key={p} about={about} label={label} icon={<Icon />} className="it" onClick={() => go(p)}>

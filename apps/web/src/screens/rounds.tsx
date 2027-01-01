@@ -89,6 +89,8 @@ export function useRounds({
   const [picked, setPicked] = useState<number | null>(null);
   const [check, setCheck] = useState<RoundCheck | null>(null);
   const [frozen, setFrozen] = useState<number | null>(null);
+  /** Acertos seguidos até agora. */
+  const [run, setRun] = useState(0);
 
   const go = (from: number) => {
     if (at.current !== from) return;
@@ -117,6 +119,7 @@ export function useRounds({
     play(r.right ? 'certo' : 'erro');
     if (!r.right) buzz([30, 40, 30]);
     setCheck(r);
+    setRun((n) => (r.right ? n + 1 : 0));
   };
   const left = useCountdown(seconds, i, () => void send(onTimeout?.() ?? null, 0));
   return {
@@ -124,6 +127,7 @@ export function useRounds({
     left: frozen ?? left,
     picked,
     check,
+    run,
     busy: frozen !== null,
     last: i + 1 === count,
     answer: (v: number) => void send(v, left),

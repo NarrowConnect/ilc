@@ -294,11 +294,11 @@ export function phaseFinale(
     stars,
     title: !stars
       ? score >= 40
-        ? 'Foi por pouco'
+        ? 'Quase!'
         : 'Valeu o treino'
       : d.phase === last && !old
         ? book.champion
-        : ['Conseguiu!', 'Muito bem!', 'Excelente!'][stars - 1]!,
+        : ['Bom!', 'Muito bem!', 'Excelente!'][stars - 1]!,
     next:
       stars && goal
         ? `Faltam ${(goal - d.points!).toLocaleString('pt-BR')} pontos para ${stars + 1} estrelas`

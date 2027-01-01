@@ -1,5 +1,5 @@
 import { BadPlay, clampScore, isInt, moveList, roll, type ArcadeGame } from './base.js';
-import { COLETA, coletaBest, coletaNext, coletaStreets } from './coleta.js';
+import { COLETA, coletaBest, coletaNext, coletaStreets, coletaWays, type ColetaWay } from './coleta.js';
 
 /**
  * Linha do Bairro (serviço do ônibus): desenhar a linha que sai do terminal, passa por todos os pontos e
@@ -13,6 +13,7 @@ export interface TrajetoPublic {
   stops: number[];
   /** Ruas em obra, como na Coleta. */
   shut: [number, 1 | 2][];
+  ways?: ColetaWay[];
   /** Quadras que a linha pode ter. */
   most: number;
 }
@@ -37,11 +38,13 @@ export const trajeto: ArcadeGame<TrajetoPublic, null> = {
   minSeconds: 5,
   maxSeconds: 90,
   setup(r, level) {
-    const [n, closed, spare] = (
+    const [n, closed, spare, single] = (
       [
-        [6, 3, 4],
-        [8, 6, 2],
-        [9, 9, 0],
+        [6, 3, 4, 0],
+        [8, 6, 2, 0],
+        [9, 9, 0, 0],
+        [9, 7, 2, 6],
+        [10, 9, 0, 9],
       ] as const
     )[level - 1]!;
     const cells = COLETA.cols * COLETA.rows;
@@ -49,8 +52,9 @@ export const trajeto: ArcadeGame<TrajetoPublic, null> = {
     const free = Array.from({ length: cells }, (_, i) => i).filter((i) => i !== start);
     const stops = Array.from({ length: n }, () => free.splice(roll(r, free.length), 1)[0]!);
     const shut = coletaStreets(r, closed);
+    const ways = coletaWays(r, shut, single);
     return {
-      pub: { start, stops, shut, most: coletaBest({ start, bags: stops, shut }, true) + spare },
+      pub: { start, stops, shut, ways, most: coletaBest({ start, bags: stops, shut, ways }, true) + spare },
       secret: null,
     };
   },

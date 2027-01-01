@@ -57,9 +57,12 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | **Guia de continuidade (conversa nova começa aqui)**      | `docs/48_GUIA_DE_CONTINUIDADE.md`                                        |
 | Miniaturas do bairro, promoção e serviços militares       | `docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`                           |
 | Revisão da experiência do jogador e atalhos do Mundo      | `docs/50_REVISAO_DE_UX.md`                                               |
+| Mecânicas à vista: menu da cidade, Mais e trabalho        | `docs/62_MECANICAS_A_VISTA.md`                                           |
 | Constituição para ler e hino                              | `docs/54_CONSTITUICAO_E_HINO.md`                                         |
 | Feira Nacional: fases, peças, ajudas e dificuldade        | `docs/55_FEIRA_NACIONAL.md`                                              |
 | Balões da Praça e peças comuns dos mapas de fases         | `docs/56_BALOES_DA_PRACA.md`                                             |
+| Cinco níveis e regras novas dos mini jogos                | `docs/63_NIVEIS_DOS_MINI_JOGOS.md`                                       |
+| Pesquisa por aba: perguntas, painel e nova rodada         | `docs/60_PESQUISA_POR_ABA.md`                                            |
 | Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)   | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
 | Cidade com um bloco por cidadão (plano, a aprovar)        | `docs/58_PLANO_CIDADE_POR_BLOCOS.md`                                     |
 | Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |
@@ -137,7 +140,7 @@ pnpm dev                             # api :3000, web :5173, worker
 
 ## 5. Interface (padrões já aprovados)
 
-- **Menu de baixo:** Início · Mundo · Conflito · Governo · Cidadão · Mais (doc 27). Tela nova entra numa dessas áreas; o que sobra vai para a folha **Mais**. Pendências aparecem como contador (`GET /today`) e em "Para você hoje", que abre pela linha do plano no Início.
+- **Menu de baixo:** Início · Mundo · Conflito · Governo · Cidadão · Mais (doc 27). Tela nova entra numa dessas áreas; o que sobra vai para a folha **Mais**, num dos três grupos de `DOORS`. No Mundo, atalho novo entra no menu da cidade (`CityMenu.tsx`), nunca solto por cima do mapa (doc 62). Pendências aparecem como contador (`GET /today`) e em "Para você hoje", que abre pela linha do plano no Início.
 - **Ícones que se explicam** (doc 27): prefira ícone com número a texto. Use `Stat` e `Act` de `apps/web/src/ui/Hint.tsx`: toque longo explica; ação com consequência abre a janela de detalhes com confirmação; bloqueada, diz o motivo. Botão largo com confirmação: `ConfirmButton`. Nunca use `confirm()` do navegador.
 - **Criar conteúdo no Feed:** botão **+** abre a criação em tela cheia, com câmera ou galeria, textos por cima (`Overlays`) e menções (`MentionField`, `MentionText`). Janela de baixo é sempre `Sheet` (`title`, `tall`). A foto entra inteira (`Framed`) e cortar é opção do editor: posts em 1:1, 4:5, 4:3 ou 16:9; stories em 9:16. Área de edição é sempre `Stage`; prévia e arquivo final usam as contas de `photo-edit.ts`; texto é dado, nunca queimado na imagem (doc 28, seção 9).
 - **App (APK):** a janela do Android ignora downloads. Para baixar algo dentro do app, use um plugin nativo (`ApkUpdaterPlugin`), nunca só um link (doc 11, seção 9).
@@ -147,9 +150,10 @@ pnpm dev                             # api :3000, web :5173, worker
 - **Barra de notificações:** nada tocável ou legível pode ficar embaixo dela. Use `--safe-top` e `--safe-bottom` (e `--safe-left` e `--safe-right` com a tela deitada); só `tokens.css` lê `safe-area-inset`.
 - **Botão voltar** (doc 35, seção 4): janela nova por cima da tela usa `Sheet`, `PageShell`, `Popover` ou `useBack(aberta, fechar)`. Nunca use `history` direto.
 - **Toque na partida** (doc 39, seção 0.8): botão da partida usa `{...tap(agir)}`, nunca `onClick`; medidas das tarefas em `--p`; altura e largura do jogo em `cqh` e `cqw`. Janela em que se perde trabalho ao fechar usa `Sheet` com `solid`.
+- **Foto de pessoa:** sempre por `Round` ou `useAvatarSrc`, nunca com o endereço montado à mão.
 - **Avisos no celular** (doc 36): só o worker envia, a partir do que já aconteceu. Nunca leve saldo nem texto de outra pessoa. Assunto novo entra em `PUSH_TOPICS`.
 - **Som** (doc 44): botões, abas e avisos já soam sozinhos. Momento importante chama `play()`, tela viva usa `useAmbient()`, e jogo novo entra em `GAME_SCENES`. Nunca toque áudio fora de `src/sound`. A única gravação é o hino (doc 54). Pergunta nova no Quiz Constitucional precisa estar em `constitution-text.ts`.
-- **Microinterações** (doc 45): `Button` e `Spinner` já mostram trabalho e falha sozinhos; falha nunca vira lista vazia. Fim de jogo usa `FinaleView`, `celebrate()` só para conquista de verdade e vibração só por `buzz()`.
+- **Microinterações** (doc 45): `Button` e `Spinner` já mostram trabalho e falha sozinhos; falha nunca vira lista vazia. Fim de jogo usa `FinaleView`, `celebrate()` só para conquista de verdade e vibração só por `buzz()`. Jogada com meio-termo de verdade na regra usa `usePraise()` (`arcade/praise.ts`); nunca invente um "quase".
 - **Manutenção** (doc 51): rota nova já nasce fechada durante a manutenção. A tela é a de `src/maintenance.ts`; partida ao vivo usa `holdMaintenance()`.
 - **Novidades** (doc 51, seção 6): entrega que o jogador percebe ganha um item em `NEWS`, em `apps/web/src/changelog.ts`. O que depende de o admin abrir leva `needs`.
 - **Tarefa que conta avisa na hora** (doc 50): gravação nova que cumpra uma área do plano entra em `movesPlan`, em `net.ts`. Atalho para o Mundo leva ao lugar certo: `/mundo#terreno`, `/mundo#produzir`, `/mundo#empresa/<id>/<aba>` ou `/mundo#pesquisa/<id>`.
@@ -208,7 +212,7 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - Mundo piloto **aprovado**, com editor, popup e tela completa;
   - terrenos dos cidadãos (CNP) no mapa;
   - mini jogos nos prédios (Quiz Diário e Quiz Constitucional na Escola, Despacho, Memória), com banco inicial + admin; um prédio pode ter vários jogos (`WorldKind.minigames`); tudo que tem formato de quiz ou prova corrige na hora por `instantFeedback`, com `useRounds` e `Verdict` na tela (doc 10);
-  - 18 mini jogos em 3D nos prédios (docs 42 e 57), com três níveis e o interruptor `arcade.open`; jogo novo entra em `ARCADE_GAMES` e ganha miniatura em `art/mini`, e a tela nunca tem regra própria;
+  - 18 mini jogos em 3D nos prédios (docs 42, 57 e 63), com cinco níveis, que a pessoa escolhe entre os abertos, e o interruptor `arcade.open`; jogo novo entra em `ARCADE_GAMES` e ganha miniatura em `art/mini`, e a tela nunca tem regra própria;
   - Feira Nacional com mapa de 40 fases (doc 55): `ArcadeGame.phases` faz o `level` ser a fase; vencer vale sempre 100 e as estrelas saem dos pontos; ajudas só se ganham jogando, nunca com Đ;
   - Balões da Praça com mapa de 40 fases (doc 56): tocar na fila escolhe o balão, especiais se juntam; jogo novo com fases usa `phases.ts`, `phase-book.tsx`, `phase-ui.tsx` e `PhaseMap.tsx`, nunca cópia;
   - dois jogos por carreira (doc 43), em `CAREER_GAMES`: só para quem está nela, rendem XP e cumprem a missão, nunca pagam Đ por partida;
@@ -248,7 +252,8 @@ Para o detalhe, veja a última entrada de `docs/09`.
   - aeroporto e níveis (doc 53, etapa 7; tela `/aeroporto`): pedidos de avião são linhas de `trade_ships` com `via` `aviao`, do mesmo caixa do porto; nível II ou III troca o `kind` do prédio (`porto_2`), então quem procura um prédio usa `baseKind()`;
   - móveis, máquinas e pão especial (doc 53, etapa 8; tela `/enfeites`): a padaria tem duas receitas e as máquinas encurtam ciclos; código que pergunta o que uma etapa faz usa `madeBy()` e `recipeOf()`, nunca `MAKES` nem `cfg.recipes` direto;
   - recursos do dia (`/recursos`, doc 14, seção 17): cota diária garantida por cidadão no Mercado Nacional (`market.citizen_daily_quota`);
-  - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; questionário a cada dois dias de uso e painel `/admin/alpha`. Sem função nova antes do fim da avaliação;
+  - Alpha 1.0 (doc 40): valores das etapas 1 a 5 aprovados, com teto de Đ300 por dia; valor das etapas que mudar entra também em `ALPHA_KEYS`; painel `/admin/alpha` com as respostas do questionário, já encerrado. Sem função nova antes do fim da avaliação;
+  - pesquisa por aba (doc 60; painel `/admin/pesquisa`): nota de 0 a 10 depois de 10 dias jogados; aba do menu que mudar pede `TAB_SURVEY_ID` novo;
 - **Aguardando o dono:**
   - tetos de Đ por dia e por semana do Infiltrados (em zero, o jogo não paga Đ; doc 39, seção 0.3);
   - os 7 dias de teste da Alpha e o checklist, que começa em 0 de 12 (doc 40);

@@ -1,5 +1,5 @@
 import { arcade } from '@nd/shared';
-import { Gavel, Star } from 'lucide-react';
+import { CheckCheck, Gavel, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { play } from '../spy/sound';
 import { buzz, tap } from '../spy/tap';
@@ -111,7 +111,7 @@ export function Contradicao({ board }: GameProps<arcade.ContradicaoPublic>) {
     setTimeout(() => play(ok ? 'certo' : 'erro'), 140);
     if (ok) {
       setHits(hits + 1);
-      court.current?.caught();
+      if (i < c.lines.length) court.current?.caught();
     } else buzz(60);
     timer.current = setTimeout(
       () => {
@@ -134,11 +134,14 @@ export function Contradicao({ board }: GameProps<arcade.ContradicaoPublic>) {
         <Gap />
         <Chip icon={<Star size={20} />}>{hits}</Chip>
       </Hud>
-      <div className="ct-desk" key={at}>
-        <div className="ct-proofs" style={{ gridTemplateColumns: `repeat(${c.proofs.length}, 1fr)` }}>
+      <div className={`ct-desk ${c.proofs.length > 3 ? 'four' : ''}`} key={at}>
+        <div
+          className="ct-proofs"
+          style={{ gridTemplateColumns: `repeat(${c.proofs.length > 3 ? 2 : c.proofs.length}, 1fr)` }}
+        >
           {c.proofs.map((p) => {
             const [title, what, value] = arcade.contradicaoProof(p);
-            const key = picked !== null && c.lines[want]!.fact === p.fact;
+            const key = picked !== null && c.lines[want]?.fact === p.fact;
             return (
               <section key={p.fact} className={key ? 'key' : ''}>
                 <h3>{title}</h3>
@@ -162,6 +165,15 @@ export function Contradicao({ board }: GameProps<arcade.ContradicaoPublic>) {
               “{arcade.contradicaoLine(l)}”
             </button>
           ))}
+          {c.none ? (
+            <button
+              disabled={picked !== null}
+              className={`all ${picked === null ? '' : want === c.lines.length ? 'ok' : picked === c.lines.length ? 'bad' : 'dim'}`}
+              {...tap(() => answer(c.lines.length))}
+            >
+              <CheckCheck size={18} /> Tudo bate
+            </button>
+          ) : null}
         </div>
       </div>
     </>

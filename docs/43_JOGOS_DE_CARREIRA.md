@@ -8,6 +8,8 @@ Dois jogos para cada carreira, liberados ao entrar nela. São as duas levas do p
 
 > Siga as Pistas, Trânsito Livre, Água na Fumaça e Vistoria Segura eram de Polícia e Bombeiros. Desde 28/12/2026 são mini jogos comuns, abertos a todos ([doc 57](57_PLANO_SERVICOS_DA_CIDADE.md), etapa 2).
 
+> **Desde 31/12/2026** os jogos têm cinco níveis, regras novas e escolha de nível. Onde houver diferença, vale o [doc 63](63_NIVEIS_DOS_MINI_JOGOS.md).
+
 ## 1. Os jogos
 
 | Carreira | Jogo (código) | O que se faz | Tempo | Prédio |
@@ -19,7 +21,7 @@ Dois jogos para cada carreira, liberados ao entrar nela. São as duas levas do p
 | Jurista | Contradição (`contradicao`) | Achar, em 5 depoimentos, a frase que não bate com as provas | 2 min | Tribunal |
 | Militar | Campo Seguro (`campo`) | Abrir um caminho para os civis usando os números; 3 erros encerram | 2 min | Academia |
 | Cientista | Mistura Certa (`mistura`) | Descobrir a ordem de 4 frascos em 8 testes; as luzes dizem quantos estão certos | 200 s | Laboratório |
-| Engenheiro | Ponte Firme (`ponte`), deitado | Escolher a grossura das 15 vigas com material limitado e mandar o caminhão, em 3 testes | 200 s | Universidade |
+| Engenheiro | Ponte Firme (`ponte`), deitado | Escolher a grossura das 15 vigas com material limitado e mandar o caminhão, em 4 testes | 200 s | Universidade |
 | Industrial | Linha de Montagem (`linha`) | Deslizar para fora as peças com defeito, com a esteira acelerando | 60 s | Fábrica |
 | Economista | Mesa do Banco (`banco`) | Em 8 rodadas, manter inflação de 2% a 5% e emprego acima de 93% | 165 s | Banco Central |
 | Jurista | Acordo na Mesa (`acordo`) | Achar, em 6 propostas, a saída que os dois vizinhos aceitam | 150 s | Tribunal |
@@ -49,6 +51,8 @@ O que muda com o nível:
 - **No Militar, nada muda na guerra.**
 
 ## 4. Dificuldade medida
+
+Números da entrega de 24/12/2026. Os atuais estão no [doc 63](63_NIVEIS_DOS_MINI_JOGOS.md), seção 6.
 
 Nota média de 100 partidas automáticas por nível: quem joga com atenção / quem joga distraído. É um robô, não gente: serve para comparar níveis.
 

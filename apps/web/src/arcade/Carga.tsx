@@ -1,15 +1,16 @@
 import { arcade } from '@nd/shared';
 import { MapPin, Package } from 'lucide-react';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { play } from '../spy/sound';
 import { buzz } from '../spy/tap';
 import { ball, bake, box, C, cyl, ease, flat, put, Scene3D, THREE, town, type Placed } from './kit';
 import { cargaRoute, routeLength, type P2 } from './route';
 import { Chip, Clock, Gap, Hud } from './Shell';
+import { PRAISE, praiseOf } from './praise';
 import { useShell, useStage, type GameProps, type Shell, type Stage } from './shell-context';
 import { motor } from '../sound';
 
-const { CARGA, CARGA_LOADS, cargaStart, cargaTick } = arcade;
+const { CARGA, CARGA_LOADS, cargaStart, cargaTick, cargaRisk } = arcade;
 /** Uma quadra tem 7 metros de cena. */
 const U = 7 / CARGA.block;
 const SIDE = CARGA.blocks * 7;
@@ -48,6 +49,19 @@ function truck(load: arcade.CargaLoad) {
         -0.12 + Math.floor(i / 3) * 0.5,
         c,
       ).scale.set(1, 0.85, 1.25);
+  else if (load === 'ovos')
+    // Três bandejas de papelão, com os ovos à vista.
+    for (let k = 0; k < 3; k++) {
+      put(box(0.86, 0.12, 0.46, '#b9a88a', 0.03), 0, 0.54, -0.12 + k * 0.5, c);
+      for (let i = 0; i < 8; i++)
+        put(
+          ball(0.1, (i + k) % 3 ? '#fff6e6' : '#dca874'),
+          -0.31 + (i % 4) * 0.205,
+          0.68,
+          -0.23 + k * 0.5 + Math.floor(i / 4) * 0.21,
+          c,
+        ).scale.y = 1.3;
+    }
   else for (let i = 0; i < 4; i++) put(box(0.05, 0.8, 1.35, C.glass, 0.01), -0.3 + i * 0.2, 0.87, 0.38, c);
   const body = bake(g);
   const cargo = bake(c);
@@ -56,6 +70,7 @@ function truck(load: arcade.CargaLoad) {
   return { all, cargo };
 }
 
+type Gauge = (speed: number, risk: number) => void;
 class Drive implements Stage {
   private s: Scene3D;
   private engine = motor();
@@ -78,6 +93,8 @@ class Drive implements Stage {
     private p: arcade.CargaPublic,
     private shell: () => Shell,
     private tell: (s: arcade.CargaState, route: P2[]) => void,
+    /** Medidor: recebe a velocidade e o balanço da carga a cada quadro. */
+    private meter: RefObject<Gauge | null>,
   ) {
     this.st = cargaStart(p);
     this.old = { ...this.st };
@@ -206,6 +223,7 @@ class Drive implements Stage {
     this.way.instanceMatrix.needsUpdate = true;
     this.routeAt = this.st.tick;
   }
+  private risk = 0;
   finish = () => {
     this.moves.push([this.st.tick, 0, 9]);
     this.shell().finish(this.moves);
@@ -247,6 +265,11 @@ class Drive implements Stage {
     const turn = ((s.heading - o.heading + 6144) % 4096) - 2048;
     const a = ((o.heading + turn * k) / 2048) * Math.PI;
     this.shake = ease(this.shake, 0, dt, 160);
+    // Sobe na hora e desce devagar, para dar tempo de ler.
+    const risk = cargaRisk(s);
+    this.risk = ease(this.risk, risk, dt, risk > this.risk ? 60 : 320);
+    this.meter.current?.(o.speed + (s.speed - o.speed) * k, this.risk);
+    this.t.cargo.rotation.z = Math.sin(now / 45) * Math.max(0, this.risk - 0.7) * 0.12;
     const m = this.t.all;
     m.position.set(x, Math.abs(Math.sin(now / 60)) * 0.012 * Math.min(1, Math.abs(s.speed) / 8), z);
     m.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
@@ -283,18 +306,27 @@ export function Carga({ board }: GameProps<arcade.CargaPublic>) {
   const shell = useShell();
   const [st, setSt] = useState(() => cargaStart(board));
   const [route, setRoute] = useState<P2[]>([]);
+  const meter = useRef<Gauge | null>(null);
   const [host, game] = useStage(
     (el, sh) =>
-      new Drive(el, board, sh, (s, r) => {
-        setSt(s);
-        setRoute(r);
-      }),
+      new Drive(
+        el,
+        board,
+        sh,
+        (s, r) => {
+          setSt(s);
+          setRoute(r);
+        },
+        meter,
+      ),
   );
   const [shout, setShout] = useState<string | null>(null);
+  const whole = Math.floor(st.cargo / 10);
+  const how = st.stage === 2 ? praiseOf(whole) : null;
   useEffect(() => {
     if (!st.stage) return;
-    setShout(st.stage === 1 ? 'Carga no caminhão!' : 'Entregue!');
-  }, [st.stage]);
+    setShout(st.stage === 1 ? 'Carga no caminhão!' : how ? PRAISE[how].text : 'Entregue!');
+  }, [st.stage, how]);
   // Teclado, para quem abre no computador.
   useEffect(() => {
     const on = new Set<string>();
@@ -352,11 +384,59 @@ export function Carga({ board }: GameProps<arcade.CargaPublic>) {
       {shout ? (
         <div className="arc-shout" key={shout}>
           {shout}
+          {st.stage === 2 ? <small>{whole}% da carga chegou inteira</small> : null}
         </div>
       ) : null}
+      <Meter meter={meter} loaded={st.stage === 1} />
       <Wheel turned={shell.turned} onTurn={(v) => game.current && (game.current.steer = v)} />
       <Pedals onPress={(v) => game.current && (game.current.pedal = v)} />
     </>
+  );
+}
+
+/** Ponto do arco do velocímetro, de 0 (esquerda) a 1 (direita). */
+const onArc = (f: number, r = 40) => `${50 - Math.cos(f * Math.PI) * r} ${48 - Math.sin(f * Math.PI) * r}`;
+const arc = (a: number, b: number) => `M${onArc(a)}A40 40 0 0 1 ${onArc(b)}`;
+/** Velocidade com as zonas da curva e do freio, e o balanço da carga. */
+function Meter({ meter, loaded }: { meter: RefObject<Gauge | null>; loaded: boolean }) {
+  const needle = useRef<SVGPathElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const word = useRef<HTMLElement>(null);
+  useEffect(() => {
+    meter.current = (speed, risk) => {
+      needle.current?.setAttribute(
+        'transform',
+        `rotate(${(Math.min(1, Math.abs(speed) / CARGA.top) * 180).toFixed(1)} 50 48)`,
+      );
+      if (!bar.current || !word.current) return;
+      const zone = risk >= 1 ? 2 : risk >= 0.7 ? 1 : 0;
+      bar.current.style.transform = `scaleX(${Math.min(1, risk / 1.3).toFixed(3)})`;
+      bar.current.style.background = ['#43d17a', '#f1bf3b', '#ff6a60'][zone]!;
+      const text = ['Carga firme', 'Cuidado', 'Está quebrando!'][zone]!;
+      if (word.current.textContent !== text) word.current.textContent = text;
+    };
+    return () => void (meter.current = null);
+  }, [meter]);
+  return (
+    <div className="cg-meter" aria-hidden="true">
+      <svg viewBox="0 0 100 54">
+        <path d={arc(0, 14 / 26 - 0.012)} stroke="#43d17a" />
+        <path d={arc(14 / 26 + 0.012, 17 / 26 - 0.012)} stroke="#f1bf3b" />
+        <path d={arc(17 / 26 + 0.012, 1)} stroke="#ff6a60" />
+        <path ref={needle} d="M50 45.5L15 48L50 50.5Z" className="n" />
+        <circle cx="50" cy="48" r="4.5" fill="#fff" />
+      </svg>
+      {loaded ? (
+        <>
+          <span>
+            <i ref={bar} />
+          </span>
+          <b ref={word}>Carga firme</b>
+        </>
+      ) : (
+        <b>Verde é seguro</b>
+      )}
+    </div>
   );
 }
 

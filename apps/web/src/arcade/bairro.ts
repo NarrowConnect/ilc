@@ -1,5 +1,5 @@
 import { arcade } from '@nd/shared';
-import { bake, box, C, put, Scene3D, THREE, town, type Placed } from './kit';
+import { bake, box, C, mesh, put, Scene3D, THREE, town, type Placed } from './kit';
 
 /** O bairro visto de cima, em quadras: o mesmo na Coleta Nacional e na Linha do Bairro. */
 const { COLETA, COLETA_DIRS, coletaNext } = arcade;
@@ -26,7 +26,7 @@ export const frameBlocks = (s: Scene3D, bottom = 22) =>
   );
 
 /** Ruas, casas e cavaletes. */
-export function blocks(p: { start: number; shut: arcade.ColetaPublic['shut'] }): THREE.Object3D[] {
+export function blocks(p: arcade.ColetaStreets & { start: number }): THREE.Object3D[] {
   const g = new THREE.Group();
   put(box(80, 0.3, 80, C.grass), 0, -0.17, 0, g);
   for (let i = 0; i < COLETA.cols; i++) put(box(0.98, 0.05, ez * 2, C.asphalt, 0.02), at(i)[0], 0, 0, g);
@@ -67,6 +67,29 @@ export function blocks(p: { start: number; shut: arcade.ColetaPublic['shut'] }):
     if (d === 1) o.rotation.y = Math.PI / 3;
     g.add(o);
   }
+  // Mão única: placa azul no meio da quadra, com a seta para onde se pode ir.
+  const arrow = new THREE.Shape(
+    (
+      [
+        [0.62, 0],
+        [0.1, 0.42],
+        [0.1, 0.17],
+        [-0.6, 0.17],
+        [-0.6, -0.17],
+        [0.1, -0.17],
+        [0.1, -0.42],
+      ] as const
+    ).map(([x, y]) => new THREE.Vector2(x, y)),
+  );
+  for (const [c, d, go] of p.ways ?? []) {
+    const [x, z] = at(c);
+    const o = new THREE.Group();
+    put(box(1.62, 0.03, 0.94, '#2f62b8', 0.01), 0, 0.045, 0, o);
+    put(mesh(new THREE.ShapeGeometry(arrow), '#fff'), 0, 0.068, 0, o).rotation.x = -Math.PI / 2;
+    o.position.set(x + (d === 1 ? STEP / 2 : 0), 0, z + (d === 2 ? STEP / 2 : 0));
+    o.rotation.y = (d === 1 ? 0 : -Math.PI / 2) + (go ? 0 : Math.PI);
+    g.add(o);
+  }
   // Mata em volta do bairro.
   for (let i = 0; i < 26; i++) {
     const [x, z] = [((i * 5.3) % 17) - 8.5, ez + 1.6 + (i % 3) * 1.3];
@@ -85,12 +108,8 @@ export function cornerAt(s: Scene3D, e: { clientX: number; clientY: number }): n
   const to = y * COLETA.cols + x;
   return Math.hypot(q.x - at(to)[0], q.z - at(to)[1]) > STEP * 0.42 ? -1 : to;
 }
-/** Direção e quadras em linha reta; zero quadras com rua em obra no meio, e nulo fora da linha. */
-export function straight(
-  p: { shut: arcade.ColetaPublic['shut'] },
-  from: number,
-  to: number,
-): [number, number] | null {
+/** Direção e quadras em linha reta; zero quadras com rua em obra ou contramão no meio, e nulo fora da linha. */
+export function straight(p: arcade.ColetaStreets, from: number, to: number): [number, number] | null {
   const [x, y] = [
     (to % COLETA.cols) - (from % COLETA.cols),
     Math.floor(to / COLETA.cols) - Math.floor(from / COLETA.cols),

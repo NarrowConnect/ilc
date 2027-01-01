@@ -1,7 +1,7 @@
 import { BadPlay, clampScore, isInt, moveList, roll, type ArcadeGame } from './base.js';
 
 /**
- * Raio-X (serviço da saúde): cinco imagens, uma fratura em cada. É achar a diferença no desenho; não ensina
+ * Raio-X (serviço da saúde): uma fratura em cada imagem ou, nos níveis de cima, nenhuma. É achar a diferença no desenho; não ensina
  * a tratar ninguém e não é orientação médica.
  */
 export const RAIOX = { tries: 3 };
@@ -99,7 +99,7 @@ export const RAIOX_PARTS = {
 export type RaioxPart = keyof typeof RAIOX_PARTS;
 export interface RaioxImage {
   part: RaioxPart;
-  /** O osso quebrado. */
+  /** O osso quebrado, ou -1 (RAIOX_FINE) quando está tudo inteiro. */
   broken: number;
   /** Onde ele quebrou, em centésimos do comprimento. */
   at: number;
@@ -110,7 +110,12 @@ export interface RaioxImage {
 }
 export interface RaioxPublic {
   images: RaioxImage[];
+  /** Tentativas por imagem; sem o campo, três. */
+  tries?: number;
 }
+/** A resposta "está tudo inteiro". */
+export const RAIOX_FINE = -1;
+export const raioxTries = (p: RaioxPublic) => p.tries ?? RAIOX.tries;
 
 /** Toques: em cada imagem, os ossos tentados, até acertar ou acabar as tentativas. */
 export const raiox: ArcadeGame<RaioxPublic, null> = {
@@ -124,16 +129,21 @@ export const raiox: ArcadeGame<RaioxPublic, null> = {
     const parts = Object.keys(RAIOX_PARTS) as RaioxPart[];
     const order: RaioxPart[] = [];
     while (parts.length) order.push(...parts.splice(roll(r, parts.length), 1));
+    // No nível 5, uma parte volta numa sexta imagem.
+    if (level === 5) order.push(order[0]!);
+    const fine = new Set<number>();
+    while (fine.size < Math.max(0, level - 3)) fine.add(roll(r, order.length));
     return {
       pub: {
         images: order.map((part, i) => ({
           part,
-          broken: roll(r, RAIOX_PARTS[part].bones.length),
+          broken: fine.has(i) ? RAIOX_FINE : roll(r, RAIOX_PARTS[part].bones.length),
           at: 35 + roll(r, 31),
-          // Nível 1 só com quebra à vista; no 2, alternadas; no 3, só fissura.
-          thin: level === 3 || (level === 2 && i % 2 === 1),
+          // Nível 1 só com quebra à vista; no 2, alternadas; do 3 em diante, só fissura.
+          thin: level >= 3 || (level === 2 && i % 2 === 1),
           flip: r() < 0.5,
         })),
+        tries: level >= 4 ? 2 : RAIOX.tries,
       },
       secret: null,
     };
@@ -143,9 +153,9 @@ export const raiox: ArcadeGame<RaioxPublic, null> = {
     let [sum, hits, first, taps] = [0, 0, 0, 0];
     list.forEach((m, i) => {
       const { part, broken } = pub.images[i]!;
-      const tried = moveList(m, RAIOX.tries);
+      const tried = moveList(m, raioxTries(pub));
       tried.forEach((b, k) => {
-        if (!isInt(b, 0, RAIOX_PARTS[part].bones.length - 1) || tried.indexOf(b) !== k)
+        if (!isInt(b, RAIOX_FINE, RAIOX_PARTS[part].bones.length - 1) || tried.indexOf(b) !== k)
           throw new BadPlay('osso inválido');
         if (k && tried[k - 1] === broken) throw new BadPlay('a imagem já tinha acabado');
         taps++;

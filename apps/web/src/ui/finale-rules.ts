@@ -1,3 +1,4 @@
+import { arcade } from '@nd/shared';
 /**
  * O que dizer no fim de uma partida (doc 45). Regra pura: o retorno é proporcional ao que a pessoa fez,
  * a comparação é só com ela mesma, e perder nunca vira bronca.
@@ -29,7 +30,7 @@ export function finaleOf(f: FinaleInput): Finale {
     const what = f.rounds ? 'acerto' : 'ponto';
     return n === 1 ? `Falta 1 ${what}` : `Faltam ${n} ${what}s`;
   };
-  const stars = !f.passed || f.score <= 0 ? 0 : f.score >= 95 ? 3 : f.score >= 80 ? 2 : 1;
+  const stars = !f.passed || f.score <= 0 ? 0 : (Math.max(1, arcade.scoreStars(f.score)) as 1 | 2 | 3);
   const levelUp = stars > 0 && f.levelUpScore !== undefined && f.score >= f.levelUpScore;
   const record = stars > 0 && f.previousBest !== null && f.score > f.previousBest;
   const next = !stars
@@ -40,18 +41,20 @@ export function finaleOf(f: FinaleInput): Finale {
       ? `${points(f.levelUpScore - f.score)} para abrir o próximo nível`
       : stars < 3
         ? `${points((stars === 1 ? 80 : 95) - f.score)} para ${stars + 1} estrelas`
-        : null;
+        : f.score < 100
+          ? `${points(100 - f.score)} para o perfeito`
+          : null;
   const title = !stars
     ? f.passScore - f.score <= 20
-      ? 'Foi por pouco'
+      ? 'Quase!'
       : 'Valeu o treino'
     : f.score === 100
       ? 'Perfeito!'
       : stars === 3
-        ? 'Excelente!'
+        ? 'Quase perfeito!'
         : stars === 2
           ? 'Muito bem!'
-          : 'Conseguiu!';
+          : 'Bom!';
   return {
     stars,
     title,

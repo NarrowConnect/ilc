@@ -1,6 +1,15 @@
 import { arcade } from '@nd/shared';
 import { Pause, Play, Timer, Volume2, VolumeX } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useBack } from '../router';
 import { lockLandscape } from '../spy/landscape';
@@ -94,11 +103,12 @@ export default function ArcadePlay({
   const [count, setCount] = useState(3);
   const [paused, setPaused] = useState(false);
   const [ended, setEnded] = useState(false);
+  const [held, hold] = useState(false);
   const [failed, setFailed] = useState(false);
   const sound = useSound();
   const screen = useTurned();
   const turned = !!g.landscape && screen.on;
-  const live = !count && !paused && !ended && !failed;
+  const live = !count && !paused && !held && !ended && !failed;
 
   useEffect(() => {
     if (paused || !count) return;
@@ -153,7 +163,10 @@ export default function ArcadePlay({
   }, [g.landscape]);
 
   const fail = useCallback(() => setFailed(true), []);
-  const shell = useMemo(() => ({ live, clock, finish, fail, turned }), [live, clock, finish, fail, turned]);
+  const shell = useMemo(
+    () => ({ live, clock, finish, fail, hold, turned }),
+    [live, clock, finish, fail, turned],
+  );
   const resume = () => {
     wakeSound();
     setPaused(false);
@@ -234,7 +247,8 @@ export function Chip({ icon, children, note }: { icon?: ReactNode; children: Rea
 }
 export const Gap = () => <span className="grow" />;
 /** Dica que some depois de uns segundos de jogo. */
-export function Tip({ children, high }: { children: ReactNode; high?: boolean }) {
+/** `high` fica no meio da tela; `top`, logo abaixo do placar, quando a ação está embaixo. */
+export function Tip({ children, high, top }: { children: ReactNode; high?: boolean; top?: boolean }) {
   const { live } = useShell();
   const [off, setOff] = useState(false);
   useEffect(() => {
@@ -242,7 +256,29 @@ export function Tip({ children, high }: { children: ReactNode; high?: boolean })
     const t = setTimeout(() => setOff(true), 5000);
     return () => clearTimeout(t);
   }, [live]);
-  return <div className={`arc-tip ${off ? 'off' : ''} ${high ? 'high' : ''}`}>{children}</div>;
+  return <div className={`arc-tip ${off ? 'off' : ''} ${high ? 'high' : top ? 'top' : ''}`}>{children}</div>;
+}
+
+/** O que o jogo diz na hora do acerto ou do erro. Um `id` novo faz saltar de novo. */
+export interface PopNote {
+  id: number;
+  text: string;
+  small?: string;
+  tone?: 'ok' | 'bad' | 'gold' | 'soft';
+}
+export function Pop({ note, top }: { note: PopNote | null; top?: string }) {
+  if (!note) return null;
+  return (
+    <div
+      className={`arc-pop ${note.tone ?? 'ok'} ${note.small ? 'more' : ''}`}
+      key={note.id}
+      role="status"
+      style={top ? ({ '--pop': top } as CSSProperties) : undefined}
+    >
+      {note.text}
+      {note.small ? <small>{note.small}</small> : null}
+    </div>
+  );
 }
 
 /**

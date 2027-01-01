@@ -38,3 +38,22 @@ describe('fim de partida (doc 45)', () => {
     );
   });
 });
+describe('meio-termo entre passar e o perfeito (doc 45)', () => {
+  it('o título acompanha a nota, e só 100 é perfeito', () => {
+    const title = (score: number) => finaleOf({ ...base, score, passed: score >= 60 }).title;
+    expect([20, 40, 60, 79, 80, 94, 95, 99, 100].map(title)).toEqual([
+      'Valeu o treino',
+      'Quase!',
+      'Bom!',
+      'Bom!',
+      'Muito bem!',
+      'Muito bem!',
+      'Quase perfeito!',
+      'Quase perfeito!',
+      'Perfeito!',
+    ]);
+  });
+  it('com três estrelas, ainda diz quanto falta para o perfeito', () => {
+    expect(finaleOf({ ...base, score: 97, passed: true }).next).toBe('Faltam 3 pontos para o perfeito');
+  });
+});

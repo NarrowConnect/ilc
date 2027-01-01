@@ -1541,28 +1541,20 @@ export const DEFAULT_SETTINGS: readonly SettingDef[] = [
     ref: 'doc 36',
   },
 
-  // Alpha 1.0 (doc 40): questionário dos jogadores
+  // Pesquisa por aba (doc 60)
   {
-    key: 'survey.enabled',
+    key: 'survey.tabs_open',
     value: 1,
-    description: 'Questionário de avaliação da Alpha: 1 = ligado, 0 = desligado',
+    description: 'Pesquisa por aba no Início: 1 = ligada, 0 = desligada',
     status: 'aprovado',
-    ref: 'doc 40',
+    ref: 'doc 60',
   },
   {
-    key: 'survey.every_days',
-    value: 2,
-    description:
-      'Dias de uso entre um convite e outro para o questionário (dias em que a pessoa abriu o app)',
+    key: 'survey.after_days',
+    value: 10,
+    description: 'Dias em que a pessoa jogou antes de receber a pesquisa por aba',
     status: 'aprovado',
-    ref: 'doc 40',
-  },
-  {
-    key: 'survey.start_day',
-    value: '2026-12-24',
-    description: 'Dia em que começa a contagem dos dias de uso para o questionário',
-    status: 'aprovado',
-    ref: 'doc 40',
+    ref: 'doc 60',
   },
   // Bairro vivo (docs 52 e 53)
   {
