@@ -1764,6 +1764,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2027-01-01 — Conflito: versão 4 do plano e o novo conceito de jogo
+
+- **Pedido (dono):** atualizar o guia do Conflito com ideias para Marinha e Aeronáutica; fazer outro documento aplicando o texto "Nação Digital, novo conceito de jogo"; destrinchar as ideias da versão 3. Sem ilhas de cidadãos no mapa. A parte administrativa fica para um plano próprio, depois.
+- **Feito:** versão 4, com 81 páginas ([doc 59](59_PLANO_CONFLITO_INTERATIVO.md)), e um segundo PDF, com 23 páginas ([doc 66](66_CONFLITO_NO_NOVO_CONCEITO.md)). Premissas de cidade combinadas com o plano do bairro. Cenas em `conflito-forcas.ts`; peças comuns dos PDFs em `pdf-kit.mjs`. Nada mudou no jogo.
+- **Pendente:** quais das 28 ideias entram, os 15 pontos do doc 59, os 8 do doc 66 e a autorização para programar.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

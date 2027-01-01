@@ -58,6 +58,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/56_BALOES_DA_PRACA.md`](docs/56_BALOES_DA_PRACA.md)                                     | Balões da Praça: 40 fases, fila, especiais, ajudas e o que é comum aos mapas de fases               |
 | [`docs/57_PLANO_SERVICOS_DA_CIDADE.md`](docs/57_PLANO_SERVICOS_DA_CIDADE.md)                   | Serviços da cidade: lixo, saúde, ônibus, táxi, aviões por nível e posts do governo (etapas)         |
 | [`docs/59_PLANO_CONFLITO_INTERATIVO.md`](docs/59_PLANO_CONFLITO_INTERATIVO.md)                 | Conflito mais interativo: plano à espera de aprovação                                               |
+| [`docs/66_CONFLITO_NO_NOVO_CONCEITO.md`](docs/66_CONFLITO_NO_NOVO_CONCEITO.md)                 | O Conflito no novo conceito de jogo: plano à espera de aprovação                                    |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |
 | [`docs/24_JUSTICA_CIVICA.md`](docs/24_JUSTICA_CIVICA.md)                                       | Justiça cívica: ILC, SARC (advertências) e SRR (recursos e reabilitação)                            |

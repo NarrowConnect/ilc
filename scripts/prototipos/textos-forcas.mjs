@@ -1,0 +1,572 @@
+// Marinha, Aeronáutica e as 28 ideias destrinchadas do plano do Conflito (doc 59). Valores ilustrativos.
+export const FORCAS = [
+  ['Exército', 'Swords', ['Soldado', 'Cabo', 'Sargento', 'Capitão', 'General']],
+  ['Marinha', 'Anchor', ['Marinheiro', 'Cabo', 'Sargento', 'Capitão', 'Almirante']],
+  ['Aeronáutica', 'Plane', ['Soldado', 'Cabo', 'Sargento', 'Capitão', 'Brigadeiro']],
+];
+const u = (id, nome, gente, min, soldo, gasta, patente, faz, forte, fraca) => ({
+  id,
+  nome,
+  gente,
+  min,
+  soldo,
+  gasta,
+  patente,
+  faz,
+  forte,
+  fraca,
+});
+export const NAVIOS = [
+  u(
+    'lancha',
+    'Lancha de patrulha',
+    4,
+    20,
+    800,
+    { pao: 6, tabua: 15, aco: 10, maquinas: 1 },
+    0,
+    'Rápida, vigia a costa e chega primeiro',
+    'Transporte',
+    'Fragata',
+  ),
+  u(
+    'transporte',
+    'Transporte',
+    6,
+    60,
+    1000,
+    { pao: 10, tabua: 30, aco: 20, maquinas: 1 },
+    1,
+    'Leva até três pelotões por mar',
+    'Abrir outra frente',
+    'Qualquer ataque',
+  ),
+  u(
+    'cacaminas',
+    'Caça-minas',
+    5,
+    120,
+    1200,
+    { pao: 10, tabua: 25, aco: 25, maquinas: 2 },
+    2,
+    'Limpa o caminho para os outros',
+    'Minas e correntes',
+    'Lancha',
+  ),
+  u(
+    'fragata',
+    'Fragata',
+    12,
+    240,
+    1800,
+    { pao: 20, tabua: 15, aco: 60, maquinas: 4 },
+    3,
+    'Protege a frota e acha submarinos',
+    'Lancha e submarino',
+    'Aviões',
+  ),
+  u(
+    'submarino',
+    'Submarino',
+    8,
+    360,
+    2000,
+    { pao: 16, aco: 70, maquinas: 5 },
+    3,
+    'Anda escondido e ataca de surpresa',
+    'Transporte e porta-aviões',
+    'Fragata',
+  ),
+];
+export const PORTA = {
+  id: 'portaavioes',
+  nome: 'Porta-aviões',
+  faz: 'É da nação. Todos doam, e todos usam',
+  forte: 'Levar aviões longe',
+  fraca: 'Submarino',
+};
+export const AVIOES = [
+  u(
+    'drone',
+    'Drone de vigia',
+    1,
+    15,
+    500,
+    { aco: 6, maquinas: 1 },
+    0,
+    'Mostra o que há na província',
+    'Emboscadas',
+    'Chuva e vento',
+  ),
+  u(
+    'helicoptero',
+    'Helicóptero',
+    3,
+    60,
+    1000,
+    { pao: 6, aco: 20, maquinas: 2 },
+    1,
+    'Desce em qualquer lugar e resgata',
+    'Submarino',
+    'Caça',
+  ),
+  u(
+    'cargueiro',
+    'Avião de carga',
+    4,
+    120,
+    1200,
+    { pao: 8, tabua: 20, aco: 25, maquinas: 3 },
+    2,
+    'Lança suprimentos e paraquedistas',
+    'Tropa cercada',
+    'Caça',
+  ),
+  u(
+    'radar',
+    'Avião-radar',
+    5,
+    180,
+    1500,
+    { pao: 10, aco: 30, maquinas: 4 },
+    3,
+    'Avisa antes quem vem chegando',
+    'Ataques surpresa',
+    'Caça',
+  ),
+  u(
+    'caca',
+    'Caça',
+    2,
+    240,
+    1800,
+    { pao: 4, aco: 45, maquinas: 5 },
+    3,
+    'Domina o céu e protege os outros',
+    'Todos os aviões',
+    'Antiaérea',
+  ),
+  u(
+    'bombardeiro',
+    'Bombardeiro',
+    4,
+    360,
+    2200,
+    { pao: 8, aco: 65, maquinas: 6 },
+    4,
+    'Acerta depósitos, pontes e canhões',
+    'Construções',
+    'Caça e antiaérea',
+  ),
+];
+
+/** Dois caminhos novos da árvore, no mesmo molde dos cinco primeiros. */
+export const CAMINHOS_FORCAS = [
+  {
+    id: 'marinha',
+    nome: 'Marinha',
+    cor: '#5fc7d6',
+    icone: 'Anchor',
+    frase: 'Navios, rota e maré',
+    raiz: ['Pé de marinheiro', 'Anchor', 'Navios viram 10% mais rápido'],
+    linhas: [
+      {
+        nome: 'Escolta',
+        frase: 'Proteger a rota',
+        itens: [
+          ['Formação', 'Ship', 'Navios juntos sofrem 10% menos'],
+          ['Cortina de fumaça', 'Cloud', 'Novo botão: esconde o comboio por 15 s'],
+          ['Sonar apurado', 'Radar', 'A fragata ouve submarinos 30% mais longe'],
+          ['Muralha no mar', 'ShieldPlus', 'A fragata recebe o tiro no lugar do transporte'],
+        ],
+      },
+      {
+        nome: 'Submarino',
+        frase: 'Atacar escondido',
+        itens: [
+          ['Motor silencioso', 'VolumeX', 'Ouvido só de perto'],
+          ['Periscópio', 'Eye', 'Vê a frota inimiga sem subir'],
+          ['Alcateia', 'Users', 'Dois submarinos no mesmo alvo acertam 20% mais'],
+          ['Fundo do mar', 'ArrowDownToLine', 'Passa por baixo das minas e aparece atrás da frota'],
+        ],
+      },
+      {
+        nome: 'Desembarque',
+        frase: 'Chegar pela praia',
+        itens: [
+          ['Rampa rápida', 'LogOut', 'A tropa desce em metade do tempo'],
+          ['Tiro de apoio', 'Crosshair', 'Novo botão: a fragata acerta a praia'],
+          ['Maré certa', 'Waves', 'Mostra a melhor hora e o melhor ponto da praia'],
+          ['Porto de campanha', 'Warehouse', 'Monta um cais, e novos pelotões chegam por ele'],
+        ],
+      },
+      {
+        nome: 'Estaleiro',
+        frase: 'Construir e consertar',
+        itens: [
+          ['Doca cheia', 'Hammer', 'Navios ficam prontos 20% antes'],
+          ['Casco duplo', 'Shield', 'Navios aguentam 10% mais'],
+          ['Reparo no mar', 'Wrench', 'Novo botão: conserta 20% de um navio, uma vez'],
+          ['Navio sob medida', 'Settings2', 'Antes de sair, troca canhão por radar ou carga'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'aeronautica',
+    nome: 'Aeronáutica',
+    cor: '#9fd0ff',
+    icone: 'Plane',
+    frase: 'Rota, altura e combustível',
+    raiz: ['Tanque cheio', 'Fuel', 'Aviões voam 10% mais longe'],
+    linhas: [
+      {
+        nome: 'Caça',
+        frase: 'Dominar o céu',
+        itens: [
+          ['Curva fechada', 'RotateCw', 'Caças viram 15% mais rápido'],
+          ['Par de caças', 'Users', 'Dois juntos protegem um ao outro'],
+          ['Alerta na pista', 'Timer', 'O caça decola em 5 s'],
+          ['Céu fechado', 'ShieldCheck', 'Por 30 s, nenhum avião inimigo entra no campo'],
+        ],
+      },
+      {
+        nome: 'Apoio',
+        frase: 'Ajudar quem está no chão',
+        itens: [
+          ['Mira do solo', 'Target', 'A infantaria marca o alvo, e o avião acerta mais'],
+          ['Voo rasante', 'ArrowBigDown', 'Voando baixo, a antiaérea erra mais'],
+          ['Duas passadas', 'Repeat', 'O bombardeiro volta sem ir à base'],
+          ['Ponte aérea', 'Plane', 'Leva um pelotão inteiro para qualquer ponto do campo'],
+        ],
+      },
+      {
+        nome: 'Olhos',
+        frase: 'Ver de cima',
+        itens: [
+          ['Câmera boa', 'Camera', 'O drone vê de mais alto'],
+          ['Voo noturno', 'Moon', 'A noite não atrapalha'],
+          ['Radar amigo', 'Radar', 'Mostra os aviões inimigos 30 s antes'],
+          ['Mapa vivo', 'Map', 'O campo todo fica visível enquanto o avião-radar voar'],
+        ],
+      },
+      {
+        nome: 'Resgate',
+        frase: 'Trazer todos para casa',
+        itens: [
+          ['Maca a bordo', 'BriefcaseMedical', 'O helicóptero cura enquanto voa'],
+          ['Cabo longo', 'ArrowUpFromLine', 'Resgata sem pousar'],
+          ['Carga certa', 'Package', 'A caixa de paraquedas cai no ponto marcado'],
+          ['Segunda chance', 'HeartHandshake', 'Um pelotão vencido volta ao campo de helicóptero'],
+        ],
+      },
+    ],
+  },
+];
+
+export const IDEIAS_FORCAS = [
+  {
+    tema: 'No mar',
+    sub: 'Para a Marinha ter vida também fora da batalha.',
+    itens: [
+      ['Navio com nome e batismo', 'O navio novo desce para a água com festa e um nome seu.', 'ja'],
+      ['Ilhas para descobrir', 'A lancha explora o mar e acha ilhas pequenas, com segredos.', 'depois'],
+      ['Navio de ajuda', 'Em tempo de paz, leva médicos, comida e pesquisa até quem precisa.', 'depois'],
+      ['Farol de vigia', 'Um farol na costa avisa quando a frota inimiga chega.', 'depois'],
+    ],
+  },
+  {
+    tema: 'No ar',
+    sub: 'Para voar ser gostoso, mesmo sem guerra.',
+    itens: [
+      ['Esquadrilha da fumaça', 'Aviões riscam o céu do Mundo nas datas importantes.', 'depois'],
+      ['Pintura do avião', 'Você escolhe cores, desenho e número do seu avião.', 'ja'],
+      ['Simulador de voo', 'Um mini jogo de passar por argolas, aberto a todos.', 'ja'],
+      ['Correio aéreo', 'Aviões levam encomendas entre as cidades nos dias de paz.', 'talvez'],
+    ],
+  },
+];
+
+/** Cada ideia, pelo número: [passos, o que dá, cuidado, etapa]. */
+export const DETALHE = {
+  1: [
+    [
+      'O pelotão formado recebe nome e bandeira, de listas prontas.',
+      'Cada batalha conta para o nível, de 1 a 5.',
+      'Feitos grandes viram marcas na ficha dele.',
+    ],
+    'Apego. Você passa a cuidar do pelotão, e não só a gastar.',
+    'O ganho por nível é pequeno, até 10%, para o novato ter chance.',
+    2,
+  ],
+  2: [
+    [
+      'O pátio muda conforme o dia: treino, almoço, futebol ou festa.',
+      'Toque em um soldado, e ele comenta a última batalha.',
+      'Depois de uma derrota, o clima é quieto, e uma visita anima.',
+    ],
+    'Um motivo para entrar no quartel sem ter batalha.',
+    'As falas são prontas. No celular simples, aparecem menos soldados.',
+    2,
+  ],
+  3: [
+    [
+      'O cachorro chega como presente na quinta vitória.',
+      'Você dá um nome, de uma lista, e escolhe a coleira.',
+      'No campo, ele late perto de armadilha escondida.',
+    ],
+    'Carinho e uma ajuda pequena, igual para todos.',
+    'Ele nunca se machuca. Se houver perigo, corre para trás da tropa.',
+    5,
+  ],
+  4: [
+    [
+      'Cada coronel preso, província tomada e operação vencida deixa uma peça.',
+      'Você arruma a sala: parede, mesa e vitrine.',
+      'Quem visita o seu perfil vê, se você permitir.',
+    ],
+    'Orgulho que dá para mostrar, sem valer Đ.',
+    'Nasce fechada para os outros, como toda informação do perfil.',
+    5,
+  ],
+  5: [
+    [
+      'Cada um dos seis comanda de um jeito e aparece em uma província.',
+      'Cada batalha revela um costume dele.',
+      'Sem cerco, ele foge e volta mais forte.',
+    ],
+    'Um rival com rosto. A próxima batalha passa a ter motivo.',
+    'São personagens inventados. Prender é sem violência.',
+    5,
+  ],
+  6: [
+    [
+      'O jogo olha as suas últimas cinco batalhas.',
+      'Se você repete a tática, o inimigo prepara a resposta.',
+      'Antes de sair, os batedores avisam: “ele espera blindados”.',
+    ],
+    'Variedade. Vale a pena treinar pelotões diferentes.',
+    'Ele muda a tática, nunca a força. E sempre avisa antes.',
+    5,
+  ],
+  7: [
+    [
+      'O trem cruza o campo em três voltas.',
+      'Primeiro caem os canhões, depois a blindagem e, por fim, o motor.',
+      'Engenheiros podem cortar o trilho para ele parar.',
+    ],
+    'Uma batalha de chefe, para lembrar e contar.',
+    'Aparece só no fim de uma operação da semana.',
+    5,
+  ],
+  8: [
+    [
+      'Você monta a defesa com muros, torres e armadilhas.',
+      'Toca em “Aceitar ataque”, e o computador vem em três ondas.',
+      'Ganha mais quem perde menos construções.',
+    ],
+    'Usa melhor o quartel e dá gosto de construir.',
+    'Nunca acontece com você fora. Nada do seu bairro é atingido.',
+    6,
+  ],
+  9: [
+    [
+      'No meio da batalha, surge uma situação, como uma família presa.',
+      'Você tem 15 segundos para escolher, com o jogo mais lento.',
+      'A escolha muda algo: um aliado, um atalho ou menos tempo.',
+    ],
+    'Histórias diferentes no mesmo campo.',
+    'No máximo uma por batalha. Não existe resposta errada.',
+    5,
+  ],
+  10: [
+    [
+      'O hospital da cidade manda curativos, e o aeroporto manda caixas.',
+      'Você chama uma vez por batalha e escolhe onde cai.',
+      'O índice da cidade define o tamanho da ajuda.',
+    ],
+    'Cuidar da cidade passa a ajudar a tropa.',
+    'A diferença máxima é pequena, para cidade nova não ficar para trás.',
+    3,
+  ],
+  11: [
+    [
+      'Muro quebrado vira passagem, e árvore caída vira barreira.',
+      'O fogo anda com o vento, que aparece no alto da tela.',
+      'O que mudou fica assim até o fim da batalha.',
+    ],
+    'Dá para criar o próprio caminho.',
+    'Três reações no começo. É a ideia que mais pesa no celular.',
+    5,
+  ],
+  12: [
+    [
+      'Dois toques no pelotão, e a câmera desce até ele.',
+      'Você vê e ouve a tropa de perto, com o campo ainda andando.',
+      'Um toque volta para cima, no mesmo lugar.',
+    ],
+    'Emoção, com pouco trabalho para fazer.',
+    'Não dá para dar ordens de perto. Um aviso chama de volta no perigo.',
+    1,
+  ],
+  13: [
+    [
+      'De segunda a domingo, cinco batalhas contam uma história.',
+      'O resultado de uma muda a seguinte.',
+      'A última traz um coronel ou um chefão.',
+    ],
+    'Um motivo claro para voltar na mesma semana.',
+    'Quem começa na quinta também tem sete dias.',
+    5,
+  ],
+  14: [
+    [
+      'Todo dia, um campo e uma tropa iguais para todos.',
+      'Você joga quantas vezes quiser. Vale a melhor nota.',
+      'A nota soma tempo, perdas e objetivos.',
+    ],
+    'Disputa justa: quem chegou hoje pode ganhar.',
+    'Não gasta a sua tropa nem paga Đ. O quadro mostra só quem aceitou.',
+    5,
+  ],
+  15: [
+    [
+      'Um batedor parado pode explorar uma província por dia.',
+      'Ele volta com uma pista, um atalho ou um baú de peças.',
+      'Três pistas juntas abrem uma ruína para visitar.',
+    ],
+    'O mapa tem o que achar mesmo sem guerra.',
+    'O batedor que sai explorar não luta até voltar.',
+    3,
+  ],
+  16: [
+    [
+      'A província tomada começa com casas quebradas.',
+      'Cada cidadão doa tábua, aço ou pão, quanto quiser.',
+      'A cada meta, volta um prédio, e chegam moradores.',
+    ],
+    'Dá um fim bonito para a guerra e um destino para os recursos.',
+    'Tem prazo folgado. Se faltar doação, só demora mais.',
+    3,
+  ],
+  17: [
+    [
+      'O esquadrão escolhe uma frente na segunda-feira.',
+      'Cada vitória de um amigo soma um ponto.',
+      'Com a meta cheia, abre uma missão só do grupo.',
+    ],
+    'Jogar junto sem precisar estar na mesma hora.',
+    'A meta cresce com o tamanho do grupo. Ninguém é cobrado pelo nome.',
+    6,
+  ],
+  18: [
+    [
+      'O jogo guarda as ordens, e não um vídeo. Por isso pesa pouco.',
+      'No fim, escolhe três momentos e monta 30 segundos.',
+      'Você assiste, apaga ou publica no Feed.',
+    ],
+    'Bom para mostrar e para aprender com o erro.',
+    'Nada é publicado sozinho. Fica guardado por 7 dias.',
+    6,
+  ],
+  19: [
+    [
+      'Você desafia um amigo, e ele aceita quando puder.',
+      'Os dois recebem a mesma tropa, com bolinhas de tinta.',
+      'Quem cai fica colorido e senta até a próxima rodada.',
+    ],
+    'Jogador contra jogador sem raiva e sem prejuízo.',
+    'Pede os dois no jogo na mesma hora. Por isso fica como talvez.',
+    6,
+  ],
+  20: [
+    [
+      'A nação tomou uma província: no dia seguinte, tem desfile.',
+      'Passam os pelotões de quem ajudou, com as suas bandeiras.',
+      'Quem está no Mundo pode aplaudir.',
+    ],
+    'Quem lutou aparece para a cidade toda.',
+    'Mostra o pelotão, não o nome da pessoa, a menos que ela aceite.',
+    3,
+  ],
+  21: [
+    [
+      'O estaleiro termina, e chega um aviso no celular.',
+      'Você escolhe o nome, de uma lista, e quebra a garrafa no casco.',
+      'O navio desce a rampa e entra na sua frota.',
+    ],
+    'Transforma uma espera longa em um momento de festa.',
+    'Dura 10 segundos e dá para pular.',
+    7,
+  ],
+  22: [
+    [
+      'A lancha sai em viagem de 2 horas por um pedaço do mar.',
+      'Pode achar ilha, naufrágio ou gente perdida.',
+      'A primeira pessoa que acha uma ilha deixa a bandeira da nação.',
+    ],
+    'Faz o mar ser lugar de descoberta, e não só de luta.',
+    'São ilhas do mapa de guerra, sem morador e sem lote de cidadão.',
+    7,
+  ],
+  23: [
+    [
+      'Um transporte vira navio de ajuda, pintado de branco.',
+      'Você escolhe a carga: remédio, comida ou laboratório.',
+      'A viagem melhora a relação com a outra nação ou ajuda a pesquisa.',
+    ],
+    'Dá trabalho para a Marinha em tempo de paz.',
+    'Em guerra, ele não pode ser atacado. Vale para os dois lados.',
+    7,
+  ],
+  24: [
+    [
+      'Os cidadãos constroem o farol juntos, com doações.',
+      'Aceso, ele avisa quatro horas antes de um ataque pelo mar.',
+      'Quem passa pode subir e olhar a costa inteira.',
+    ],
+    'Tempo para preparar a defesa, com calma.',
+    'Sem farol, o aviso continua existindo, só que mais perto da hora.',
+    7,
+  ],
+  25: [
+    [
+      'Em data cívica ou vitória, a esquadrilha passa no Mundo.',
+      'Um piloto sorteado desenha a rota com o dedo.',
+      'Todos que estão no mapa veem ao mesmo tempo.',
+    ],
+    'Um acontecimento que junta as pessoas.',
+    'A rota vem de formas prontas, para ninguém escrever ofensa no céu.',
+    8,
+  ],
+  26: [
+    [
+      'No hangar, você escolhe a cor, a cauda e o número.',
+      'Desenhos novos vêm das vitórias e medalhas.',
+      'A pintura aparece na batalha e no desfile.',
+    ],
+    'Cada avião fica com a cara do dono.',
+    'Só aparência. Não muda a força, e os desenhos são prontos.',
+    8,
+  ],
+  27: [
+    [
+      'Você guia o helicóptero com um dedo, por dentro das argolas.',
+      'Três dificuldades, com vento e combustível.',
+      'A mesma tela ensina a voar antes da primeira missão.',
+    ],
+    'Ensina e diverte, mesmo para quem não é militar.',
+    'Entra como mini jogo comum, dentro das partidas pagas do dia.',
+    8,
+  ],
+  28: [
+    [
+      'Uma cidade pede algo que sobra em outra.',
+      'Você carrega o avião e escolhe a rota pelo tempo.',
+      'A entrega ajuda o índice da cidade que recebeu.',
+    ],
+    'Liga a Aeronáutica às cidades e ao comércio.',
+    'Depende das outras cidades existirem. Por isso fica como talvez.',
+    8,
+  ],
+};

@@ -62,6 +62,7 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Balões da Praça e peças comuns dos mapas de fases         | `docs/56_BALOES_DA_PRACA.md`                                             |
 | Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)   | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
 | Conflito mais interativo (plano, a aprovar)               | `docs/59_PLANO_CONFLITO_INTERATIVO.md`                                   |
+| Conflito no novo conceito de jogo (plano, a aprovar)      | `docs/66_CONFLITO_NO_NOVO_CONCEITO.md`                                   |
 | Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)              | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                           | `docs/24_JUSTICA_CIVICA.md`                                              |

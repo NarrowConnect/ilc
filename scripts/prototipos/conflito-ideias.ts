@@ -19,7 +19,7 @@ const FARDO = '#8a5f3d';
 function fundo(c: Campo, z = -5, n = 60) {
   c.bosque(n, (x, b) => b < z || (Math.abs(x) > 9 && b < 4), 'arvore', 0.95);
 }
-function gente(c: Campo, x: number, z: number, r: number, i: number, viva = true) {
+export function gente(c: Campo, x: number, z: number, r: number, i: number, viva = true) {
   const p = person({
     skin: SKINS[i % 4]!,
     hair: HAIRS[i % 5]!,
@@ -109,7 +109,7 @@ function vagao(c: Campo, x: number, z: number, frente: boolean) {
   }
   return c.por(g, x, z, 0, 1, 0.1);
 }
-function ourico(c: Campo, x: number, z: number) {
+export function ourico(c: Campo, x: number, z: number) {
   const g = new THREE.Group();
   for (const [a, b] of [
     [
@@ -128,7 +128,7 @@ function ourico(c: Campo, x: number, z: number) {
     g.add(rod(a, b, 0.075, '#5d6676'));
   c.por(g, x, z, sorte(x, z) * 2);
 }
-function obra(c: Campo, x: number, z: number, r: number) {
+export function obra(c: Campo, x: number, z: number, r: number) {
   const g = new THREE.Group();
   put(box(2.5, 0.14, 2, '#b3ab9c', 0.02), 0, 0.07, 0, g);
   for (const a of [-1.1, 0, 1.1])

@@ -1,4 +1,7 @@
 // Conteúdo do plano do Conflito (doc 59): o mesmo texto e as mesmas contas nas telas e no PDF. Valores ilustrativos.
+import { AVIOES, CAMINHOS_FORCAS, IDEIAS_FORCAS, NAVIOS } from './textos-forcas.mjs';
+export * from './textos-forcas.mjs';
+
 /** Preço de referência do Mercado Nacional, em centavos (`market.reference_prices`). */
 const PRECO = { pao: 130, tabua: 170, aco: 220, maquinas: 800 };
 export const PRODUTO = { pao: 'pão', tabua: 'tábua', aco: 'aço', maquinas: 'máquina' };
@@ -110,7 +113,7 @@ export const TROPAS = [
     fraca: 'Artilharia',
   },
 ];
-export const tropa = (id) => TROPAS.find((t) => t.id === id);
+export const tropa = (id) => [...TROPAS, ...NAVIOS, ...AVIOES].find((t) => t.id === id);
 export const custo = (t) => t.soldo + Object.entries(t.gasta).reduce((a, [p, n]) => a + PRECO[p] * n, 0);
 /** Quanto o Mercado Nacional cobra: referência mais a margem de hoje (`market.npc_margins_bps`: 15% ou 10%). */
 const MARGEM = { pao: 1.15, tabua: 1.15, aco: 1.1, maquinas: 1.1 };
@@ -136,7 +139,7 @@ export const PATENTES = [
 ];
 
 /**
- * Árvore: 5 caminhos. Cada um tem uma raiz e 4 linhas de 4; a última de cada linha muda o jeito de jogar.
+ * Árvore: 7 caminhos. Cada um tem uma raiz e 4 linhas de 4; a última de cada linha muda o jeito de jogar.
  * Em cada caminho se abrem até 2 linhas. `*` no nome: habilidade que já existe hoje.
  */
 export const CAMINHOS = [
@@ -390,6 +393,7 @@ export const CAMINHOS = [
       },
     ],
   },
+  ...CAMINHOS_FORCAS,
 ];
 export const CUSTO_LINHA = [1, 1, 2, 3];
 export const XP_PONTO = 75;
@@ -402,7 +406,7 @@ export const TOTAL_H = TODAS.length;
 export const JA_TEM = TODAS.filter((i) => i[0].endsWith('*')).length;
 export const VIRADAS_H = CAMINHOS.reduce((a, c) => a + c.linhas.length, 0);
 
-// Versão 3: a batalha vem antes do quartel, porque ela é a parte que precisa provar que diverte.
+// Desde a versão 3, a batalha vem antes do quartel, porque ela é a parte que precisa provar que diverte.
 export const ETAPAS = [
   [
     '1',
@@ -422,7 +426,12 @@ export const ETAPAS = [
     'Marcha, frente da província e reconstrução depois da vitória',
     'O jogador sente que ajudou a nação?',
   ],
-  ['4', 'Árvore grande', 'As 85 habilidades, quatro linhas em cada caminho', 'Há mais de um caminho bom?'],
+  [
+    '4',
+    'Árvore grande',
+    'Os cinco caminhos do Exército, com quatro linhas em cada um',
+    'Há mais de um caminho bom?',
+  ],
   [
     '5',
     'Coronéis e operações',
@@ -435,9 +444,21 @@ export const ETAPAS = [
     'Chamar até dois amigos na hora, com aviso no celular',
     'A batalha continua boa se alguém cair?',
   ],
+  [
+    '7',
+    'Marinha',
+    'Base naval, cinco navios, seis missões, três zonas de mar e o caminho da árvore',
+    'Navio se comanda bem com o dedo?',
+  ],
+  [
+    '8',
+    'Aeronáutica',
+    'Base aérea, seis aviões, seis missões, porta-aviões e a operação com as três forças',
+    'O avião ajuda sem resolver tudo sozinho?',
+  ],
 ];
 
-/** As vinte ideias: [nome, texto, situação]. `ja` é a recomendação para o plano; `antiga` veio na mensagem de 30/12. */
+/** As ideias: [nome, texto, situação]. `ja` é a recomendação para o plano; `antiga` veio na mensagem de 30/12. */
 export const IDEIAS = [
   {
     tema: 'A sua tropa',
@@ -555,6 +576,7 @@ export const IDEIAS = [
       ],
     ],
   },
+  ...IDEIAS_FORCAS,
 ];
 export const CORONEIS = [
   ['muralha', 'Muralha', 'Fecha tudo e espera', 'Corte o rádio e o suprimento'],

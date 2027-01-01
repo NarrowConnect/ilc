@@ -33,7 +33,7 @@ import './empresas.css';
 import './evolucao.css';
 import './conflito.css';
 import { BATALHA, Ico, src } from './conflito-hud';
-import { noMercado, reais, VARIOS, CAMINHOS, tempo, tropa, TROPAS } from './textos-conflito.mjs';
+import { noMercado, reais, VARIOS, CAMINHOS, tempo, tropa, TROPAS, NAVIOS } from './textos-conflito.mjs';
 
 const q = new URLSearchParams(location.search);
 const Tela = ({ t, sub, children, pe }: { t: string; sub?: string; children: ReactNode; pe?: ReactNode }) => (
@@ -411,6 +411,179 @@ const TELAS: Record<string, () => ReactNode> = {
       ))}
     </Tela>
   ),
+  estaleiro: () => (
+    <Tela t="Estaleiro" sub="Sargento leva 3 navios por missão">
+      <div className="fila">
+        <div>
+          <Ico n="Hammer" />
+          <span className="grow">
+            <b>Caça-minas</b>
+          </span>
+          <span className="relogio">
+            <Clock /> 48 min
+          </span>
+        </div>
+        <Barra n={60} />
+      </div>
+      {NAVIOS.map((t, i) => (
+        <div className={`tropa ${i > 2 ? 'off' : ''}`} key={t.id}>
+          <img src={src(`b-${t.id}`)} alt="" />
+          <span>
+            <b>{t.nome}</b>
+            {i > 2 ? <small>Abre como Capitão</small> : <Gasto id={t.id} />}
+          </span>
+          <span className={`mais ${i > 2 ? 'cinza' : ''}`}>
+            {i > 2 ? <Lock size={20} /> : <Plus size={24} />}
+          </span>
+        </div>
+      ))}
+      <div className="fila">
+        <div>
+          <Ico n="Ship" />
+          <span className="grow">
+            <b>Porta-aviões da nação</b>
+          </span>
+          <b>64%</b>
+        </div>
+        <Barra n={64} cor="var(--gold)" />
+        <small>Todos doam aço e máquinas. Toque para ajudar.</small>
+      </div>
+    </Tela>
+  ),
+  voo: () => (
+    <Tela t="Preparar o voo" sub="Lançar suprimentos" pe={<Button block>Decolar</Button>}>
+      <img className="cena" src={src('ma-2')} alt="" style={{ height: 200 }} />
+      <h3>Altura</h3>
+      <div className="sel">
+        {[
+          ['Baixa', 'Acerta mais'],
+          ['Média', 'Equilibrada'],
+          ['Alta', 'Mais segura'],
+        ].map(([a, b], i) => (
+          <span key={a} className={i === 1 ? 'on' : ''}>
+            <b>{a}</b>
+            <small>{b}</small>
+          </span>
+        ))}
+      </div>
+      <div className="fila">
+        <div>
+          <Ico n="Fuel" />
+          <span className="grow">
+            <b>Combustível</b>
+          </span>
+          <b>sobram 24%</b>
+        </div>
+        <Barra n={76} cor="var(--gold)" />
+      </div>
+      {(
+        [
+          ['Wind', 'Vento de lado', 'A caixa cai um pouco à direita'],
+          ['Crosshair', 'Uma antiaérea no caminho', 'Dê a volta ou leve um caça junto'],
+          ['Plane', 'Dois caças de escolta', 'Os Falcões, prontos'],
+        ] as const
+      ).map(([i, a, b]) => (
+        <div className="ln" key={a}>
+          <span className="ic">
+            <Ico n={i} />
+          </span>
+          <span style={{ flex: 1 }}>
+            <b>{a}</b>
+            <small>{b}</small>
+          </span>
+        </div>
+      ))}
+    </Tela>
+  ),
+  capacidade: () => (
+    <Tela t="Capacidade nacional" sub="Como está a defesa do país">
+      <img className="cena" src={src('f-3')} alt="" style={{ height: 140 }} />
+      {(
+        [
+          ['Users', 'Gente', 72, '432 de 600 vagas preenchidas'],
+          ['Factory', 'Indústria', 48, 'Falta aço para as encomendas'],
+          ['FlaskConical', 'Tecnologia', 55, '5 de 9 pesquisas de defesa'],
+          ['Package', 'Suprimento', 81, 'Comida e combustível para 12 dias'],
+          ['Dumbbell', 'Preparo', 64, '31 exercícios nesta semana'],
+        ] as const
+      ).map(([i, a, n, d]) => (
+        <div className="fila" key={a}>
+          <div>
+            <Ico n={i} />
+            <span className="grow">
+              <b>{a}</b>
+            </span>
+            <b>{n}</b>
+          </div>
+          <Barra n={n} cor={n < 50 ? 'var(--red, #e0685f)' : 'var(--gold)'} />
+          <small>{d}</small>
+        </div>
+      ))}
+      <p className="obs">O ponto fraco hoje é a indústria. Vender aço para a Defesa ajuda.</p>
+    </Tela>
+  ),
+  encomenda: () => (
+    <Tela t="Encomendas da Defesa" sub="Ministério da Defesa" pe={<Button block>Entregar 40 de aço</Button>}>
+      <img className="cena" src={src('f-encomenda')} alt="" style={{ height: 180 }} />
+      {(
+        [
+          ['Ship', 'Aço para duas fragatas', 62, 'Faltam 46 de 120. Termina em 3 dias'],
+          ['Truck', 'Máquinas para caminhões', 35, 'Faltam 13 de 20. Termina em 5 dias'],
+          ['Wheat', 'Pão para os quartéis', 90, 'Faltam 30 de 300. Termina amanhã'],
+        ] as const
+      ).map(([i, a, n, d]) => (
+        <div className="fila" key={a}>
+          <div>
+            <Ico n={i} />
+            <span className="grow">
+              <b>{a}</b>
+            </span>
+            <b>{n}%</b>
+          </div>
+          <Barra n={n} cor="var(--gold)" />
+          <small>{d}</small>
+        </div>
+      ))}
+      <dl className="conta">
+        <div>
+          <dt>Você tem</dt>
+          <dd>52 de aço</dd>
+        </div>
+        <div>
+          <dt>Recebe por 40</dt>
+          <dd>{reais(40 * 220)}</dd>
+        </div>
+        <div>
+          <dt>Limite por empresa</dt>
+          <dd>um terço do pedido</dd>
+        </div>
+      </dl>
+    </Tela>
+  ),
+  areas: () => (
+    <Tela t="Escolha o seu caminho" sub="Você pode mudar depois">
+      {(
+        [
+          ['quartel', 'Militar', 'Exército, Marinha ou Aeronáutica', 1],
+          ['f-encomenda', 'Empresarial', 'Produzir, vender e empregar', 0],
+          ['i-16', 'Civil', 'Morar, estudar e ter uma profissão', 0],
+          ['f-adesao', 'Administração pública', 'Cuidar da cidade e da nação', 2],
+        ] as const
+      ).map(([i, a, b, e]) => (
+        <div
+          key={a}
+          className={`tropa ${e === 1 ? 'on' : e ? 'off' : ''}`}
+          style={{ gridTemplateColumns: '1fr', gap: 8 }}
+        >
+          <img src={src(i)} alt="" style={{ width: '100%', height: 96, objectFit: 'cover' }} />
+          <span>
+            <b>{a}</b>
+            <small style={{ display: 'block' }}>{e === 2 ? 'Terá um plano próprio' : b}</small>
+          </span>
+        </div>
+      ))}
+    </Tela>
+  ),
   aviso: () => (
     <div className="cheia bloqueio">
       <img src={src('m-frente')} alt="" />
@@ -546,7 +719,7 @@ const TELAS: Record<string, () => ReactNode> = {
             <span
               key={k.id}
               className="ic"
-              style={{ width: 54, background: i ? undefined : '#fff', color: i ? k.cor : '#1b2230' }}
+              style={{ width: 44, background: i ? undefined : '#fff', color: i ? k.cor : '#1b2230' }}
             >
               <Ico n={k.icone} />
             </span>

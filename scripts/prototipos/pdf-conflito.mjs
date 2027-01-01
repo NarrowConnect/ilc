@@ -1,38 +1,7 @@
-/* global console, document, process */
 // PDF do plano do Conflito (doc 59): node scripts/prototipos/pdf-conflito.mjs <pasta das imagens> <saída.pdf>
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
 import * as T from './textos-conflito.mjs';
+import { cartoes, conf, D, fones, grava, img, larga, lista, parte, tab, topo } from './pdf-kit.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
-const [pasta, saida] = process.argv.slice(2);
-const fontes = path.join(
-  import.meta.dirname,
-  '../../apps/web/node_modules/@fontsource-variable/archivo/files',
-);
-const font = fs
-  .readdirSync(fontes)
-  .filter((f) => /latin(-ext)?-wdth-normal/.test(f))
-  .map(
-    (f) =>
-      `@font-face{font-family:A;font-weight:100 900;font-stretch:62% 125%;src:url(data:font/woff2;base64,${fs.readFileSync(`${fontes}/${f}`).toString('base64')}) format('woff2');${/ext/.test(f) ? 'unicode-range:U+0100-02FF,U+1E00-1EFF' : ''}}`,
-  )
-  .join('');
-const img = (n, alt = '', c = '') =>
-  `<img class="${c}" src="data:image/jpeg;base64,${fs.readFileSync(`${pasta}/${n}.jpg`).toString('base64')}" alt="${alt}">`;
-const topo = (t, sub) => `<h2>${t}</h2><p class="sub">${sub}</p>`;
-const tab = (cab, linhas, c = '') =>
-  `<table class="${c}"><tr>${cab.map((x) => `<th>${x}</th>`).join('')}</tr>${linhas.map((l) => `<tr>${l.map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
-const lista = (l) => `<ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul>`;
-const cartoes = (l, c) =>
-  `<div class="g ${c}">${l.map(([n, t, d]) => `<div>${img(n, t)}<h3>${t}</h3><p>${d}</p></div>`).join('')}</div>`;
-/** Página com texto à esquerda e um ou dois celulares à direita. */
-const fones = (t, sub, corpo, ...telas) =>
-  `<div class="item f${telas.length}"><div>${topo(t, sub)}${corpo}</div>${telas.map(([n, a]) => `<figure>${img(n, a, 'fone')}</figure>`).join('')}</div>`;
-const larga = (t, sub, n, corpo, c = '') => `${topo(t, sub)}${img(n, '', `larga ${c}`)}${corpo}`;
-const conf = '<span class="selo">a confirmar</span>';
-const D = (c) => T.reais(c);
 const inf = T.tropa('infantaria');
 const bli = T.tropa('blindada');
 const dias = Math.round(T.ARVORE_XP / 80);
@@ -45,23 +14,29 @@ const ideias = T.IDEIAS.flatMap((g) => g.itens).map(([nome, texto, sit, antiga],
   sit,
   antiga,
 }));
-const novas = ideias.filter((i) => !i.antiga).length;
 const NUM_JA = ideias.filter((i) => i.sit === 'ja').map((i) => i.n);
-const parte = (n, t, sub, i) =>
-  `<div class="capa parte">${img(i)}<div><p>Parte ${n}</p><h1>${t}</h1><p class="sub">${sub}</p></div></div>`;
+/** Navios ou aviões em cartões, com a foto `<letra>-<id>`. */
+const unidades = (l, letra) =>
+  `<div class="g g3 tropas seis6">${l.map((t) => `<div>${img(`${letra}-${t.id}`, t.nome)}<h3>${t.nome}</h3><p>${t.faz}.</p><p class="fr"><b>Bom contra:</b> ${t.forte.toLowerCase()}<br><b>Cuidado com:</b> ${t.fraca.toLowerCase()}</p></div>`).join('')}</div>`;
 
 const paginas = [
   `<div class="capa">${img('capa')}<div><h1>Conflito: comande a sua própria tropa</h1><p class="sub">Plano para aprovar. Você treina pelotões, marcha pelo mapa e comanda a batalha ao vivo. Nada disto está no jogo ainda.</p></div></div>`,
 
-  `${topo('O que mudou na versão 3', `O plano da versão 2 continua inteiro. Entraram ${ideias.length} ideias, com um desenho de cada.`)}<div class="partes3">${[
+  `${topo('O que mudou na versão 4', 'O plano da versão 3 continua inteiro. Entraram duas forças, e cada ideia foi destrinchada.')}<div class="partes3 partes4">${[
     ['h-batalha', 'O plano', 'Quartel, mapa, batalha e árvore, com os seus ajustes.', 'PARTE1'],
-    ['i-7', `${ideias.length} ideias para aprimorar`, `As oito de 30/12 e ${novas} novas.`, 'PARTE2'],
-    ['r-depois', 'Etapas e escolhas', 'A ordem de fazer e o que depende de você.', 'PARTE3'],
+    ['x-junto', 'Marinha e Aeronáutica', 'Bases, navios, aviões, missões e árvore.', 'PARTE2'],
+    [
+      'i-7',
+      `${ideias.length} ideias, uma por uma`,
+      'Como funciona, o que dá, o cuidado e quando entra.',
+      'PARTE3',
+    ],
+    ['r-depois', 'Etapas e escolhas', 'A ordem de fazer e o que depende de você.', 'PARTE4'],
   ]
     .map(([i, t, d, p]) => `<div>${img(i)}<h3>${t}</h3><p>${d}</p><p class="pag">${p}</p></div>`)
     .join(
       '',
-    )}</div><p class="linhas"><b>Tem pouco tempo?</b> Veja só a parte 2. A folha para marcar as ideias está na página FOLHA.</p>`,
+    )}</div><p class="linhas"><b>Tem pouco tempo?</b> Veja só as partes 2 e 3. A folha para marcar as ideias está na página FOLHA.</p><p class="linhas">O novo conceito de jogo, com cidades e população, está em outro PDF: “O Conflito na nova Nação Digital”.</p>`,
 
   `${topo('O que você já decidiu', 'O plano inteiro parte destas respostas.')}${tab(
     ['Assunto', 'Sua decisão', 'O que isso muda'],
@@ -85,7 +60,7 @@ const paginas = [
       ['Compra para treinar', 'Sem limite por dia', 'O limitador é o dinheiro. Vale só para a tropa'],
     ],
     'tres',
-  )}<p class="nota">O que ainda depende de você aparece com ${conf}. São dez pontos, reunidos na última página.</p>`,
+  )}<p class="nota">O que ainda depende de você aparece com ${conf}. São quinze pontos, reunidos nas duas últimas páginas.</p>`,
 
   `${topo('Como fica o jogo, em quatro passos', 'Hoje a tropa anda sozinha. No plano, você faz cada parte.')}${cartoes(
     [
@@ -115,7 +90,7 @@ const paginas = [
       ['Batalha', 'Resolvida sozinha, a cada 30 minutos', 'Você comanda, em 3 a 5 minutos'],
       ['Objetivos', 'Tomar a província', 'Doze, como explodir a ponte e prender o coronel'],
       ['Recursos', 'Só o material da nação', 'Pão, tábua, aço e máquinas das empresas'],
-      ['Habilidades', `${T.JA_TEM}, em três ramos`, `${T.TOTAL_H}, em cinco caminhos e vinte linhas`],
+      ['Habilidades', `${T.JA_TEM}, em três ramos`, `${T.TOTAL_H}, em sete caminhos e ${T.VIRADAS_H} linhas`],
       ['Serviços e mini jogos', '20 serviços', 'Continuam, e dão XP para a árvore'],
     ],
     'tres hoje',
@@ -148,7 +123,7 @@ const paginas = [
       ['q-3', 'General', 'Quartel completo, com blindados, enfermaria e seis por batalha.'],
     ],
     'g3 altos',
-  )}<p class="linhas">Quem anda pelo pátio são os pelotões que você treinou. Se a tropa volta ferida, a enfermaria enche.</p><p class="linhas">O quartel fica na aba Conflito e não depende do plano das ilhas. ${conf}</p>`,
+  )}<p class="linhas">Quem anda pelo pátio são os pelotões que você treinou. Se a tropa volta ferida, a enfermaria enche.</p><p class="linhas">O quartel fica na aba Conflito e não ocupa o lote de ninguém no Mundo. ${conf}</p>`,
 
   `${topo('Os oito tipos de pelotão', 'Cada um tem um trabalho. Nenhum ganha de todos.')}<div class="g g4 tropas">${T.TROPAS.map((t) => `<div>${img(`u-${t.id}`)}<h3>${t.nome}</h3><p>${t.faz}.</p><p class="fr"><b>Bom contra:</b> ${t.forte.toLowerCase()}<br><b>Cuidado com:</b> ${t.fraca.toLowerCase()}</p></div>`).join('')}</div>`,
 
@@ -469,14 +444,14 @@ const paginas = [
     ],
   )}<h3>E quando há paz? ${conf}</h3>${lista(['Exercícios contra outra nação, com regras de treino.', 'Missões de fronteira, como escolta e resgate.', 'Declarar guerra continua com o Alto Comando.'])}</div>${img('g-novo', '', 'lado')}</div>`,
 
-  `${topo(`A árvore cresce de ${T.JA_TEM} para ${T.TOTAL_H} habilidades`, 'Cinco caminhos, com quatro linhas em cada um. Cada linha é um jeito de jogar.')}${img('s-arvorona', 'Árvore inteira', 'arvorona')}<p class="linhas">O último ícone, redondo, é a habilidade que <b>muda o jogo</b>. Só com contorno: já existe hoje, e quem tem continua com ela.</p>`,
+  `${topo(`A árvore cresce de ${T.JA_TEM} para ${T.TOTAL_H} habilidades`, 'Sete caminhos, com quatro linhas em cada um. Os dois últimos são novos. Cada linha é um jeito de jogar.')}${img('s-arvorona', 'Árvore inteira', 'arvorona')}<p class="linhas">O último ícone, redondo, é a habilidade que <b>muda o jogo</b>. Só com contorno: já existe hoje, e quem tem continua com ela.</p>`,
 
   ...T.CAMINHOS.map(
     (c) =>
       `${topo(`Caminho ${c.nome}`, `${c.frase}. Você abre até duas destas quatro linhas.`)}${img(`s-cam-${c.id}`, c.nome, 'arvorona')}`,
   ),
 
-  `${topo('Habilidades que mudam a batalha', `São ${T.VIRADAS_H} no fim das linhas, mais as que dão um botão novo. Seis exemplos em desenho.`)}${cartoes(
+  `${topo('Habilidades que mudam a batalha', `São ${T.VIRADAS_H} no fim das linhas, mais as que dão um botão novo. Seis exemplos do Exército.`)}${cartoes(
     [
       ['v-muro', 'Atravessar o muro', 'Blindados. O portão deixa de ser o único caminho.'],
       ['v-rio', 'Mudar o rio', 'Engenharia. Alaga um lado do campo e prende os veículos.'],
@@ -494,7 +469,7 @@ const paginas = [
     `${lista([
       `Um ponto a cada ${T.XP_PONTO} XP militar, como hoje.`,
       `Em cada caminho, você abre <b>2 das 4 linhas</b>. As outras fecham.`,
-      `Um caminho custa ${T.CAMINHO_PONTOS} pontos. Os cinco pedem ${T.ARVORE_PONTOS}, ou cerca de ${dias} dias no teto de XP.`,
+      `Um caminho custa ${T.CAMINHO_PONTOS} pontos. Os sete pedem ${T.ARVORE_PONTOS}, ou cerca de ${dias} dias no teto de XP.`,
       'Você leva para cada batalha <b>duas</b> habilidades que mudam o jogo, e escolhe antes de sair.',
       `Uma troca de linha grátis por temporada. ${conf}`,
     ])}<h3>Quatro estilos, para dar uma ideia</h3>${tab(
@@ -536,22 +511,235 @@ const paginas = [
     'tela',
   )}<p class="linhas">Dá para pular e rever depois. Tropa nova ganha uma dica curta na primeira vez.</p>`,
 
+  parte(2, 'Marinha e Aeronáutica', 'Duas forças novas, com jeito próprio de jogar.', 'x-junto'),
+
+  `${topo('Três forças, um mesmo jogo', 'Os controles são os mesmos: tocar na tropa e tocar no destino. Cada força traz uma dificuldade diferente.')}${tab(
+    ['', 'Exército', 'Marinha', 'Aeronáutica'],
+    [
+      ['Onde luta', 'Campo, cidade e mata', 'Mar, costa e ilhas', 'Céu, por cima de tudo'],
+      ['Casa', 'Quartel', 'Base naval', 'Base aérea'],
+      [
+        'O desafio',
+        'Terreno e cobertura',
+        'Navio vira devagar. O lado para onde ele aponta importa',
+        'O combustível acaba. A rota precisa ser boa',
+      ],
+      ['Ritmo', 'Médio', 'Lento, para pensar', 'Rápido, com voos curtos'],
+      [
+        'Ajuda os outros',
+        'Toma e segura o lugar',
+        'Leva tropa e abre outra frente',
+        'Mostra, protege e abastece',
+      ],
+      ['Patentes', ...T.FORCAS.map((f) => f[2].join(', '))],
+    ],
+    'hoje',
+  )}<p class="linhas"><b>Como escolher:</b> todos começam no Exército, como hoje. Como Cabo, você pode escolher outra força. A patente é uma só e vale nas três. ${conf}</p>`,
+
+  larga(
+    'A base naval',
+    'Onde os navios nascem, descansam e são consertados.',
+    'n-base',
+    tab(
+      ['Estaleiro', 'Cais', 'Escola naval', 'Depósito', 'Farol'],
+      [
+        [
+          'Constrói e conserta',
+          'Guarda a sua frota',
+          'Ensina e libera navios',
+          'Guarda comida e aço',
+          'Vê quem vem pelo mar',
+        ],
+      ],
+      'curta igual',
+    ) +
+      '<p class="linhas">A base abre pela aba Conflito. No Mundo, ela aparece a leste do porto, em área pública, fora dos lotes dos cidadãos.</p>',
+    'cena',
+  ),
+
+  `${topo('Cinco navios seus e um da nação', 'Cada um tem um trabalho. A lancha é a primeira, e é grátis.')}${unidades([...T.NAVIOS, T.PORTA], 'b')}`,
+
+  larga(
+    'A batalha no mar',
+    'Mais espaço, menos pressa. Você pensa um pouco antes de cada curva.',
+    'n-campo',
+    tab(
+      ['De lado', 'Vento e onda', 'Embaixo da água', 'Ilhas', 'Minas'],
+      [
+        [
+          'Navio de lado acerta mais, e também é mais atingido',
+          'A favor anda mais. Contra, gasta tempo',
+          'O submarino some do mapa até atacar',
+          'Escondem navios e servem de base',
+          'Dê a volta ou mande o caça-minas',
+        ],
+      ],
+      'curta igual',
+    ),
+    'cena',
+  ),
+
+  `${topo('Seis missões no mar', 'Entram no mesmo sorteio das missões do Exército.')}${cartoes(
+    [
+      ['mn-1', 'Escoltar o comboio', 'Dois cargueiros precisam chegar. Fique entre eles e o perigo.'],
+      ['mn-2', 'Desembarcar na praia', 'Leve os pelotões até a areia e tome a costa.'],
+      ['mn-3', 'Limpar as minas', 'Abra um caminho seguro antes do comboio passar.'],
+      ['mn-4', 'Achar o submarino', 'Escute com o sonar, feche o cerco e faça ele subir.'],
+      ['mn-5', 'Furar o bloqueio', 'Rompa a linha em um ponto só e passe a tropa.'],
+      ['mn-6', 'Resgate no temporal', 'Salve quem está na água antes que o barco afunde.'],
+    ],
+    'g3 objetivos',
+  )}`,
+
+  larga(
+    'A base aérea',
+    'Pista, hangares e torre. Os aviões que você treinou ficam à vista.',
+    'a-base',
+    tab(
+      ['Hangar', 'Oficina', 'Escola de voo', 'Torre', 'Pista'],
+      [
+        [
+          'Guarda e pinta os aviões',
+          'Conserta e troca peças',
+          'Ensina e libera aviões',
+          'Escolhe missão e rota',
+          'Quanto maior, mais voos seguidos',
+        ],
+      ],
+      'curta igual',
+    ) +
+      '<p class="linhas">A base abre pela aba Conflito. No Mundo, ela aparece a oeste do aeroporto, em área pública, fora dos lotes.</p>',
+    'cena',
+  ),
+
+  `${topo('Seis aviões', 'O drone é o primeiro, e é grátis. Se um avião cai, a tripulação sempre se salva.')}${unidades(T.AVIOES, 'p')}`,
+
+  larga(
+    'A batalha no ar',
+    'Você desenha a rota com o dedo. O avião segue a linha, age no alvo e volta.',
+    'a-campo',
+    tab(
+      ['Rota', 'Combustível', 'Altura', 'Antiaérea', 'Pouso'],
+      [
+        [
+          'Uma linha no mapa. Dá para mudar durante o voo',
+          'Um anel em volta do avião. Acabou, ele volta',
+          'Baixa acerta mais. Alta é mais segura',
+          'Círculo vermelho. Dê a volta ou cale o canhão',
+          'Descansa e fica pronto de novo em 40 s',
+        ],
+      ],
+      'curta igual',
+    ),
+    'cena',
+  ),
+
+  `${topo('Seis missões no ar', 'Algumas são sozinhas. Outras ajudam uma batalha no chão.')}${cartoes(
+    [
+      ['ma-1', 'Vigiar a província', 'O drone mostra onde o inimigo está escondido.'],
+      ['ma-2', 'Lançar suprimentos', 'Solte as caixas perto da tropa cercada. O vento empurra.'],
+      ['ma-3', 'Resgatar o piloto', 'Chegue antes do inimigo e suba ele pelo cabo.'],
+      ['ma-4', 'Escoltar o cargueiro', 'Fique por perto e afaste os caças.'],
+      ['ma-5', 'Calar a antiaérea', 'Voe baixo, acerte e saia rápido.'],
+      ['ma-6', 'Defender o céu', 'Ninguém pode chegar até a cidade.'],
+    ],
+    'g3 objetivos',
+  )}`,
+
+  fones(
+    'No celular: construir e voar',
+    'As duas telas seguem o desenho do quartel, para ninguém ter que aprender de novo.',
+    `<h3>Estaleiro</h3>${lista([
+      'Fila com tempo e aviso quando fica pronto.',
+      'Os mesmos recursos da tropa: pão, tábua, aço e máquinas.',
+      'O porta-aviões mostra quanto a nação já juntou.',
+    ])}<h3>Preparar o voo</h3>${lista([
+      'Altura, combustível e perigos em uma tela só.',
+      'O jogo avisa se o combustível não dá para voltar.',
+      'Dá para levar caças de escolta.',
+    ])}`,
+    ['s-estaleiro', 'Estaleiro'],
+    ['s-voo', 'Preparar o voo'],
+  ),
+
+  `${topo('Quanto custa cada navio e avião', 'Valores de exemplo, com os mesmos preços de referência da tropa.')}${tab(
+    ['', 'Gente', 'Tempo', 'Recursos', 'Soldo', 'Tudo em Đ', 'Abre como'],
+    [...T.NAVIOS, ...T.AVIOES].map((t) => [
+      t.nome,
+      t.gente,
+      T.tempo(t.min),
+      T.gasto(t),
+      D(t.soldo),
+      `<b>${D(T.custo(t))}</b>`,
+      T.PATENTES[t.patente][0],
+    ]),
+    'custos custos2',
+  )}<p class="linhas">São mais caros que os pelotões, mas duram: o navio ou avião atingido volta para o conserto, e você paga só o dano. Como nos pelotões, a patente limita quantos vão em cada missão. ${conf}</p>`,
+
+  `${topo('O que muda no mapa de guerra', 'O mapa é o mesmo. Mar e céu passam a valer alguma coisa.')}${tab(
+    ['', 'Como funciona', 'O que a nação ganha'],
+    [
+      [
+        'Três zonas de mar',
+        'Ficam perto da Costa do Poente, a nossa única costa no mapa de guerra. Quem vence missões ali controla a zona',
+        'O comboio passa, e dá para desembarcar em outra costa',
+      ],
+      [
+        'Frente pelo mar',
+        'O transporte leva pelotões até uma província inimiga com praia',
+        'Um segundo lugar para atacar, longe da fronteira',
+      ],
+      [
+        'Céu da província',
+        'Missões de caça e vigia dão cobertura por 4 horas',
+        'Todos veem o inimigo e lutam com menos risco',
+      ],
+      ['Comboio aéreo', 'O cargueiro leva comida até a frente', 'A tropa cansa menos na marcha'],
+      ['Porta-aviões', 'Construído por todos, com doações', 'Uma base aérea que anda pelo mar'],
+    ],
+    'dupla',
+  )}<p class="linhas">A regra de hoje continua: a capital nunca pode ser atacada, e guerra só começa com o Alto Comando.</p>`,
+
+  larga(
+    'A operação com as três forças',
+    'O momento mais grandioso do Conflito. Uma vez por mês, se houver guerra.',
+    'x-junto',
+    tab(
+      ['1. Ver', '2. Abrir', '3. Chegar', '4. Tomar', '5. Segurar'],
+      [
+        [
+          'Drones mostram a praia',
+          'Bombardeiros calam os canhões',
+          'Transportes levam os pelotões',
+          'O Exército toma a costa',
+          'A frota protege até o reforço vir',
+        ],
+      ],
+      'curta igual',
+    ) +
+      `<p class="linhas">Cada cidadão joga a parte da sua força, na hora que puder. Os resultados se somam. ${conf}</p>`,
+    'cena',
+  ),
+
   parte(
-    2,
-    `${ideias.length} ideias para aprimorar`,
-    `Oito vieram em 30/12, e ${novas} são novas. Nenhuma entra sem você marcar.`,
+    3,
+    `${ideias.length} ideias, uma por uma`,
+    'As 20 da versão 3, agora destrinchadas, e 8 novas de mar e ar. Nenhuma entra sem você marcar.',
     'i-20',
   ),
 
-  ...T.IDEIAS.map((g, k) => {
-    const l = ideias.slice(k * 4, k * 4 + 4);
-    return `${topo(g.tema, g.sub)}<div class="g g2 ideias">${l
-      .map(
-        (i) =>
-          `<div>${img(`i-${i.n}`, i.nome)}<div><h3><span>${i.n}</span>${i.nome}</h3><p>${i.texto}</p><p class="sit ${i.sit}">${SIT[i.sit]}</p></div></div>`,
-      )
-      .join('')}</div>`;
-  }),
+  ...T.IDEIAS.flatMap((g, k) =>
+    [0, 2].map(
+      (m) =>
+        `${topo(g.tema, g.sub)}<div class="destr">${ideias
+          .slice(k * 4 + m, k * 4 + m + 2)
+          .map((i) => {
+            const [passos, da, cuidado, etapa] = T.DETALHE[i.n];
+            return `<div><div>${img(`i-${i.n}`, i.nome)}<p class="sit ${i.sit}">${SIT[i.sit]}</p><p class="et">Entra na etapa ${etapa}, ${T.ETAPAS[etapa - 1][1].toLowerCase().replace('marinha', 'Marinha').replace('aeronáutica', 'Aeronáutica')}</p></div><div><h3><span>${i.n}</span>${i.nome}</h3><p>${i.texto}</p><ol>${passos.map((x) => `<li>${x}</li>`).join('')}</ol><p><b>O que dá:</b> ${da}</p><p><b>Cuidado:</b> ${cuidado}</p></div></div>`;
+          })
+          .join('')}</div>`,
+    ),
+  ),
 
   fones(
     'De perto: o pelotão com história',
@@ -642,7 +830,7 @@ const paginas = [
   )}`,
 
   parte(
-    3,
+    4,
     'Etapas e escolhas',
     'A ordem de fazer, o cuidado com celular simples e o que depende de você.',
     'r-depois',
@@ -663,15 +851,15 @@ const paginas = [
     'Se a internet cair, a batalha pausa e espera até 2 minutos. Em grupo, os pelotões se defendem.',
   ])}`,
 
-  `${topo('Seis etapas, uma por vez', 'Cada uma termina jogável, para você testar antes da próxima.')}${tab(['', 'Etapa', 'O que entra', 'O que testar'], T.ETAPAS, 'etapas')}<p class="linhas">Cada etapa nasce desligada, e você abre quando quiser. <b>A ordem mudou:</b> agora a batalha vem antes do quartel. Se comandar não for divertido, ajustamos cedo, antes de construir o resto. ${conf}</p>`,
+  `${topo('Oito etapas, uma por vez', 'Cada uma termina jogável, para você testar antes da próxima.')}${tab(['', 'Etapa', 'O que entra', 'O que testar'], T.ETAPAS, 'etapas')}<p class="linhas">Cada etapa nasce desligada, e você abre quando quiser. A batalha vem antes do quartel. Se comandar não for divertido, ajustamos cedo, antes de construir o resto. ${conf}</p>`,
 
   `${topo('Quais ideias entram?', `Marque ou responda com os números. A minha sugestão para já: ${NUM_JA.slice(0, -1).join(', ')} e ${NUM_JA.at(-1)}.`)}<div class="folha">${[
-    0, 10,
+    0, 14,
   ]
     .map(
       (a) =>
         `<table><tr><th></th><th>Ideia</th><th>Já</th><th>Depois</th><th>Não</th></tr>${ideias
-          .slice(a, a + 10)
+          .slice(a, a + 14)
           .map(
             (i) =>
               `<tr class="${i.sit}"><td>${i.n}</td><td>${i.nome}</td>${'<td><span class="cx"></span></td>'.repeat(3)}</tr>`,
@@ -680,7 +868,7 @@ const paginas = [
     )
     .join(
       '',
-    )}</div><p class="linhas"><b>Por que só cinco agora?</b> Elas dão apego, um rival, um motivo para voltar e um destino para os recursos. As outras ficam melhores depois que você jogar a primeira batalha e disser o que faltou.</p>`,
+    )}</div><p class="linhas"><b>Por que só ${NUM_JA.length}?</b> Cinco dão apego, um rival, um motivo para voltar e um destino para os recursos. As outras três chegam junto com a Marinha e a Aeronáutica.</p>`,
 
   `${topo('Dez pontos para você confirmar', 'Usei a minha sugestão em todos. É só dizer o número e o que mudar.')}${tab(
     ['', 'Assunto', 'O que está no plano', ''],
@@ -694,67 +882,36 @@ const paginas = [
       ['Efeito na guerra', 'Cada vitória tira de 1 a 3 pontos da defesa da província'],
       ['Tempo de paz', 'Exercícios e fronteira. Guerra só com o Alto Comando'],
       ['Árvore', `De cada jogador, com ${T.TOTAL_H} habilidades. Abre 2 das 4 linhas por caminho`],
-      ['Quartel', 'Dentro da aba Conflito, sem depender das ilhas'],
+      ['Quartel', 'Dentro da aba Conflito, sem ocupar lote no Mundo'],
     ].map((d, i) => [i + 1, ...d, '<span class="cx"></span>Concordo &nbsp; <span class="cx"></span>Mudar']),
     'dec',
-  )}<p class="linhas"><b>Já ajustado a seu pedido:</b> compra sem limite para a tropa, tela da batalha, 12 objetivos, terrenos por dentro e quatro linhas por caminho.</p><p class="linhas">Os números são de exemplo. Antes de ligar, passam pelo simulador, e eu mostro o que precisar mudar.</p>`,
+  )}<p class="linhas">Os números são de exemplo. Antes de ligar, passam pelo simulador, e eu mostro o que precisar mudar.</p>`,
+
+  `${topo('Mais cinco, sobre Marinha e Aeronáutica', 'Continuação da página anterior. Também usei a minha sugestão em todos.')}${tab(
+    ['', 'Assunto', 'O que está no plano', ''],
+    [
+      ['Patente', 'Uma só, que vale nas três forças, com nomes próprios em cada uma'],
+      ['Escolha da força', 'Como Cabo. Dá para trocar uma vez por mês, sem perder navio nem avião'],
+      ['Porta-aviões', 'É da nação. Os cidadãos doam, e os pilotos usam'],
+      ['Navio ou avião vencido', 'A tripulação se salva, ele volta para o conserto, e você paga o dano'],
+      ['Ordem', 'Marinha na etapa 7 e Aeronáutica na etapa 8, depois do Exército pronto'],
+    ].map((d, i) => [i + 11, ...d, '<span class="cx"></span>Concordo &nbsp; <span class="cx"></span>Mudar']),
+    'dec dec2',
+  )}<h3>O que já está ajustado a seu pedido</h3>${lista([
+    'Compra sem limite para a tropa, tela da batalha, 12 objetivos, terrenos por dentro e quatro linhas por caminho.',
+    'As ideias destrinchadas, e as novas de Marinha e Aeronáutica.',
+    'Nada fala mais em ilhas de cidadãos. As bases usam áreas públicas do Mundo.',
+  ])}`,
 ];
 
 const acha = (t) => paginas.findIndex((p) => p.includes(t)) + 1;
-const [p2, p3] = [acha('<p>Parte 2</p>'), acha('<p>Parte 3</p>')];
-paginas[1] = paginas[1]
-  .replace('PARTE1', `Páginas 3 a ${p2 - 1}`)
-  .replace('PARTE2', `Páginas ${p2} a ${p3 - 1}`)
-  .replace('PARTE3', `Páginas ${p3} a ${paginas.length}`)
-  .replace('FOLHA', acha('<h2>Quais ideias entram?'));
+const p = [3, ...[2, 3, 4].map((n) => acha(`<p>Parte ${n}</p>`)), paginas.length + 1];
+for (const n of [1, 2, 3, 4])
+  paginas[1] = paginas[1].replace(`PARTE${n}`, `Páginas ${p[n - 1]} a ${p[n] - 1}`);
+paginas[1] = paginas[1].replace('FOLHA', acha('<h2>Quais ideias entram?'));
 
-const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Conflito: comande a sua própria tropa</title><style>${font}
-@page{size:297mm 210mm;margin:0}*{box-sizing:border-box;margin:0}body{font:400 13pt/1.42 A,sans-serif;color:#1b2230;-webkit-print-color-adjust:exact}
-section{position:relative;width:297mm;height:210mm;padding:13mm 16mm 16mm;break-after:page;overflow:hidden;background:#fff}section:last-child{break-after:auto}
-img{display:block;object-fit:cover}h1{font-size:36pt;line-height:1.08;font-weight:800;font-stretch:112%}h2{font-size:25pt;line-height:1.12;font-weight:800;font-stretch:108%}h3{font-size:13.5pt;line-height:1.25;margin:5mm 0 1mm}
-.sub{margin-top:2.5mm;color:#475467;font-size:14pt}footer{position:absolute;left:16mm;right:16mm;bottom:7mm;display:flex;justify-content:space-between;color:#667085;font-size:9pt}
-section:has(.capa){padding:0;background:#0b1018;color:#fff}.capa img{width:100%;height:130mm}.capa>div{padding:11mm 16mm}.capa .sub{color:#c3cbd8;max-width:235mm}section:has(.capa) footer{color:#a3aebe}
-ul{padding-left:5mm;margin-top:4mm}li{margin-top:1.8mm}h3+ul{margin-top:1mm}.linhas,.nota{margin-top:4mm;color:#344054}.nota{margin-top:7mm}
-.item{display:grid;gap:9mm}.f1{grid-template-columns:1fr 80mm}.f2{grid-template-columns:1fr 74mm 74mm;gap:7mm}.f0{grid-template-columns:1fr 125mm;margin-top:3mm}.fone{width:100%;border-radius:6mm}.lado{width:100%;height:87.5mm;border-radius:4mm;margin-top:4mm}
-.g{display:grid;gap:7mm;margin-top:6mm}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr);gap:6mm}.g img{width:100%;border-radius:4mm}.g h3{margin:2.5mm 0 .5mm}.g p{font-size:12pt;line-height:1.36}
-.passos img{height:62mm}.passos>div:nth-child(2) img{object-position:50% 40%}.altos img{height:70mm}.tropas{gap:5mm 6mm;margin-top:5mm}.tropas img{height:35mm}.tropas p{font-size:11pt}.tropas .fr{margin-top:1mm;color:#344054}.dois img{height:90mm}.objetivos{gap:4mm 7mm;margin-top:5mm}.objetivos img{height:51mm}.objetivos p,.coronel p{font-size:11.5pt}.coronel{gap:5mm 7mm;margin-top:5mm}.coronel>div{display:grid;grid-template-columns:86mm 1fr;grid-template-rows:auto 1fr;column-gap:4mm}.coronel img{grid-row:1/3;height:54mm}.coronel h3{margin-top:0}
-.larga{width:100%;height:112mm;margin-top:5mm;border-radius:4mm}.larga.alta{height:128mm}.larga.tela{width:242mm;height:112mm;margin-left:auto;margin-right:auto}.arvorona{width:auto;height:139mm;margin-left:auto;margin-right:auto;margin-top:5mm;border-radius:4mm}
-table{width:100%;margin-top:6mm;border-collapse:collapse}td,th{padding:3.6mm 6mm 3.6mm 0;border-bottom:.25mm solid #d5dae2;text-align:left;vertical-align:top}th{font-size:10.5pt;color:#566174}
-.curta{margin-top:4mm;font-size:12pt}.curta td,.curta th{padding-top:1.8mm;padding-bottom:1.8mm}.igual,.seis{table-layout:fixed}.igual td,.seis td{border:0;line-height:1.35}.igual th,.seis th{font-size:12pt;color:#1b2230}.seis{font-size:11.5pt}
-.tres td:first-child{width:62mm;font-weight:700}.tres td:nth-child(2){width:84mm}.hoje td{padding-top:3.1mm;padding-bottom:3.1mm}.hoje td:nth-child(2){color:#475467}.custos td{padding-top:2.9mm;padding-bottom:2.9mm}.custos td:first-child{font-weight:700}.custos td:nth-child(n+5){white-space:nowrap}.result td:first-child{width:38mm;font-weight:700}
-.cadeia{display:grid;grid-template-columns:repeat(4,1fr);gap:8mm;margin-top:6mm}.cadeia h3{margin:2mm 0 .5mm}.cadeia p{font-size:12pt;line-height:1.36}.num{display:grid;place-items:center;width:10mm;height:10mm;border-radius:50%;background:#1f3a68;color:#fff;font-size:14pt}
-.terr{display:grid;gap:5mm;margin-top:5mm}.terr>div{display:grid;grid-template-columns:86mm 1fr;gap:9mm;align-items:center}.terr img{width:86mm;height:47mm;border-radius:4mm;object-position:50% 55%}.terr h3{margin:0 0 1mm;font-size:16pt}.terr p{font-size:12.5pt;margin-top:1mm}
-.partes{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm 7mm;margin-top:5mm;padding:0;list-style:none;counter-reset:n;font-size:11.5pt;line-height:1.3}.partes li{position:relative;margin:0;padding-left:8.5mm;counter-increment:n}.partes li::before{content:counter(n);position:absolute;left:0;top:.5mm;display:grid;place-items:center;width:6.2mm;height:6.2mm;border-radius:50%;background:#1f5fd0;color:#fff;font-size:10pt;font-weight:800}.partes b{display:block}
-.patentes td{padding-top:5mm;padding-bottom:5mm;font-size:14pt}.patentes td:first-child{font-weight:700;width:40mm}.patentes td:nth-child(2){width:58mm;white-space:nowrap}.pts{display:inline-flex;gap:1.2mm;margin-right:1.5mm}.pts i{width:4.6mm;height:4.6mm;border-radius:1.2mm;background:#d99a1c}
-.etapas td:first-child{width:12mm;font-size:17pt;font-weight:800;line-height:1}.etapas td:nth-child(2){width:52mm;font-weight:700}.etapas td:nth-child(4){width:76mm}
-.dec{margin-top:4mm;font-size:12.3pt}.dec td,.dec th{padding-top:2.35mm;padding-bottom:2.35mm}.dec td:first-child{width:10mm;font-weight:800}.dec td:nth-child(2){width:46mm;font-weight:700}.dec td:last-child{width:54mm;white-space:nowrap;padding-right:0}
-.parte img{height:146mm;object-position:50% 60%}.parte h1{margin-top:1mm}.parte>div{padding:9mm 16mm}.parte>div>p:first-child{font-size:14pt;font-weight:700;color:#f0c75a}
-.partes3{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;margin-top:8mm}.partes3 img{width:100%;height:62mm;border-radius:4mm}.partes3 h3{margin-top:4mm;font-size:16pt}.partes3 .pag{margin-top:2mm;font-weight:700;color:#1f5fd0}.partes3+.linhas{margin-top:9mm}
-.ideias{gap:5mm 9mm;margin-top:4.5mm}.ideias>div>img{height:49mm}.ideias h3{display:flex;align-items:center;gap:2.5mm;margin-top:2.2mm;font-size:15pt}.ideias h3 span{display:grid;place-items:center;width:7.5mm;height:7.5mm;border-radius:50%;background:#1f3a68;color:#fff;font-size:11pt}.ideias p{font-size:12pt}.ideias .sit{margin-top:1mm}
-.sit{font-weight:700;font-size:11pt!important}.sit.ja{color:#1b7a4b}.sit.depois{color:#1f5fd0}.sit.talvez{color:#667085}
-.passo4{margin-top:6mm;padding:0;list-style:none;counter-reset:n}.passo4 li{position:relative;margin-top:4.5mm;padding-left:13mm;counter-increment:n}.passo4 li::before{content:counter(n);position:absolute;left:0;top:.5mm;display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;background:#1f3a68;color:#fff;font-weight:800}.passo4 b{display:block}
-.antes img{height:80mm!important}.jeitos td{padding-top:1mm!important;padding-bottom:1mm!important}
-.folha{display:grid;grid-template-columns:1fr 1fr;gap:12mm}.folha table{margin-top:4mm}.folha td,.folha th{padding:2.7mm 2mm 2.7mm 0}.folha td:first-child{width:10mm;font-weight:800}.folha td:nth-child(n+3),.folha th:nth-child(n+3){width:15mm;text-align:center}.folha .ja td:nth-child(2){font-weight:700}.folha .ja td:nth-child(3) .cx{background:#cdebd9}
-.selo{display:inline-block;padding:.2mm 2.2mm;border-radius:2mm;background:#ffe9b8;color:#5c3d00;font-size:10pt;font-weight:700;white-space:nowrap}.cx{display:inline-block;width:4mm;height:4mm;margin:0 1.5mm -.6mm 0;border:.45mm solid #1b2230;border-radius:1mm}</style><body>${paginas
-  .map(
-    (p, i) =>
-      `<section>${p}<footer><span>Nação Digital · Conflito mais interativo · versão 3 · 31/12/2026</span><span>${i + 1} de ${paginas.length}</span></footer></section>`,
-  )
-  .join('')}</body></html>`;
-
-const b = await chromium.launch();
-const p = await b.newPage();
-await p.setContent(html);
-await p.evaluate(() => document.fonts.ready);
-const sobra = await p.evaluate(() =>
-  [...document.querySelectorAll('section')].map((s) => {
-    const baixo = [...s.querySelectorAll(':scope > :not(footer), :scope > :not(footer) *')].map(
-      (c) => c.getBoundingClientRect().bottom,
-    );
-    return Math.round(s.querySelector('footer').getBoundingClientRect().top - Math.max(...baixo));
-  }),
+await grava(
+  paginas,
+  'Conflito: comande a sua própria tropa',
+  'Nação Digital · Conflito mais interativo · versão 4 · 01/01/2027',
 );
-console.log('Folga acima do rodapé, em px:', sobra.map((x, i) => `${i + 1}:${x}`).join(' '));
-await p.pdf({ path: saida, preferCSSPageSize: true, printBackground: true, tagged: true });
-await b.close();
-if (sobra.some((s) => s < 0)) process.exitCode = 1;

@@ -14,6 +14,7 @@ import type { War } from '../../apps/web/src/conflict/types';
 import './conflito-3d.css';
 import { AZUL, Campo, carrega, OURO, RUBRO, sorte, type P, type Terreno } from './conflito-pecas';
 
+import { CEU_F, FORCAS, LONGE } from './conflito-forcas';
 import { CEU, IDEIAS } from './conflito-ideias';
 import { TERRENOS, VIRADAS } from './conflito-terrenos';
 
@@ -637,10 +638,10 @@ const CENAS: Record<string, () => void | Promise<void>> = {
   ),
   // ── As vinte ideias da versão 3, os coronéis e a província reconstruída
   ...Object.fromEntries(
-    Object.entries(IDEIAS).map(([k, f]) => [
+    Object.entries({ ...IDEIAS, ...FORCAS }).map(([k, f]) => [
       k,
       () => {
-        const s = monta(CEU[k], 11);
+        const s = LONGE.test(k) ? monta(CEU[k] ?? CEU_F[k], 17, [34, 95]) : monta(CEU[k] ?? CEU_F[k], 11);
         const r = f(new Campo(s.scene));
         if (r.luz) s.sun.color.set(r.luz);
         olha(s, r.de, r.para, r.fov);

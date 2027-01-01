@@ -1,6 +1,6 @@
 # 59 — Conflito mais interativo: plano
 
-**Situação:** versão 3 do PDF, com 55 páginas e 20 ideias para aprimorar, entregue em 31/12/2026. À espera dele. Nada foi programado no jogo. O PDF é [`prototipo/Conflito_mais_interativo.pdf`](prototipo/Conflito_mais_interativo.pdf). O Conflito de hoje está no [doc 33](33_CONFLITO.md).
+**Situação:** versão 4 do PDF, com 81 páginas, Marinha, Aeronáutica e 28 ideias destrinchadas, de 01/01/2027. À espera dele. Nada foi programado no jogo. O PDF é [`prototipo/Conflito_mais_interativo.pdf`](prototipo/Conflito_mais_interativo.pdf). O Conflito de hoje está no [doc 33](33_CONFLITO.md). De onde vem a força, com cidades e economia, está no [doc 66](66_CONFLITO_NO_NOVO_CONCEITO.md).
 
 ![Capa](assets/conflito-novo/capa.jpg)
 
@@ -39,24 +39,39 @@ São sugestões nossas. Todo número é ilustrativo e, quando programado, entra 
 | 6 | Coronel preso | Informação ou troca por material para a nação, sem violência |
 | 7 | Efeito na guerra | Cada vitória tira de 1 a 3 dos 100 pontos de defesa da província, com limite por dia |
 | 8 | Paz | Exercícios e missões de fronteira. Guerra só com o Alto Comando |
-| 9 | Árvore | Por jogador, de 12 para 85 habilidades, abrindo 2 das 4 linhas de cada caminho |
-| 10 | Quartel | Dentro da aba Conflito, sem depender do plano das ilhas |
+| 9 | Árvore | Por jogador, de 12 para 119 habilidades, abrindo 2 das 4 linhas de cada caminho |
+| 10 | Quartel | Dentro da aba Conflito, sem ocupar lote no Mundo |
+| 11 | Patente nas três forças | Uma só, com nomes próprios em cada força |
+| 12 | Escolha da força | Como Cabo; troca uma vez por mês, sem perder nada |
+| 13 | Porta-aviões | É da nação, feito com doações |
+| 14 | Navio ou avião vencido | A tripulação se salva, ele volta ao conserto e a pessoa paga o dano |
+| 15 | Ordem | Marinha na etapa 7 e Aeronáutica na 8 |
 
 ![Quartel](assets/conflito-novo/quartel.jpg)
 
 ## 3. Conteúdo
 
-As oito tropas, os custos, as patentes, as 85 habilidades e as etapas estão em `scripts/prototipos/textos-conflito.mjs`, que alimenta as telas e o PDF. Não copie os valores para cá.
+As oito tropas, os custos, as patentes, as 119 habilidades e as etapas estão em `scripts/prototipos/textos-conflito.mjs` (mar, ar e detalhe das ideias em `textos-forcas.mjs`), que alimentam as telas e o PDF. Não copie os valores para cá.
 
 - **Nome:** “Esquadrão” já é o grupo de amigos (`/esquadrao`). A tropa do jogador se chama **pelotão**.
-- **Árvore:** 15 pontos por caminho e 75 no total, a 75 XP por ponto. As 12 habilidades de hoje continuam com quem as tem.
+- **Árvore:** 15 pontos por caminho e 105 no total, em sete caminhos, a 75 XP por ponto. As 12 habilidades de hoje continuam com quem as tem.
 - **Arte:** Hearts of Iron e Clash of Clans são só inspiração de ritmo e estrutura. Desenhos, nomes e regras são nossos.
 
 ![Batalha](assets/conflito-novo/s-batalha.jpg)
 
 ![Árvore](assets/conflito-novo/s-arvorona.jpg)
 
-### As 20 ideias (31/12/2026)
+### Marinha e Aeronáutica (01/01/2027)
+
+Pedido do dono. Cinco navios e seis aviões do jogador, um porta-aviões da nação, seis missões de cada força, dois caminhos novos na árvore, três zonas de mar perto da Costa do Poente e uma operação mensal com as três forças. Cenas em `conflito-forcas.ts`.
+
+![Batalha no mar](assets/conflito-novo/n-campo.jpg)
+
+![Batalha no ar](assets/conflito-novo/a-campo.jpg)
+
+### As ideias (31/12/2026 e 01/01/2027)
+
+O dono pediu para destrinchar as 20 ideias. Cada uma tem agora passos, o que dá, cuidado e etapa (`DETALHE`, em `textos-forcas.mjs`). Entraram mais oito, de mar e ar (21 a 28); dessas, recomendamos 21, 26 e 27.
 
 O dono pediu mais ideias e o PDF remontado. As ideias estão em `IDEIAS`, em `textos-conflito.mjs`, com a nossa recomendação. **Nenhuma está aprovada.** Recomendadas para já: 1 (pelotão com história), 5 (coronéis conhecidos), 12 (ver de perto), 13 (operação da semana) e 16 (reconstruir a província).
 
@@ -84,7 +99,7 @@ O dono pediu mais ideias e o PDF remontado. As ideias estão em `IDEIAS`, em `te
 
 ## 5. Etapas
 
-Uma por vez, cada uma desligada até o dono abrir: (1) primeira batalha e tutorial, com pelotões emprestados e sem gasto; (2) quartel, treino e pelotão com história; (3) mapa vivo, efeito na guerra e reconstrução; (4) árvore grande; (5) coronéis, operações, objetivos, tropas e terrenos; (6) convite.
+Uma por vez, cada uma desligada até o dono abrir: (1) primeira batalha e tutorial, com pelotões emprestados e sem gasto; (2) quartel, treino e pelotão com história; (3) mapa vivo, efeito na guerra e reconstrução; (4) árvore grande; (5) coronéis, operações, objetivos, tropas e terrenos; (6) convite; (7) Marinha; (8) Aeronáutica e operação com as três forças.
 
 Na versão 3, a batalha passou para antes do quartel, para saber cedo se comandar é divertido. É sugestão nossa, à espera dele.
 
