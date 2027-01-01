@@ -109,3 +109,27 @@ Na versão 3, a batalha passou para antes do quartel, para saber cedo se comanda
 node scripts/prototipos/conflito.mjs /tmp/cf          # todas as imagens; aceita nomes de cena
 node scripts/prototipos/pdf-conflito.mjs /tmp/cf /tmp/cf/plano.pdf
 ```
+
+## 7. Vídeos de explicação (01/01/2027)
+
+O dono pediu um vídeo que explique o PDF **etapa por etapa**, simples, para prender quem tem TDAH, e outro sobre o novo conceito ([doc 66](66_CONFLITO_NO_NOVO_CONCEITO.md)). São vídeos em pé (1080 × 1920), para ver no celular, e ficam fora do repositório, na pasta do projeto.
+
+O que segura a atenção: uma ideia por cena; frase curta; a cena troca a cada 2 ou 3 segundos; legenda grande que acompanha a voz palavra por palavra; oito barrinhas no alto, que mostram quanto falta; número grande na abertura de cada etapa; resumo de quatro palavras no fim. O rodapé diz sempre que é um plano e ainda não está no jogo.
+
+| Arquivo em `scripts/prototipos` | O que faz |
+| --- | --- |
+| `video-roteiros.mjs` | Os dois textos, com a cena e a etiqueta de cada frase |
+| `video-voz.py` | Narração com a voz livre Kokoro (`pf_dora`), a hora de cada palavra e de cada corte |
+| `video.mjs`, `video-quadro.ts` e `video.html` | Gravam cada corte, quadro a quadro: cena 3D, legenda, barras e etiqueta |
+| `MEXE`, em `conflito-pecas.ts` | O movimento das peças: marcha, tiros, fumaça, explosão, mar, hélice e bandeira |
+| `video-som.py` | Música e efeitos feitos na hora, mistura e vídeo final |
+
+```bash
+# pip install kokoro-onnx soundfile; modelo em /tmp/tts (kokoro.onnx e voices.bin)
+V=CONFLITO   # ou CONCEITO
+node -e "import('./scripts/prototipos/video-roteiros.mjs').then((m) => console.log(JSON.stringify(m.$V.flatMap((c) => c.cenas.map((x) => x[1])))))" > /tmp/v/$V/r.json
+python scripts/prototipos/video-voz.py /tmp/v/$V/r.json /tmp/v/$V /tmp/tts
+node scripts/prototipos/video.mjs $V /tmp/v/$V /tmp/cf prova   # uma foto por corte, para olhar antes
+node scripts/prototipos/video.mjs $V /tmp/v/$V /tmp/cf
+python scripts/prototipos/video-som.py /tmp/v/$V /tmp/v/$V.mp4
+```

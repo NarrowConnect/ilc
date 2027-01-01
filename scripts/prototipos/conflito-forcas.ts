@@ -1,7 +1,7 @@
 // Marinha, Aeronáutica e o novo conceito de jogo no plano do Conflito (docs 59 e 66). Só para as imagens.
 import * as THREE from 'three';
 import { ball, box, cyl, mat, mesh, put, rod } from '../../apps/web/src/arcade/kit';
-import { AZUL, OURO, RUBRO, sorte, type Campo, type P } from './conflito-pecas';
+import { AZUL, OURO, RUBRO, sorte, type Campo, MEXE, anda, type P } from './conflito-pecas';
 import { gente, obra, ourico, type Quadro } from './conflito-ideias';
 
 const PI = Math.PI;
@@ -18,6 +18,16 @@ function mar(c: Campo, cor = '#3f9fd0', onda = 0.1) {
     p.setY(i, Math.sin(x * 0.9 + z * 0.35) * onda + Math.sin(z * 1.3 - x * 0.4) * onda * 0.7);
   }
   g.computeVertexNormals();
+  MEXE.push((t) => {
+    for (let i = 0; i < p.count; i++) {
+      const [x, z] = [p.getX(i), p.getZ(i)];
+      p.setY(
+        i,
+        Math.sin(x * 0.9 + z * 0.35 + t * 1.7) * onda + Math.sin(z * 1.3 - x * 0.4 + t * 1.1) * onda * 0.7,
+      );
+    }
+    p.needsUpdate = true;
+  });
   c.alt = () => 0;
   const m = new THREE.Mesh(g, mat(cor, { flatShading: true }));
   m.receiveShadow = true;
@@ -221,6 +231,7 @@ const helice = (g: THREE.Object3D, p: V, r: number, eixo: 'x' | 'y') => {
     g,
   );
   if (eixo === 'y') pa.rotation.y = 0.5;
+  MEXE.push((t) => (pa.rotation[eixo] = t * 21));
 };
 const asa = (pts: P[], h: number, cor: string) =>
   mesh(
@@ -339,11 +350,18 @@ const Aviao: Record<string, (cor: string) => Peca> = {
   },
 };
 function navega(c: Campo, k: string, x: number, z: number, r: number, cor = OURO, s = 1, rasto = true) {
+  const de = c.g.children.length;
   const n = Navio[k]!(cor);
   put(n, x, 0.05, z, c.g);
   n.rotation.y = r;
   n.scale.setScalar(s);
   if (rasto) esteira(c, x, z, r, { lancha: 2.5, transporte: 5, portaavioes: 8.6 }[k] ?? 4, s);
+  // A frente é +X: some um quarto de volta à direção.
+  if (rasto) anda(c.g.children.slice(de), r + PI / 2, 0.5);
+  MEXE.push((t) => {
+    n.position.y = 0.05 + Math.sin(t * 1.9 + x) * 0.05;
+    n.rotation.z = Math.sin(t * 1.5 + z) * 0.025;
+  });
   return n;
 }
 function voa(
@@ -361,6 +379,13 @@ function voa(
   put(a, x, y, z, c.g);
   a.rotation.set(vira, r, 0, 'YXZ');
   a.scale.setScalar(s);
+  if (y > 1) {
+    anda([a], r + PI / 2, k === 'helicoptero' || k === 'drone' ? 0.25 : 0.9);
+    MEXE.push((t) => {
+      a.position.y = y + Math.sin(t * 2.3 + x) * 0.07;
+      a.rotation.x = vira + Math.sin(t * 1.7) * 0.05;
+    });
+  }
   return a;
 }
 function rota(c: Campo, pts: V[], cor: string, r = 0.07) {

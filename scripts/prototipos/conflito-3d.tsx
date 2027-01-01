@@ -12,7 +12,7 @@ import { box, cyl, put, Scene3D } from '../../apps/web/src/arcade/kit';
 import { WarView } from '../../apps/web/src/conflict/war-scene';
 import type { War } from '../../apps/web/src/conflict/types';
 import './conflito-3d.css';
-import { AZUL, Campo, carrega, OURO, RUBRO, sorte, type P, type Terreno } from './conflito-pecas';
+import { AZUL, Campo, MEXE, carrega, OURO, RUBRO, sorte, type P, type Terreno } from './conflito-pecas';
 
 import { CEU_F, FORCAS, LONGE } from './conflito-forcas';
 import { CEU, IDEIAS } from './conflito-ideias';
@@ -174,7 +174,11 @@ function base(
   c.sacos(-7.4, -4.6, 5, 0.2);
   return c;
 }
-const olha = (s: Scene3D, p: V, a: V, f = 34) => s.look(p, a, f);
+const olha = (s: Scene3D, p: V, a: V, f = 34) => {
+  s.look(p, a, f);
+  alvo = a;
+};
+let alvo: V = [0, 0, 0];
 const RIO = (x: number) => 0.9 + Math.sin(x * 0.32) * 0.8;
 
 /** Uma batalha no meio, com cinco pelotões. */
@@ -450,6 +454,7 @@ const CENAS: Record<string, () => void | Promise<void>> = {
   'o-escoltar'() {
     const s = monta(['#7fc4ea', '#f3e3c4']);
     const c = base(s, 'deserto', { vazio: true });
+    c.andam = true;
     c.carro('motorizada', -1.4, 7.6, PI - 0.1, OURO);
     c.carro('motorizada', -1.1, 5, PI - 0.1, OURO);
     c.carro('mecanizada', -0.8, 2.2, PI - 0.2, OURO);
@@ -1060,6 +1065,13 @@ async function guerra(m: 'hoje' | 'novo' | 'celular' | 'frente') {
   if (m === 'frente') selos = [];
   (v as unknown as { invalidate(): void }).invalidate();
   await new Promise((ok) => setTimeout(ok, 800));
+  if (q.has('video')) {
+    const w = v as unknown as { camera: THREE.Camera; renderer: THREE.WebGLRenderer; raf: number };
+    w.camera.updateMatrixWorld();
+    Object.assign(window, { arcadeStage: { scene: cena3, cam: w.camera, renderer: w.renderer } });
+    cancelAnimationFrame(w.raf);
+    (v as unknown as { loop(): void }).loop = () => {};
+  }
 }
 
 const Rotulos = () => (
@@ -1092,4 +1104,5 @@ const st = (
 ).arcadeStage;
 if (st) st.renderer.render(st.scene, st.cam);
 flushSync(() => createRoot(document.getElementById('rotulos')!).render(<Rotulos />));
+Object.assign(window, { palcoVideo: { MEXE, alvo } });
 document.title = 'pronto';

@@ -49,3 +49,5 @@ No texto "Nação Digital, novo conceito de jogo": a carreira militar é uma das
 node scripts/prototipos/conflito.mjs /tmp/cf
 node scripts/prototipos/pdf-conceito.mjs /tmp/cf /tmp/cf/conceito.pdf
 ```
+
+O vídeo que explica este plano sai do mesmo jeito que o do Conflito: [doc 59, seção 7](59_PLANO_CONFLITO_INTERATIVO.md), com `V=CONCEITO`.

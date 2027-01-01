@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ball, box, cyl, HAIRS, mat, mesh, person, put, rod, SKINS } from '../../apps/web/src/arcade/kit';
 import type { Pose, Rank } from '../../apps/web/src/conflict/services/trooper';
-import { AZUL, OURO, RUBRO, sorte, type Campo, type P } from './conflito-pecas';
+import { AZUL, OURO, RUBRO, sorte, type Campo, MEXE, anda, type P } from './conflito-pecas';
 
 const PI = Math.PI;
 type V = [number, number, number];
@@ -31,6 +31,11 @@ export function gente(c: Campo, x: number, z: number, r: number, i: number, viva
     p.joints.arms[i % 2]!.rotation.z = i % 2 ? 2.6 : -2.6;
     if (i % 3 === 0) p.joints.arms[1 - (i % 2)]!.rotation.z = i % 2 ? -2.5 : 2.5;
   }
+  if (viva)
+    MEXE.push((t) => {
+      p.joints.arms[i % 2]!.rotation.z = (i % 2 ? 1 : -1) * (2.6 + Math.sin(t * 9 + i) * 0.35);
+      p.position.y = c.alt(x, z) + Math.abs(Math.sin(t * 5 + i * 1.7)) * 0.1;
+    });
   return c.por(p, x, z, r, 0.56);
 }
 function soldado(c: Campo, x: number, z: number, r: number, cor = OURO, p: Pose = {}, k: Rank = 'recruta') {
@@ -196,6 +201,7 @@ function aviao(c: Campo, x: number, y: number, z: number, r: number) {
   }
   put(g, x, y, z, c.g);
   g.rotation.set(0, r, 0.12);
+  anda([g], r, 1);
 }
 function paraquedas(c: Campo, x: number, y: number, z: number, cor = OURO) {
   const g = new THREE.Group();
@@ -214,6 +220,10 @@ function paraquedas(c: Campo, x: number, y: number, z: number, cor = OURO) {
   put(box(0.55, 0.45, 0.55, '#b98a50', 0.02), 0, 0.1, 0, g);
   put(box(0.57, 0.1, 0.57, '#f2f4f7', 0.01), 0, 0.1, 0, g);
   put(g, x, y, z, c.g);
+  MEXE.push((t) => {
+    g.position.y = y - (t - 1.2) * 0.35;
+    g.rotation.z = Math.sin(t * 2 + x) * 0.12;
+  });
 }
 function mesaMapa(c: Campo) {
   const g = new THREE.Group();

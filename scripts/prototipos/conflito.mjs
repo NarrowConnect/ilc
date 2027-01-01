@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { tam } from './conflito-tamanhos.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const aqui = import.meta.dirname;
@@ -18,34 +19,6 @@ const todas = (
   'q-1 q-2 q-3 quartel m-quartel g-hoje g-novo m-mapa m-frente | ' +
   's-quartel s-treino s-comprar s-mobilizar s-convite s-aviso s-resultado s-arvore s-mapa s-batalha s-partes s-ordem s-feito s-pausa s-tutorial s-dupla s-arvorona s-cam-infantaria s-cam-blindados s-cam-engenharia s-cam-inteligencia s-cam-retaguarda s-cam-marinha s-cam-aeronautica s-estaleiro s-voo s-capacidade s-encomenda s-areas s-pelotao s-coronel s-operacao'
 ).split(' | ');
-const tam = (c) =>
-  /^(s-(batalha|partes|ordem|feito|pausa|tutorial|dupla)|h-)/.test(c)
-    ? [844, 390]
-    : /^s-(arvorona|cam)/.test(c)
-      ? c === 's-arvorona'
-        ? [1500, 850]
-        : [1300, 682]
-      : /^[sm]-/.test(c)
-        ? [390, 844]
-        : ({
-            capa: [1188, 520],
-            'f-capa': [1188, 520],
-            'f-recruta': [1188, 475],
-            'f-defesa': [1188, 475],
-            campo: [1188, 580],
-            quartel: [1188, 520],
-            'g-hoje': [800, 560],
-            'g-novo': [800, 560],
-          }[c] ??
-          (/^i-/.test(c)
-            ? [1040, 400]
-            : /^[ubp]-/.test(c)
-              ? [480, 300]
-              : /^([na]-|x-)/.test(c)
-                ? [1188, 530]
-                : /^t-/.test(c)
-                  ? [1000, 600]
-                  : [800, 500]));
 const web = path.join(aqui, '../../apps/web');
 const s = spawn(path.join(web, 'node_modules/.bin/vite'), ['--config', path.join(aqui, 'vite.config.mjs')], {
   cwd: web,

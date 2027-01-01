@@ -1772,6 +1772,15 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2027-01-01 — Dois vídeos para explicar o plano do Conflito
+
+- **Pedido do dono:** um vídeo que explique o PDF do Conflito etapa por etapa, simples, para prender quem tem TDAH, e outro sobre o novo conceito.
+- **Feito:** dois vídeos em pé, com narração em português, cenas 3D em movimento, legenda que acompanha a voz e barra de progresso. Música e efeitos são feitos por código, e a voz é a Kokoro, de uso livre.
+- **Onde:** os vídeos na pasta do projeto (`conflito-interativo/`); os roteiros e o gerador em `scripts/prototipos/video*`; explicação no doc 59, seção 7.
+- **Pendente:** a aprovação do plano (docs 59 e 66). Nada foi programado no jogo.
+
+---
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

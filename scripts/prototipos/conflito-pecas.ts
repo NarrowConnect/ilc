@@ -29,10 +29,28 @@ const CHAO: Record<Terreno, [string, string, string]> = {
   costa: ['#d9d6a0', '#b9cf85', '#cdb27c'],
 };
 
+/** O que se mexe nos vídeos (video.tsx): cada peça diz como fica no segundo `t`. A foto do PDF não usa. */
+export const MEXE: ((t: number) => void)[] = [];
+/** Anda reto, na direção `r`, e passa pelo lugar da foto no segundo `meio`. */
+export function anda(os: THREE.Object3D[], r: number, v: number, meio = 1.4) {
+  const ini = os.map((o) => o.position.clone());
+  MEXE.push((t) =>
+    os.forEach((o, i) =>
+      o.position.set(
+        ini[i]!.x + Math.sin(r) * v * (t - meio),
+        ini[i]!.y,
+        ini[i]!.z + Math.cos(r) * v * (t - meio),
+      ),
+    ),
+  );
+}
+
 /** Monta um campo: chão com relevo, rio, estrada e enfeites. */
 export class Campo {
   g = new THREE.Group();
   rio: ((x: number) => number) | null = null;
+  /** No vídeo, os carros também avançam. */
+  andam = false;
   /** Morros de topo plano dentro do campo: [x, z, raio, altura]. Vale chamar antes de `chao`. */
   relevo: [number, number, number, number][] = [];
   /** Chão pintado: [x, z, largura, fundo, cor]. */
@@ -178,6 +196,36 @@ export class Campo {
         m.castShadow = m.receiveShadow = true;
         m.frustumCulled = false;
         this.g.add(m);
+        const k = itens[0]!.k;
+        const [marcha, luta, carro] = [/marcha/.test(k), /combate/.test(k), !k.includes('-')];
+        MEXE.push((t) => {
+          itens.forEach((i, n) => {
+            const f = sorte(i.x, i.z);
+            const tiro = luta ? Math.max(0, 1 - ((t * 1.7 + f * 3) % 1) * 6) * 0.09 : 0;
+            const v = marcha || (carro && this.andam) ? 0.55 * (t - 1.4) : -tiro;
+            const pulo = marcha
+              ? Math.abs(Math.sin(t * 8 + n)) * 0.07
+              : carro
+                ? Math.sin(t * 34 + f * 9) * 0.008
+                : Math.abs(Math.sin(t * 2.2 + f * 6)) * 0.02;
+            const [x, z] = [i.x + Math.sin(i.r) * v, i.z + Math.cos(i.r) * v];
+            m.setMatrixAt(
+              n,
+              new THREE.Matrix4().compose(
+                new THREE.Vector3(x, this.alt(x, z) + (i.y ?? 0) + pulo * (i.s ?? 1), z),
+                new THREE.Quaternion().setFromEuler(
+                  new THREE.Euler(
+                    0,
+                    i.r + (marcha || carro ? 0 : Math.sin(t * 1.3 + f * 6) * 0.1),
+                    marcha ? Math.sin(t * 8 + n) * 0.06 : 0,
+                  ),
+                ),
+                new THREE.Vector3().setScalar(i.s ?? 1),
+              ),
+            );
+          });
+          m.instanceMatrix.needsUpdate = true;
+        });
       }
   }
   /** Um pelotão a pé em volta de um ponto, virado para `r`. */
@@ -207,7 +255,10 @@ export class Campo {
         };
       }),
     );
-    if (anel) this.anel(x, z, 1.35, cor);
+    if (anel) {
+      const a = this.anel(x, z, 1.35, cor);
+      if (pose === 'marcha') anda(a, r, 0.55);
+    }
   }
   carro(
     k: 'motorizada' | 'mecanizada' | 'blindada',
@@ -234,6 +285,7 @@ export class Campo {
     );
     b.position.set(x, y + 0.02, z);
     this.g.add(a, b);
+    return [a, b];
   }
   /** Seta de ordem no chão. */
   seta(pts: P[], cor: string, larg = 0.2, tracos = true) {
@@ -292,7 +344,13 @@ export class Campo {
       const [p, q] = [at(u), at(u + 0.07)];
       q[0] = p[0] + (b[0] - a[0]) * 0.07;
       q[2] = p[2] + (b[1] - a[1]) * 0.07;
-      this.g.add(rod(p, q, 0.022, new THREE.MeshBasicMaterial({ color: '#ffe58a' })));
+      const bala = rod(p, q, 0.022, new THREE.MeshBasicMaterial({ color: '#ffe58a' }));
+      this.g.add(bala);
+      const m = bala.position.clone();
+      MEXE.push((t) => {
+        const k = ((u + t * 1.5) % 0.9) - u;
+        bala.position.set(m.x + (b[0] - a[0]) * k, m.y, m.z + (b[1] - a[1]) * k);
+      });
     }
   }
   fumo(x: number, y: number, z: number, n = 8, cor = '#5b5d63', r = 0.4, sobe = 2.4) {
@@ -313,10 +371,18 @@ export class Campo {
         z + (sorte(i, z) - 0.5) * u * 0.6,
       );
       this.g.add(b);
+      const base = this.alt(x, z) + y;
+      MEXE.push((t) => {
+        const k = (u + t * 0.22) % 1;
+        b.position.set(x + (sorte(i, x) - 0.3) * k * 1.1, base + k * sobe, z + (sorte(i, z) - 0.5) * k * 0.6);
+        b.scale.setScalar((0.6 + k) / (0.6 + u));
+        (b.material as THREE.MeshLambertMaterial).opacity = (0.8 - k * 0.55) * Math.min(1, (1 - k) * 5);
+      });
     }
   }
   explosao(x: number, y: number, z: number, s = 1) {
     const h = this.alt(x, z) + y;
+    const de = this.g.children.length;
     for (let i = 0; i < 26; i++) {
       const a = sorte(i, 1) * TAU;
       const e = Math.acos(sorte(i, 2)) * 0.95;
@@ -343,10 +409,38 @@ export class Campo {
       b.castShadow = true;
       this.g.add(b);
     }
+    const partes = this.g.children.slice(de).map((o) => ({ o, p: o.position.clone() }));
+    const centro = new THREE.Vector3(x, h, z);
+    // Estoura logo no começo da cena e depois só respira.
+    MEXE.push((t) => {
+      const k =
+        t < 0.3
+          ? 0.001
+          : Math.min(1, (t - 0.3) * 6) * (1 + 0.1 * Math.min(1, (t - 0.3) / 2) + Math.sin(t * 9) * 0.02);
+      for (const { o, p } of partes) {
+        o.position.copy(p).sub(centro).multiplyScalar(k).add(centro);
+        o.scale.setScalar(Math.max(0.001, k));
+      }
+    });
     this.fumo(x, y + s * 0.9, z, 7, '#4c4e55', 0.42 * s, 2.2 * s);
   }
   heroi(rank: Rank, x: number, z: number, r: number, cor: string, s = 1, armado = false) {
-    return this.por(new Trooper(rank, cor, armado), x, z, r, s);
+    const t = new Trooper(rank, cor, armado);
+    const f = sorte(x, z) * 6;
+    const anterior = t.walk.bind(t);
+    t.walk = (passo, pose, largo) => {
+      const [fx, fz] = [Math.sin(r) * 0.45, Math.cos(r) * 0.45];
+      MEXE.push((u) => {
+        anterior(passo + u * 1.25, pose, largo);
+        t.position.set(x + fx * (u - 1.4), t.position.y, z + fz * (u - 1.4));
+      });
+      return anterior(passo, pose, largo);
+    };
+    MEXE.push((u) => {
+      t.scale.set(s, s * (1 + Math.sin(u * 2.6 + f) * 0.012), s);
+      t.rotation.y = r + Math.sin(u * 1.2 + f) * 0.06;
+    });
+    return this.por(t, x, z, r, s);
   }
 
   // ── Construções
@@ -525,6 +619,11 @@ export class Campo {
     for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 6) * 0.07);
     geo.computeVertexNormals();
     put(mesh(geo, new THREE.MeshLambertMaterial({ color: cor, side: 2 })), 0, h - 0.36, 0, g);
+    MEXE.push((t) => {
+      for (let i = 0; i < p.count; i++)
+        p.setZ(i, Math.sin(p.getX(i) * 6 - t * 7) * 0.09 * Math.min(1, p.getX(i) * 2));
+      p.needsUpdate = true;
+    });
     return this.por(g, x, z, 0.3, s);
   }
   casa(kind: string, x: number, z: number, r = 0, s = 1.7) {
