@@ -1,22 +1,31 @@
 // Valores de exemplo do plano da cidade com um bloco por cidadão (doc 58). Fonte única do PDF e das telas.
-/** Parcelas pagas, da terceira à nona: preço em Đ, tijolos e horas de obra. */
-export const PARCELAS = [
-  [100, 10, 2],
-  [200, 20, 6],
-  [350, 30, 12],
-  [500, 45, 24],
-  [700, 60, 36],
-  [950, 80, 48],
-  [1200, 100, 72],
+/** Os três tamanhos de bloco: nome, medida, lotes, preço, entrada, tarefas por dia e tempo. */
+export const TAMANHOS = [
+  ['Pequeno', '1 × 2', 2, 0, 0, 1, '1 minuto'],
+  ['Médio', '3 × 3', 9, 300, 300, 3, '5 minutos'],
+  ['Grande', '10 × 15', 150, 4000, 400, 6, '15 minutos'],
 ];
-export const TOTAL_D = PARCELAS.reduce((s, p) => s + p[0], 0);
-export const TOTAL_T = PARCELAS.reduce((s, p) => s + p[1], 0);
+/** O grande abre em dez partes de 15 lotes, uma por pagamento. */
+export const PARTES = 10;
+export const PARTE_D = TAMANHOS[2][3] / PARTES;
+/** Peso de desenho de cada bloco completo, em triângulos, medido em `blocos.mjs pesos`. */
+export const PESO = { pequeno: 2836, medio: 16504, grande: 61912, silhueta: 120 };
 /** Uma olaria rende 6 tijolos a cada 8 horas. */
 export const TIJOLOS = 6;
 /** O que uma pessoa pode receber por dia do bloco, com casa grande e lojinha. */
 export const DIA_D = 50;
-/** Ilhas que cabem com `n` faixas em volta do centro, que ocupa 3 × 2 posições (três lados; o sul é a costa). */
+/** Quadras que cabem com `n` faixas em volta do centro, que ocupa 3 × 2 (três lados; o sul é a costa). */
 export const cabem = (n) => (3 + 2 * n) * (2 + n) - 6;
+/** Blocos numa quadra de 15 × 10 lotes, por tamanho. */
+export const NA_QUADRA = { pequeno: 60, medio: 12, grande: 1 };
+/** Quadras para `p` pessoas, com metade no pequeno, 35% no médio e 15% no grande. */
+export const quadras = (p) =>
+  Math.ceil((p * 0.5) / NA_QUADRA.pequeno) + Math.ceil((p * 0.35) / NA_QUADRA.medio) + Math.ceil(p * 0.15);
+export const faixas = (p) => {
+  let n = 1;
+  while (cabem(n) * 0.8 < quadras(p)) n++;
+  return n;
+};
 /** Moradores que cada construção traz e pessoas que cada serviço atende, no exemplo das telas. */
 export const EXEMPLO = {
   moradores: [
@@ -41,9 +50,9 @@ export const SAUDE_CIDADE = Math.round(EXEMPLO.obrasSaude * 0.7 + EXEMPLO.blocos
 /** Tamanhos do porto e do aeroporto: [faixas, porto, aeroporto]. */
 export const COSTA = [
   [1, '1 berço', 'Pista curta e 2 aviões pequenos'],
-  [3, '2 berços', 'Terminal cheio e 3 aviões'],
-  [5, '3 berços e armazéns', '2 terminais, hangar e 6 aviões'],
-  [8, '5 berços e 7 armazéns', '2 pistas, 3 terminais e 10 aviões'],
+  [2, '2 berços', 'Terminal cheio e 3 aviões'],
+  [4, '3 berços e armazéns', '2 terminais, hangar e 6 aviões'],
+  [6, '5 berços e 7 armazéns', '2 pistas, 3 terminais e 10 aviões'],
 ];
 /** Exemplo de soma na produção de uma padaria, em %. O nome de cada parte é o que o jogo já usa. */
 export const SOMA = [

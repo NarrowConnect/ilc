@@ -9,21 +9,23 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const aqui = import.meta.dirname;
 const [out, ...pedidas] = process.argv.slice(2);
 const todas = (
-  'capa planta centro ponte vida abre-1 abre-2 abre-3 perto-1 perto-2 perto-3 m-forte m-leve costa costa-1 costa-2 costa-3 costa-4 cresce-1 cresce-2 cresce-3 bloco-1 bloco-2 bloco-3 bloco-4 parcelas bonito feio visita coleta ' +
+  'capa planta centro vida tamanhos tam-p tam-m tam-g partes-1 partes-2 partes-3 partes-4 quadra-p quadra-m quadra-g troca-1 troca-2 perto-1 perto-2 perto-3 m-forte m-leve costa costa-1 costa-2 costa-3 costa-4 cresce-1 cresce-2 cresce-3 bloco-1 bloco-2 bloco-3 bloco-4 parcelas bonito feio visita coleta ' +
   'm-bloco m-visita m-mudanca e-classico e-colonial e-campo e-praia e-moderno e-futuro ' +
   'p-casa p-empresa p-horta p-olaria p-atelie p-lojinha p-postinho p-pracinha p-escolinha p-pomar p-jardim p-lago ' +
   's-primavera s-junina s-inverno s-patria ' +
+  'u-povoado u-vila u-cidade u-metropole nacao a-casas a-predio a-torre ' +
   'silhueta m-silhueta mistura o-classico o-colonial o-campo o-praia o-moderno o-futuro ' +
   'tprimavera tjunina tinverno tpatria cprimavera cjunina cinverno cpatria ' +
   'j-bandeirinhas j-fogueirinha j-balaozinho j-chapeu j-milho j-pipoca j-doces j-quitutes j-lampiao j-feno j-pescaria j-argolas j-palhaco j-sebo j-saco j-sanfona j-zabumba j-palquinho j-som j-quadrilha j-carroca j-espantalho j-cerquinha j-pocofesta j-chita j-carrossel j-rodagigante j-fogueirona j-mastro j-coretofesta ' +
   'l-classico l-colonial l-campo l-praia l-moderno l-futuro ' +
   'f-arco f-girassol f-coelho f-cacto f-bambu f-labirinto f-poco f-churrasqueira f-ponte f-portal f-casinha f-espelho f-mural f-amarelinha f-guardasol f-correio f-bicicleta f-passarinho f-trofeu f-livro f-telescopio f-xadrez f-trigo f-robo f-aviaozinho f-barco f-ancora f-trenzinho f-balao f-neve ' +
-  't-bloco t-construir t-parcela t-indices t-visita t-estilo t-enfeites t-seguir t-forte t-leve t-ajuste t-metas t-mudanca'
+  't-bloco t-construir t-tamanho t-troca t-area t-cidade t-auto t-indices t-visita t-estilo t-enfeites t-seguir t-forte t-leve t-ajuste t-metas t-mudanca'
 ).split(' ');
 const TAM = {
   capa: [1188, 520],
   planta: [1188, 596],
-  ponte: [1188, 520],
+  tamanhos: [1188, 560],
+  nacao: [1188, 600],
   vida: [1188, 560],
   ...Object.fromEntries(
     [1, 2, 3].flatMap((i) => [
@@ -54,7 +56,7 @@ const tam = (c) =>
           ? [480, 220]
           : c.startsWith('f-')
             ? [480, 300]
-            : /^[pso]-/.test(c)
+            : /^[psoa]-/.test(c)
               ? [480, 340]
               : [800, 500]));
 const web = path.join(aqui, '../../apps/web');

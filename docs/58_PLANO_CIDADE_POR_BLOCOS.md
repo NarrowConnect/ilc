@@ -1,6 +1,6 @@
 # 58 — Cidade com um bloco por cidadão: plano
 
-**Situação:** versão 3 entregue em 29/12/2026, com ilhas, pontes estaiadas e o carregamento do mapa. O dono quer comentar o PDF antes de liberar o código; **faltam cinco respostas** (seção 2). Nada foi programado no jogo. O PDF, com 45 páginas, é [`prototipo/Cidade_com_um_bloco_por_cidadao.pdf`](prototipo/Cidade_com_um_bloco_por_cidadao.pdf).
+**Situação:** versão 4 entregue em 01/01/2027, sem ilhas: **lotes no próprio mundo**, com três tamanhos de bloco à escolha. **Faltam onze respostas do dono** (seção 2). Nada foi programado no jogo. O PDF, com 49 páginas, é [`prototipo/Cidade_com_um_bloco_por_cidadao.pdf`](prototipo/Cidade_com_um_bloco_por_cidadao.pdf). O novo conceito de jogo aplicado às cidades é o [doc 65](65_NOVO_CONCEITO_CIDADES.md).
 
 ![Cidade](assets/blocos/capa.jpg)
 
@@ -9,25 +9,26 @@
 | Assunto | Decisão |
 | --- | --- |
 | Centro público | **4 × 2 quadras** (o pedido inicial era 2 × 2), com prédios principais, jogos, pesquisas e lugar para construções futuras. Porto e aeroporto ficam fora |
-| Bloco do cidadão | Uma quadra inteira, de 9 × 9 lotes, entre quatro ruas. O primeiro é grátis |
-| Expansão | Os dois crescem: o dono abre o bloco aos poucos, e o mapa ganha blocos quando entra gente |
+| Bloco do cidadão | **Mudou em 01/01/2027:** a pessoa escolhe 1 × 2, 3 × 3 ou 10 × 15, conforme o quanto quer cuidar (antes, 9 × 9 para todos) |
+| Expansão | **Mudou em 01/01/2027:** para aumentar, vende o bloco atual e compra outro. O mapa ganha quadras quando entra gente |
 | Índices | A região é o bloco de cada um. O geral junta a média dos blocos e as obras do centro |
 | O que já existe | Casa, empresa, estoque e produção vão juntos para o bloco do dono. Ninguém perde nada |
-| Venda e ausência | Não se vende, só muda de lugar. Nunca se perde: após 30 dias fora, vai para a borda com tudo guardado |
+| Ausência | O bloco nunca se perde: após 30 dias fora, vai para a borda com tudo guardado |
 | Visitas | Olhar, curtir e ajudar até 5 blocos por dia, sem poder estragar |
 | Bloco mal cuidado | Fica feio e rende menos |
 | Coleta | Materiais, enfeites e até **Đ50 por dia, fora do teto de Đ300**. Sem dinheiro real |
 | Obras do centro | A votação continua |
 | Tamanho | Planejar para 500 jogadores |
-| Separação | Cada bloco numa ilha, com **pontes estaiadas** entre os jogadores, como as ilhas de Nova York (pedido depois da versão 2) |
+| Separação | **Mudou em 01/01/2027:** lotes no próprio mundo, entre ruas. As ilhas e pontes da versão 3 saíram |
+| Vida | Carros e moradores andam no bloco de todos, não só no centro |
 
 ### Comentários e respostas no PDF (29/12/2026)
 
 | Assunto | Decisão |
 | --- | --- |
 | Costa | Parada ao sul. Porto e aeroporto **aumentam conforme a cidade cresce** |
-| Bloco por dentro | Nove parcelas de 3 × 3 lotes. Duas abertas e um kit com a casa simples e 10 tijolos |
-| Preço das parcelas | Đ100, 200, 350, 500, 700, 950 e 1.200 (Đ4.000), mais 345 tijolos, com o bloco inteiro em **até um mês** |
+| Começo | Kit com a casa simples e 10 tijolos |
+| Preço do bloco maior | Đ4.000 no total, em **até um mês** |
 | Materiais | Tijolo, muda e tinta, que não se vendem |
 | Cuidado | Cai 8 pontos por dia, até 20, e para depois de 7 dias fora |
 | Efeito na empresa | 5% a mais com nota 70; 5% a menos abaixo de 40. **Soma** com as pesquisas votadas e as evoluções de cada um |
@@ -44,36 +45,48 @@ Todos os valores são ilustrativos e, quando programados, entram em `settings`.
 
 | Assunto | Proposta |
 | --- | --- |
+| Medida dos blocos | Em lotes: 2, 9 e 150 |
+| Preços | Pequeno grátis, médio Đ300, grande Đ4.000 em dez partes de Đ400 (3 × 5 lotes cada) |
+| Venda | Só para o Estado, pelo que foi pago |
+| Na troca | Casa, empresa, estoque, produção e enfeites vão juntos. O que não couber vai para o depósito; empresa nunca vai, então ela sempre precisa caber |
+| Limite de trocas | Uma a cada 7 dias |
+| Quem já joga | Médio de graça, ou Đ300 de desconto no grande |
 | Temporadas (em aguardo) | Quatro por ano, de 6 semanas, com 30 enfeites cada, grátis |
-| Tamanho do porto e do aeroporto | Quatro tamanhos, com 1, 3, 5 e 8 faixas. Vem sozinho e é só visual; o que rende continua nos níveis I a III |
+| Tamanho do porto e do aeroporto | Quatro tamanhos, com 1, 2, 4 e 6 faixas. Vem sozinho e é só visual; o que rende continua nos níveis I a III |
 | Pedido para seguir | O dono aceita, ou liga o aceite automático. Quem já segue no Feed entra direto |
 | Carregamento | Aproximar no celular forte, tocar no simples, e o jogo escolhe (seção 2.1) |
 | Preço dos estilos | 1 tinta por prédio, ou 4 no bloco inteiro |
 
-Também são escolhas nossas, ditas no PDF: quem já joga escolhe o lugar primeiro, pela ordem do cadastro; o bloco não paga IPI; a olaria rende 6 tijolos a cada 8 horas (eram 4), para o bloco abrir em um mês; casa até Đ30 e lojinha Đ20 por dia, para chegar aos Đ50.
+Também são escolhas nossas, ditas no PDF: quem já joga escolhe o lugar primeiro, pela ordem do cadastro; o bloco não paga IPI; a olaria rende 6 tijolos a cada 8 horas (eram 4), para o grande abrir em um mês; casa até Đ30 e lojinha Đ20 por dia, para chegar aos Đ50.
 
 ![Planta](assets/blocos/planta.jpg)
 
-### 2.1 Ilhas, pontes e carregamento (proposta da versão 3)
+### 2.1 Tamanhos, quadras e carregamento (versão 4)
 
-![Pontes](assets/blocos/ponte.jpg)
+![Os três tamanhos](assets/blocos/tamanhos.jpg)
 
-- **Ilha:** 12 lotes de terra (o bloco de 9 × 9, a rua e a beira) e 5 de água até a vizinha, ou 17 de uma ilha à outra. O centro ocupa 3 × 2 posições, e a costa é uma ilha comprida ao sul.
-- **Ponte:** só entre ilhas com dono. Alguém chega, a ponte entra em obra e abre no dia seguinte. É da cidade: ninguém paga, fecha ou derruba.
-- **Vida nas ilhas (pergunta do dono, 29/12/2026):** carros e moradores andam em todas as ilhas completas e nas pontes, não só no centro. A quantidade cresce com a fase do bloco e cai com o cuidado baixo. No mapa leve, só a própria ilha se move, com menos gente. O mapa de hoje já tem isso em `apps/web/src/world/life.ts` (até 34 carros e 84 pessoas); falta ensinar as pontes e repartir esse limite entre as ilhas na tela.
-- **Atalhos:** o mapa fica cerca de 70% mais comprido, então entram Minha ilha e Centro.
-- **Carregamento:** seguir diz quem a pessoa pode ver; a distância e o aparelho dizem quando aparece. Forte: a própria ilha e até 4 vizinhas, ao chegar perto. Simples: a própria e mais 1, ao tocar. Em Configurações: Automático, Completo ou Leve.
-- **O dono usa um S25 Ultra** e avisou que ele não serve de medida. A etapa 1 precisa rodar bem num Android simples (3 ou 4 GB), e um painel conta quantos aparelhos ficam em cada modo, sem dizer de quem são.
+| Bloco | Lotes | Cuidado por dia | Cabem numa quadra |
+| --- | --- | --- | --- |
+| Pequeno, 1 × 2 | 2 | 1 tarefa, 1 minuto | 60 |
+| Médio, 3 × 3 | 9 | 3 tarefas, 5 minutos | 12 |
+| Grande, 10 × 15 | 150 | 6 tarefas, 15 minutos | 1 |
 
-| Medido nas cenas do plano | Valor |
+- **O tamanho dá espaço, não poder:** o limite de Đ50 por dia, o efeito na empresa e os 15 pontos de cuidado são iguais nos três.
+- **Quadra:** 15 × 10 lotes entre ruas. Com metade das pessoas no pequeno, 35% no médio e 15% no grande, 500 pessoas ocupam 95 quadras (7 faixas).
+- **Fases do bloco:** Começo, Crescendo, Completo e Exemplar. Não usam nomes de fase de cidade, que são do doc 65.
+- **Costa:** lugar guardado para a base naval, ao lado do porto, e a base aérea, ao lado do aeroporto. O conteúdo é do plano do Conflito (doc 59).
+- **Vida:** carros e moradores andam em todos os blocos completos. A quantidade cresce com a fase e cai com o cuidado baixo. `apps/web/src/world/life.ts` já faz isso no mapa de hoje.
+- **Carregamento:** seguir diz quem a pessoa pode ver; a distância e o aparelho dizem quando aparece. Carrega por peso, do mais perto ao mais longe, até o limite. Em Configurações: Automático, Completo ou Leve.
+- **O dono usa um S25 Ultra** e avisou que ele não serve de medida. A etapa 1 precisa rodar bem num Android simples (3 ou 4 GB).
+
+| Medido nas cenas do plano | Triângulos |
 | --- | --- |
-| Ilha completa, com a rua | 21.256 triângulos |
-| Silhueta | 120 |
-| Ponte de perto, de longe e do centro | 888, 132 e 1.176 |
-| Centro inteiro | 71.256 |
-| Mapa forte (5 ilhas) e leve (1 ilha) | 116.604 e 26.912 |
-| Dados de uma ilha cheia, comprimidos (exemplo) | cerca de 500 bytes |
-| Lista resumida de 555 ilhas, comprimida (exemplo) | cerca de 6 KB |
+| Pequeno, médio e grande completos | 2.836, 16.504 e cerca de 62 mil |
+| Silhueta, e cada lote de rua | 120 e 120 |
+| Centro inteiro | 45.948 |
+| Cena forte (5 blocos e silhuetas) e leve | 161 a 170 mil, e 99 mil |
+
+As cenas ainda passam do limite de 150 mil: as ruas precisam de uma versão simples de longe. Um bloco médio cheio dá cerca de 500 bytes comprimidos, e um grande, perto de 1 KB (exemplos).
 
 ## 3. Etapas
 
@@ -82,7 +95,7 @@ Uma por vez. A primeira muda o mapa de todos; as outras nascem desligadas. Cada 
 | Etapa | Entrega | Só avança quando |
 | --- | --- | --- |
 | 1. Cidade nova | Centro 4 × 2, costa, um bloco para cada um e a mudança | Tudo confere e o mapa roda num celular simples |
-| 2. Meu bloco | Parcelas, construções e coleta | A simulação de 90 dias fecha |
+| 2. Meu bloco | Três tamanhos, troca, construções e coleta | A simulação de 90 dias fecha, e vender e comprar não cria nem perde Đ |
 | 3. Dois índices | Cuidado, Saúde e a média da cidade | O efeito fica dentro do simulado |
 | 4. Visitas | Curtir, ajudar e escolher quem entra | Ninguém ganha além do limite |
 | 5. Personalização | Estilos, cores, coleções e foto para o Feed | O bloco decorado abre tão rápido quanto antes |
@@ -91,11 +104,11 @@ Uma por vez. A primeira muda o mapa de todos; as outras nascem desligadas. Cada 
 
 ## 4. Notas para quem for programar
 
-- **Capacidade:** com `n` faixas em volta do centro cabem `(3 + 2n)(2 + n) − 6` donos; 15 faixas dão 555. Faixa nova só abre com 80% de ocupação.
-- **Centro:** os prédios públicos de hoje ocupam 242 dos 648 lotes do desenho.
-- **Desenho:** o limite é 150 mil triângulos, e o que pesa é desenhar, não baixar. O centro completo já gasta metade: com ele na tela, as ilhas ao redor ficam em silhueta. Só entram na conta as pontes que aparecem na tela, repetidas por instância.
+- **Capacidade:** com `n` faixas em volta do centro cabem `(3 + 2n)(2 + n) − 6` quadras. Faixa nova só abre com 80% de ocupação.
+- **Centro:** os prédios públicos de hoje ocupam 242 dos 880 lotes do desenho.
+- **Desenho:** o limite é 150 mil triângulos, e o que pesa é desenhar, não baixar. O centro completo gasta quase um terço: com ele na tela, os blocos ao redor ficam em silhueta.
 - **Escolha do modo:** `QualityMeter` (`apps/web/src/world/quality.ts`) já mede os quadros, a bateria e a escolha da pessoa. O mapa leve entra como mais um degrau dela.
-- **Cópia no servidor:** cada ilha tem uma versão. A API guarda o pacote pronto, refaz só quando o dono muda algo, e o celular pede só as versões que não tem. O pacote nunca sai para quem não segue: o servidor confere antes.
+- **Cópia no servidor:** cada bloco tem uma versão. A API guarda o pacote pronto, refaz só quando o dono muda algo, e o celular pede só as versões que não tem. O pacote nunca sai para quem não segue: o servidor confere antes.
 - **Mudança:** segue o cuidado da troca do mapa ([doc 53](53_ETAPAS_DO_BAIRRO.md)): manutenção, cópia, conferência antes e depois, e volta se algo não bater.
 - **Medição inicial:** 14 dias do jogo de hoje antes da etapa 1.
 - **Economia:** falta simular 90 dias com 50 e com 500 pessoas, já com os salários das carreiras. No pior caso, os blocos pagam Đ25.000 por dia.

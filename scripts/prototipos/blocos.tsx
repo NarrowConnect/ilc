@@ -12,17 +12,22 @@ import {
   Droplets,
   Factory,
   Gift,
+  GraduationCap,
   Hammer,
   HeartPulse,
   House,
+  Landmark,
   Lock,
   Paintbrush,
   PaintBucket,
+  Route,
+  Shield,
   Sparkles,
   Sprout,
   Smartphone,
   Star,
   Trash2,
+  Trees,
   Users,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -33,7 +38,7 @@ import { Button, Card } from '../../apps/web/src/ui';
 import './empresas.css';
 import './evolucao.css';
 import './blocos.css';
-import { EXEMPLO, NOTA, PARCELAS, SAUDE, SAUDE_CIDADE } from './textos-blocos.mjs';
+import { EXEMPLO, NOTA, PARTE_D, SAUDE, SAUDE_CIDADE } from './textos-blocos.mjs';
 
 const q = new URLSearchParams(location.search);
 const src = (n: string) => `/@fs${q.get('imgs')}/${n}.jpg`;
@@ -94,7 +99,6 @@ const Preco = ({ d, t, h }: { d?: string; t?: number; h?: string }) => (
     ) : null}
   </span>
 );
-const [parD, parT, parH] = PARCELAS[5]!;
 const telas: Record<string, () => ReactNode> = {
   bloco: () => (
     <div className="mapa">
@@ -141,7 +145,7 @@ const telas: Record<string, () => ReactNode> = {
     </div>
   ),
   construir: () => (
-    <Tela t="Construir no meu bloco" sub="2 parcelas livres">
+    <Tela t="Construir no meu bloco" sub="2 lotes livres">
       <div className="abas">
         <b>Produção</b>
         <span>Serviços</span>
@@ -168,31 +172,108 @@ const telas: Record<string, () => ReactNode> = {
       ))}
     </Tela>
   ),
-  parcela: () => (
+  tamanho: () => (
     <Tela
-      t="Abrir parcela"
-      sub="A oitava das nove do seu bloco"
-      pe={<Button block>Abrir por Đ {parD}</Button>}
+      t="Quanto você quer cuidar?"
+      sub="Dá para trocar depois"
+      pe={<Button block>Escolher o médio</Button>}
     >
-      <div className="foto" style={{ height: 220 }}>
-        <img src={src('bonito')} alt="" />
-        <span className="selo">
-          <Lock size={16} /> Mato no fundo do bloco
-        </span>
+      {(
+        [
+          ['tam-p', 'Pequeno', '2 lotes · 1 minuto por dia', 'Grátis'],
+          ['tam-m', 'Médio', '9 lotes · 5 minutos por dia', 'Đ 300'],
+          ['tam-g', 'Grande', '150 lotes · 15 minutos por dia', `Đ ${PARTE_D} de entrada`],
+        ] as const
+      ).map(([f, n, l, d], i) => (
+        <div className={i === 1 ? 'tamanho on' : 'tamanho'} key={n}>
+          <img src={src(f)} alt="" />
+          <span>
+            <b>{n}</b>
+            <small>{l}</small>
+          </span>
+          <b>{d}</b>
+        </div>
+      ))}
+    </Tela>
+  ),
+  troca: () => (
+    <Tela t="Trocar de bloco" sub="Do médio para o grande" pe={<Button block>Trocar por Đ 100</Button>}>
+      <div className="foto" style={{ height: 210 }}>
+        <img src={src('troca-2')} alt="" />
       </div>
-      <Card title="O que pede">
-        <Linha t={`Đ ${parD}`} s="Você tem Đ 1.340" d={<Check color="var(--ok)" />} />
-        <Linha t={`${parT} tijolos`} s="Você tem 84" d={<Check color="var(--ok)" />} />
-        <Linha
-          t="Cuidado em 50 ou mais"
-          s={`O seu está em ${EXEMPLO.cuidado}`}
-          d={<Check color="var(--ok)" />}
-        />
-        <Linha t={`${parH} horas de obra`} s="Os aceleradores funcionam aqui" d={<Clock size={20} />} />
+      <Card title="A conta">
+        <Linha t="Venda do médio" s="O que você pagou" d={<b>+ Đ 300</b>} />
+        <Linha t="Entrada do grande" s="1 de 10 partes" d={<b>− Đ 400</b>} />
       </Card>
-      <Card title="O que ganha">
-        <Linha i={<House />} t="Mais 9 lotes" s="Cabe um prédio grande ou quatro pequenos" />
+      <Card title="Vai com você">
+        <Linha i={<House />} t="Casa e 8 construções" d={<Check color="var(--ok)" />} />
+        <Linha i={<Factory />} t="Empresa, estoque e produção" d={<Check color="var(--ok)" />} />
+        <Linha i={<Gift />} t="14 enfeites" d={<Check color="var(--ok)" />} />
       </Card>
+      <p className="obs">Você pode trocar de novo daqui a 7 dias.</p>
+    </Tela>
+  ),
+  area: () => (
+    <Tela
+      t="Qual é o seu caminho?"
+      sub="Dá para mudar depois"
+      pe={<Button block>Começar na área Civil</Button>}
+    >
+      {(
+        [
+          [<GraduationCap key="c" />, 'Civil', 'Trabalhar, estudar e subir na profissão'],
+          [<Factory key="e" />, 'Empresarial', 'Produzir, vender e contratar'],
+          [<Shield key="m" />, 'Militar', 'Exército, Marinha ou Força Aérea'],
+          [<Landmark key="a" />, 'Administração Pública', 'Ainda fechada. Abre numa próxima etapa'],
+        ] as const
+      ).map(([ic, n, l], i) => (
+        <div className={`area${i === 0 ? ' on' : ''}${i === 3 ? ' fechada' : ''}`} key={n}>
+          <span className="ic">{ic}</span>
+          <span>
+            <b>{n}</b>
+            <small>{l}</small>
+          </span>
+          {i === 3 ? <Lock size={20} /> : i === 0 ? <Check size={22} /> : null}
+        </div>
+      ))}
+      <Card title="Seu primeiro passo">
+        <Linha t="Prova de ingresso" s="Ao passar, você recebe o salário da carreira" />
+      </Card>
+    </Tela>
+  ),
+  cidade: () => (
+    <Tela t="Campos do Leste" sub="Vila" pe={<Button block>Cuidar do meu bloco</Button>}>
+      <div className="foto" style={{ height: 150 }}>
+        <img src={src('u-vila')} alt="" />
+      </div>
+      <Card title="5.349 moradores">
+        <Barra n={53} cor="#e0a93a" />
+        <p className="obs">Faltam 4.651 para virar cidade</p>
+      </Card>
+      <Card title="O que segura o crescimento">
+        <Attr i={<Trees />} t="Qualidade de vida" n={57} />
+        <Attr i={<Factory />} t="Economia" n={75} />
+        <Attr i={<Route />} t="Infraestrutura" n={83} />
+        <Attr i={<House />} t="Moradias" n={84} />
+      </Card>
+    </Tela>
+  ),
+  auto: () => (
+    <Tela t="Administração automática" sub="Costa do Poente, sem prefeito">
+      <Card title="Caixa da cidade">
+        <Linha i={<Landmark />} t="Đ 4.120" s="Dá para 11 dias de serviços" />
+      </Card>
+      <Card title="O que foi feito hoje">
+        <Linha t="Impostos" s="População e empresas" d={<b>+ Đ 449</b>} />
+        <Linha t="Posto de saúde" s="Era o serviço mais fraco" d={<b>− Đ 225</b>} />
+        <Linha t="Pesquisa e defesa" s="Parte da nação" d={<b>− Đ 90</b>} />
+      </Card>
+      <Card title="Serviços básicos">
+        <Attr i={<HeartPulse />} t="Saúde" n={54} />
+        <Attr i={<GraduationCap />} t="Educação" n={53} />
+        <Attr i={<Shield />} t="Segurança" n={54} />
+      </Card>
+      <p className="obs">Sozinha, ela chega a 55. Daí para cima, depende dos cidadãos.</p>
     </Tela>
   ),
   indices: () => (
@@ -334,14 +415,14 @@ const telas: Record<string, () => ReactNode> = {
       <img src={src('m-forte')} alt="" />
       <div className="faixa-topo tres visita">
         <span className="grow">
-          <House /> Sua ilha e os vizinhos
+          <House /> Seu bloco e os vizinhos
         </span>
       </div>
       <div className="toque alto">
         <Linha
           i={<Check color="var(--ok)" />}
-          t="As ilhas aparecem sozinhas"
-          s="Ande pelo mapa. As próximas chegam antes de você"
+          t="Os blocos aparecem sozinhos"
+          s="Ande pelo mapa. Os próximos chegam antes de você"
         />
       </div>
     </div>
@@ -355,26 +436,26 @@ const telas: Record<string, () => ReactNode> = {
         </span>
       </div>
       <div className="toque alto">
-        <Linha i={<Download />} t="Ilha de quem você segue" s="Uma por vez, para o celular não travar" />
-        <Button block>Mostrar esta ilha</Button>
+        <Linha i={<Download />} t="Bloco de quem você segue" s="Um por vez, para o celular não travar" />
+        <Button block>Mostrar este bloco</Button>
       </div>
     </div>
   ),
   ajuste: () => (
     <Tela t="Mapa" sub="Configurações">
-      <Card title="Como mostrar as ilhas">
+      <Card title="Como mostrar os blocos">
         <Linha
           i={<Smartphone />}
           t="Automático"
           s="O jogo mede o seu celular e escolhe"
           d={<Check color="var(--ok)" />}
         />
-        <Linha i={<Sparkles />} t="Completo" s="As ilhas aparecem quando você chega perto" />
-        <Linha i={<Download />} t="Leve" s="Você toca na ilha que quer ver" />
+        <Linha i={<Sparkles />} t="Completo" s="Os blocos aparecem quando você chega perto" />
+        <Linha i={<Download />} t="Leve" s="Você toca no bloco que quer ver" />
       </Card>
       <Card title="Neste celular">
         <Linha i={<Check color="var(--ok)" />} t="Mapa completo em uso" s="O movimento está fluido" />
-        <Linha i={<House />} t="Ilhas guardadas" s="12 já abrem sem baixar de novo" />
+        <Linha i={<House />} t="Blocos guardados" s="12 já abrem sem baixar de novo" />
       </Card>
       <p className="obs">Se o mapa começar a travar, o jogo passa para o leve sozinho e avisa.</p>
     </Tela>
@@ -425,7 +506,7 @@ const telas: Record<string, () => ReactNode> = {
         />
         <Linha i={<Gift />} t="3 enfeites" s="Agora dá para mostrar todos" d={<Check color="var(--ok)" />} />
       </Card>
-      <p className="obs">Você já tem duas parcelas abertas. As outras sete, você abre no seu ritmo.</p>
+      <p className="obs">Você ficou com um bloco médio, de graça. Cuide no seu ritmo.</p>
     </Tela>
   ),
 };

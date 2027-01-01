@@ -1854,6 +1854,14 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Enviado à `main`** em 31/12/2026, com autorização do dono, só esta entrega.
 - **Pendente:** deploy do `ilc`; teste em celular.
 
+## 2027-01-01 — Bairro sem ilhas e novo conceito de jogo (planos)
+
+- **Pedido do dono:** atualizar o guia do bairro: sem ilhas, com lotes no próprio mundo, e o cidadão escolhe um bloco de 1 × 2, 3 × 3 ou 10 × 15; para aumentar, vende o atual e compra outro. Depois, um documento novo com o texto "Nação Digital: novo conceito de jogo" aplicado às cidades. A parte administrativa fica para um plano separado.
+- **Feito:** versão 4 do guia ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md), 49 páginas) e o plano das cidades ([doc 65](65_NOVO_CONCEITO_CIDADES.md), 25 páginas).
+- **Escolhas nossas, a confirmar:** preços e regras da troca (doc 58, seção 2); número de cidades, fases, administração e empresas automáticas (doc 65, seção 2).
+- **Onde:** `scripts/prototipos` e `docs/prototipo`. Nenhum código do jogo mudou.
+- **Pendente:** respostas do dono. Código não autorizado.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
