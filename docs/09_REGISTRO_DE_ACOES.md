@@ -1840,7 +1840,8 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Corrigido junto:** a Mesa do Banco mostrava "Bom!" e tocava o som de erro nas notas de 60 a 79.
 - **Onde:** `sound/hits.ts`, `effects.ts`, `ambient.ts`, telas de `arcade`, `rounds.tsx` e `Minigame.tsx`. Só o site: sem API, sem migration e sem APK novo.
 - **Conferido:** volume medido em simulação de alto-falante pequeno e toques ao acaso nos 30 jogos, sem erro. Ninguém ouviu ainda em celular.
-- **Pendente:** o dono ouvir na página de comparação; autorização para a `main`; deploy do `ilc`.
+- **Enviado à `main`** em 01/01/2027, com autorização do dono, só esta entrega.
+- **Pendente:** deploy do `ilc`; teste em celular.
 
 ## Próximos passos (em ordem)
 
