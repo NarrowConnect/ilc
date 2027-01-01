@@ -80,7 +80,7 @@ $('#fix').innerHTML = FIX.map(
 ).join('');
 $('#games').innerHTML = GAMES.map(
   ([id, t, a, b]) =>
-    `<li><div><b>${t}</b></div><button data-hit="${id}" aria-label="Acerto em ${t}">Acerto</button>${
+    `<li><div><b>${t}</b></div>${id === 'bau' ? '' : `<button data-hit="${id}" aria-label="Acerto em ${t}">Acerto</button>`}${
       a
         ? `<button data-scene="${a}" aria-pressed="false" aria-label="Fundo de ${t}, antes">Fundo antes</button><button data-new data-scene="${b}" aria-pressed="false" aria-label="Fundo de ${t}, agora">Fundo agora</button>`
         : ''
