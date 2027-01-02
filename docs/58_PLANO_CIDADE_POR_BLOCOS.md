@@ -124,3 +124,16 @@ node scripts/prototipos/pdf-blocos.mjs /tmp/bl plano.pdf
 ```
 
 Os valores saem de `scripts/prototipos/textos-blocos.mjs`. O segundo comando falha se algum texto encostar no rodapé.
+
+## 6. Vídeos que explicam o plano (01/01/2027)
+
+O dono pediu dois vídeos animados: um das mudanças do bairro e outro do novo conceito ([doc 65](65_NOVO_CONCEITO_CIDADES.md)), com o bairro novo dentro dele. São verticais (1080 × 1920), com voz, legendas e música, e usam as mesmas peças 3D do PDF.
+
+```bash
+apt-get install rhvoice rhvoice-brazilian-portuguese ffmpeg   # voz livre, feita na máquina
+node scripts/prototipos/video-blocos.mjs bairro /tmp/vid --amostra   # 4 quadros por cena, para conferir
+node scripts/prototipos/video-blocos.mjs bairro /tmp/vid             # grava as cenas (cerca de 15 minutos)
+node scripts/prototipos/video-blocos.mjs bairro /tmp/vid --monta     # junta voz, legendas e música
+```
+
+Troque `bairro` por `conceito` para o outro. As falas e legendas ficam em `textos-video.mjs`; a duração de cada cena segue a fala. Os vídeos prontos não entram no repositório, por causa do tamanho. A voz é a Leticia-F123 do RHVoice (CC BY-SA 4.0): se um vídeo for publicado, cite o crédito.

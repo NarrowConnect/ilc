@@ -1085,6 +1085,64 @@ function urbana(f: number, lx = 2, lz = 2) {
       );
     }
 }
+/** As sete cidades, nas posições do mapa de guerra, com as estradas entre elas. */
+function nacao() {
+  chaoCidade(-130, -140, 170, 42);
+  for (const [f, x, z, e] of [
+    [1, 10, 8, 0.85],
+    [0, -66, 12, 0.85],
+    [0, 88, -12, 0.85],
+    [0, -24, -62, 0.6],
+    [0, 38, -66, 0.6],
+    [0, 98, -60, 0.6],
+    [0, -90, -64, 0.6],
+  ] as const)
+    escala(() => urbana(f, 1, 1), x, z, e);
+  const via = (a: number[], b: number[]) => {
+    const [dx, dz] = [b[0]! - a[0]!, b[1]! - a[1]!];
+    const l = Math.hypot(dx, dz);
+    g0(
+      new Mb().box(l, 0.05, 1.1, C.asphalt, 0, 0, 0).box(l, 0.06, 0.08, C.gold, 0, 0, 0).build(),
+      (a[0]! + b[0]!) / 2,
+      (a[1]! + b[1]!) / 2,
+      { r: -Math.atan2(dz, dx) },
+    );
+  };
+  via([-36, 17], [-2, 15]);
+  via([40, 14], [70, -8]);
+  via([12, 0], [-14, -52]);
+  via([26, 0], [43, -58]);
+  via([54, -62], [90, -55]);
+  via([-28, -56], [-74, -58]);
+  for (let k = 0; k < 260; k++) {
+    const [x, z] = [at(k, 250) - 110, at(k + 500, 140) - 105];
+    if (
+      [
+        [19, 14, 30],
+        [-47, 16, 28],
+        [89, -8, 28],
+        [-17, -58, 16],
+        [43, -64, 16],
+        [98, -56, 16],
+        [-82, -60, 16],
+      ].some(([a, b, d]) => Math.hypot(x - a!, (z - b!) * 1.3) < d!)
+    )
+      continue;
+    if (k % 9 === 0 && z < -25)
+      g0(
+        new Mb()
+          .cone(5 + (k % 4), 7 + (k % 5), '#8fa08a', 0, 0, 0, 6)
+          .cone(2, 2.8, C.white, 0, 4.8 + (k % 5) * 0.9, 0, 6)
+          .build(),
+        x,
+        z,
+      );
+    else g0(new Mb().tree(0, 0, 4.5).build(), x, z);
+  }
+  g0(E.navio(1, C.navy), 40, 50, { y: -0.4, s: 1.7, r: 1.2 });
+  g0(E.navio(0.5, '#8a3530'), -52, 49, { y: -0.4, s: 1.4, r: 1.9 });
+  g0(E.farol(), -24, 38, { s: 2 });
+}
 const cenas: Record<string, () => void> = {
   ...Object.fromEntries(
     ['povoado', 'vila', 'cidade', 'metropole'].map((n, f) => [
@@ -1103,61 +1161,7 @@ const cenas: Record<string, () => void> = {
   nacao: () => {
     dia();
     sol([60, 100, 80], [20, 0, 10], 110);
-    chaoCidade(-130, -140, 170, 42);
-    for (const [f, x, z, e] of [
-      [1, 10, 8, 0.85],
-      [0, -66, 12, 0.85],
-      [0, 88, -12, 0.85],
-      [0, -24, -62, 0.6],
-      [0, 38, -66, 0.6],
-      [0, 98, -60, 0.6],
-      [0, -90, -64, 0.6],
-    ] as const)
-      escala(() => urbana(f, 1, 1), x, z, e);
-    const via = (a: number[], b: number[]) => {
-      const [dx, dz] = [b[0]! - a[0]!, b[1]! - a[1]!];
-      const l = Math.hypot(dx, dz);
-      g0(
-        new Mb().box(l, 0.05, 1.1, C.asphalt, 0, 0, 0).box(l, 0.06, 0.08, C.gold, 0, 0, 0).build(),
-        (a[0]! + b[0]!) / 2,
-        (a[1]! + b[1]!) / 2,
-        { r: -Math.atan2(dz, dx) },
-      );
-    };
-    via([-36, 17], [-2, 15]);
-    via([40, 14], [70, -8]);
-    via([12, 0], [-14, -52]);
-    via([26, 0], [43, -58]);
-    via([54, -62], [90, -55]);
-    via([-28, -56], [-74, -58]);
-    for (let k = 0; k < 260; k++) {
-      const [x, z] = [at(k, 250) - 110, at(k + 500, 140) - 105];
-      if (
-        [
-          [19, 14, 30],
-          [-47, 16, 28],
-          [89, -8, 28],
-          [-17, -58, 16],
-          [43, -64, 16],
-          [98, -56, 16],
-          [-82, -60, 16],
-        ].some(([a, b, d]) => Math.hypot(x - a!, (z - b!) * 1.3) < d!)
-      )
-        continue;
-      if (k % 9 === 0 && z < -25)
-        g0(
-          new Mb()
-            .cone(5 + (k % 4), 7 + (k % 5), '#8fa08a', 0, 0, 0, 6)
-            .cone(2, 2.8, C.white, 0, 4.8 + (k % 5) * 0.9, 0, 6)
-            .build(),
-          x,
-          z,
-        );
-      else g0(new Mb().tree(0, 0, 4.5).build(), x, z);
-    }
-    g0(E.navio(1, C.navy), 40, 50, { y: -0.4, s: 1.7, r: 1.2 });
-    g0(E.navio(0.5, '#8a3530'), -52, 49, { y: -0.4, s: 1.4, r: 1.9 });
-    g0(E.farol(), -24, 38, { s: 2 });
+    nacao();
     console.log('nação triângulos', fecha());
     look([22, 118, 138], [13, 0, -16], 36);
     for (const [x, z, t] of [
@@ -1606,9 +1610,60 @@ const cenas: Record<string, () => void> = {
   ),
 };
 
+/** O que o vídeo do bairro (`blocos-video.ts`) usa daqui. */
+const PECAS = {
+  at,
+  base,
+  bloco,
+  campoAberto,
+  centro,
+  chaoCidade,
+  contorno,
+  costa,
+  dia,
+  g0,
+  grande,
+  kind,
+  LADOS,
+  parcela,
+  pequeno,
+  plano,
+  quadra,
+  quadraViva,
+  RECEITA,
+  ruasCentro,
+  ruasDe,
+  ruasQuadra,
+  sol,
+  silhueta,
+  urbana,
+  ORDEM,
+  /** Junta o que `f` desenha numa malha só, apoiada em (x, z), para mover ou aparecer sozinha. */
+  nacao() {
+    nacao();
+    return fecha();
+  },
+  malha(f: () => void, x = 0, z = 0) {
+    const antes = bag;
+    bag = [];
+    f();
+    const g = mergeGeometries(bag, false)!.translate(-x, 0, -z);
+    bag = antes;
+    const m = new THREE.Mesh(g, city);
+    m.castShadow = m.receiveShadow = true;
+    return put(m, x, 0, z);
+  },
+};
+export type Pecas = typeof PECAS;
+
 await document.fonts.load(F(20, 800), 'aĐ');
 await document.fonts.ready;
-cenas[cena]!();
-if (bag.length) fecha();
+if (cena.startsWith('v-')) {
+  const { filma } = await import('./blocos-video');
+  await filma(cena.slice(2), PECAS);
+} else {
+  cenas[cena]!();
+  if (bag.length) fecha();
+}
 renderer.render(scene, cam);
 document.title = 'pronto';

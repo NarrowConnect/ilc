@@ -70,3 +70,5 @@ Tudo aqui é proposta nossa. Os números são ilustrativos e, quando programados
 node scripts/prototipos/blocos.mjs /tmp/bl
 node scripts/prototipos/pdf-cidades.mjs /tmp/bl plano.pdf
 ```
+
+O vídeo que explica este conceito usa o mesmo programa do vídeo do bairro: veja o [doc 58, seção 6](58_PLANO_CIDADE_POR_BLOCOS.md).

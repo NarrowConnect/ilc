@@ -1862,6 +1862,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Onde:** `scripts/prototipos` e `docs/prototipo`. Nenhum código do jogo mudou.
 - **Pendente:** respostas do dono. Código não autorizado.
 
+## 2027-01-01 — Vídeos do bairro e do novo conceito
+
+- **Pedido do dono:** um vídeo animado das mudanças do bairro e outro do novo conceito, com o bairro novo dentro dele.
+- **Feito:** dois vídeos verticais, com dez cenas 3D cada, voz, legendas e música ([doc 58, seção 6](58_PLANO_CIDADE_POR_BLOCOS.md)).
+- **Onde:** `scripts/prototipos` (`video-blocos.mjs`, `blocos-video.ts`, `conceito-video.ts`, `textos-video.mjs`). Nenhum código do jogo mudou.
+- **Pendente:** comentários do dono. Os valores seguem a confirmar.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.
