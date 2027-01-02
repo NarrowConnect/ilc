@@ -12,10 +12,12 @@ const [out, ...so] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const quer = (t) => t.split(' ').filter((x) => !so.length || so.includes(x));
 const CENAS = quer(
-  'min-economia min-defesa min-ciencia min-infra min-educacao min-saude min-exterior min-verdade h-1 h-2 h-3 h-4 h-5 h-6',
+  'min-economia min-defesa min-ciencia min-infra min-educacao min-saude min-exterior min-verdade h-1 h-2 h-3 h-4 h-5 h-6 ac-1 ac-2 ac-3 ac-4',
 );
 const PATIO = quer('l-0 l-1 l-2 l-3 l-4');
-const TELAS = quer('n-treino n-cheio n-painel n-pedido n-conversa n-prioridade n-proposta');
+const TELAS = quer(
+  'n-treino n-cheio n-painel n-pedido n-conversa n-prioridade n-proposta n-nomear n-eleicao n-candidato',
+);
 const web = path.join(aqui, '../../apps/web');
 const s = spawn(path.join(web, 'node_modules/.bin/vite'), ['--config', path.join(aqui, 'vite.config.mjs')], {
   cwd: web,

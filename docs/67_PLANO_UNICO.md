@@ -1,6 +1,6 @@
 # 67 — Plano único: bairro, Conflito e Alto Comando
 
-**Situação:** PDF versão 2, com 113 páginas, entregue em 02/01/2027. O dono vai revisar e comentar nele. **Nada foi programado e o código não está autorizado.** Depois do sim dele, este documento vira o guia detalhado, com o bairro por dentro e o caminho até a produção. O PDF fica na pasta do projeto (`plano-unico/`), fora do repositório por causa do tamanho.
+**Situação:** PDF versão 2, com 118 páginas, entregue em 02/01/2027. O dono vai revisar e comentar nele. **Nada foi programado e o código não está autorizado.** Depois do sim dele, este documento vira o guia detalhado, com o bairro por dentro e o caminho até a produção. O PDF fica na pasta do projeto (`plano-unico/`), fora do repositório por causa do tamanho.
 
 Ele resume e junta os docs [58](58_PLANO_CIDADE_POR_BLOCOS.md), [59](59_PLANO_CONFLITO_INTERATIVO.md), [61](61_PLANO_ABA_GOVERNO.md), [65](65_NOVO_CONCEITO_CIDADES.md). Onde divergir deles, vale este. O [66](66_CONFLITO_NO_NOVO_CONCEITO.md), do Conflito no novo conceito, **saiu do plano**.
 
@@ -10,7 +10,7 @@ Ele resume e junta os docs [58](58_PLANO_CIDADE_POR_BLOCOS.md), [59](59_PLANO_CO
 - Conflito: **a versão 4 (doc 59) é a base, e ele gostou bastante dela**. O que ficou estranho foi o encaixe com o novo conceito (doc 66). O PDF pode ser grande.
 - Tropa treinada e criada **só com Democratas**, com **limite de quantidade por patente**, balanceado (ninguém com 300 unidades).
 - O que o Alto Comando pode fazer: três esferas (prefeitura, governo do estado, Alto Comando), oito ministérios e imposto dividido em **40% município, 25% estado e 35% Tesouro**, como proposta inicial ajustável.
-- Como alguém se torna Alto Comando: **ele vai explicar**. Não inventar a regra.
+- Como alguém se torna Alto Comando: **um definido por ele no `.env`**, outros **tornados pela administração**, e **uma parte por eleição**. Prefeitos e governadores ele ainda não definiu.
 
 ## 2. O que muda nos planos anteriores
 
@@ -34,12 +34,16 @@ Ele resume e junta os docs [58](58_PLANO_CIDADE_POR_BLOCOS.md), [59](59_PLANO_CO
 
 Vale para Exército, Marinha e Aeronáutica juntos, e conta quem está em treino ou ferido. Preços, exemplos e contas saem de `scripts/prototipos/textos-unico.mjs`. As outras: o Đ do treino vai para o Tesouro; dar baixa devolve metade; empresas vendem para quem doa ao porta-aviões e à reconstrução; três estados; ministro propõe, Alto Comando autoriza e o jogo paga; administrador do aplicativo e Alto Comando são papéis separados; dez etapas. O resto do Conflito, com o acelerador que vale só no treino, é o do doc 59.
 
+**Cargos do Alto Comando** (páginas 110 a 115): cinco cadeiras. Uma do `.env` (`HIGH_COMMAND_EMAIL`, sem prazo), duas nomeadas (90 dias, com motivo e aceite) e duas eleitas (60 dias, até duas vezes seguidas). Eleição a cada 60 dias: 3 de inscrição, 4 de campanha e 3 de voto. Candidato com 30 dias de cidadania, 15 dias jogados no mês e sem advertência; eleitor com 7 dias. Guerra, trégua, crise e gasto acima de Đ 5.000 pedem três cadeiras.
+
 ## 4. Cuidados já vistos
 
 - Hoje todo imposto entra no Tesouro, que também paga renda, salários e prêmios. Dividir pede simulação de 90 dias antes (doc 19).
 - O orçamento tem dez contas (`MINISTRIES`, em `packages/shared/src/budget.ts`) e a proposta tem oito ministérios. Não apagar conta com saldo.
 - Despesa acima de `budget.large_expense_cents` já pede um segundo administrador: o pedido de investimento parte dessa regra.
 - O Ministério da Verdade não vê nem muda o ILC de ninguém (doc 24).
+- O papel de Alto Comando é separado do de admin. O do `.env` deve ser sincronizado no login, como `ADMIN_EMAILS`, e o e-mail nunca entra no repositório.
+- A eleição guarda quem votou separado do voto, como o SNPP (doc 23). O art. 41 deixa nomeações e sucessão fora do voto: o texto da Constituição no aplicativo precisa da exceção das cadeiras eleitas.
 - O limite de vagas precisa de trava por cidadão no servidor: dois treinos ao mesmo tempo não podem passar do limite.
 
 ## 5. Como refazer o PDF

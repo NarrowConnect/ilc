@@ -276,6 +276,101 @@ const telas: Record<string, () => ReactNode> = {
       </div>
     </Janela>
   ),
+  nomear: () => (
+    <Janela t="Alto Comando" sub="Administração">
+      <h3>As cinco cadeiras</h3>
+      {(
+        [
+          ['NA', 'Narrow', 'Definido pelo .env', 'Fixo'],
+          ['LM', 'Lia M.', 'Nomeada por você', '62 dias'],
+          ['', 'Cadeira livre', 'Nomeação', 'Nomear'],
+          ['RC', 'Rui C.', 'Eleito com 41% dos votos', '48 dias'],
+          ['TA', 'Téo A.', 'Eleito com 27% dos votos', '48 dias'],
+        ] as const
+      ).map(([r, n, s, d]) => (
+        <div className="g-ln" key={n}>
+          <span className="g-rosto">{r || <I.Plus size={22} />}</span>
+          <span className="grow">
+            <b>{n}</b>
+            <small>{s}</small>
+          </span>
+          <Pill tone={r ? 'muted' : 'gold'}>{d}</Pill>
+        </div>
+      ))}
+      <h3>Nomear para a cadeira livre</h3>
+      <div className="g-esc on">
+        <span className="g-rosto">CP</span>
+        <span className="grow">
+          <b>Caio P.</b>
+          <small>No jogo há 84 dias. Sem advertência</small>
+        </span>
+        <I.Check size={22} />
+      </div>
+      <div className="u-campo">
+        <small>Motivo, que todos vão ler</small>
+        <p>Cuidou das obras de Campos do Leste por dois meses.</p>
+      </div>
+      <div className="cta">
+        <Button block>Nomear por 90 dias</Button>
+      </div>
+    </Janela>
+  ),
+  eleicao: () => (
+    <Janela t="Eleição do Alto Comando" sub="Termina domingo, às 20h">
+      <div className="u-aviso">
+        <I.Vote size={28} />
+        <span>
+          <b>Duas cadeiras, um voto</b>
+          <small>O voto é secreto e não vale Democratas.</small>
+        </span>
+      </div>
+      {(
+        [
+          ['RC', 'Rui C.', 'Mais escolas nas cidades menores', 1],
+          ['TA', 'Téo A.', 'Porto maior e mais comércio', 0],
+          ['BN', 'Bia N.', 'Hospital antes de estrada', 0],
+          ['JF', 'João F.', 'Ciência em primeiro lugar', 0],
+        ] as const
+      ).map(([r, n, s, on]) => (
+        <div className={`g-esc ${on ? 'on' : ''}`} key={n}>
+          <span className="g-rosto">{r}</span>
+          <span className="grow">
+            <b>{n}</b>
+            <small>{s}</small>
+          </span>
+          {on ? <I.Check size={22} /> : null}
+        </div>
+      ))}
+      <Linha i={<I.Users />} t="218 pessoas já votaram" s="O resultado só aparece no fim" />
+      <div className="cta">
+        <Button block>Votar em Rui C.</Button>
+      </div>
+    </Janela>
+  ),
+  candidato: () => (
+    <Janela t="Quero me candidatar" sub="Inscrições até quinta">
+      <h3>Você pode?</h3>
+      <Linha i={<I.Check />} t="30 dias de cidadania" s="Você tem 52" />
+      <Linha i={<I.Check />} t="Jogou em 15 dos últimos 30 dias" s="Você jogou em 23" />
+      <Linha i={<I.Check />} t="Sem advertência valendo" s="Tudo certo na Justiça" />
+      <h3>A sua prioridade</h3>
+      <div className="g-esc on">
+        <img src={cena('min-educacao')} alt="" className="u-mini" />
+        <span className="grow">
+          <b>Educação</b>
+          <small>Uma entre as áreas dos ministérios</small>
+        </span>
+        <I.Check size={22} />
+      </div>
+      <div className="u-campo">
+        <small>Por que votar em você, em até 200 letras</small>
+        <p>Mais escolas nas cidades menores. Quero que todo povoado tenha a sua.</p>
+      </div>
+      <div className="cta">
+        <Button block>Entrar na eleição</Button>
+      </div>
+    </Janela>
+  ),
   proposta: () => (
     <Janela t="Gabinete da Saúde" sub="Só quem está no cargo vê">
       <h3>Nova proposta</h3>

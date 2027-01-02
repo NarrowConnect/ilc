@@ -89,6 +89,11 @@ const paginas = [
          'PG_LIMITE',
        ],
        ['O que o Alto Comando pode fazer', 'Poderes, limites, painel, ministérios e impostos', 'PG_ALTO'],
+       [
+         'Alto Comando: um pelo .env, outros pela administração, e uma parte por eleição',
+         'Três caminhos, cinco cadeiras e a eleição passo a passo',
+         'PG_CARGO',
+       ],
      ],
    )}
    ${nota('<b>Para comentar:</b> diga o número da página, que está no rodapé, e o que mudar. Pode ser por partes, na ordem que quiser.')}`,
@@ -433,18 +438,120 @@ const paginas = [
     ['t-auto', 'Administração automática'],
   ),
 
-  `${topo('Como alguém se torna Alto Comando', 'Você disse que vai explicar. Deixei o lugar marcado, sem inventar a regra.')}
-   <div class="marca">${[
-     'Quem pode chegar lá?',
-     'Quantas pessoas formam o Alto Comando?',
-     'Quanto tempo dura o cargo, e como a pessoa sai?',
-     'E prefeitos e governadores: eleição, nomeação ou carreira?',
+  `${topo('Como alguém se torna Alto Comando', 'Três caminhos, como você definiu.')}
+   <div class="tres3">${[
+     [
+       'ac-1',
+       '1. Definido por você',
+       [
+         'Você escreve o e-mail da pessoa no <b>.env</b>, na variável HIGH_COMMAND_EMAIL.',
+         'Vale quando ela entra no jogo.',
+         'É uma pessoa só, e a cadeira não vence.',
+       ],
+     ],
+     [
+       'ac-2',
+       '2. Nomeado pela administração',
+       [
+         'O administrador escolhe um cidadão e escreve o motivo.',
+         'A pessoa aceita ou recusa.',
+         'A administração também pode tirar do cargo.',
+       ],
+     ],
+     [
+       'ac-3',
+       '3. Eleito pelo povo',
+       ['O cidadão se candidata.', 'Todos votam, em segredo.', 'Os mais votados tomam posse.'],
+     ],
    ]
-     .map((t) => `<div><b>${t}</b><p>&nbsp;</p></div>`)
+     .map(([f, t, l]) => `<div>${img(f, t)}<h3>${t}</h3>${lista(l)}</div>`)
      .join('')}</div>
-   ${nota('Até você definir, só os administradores de hoje usam o painel. A Constituição do jogo já reserva ao Alto Comando a defesa, a estratégia e a escolha dos ministros.')}`,
+   ${nota('O e-mail fica só no servidor, como já é com os administradores. Ele nunca vai para o código nem aparece no jogo.')}`,
 
-  `${topo('Onde o novo mexe com o que você já tinha decidido', 'Seis pontos, com o que recomendo em cada um.')}
+  `${larga('Cinco cadeiras', `Número ímpar, para nunca empatar. ${conf}`, 'ac-4', '', 'baixa6')}
+   ${tab(
+     ['Cadeira', 'Quantas', 'Quanto dura', 'Como sai'],
+     [
+       ['<b>Definida no .env</b>', '1', 'Sem prazo', 'Você troca o e-mail no servidor'],
+       ['<b>Nomeada</b>', '2', '90 dias, e pode renovar', 'Renúncia ou decisão da administração, com motivo'],
+       [
+         '<b>Eleita</b>',
+         '2',
+         '60 dias, até duas vezes seguidas',
+         'Renúncia, fim do prazo ou punição na Justiça',
+       ],
+     ],
+     'curta',
+   )}
+   ${linhas('Cada um cuida do dia a dia sozinho. <b>Guerra, trégua, crise e gasto acima de Đ 5.000</b> pedem três votos das cinco cadeiras. Com menos de três pessoas no cargo, a administração confirma.')}`,
+
+  fones(
+    'Nomear, pela administração',
+    'Uma tela só, com as cadeiras e o motivo.',
+    `${lista([
+      'Mostra quem está em cada cadeira, como chegou e quanto falta.',
+      'O motivo é obrigatório e fica no registro público.',
+      'O nomeado recebe um aviso e tem 3 dias para aceitar.',
+      'Tirar alguém do cargo também pede motivo.',
+    ])}
+    <h3>O que o cargo não dá</h3>${lista([
+      'Não vira administrador do aplicativo.',
+      'Não vê dados privados de ninguém.',
+      'Não ganha Democratas nem tropa a mais.',
+    ])}`,
+    ['n-nomear', 'Nomear'],
+  ),
+
+  `${topo('A eleição, passo a passo', `Dez dias, a cada 60. O jogo abre, conta e dá posse sozinho. ${conf}`)}
+   ${cartoes(
+     [
+       ['h-1', '1. Inscrição, 3 dias', 'Quem cumpre os requisitos se candidata e escolhe uma prioridade.'],
+       [
+         'centro',
+         '2. Campanha, 4 dias',
+         'Cada candidato tem uma página. Todos aparecem igual, em ordem sorteada.',
+       ],
+       ['ac-3', '3. Votação, 3 dias', 'Cada cidadão tem um voto, secreto. Chega aviso no celular.'],
+       ['ac-4', '4. Posse', 'Os dois mais votados assumem, e a notícia sai no Feed.'],
+     ],
+     'g4 passos',
+   )}
+   ${lista([
+     'Empate: entra quem é cidadão há mais tempo.',
+     'Com menos de três candidatos, a inscrição fica aberta por mais 3 dias. Se ainda faltar, a cadeira espera a próxima eleição.',
+     'Se um eleito sair antes, entra o próximo mais votado.',
+   ])}`,
+
+  fones(
+    'Votar e se candidatar',
+    'Na aba Governo, junto das outras votações.',
+    `<h3>Para votar</h3>${lista(['Cadastro completo e 7 dias de cidadania.', 'Um toque no nome e a confirmação.'])}
+     <h3>Para se candidatar ${conf}</h3>${lista([
+       '30 dias de cidadania.',
+       'Ter jogado em 15 dos últimos 30 dias.',
+       'Não ter advertência valendo na Justiça.',
+       'Qualquer carreira pode, e não custa nada.',
+     ])}`,
+    ['n-eleicao', 'Votação'],
+    ['n-candidato', 'Candidatura'],
+  ),
+
+  `${topo('Para a eleição ser justa', 'O que pode dar errado e como o jogo evita.')}
+   ${tab(
+     ['Risco', 'O que o jogo faz'],
+     [
+       ['Conta falsa para votar', 'Só vota quem tem 7 dias de cidadania e cadastro confirmado'],
+       ['Comprar voto', 'O voto é secreto, não rende nada, e ninguém consegue provar em quem votou'],
+       ['Ganhar quem tem mais dinheiro', 'Não existe propaganda paga. Riqueza e patente não dão peso'],
+       ['Seguir a maioria', 'Durante a votação só aparece quantas pessoas votaram'],
+       ['Ofensa na campanha', 'O texto é curto, pode ser denunciado e passa pela moderação'],
+       ['Sempre os mesmos', 'No máximo duas vezes seguidas na cadeira eleita'],
+     ],
+     'mapa',
+   )}
+   ${nota(`Prefeitos e governadores ainda não foram definidos por você. A mesma eleição pode servir para eles depois, com voto só de quem mora no lugar. ${conf}`)}`,
+
+  `${topo('Onde o novo mexe com o que você já tinha decidido', 'Sete pontos, com o que recomendo em cada um.')}
    ${tab(
      ['Assunto', 'O choque', 'Recomendo'],
      [
@@ -467,6 +574,11 @@ const paginas = [
          'Votação',
          'O povo escolhe a obra, e o Alto Comando autoriza a verba',
          'O voto escolhe qual. O Alto Comando só libera a parte que falta',
+       ],
+       [
+         'Eleição',
+         'A Constituição do jogo deixa nomeações e sucessão fora do voto popular',
+         'Escrever no texto que as cadeiras eleitas são a exceção',
        ],
        [
          'ILC',
@@ -504,15 +616,20 @@ const paginas = [
        [
          '6',
          'Governo que anda',
-         'Semana automática e painel do Alto Comando',
+         'Semana automática, painel e Alto Comando pelo .env e por nomeação',
          'Você consegue pausar e mudar tudo',
        ],
-       ['7', 'Ministérios', 'Os oito, com ministros, propostas e metas', 'Uma proposta vai do começo ao fim'],
+       [
+         '7',
+         'Ministérios',
+         'Os oito, com ministros e metas. Primeira eleição do Alto Comando',
+         'Uma proposta vai do começo ao fim',
+       ],
        [
          '8',
          'Três cidades',
          'Prefeitos, governadores, ofícios e pedidos',
-         'A regra dos cargos está definida',
+         'Você definiu como se escolhem prefeito e governador',
        ],
        [
          '9',
@@ -526,7 +643,7 @@ const paginas = [
    )}
    ${linhas(`A ordem é minha sugestão. ${conf} Cada etapa nasce desligada, e só vai ao ar com a sua autorização.`)}`,
 
-  `${topo('Governo e ordem: pontos 21 a 25', 'Os pontos 1 a 20 são do Conflito, nas páginas PG_PONTOS. Responda só o que quer mudar.')}
+  `${topo('Governo e ordem: pontos 21 a 30', 'Os pontos 1 a 20 são do Conflito, nas páginas PG_PONTOS. Responda só o que quer mudar.')}
    ${tab(
      ['', 'Assunto', 'O que está no plano', ''],
      [
@@ -535,8 +652,13 @@ const paginas = [
        ['23', 'Ministro e dinheiro', 'Propõe, o Alto Comando autoriza e o jogo paga'],
        ['24', 'Administrador e Alto Comando', 'Papéis separados'],
        ['25', 'Ordem', 'As dez etapas da página anterior'],
+       ['26', 'Cadeiras', 'Cinco: uma do .env, duas nomeadas e duas eleitas'],
+       ['27', 'Tempo no cargo', 'O do .env não vence. Nomeado, 90 dias. Eleito, 60 dias'],
+       ['28', 'Candidato', '30 dias de cidadania, 15 dias jogados no mês e sem advertência'],
+       ['29', 'Eleição', 'A cada 60 dias, em dez dias: inscrição, campanha e voto'],
+       ['30', 'Guerra e gasto grande', 'Pedem três das cinco cadeiras'],
      ].map((l) => [...l, '<i class="cx"></i>Concordo <i class="cx"></i>Mudar']),
-     'dec dec2',
+     'dec',
    )}
    ${nota('Com o seu sim, escrevo o guia em .md, com o bairro em detalhe e o caminho até a produção.')}`,
 ];
@@ -557,7 +679,8 @@ const PG = {
   PG_CONFLITO: `${guerra} a ${alto - 1}`,
   PG_PRECO: `${acha('Quanto custa cada pelotão')} e ${acha('Quanto custa cada navio')}`,
   PG_LIMITE: `${limite} a ${limite + 2}`,
-  PG_ALTO: `${alto} a ${acha('Como alguém se torna')}`,
+  PG_ALTO: `${alto} a ${acha('E se ninguém estiver')}`,
+  PG_CARGO: `${acha('Como alguém se torna')} a ${acha('Para a eleição ser justa')}`,
   PG_PONTOS: `${pontos} e ${pontos + 1}`,
 };
 for (const [i, p] of paginas.entries()) paginas[i] = p.replace(/PG_[A-Z]+/g, (k) => PG[k] ?? k);
@@ -566,6 +689,6 @@ process.stdout.write(`Da versão 4 ficaram de fora: ${fora.map((f) => f.join(' '
 await grava(
   paginas,
   'Nação Digital: o plano em um só lugar',
-  'Nação Digital · Plano único · versão 2 · 02/01/2027',
+  'Nação Digital · Plano único · versão 2 · 01/01/2027',
 );
 if (process.exitCode) process.stdout.write('\nAlguma página passou do rodapé.\n');

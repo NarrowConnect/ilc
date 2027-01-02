@@ -23,7 +23,7 @@ const bandeira = (x: number, z: number, cor: string, h = 1.7) => {
   put(cyl(0.025, 0.03, h, '#e8ebf0', 10), x, h / 2, z);
   put(box(0.52, 0.32, 0.02, cor, 0.01), x + 0.28, h - 0.18, z);
 };
-const gente = (x: number, z: number, i: number, r = i * 1.3, alto = 0.5) => {
+const gente = (x: number, z: number, i: number, r = i * 1.3, alto = 0.5, y = 0.03) => {
   const p = person({
     skin: ['#e0ac7e', '#8d5a3b', '#f0c8a0'][i % 3]!,
     hair: ['#2b1d14', '#5a3a22', '#1c1c22'][i % 3]!,
@@ -34,7 +34,7 @@ const gente = (x: number, z: number, i: number, r = i * 1.3, alto = 0.5) => {
   const b = new THREE.Box3().setFromObject(o);
   o.scale.multiplyScalar(alto / (b.max.y - b.min.y));
   o.rotation.y = r;
-  put(o, x, 0.03, z);
+  put(o, x, y, z);
 };
 const fundo = (z = -4.4) => {
   for (let i = 0; i < 30; i++)
@@ -114,6 +114,53 @@ const CENAS: Record<string, () => void> = {
     for (let i = 0; i < 8; i++) gente(-1.75 + i * 0.5, 2.1 + (i % 2) * 0.4, i, 0, 0.58);
     fundo();
     look([2.8, 3.1, 7.4], [0, 0.7, 0], 33);
+  },
+  // Os três caminhos para o Alto Comando e a posse.
+  'ac-1': () => {
+    piso(6, 4.6);
+    poe('palacio', 0, -1.2, 1.2);
+    put(box(1.1, 0.16, 1.1, '#e5bc4b', 0.02), 0, 0.1, 1.7);
+    gente(0, 1.7, 2, 0, 0.95, 0.18);
+    bandeira(-1.5, 1.7, '#1f3a68', 2.1);
+    bandeira(1.5, 1.7, '#1f3a68', 2.1);
+    fundo();
+    look([2, 2.3, 6.6], [0, 0.75, 0.4], 32);
+  },
+  'ac-2': () => {
+    piso(6, 4.6);
+    poe('ministerio', 0, -1.2, 1.2);
+    for (const [x, i, r] of [
+      [-0.45, 2, 1.4],
+      [0.45, 4, -1.4],
+    ] as const)
+      gente(x, 1.9, i, r, 0.95);
+    put(box(0.34, 0.24, 0.03, '#fbf7ea', 0.01), 0, 0.62, 1.95);
+    for (let i = 0; i < 4; i++) gente(-2.3 + i * 1.5, 0.75, i, 0, 0.72);
+    fundo();
+    look([1.8, 2.3, 6.4], [0, 0.65, 0.5], 32);
+  },
+  'ac-3': () => {
+    piso(7, 4.6);
+    poe('congresso', 0, -1.5, 0.95);
+    put(box(0.95, 0.5, 0.6, '#c9a876', 0.02), 0.3, 0.25, 1.5);
+    put(box(0.62, 0.5, 0.42, '#f2f4f7', 0.02), 0.3, 0.75, 1.5);
+    put(box(0.34, 0.02, 0.05, '#1c1c22', 0.005), 0.3, 1.01, 1.5);
+    put(box(0.26, 0.2, 0.02, '#e5bc4b', 0.005), 0.3, 1.1, 1.5);
+    gente(-0.45, 1.6, 1, Math.PI / 2, 0.9);
+    for (let i = 0; i < 5; i++) gente(-1.15 - i * 0.55, 1.6 + (i % 2) * 0.12, i + 2, Math.PI / 2, 0.85);
+    fundo();
+    look([1.6, 2.5, 6.6], [-0.7, 0.6, 0.6], 32);
+  },
+  'ac-4': () => {
+    piso(7, 5);
+    poe('palacio', 0, -1.6, 1.2);
+    put(box(3.6, 0.22, 1, '#7a5cc0', 0.02), 0, 0.12, 0.9);
+    for (let i = 0; i < 5; i++) gente(-1.4 + i * 0.7, 0.9, [2, 4, 0, 1, 3][i]!, 0, 0.9, 0.23);
+    for (let i = 0; i < 12; i++)
+      gente(-2.2 + (i % 6) * 0.88, 2.3 + Math.floor(i / 6) * 0.45, i, Math.PI, 0.6);
+    for (const x of [-2.6, 2.6]) bandeira(x, 0.9, '#1f3a68', 2.1);
+    fundo();
+    look([2.4, 3.1, 7.4], [0, 0.6, 0.5], 33);
   },
 };
 function ministerio(id: string) {

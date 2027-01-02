@@ -1931,10 +1931,11 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 ## 2027-01-02 — Plano único: bairro, Conflito refinado e Alto Comando
 
 - **Pedido do dono:** um PDF visual que junte o bairro, o Conflito refinado e o Alto Comando com os ministérios; depois da validação, um guia em `.md`.
-- **Decidido (dono):** tropa só com Democratas e com limite por patente; imposto 40/25/35 como proposta inicial. Como se chega ao Alto Comando, ele ainda vai explicar.
+- **Decidido (dono):** tropa só com Democratas e com limite por patente; imposto 40/25/35 como proposta inicial. Como se chega ao Alto Comando, ele explicou depois (abaixo).
 - **Feito:** PDF de 43 páginas, com 12 pontos a confirmar ([doc 67](67_PLANO_UNICO.md)). As branches dos planos do bairro, do Conflito e do Governo foram juntadas nesta.
 - **Retorno do dono, no mesmo dia:** gostou bastante do Conflito até a versão 4; o estranho foi o encaixe com o novo conceito. Pediu para rever os planos mais recentes e disse que o PDF pode ser grande.
-- **Versão 2 do PDF (113 páginas):** a versão 4 do Conflito entra inteira, só com os dois ajustes dele (treino só com Democratas e limite por patente). Saiu o encaixe do doc 66.
+- **Decidido (dono), 22:30:** o Alto Comando tem um definido por ele no `.env`, outros tornados pela administração e uma parte por eleição. Entrou no plano com cadeiras, prazos e passo a passo, tudo a confirmar.
+- **Versão 2 do PDF (118 páginas):** a versão 4 do Conflito entra inteira, só com os dois ajustes dele (treino só com Democratas e limite por patente). Saiu o encaixe do doc 66.
 - **Pendente:** ele vai revisar e comentar. Nada foi programado, e a `main` não foi autorizada.
 
 ## Próximos passos (em ordem)
