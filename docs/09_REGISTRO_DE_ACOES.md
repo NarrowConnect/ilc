@@ -1740,6 +1740,27 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Decidido (dono):** "pode subir na main por favor", para as quatro etapas do [doc 57](57_PLANO_SERVICOS_DA_CIDADE.md).
 - **Pendente:** deploy de `ilc-api`, `ilc-worker` e `ilc`, nessa ordem, com a manutenção ligada (migrations 0063 a 0066, sem APK novo); conferir os quatro lugares no mapa de produção e jogar num celular de verdade.
 
+## 2026-12-29 — Plano da cidade com um bloco por cidadão
+
+- **Pedido (dono):** evoluir o Mundo para um centro público com um bloco por cidadão em volta, visitas, expansão, índices em dois níveis e roadmap de evolução, personalização e retenção, no ritmo de Simpsons Tapped Out e sem história. Perguntas primeiro, plano depois.
+- **Decidido (dono):** centro de 4 × 2 quadras; bloco de uma quadra inteira; os dois crescem; região é o bloco de cada um; tudo o que existe vai para o bloco do dono. A lista completa está no [doc 58](58_PLANO_CIDADE_POR_BLOCOS.md).
+- **Feito:** PDF de 30 páginas com cenas 3D, telas e sete etapas; geradores em `scripts/prototipos` (`blocos*`, `pdf-blocos.mjs`). Nada mudou no jogo.
+- **Pendente:** o dono aprovar as dez escolhas da última página. Sem isso, nenhuma etapa começa.
+
+## 2026-12-29 — Versão 2 do plano da cidade por blocos
+
+- **Decidido (dono):** o bloco rende até Đ50 por dia, fora do teto de Đ300; o bloco inteiro abre em até um mês; uma etapa por vez, com testes; porto e aeroporto aumentam com a cidade; estilo por prédio; mais 30 enfeites para o bloco e 30 por temporada; só carrega o bloco de quem a pessoa segue.
+- **Feito:** PDF com 39 páginas e 60 enfeites desenhados (`blocos-enfeites.ts` e `blocos-junina.ts`). Nada mudou no jogo.
+- **Pendente:** quatro respostas do dono ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md), seção 2) e a simulação com Đ50 por dia antes de ligar a coleta.
+
+## 2026-12-29 — Versão 3 do plano da cidade: ilhas, pontes e carregamento
+
+- **Decidido (dono):** separar os jogadores em ilhas ligadas por pontes estaiadas, como em Nova York; comentar o PDF antes de liberar o código. Ele avisou que o S25 Ultra dele não serve de medida de desempenho.
+- **Feito:** PDF com 45 páginas, com todas as cenas da cidade refeitas em ilhas (`blocos-pontes.ts`) e a comparação dos jeitos de carregar. Nada mudou no jogo.
+- **Proposto:** aproximar no celular forte, tocar no simples, com escolha automática e cópia pronta no servidor ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md), seção 2.1).
+- **Esclarecido (pergunta do dono):** carros e moradores andam em todas as ilhas e pontes, não só no centro. A página já está no gerador e entra na próxima versão do PDF.
+- **Pendente:** cinco respostas do dono e um Android simples para testar a etapa 1.
+
 ---
 
 ## 2026-12-29 — Pesquisa por aba no lugar do questionário da Alpha
@@ -1842,6 +1863,21 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Conferido:** volume medido em simulação de alto-falante pequeno e toques ao acaso nos 30 jogos, sem erro. Ninguém ouviu ainda em celular.
 - **Enviado à `main`** em 01/01/2027, com autorização do dono, só esta entrega.
 - **Pendente:** deploy do `ilc`; teste em celular.
+
+## 2027-01-01 — Bairro sem ilhas e novo conceito de jogo (planos)
+
+- **Pedido do dono:** atualizar o guia do bairro: sem ilhas, com lotes no próprio mundo, e o cidadão escolhe um bloco de 1 × 2, 3 × 3 ou 10 × 15; para aumentar, vende o atual e compra outro. Depois, um documento novo com o texto "Nação Digital: novo conceito de jogo" aplicado às cidades. A parte administrativa fica para um plano separado.
+- **Feito:** versão 4 do guia ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md), 49 páginas) e o plano das cidades ([doc 65](65_NOVO_CONCEITO_CIDADES.md), 25 páginas).
+- **Escolhas nossas, a confirmar:** preços e regras da troca (doc 58, seção 2); número de cidades, fases, administração e empresas automáticas (doc 65, seção 2).
+- **Onde:** `scripts/prototipos` e `docs/prototipo`. Nenhum código do jogo mudou.
+- **Pendente:** respostas do dono. Código não autorizado.
+
+## 2027-01-01 — Vídeos do bairro e do novo conceito
+
+- **Pedido do dono:** um vídeo animado das mudanças do bairro e outro do novo conceito, com o bairro novo dentro dele.
+- **Feito:** dois vídeos verticais, com dez cenas 3D cada, voz, legendas e música ([doc 58, seção 6](58_PLANO_CIDADE_POR_BLOCOS.md)).
+- **Onde:** `scripts/prototipos` (`video-blocos.mjs`, `blocos-video.ts`, `conceito-video.ts`, `textos-video.mjs`). Nenhum código do jogo mudou.
+- **Pendente:** comentários do dono. Os valores seguem a confirmar.
 
 ## Próximos passos (em ordem)
 

@@ -411,6 +411,22 @@
 - [x] Cinco níveis e melhorias em 31 jogos, avaliadas pelo dono num protótipo (31/12/2026, [doc 63](63_NIVEIS_DOS_MINI_JOGOS.md)). Na `main` em 31/12/2026.
 - [ ] Imagens novas dos emblemas da Memória: próxima etapa.
 
+## Cidade com um bloco por cidadão ([doc 58](58_PLANO_CIDADE_POR_BLOCOS.md))
+
+- [x] Perguntas respondidas e plano visual entregue (29/12/2026)
+- [x] Versão 2, com os comentários e as dez respostas do dono (29/12/2026)
+- [x] Versão 3, com ilhas, pontes estaiadas e carregamento do mapa (29/12/2026)
+- [x] Versão 4, sem ilhas e com três tamanhos de bloco (01/01/2027)
+- [ ] As onze respostas que faltam (doc 58, seção 2)
+- [ ] Etapas 1 a 7
+
+## Novo conceito: cidades que vivem ([doc 65](65_NOVO_CONCEITO_CIDADES.md))
+
+- [x] Plano visual entregue (01/01/2027)
+- [ ] Respostas do dono (doc 65, seção 2)
+- [ ] Protótipo de uma cidade, fora do jogo
+- [ ] Plano separado da Administração Pública
+
 ## Decisões pendentes, por fase em que bloqueiam
 
 | Decisão | Bloqueia a fase |

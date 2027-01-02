@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <style>
+    body {
+      margin: 0;
+      height: 1920px;
+      font-family: 'Archivo Variable', sans-serif;
+      color: #fff;
+    }
+    #p {
+      position: fixed;
+      top: 70px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      gap: 10px;
+    }
+    #p i {
+      flex: 1;
+      height: 8px;
+      border-radius: 4px;
+      background: rgb(11 16 24 / 35%);
+    }
+    #p i.on {
+      background: #fff;
+    }
+    #q {
+      position: fixed;
+      inset: auto 0 0;
+      padding: 300px 70px 150px;
+      background: linear-gradient(transparent, rgb(11 16 24 / 82%) 45%, rgb(11 16 24 / 94%));
+    }
+    #t {
+      font-size: 92px;
+      font-weight: 850;
+      font-stretch: 112%;
+      line-height: 1.04;
+      letter-spacing: -0.01em;
+      text-wrap: balance;
+    }
+    #s {
+      margin-top: 24px;
+      font-size: 50px;
+      font-weight: 520;
+      line-height: 1.25;
+      color: #e3e8f0;
+      text-wrap: balance;
+    }
+    #n {
+      margin-top: 30px;
+      font-size: 34px;
+      color: #b7c1d0;
+    }
+    .fim #t {
+      font-size: 82px;
+    }
+    .fim #s {
+      color: #f1bf3b;
+      font-weight: 800;
+    }
+  </style>
+  <body>
+    <div id="p"></div>
+    <div id="q">
+      <div id="t"></div>
+      <div id="s"></div>
+      <div id="n"></div>
+    </div>
+    <script type="module">
+      import '@fontsource-variable/archivo/wdth.css';
+    </script>
+  </body>
+</html>

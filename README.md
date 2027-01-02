@@ -57,6 +57,8 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/55_FEIRA_NACIONAL.md`](docs/55_FEIRA_NACIONAL.md)                                       | Feira Nacional: mapa de 40 fases, peças, ajudas e dificuldade                                       |
 | [`docs/56_BALOES_DA_PRACA.md`](docs/56_BALOES_DA_PRACA.md)                                     | Balões da Praça: 40 fases, fila, especiais, ajudas e o que é comum aos mapas de fases               |
 | [`docs/57_PLANO_SERVICOS_DA_CIDADE.md`](docs/57_PLANO_SERVICOS_DA_CIDADE.md)                   | Serviços da cidade: lixo, saúde, ônibus, táxi, aviões por nível e posts do governo (etapas)         |
+| [`docs/58_PLANO_CIDADE_POR_BLOCOS.md`](docs/58_PLANO_CIDADE_POR_BLOCOS.md)                     | Cidade com um bloco por cidadão: plano à espera de aprovação                                        |
+| [`docs/65_NOVO_CONCEITO_CIDADES.md`](docs/65_NOVO_CONCEITO_CIDADES.md)                         | Novo conceito de jogo aplicado às cidades: plano à espera de aprovação                              |
 | [`docs/60_PESQUISA_POR_ABA.md`](docs/60_PESQUISA_POR_ABA.md)                                   | Pesquisa por aba: perguntas, painel da administração e como abrir outra rodada                      |
 | [`docs/62_MECANICAS_A_VISTA.md`](docs/62_MECANICAS_A_VISTA.md)                                 | Menu da cidade no Mundo, folha Mais em grupos e trabalho à vista                                    |
 | [`docs/63_NIVEIS_DOS_MINI_JOGOS.md`](docs/63_NIVEIS_DOS_MINI_JOGOS.md)                         | Cinco níveis e regras novas dos mini jogos                                                          |
@@ -132,4 +134,6 @@ pnpm install && pnpm -r build && pnpm test
 - **Feira Nacional:** mapa de 40 fases, peças especiais que combinam, obstáculos, estrelas e ajudas ganhas jogando ([detalhes](docs/55_FEIRA_NACIONAL.md)).
 - **Balões da Praça:** mapa de 40 fases, escolha do balão na fila, especiais que se juntam e ajudas ([detalhes](docs/56_BALOES_DA_PRACA.md)).
 - **Bairro que cresce:** mapa maior, obras coletivas, chamados da cidade que qualquer cidadão atende, pesquisas que aparecem no mapa, porto com navios e trem de carga, aeroporto com pedidos urgentes, móveis, máquinas e pão especial nas empresas, quartel, teatro e estádio ([detalhes](docs/53_ETAPAS_DO_BAIRRO.md)).
+- **Cidade com um bloco por cidadão:** plano em PDF entregue, à espera de aprovação ([detalhes](docs/58_PLANO_CIDADE_POR_BLOCOS.md)).
+- **Novo conceito, cidades que vivem:** plano em PDF entregue, à espera de aprovação ([detalhes](docs/65_NOVO_CONCEITO_CIDADES.md)).
 - Próximo: login com Google no APK e o resto da Fase 5. Detalhes no [registro](docs/09_REGISTRO_DE_ACOES.md).

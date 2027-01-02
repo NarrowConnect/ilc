@@ -64,6 +64,8 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Cinco níveis e regras novas dos mini jogos                | `docs/63_NIVEIS_DOS_MINI_JOGOS.md`                                       |
 | Pesquisa por aba: perguntas, painel e nova rodada         | `docs/60_PESQUISA_POR_ABA.md`                                            |
 | Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)   | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
+| Cidade com um bloco por cidadão (plano, a aprovar)        | `docs/58_PLANO_CIDADE_POR_BLOCOS.md`                                     |
+| Novo conceito: cidades que vivem (plano, a aprovar)       | `docs/65_NOVO_CONCEITO_CIDADES.md`                                       |
 | Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)              | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                           | `docs/24_JUSTICA_CIVICA.md`                                              |
