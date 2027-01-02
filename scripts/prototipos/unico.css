@@ -1,0 +1,136 @@
+/* Peças novas das telas do plano único (doc 67). */
+.u-vagas {
+  display: grid;
+  gap: 10px;
+}
+.u-vagas span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.u-vagas b {
+  font-size: 19px;
+}
+.u-vagas div {
+  display: flex;
+  gap: 5px;
+}
+.u-vagas i {
+  flex: 1;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--surface-2, #1c2532);
+}
+.u-vagas .on {
+  background: var(--gold);
+}
+.u-tr.off {
+  opacity: 0.5;
+}
+.u-preco {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #1c2532;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.u-aviso {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 16px;
+  background: #1c2532;
+}
+.u-aviso svg {
+  flex: none;
+  color: var(--gold);
+}
+.u-aviso b,
+.u-aviso small {
+  display: block;
+}
+.u-conta div {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  font-size: 16px;
+}
+.u-conta div:last-child {
+  margin-top: 4px;
+  border-top: 1px solid #2a3546;
+  font-weight: 750;
+  color: var(--gold);
+}
+.u-campo {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #1c2532;
+}
+.u-campo p {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.u-dois {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 10px;
+}
+.u-mini {
+  width: 64px;
+  height: 56px;
+  border-radius: 13px;
+  object-fit: cover;
+}
+.u-chat {
+  display: grid;
+  gap: 12px;
+}
+.u-chat > div {
+  max-width: 88%;
+  padding: 12px 14px;
+  border-radius: 18px 18px 18px 5px;
+  background: #1c2532;
+}
+.u-chat p {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.u-chat .eu {
+  justify-self: end;
+  border-radius: 18px 18px 5px;
+  background: #26436f;
+}
+.u-chat .eu small {
+  color: #c9d6ea;
+}
+.u-chat .of {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: none;
+  border-radius: 16px;
+  background: none;
+  border: 1px solid #2f3d52;
+}
+.u-chat .of span:nth-child(2) {
+  flex: 1;
+}
+.u-chat .of b,
+.u-chat .of small {
+  display: block;
+}
+.u-escreve {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.u-escreve span {
+  flex: 1;
+  padding: 13px 16px;
+  border-radius: 999px;
+  background: #1c2532;
+  color: var(--muted);
+}

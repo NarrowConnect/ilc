@@ -64,6 +64,7 @@ O código do app antigo (ILC Cidadão v1.4.0) foi removido; a construção segue
 | [`docs/63_NIVEIS_DOS_MINI_JOGOS.md`](docs/63_NIVEIS_DOS_MINI_JOGOS.md)                         | Cinco níveis e regras novas dos mini jogos                                                          |
 | [`docs/59_PLANO_CONFLITO_INTERATIVO.md`](docs/59_PLANO_CONFLITO_INTERATIVO.md)                 | Conflito mais interativo: plano à espera de aprovação                                               |
 | [`docs/66_CONFLITO_NO_NOVO_CONCEITO.md`](docs/66_CONFLITO_NO_NOVO_CONCEITO.md)                 | O Conflito no novo conceito de jogo: plano à espera de aprovação                                    |
+| [`docs/67_PLANO_UNICO.md`](docs/67_PLANO_UNICO.md)                                             | Plano único: bairro, Conflito refinado, Alto Comando e ministérios, à espera de aprovação           |
 | [`docs/61_PLANO_ABA_GOVERNO.md`](docs/61_PLANO_ABA_GOVERNO.md)                                 | Aba Governo: plano, decisões e etapas, à espera de aprovação                                        |
 | [`docs/27_NAVEGACAO.md`](docs/27_NAVEGACAO.md)                                                 | Menu (Início, Mundo, Conflito, Governo, Cidadão, Mais) e Para você hoje                             |
 | [`docs/25_HOMOLOGACAO.md`](docs/25_HOMOLOGACAO.md)                                             | Homologação: fila única de decisões e indicações de mérito                                          |

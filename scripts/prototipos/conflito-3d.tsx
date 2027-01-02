@@ -17,6 +17,7 @@ import { AZUL, Campo, MEXE, carrega, OURO, RUBRO, sorte, type P, type Terreno } 
 import { CEU_F, FORCAS, LONGE } from './conflito-forcas';
 import { CEU, IDEIAS } from './conflito-ideias';
 import { TERRENOS, VIRADAS } from './conflito-terrenos';
+import { EXEMPLO, LIMITES, PESADOS, TUDO } from './textos-unico.mjs';
 
 type V = [number, number, number];
 interface Selo {
@@ -764,6 +765,8 @@ const CENAS: Record<string, () => void | Promise<void>> = {
   'q-3': () => quartel(3),
   quartel: () => quartel(3, true),
   'm-quartel': () => quartel(2, false, true),
+  // ── O quartel cheio de cada patente (doc 67)
+  ...Object.fromEntries(LIMITES.map((_, i) => [`l-${i}`, () => patio(i)])),
   // ── Mapa de guerra
   'g-hoje': () => guerra('hoje'),
   'g-novo': () => guerra('novo'),
@@ -883,6 +886,31 @@ const CORONEL = [
     olha(s, [-1.7, 2.5, 3.6], [1, 0.75, -2.6], 34);
   },
 ];
+
+/** Todos os pelotões que cabem numa patente, em formação: cada base é uma vaga (doc 67). */
+function patio(i: number) {
+  const s = monta(undefined, 16);
+  const c = new Campo(s.scene);
+  c.chao([]);
+  c.bosque(60, (x, z) => Math.abs(x) > 10.5 || z < -8, 'arvore', 0.95);
+  c.bandeira(-9.9, -5.4, '#1f3a68', 3);
+  // O chão ondula: a tropa e as bases ficam logo acima dele.
+  c.alt = () => 0.3;
+  const fila = Object.entries(EXEMPLO[i]!).flatMap(([id, n]) => Array.from({ length: n }, () => id));
+  fila.forEach((id, n) => {
+    const [x, z] = [((n % 5) - 2) * 3.5, 2.6 - Math.floor(n / 5) * 3.5];
+    put(box(3, 0.06, 3, PESADOS.includes(id) ? '#c9a13b' : '#e6dfcb', 0.02), x, 0.3, z, c.g);
+    if (id === 'motorizada' || id === 'mecanizada' || id === 'blindada')
+      c.carro(id, x, z, 0.35, OURO, false, 2.5);
+    else if (id === 'artilharia') {
+      c.canhao(x, z, 0.5, OURO).scale.setScalar(1.35);
+      c.pelotao(x - 0.8, z + 0.5, 0.2, OURO, 2, 'parado', false);
+    } else c.pelotao(x, z + 0.1, 0.1, OURO, TUDO.find((t) => t.id === id)!.gente, 'parado', false);
+  });
+  for (let n = fila.length; n < 15; n++)
+    put(box(3, 0.03, 3, '#7fb35a', 0.02), ((n % 5) - 2) * 3.5, 0.28, 2.6 - Math.floor(n / 5) * 3.5, c.g);
+  olha(s, [0, 15, 17], [0, 0, -0.9], 33);
+}
 
 /** O quartel do jogador em três tamanhos. */
 function quartel(n: number, nomes = false, emPe = false) {

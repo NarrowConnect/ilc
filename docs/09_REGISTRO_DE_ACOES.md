@@ -1928,6 +1928,13 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 
 ---
 
+## 2027-01-02 — Plano único: bairro, Conflito refinado e Alto Comando
+
+- **Pedido do dono:** um PDF visual que junte o bairro, o Conflito refinado e o Alto Comando com os ministérios; depois da validação, um guia em `.md`.
+- **Decidido (dono):** tropa só com Democratas e com limite por patente; imposto 40/25/35 como proposta inicial. Como se chega ao Alto Comando, ele ainda vai explicar.
+- **Feito:** PDF de 43 páginas, com 12 pontos a confirmar ([doc 67](67_PLANO_UNICO.md)). As branches dos planos do bairro, do Conflito e do Governo foram juntadas nesta.
+- **Pendente:** validação dele. Nada foi programado, e a `main` não foi autorizada.
+
 ## Próximos passos (em ordem)
 
 1. Colocar o login nativo com Google no APK.

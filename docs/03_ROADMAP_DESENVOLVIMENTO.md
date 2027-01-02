@@ -388,6 +388,7 @@
 - [x] Pesquisa por aba no lugar do questionário (29/12/2026, [doc 60](60_PESQUISA_POR_ABA.md)).
 - [x] Menu da cidade, folha Mais em grupos e trabalho à vista (31/12/2026, [doc 62](62_MECANICAS_A_VISTA.md)).
 - [ ] Aba Governo que anda sozinha: plano em cinco etapas, à espera do dono (30/12/2026, [doc 61](61_PLANO_ABA_GOVERNO.md)).
+- [ ] Plano único com bairro, Conflito refinado, Alto Comando e ministérios: PDF à espera do dono (02/01/2027, [doc 67](67_PLANO_UNICO.md)).
 - [x] Simulações de 16, 30, 54, 120 e 365 dias. *(24/12/2026)*
 - [ ] Sete dias de teste com 6 a 10 pessoas e checklist de 12 itens.
 - [ ] Exames com dificuldade por patente, 12 ramos de pesquisa e contratos.

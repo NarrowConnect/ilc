@@ -14,76 +14,77 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 
 ## 2. Onde está cada coisa
 
-| Precisa de…                                               | Leia                                                                     |
-| --------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Regras de negócio (o que foi decidido no planejamento)    | `docs/01_PROJETO_NACAO_DIGITAL.md`                                       |
-| Stack, arquitetura, invariantes, segurança                | `docs/02_CONTEXTO_DESENVOLVIMENTO.md`                                    |
-| Fases, entregas, decisões pendentes                       | `docs/03_ROADMAP_DESENVOLVIMENTO.md`                                     |
-| Setup local, Easypanel, variáveis, CI                     | `docs/04_FASE0_SETUP.md`                                                 |
-| Deploy no Easypanel, passo a passo e operação             | `docs/11_DEPLOY_EASYPANEL.md`                                            |
-| Fase 1 (login, cidadania, carteira, renda)                | `docs/05_FASE1_IDENTIDADE_CARTEIRA.md`                                   |
-| Fase 2 (motor de recompensas)                             | `docs/06_FASE2_MOTOR_RECOMPENSAS.md`                                     |
-| Mundo 3D e editor                                         | `docs/07_MUNDO_PILOTO.md`                                                |
-| Sistema militar (Fase 7)                                  | `docs/08_DEFESA_SISTEMA_MILITAR.md`                                      |
-| Mini jogos (Quiz, Despacho, Memória) e conteúdo           | `docs/10_MINI_JOGOS.md`                                                  |
-| Quizzes, Academia, Biblioteca, exames e Copa              | `docs/12_QUIZZES_E_ACADEMIA.md`                                          |
-| Obras no terreno e aceleradores                           | `docs/13_OBRAS_E_ACELERADORES.md`                                        |
-| Empresas (CNE), produção e Mercado Nacional               | `docs/14_EMPRESAS_E_MERCADO.md`                                          |
-| Tributos das empresas (IC e ILE) e IPI                    | `docs/15_TRIBUTOS.md`                                                    |
-| Orçamento público e Portal da Transparência               | `docs/17_ORCAMENTO_PUBLICO.md`                                           |
-| Estabilidade econômica (inflação, faixas, eventos)        | `docs/18_ESTABILIDADE_ECONOMICA.md`                                      |
-| **Retrato geral do app (o que tem e o que falta)**        | `docs/22_ESTADO_ATUAL_DO_APLICATIVO.md` (e `.docx`)                      |
-| SIFT (ICF) e SRMC (PMC)                                   | `docs/26_SIFT_E_SRMC.md`                                                 |
-| Feed dos cidadãos (posts, moderação)                      | `docs/28_FEED.md`                                                        |
-| Modelos 3D de artista (glTF, otimização)                  | `docs/29_MODELOS_3D.md`                                                  |
-| Modelo 3D dos guardinhas no modo Conflito                 | `docs/30_MODELO_GUARDA_CONFLITO.md`                                      |
-| Copa Nacional de Inteligência                             | `docs/31_COPA_DE_INTELIGENCIA.md`                                        |
-| Projetos nacionais                                        | `docs/32_PROJETOS_NACIONAIS.md`                                          |
-| Conflito: guerra, comando e serviços militares            | `docs/33_CONFLITO.md`                                                    |
-| Plano do dia, próximo passo e fidelização                 | `docs/34_PLANO_FIDELIZACAO.md`                                           |
-| Layout: regras visuais e barra de notificações            | `docs/35_LAYOUT_REFINADO.md`                                             |
-| Avisos no celular e exportar configurações                | `docs/36_AVISOS_NO_CELULAR.md`                                           |
-| Eventos da Democracia e convocação no grupo               | `docs/37_EVENTOS_DA_DEMOCRACIA.md`                                       |
-| APK, Play Protect e desenvolvedor verificado              | `docs/38_APK_E_PLAY_PROTECT.md`                                          |
-| Jogo dos espiões: plano, etapas e serviço de salas        | `docs/39_PLANO_JOGO_ESPIOES.md`                                          |
-| **Alpha 1.0: valores, questionário e checklist**          | `docs/40_ALPHA_1_0.md`                                                   |
-| Novos mini jogos: plano por complexidade (proposta)       | `docs/41_PLANO_NOVOS_MINI_JOGOS.md`                                      |
-| Novos mini jogos: regras, telas e conferência             | `docs/42_ESTRUTURA_NOVOS_MINI_JOGOS.md`                                  |
-| Jogos de carreira: acesso, XP e o que falta               | `docs/43_JOGOS_DE_CARREIRA.md`                                           |
-| Sons: ambiente, momentos, toques e ajustes                | `docs/44_SONS.md`                                                        |
-| Microinterações e sensação de conquista                   | `docs/45_MICROINTERACOES.md`                                             |
-| Preços, equipe, níveis e habilidades dos funcionários     | `docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md`                                 |
-| Melhorias das empresas: plano e fase 1 programada         | `docs/47_PLANO_MELHORIAS_EMPRESAS.md`                                    |
-| **Guia de continuidade (conversa nova começa aqui)**      | `docs/48_GUIA_DE_CONTINUIDADE.md`                                        |
-| Miniaturas do bairro, promoção e serviços militares       | `docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`                           |
-| Revisão da experiência do jogador e atalhos do Mundo      | `docs/50_REVISAO_DE_UX.md`                                               |
-| Mecânicas à vista: menu da cidade, Mais e trabalho        | `docs/62_MECANICAS_A_VISTA.md`                                           |
-| Constituição para ler e hino                              | `docs/54_CONSTITUICAO_E_HINO.md`                                         |
-| Feira Nacional: fases, peças, ajudas e dificuldade        | `docs/55_FEIRA_NACIONAL.md`                                              |
-| Balões da Praça e peças comuns dos mapas de fases         | `docs/56_BALOES_DA_PRACA.md`                                             |
-| Cinco níveis e regras novas dos mini jogos                | `docs/63_NIVEIS_DOS_MINI_JOGOS.md`                                       |
-| Pesquisa por aba: perguntas, painel e nova rodada         | `docs/60_PESQUISA_POR_ABA.md`                                            |
-| Aba Governo: plano à espera de aprovação                  | `docs/61_PLANO_ABA_GOVERNO.md`                                           |
-| Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)   | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
-| Cidade com um bloco por cidadão (plano, a aprovar)        | `docs/58_PLANO_CIDADE_POR_BLOCOS.md`                                     |
-| Novo conceito: cidades que vivem (plano, a aprovar)       | `docs/65_NOVO_CONCEITO_CIDADES.md`                                       |
-| Conflito mais interativo (plano, a aprovar)               | `docs/59_PLANO_CONFLITO_INTERATIVO.md`                                   |
-| Conflito no novo conceito de jogo (plano, a aprovar)      | `docs/66_CONFLITO_NO_NOVO_CONCEITO.md`                                   |
-| Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |
-| Homologação (fila única, indicações ao SRMC)              | `docs/25_HOMOLOGACAO.md`                                                 |
-| Justiça cívica (ILC, SARC, SRR)                           | `docs/24_JUSTICA_CIVICA.md`                                              |
-| SNPP (votação popular, voto secreto)                      | `docs/23_SNPP_PARTICIPACAO_POPULAR.md`                                   |
-| Carreiras, XP, Academia e promoção                        | `docs/21_CARREIRAS_E_XP.md`                                              |
-| Pesquisa e Desenvolvimento (árvore, PP, efeitos)          | `docs/20_PESQUISA.md`                                                    |
-| Simulador de economia e relatório dos 30 dias             | `docs/19_SIMULADOR_ECONOMIA.md`                                          |
-| **Plano do que falta da Fase 5 e a Fase 6 completa**      | `docs/16_PLANO_FASES_5_E_6.md`                                           |
-| Histórico de ações e decisões                             | `docs/09_REGISTRO_DE_ACOES.md`                                           |
-| App antigo e keystore (sem segredos)                      | `docs/00_ILC_APP_ANTIGO.md`                                              |
-| PDFs de origem                                            | `docs/referencias/` (compilação, reformulação, sistema militar, quizzes) |
-| Protótipo de telas (19 telas)                             | `docs/prototipo/`                                                        |
-| Bairro que cresce: obras, porto, trem e aeroporto (plano) | `docs/52_PLANO_BAIRRO_QUE_CRESCE.md`                                     |
-| Bairro que cresce: etapas, situação e troca do mapa       | `docs/53_ETAPAS_DO_BAIRRO.md`                                            |
-| Manutenção do jogo durante o deploy                       | `docs/51_MANUTENCAO.md`                                                  |
+| Precisa de…                                                  | Leia                                                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Regras de negócio (o que foi decidido no planejamento)       | `docs/01_PROJETO_NACAO_DIGITAL.md`                                       |
+| Stack, arquitetura, invariantes, segurança                   | `docs/02_CONTEXTO_DESENVOLVIMENTO.md`                                    |
+| Fases, entregas, decisões pendentes                          | `docs/03_ROADMAP_DESENVOLVIMENTO.md`                                     |
+| Setup local, Easypanel, variáveis, CI                        | `docs/04_FASE0_SETUP.md`                                                 |
+| Deploy no Easypanel, passo a passo e operação                | `docs/11_DEPLOY_EASYPANEL.md`                                            |
+| Fase 1 (login, cidadania, carteira, renda)                   | `docs/05_FASE1_IDENTIDADE_CARTEIRA.md`                                   |
+| Fase 2 (motor de recompensas)                                | `docs/06_FASE2_MOTOR_RECOMPENSAS.md`                                     |
+| Mundo 3D e editor                                            | `docs/07_MUNDO_PILOTO.md`                                                |
+| Sistema militar (Fase 7)                                     | `docs/08_DEFESA_SISTEMA_MILITAR.md`                                      |
+| Mini jogos (Quiz, Despacho, Memória) e conteúdo              | `docs/10_MINI_JOGOS.md`                                                  |
+| Quizzes, Academia, Biblioteca, exames e Copa                 | `docs/12_QUIZZES_E_ACADEMIA.md`                                          |
+| Obras no terreno e aceleradores                              | `docs/13_OBRAS_E_ACELERADORES.md`                                        |
+| Empresas (CNE), produção e Mercado Nacional                  | `docs/14_EMPRESAS_E_MERCADO.md`                                          |
+| Tributos das empresas (IC e ILE) e IPI                       | `docs/15_TRIBUTOS.md`                                                    |
+| Orçamento público e Portal da Transparência                  | `docs/17_ORCAMENTO_PUBLICO.md`                                           |
+| Estabilidade econômica (inflação, faixas, eventos)           | `docs/18_ESTABILIDADE_ECONOMICA.md`                                      |
+| **Retrato geral do app (o que tem e o que falta)**           | `docs/22_ESTADO_ATUAL_DO_APLICATIVO.md` (e `.docx`)                      |
+| SIFT (ICF) e SRMC (PMC)                                      | `docs/26_SIFT_E_SRMC.md`                                                 |
+| Feed dos cidadãos (posts, moderação)                         | `docs/28_FEED.md`                                                        |
+| Modelos 3D de artista (glTF, otimização)                     | `docs/29_MODELOS_3D.md`                                                  |
+| Modelo 3D dos guardinhas no modo Conflito                    | `docs/30_MODELO_GUARDA_CONFLITO.md`                                      |
+| Copa Nacional de Inteligência                                | `docs/31_COPA_DE_INTELIGENCIA.md`                                        |
+| Projetos nacionais                                           | `docs/32_PROJETOS_NACIONAIS.md`                                          |
+| Conflito: guerra, comando e serviços militares               | `docs/33_CONFLITO.md`                                                    |
+| Plano do dia, próximo passo e fidelização                    | `docs/34_PLANO_FIDELIZACAO.md`                                           |
+| Layout: regras visuais e barra de notificações               | `docs/35_LAYOUT_REFINADO.md`                                             |
+| Avisos no celular e exportar configurações                   | `docs/36_AVISOS_NO_CELULAR.md`                                           |
+| Eventos da Democracia e convocação no grupo                  | `docs/37_EVENTOS_DA_DEMOCRACIA.md`                                       |
+| APK, Play Protect e desenvolvedor verificado                 | `docs/38_APK_E_PLAY_PROTECT.md`                                          |
+| Jogo dos espiões: plano, etapas e serviço de salas           | `docs/39_PLANO_JOGO_ESPIOES.md`                                          |
+| **Alpha 1.0: valores, questionário e checklist**             | `docs/40_ALPHA_1_0.md`                                                   |
+| Novos mini jogos: plano por complexidade (proposta)          | `docs/41_PLANO_NOVOS_MINI_JOGOS.md`                                      |
+| Novos mini jogos: regras, telas e conferência                | `docs/42_ESTRUTURA_NOVOS_MINI_JOGOS.md`                                  |
+| Jogos de carreira: acesso, XP e o que falta                  | `docs/43_JOGOS_DE_CARREIRA.md`                                           |
+| Sons: ambiente, momentos, toques e ajustes                   | `docs/44_SONS.md`                                                        |
+| Microinterações e sensação de conquista                      | `docs/45_MICROINTERACOES.md`                                             |
+| Preços, equipe, níveis e habilidades dos funcionários        | `docs/46_PLANO_FUNCIONARIOS_E_PRECOS.md`                                 |
+| Melhorias das empresas: plano e fase 1 programada            | `docs/47_PLANO_MELHORIAS_EMPRESAS.md`                                    |
+| **Guia de continuidade (conversa nova começa aqui)**         | `docs/48_GUIA_DE_CONTINUIDADE.md`                                        |
+| Miniaturas do bairro, promoção e serviços militares          | `docs/49_PLANO_BAIRRO_E_SERVICOS_MILITARES.md`                           |
+| Revisão da experiência do jogador e atalhos do Mundo         | `docs/50_REVISAO_DE_UX.md`                                               |
+| Mecânicas à vista: menu da cidade, Mais e trabalho           | `docs/62_MECANICAS_A_VISTA.md`                                           |
+| Constituição para ler e hino                                 | `docs/54_CONSTITUICAO_E_HINO.md`                                         |
+| Feira Nacional: fases, peças, ajudas e dificuldade           | `docs/55_FEIRA_NACIONAL.md`                                              |
+| Balões da Praça e peças comuns dos mapas de fases            | `docs/56_BALOES_DA_PRACA.md`                                             |
+| Cinco níveis e regras novas dos mini jogos                   | `docs/63_NIVEIS_DOS_MINI_JOGOS.md`                                       |
+| Pesquisa por aba: perguntas, painel e nova rodada            | `docs/60_PESQUISA_POR_ABA.md`                                            |
+| Aba Governo: plano à espera de aprovação                     | `docs/61_PLANO_ABA_GOVERNO.md`                                           |
+| Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)      | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
+| Cidade com um bloco por cidadão (plano, a aprovar)           | `docs/58_PLANO_CIDADE_POR_BLOCOS.md`                                     |
+| Novo conceito: cidades que vivem (plano, a aprovar)          | `docs/65_NOVO_CONCEITO_CIDADES.md`                                       |
+| Conflito mais interativo (plano, a aprovar)                  | `docs/59_PLANO_CONFLITO_INTERATIVO.md`                                   |
+| Conflito no novo conceito de jogo (plano, a aprovar)         | `docs/66_CONFLITO_NO_NOVO_CONCEITO.md`                                   |
+| **Plano único: bairro, Conflito e Alto Comando (a aprovar)** | `docs/67_PLANO_UNICO.md`                                                 |
+| Menu, aba Cidadão e "Para você hoje"                         | `docs/27_NAVEGACAO.md`                                                   |
+| Homologação (fila única, indicações ao SRMC)                 | `docs/25_HOMOLOGACAO.md`                                                 |
+| Justiça cívica (ILC, SARC, SRR)                              | `docs/24_JUSTICA_CIVICA.md`                                              |
+| SNPP (votação popular, voto secreto)                         | `docs/23_SNPP_PARTICIPACAO_POPULAR.md`                                   |
+| Carreiras, XP, Academia e promoção                           | `docs/21_CARREIRAS_E_XP.md`                                              |
+| Pesquisa e Desenvolvimento (árvore, PP, efeitos)             | `docs/20_PESQUISA.md`                                                    |
+| Simulador de economia e relatório dos 30 dias                | `docs/19_SIMULADOR_ECONOMIA.md`                                          |
+| **Plano do que falta da Fase 5 e a Fase 6 completa**         | `docs/16_PLANO_FASES_5_E_6.md`                                           |
+| Histórico de ações e decisões                                | `docs/09_REGISTRO_DE_ACOES.md`                                           |
+| App antigo e keystore (sem segredos)                         | `docs/00_ILC_APP_ANTIGO.md`                                              |
+| PDFs de origem                                               | `docs/referencias/` (compilação, reformulação, sistema militar, quizzes) |
+| Protótipo de telas (19 telas)                                | `docs/prototipo/`                                                        |
+| Bairro que cresce: obras, porto, trem e aeroporto (plano)    | `docs/52_PLANO_BAIRRO_QUE_CRESCE.md`                                     |
+| Bairro que cresce: etapas, situação e troca do mapa          | `docs/53_ETAPAS_DO_BAIRRO.md`                                            |
+| Manutenção do jogo durante o deploy                          | `docs/51_MANUTENCAO.md`                                                  |
 
 **Precedência das fontes** quando houver conflito: a decisão mais recente do dono vale mais que o registro (`09`), que vale mais que o roadmap (`03`), que vale mais que os PDFs. Veja também a seção 0 do `02`.
 

@@ -1,0 +1,136 @@
+// Cenas do plano único (doc 67), com os prédios do próprio Mundo: `?cena=min-saude`, `h-1`…
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { modelGeometry, siteKind } from '../../apps/web/src/world/models';
+import { box, cam, city, cyl, light, look, person, put, renderer, scene, sky } from './kit';
+
+const cena = new URLSearchParams(location.search).get('cena')!;
+cam.far = 400;
+const partes: THREE.BufferGeometry[] = [];
+/** Põe um modelo com o centro em (x, z). */
+const poe = (k: string, x: number, z: number, s = 1, mask = 0) => {
+  const g = modelGeometry(k, mask).clone();
+  g.computeBoundingBox();
+  const b = g.boundingBox!;
+  partes.push(
+    g
+      .translate(-(b.min.x + b.max.x) / 2, 0, -(b.min.z + b.max.z) / 2)
+      .scale(s, s, s)
+      .translate(x, 0, z),
+  );
+};
+const bandeira = (x: number, z: number, cor: string, h = 1.7) => {
+  put(cyl(0.025, 0.03, h, '#e8ebf0', 10), x, h / 2, z);
+  put(box(0.52, 0.32, 0.02, cor, 0.01), x + 0.28, h - 0.18, z);
+};
+const gente = (x: number, z: number, i: number, r = i * 1.3, alto = 0.5) => {
+  const p = person({
+    skin: ['#e0ac7e', '#8d5a3b', '#f0c8a0'][i % 3]!,
+    hair: ['#2b1d14', '#5a3a22', '#1c1c22'][i % 3]!,
+    shirt: ['#d8574a', '#4a7fc4', '#e5bc4b', '#4fa36a', '#f2f4f7'][i % 5]!,
+    pants: ['#2f3b52', '#6b5a48'][i % 2]!,
+  }) as unknown as THREE.Object3D | { g: THREE.Object3D };
+  const o = 'isObject3D' in p ? p : p.g;
+  const b = new THREE.Box3().setFromObject(o);
+  o.scale.multiplyScalar(alto / (b.max.y - b.min.y));
+  o.rotation.y = r;
+  put(o, x, 0.03, z);
+};
+const fundo = (z = -4.4) => {
+  for (let i = 0; i < 30; i++)
+    poe(
+      ['arvore', 'casa', 'arvore', 'sobrado', 'pinheiro'][i % 5]!,
+      -14 + (i % 15) * 2,
+      z - Math.floor(i / 15) * 2.2,
+    );
+};
+const piso = (w = 7, d = 5) => put(box(w, 0.05, d, '#d9d3c4', 0.02), 0, 0, 0.6);
+
+sky('#8fcff0', '#e4f4f4');
+put(box(400, 0.3, 400, '#8fc866', 0.02), 0, -0.165, 0);
+light([7, 13, 10], 12, [0, 0, 0]);
+
+/** Ministério, a cor dele e o prédio do setor ao lado. */
+const MIN: Record<string, [string, string, number]> = {
+  economia: ['#e5bc4b', 'banco_central', 1],
+  defesa: ['#5b6b7f', 'quartel', 0.72],
+  ciencia: ['#8a6fc9', 'laboratorio', 1.1],
+  infra: ['#e08a3c', 'terminal_onibus', 0.8],
+  educacao: ['#4a7fc4', 'escola', 1.05],
+  saude: ['#d8574a', 'hospital', 0.95],
+  exterior: ['#4fa36a', 'palacio', 0.8],
+  verdade: ['#d46a9c', 'congresso', 0.75],
+};
+const CENAS: Record<string, () => void> = {
+  'h-1': () => {
+    // A cidade sem hospital: moradores e o prefeito no terreno vazio.
+    for (const [x, z] of [
+      [-3.4, -1.6],
+      [3.3, -1.5],
+      [-3.6, 1.1],
+      [3.6, 1.2],
+    ] as const)
+      poe('casa', x, z, 1.15);
+    put(box(3.6, 0.04, 2.6, '#c9a876', 0.02), 0, 0.01, -0.5);
+    for (const x of [-1.8, 1.8])
+      for (const z of [-1.7, 0.7]) put(cyl(0.04, 0.04, 0.5, '#e8ebf0', 8), x, 0.25, z);
+    for (let i = 0; i < 7; i++) gente(-1.5 + i * 0.5, 1.6 + (i % 2) * 0.35, i, Math.PI, 0.62);
+    gente(0, 0.7, 4, 0, 0.72);
+    fundo();
+    look([2.6, 3.4, 7.2], [0, 0.35, 0], 34);
+  },
+  'h-2': () => {
+    piso();
+    poe('tribunal', 0, -0.6, 1.25);
+    bandeira(-2, 1.4, '#c77a1e', 2);
+    bandeira(2, 1.4, '#c77a1e', 2);
+    gente(-0.35, 1.9, 2, 1.2, 0.62);
+    gente(0.35, 1.9, 4, -1.2, 0.62);
+    fundo();
+    look([3.4, 3.1, 7.4], [0, 0.7, 0], 32);
+  },
+  'h-3': () => ministerio('saude'),
+  'h-4': () => {
+    piso();
+    poe('palacio', 0, -0.6, 1.3);
+    for (const x of [-2.4, -1.5, 1.5, 2.4]) bandeira(x, 1.7, '#1f3a68', 2);
+    for (const x of [-1, 1]) gente(x, 1.9, 2, 0, 0.62);
+    fundo();
+    look([3.2, 3.3, 7.6], [0, 0.85, 0], 36);
+  },
+  'h-5': () => {
+    put(box(4.4, 0.05, 3.4, '#c9a876', 0.02), 0, 0, 0);
+    poe(siteKind('hospital', 2), 0, 0, 1.25);
+    poe('grua', -2.5, -1, 1);
+    for (let i = 0; i < 5; i++) gente(-1.6 + i * 0.8, 2.1, i, 0.3 * i, 0.58);
+    fundo();
+    look([3, 3.3, 7.4], [0, 0.7, 0], 33);
+  },
+  'h-6': () => {
+    piso(6, 4.4);
+    poe('hospital', 0, -0.2, 1.25);
+    poe('arvore', -2.6, 0.8);
+    poe('arvore', 2.6, 0.8);
+    for (let i = 0; i < 8; i++) gente(-1.75 + i * 0.5, 2.1 + (i % 2) * 0.4, i, 0, 0.58);
+    fundo();
+    look([2.8, 3.1, 7.4], [0, 0.7, 0], 33);
+  },
+};
+function ministerio(id: string) {
+  const [cor, k, s] = MIN[id]!;
+  piso(7.4, 4.6);
+  poe('ministerio', -1.7, -0.2, 1.1);
+  poe(k, 1.7, -0.3, s);
+  bandeira(-3, 1.9, cor, 1.9);
+  bandeira(0, 1.9, cor, 1.9);
+  for (let i = 0; i < 5; i++) gente(-2.1 + i * 0.95, 2.3 + (i % 2) * 0.3, i, 0.4 * i, 0.5);
+  fundo();
+  look([3.2, 3.5, 7.8], [0, 0.55, 0.1], 32);
+}
+if (cena.startsWith('min-')) ministerio(cena.slice(4));
+else CENAS[cena]!();
+const m = new THREE.Mesh(mergeGeometries(partes, false)!, city);
+m.castShadow = m.receiveShadow = true;
+scene.add(m);
+renderer.render(scene, cam);
+document.title = 'pronto';
