@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { modelGeometry, siteKind } from '../../apps/web/src/world/models';
-import { box, cam, city, cyl, light, look, person, put, renderer, scene, sky } from './kit';
+import { ball, box, cam, city, cyl, light, look, person, put, renderer, scene, sky } from './kit';
 
 const cena = new URLSearchParams(location.search).get('cena')!;
 cam.far = 400;
@@ -61,6 +61,14 @@ const MIN: Record<string, [string, string, number]> = {
   exterior: ['#4fa36a', 'palacio', 0.8],
   verdade: ['#d46a9c', 'congresso', 0.75],
 };
+/** Cor da bandeira e da camisa de cada esquadrão. */
+const SQUADS: [string, number][] = [
+  ['#d8574a', 0],
+  ['#4a7fc4', 1],
+  ['#e5bc4b', 2],
+  ['#4fa36a', 3],
+  ['#f2f4f7', 4],
+];
 const CENAS: Record<string, () => void> = {
   'h-1': () => {
     // A cidade sem hospital: moradores e o prefeito no terreno vazio.
@@ -161,6 +169,46 @@ const CENAS: Record<string, () => void> = {
     for (const x of [-2.6, 2.6]) bandeira(x, 0.9, '#1f3a68', 2.1);
     fundo();
     look([2.4, 3.1, 7.4], [0, 0.6, 0.5], 33);
+  },
+  // Esquadrões: cada um com a cor da bandeira nas camisas (o resto de `i` por 5 escolhe a camisa).
+  'sq-praca': () => {
+    piso(9, 5.6);
+    poe('congresso', 0, -2, 0.9);
+    SQUADS.forEach(([cor, camisa], k) => {
+      const x = -3.4 + k * 1.7;
+      put(box(1.2, 0.14, 0.9, '#f2f4f7', 0.02), x, 0.09, 0.3);
+      bandeira(x - 0.25, 0.3, cor, 2.3);
+      for (let i = 0; i < 4; i++)
+        gente(x - 0.42 + (i % 2) * 0.6, 1.5 + Math.floor(i / 2) * 0.6, camisa + 5 * i, 0.3 * (i - 1), 0.72);
+    });
+    fundo(-5);
+    look([2.8, 3.5, 8.4], [0, 0.7, 0.2], 36);
+  },
+  'sq-obra': () => {
+    put(box(4.8, 0.05, 3.6, '#c9a876', 0.02), 0, 0, 0);
+    poe(siteKind('hospital', 2), 0, -0.3, 1.25);
+    poe('grua', -2.6, -1, 1);
+    bandeira(2.1, 1.5, SQUADS[0]![0], 2);
+    for (let i = 0; i < 5; i++) {
+      const x = -1.7 + i * 0.75;
+      gente(x, 1.9 + (i % 2) * 0.25, SQUADS[0]![1] + 5 * i, Math.PI / 2, 0.75);
+      put(box(0.42, 0.1, 0.2, '#b98a52', 0.01), x + 0.24, 0.42, 1.95 + (i % 2) * 0.25);
+    }
+    fundo();
+    look([2.6, 2.8, 6.9], [0.1, 0.65, 0.2], 33);
+  },
+  'sq-bloco': () => {
+    put(box(6, 0.05, 4.4, '#a8d57c', 0.02), 0, 0, 0.2);
+    poe('sobrado', -1.3, -0.6, 1.3);
+    poe('casa', 1.3, -0.6, 1.2);
+    for (let i = 0; i < 6; i++) {
+      put(ball(0.13, ['#d8574a', '#e5bc4b', '#d46a9c'][i % 3]!), -2.3 + i * 0.9, 0.24, 1.15);
+      put(cyl(0.02, 0.02, 0.2, '#4f9a3f', 6), -2.3 + i * 0.9, 0.1, 1.15);
+    }
+    bandeira(2.6, 0.9, SQUADS[1]![0], 1.9);
+    for (let i = 0; i < 4; i++) gente(-1.8 + i * 1.1, 1.75, SQUADS[1]![1] + 5 * i, Math.PI, 0.75);
+    fundo();
+    look([2.4, 2.9, 6.8], [0, 0.55, 0.2], 33);
   },
 };
 function ministerio(id: string) {

@@ -20,7 +20,7 @@ const extra = `<style>
 .poder td{padding-top:2.5mm;padding-bottom:2.5mm;font-size:12.3pt}.poder td:first-child{width:64mm;font-weight:700}.poder td:nth-child(2){width:128mm}
 .mapa td:first-child{font-weight:700;width:56mm}.mapa td{padding-top:2.5mm;padding-bottom:2.5mm;font-size:12.3pt}
 .choque td{padding-top:2.6mm;padding-bottom:2.6mm;font-size:12pt}.choque td:first-child{width:40mm;font-weight:700}.choque td:nth-child(2){width:96mm}
-.ordem td:nth-child(2){width:58mm!important}.ordem td:nth-child(4){width:82mm!important}
+.pediu{margin-top:4mm}.pediu td{padding-top:2.5mm;padding-bottom:2.5mm}.pediu td:last-child{white-space:nowrap;padding-right:0}.ordem{margin-top:4mm}.ordem td{padding-top:1.4mm!important;padding-bottom:1.4mm!important}.ordem td:nth-child(2){width:58mm!important}.ordem td:nth-child(4){width:82mm!important}
 .precos td{padding-top:1.7mm;padding-bottom:1.7mm}.duo{display:grid;grid-template-columns:1fr 1fr;gap:10mm}
 .lim td{padding-top:3.2mm;padding-bottom:3.2mm;font-size:14pt}.lim td:first-child{font-weight:700}
 .seis6 img{height:44mm}.larga.baixa6{height:98mm}.dec{margin-top:3mm!important}.dec td{padding-top:1.75mm!important;padding-bottom:1.75mm!important}.dec td:nth-child(2){width:62mm!important}</style>`;
@@ -44,9 +44,9 @@ const MINISTERIOS = [
   ['verdade', 'Ministério da Verdade', 'Notícias oficiais e o ILC, pelas regras do jogo.'],
 ];
 const paginas = [
-  `${extra}<div class="capa">${img('capa-cc')}<div><h1>Nação Digital: o plano em um só lugar</h1><p class="sub">O bairro, o Conflito na versão 4 e o Alto Comando com os ministérios, juntos. Plano para você validar. Nada disto está no jogo ainda.</p></div></div>`,
+  `${extra}<div class="capa">${img('capa-cc')}<div><h1>Nação Digital: o plano em um só lugar</h1><p class="sub">O bairro, o Conflito, o Alto Comando com os ministérios, as conversas e os esquadrões, juntos. Plano para você validar. Nada disto está no jogo ainda.</p></div></div>`,
 
-  `${topo('O jogo inteiro em uma página', 'Três partes que se ajudam. Cada uma tem quem cuida dela.')}
+  `${topo('O jogo inteiro em uma página', 'Três partes que se ajudam. As conversas e os esquadrões juntam as pessoas em todas elas.')}
    <div class="tres3">${[
      [
        'vida',
@@ -94,7 +94,13 @@ const paginas = [
          'Três caminhos, cinco cadeiras e a eleição passo a passo',
          'PG_CARGO',
        ],
+       [
+         'Chat de amigos e seguidores, chat do esquadrão e esquadrões mais visíveis',
+         'Parte 4, nova nesta versão',
+         'PG_GRUPO',
+       ],
      ],
+     'pediu',
    )}
    ${nota('<b>Para comentar:</b> diga o número da página, que está no rodapé, e o que mudar. Pode ser por partes, na ordem que quiser.')}`,
 
@@ -376,7 +382,7 @@ const paginas = [
 
   fones(
     'Como as esferas conversam',
-    'Uma conversa por estado, com ofícios dentro dela.',
+    'Uma conversa por estado, com ofícios dentro dela. A dos amigos e a do esquadrão estão na Parte 4.',
     `${tab(
       ['Ferramenta', 'Para que serve'],
       [
@@ -551,7 +557,182 @@ const paginas = [
    )}
    ${nota(`Prefeitos e governadores ainda não foram definidos por você. A mesma eleição pode servir para eles depois, com voto só de quem mora no lugar. ${conf}`)}`,
 
-  `${topo('Onde o novo mexe com o que você já tinha decidido', 'Sete pontos, com o que recomendo em cada um.')}
+  parte(
+    4,
+    'Conversas e esquadrões',
+    'Falar com os amigos, combinar com o grupo e mostrar a todos o que ele fez.',
+    'sq-praca',
+  ),
+
+  fones(
+    'Três conversas em um lugar só',
+    'Um botão de conversa no alto do Início, com o número de mensagens novas.',
+    `${tab(
+      ['Conversa', 'Quem participa', 'Para que serve'],
+      [
+        ['<b>Amigos</b>', 'Você e uma pessoa', 'Conversar, chamar para a batalha e pedir ajuda no bloco'],
+        ['<b>Esquadrão</b>', 'Até 10 pessoas do grupo', 'Combinar a ação da semana'],
+        ['<b>Governo</b>', 'Quem está no cargo', 'A conversa entre as esferas, que já estava no plano'],
+      ],
+      'curta',
+    )}
+    ${lista([
+      'O visual é um só. Quem aprende uma, sabe usar as três.',
+      'Quem não tem cargo nem vê a aba Governo.',
+      `O botão também fica na folha Mais. ${conf}`,
+    ])}`,
+    ['n-conversas', 'Conversas'],
+  ),
+
+  fones(
+    'Amigos e seguidores',
+    'O jogo já tem Seguir. O chat usa isso.',
+    `<h3>Amigo é quem você segue e segue você ${conf}</h3><p>Entre amigos, a conversa abre direto.</p>
+     <h3>Seguidor manda um pedido</h3>${lista([
+       'Ele escreve uma mensagem só, e você aceita ou recusa.',
+       'Enquanto você não aceita, ele não pode mandar outra.',
+       'Quem não segue você não consegue escrever.',
+     ])}
+     <h3>Mais do que texto</h3><p>Dá para mandar um convite de batalha, o seu bloco ou uma obra. A pessoa toca e vai direto para lá.</p>`,
+    ['n-amigo', 'Conversa com um amigo'],
+    ['n-pedidos', 'Pedidos'],
+  ),
+
+  fones(
+    'O chat do esquadrão',
+    'O grupo combina ali e age dali mesmo.',
+    `${lista([
+      'No alto fica presa a <b>ação da semana</b>, com quanto falta.',
+      'O jogo avisa na conversa quando alguém ajuda.',
+      'Um chamado, uma obra ou uma batalha aparecem com o botão para entrar.',
+      'Quem entra no grupo vê a conversa só a partir daquele dia.',
+      'Quem lidera pode apagar mensagem e silenciar alguém por um dia.',
+    ])}
+    <h3>Aviso no celular</h3><p>Cada conversa pode ser silenciada. O aviso diz só “Mensagem nova no seu esquadrão”, sem nome e sem texto.</p>`,
+    ['n-sqchat', 'Chat do esquadrão'],
+  ),
+
+  `${topo('Conversar com segurança', `Chat é o que mais pede cuidado em um jogo. Isto entra junto, no primeiro dia. ${conf}`)}
+   ${tab(
+     ['Cuidado', 'Como funciona'],
+     [
+       ['Bloquear', 'Um toque. A pessoa não escreve mais e não fica sabendo'],
+       ['Denunciar', 'Vai para a moderação que já existe, com as mensagens que você escolher'],
+       ['Filtro de palavras', 'O mesmo do Feed, antes de a mensagem sair'],
+       ['Quem lê', 'A equipe só abre o que for denunciado, e a abertura fica registrada'],
+       ['Mensagem demais', 'Limite por minuto e por dia, contra propaganda e robô'],
+       ['Só texto no começo', 'Sem foto, áudio ou link de fora'],
+       ['Dinheiro e golpe', 'Não dá para mandar Democratas pelo chat. Negócio é só no Mercado'],
+       ['Tempo guardado', 'Mensagens somem depois de 90 dias'],
+     ],
+     'mapa',
+   )}
+   ${nota('O chat não é secreto como o do WhatsApp: as mensagens ficam no servidor do jogo. Isso será dito à pessoa na primeira vez.')}`,
+
+  `${topo('Os esquadrões hoje e com o plano', 'Hoje o esquadrão quase não aparece. Ele fica escondido dentro da aba Cidadão.')}
+   ${tab(
+     ['', 'Hoje', 'Com o plano'],
+     [
+       [
+         'Onde aparece',
+         'Uma tela em Cidadão e na folha Mais',
+         'No Mundo, no Feed, nas obras, no Conflito e no perfil',
+       ],
+       ['O que conta', 'Só dias completos no plano do dia', 'Também obras, chamados, batalhas e visitas'],
+       ['Identidade', 'Um nome', 'Nome, bandeira e cor, de listas prontas'],
+       ['Para quem é de fora', 'Nome e números, e só dos abertos', 'Uma página com o que o grupo fez'],
+       ['Conversa', 'Não tem', 'Chat do esquadrão'],
+       ['Prêmio', 'Aceleradores pela meta da semana', 'O mesmo, mais placas e enfeites. Sem Đ'],
+     ],
+     'tres hoje',
+   )}
+   ${nota('Continua igual: até 10 pessoas, um esquadrão por cidadão, aberto ou com código.')}`,
+
+  `${topo('Ações em que o esquadrão ajuda', 'Tudo isto já existe ou já está no plano. O que muda é o grupo aparecer.')}
+   ${cartoes(
+     [
+       ['sq-obra', 'Obras da cidade', 'O grupo leva material e vê a barra subir.'],
+       ['paz3', 'Chamados e crises', 'Saúde, coleta, transporte e socorro.'],
+       ['h-batalha', 'Frente de guerra', 'As vitórias de todos se somam na mesma província.'],
+       ['r-depois', 'Reconstrução', 'Depois da guerra, as casas voltam.'],
+       ['sq-bloco', 'Cuidar de blocos', 'Visitar e ajudar quem está precisando.'],
+       ['min-ciencia', 'Projetos nacionais', 'Contribuir com pesquisa e grandes projetos.'],
+     ],
+     'g3 seis6',
+   )}
+   ${linhas('Ninguém precisa jogar na mesma hora. Cada um faz a sua parte quando pode, e o grupo soma.')}`,
+
+  fones(
+    'O esquadrão aparece na obra',
+    'Hoje a obra mostra as pessoas que ajudam. Agora mostra também o grupo.',
+    `${lista([
+      'Ao tocar na obra, a pessoa vê os esquadrões que já ajudaram.',
+      '<b>Ajudar com o meu esquadrão</b> já conta para os dois.',
+      'Quem joga sozinho aparece na soma dos cidadãos.',
+      'A <b>placa</b> da obra pronta, que já existe, passa a trazer os esquadrões.',
+    ])}
+    <h3>A página do esquadrão</h3>${lista([
+      'Mostra as ações da semana e as placas.',
+      'Qualquer pessoa pode abrir, a partir da obra, do Feed ou do perfil.',
+      'Os nomes dos membros só aparecem para o grupo, como hoje.',
+    ])}`,
+    ['n-sqobra', 'Obra'],
+    ['n-esquadrao', 'Página do esquadrão'],
+  ),
+
+  `${larga('A Praça dos Esquadrões', `Um lugar no centro da cidade, com as bandeiras dos grupos que mais variaram as ações na semana. ${conf}`, 'sq-praca', '', 'media')}
+   ${lista([
+     'Cinco bandeiras por semana. Tocar em uma abre a página do grupo.',
+     'Quem esteve em uma semana dá lugar a outro na seguinte, para todos terem a vez.',
+     'Não é um ranking de quem tem mais: vale fazer coisas diferentes, e um grupo de três pessoas também chega lá.',
+   ])}`,
+
+  fones(
+    'Onde mais ele aparece',
+    'Sem encher a tela de ninguém.',
+    `${tab(
+      ['Lugar', 'O que mostra'],
+      [
+        ['<b>Início</b>', 'Uma linha com a ação da semana e quanto falta'],
+        ['<b>Feed</b>', 'Uma publicação por dia, no máximo, quando o grupo termina algo grande'],
+        ['<b>Mundo</b>', 'Bandeira na obra, placa no prédio e a Praça'],
+        ['<b>Conflito</b>', 'Bandeira na província em que o grupo está lutando'],
+        ['<b>Perfil</b>', 'Nome e cor do esquadrão, se a pessoa permitir'],
+        ['<b>Mais</b>', 'Lista do que os esquadrões acabaram de fazer'],
+      ],
+      'curta',
+    )}
+    ${lista(['Quem lidera decide se o grupo aparece para fora. Esquadrão fechado começa escondido.'])}`,
+    ['n-esquadroes', 'Esquadrões'],
+  ),
+
+  `${topo('A ação da semana', `Toda segunda, o grupo escolhe em que vai ajudar. ${conf}`)}
+   <div class="tres3">${[
+     [
+       'sq-praca',
+       '1. Escolher',
+       ['O jogo sugere três ações, conforme o que a cidade precisa.', 'Os membros votam até o fim do dia.'],
+     ],
+     [
+       'sq-obra',
+       '2. Ajudar',
+       ['Cada ajuda soma, grande ou pequena.', 'A meta depende de quantas pessoas estão ativas.'],
+     ],
+     [
+       'sq-bloco',
+       '3. Comemorar',
+       ['Quem ajudou recebe uma parcela de acelerador.', 'O grupo ganha a placa e enfeites para a bandeira.'],
+     ],
+   ]
+     .map(([f, t, l]) => `<div>${img(f, t)}<h3>${t}</h3>${lista(l)}</div>`)
+     .join('')}</div>
+   ${lista([
+     'A meta de 15 dias completos continua, com o mesmo prêmio.',
+     'Não completou? Ninguém perde nada, e o que foi entregue já ajudou a cidade.',
+     'Nenhum esquadrão ataca ou atrapalha outro.',
+   ])}`,
+
+  `${topo('Onde o novo mexe com o que você já tinha decidido', 'Oito pontos, com o que recomendo em cada um.')}
    ${tab(
      ['Assunto', 'O choque', 'Recomendo'],
      [
@@ -586,6 +767,11 @@ const paginas = [
          'O ministério cuida das regras e notícias. Não vê nem muda a nota de ninguém',
        ],
        [
+         'Esquadrão',
+         'Nasceu sem conversa, sem aparecer para fora e sem ranking',
+         'Ganha chat e página pública. Segue sem ranking, e com os nomes só para o grupo',
+       ],
+       [
          'Administração',
          'Você tinha deixado para um plano separado, depois',
          'O desenho entra aqui. Programar fica mais para o fim',
@@ -611,33 +797,39 @@ const paginas = [
          'Comandar é divertido no celular simples',
        ],
        ['3', 'Cidade nova', 'Centro, costa, três tamanhos de bloco e a mudança', 'Ninguém perdeu nada'],
-       ['4', 'Quartel', 'Treino só com Democratas e limite por patente', 'O preço está justo para o Soldado'],
-       ['5', 'Meu bloco completo', 'Coleta, cuidado, índices, estilos e visitas', 'O jogo segue leve'],
        [
-         '6',
+         '4',
+         'Conversas e esquadrões',
+         'Chats, página do esquadrão, ação da semana e placas',
+         'A moderação dá conta',
+       ],
+       ['5', 'Quartel', 'Treino só com Democratas e limite por patente', 'O preço está justo para o Soldado'],
+       ['6', 'Meu bloco completo', 'Coleta, cuidado, índices, estilos e visitas', 'O jogo segue leve'],
+       [
+         '7',
          'Governo que anda',
          'Semana automática, painel e Alto Comando pelo .env e por nomeação',
          'Você consegue pausar e mudar tudo',
        ],
        [
-         '7',
+         '8',
          'Ministérios',
          'Os oito, com ministros e metas. Primeira eleição do Alto Comando',
          'Uma proposta vai do começo ao fim',
        ],
        [
-         '8',
+         '9',
          'Três cidades',
          'Prefeitos, governadores, ofícios e pedidos',
          'Você definiu como se escolhem prefeito e governador',
        ],
        [
-         '9',
+         '10',
          'Conflito completo',
          'Mapa vivo, árvore, bases, Marinha e Aeronáutica',
          'As batalhas estão equilibradas',
        ],
-       ['10', 'Nação no mundo', 'Crises, tratados e território novo', 'Há mais de uma cidade viva'],
+       ['11', 'Nação no mundo', 'Crises, tratados e território novo', 'Há mais de uma cidade viva'],
      ],
      'etapas ordem',
    )}
@@ -651,7 +843,7 @@ const paginas = [
        ['22', 'Estados', 'Três: Oeste, Centro e Leste'],
        ['23', 'Ministro e dinheiro', 'Propõe, o Alto Comando autoriza e o jogo paga'],
        ['24', 'Administrador e Alto Comando', 'Papéis separados'],
-       ['25', 'Ordem', 'As dez etapas da página anterior'],
+       ['25', 'Ordem', 'As onze etapas da página anterior'],
        ['26', 'Cadeiras', 'Cinco: uma do .env, duas nomeadas e duas eleitas'],
        ['27', 'Tempo no cargo', 'O do .env não vence. Nomeado, 90 dias. Eleito, 60 dias'],
        ['28', 'Candidato', '30 dias de cidadania, 15 dias jogados no mês e sem advertência'],
@@ -659,6 +851,20 @@ const paginas = [
        ['30', 'Guerra e gasto grande', 'Pedem três das cinco cadeiras'],
      ].map((l) => [...l, '<i class="cx"></i>Concordo <i class="cx"></i>Mudar']),
      'dec',
+   )}`,
+
+  `${topo('Conversas e esquadrões: pontos 31 a 36', 'Os últimos. Responda só o que quer mudar.')}
+   ${tab(
+     ['', 'Assunto', 'O que está no plano', ''],
+     [
+       ['31', 'Amigo', 'Quem você segue e segue você. Seguidor manda um pedido'],
+       ['32', 'Regras do chat', 'Só texto, 90 dias guardado, e a equipe só lê o que for denunciado'],
+       ['33', 'Esquadrão para fora', 'Mostra as ações e a bandeira. Os nomes, só para o grupo'],
+       ['34', 'Praça dos Esquadrões', 'Cinco por semana, em rodízio e sem ranking'],
+       ['35', 'Ação da semana', 'O grupo escolhe entre três, e todos que ajudam ganham'],
+       ['36', 'Prêmio do esquadrão', 'Acelerador, placa e enfeite. Nunca Đ'],
+     ].map((l) => [...l, '<i class="cx"></i>Concordo <i class="cx"></i>Mudar']),
+     'dec dec2',
    )}
    ${nota('Com o seu sim, escrevo o guia em .md, com o bairro em detalhe e o caminho até a produção.')}`,
 ];
@@ -681,6 +887,7 @@ const PG = {
   PG_LIMITE: `${limite} a ${limite + 2}`,
   PG_ALTO: `${alto} a ${acha('E se ninguém estiver')}`,
   PG_CARGO: `${acha('Como alguém se torna')} a ${acha('Para a eleição ser justa')}`,
+  PG_GRUPO: `${acha('Conversas e esquadrões')} a ${acha('A ação da semana')}`,
   PG_PONTOS: `${pontos} e ${pontos + 1}`,
 };
 for (const [i, p] of paginas.entries()) paginas[i] = p.replace(/PG_[A-Z]+/g, (k) => PG[k] ?? k);
@@ -689,6 +896,6 @@ process.stdout.write(`Da versão 4 ficaram de fora: ${fora.map((f) => f.join(' '
 await grava(
   paginas,
   'Nação Digital: o plano em um só lugar',
-  'Nação Digital · Plano único · versão 2 · 01/01/2027',
+  'Nação Digital · Plano único · versão 3 · 01/01/2027',
 );
 if (process.exitCode) process.stdout.write('\nAlguma página passou do rodapé.\n');

@@ -134,3 +134,58 @@
   background: #1c2532;
   color: var(--muted);
 }
+
+/* Conversas e esquadrões (Parte 4). */
+.u-abas {
+  display: flex;
+  gap: 8px;
+}
+.u-abas span {
+  flex: 1;
+  padding: 10px 4px;
+  border-radius: 12px;
+  background: #1c2532;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.u-abas .on {
+  background: #f2f4f7;
+  color: #10151d;
+}
+.u-nova {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #10151d;
+  font-size: 14px;
+  font-weight: 800;
+}
+.u-band {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  color: #fff;
+}
+.u-par {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.u-chat .sis {
+  justify-self: center;
+  max-width: none;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+}

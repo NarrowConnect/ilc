@@ -1936,6 +1936,7 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Retorno do dono, no mesmo dia:** gostou bastante do Conflito até a versão 4; o estranho foi o encaixe com o novo conceito. Pediu para rever os planos mais recentes e disse que o PDF pode ser grande.
 - **Decidido (dono), 22:30:** o Alto Comando tem um definido por ele no `.env`, outros tornados pela administração e uma parte por eleição. Entrou no plano com cadeiras, prazos e passo a passo, tudo a confirmar.
 - **Versão 2 do PDF (118 páginas):** a versão 4 do Conflito entra inteira, só com os dois ajustes dele (treino só com Democratas e limite por patente). Saiu o encaixe do doc 66.
+- **Pedido do dono, 22:49:** versão 3 com chat de seguidores e amigos, chat do esquadrão e mais visibilidade para os esquadrões. Entrou como Parte 4 do PDF, agora com 130 páginas e 36 pontos a confirmar.
 - **Pendente:** ele vai revisar e comentar. Nada foi programado, e a `main` não foi autorizada.
 
 ## Próximos passos (em ordem)

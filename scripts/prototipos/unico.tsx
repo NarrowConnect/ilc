@@ -43,6 +43,37 @@ const Linha = ({ i, t, s, d, v }: { i: ReactNode; t: string; s: string; d?: Reac
     {d}
   </div>
 );
+const Faixa = ({ cor, s = 52 }: { cor: string; s?: number }) => (
+  <span className="u-band" style={{ background: cor, width: s, height: s }}>
+    <I.Flag size={s / 2} />
+  </span>
+);
+const Aba = ({ on }: { on: number }) => (
+  <div className="u-abas">
+    {['Amigos', 'Esquadrão', 'Governo'].map((t, i) => (
+      <span key={t} className={i === on ? 'on' : ''}>
+        {t}
+      </span>
+    ))}
+  </div>
+);
+const Pessoa = ({ r, n, s, d }: { r: string; n: string; s: string; d?: ReactNode }) => (
+  <div className="g-ln">
+    <span className="g-rosto">{r}</span>
+    <span className="grow">
+      <b>{n}</b>
+      <small>{s}</small>
+    </span>
+    {d}
+  </div>
+);
+const Escreve = () => (
+  <div className="cta u-escreve">
+    <span>Mensagem</span>
+    <I.CirclePlus size={24} />
+    <I.Send size={24} />
+  </div>
+);
 const Vagas = ({ usa, de, quem }: { usa: number; de: number; quem: string }) => (
   <div className="u-vagas">
     <span>
@@ -273,6 +304,211 @@ const telas: Record<string, () => ReactNode> = {
       <Linha i={<I.Target />} t="Vira a meta de todos" s="Jogos e Chamados de saúde aparecem no plano" />
       <div className="cta">
         <Button block>Definir a prioridade</Button>
+      </div>
+    </Janela>
+  ),
+  conversas: () => (
+    <Janela t="Conversas" sub="Amigos, esquadrão e governo">
+      <Aba on={0} />
+      <Linha
+        i={<I.MailQuestion />}
+        t="Pedidos de conversa"
+        s="2 pessoas que seguem você"
+        d={<span className="u-nova">2</span>}
+      />
+      <h3>Amigos</h3>
+      <Pessoa r="LM" n="Lia M." s="Bora atacar a Marca do Ocidente?" d={<span className="u-nova">3</span>} />
+      <Pessoa r="RC" n="Rui C." s="Ajudei no seu jardim hoje" d={<small>20:14</small>} />
+      <Pessoa r="TA" n="Téo A." s="Você: valeu pela tábua!" d={<small>ontem</small>} />
+      <h3>Esquadrão</h3>
+      <div className="g-ln">
+        <Faixa cor="#d8574a" s={58} />
+        <span className="grow">
+          <b>Guardiões do Vale</b>
+          <small>Bia N.: faltam 40 tábuas para a obra</small>
+        </span>
+        <span className="u-nova">8</span>
+      </div>
+      <div className="cta">
+        <Button block>Nova conversa</Button>
+      </div>
+    </Janela>
+  ),
+  amigo: () => (
+    <Janela t="Lia M." sub="Vocês se seguem">
+      <div className="u-chat">
+        <div>
+          <p>Oi! Vi que você chegou a Sargento. Parabéns!</p>
+        </div>
+        <div className="eu">
+          <p>Valeu! Agora levo três pelotões.</p>
+        </div>
+        <div>
+          <p>Bora atacar a Marca do Ocidente?</p>
+        </div>
+        <div className="of">
+          <I.Swords size={24} />
+          <span>
+            <b>Convite para a batalha</b>
+            <small>Destruir o depósito. Chega em 9 min</small>
+          </span>
+          <Pill tone="gold">Entrar</Pill>
+        </div>
+        <div className="eu">
+          <p>Estou indo. Depois me ajuda com o bloco?</p>
+        </div>
+        <div className="of">
+          <I.House size={24} />
+          <span>
+            <b>Meu bloco</b>
+            <small>3 plantas para regar</small>
+          </span>
+          <Pill tone="muted">Visitar</Pill>
+        </div>
+      </div>
+      <Escreve />
+    </Janela>
+  ),
+  pedidos: () => (
+    <Janela t="Pedidos de conversa" sub="De quem segue você">
+      <Pessoa r="BN" n="Bia N." s="Segue você. 3 amigos em comum" />
+      <div className="u-chat">
+        <div>
+          <p>Oi! Vi o seu bloco na Festa junina. Como você fez a cerca?</p>
+        </div>
+      </div>
+      <div className="u-par">
+        <Button variant="secondary">Recusar</Button>
+        <Button>Aceitar</Button>
+      </div>
+      <Linha i={<I.Ban />} t="Bloquear ou denunciar" s="A pessoa não fica sabendo" />
+      <h3>Quem pode falar comigo</h3>
+      {(
+        [
+          ['Amigos e pedidos de seguidores', 'Como vem no começo', 1],
+          ['Só amigos', 'Ninguém manda pedido', 0],
+          ['Ninguém', 'O chat fica desligado', 0],
+        ] as const
+      ).map(([t, s, on]) => (
+        <div className={`g-esc ${on ? 'on' : ''}`} key={t}>
+          <span className="grow">
+            <b>{t}</b>
+            <small>{s}</small>
+          </span>
+          {on ? <I.Check size={22} /> : null}
+        </div>
+      ))}
+    </Janela>
+  ),
+  sqchat: () => (
+    <Janela t="Guardiões do Vale" sub="8 pessoas, 4 no jogo agora">
+      <div className="u-aviso">
+        <I.Pin size={24} />
+        <span>
+          <b>Ação da semana: hospital</b>
+          <small>160 de 200 tábuas entregues</small>
+        </span>
+      </div>
+      <div className="u-chat">
+        <div className="sis">João F. entregou 20 tábuas</div>
+        <div>
+          <small>Bia N.</small>
+          <p>Faltam 40 tábuas. Quem tem serraria?</p>
+        </div>
+        <div className="eu">
+          <p>Eu tenho. Levo 25 agora.</p>
+        </div>
+        <div className="of">
+          <I.Siren size={24} />
+          <span>
+            <b>Chamado de saúde</b>
+            <small>Campos do Leste. Precisa de ajuda</small>
+          </span>
+          <Pill tone="gold">Atender</Pill>
+        </div>
+        <div>
+          <small>Rui C.</small>
+          <p>Depois da obra, todos na frente do Ocidente!</p>
+        </div>
+      </div>
+      <Escreve />
+    </Janela>
+  ),
+  esquadrao: () => (
+    <Janela t="Guardiões do Vale" sub="Campos do Leste, aberto">
+      <img className="g-foto" src={cena('sq-obra')} alt="" style={{ height: 170 }} />
+      <h3>Nesta semana, ajudaram em</h3>
+      <Linha i={<I.Hammer />} t="Hospital de Campos do Leste" s="160 tábuas entregues" />
+      <Linha i={<I.Siren />} t="14 chamados da cidade" s="Saúde e coleta" />
+      <Linha i={<I.Swords />} t="9 vitórias na Marca do Ocidente" s="Defesa inimiga: menos 17 pontos" />
+      <Linha i={<I.Sprout />} t="31 blocos cuidados" s="Em visitas a amigos" />
+      <h3>Placas ganhas</h3>
+      <div className="u-par">
+        <div className="u-campo">
+          <b>Escola do Leste</b>
+          <small>Dezembro</small>
+        </div>
+        <div className="u-campo">
+          <b>Ponte do Vale</b>
+          <small>Novembro</small>
+        </div>
+      </div>
+      <div className="cta">
+        <Button block>Pedir para entrar</Button>
+      </div>
+    </Janela>
+  ),
+  sqobra: () => (
+    <Janela t="Hospital" sub="Obra de Campos do Leste">
+      <img className="g-foto" src={cena('h-5')} alt="" style={{ height: 180 }} />
+      <Linha i={<I.Hammer />} t="Tábuas" s="1.420 de 2.000" v={71} />
+      <h3>Quem está construindo</h3>
+      {(
+        [
+          ['#d8574a', 'Guardiões do Vale', '160 tábuas e 20 de aço'],
+          ['#4a7fc4', 'Turma da Serra', '140 tábuas'],
+          ['#4fa36a', 'Ponte Firme', '95 tábuas e 40 de aço'],
+        ] as const
+      ).map(([c, n, s]) => (
+        <div className="g-ln" key={n}>
+          <Faixa cor={c} />
+          <span className="grow">
+            <b>{n}</b>
+            <small>{s}</small>
+          </span>
+          <I.ChevronRight size={20} />
+        </div>
+      ))}
+      <Linha i={<I.Users />} t="E mais 62 cidadãos" s="Sem esquadrão também vale" />
+      <div className="cta">
+        <Button block>Ajudar com o meu esquadrão</Button>
+      </div>
+    </Janela>
+  ),
+  esquadroes: () => (
+    <Janela t="Esquadrões" sub="O que eles fizeram pela nação">
+      <img className="g-foto" src={cena('sq-praca')} alt="" style={{ height: 190 }} />
+      <h3>Aconteceu agora</h3>
+      {(
+        [
+          ['#d8574a', 'Guardiões do Vale', 'Entregaram 40 tábuas ao hospital'],
+          ['#4a7fc4', 'Turma da Serra', 'Atenderam 10 chamados de coleta'],
+          ['#e5bc4b', 'Farol do Poente', 'Abriram caminho na Marca do Ocidente'],
+          ['#4fa36a', 'Ponte Firme', 'Cuidaram de 25 blocos'],
+        ] as const
+      ).map(([c, n, s]) => (
+        <div className="g-ln" key={n}>
+          <Faixa cor={c} />
+          <span className="grow">
+            <b>{n}</b>
+            <small>{s}</small>
+          </span>
+          <I.ChevronRight size={20} />
+        </div>
+      ))}
+      <Linha i={<I.DoorOpen />} t="12 esquadrões com vaga" s="Veja os da sua cidade primeiro" />
+      <div className="cta">
+        <Button block>Encontrar um esquadrão</Button>
       </div>
     </Janela>
   ),
