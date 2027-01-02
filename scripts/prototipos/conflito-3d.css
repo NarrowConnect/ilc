@@ -1,0 +1,74 @@
+body {
+  margin: 0;
+  overflow: hidden;
+}
+#palco,
+#palco canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+.selo {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px 4px 6px;
+  border-radius: 9px;
+  background: rgb(11 16 24 / 90%);
+  color: #fff;
+  font:
+    700 13px/1.2 'Archivo Variable',
+    sans-serif;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+}
+.selo svg {
+  width: 15px;
+  height: 15px;
+}
+.selo.so {
+  padding: 4px;
+}
+.selo.g {
+  padding: 7px 13px 7px 10px;
+  border-radius: 11px;
+  font-size: 17px;
+}
+.selo.g svg {
+  width: 20px;
+  height: 20px;
+}
+.selo i {
+  position: absolute;
+  inset: auto 1px -5px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #0b1018;
+}
+.selo i::after {
+  content: '';
+  display: block;
+  width: var(--v);
+  height: 100%;
+  border-radius: 4px;
+  background: #6bd39a;
+}
+.selo.ini i::after {
+  background: #ff8d8f;
+}
+.selo.dg {
+  background: #e5bc4b;
+  color: #1a1405;
+}
+.selo.ini {
+  background: #a63d3a;
+}
+.selo.ami {
+  background: #2f6fbe;
+}
+.selo.alvo {
+  background: #fff;
+  color: #1b2230;
+}

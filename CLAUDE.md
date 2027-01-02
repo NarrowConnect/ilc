@@ -66,6 +66,8 @@ Este arquivo é o ponto de partida de qualquer sessão de desenvolvimento neste 
 | Serviços da cidade: lixo, saúde, ônibus e táxi (etapas)   | `docs/57_PLANO_SERVICOS_DA_CIDADE.md`                                    |
 | Cidade com um bloco por cidadão (plano, a aprovar)        | `docs/58_PLANO_CIDADE_POR_BLOCOS.md`                                     |
 | Novo conceito: cidades que vivem (plano, a aprovar)       | `docs/65_NOVO_CONCEITO_CIDADES.md`                                       |
+| Conflito mais interativo (plano, a aprovar)               | `docs/59_PLANO_CONFLITO_INTERATIVO.md`                                   |
+| Conflito no novo conceito de jogo (plano, a aprovar)      | `docs/66_CONFLITO_NO_NOVO_CONCEITO.md`                                   |
 | Menu, aba Cidadão e "Para você hoje"                      | `docs/27_NAVEGACAO.md`                                                   |
 | Homologação (fila única, indicações ao SRMC)              | `docs/25_HOMOLOGACAO.md`                                                 |
 | Justiça cívica (ILC, SARC, SRR)                           | `docs/24_JUSTICA_CIVICA.md`                                              |
@@ -101,7 +103,7 @@ apps/web         React 19 + Vite 8 PWA + Capacitor 8 (Android em apps/web/androi
 packages/core    Domínio: ledger, cidadania, PRBC, carteira, recompensas, atividades, mundo, mini jogos, aceleradores, obras, empresas e Mercado Nacional
 packages/db      Drizzle (schema.ts) + migrations SQL numeradas (0000…)
 scripts/modelos  Gera as miniaturas 3D a partir do .blend do dono (Python com bpy, doc 30)
-scripts/prototipos  Cenas e PDF dos mini jogos propostos (doc 41); fora do aplicativo
+scripts/prototipos  Cenas, PDFs (doc 41) e vídeos de explicação (doc 59, seção 7) dos planos; fora do aplicativo
 scripts/dev      Verificações juntas e ambiente local para olhar as telas (doc 48, seção 7)
 scripts/sim      Simulador de economia offline (`pnpm sim`, doc 19)
 packages/shared  Regras puras, dinheiro, env, settings, catálogo e template do mundo, mini jogos e banco inicial

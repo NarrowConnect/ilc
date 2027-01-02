@@ -1761,6 +1761,45 @@ Histórico em ordem de tudo o que foi criado, pensado, estruturado e decidido no
 - **Esclarecido (pergunta do dono):** carros e moradores andam em todas as ilhas e pontes, não só no centro. A página já está no gerador e entra na próxima versão do PDF.
 - **Pendente:** cinco respostas do dono e um Android simples para testar a etapa 1.
 
+## 2026-12-29 — Plano do Conflito mais interativo
+
+- **Pedido (dono):** mais coisas para fazer e sentir na aba Conflito: tropas em movimento, árvore maior no estilo de Hearts of Iron, motivo para gastar recursos, tutorial, batalha com visão do campo e objetivos, e treino de tropas.
+- **Decidido (dono):** cada jogador tem a sua tropa; batalha ao vivo com pausa; começa como Soldado; contra o computador, com convite opcional e aviso no celular.
+- **Feito:** PDF de 32 páginas com cenas 3D, telas, 45 habilidades e seis etapas ([doc 59](59_PLANO_CONFLITO_INTERATIVO.md)); geradores em `scripts/prototipos` (`conflito*`, `pdf-conflito.mjs`). Nada mudou no jogo.
+- **Pendente:** o dono confirmar os dez pontos do doc 59, seção 2, e autorizar a etapa 1.
+
+## 2026-12-29 — Versão 2 do plano do Conflito
+
+- **Decidido (dono, em comentários no PDF):** compra de recursos para a tropa sem limite por dia, com o dinheiro como limitador; interface da batalha melhor; mais seis objetivos; terrenos diferentes por dentro; quatro linhas em cada caminho da árvore, com habilidades que mudam o jogo.
+- **Feito:** PDF com 41 páginas, 12 objetivos, 85 habilidades, seis campos refeitos e a tela da batalha nova ([doc 59](59_PLANO_CONFLITO_INTERATIVO.md)). Peças em `conflito-hud.tsx` e `conflito-terrenos.ts`. Nada mudou no jogo.
+- **Pendente:** os dez pontos do doc 59, seção 2, as três escolhas nossas da seção 1 e a autorização da etapa 1.
+
+---
+
+## 2026-12-31 — Versão 3 do plano do Conflito: 20 ideias
+
+- **Pedido (dono):** gerar mais ideias para aprimorar o Conflito e remontar o PDF.
+- **Feito:** PDF com 55 páginas em três partes; 20 ideias com um desenho cada, sendo 12 novas; páginas de perto do pelotão com história, dos seis coronéis, da operação da semana e da província reconstruída; folha para marcar as ideias ([doc 59](59_PLANO_CONFLITO_INTERATIVO.md), seção 3). Cenas em `conflito-ideias.ts`. Nada mudou no jogo.
+- **Mudança sugerida:** a primeira batalha vem antes do quartel.
+- **Pendente:** quais ideias entram, a ordem das etapas, os dez pontos e a autorização para programar.
+
+---
+
+## 2027-01-01 — Conflito: versão 4 do plano e o novo conceito de jogo
+
+- **Pedido (dono):** atualizar o guia do Conflito com ideias para Marinha e Aeronáutica; fazer outro documento aplicando o texto "Nação Digital, novo conceito de jogo"; destrinchar as ideias da versão 3. Sem ilhas de cidadãos no mapa. A parte administrativa fica para um plano próprio, depois.
+- **Feito:** versão 4, com 81 páginas ([doc 59](59_PLANO_CONFLITO_INTERATIVO.md)), e um segundo PDF, com 23 páginas ([doc 66](66_CONFLITO_NO_NOVO_CONCEITO.md)). Premissas de cidade combinadas com o plano do bairro. Cenas em `conflito-forcas.ts`; peças comuns dos PDFs em `pdf-kit.mjs`. Nada mudou no jogo.
+- **Pendente:** quais das 28 ideias entram, os 15 pontos do doc 59, os 8 do doc 66 e a autorização para programar.
+
+---
+
+## 2027-01-01 — Dois vídeos para explicar o plano do Conflito
+
+- **Pedido do dono:** um vídeo que explique o PDF do Conflito etapa por etapa, simples, para prender quem tem TDAH, e outro sobre o novo conceito.
+- **Feito:** dois vídeos em pé, com narração em português, cenas 3D em movimento, legenda que acompanha a voz e barra de progresso. Música e efeitos são feitos por código, e a voz é a Kokoro, de uso livre.
+- **Onde:** os vídeos na pasta do projeto (`conflito-interativo/`); os roteiros e o gerador em `scripts/prototipos/video*`; explicação no doc 59, seção 7.
+- **Pendente:** a aprovação do plano (docs 59 e 66). Nada foi programado no jogo.
+
 ---
 
 ## 2026-12-29 — Pesquisa por aba no lugar do questionário da Alpha
