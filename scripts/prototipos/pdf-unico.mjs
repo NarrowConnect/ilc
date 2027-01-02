@@ -1,14 +1,13 @@
 /* global process */
 // PDF do plano único (doc 67): node scripts/prototipos/pdf-unico.mjs <pasta das imagens> <saída.pdf>
 import { cartoes, conf, fones, grava, img, larga, lista, parte, tab, topo } from './pdf-kit.mjs';
-import { NAVIOS, AVIOES, TROPAS, tempo } from './textos-conflito.mjs';
-import { CONTAS, IMPOSTO, LIMITES, PESADOS, PRECO } from './textos-unico.mjs';
+import { CONTAS, IMPOSTO } from './textos-unico.mjs';
+import { conflito, fora } from './unico-conflito.mjs';
 
 const linhas = (t) => `<p class="linhas">${t}</p>`;
 const nota = (t) => `<p class="nota">${t}</p>`;
 const ultimo = CONTAS.at(-1);
-const [primeiro, , sargento, capitao] = CONTAS;
-const d = (v) => `Đ ${v.toLocaleString('pt-BR')}`;
+const [primeiro] = CONTAS;
 const extra = `<style>
 .sete img{height:33mm}.sete{gap:4mm 6mm!important;margin-top:5mm}.sete p{font-size:11.5pt}
 .pat{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm 7mm;margin-top:5mm}.pat img{width:100%;height:52mm;border-radius:4mm}.pat h3{margin:2mm 0 0;font-size:15pt}.pat p{font-size:12pt}.pat .txt{align-self:center;font-size:13pt}.pat .txt li{margin-top:2.5mm}
@@ -44,16 +43,8 @@ const MINISTERIOS = [
   ['exterior', 'Relações Exteriores', 'Tratados, alianças e comércio com as outras nações.'],
   ['verdade', 'Ministério da Verdade', 'Notícias oficiais e o ILC, pelas regras do jogo.'],
 ];
-const unidades = (l) =>
-  l.map((t) => [
-    t.nome,
-    d(PRECO[t.id]),
-    tempo(t.min),
-    LIMITES[t.patente].nome + (PESADOS.includes(t.id) ? ', pesado' : ''),
-  ]);
-
 const paginas = [
-  `${extra}<div class="capa">${img('capa-cc')}<div><h1>Nação Digital: o plano em um só lugar</h1><p class="sub">O bairro, o Conflito refinado e o Alto Comando com os ministérios, juntos. Plano para você validar. Nada disto está no jogo ainda.</p></div></div>`,
+  `${extra}<div class="capa">${img('capa-cc')}<div><h1>Nação Digital: o plano em um só lugar</h1><p class="sub">O bairro, o Conflito na versão 4 e o Alto Comando com os ministérios, juntos. Plano para você validar. Nada disto está no jogo ainda.</p></div></div>`,
 
   `${topo('O jogo inteiro em uma página', 'Três partes que se ajudam. Cada uma tem quem cuida dela.')}
    <div class="tres3">${[
@@ -65,7 +56,11 @@ const paginas = [
      [
        'comandar',
        'Conflito',
-       ['Você treina a sua tropa com Democratas.', 'Vence batalhas ao vivo.', 'A nação fica mais segura.'],
+       [
+         'Você treina a sua tropa com Democratas.',
+         'Vence batalhas ao vivo.',
+         'Ajuda a nação a ganhar a guerra.',
+       ],
      ],
      [
        'esplanada',
@@ -77,26 +72,26 @@ const paginas = [
      .join('')}</div>
    ${nota(`Onde aparece ${conf} a ideia é minha e espera o seu sim. Se estranhar algo que não tem esse selo, diga também: nada está fechado.`)}`,
 
-  `${topo('O que você pediu agora', 'E onde está neste PDF.')}
+  `${topo('O que você pediu', 'E onde está neste PDF.')}
    ${tab(
      ['Você disse', 'O que fiz', 'Página'],
      [
-       ['O novo conceito no bairro está interessante', 'Mantive e juntei o bloco com a cidade', '5 a 14'],
+       ['O novo conceito no bairro está interessante', 'Mantive e juntei o bloco com a cidade', 'PG_BAIRRO'],
        [
-         'No Conflito está estranho, refine um pouco',
-         'Cortei o que complicava e separei o que é seu do que é da nação',
-         '15 a 26',
+         'O Conflito até a versão 4 estava muito legal. O encaixe com o novo conceito ficou estranho',
+         'A versão 4 voltou inteira, e o encaixe saiu',
+         'PG_CONFLITO',
        ],
-       ['Tropa só com Democratas', 'Saíram pão, tábua, aço e máquina. Ficou um preço só', '18 e 19'],
+       ['Tropa só com Democratas', 'Saíram pão, tábua, aço e máquina. Ficou um preço só', 'PG_PRECO'],
        [
          'Limite por patente, balanceado',
          `De ${primeiro.vagas} a ${ultimo.vagas} pelotões. Nem o General passa de ${ultimo.maximo} pessoas`,
-         '20 a 22',
+         'PG_LIMITE',
        ],
-       ['O que o Alto Comando pode fazer', 'Poderes, limites, painel, ministérios e impostos', '27 a 40'],
+       ['O que o Alto Comando pode fazer', 'Poderes, limites, painel, ministérios e impostos', 'PG_ALTO'],
      ],
    )}
-   ${nota('Você disse que ainda vai comentar o Conflito. Este refino é um primeiro passo: pode mudar tudo o que não gostar.')}`,
+   ${nota('<b>Para comentar:</b> diga o número da página, que está no rodapé, e o que mudar. Pode ser por partes, na ordem que quiser.')}`,
 
   `${topo('Como uma parte ajuda a outra', 'O dinheiro e o esforço dão a volta. Nenhum Democrata nasce no caminho.')}
    ${cartoes(
@@ -105,8 +100,8 @@ const paginas = [
        ['cidade', '2. A cidade cresce', 'Chegam moradores, empresas e empregos.'],
        ['min-economia', '3. O imposto entra', 'E se divide entre cidade, estado e nação.'],
        ['h-5', '4. O governo investe', 'Hospital, escola, estrada e base militar.'],
-       ['q3', '5. A Defesa se arma', 'Cada um treina a sua tropa.'],
-       ['defesa', '6. O país fica seguro', 'O comércio anda, e a cidade cresce mais.'],
+       ['q-3', '5. Você treina a tropa', 'Com os Democratas que ganhou no jogo.'],
+       ['g-novo', '6. A nação avança', 'Cada vitória sua enfraquece a frente inimiga.'],
      ],
      'g3 seis6',
    )}`,
@@ -221,7 +216,7 @@ const paginas = [
       'curta',
     )}
     ${linhas(`Sem prefeito, a administração automática mantém o básico, até 55 de 100. ${conf}`)}`,
-    ['t-cidade', 'Painel da cidade'],
+    ['f-cidade', 'Painel da cidade'],
   ),
 
   `${topo('Sete cidades, uma nação', 'São as sete províncias que já existem no mapa do Conflito.')}
@@ -231,183 +226,7 @@ const paginas = [
      'Você mora em uma e pode visitar e vender para todas.',
    ])}`,
 
-  parte(
-    2,
-    'O Conflito, refinado',
-    'Mais simples: a sua tropa é sua, e o que é da nação fica com a nação.',
-    'x-junto',
-  ),
-
-  `${topo('O que achei estranho e mudei', 'O plano anterior misturava a sua tropa com a economia do país inteiro.')}
-   ${tab(
-     ['', 'Como estava', 'Como fica'],
-     [
-       ['Para treinar', 'Pão, tábua, aço, máquinas e soldo', '<b>Só Democratas</b>'],
-       ['Quantos você tem', 'Sem limite, guardados no alojamento', '<b>Limite por patente</b>'],
-       ['Para marchar', 'Comida e, depois, combustível', 'Nada. É só ir'],
-       ['Força do país', 'Cinco medidores', 'Três'],
-       ['Empresas novas', 'Quatro fábricas só para a guerra', 'Nenhuma. As de hoje vendem para as obras'],
-       ['Acelerador no treino', 'Valia', `Não vale. Só dinheiro e tempo ${conf}`],
-     ],
-     'tres',
-   )}
-   ${nota('O que você já tinha escolhido fica: tropa própria, batalha ao vivo com pausa, começar como Soldado e convidar só se quiser.')}`,
-
-  `${topo('Três andares, cada um com a sua parte', 'Assim ninguém precisa entender tudo para jogar.')}
-   <div class="tres3">${[
-     ['treinar', 'Você', ['Treina os seus pelotões.', 'Comanda a batalha.', 'Sobe de patente.']],
-     [
-       'min-defesa',
-       'A nação',
-       [
-         'Constrói bases e o porta-aviões.',
-         'Move as divisões no mapa de guerra.',
-         'Paga com o cofre da Defesa.',
-       ],
-     ],
-     [
-       'h-4',
-       'O Alto Comando',
-       ['Declara guerra e assina a trégua.', 'Escolhe a frente mais importante.', 'Não manda na sua tropa.'],
-     ],
-   ]
-     .map(([f, t, l]) => `<div>${img(f, t)}<h3>${t}</h3>${lista(l)}</div>`)
-     .join('')}</div>
-   ${nota('A ligação entre os três: cada vitória sua enfraquece a frente inimiga, e a divisão da nação avança.')}`,
-
-  `${topo('A tropa custa só Democratas', `Um preço por pelotão, sem comprar mais nada. Valores de exemplo. ${conf}`)}
-   ${cartoes(
-     TROPAS.map((t) => [
-       `u-${t.id}`,
-       `${t.nome}: ${d(PRECO[t.id])}`,
-       `${t.gente} pessoas, ${tempo(t.min)}. Abre como ${LIMITES[t.patente].nome}.`,
-     ]),
-     'g4 sete',
-   )}
-   ${lista([
-     'Os preços partem do que cada pelotão já custava, somando tudo e arredondando.',
-     'O primeiro pelotão de infantaria é grátis.',
-     `O dinheiro vai para o cofre da Defesa, que paga as obras militares. ${conf}`,
-   ])}`,
-
-  `${topo('Navios e aviões seguem a mesma regra', `Só Democratas, e ocupam as mesmas vagas. Valores de exemplo. ${conf}`)}
-   <div class="duo"><div>${tab(['Marinha', 'Preço', 'Tempo', 'Abre como'], unidades(NAVIOS), 'precos')}</div><div>${tab(['Aeronáutica', 'Preço', 'Tempo', 'Abre como'], unidades(AVIOES), 'precos')}</div></div>
-   <div class="g g4 sete">${['b-fragata', 'b-submarino', 'p-helicoptero', 'p-caca'].map((n) => `<div>${img(n)}</div>`).join('')}</div>
-   ${linhas('Um General pode ter só infantaria, só navios ou um pouco de tudo. O total de vagas não muda. O porta-aviões é da nação e não ocupa vaga de ninguém.')}`,
-
-  `${topo('O limite de cada patente', `Cada quadrado é uma vaga. Dourado é vaga usada por um pelotão pesado. ${conf}`)}
-   <div class="pat">${CONTAS.map((c, i) => `<div>${img(`l-${i}`, c.nome)}<h3>${c.nome}: ${c.vagas} vagas</h3><p>Leva ${c.batalha} por batalha.${c.pesados ? ` Até ${c.pesados} pesados.` : ''}</p></div>`).join('')}
-   <div class="txt">${lista([
-     '<b>Pesados</b> são artilharia, mecanizada, blindada, fragata, submarino, avião-radar, caça e bombardeiro.',
-     'O limite conta também quem está em treino ou ferido.',
-     'Nenhuma habilidade, medalha ou compra aumenta as vagas. Só a patente.',
-   ])}</div></div>`,
-
-  `${topo('A conta do equilíbrio', 'Ninguém chega perto de 300, nem o General.')}
-   ${tab(
-     [
-       'Patente',
-       'Vagas',
-       'Por batalha',
-       'Pesados',
-       'Máximo de pessoas',
-       'Encher o quartel',
-       'Gastando Đ 60 por dia',
-     ],
-     CONTAS.map((c) => [
-       c.nome,
-       c.vagas,
-       c.batalha,
-       c.pesados || 'Nenhum',
-       c.maximo,
-       d(c.encher),
-       `${c.dias} dias`,
-     ]),
-     'lim',
-   )}
-   ${lista([
-     `O General tem ${ultimo.vagas / primeiro.vagas} vezes as vagas do Soldado, e não cem vezes.`,
-     'Quem tem muito dinheiro enche o quartel antes, mas para no mesmo limite dos outros.',
-     'O inimigo da batalha acompanha o que você leva. Soldado também vence e ajuda a nação.',
-     'Quem é civil ou empresário pode lutar como reservista, com o limite do Soldado. ' + conf,
-   ])}
-   ${linhas('“Encher o quartel” é um exemplo misturado, só com o Exército. Antes de ligar, o simulador confere se o preço está justo para quem ganha pouco.')}`,
-
-  fones(
-    'Na tela do celular',
-    'As vagas ficam sempre à vista.',
-    `<h3>Enquanto há vaga</h3>${lista(['Foto, gente, tempo e preço. Um toque e o pelotão entra em treino.', 'O que ainda não abriu mostra a patente que falta.'])}
-     <h3>Quando enche</h3>${lista([
-       'O jogo diz o motivo e o que dá para fazer.',
-       `Dar baixa num pelotão libera a vaga e devolve metade do preço. ${conf}`,
-       `O próximo passo aparece primeiro: subir de Sargento para Capitão leva de ${sargento.vagas} para ${capitao.vagas} vagas.`,
-     ])}`,
-    ['n-treino', 'Treinar'],
-    ['n-cheio', 'Quartel cheio'],
-  ),
-
-  `${larga('A batalha continua como você escolheu', 'Ao vivo, com botão de pausa, de 3 a 5 minutos, contra o computador.', 'comandar', '', 'tela')}
-   ${lista([
-     'Você toca no pelotão e depois no destino. São doze objetivos, como explodir a ponte e prender o coronel.',
-     'O terreno muda por dentro: planície, montanha, floresta, deserto, cidade e costa.',
-   ])}`,
-
-  `${topo('Depois da batalha', 'Perder dói um pouco, mas nunca tira o que você construiu.')}
-   <div class="tres3">${[
-     ['voltar', 'Quem volta', ['Os feridos se recuperam na enfermaria.', 'Os outros já podem sair de novo.']],
-     [
-       'u-infantaria',
-       'Quem não volta',
-       [
-         'Você repõe só quem faltou.',
-         `Perdeu 2 dos 8 da infantaria? Paga um quarto: Đ ${((PRECO.infantaria * 2) / 8).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.`,
-       ],
-     ],
-     [
-       'defesa',
-       'O que nunca se perde',
-       ['Casa, bloco, empresa e estoque.', 'O dinheiro guardado, o XP e a patente.'],
-     ],
-   ]
-     .map(([f, t, l]) => `<div>${img(f, t)}<h3>${t}</h3>${lista(l)}</div>`)
-     .join('')}</div>
-   ${nota(`A vitória dá XP, medalhas e peças, e não dá Democratas. Três batalhas por dia têm prêmio; depois é treino, sem perda. ${conf}`)}`,
-
-  fones(
-    'De onde vem a força do país',
-    `Eram cinco medidores. Agora são três, fáceis de entender. ${conf}`,
-    `${tab(
-      ['Medidor', 'De onde vem', 'O que dá'],
-      [
-        ['<b>Cofre da Defesa</b>', 'Imposto e treino das tropas', 'Paga bases, reparos e o porta-aviões'],
-        [
-          '<b>Cidades e bases</b>',
-          'Cidades que crescem e obras',
-          'Base naval abre navios; base aérea, aviões',
-        ],
-        ['<b>Pesquisa</b>', 'Ciência e votação', 'Abre os modelos mais avançados'],
-      ],
-    )}
-    ${lista([
-      'Economia forte, indústria e tecnologia seguram a defesa, como no seu texto.',
-      `As empresas continuam ganhando: vendem aço e tábua para as <b>obras</b> da Defesa, e não para a sua tropa. ${conf}`,
-      'Medidor baixo atrasa coisa nova. Nunca tira o que você já tem.',
-    ])}`,
-    ['n-forca', 'Força da nação'],
-  ),
-
-  `${topo('Em tempo de paz, a tropa ajuda', `A maior parte do tempo não tem guerra, e tem muito o que fazer. ${conf}`)}
-   ${cartoes(
-     [
-       ['paz1', 'Socorro na enchente', 'Tirar as famílias da água.'],
-       ['paz2', 'Resgate no mar', 'Achar o barco na tempestade.'],
-       ['paz3', 'Navio-hospital', 'Levar médicos a quem não tem hospital.'],
-       ['paz4', 'Vigiar a fronteira', 'O drone passa, e o radar avisa.'],
-       ['paz5', 'Levar comida', 'O avião chega onde a estrada não chega.'],
-       ['paz6', 'Ajudar na obra', 'Engenheiros montam pontes e estradas.'],
-     ],
-     'g3 seis6',
-   )}`,
+  ...conflito,
 
   parte(
     3,
@@ -707,31 +526,46 @@ const paginas = [
    )}
    ${linhas(`A ordem é minha sugestão. ${conf} Cada etapa nasce desligada, e só vai ao ar com a sua autorização.`)}`,
 
-  `${topo('O que preciso que você confirme', 'Responda com os números que quer mudar. O que não citar segue a minha sugestão.')}
+  `${topo('Governo e ordem: pontos 21 a 25', 'Os pontos 1 a 20 são do Conflito, nas páginas PG_PONTOS. Responda só o que quer mudar.')}
    ${tab(
      ['', 'Assunto', 'O que está no plano', ''],
      [
-       ['1', 'Vagas', LIMITES.map((l) => `${l.nome} ${l.vagas}`).join(', ')],
-       ['2', 'Por batalha', LIMITES.map((l) => `${l.nome} ${l.batalha}`).join(', ')],
-       ['3', 'Preço da tropa', `De ${d(PRECO.infantaria)} na infantaria a ${d(PRECO.blindada)} na blindada`],
-       ['4', 'Acelerador no treino', 'Não vale'],
-       ['5', 'Dinheiro do treino', 'Vai para o cofre da Defesa'],
-       ['6', 'Empresas', 'Vendem para as obras militares, e não para a tropa'],
-       ['7', 'Reservista', 'Civil e empresário lutam com o limite do Soldado'],
-       ['8', 'Imposto 40/25/35', 'Primeiro o imposto novo das cidades; depois o das empresas'],
-       ['9', 'Estados', 'Três: Oeste, Centro e Leste'],
-       ['10', 'Ministro e dinheiro', 'Propõe, o Alto Comando autoriza e o jogo paga'],
-       ['11', 'Administrador e Alto Comando', 'Papéis separados'],
-       ['12', 'Ordem', 'As dez etapas da página anterior'],
+       ['21', 'Imposto 40/25/35', 'Primeiro o imposto novo das cidades; depois o das empresas'],
+       ['22', 'Estados', 'Três: Oeste, Centro e Leste'],
+       ['23', 'Ministro e dinheiro', 'Propõe, o Alto Comando autoriza e o jogo paga'],
+       ['24', 'Administrador e Alto Comando', 'Papéis separados'],
+       ['25', 'Ordem', 'As dez etapas da página anterior'],
      ].map((l) => [...l, '<i class="cx"></i>Concordo <i class="cx"></i>Mudar']),
-     'dec',
+     'dec dec2',
    )}
    ${nota('Com o seu sim, escrevo o guia em .md, com o bairro em detalhe e o caminho até a produção.')}`,
 ];
 
+// Os números das páginas saem da posição de cada uma.
+const acha = (t) => {
+  const i = paginas.findIndex((p) => p.includes(`<h1>${t}`) || p.includes(`<h2>${t}`));
+  if (i < 0) throw new Error(`página não achada: ${t}`);
+  return i + 1;
+};
+const [bairro, guerra, alto] = ['O bairro e as cidades', 'O Conflito, na versão 4', 'O Alto Comando e'].map(
+  acha,
+);
+const limite = acha('O limite de cada patente');
+const pontos = acha('Conflito: pontos 1 a 10');
+const PG = {
+  PG_BAIRRO: `${bairro} a ${guerra - 1}`,
+  PG_CONFLITO: `${guerra} a ${alto - 1}`,
+  PG_PRECO: `${acha('Quanto custa cada pelotão')} e ${acha('Quanto custa cada navio')}`,
+  PG_LIMITE: `${limite} a ${limite + 2}`,
+  PG_ALTO: `${alto} a ${acha('Como alguém se torna')}`,
+  PG_PONTOS: `${pontos} e ${pontos + 1}`,
+};
+for (const [i, p] of paginas.entries()) paginas[i] = p.replace(/PG_[A-Z]+/g, (k) => PG[k] ?? k);
+process.stdout.write(`Da versão 4 ficaram de fora: ${fora.map((f) => f.join(' ')).join('; ')}\n`);
+
 await grava(
   paginas,
   'Nação Digital: o plano em um só lugar',
-  'Nação Digital · Plano único · versão 1 · 02/01/2027',
+  'Nação Digital · Plano único · versão 2 · 02/01/2027',
 );
 if (process.exitCode) process.stdout.write('\nAlguma página passou do rodapé.\n');

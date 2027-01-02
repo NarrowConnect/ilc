@@ -15,7 +15,7 @@ const CENAS = quer(
   'min-economia min-defesa min-ciencia min-infra min-educacao min-saude min-exterior min-verdade h-1 h-2 h-3 h-4 h-5 h-6',
 );
 const PATIO = quer('l-0 l-1 l-2 l-3 l-4');
-const TELAS = quer('n-treino n-cheio n-forca n-painel n-pedido n-conversa n-prioridade n-proposta');
+const TELAS = quer('n-treino n-cheio n-painel n-pedido n-conversa n-prioridade n-proposta');
 const web = path.join(aqui, '../../apps/web');
 const s = spawn(path.join(web, 'node_modules/.bin/vite'), ['--config', path.join(aqui, 'vite.config.mjs')], {
   cwd: web,

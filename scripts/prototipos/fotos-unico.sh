@@ -12,23 +12,27 @@ tira b4 Cidade_com_um_bloco_por_cidadao
 tira cv Cidades_que_vivem
 tira g Governo_que_anda_toda_semana
 c() { cp "$X/$1/i-$(printf %03d "$2").jpg" "$O/$3.jpg"; }
-i=13; for u in infantaria batedores socorristas engenheiros motorizada artilharia mecanizada blindada; do c c4 $i u-$u; i=$((i+1)); done
-c c4 59 mapa-frente
-c c4 31 batalha
-c c4 0 capa-conflito
-c c4 10 q1
-c c4 11 q2
-c c4 12 q3
-c c4 58 resultado
-i=78; for u in lancha transporte cacaminas fragata submarino portaavioes; do c c4 $i b-$u; i=$((i+1)); done
-i=92; for u in drone helicoptero cargueiro radar caca bombardeiro; do c c4 $i p-$u; i=$((i+1)); done
-c c4 107 x-junto
-c c4 5 treinar
+# A versão 4 do Conflito entra inteira: nome da foto e posição dela no PDF.
+for par in \
+  capa:0 h-batalha:1 x-junto:2 i-7:3 r-depois:4 q-2:5 m-frente:6 o-coronel:8 quartel:9 q-1:10 q-3:12 \
+  u-infantaria:13 u-batedores:14 u-socorristas:15 u-engenheiros:16 u-motorizada:17 u-artilharia:18 \
+  u-mecanizada:19 u-blindada:20 s-quartel:21 s-treino:22 s-comprar:23 g-hoje:24 g-novo:25 s-mapa:26 \
+  s-mobilizar:27 s-convite:28 s-aviso:29 campo:30 s-partes:31 s-ordem:32 s-pausa:33 s-feito:34 \
+  o-destruir:35 o-explodir:36 o-resgatar:38 o-radio:39 o-escoltar:40 o-defender:41 o-moradores:42 \
+  o-mapa:43 o-montar:44 o-parar:45 o-artilharia:46 c-1:47 c-2:48 c-3:49 c-4:50 t-planicie:51 \
+  t-montanha:52 t-floresta:53 t-deserto:54 t-cidade:55 t-costa:56 s-dupla:57 s-resultado:58 \
+  s-arvorona:60 s-cam-infantaria:61 s-cam-blindados:62 s-cam-engenharia:63 s-cam-inteligencia:64 \
+  s-cam-retaguarda:65 s-cam-marinha:66 s-cam-aeronautica:67 v-muro:68 v-rio:69 v-base:70 v-bonecos:71 \
+  v-balao:72 v-tunel:73 s-arvore:74 s-tutorial:75 n-base:77 b-lancha:78 b-transporte:79 b-cacaminas:80 \
+  b-fragata:81 b-submarino:82 b-portaavioes:83 n-campo:84 mn-1:85 mn-2:86 mn-3:87 mn-4:88 mn-5:89 \
+  mn-6:90 a-base:91 p-drone:92 p-helicoptero:93 p-cargueiro:94 p-radar:95 p-caca:96 p-bombardeiro:97 \
+  a-campo:98 ma-1:99 ma-2:100 ma-3:101 ma-4:102 ma-5:103 ma-6:104 s-estaleiro:105 s-voo:106 i-20:108 \
+  i-1:109 i-2:110 i-3:111 i-4:112 i-5:113 i-6:114 i-8:116 i-9:117 i-10:118 i-11:119 i-12:120 i-13:121 \
+  i-14:122 i-15:123 i-16:124 i-17:125 i-18:126 i-19:127 i-21:129 i-22:130 i-23:131 i-24:132 i-25:133 \
+  i-26:134 i-27:135 i-28:136 s-pelotao:137 k-muralha:138 k-neblina:139 k-trovao:140 k-ferrugem:141 \
+  k-pressa:142 k-espelho:143 s-coronel:144 s-operacao:145 r-antes:146 \
+  ; do c c4 "${par#*:}" "${par%%:*}"; done
 c c4 7 comandar
-c c4 8 voltar
-c c4 138 cor1
-c c4 139 cor2
-c c4 140 cor3
 c cc 0 capa-cc; 
 c cc 18 paz1
 c cc 19 paz2
@@ -73,7 +77,7 @@ c cv 3 povoado
 c cv 4 vila
 c cv 5 cidade
 c cv 6 metropole
-c cv 10 t-cidade
+c cv 10 f-cidade
 c cv 12 t-auto
 c cv 1 t-area
 c g 0 esplanada

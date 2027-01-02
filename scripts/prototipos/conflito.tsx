@@ -34,8 +34,11 @@ import './evolucao.css';
 import './conflito.css';
 import { BATALHA, Ico, src } from './conflito-hud';
 import { noMercado, reais, VARIOS, CAMINHOS, tempo, tropa, TROPAS, NAVIOS } from './textos-conflito.mjs';
+import { PRECO as PRECO_SO } from './textos-unico.mjs';
 
 const q = new URLSearchParams(location.search);
+/** Plano único (doc 67): a tropa custa só Democratas. */
+const SO = q.has('so');
 const Tela = ({ t, sub, children, pe }: { t: string; sub?: string; children: ReactNode; pe?: ReactNode }) => (
   <div className="fone">
     <header className="topo">
@@ -62,7 +65,8 @@ const Gasto = ({ id }: { id: string }) => {
       <span>
         <Clock size={14} /> {tempo(t.min)}
       </span>
-      {Object.entries(t.gasta).map(([p, n]) => {
+      {SO ? <span>Đ {PRECO_SO[id as keyof typeof PRECO_SO]}</span> : null}
+      {Object.entries(SO ? {} : t.gasta).map(([p, n]) => {
         const I = ICONE_P[p]!;
         return (
           <span key={p}>
@@ -70,7 +74,7 @@ const Gasto = ({ id }: { id: string }) => {
           </span>
         );
       })}
-      <span>Đ {t.soldo / 100}</span>
+      {SO ? null : <span>Đ {t.soldo / 100}</span>}
     </span>
   );
 };
@@ -246,10 +250,12 @@ const TELAS: Record<string, () => ReactNode> = {
           <dt>Batalha</dt>
           <dd>3 a 5 min</dd>
         </div>
-        <div>
-          <dt>Comida da viagem</dt>
-          <dd>6 pães</dd>
-        </div>
+        {SO ? null : (
+          <div>
+            <dt>Comida da viagem</dt>
+            <dd>6 pães</dd>
+          </div>
+        )}
         <div>
           <dt>Dificuldade</dt>
           <dd>Média</dd>
@@ -637,7 +643,7 @@ const TELAS: Record<string, () => ReactNode> = {
           <span>
             <Hammer size={22} />
             Consertar
-            <small>5 tábuas</small>
+            <small>{SO ? 'Leva engenheiros' : '5 tábuas'}</small>
           </span>
           <span>
             <Undo2 size={22} />

@@ -1,4 +1,7 @@
+/* global process */
 // PDF do plano do Conflito (doc 59): node scripts/prototipos/pdf-conflito.mjs <pasta das imagens> <saída.pdf>
+// O plano único (doc 67) importa estas páginas; por isso só grava quando é chamado direto.
+import { pathToFileURL } from 'node:url';
 import * as T from './textos-conflito.mjs';
 import { cartoes, conf, D, fones, grava, img, larga, lista, parte, tab, topo } from './pdf-kit.mjs';
 
@@ -19,7 +22,7 @@ const NUM_JA = ideias.filter((i) => i.sit === 'ja').map((i) => i.n);
 const unidades = (l, letra) =>
   `<div class="g g3 tropas seis6">${l.map((t) => `<div>${img(`${letra}-${t.id}`, t.nome)}<h3>${t.nome}</h3><p>${t.faz}.</p><p class="fr"><b>Bom contra:</b> ${t.forte.toLowerCase()}<br><b>Cuidado com:</b> ${t.fraca.toLowerCase()}</p></div>`).join('')}</div>`;
 
-const paginas = [
+export const paginas = [
   `<div class="capa">${img('capa')}<div><h1>Conflito: comande a sua própria tropa</h1><p class="sub">Plano para aprovar. Você treina pelotões, marcha pelo mapa e comanda a batalha ao vivo. Nada disto está no jogo ainda.</p></div></div>`,
 
   `${topo('O que mudou na versão 4', 'O plano da versão 3 continua inteiro. Entraram duas forças, e cada ideia foi destrinchada.')}<div class="partes3 partes4">${[
@@ -910,8 +913,9 @@ for (const n of [1, 2, 3, 4])
   paginas[1] = paginas[1].replace(`PARTE${n}`, `Páginas ${p[n - 1]} a ${p[n] - 1}`);
 paginas[1] = paginas[1].replace('FOLHA', acha('<h2>Quais ideias entram?'));
 
-await grava(
-  paginas,
-  'Conflito: comande a sua própria tropa',
-  'Nação Digital · Conflito mais interativo · versão 4 · 01/01/2027',
-);
+if (import.meta.url === pathToFileURL(process.argv[1]).href)
+  await grava(
+    paginas,
+    'Conflito: comande a sua própria tropa',
+    'Nação Digital · Conflito mais interativo · versão 4 · 01/01/2027',
+  );

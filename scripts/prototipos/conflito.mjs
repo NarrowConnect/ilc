@@ -17,7 +17,7 @@ const todas = (
   'i-1 i-2 i-3 i-4 i-5 i-6 i-7 i-8 i-9 i-10 i-11 i-12 i-13 i-14 i-15 i-16 i-17 i-18 i-19 i-20 r-antes r-depois k-muralha k-neblina k-trovao k-ferrugem k-pressa k-espelho ' +
   'u-infantaria u-batedores u-socorristas u-engenheiros u-motorizada u-artilharia u-mecanizada u-blindada ' +
   'q-1 q-2 q-3 quartel m-quartel g-hoje g-novo m-mapa m-frente | ' +
-  's-quartel s-treino s-comprar s-mobilizar s-convite s-aviso s-resultado s-arvore s-mapa s-batalha s-partes s-ordem s-feito s-pausa s-tutorial s-dupla s-arvorona s-cam-infantaria s-cam-blindados s-cam-engenharia s-cam-inteligencia s-cam-retaguarda s-cam-marinha s-cam-aeronautica s-estaleiro s-voo s-capacidade s-encomenda s-areas s-pelotao s-coronel s-operacao'
+  's-quartel s-treino s-comprar s-mobilizar s-convite s-aviso s-resultado s-arvore s-mapa s-batalha s-partes s-ordem s-feito s-pausa s-tutorial s-dupla s-arvorona s-cam-infantaria s-cam-blindados s-cam-engenharia s-cam-inteligencia s-cam-retaguarda s-cam-marinha s-cam-aeronautica s-estaleiro s-voo s-capacidade s-encomenda s-areas s-pelotao s-coronel s-operacao s-mapa-so s-mobilizar-so s-estaleiro-so'
 ).split(' | ');
 const web = path.join(aqui, '../../apps/web');
 const s = spawn(path.join(web, 'node_modules/.bin/vite'), ['--config', path.join(aqui, 'vite.config.mjs')], {
@@ -37,7 +37,7 @@ try {
     p.on('pageerror', (e) => console.log(c, 'ERRO', e.message));
     const tela = c.startsWith('s-');
     await p.goto(
-      `http://localhost:5190/${tela ? `conflito.html?tela=${c.slice(2)}&imgs=${path.resolve(out)}` : `conflito-3d.html?cena=${c}`}`,
+      `http://localhost:5190/${tela ? `conflito.html?tela=${c.slice(2).replace(/-so$/, '&so=1')}&imgs=${path.resolve(out)}` : `conflito-3d.html?cena=${c}`}`,
     );
     await p
       .waitForFunction(() => document.title === 'pronto', null, { timeout: 40000 })

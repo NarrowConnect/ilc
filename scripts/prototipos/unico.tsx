@@ -121,24 +121,6 @@ const telas: Record<string, () => ReactNode> = {
       <Treino cheio />
     </Janela>
   ),
-  forca: () => (
-    <Janela t="Força da nação" sub="O que o país consegue sustentar">
-      <img className="g-foto" src={cena('mapa-frente')} alt="" style={{ height: 196 }} />
-      <Linha i={<I.Coins />} t="Cofre da Defesa" s="Đ 18.400 guardados" v={72} />
-      <Linha i={<I.Building2 />} t="Cidades e bases" s="Base naval pronta. Falta a aérea" v={50} />
-      <Linha i={<I.FlaskConical />} t="Pesquisa" s="3 de 5 pesquisas de defesa" v={60} />
-      <div className="u-aviso">
-        <I.Lightbulb size={26} />
-        <span>
-          <b>O que ajuda agora</b>
-          <small>A obra da base aérea libera helicóptero e caça para todos.</small>
-        </span>
-      </div>
-      <div className="cta">
-        <Button block>Ajudar na base aérea</Button>
-      </div>
-    </Janela>
-  ),
   painel: () => (
     <Janela t="Alto Comando" sub="Central de administração nacional">
       <div className="g-ad">
